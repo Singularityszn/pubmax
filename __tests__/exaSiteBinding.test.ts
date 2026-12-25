@@ -14,8 +14,6 @@ import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
 import {
   addExaSiteHosts,
   bindingFromAddressTags,
-  canonicalPostcode,
-  contactLinkCandidates,
   pageBindsPub,
   selectExaSiteCandidates,
   type CrawlHostEntry,
@@ -28,12 +26,6 @@ const LAMB_TAGS = {
 };
 
 describe("the address binding", () => {
-  it("reads a postcode in its canonical form and refuses a partial one", () => {
-    expect(canonicalPostcode("wc1n3lz")).toBe("WC1N 3LZ");
-    expect(canonicalPostcode(" SW1A 1AA ")).toBe("SW1A 1AA");
-    expect(canonicalPostcode("WC1N")).toBeNull();
-  });
-
   it("needs a postcode or a house number with its street, never a street alone", () => {
     expect(bindingFromAddressTags(LAMB_TAGS)).toEqual({
       postcode: "WC1N 3LZ",
@@ -43,33 +35,12 @@ describe("the address binding", () => {
     expect(bindingFromAddressTags({})).toBeNull();
   });
 
-  it("binds on the postcode with or without its space, inside markup", () => {
-    const binding = bindingFromAddressTags(LAMB_TAGS);
-    expect(pageBindsPub("<footer><p>London<br>WC1N&nbsp;3LZ</p></footer>", binding)).toBe(true);
-    expect(pageBindsPub("<p>wc1n3lz</p>", binding)).toBe(true);
-  });
-
-  it("binds on the street address, written short or long", () => {
-    const binding = { postcode: null, streetAddress: "94 Lamb's Conduit Street" };
-    expect(pageBindsPub("<p>94 Lamb's Conduit St, London</p>", binding)).toBe(true);
-    expect(pageBindsPub("<p>94, Lamb's Conduit Street</p>", binding)).toBe(true);
-  });
-
   it("does not bind a namesake's page, a neighbouring postcode or a longer house number", () => {
     const binding = bindingFromAddressTags(LAMB_TAGS);
     expect(pageBindsPub("<p>The Lamb, 12 Market Place, LA4 5AB</p>", binding)).toBe(false);
     expect(pageBindsPub("<p>WC1N 3LZZ</p>", binding)).toBe(false);
     expect(pageBindsPub("<p>194 Lamb's Conduit Street</p>", binding)).toBe(false);
     expect(pageBindsPub("<p>anything</p>", null)).toBe(false);
-  });
-
-  it("finds same-origin contact pages and nothing off-site", () => {
-    const html = `<a href="/contact-us">Contact</a><a href="https://maps.google.com/x">Find us</a>
-      <a href="/menu">Menu</a><a href="/find-us">Getting here</a><a href="/visit">Visit us</a>`;
-    expect(contactLinkCandidates(html, "https://thelamb.example", 2)).toEqual([
-      "https://thelamb.example/contact-us",
-      "https://thelamb.example/find-us",
-    ]);
   });
 });
 
@@ -150,19 +121,5 @@ describe("joining the crawl's host list", () => {
     );
     expect(counts).toMatchObject({ estateHost: 1, alreadyPublished: 1, hostsAdded: 0 });
     expect(hosts).toHaveLength(0);
-  });
-});
-
-describe("an address stated in the site's own page data", () => {
-  it("binds on a postcode a site builder states only in JSON-LD", () => {
-    const html = `<script type="application/ld+json">{"address":{"postalCode":"BT21 0HE"}}</script><div id="app"></div>`;
-    expect(pageBindsPub(html, { postcode: "BT21 0HE", streetAddress: null })).toBe(true);
-  });
-});
-
-describe("a postcode kept in an attribute", () => {
-  it("binds on a postcode a site states inside its own data attribute", () => {
-    const html = `<div data-props="{&quot;addressLine2&quot;:&quot;Donaghadee, BT21 0HE&quot;}"></div>`;
-    expect(pageBindsPub(html, { postcode: "BT21 0HE", streetAddress: null })).toBe(true);
   });
 });

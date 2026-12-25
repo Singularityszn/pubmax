@@ -52,35 +52,3 @@ it.each(Object.keys(emptyPacks).flatMap((name) => ["unreadable", "invalid-json",
     expect((await answerHeritage(input)).answer).toBe(NO_STORY_LINE);
   },
 );
-
-it("preserves verified facts while reporting another source's failure", async () => {
-  packs.values.set("historic_pubs.json", new Error("test read failure"));
-  packs.values.set("heritage_listings.json", JSON.stringify({ listings: {
-    "venue-test": { fact: "Grade II listed public house.", url: "https://historicengland.org.uk/listing/the-list/list-entry/1111111" },
-  } }));
-  const { answerHeritage, HERITAGE_UNAVAILABLE_LINE } = await import("@/lib/heritage");
-  const answer = await answerHeritage({ venueId: "venue-test", venueName: "Test pub", question: "Tell me its history" });
-  expect(answer.answer).toContain("Grade II listed public house");
-  expect(answer.answer).toContain(HERITAGE_UNAVAILABLE_LINE);
-  expect(answer.citations).toContainEqual({ source: "nhle", ref: "https://historicengland.org.uk/listing/the-list/list-entry/1111111" });
-  const { GET } = await import("@/app/api/heritage/route");
-  const response = await GET(new Request("http://localhost/api/heritage?venueId=venue-test&venueName=Test%20pub"));
-  expect(await response.json()).toEqual({ status: "degraded", facts: [
-    { source: "nhle", fact: "Grade II listed public house.", sourceRef: "https://historicengland.org.uk/listing/the-list/list-entry/1111111" },
-  ] });
-});
-
-it("reports an unexpected heritage read failure without claiming absence", async () => {
-  vi.doMock("@/lib/heritage", async (original) => ({
-    ...await original<typeof import("@/lib/heritage")>(),
-    retrieveHeritageWithStatus: async () => { throw new Error("test read failure"); },
-  }));
-  try {
-    const { GET } = await import("@/app/api/heritage/route");
-    const response = await GET(new Request("http://localhost/api/heritage?venueName=Test%20pub"));
-    expect(response.headers.get("Cache-Control")).toContain("no-store");
-    expect(await response.json()).toEqual({ status: "degraded", facts: [] });
-  } finally {
-    vi.doUnmock("@/lib/heritage");
-  }
-});

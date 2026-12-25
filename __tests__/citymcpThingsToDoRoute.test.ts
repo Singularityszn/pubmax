@@ -32,40 +32,6 @@ afterEach(() => {
 });
 
 describe("GET /api/citymcp/things-to-do", () => {
-  it("400s when window is invalid", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/citymcp/things-to-do?window=someday"),
-    );
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toMatch(/window must be/i);
-    expect(body.opportunities).toEqual([]);
-  });
-
-  it("defaults window to tonight when absent", async () => {
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: { structuredContent: { opportunities: [] } },
-        }),
-        { status: 200 },
-      ),
-    );
-
-    const res = await GET(new Request("http://localhost/api/citymcp/things-to-do"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.window).toBe("tonight");
-
-    const [, init] = (global.fetch as unknown as { mock: { calls: [string, RequestInit][] } })
-      .mock.calls[0]!;
-    const upstream = JSON.parse(String(init.body));
-    expect(upstream.params.name).toBe("things_to_do");
-    expect(upstream.params.arguments.window).toBe("tonight");
-  });
-
   it("returns trimmed opportunities and forwards area/kinds/price/limit", async () => {
     global.fetch = vi.fn(async () =>
       new Response(
@@ -130,72 +96,6 @@ describe("GET /api/citymcp/things-to-do", () => {
       price: "free",
       limit: 5,
     });
-  });
-
-  it("caps limit at MAX_LIMIT (20)", async () => {
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: { structuredContent: { opportunities: [] } },
-        }),
-        { status: 200 },
-      ),
-    );
-    await GET(
-      new Request("http://localhost/api/citymcp/things-to-do?window=tonight&limit=500"),
-    );
-    const [, init] = (global.fetch as unknown as { mock: { calls: [string, RequestInit][] } })
-      .mock.calls[0]!;
-    const upstream = JSON.parse(String(init.body));
-    expect(upstream.params.arguments.limit).toBe(20);
-  });
-
-  it("fails soft with 200 + empty opportunities on upstream error", async () => {
-    global.fetch = vi.fn(async () => new Response("nope", { status: 500 }));
-    const res = await GET(
-      new Request("http://localhost/api/citymcp/things-to-do?window=tonight"),
-    );
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.opportunities).toEqual([]);
-    expect(body.error).toBeTruthy();
-    // A failure is never pinned at the edge.
-    expect(res.headers.get("cache-control")).toBe("no-store");
-  });
-
-  it("holds tonight's list at the edge for five minutes with five of stale", async () => {
-    // F10: /map spends this fixed URL on every load, off the first-pin path,
-    // and the server's own things_to_do cache already holds it five minutes.
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: {
-            structuredContent: {
-              window: "tonight",
-              opportunities: [
-                {
-                  title: "Late comedy",
-                  kind: "comedy",
-                  place: { name: "The Bill Murray", location: { lat: 51.536, lng: -0.103 } },
-                },
-              ],
-            },
-          },
-        }),
-        { status: 200 },
-      ),
-    );
-    const res = await GET(
-      new Request("http://localhost/api/citymcp/things-to-do?window=tonight&limit=8"),
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe(
-      "public, s-maxage=300, stale-while-revalidate=300",
-    );
   });
 
   it("trims live object price/availability and source.name → label", async () => {

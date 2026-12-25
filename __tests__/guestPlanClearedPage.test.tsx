@@ -75,11 +75,6 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it("tells the account whose sign-in cleared the plan, once, on a page that loads first", async () => {
-  expect(await openPlan()).toMatchObject({ ever: true, settled: true });
-  expect((await openPlan()).ever).toBe(false);
-});
-
 it.each([
   ["A signs out in another tab", () => { releaseDeviceAccountOwner(localStorage, otherTab()); h.session = null; }],
   ["A's session ends", () => { h.session = null; }],

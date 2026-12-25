@@ -48,7 +48,7 @@ const STREAM_DEBOUNCE_MS = 180;
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
-export type UkBaseRestoreHint = { lat: number; lng: number } | null;
+type UkBaseRestoreHint = { lat: number; lng: number } | null;
 
 export type UkBaseRestoreFailure = "missing" | "unavailable";
 
@@ -152,7 +152,7 @@ const SUSPENDED_UK_BASE_STREAM_STATE: UkBaseStreamState = {
   searchable: [],
 };
 
-export function visibleUkBaseStreamState(
+function visibleUkBaseStreamState(
   published: PublishedUkBaseStreamState,
   scopeKey: string,
   suspended: boolean,
@@ -167,7 +167,7 @@ export function visibleUkBaseStreamState(
   };
 }
 
-export function nextUkBaseStreamToken(
+function nextUkBaseStreamToken(
   generation: { current: number },
   zoom: number,
   minZoom: number,
@@ -177,7 +177,7 @@ export function nextUkBaseStreamToken(
 }
 
 /** Invalidate the active viewport read before the camera settle debounce. */
-export function invalidateUkBaseStreamToken(
+function invalidateUkBaseStreamToken(
   generation: { current: number },
 ): void {
   generation.current += 1;

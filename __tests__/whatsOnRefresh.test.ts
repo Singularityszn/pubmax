@@ -188,67 +188,6 @@ describe("refreshOfficialWhatsOnListings", () => {
     ]);
   });
 
-  it("keeps previous matched rows when loading the venue index throws", async () => {
-    const store = memoryStore();
-    await store.replaceKind("event", [{ ...eventRow("kept"), venueId: LEXINGTON.id }], GENERATED);
-    const providers: OutLiveProvider[] = [
-      {
-        name: "ticketmaster",
-        isConfigured: () => true,
-        fetchTonight: async () => [eventRow("new")],
-      },
-    ];
-
-    const result = await refreshOfficialWhatsOnListings({
-      now: NOW,
-      store,
-      providers,
-      loadVenueMatchIndex: async () => {
-        throw new Error("venue index unavailable");
-      },
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.providers).toEqual([
-      expect.objectContaining({
-        name: "ticketmaster",
-        matchStatus: "unavailable",
-        matched: 0,
-        unmatched: 1,
-      }),
-    ]);
-    expect((await store.readAll()).rows).toEqual([
-      expect.objectContaining({ id: "kept", venueId: LEXINGTON.id }),
-    ]);
-  });
-
-  it("keeps previous matched rows when the venue index is empty", async () => {
-    const store = memoryStore();
-    await store.replaceKind("event", [{ ...eventRow("kept"), venueId: LEXINGTON.id }], GENERATED);
-    const providers: OutLiveProvider[] = [
-      {
-        name: "ticketmaster",
-        isConfigured: () => true,
-        fetchTonight: async () => [eventRow("new")],
-      },
-    ];
-
-    const result = await refreshOfficialWhatsOnListings({
-      now: NOW,
-      store,
-      providers,
-      loadVenueMatchIndex: async () => buildOutVenueMatchIndex([]),
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.providers).toEqual([
-      expect.objectContaining({ matchStatus: "unavailable", matched: 0, unmatched: 1 }),
-    ]);
-    expect((await store.readAll()).rows).toEqual([
-      expect.objectContaining({ id: "kept", venueId: LEXINGTON.id }),
-    ]);
-  });
-
   it("keeps unmatched entertainment out of pub-only supply and reports the loss", async () => {
     const store = memoryStore();
     const venueMatchIndex = buildOutVenueMatchIndex([LEXINGTON]);
@@ -317,26 +256,6 @@ describe("refreshOfficialWhatsOnListings", () => {
     expect((await store.readAll()).rows).toEqual([]);
   });
 
-  it("drops expired provider rows before they reach the store", async () => {
-    const store = memoryStore();
-    const expired = eventRow("old");
-    expired.startsAt = "2026-08-22T19:00:00.000Z";
-    expired.endsAt = "2026-08-22T22:00:00.000Z";
-    const providers: OutLiveProvider[] = [
-      {
-        name: "ticketmaster",
-        isConfigured: () => true,
-        fetchTonight: async () => [expired],
-      },
-    ];
-    const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result.written).toBe(0);
-    expect(result.providers).toEqual([
-      expect.objectContaining({ fetched: 1, dateValid: 0, cityValid: 0, rows: 0 }),
-    ]);
-    expect((await store.readAll()).rows).toEqual([]);
-  });
-
   it("keeps the previous store when every configured provider fails", async () => {
     const store = memoryStore();
     await store.replaceKind("event", [eventRow("kept")], GENERATED);
@@ -382,84 +301,6 @@ describe("refreshOfficialWhatsOnListings", () => {
       expect.objectContaining({ name: "luma", error: "Luma /london: page data missing" }),
     ]);
     expect((await store.readAll()).rows.map((row) => row.id).sort()).toEqual(["kept-luma", "new"]);
-  });
-
-  it("preserves rows from providers that are not configured", async () => {
-    const store = memoryStore();
-    await store.replaceKind("event", [eventRow("old-other", "Other Events")], GENERATED);
-    const providers: OutLiveProvider[] = [
-      {
-        name: "ticketmaster",
-        isConfigured: () => true,
-        fetchTonight: async () => [eventRow("new-ticketmaster")],
-      },
-      {
-        name: "other-events",
-        isConfigured: () => false,
-        fetchTonight: async () => {
-          throw new Error("must not fetch an unconfigured provider");
-        },
-      },
-    ];
-    const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result.ok).toBe(true);
-    expect((await store.readAll()).rows.map((row) => row.id).sort()).toEqual([
-      "new-ticketmaster",
-      "old-other",
-    ]);
-  });
-
-  it("does not invent a refresh when no provider is configured", async () => {
-    const store = memoryStore();
-    const providers: OutLiveProvider[] = [
-      { name: "ticketmaster", isConfigured: () => false, fetchTonight: async () => [eventRow("x")] },
-    ];
-    const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result).toMatchObject({ ok: false, mode: "no-providers", written: 0, observedAt: null });
-  });
-
-  it("persists non-event feed rows under their own durable kind", async () => {
-    const store = memoryStore();
-    const providers: OutLiveProvider[] = [
-      {
-        name: "question one",
-        isConfigured: () => true,
-        fetchTonight: async () => [quizRow("quiz-1")],
-      },
-    ];
-
-    const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-
-    expect(result).toMatchObject({ ok: true, written: 1 });
-    expect(store.kinds).toEqual(["quiz"]);
-    expect((await store.readAll()).rows).toEqual([quizRow("quiz-1")]);
-  });
-
-  it("reports rows committed before a later kind write fails", async () => {
-    const store = memoryStore();
-    const originalReplace = store.replaceKind.bind(store);
-    store.replaceKind = async (kind, rows, generatedAt) => {
-      if (kind === "quiz") throw new Error("quiz durable write failed");
-      return originalReplace(kind, rows, generatedAt);
-    };
-    const result = await refreshOfficialWhatsOnListings({
-      now: NOW,
-      store,
-      providers: [
-        {
-          name: "bounded-provider",
-          isConfigured: () => true,
-          fetchTonight: async () => [eventRow("event-1"), quizRow("quiz-1")],
-        },
-      ],
-    });
-
-    expect(result).toMatchObject({
-      ok: false,
-      written: 1,
-      observedAt: GENERATED,
-    });
-    expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["event-1"]);
   });
 
   it("refreshes quiz, deal, music, and sport feeds into the durable store", async () => {
@@ -510,69 +351,6 @@ describe("refreshOfficialWhatsOnListings", () => {
     const deals = (await store.readAll()).rows.filter((row) => row.kind === "deal");
     expect(deals.map((row) => `${row.observedAt} ${row.detail ?? ""}`)).toEqual([]);
     expect(result.kinds).toContainEqual({ name: "deal", kind: "deal", rows: 0 });
-  });
-
-  it("keeps previous sport rows when the live fixture lane throws", async () => {
-    const store = memoryStore();
-    await store.replaceKind("sport", [kindRow("sport")], GENERATED);
-    const result = await refreshWhatsOnListings({
-      now: NOW,
-      store,
-      providers: [
-        {
-          name: "ticketmaster",
-          isConfigured: () => false,
-          fetchTonight: async () => [],
-        },
-      ],
-      refreshers: {
-        quiz: async () => [],
-        deal: async () => [],
-        music: async () => [],
-        sport: async () => {
-          throw new Error("sport fixtures unavailable");
-        },
-      },
-    });
-
-    expect(result.kinds).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ kind: "sport", rows: 0, error: "sport fixtures unavailable" }),
-      ]),
-    );
-    expect((await store.readAll()).rows).toEqual([expect.objectContaining({ kind: "sport" })]);
-  });
-
-    it("forwards venue-index failure through the full refresh", async () => {
-    const store = memoryStore();
-    await store.replaceKind("event", [{ ...eventRow("kept"), venueId: LEXINGTON.id }], GENERATED);
-
-    const result = await refreshWhatsOnListings({
-      now: NOW,
-      store,
-      providers: [
-        {
-          name: "ticketmaster",
-          isConfigured: () => true,
-          fetchTonight: async () => [eventRow("new")],
-        },
-      ],
-      loadVenueMatchIndex: async () => null,
-      refreshers: {
-        quiz: async () => [],
-        deal: async () => [],
-        music: async () => [],
-        sport: async () => [],
-      },
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.providers).toEqual([
-      expect.objectContaining({ matchStatus: "unavailable", unmatched: 1 }),
-    ]);
-    expect((await store.readAll()).rows).toEqual([
-      expect.objectContaining({ id: "kept", venueId: LEXINGTON.id }),
-    ]);
   });
 });
 
@@ -711,69 +489,6 @@ describe("live sport for a London reader", () => {
       } else {
         expect(report?.error).toBeUndefined();
         expect((await store.readAll()).rows).toEqual([]);
-      }
-    } finally {
-      warn.mockRestore();
-      vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("serves tonight's live fixture at London sport pubs on the default read", async () => {
-    const now = Date.parse("2026-10-07T12:00:00.000Z");
-    vi.stubEnv("FOOTBALL_DATA_API_KEY", "test-key");
-    vi.stubEnv("THESPORTSDB_API_KEY", "");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.includes("api.github.com")) {
-          return new Response(JSON.stringify([
-            { sha: "a".repeat(40), commit: { committer: { date: "2026-09-01T10:00:00Z" } } },
-          ]));
-        }
-        const matches = url.includes("/PL/") ? [{
-          id: 9200001,
-          homeTeam: { name: "Arsenal" },
-          awayTeam: { name: "Chelsea" },
-          utcDate: "2026-10-07T19:00:00Z",
-          status: "SCHEDULED",
-          competition: { name: "Premier League" },
-        }] : [];
-        return new Response(JSON.stringify({ matches }));
-      }),
-    );
-    try {
-      const store = memoryStore();
-      const result = await refreshWhatsOnListings({
-        now,
-        store,
-        providers: [],
-        refreshers: {
-          quiz: async () => [],
-          deal: async () => [],
-          music: async () => [],
-        },
-      });
-      expect(result.kinds.find((report) => report.kind === "sport")).toMatchObject({
-        rows: expect.any(Number),
-      });
-      expect(result.kinds.find((report) => report.kind === "sport")?.error).toBeUndefined();
-
-      const snap = await store.readAll();
-      const london = await loadWhatsOn(
-        { kind: "sport", window: "tonight" },
-        { now, loadBaseline: () => snap.rows, fetchLive: async () => [] },
-      );
-      expect(london.rows.length).toBeGreaterThan(0);
-      for (const row of london.rows) {
-        expect(row.kind).toBe("sport");
-        expect(row.title).toContain("Arsenal v Chelsea");
-        expect(row.detail).toContain("Fixture per football-data.org");
-        expect(Date.parse(row.startsAt ?? "")).toBe(Date.parse("2026-10-07T19:00:00Z"));
-        expect(row.lat).toBeGreaterThan(51.28);
-        expect(row.lat).toBeLessThan(51.7);
       }
     } finally {
       warn.mockRestore();

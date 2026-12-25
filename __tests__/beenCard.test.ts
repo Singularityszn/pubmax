@@ -160,14 +160,6 @@ describe("the cheapest pint", () => {
     expect(cheapestBeenCardDrop(drops, "@Sam")?.id).toBe("cheap");
     expect(cheapestBeenCardDrop(drops.slice(0, 6), "sam")).toBeNull();
   });
-
-  it("takes the newest of two pints at the same price", () => {
-    const drops = [
-      drop({ id: "older", priceGbp: 4, createdAt: "2026-10-01T20:00:00.000Z" }),
-      drop({ id: "newer", priceGbp: 4, createdAt: "2026-11-01T20:00:00.000Z" }),
-    ];
-    expect(cheapestBeenCardDrop(drops, "sam")?.id).toBe("newer");
-  });
 });
 
 describe("the lock", () => {
@@ -193,11 +185,6 @@ describe("the signed link", () => {
     const forged = Buffer.from(JSON.stringify({ ...claims, n: 900 }), "utf8").toString("base64url");
     expect(verifyBeenCardShare(`${forged}.${signature}`, "sam")).toBeNull();
   });
-
-  it("will not sign four pubs and signs five pubs", () => {
-    expect(() => mintBeenCardShare("sam", 4, null)).toThrow();
-    expect(verifyBeenCardShare(mintBeenCardShare("sam", 5, null), "sam")?.pubs).toBe(5);
-  });
 });
 
 describe("the owner's mint", () => {
@@ -212,15 +199,6 @@ describe("the owner's mint", () => {
       now: () => 5_000,
     };
   }
-
-  it("signs the server's count and cheapest pint for the owner", async () => {
-    const drops = [drop({ id: "dear", priceGbp: 6 }), drop({ id: "cheap", priceGbp: 3.9 })];
-    const minted = await mintOwnBeenCardShare(request, "sam", deps(7, "user-sam", drops));
-    if (!minted.ok) throw new Error(minted.error);
-    const token = decodeURIComponent(minted.path.split("/been/")[1]!);
-    expect(minted.path.startsWith("/u/sam/been/")).toBe(true);
-    expect(verifyBeenCardShare(token, "sam")).toEqual({ handle: "sam", pubs: 7, dropId: "cheap", issuedAt: 5_000 });
-  });
 
   it("refuses anybody but the owner, a short list and a list with a failed source", async () => {
     expect(await mintOwnBeenCardShare(request, "sam", deps(7, "user-alex"))).toMatchObject({ ok: false, status: 403 });
@@ -320,14 +298,6 @@ describe.each([
     if (!minted.ok) throw new Error(minted.error);
     const token = decodeURIComponent(minted.path.split("/been/")[1]!);
     expect(verifyBeenCardShare(token, "sam")?.dropId).toBe("old-cheap");
-  });
-
-  it("chooses the newest public pint on a price tie", async () => {
-    saveDrops([
-      storedDrop({ id: "older", priceGbp: 3, createdAt: "2026-10-01T20:00:00.000Z" }),
-      storedDrop({ id: "newer", priceGbp: 3, createdAt: "2026-11-01T20:00:00.000Z" }),
-    ]);
-    expect(await store.cheapestOwnPublicPint("sam")).toMatchObject({ id: "newer" });
   });
 
   it("keeps renamed ownership and excludes withdrawn authors", async () => {

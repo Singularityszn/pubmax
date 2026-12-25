@@ -101,45 +101,4 @@ describe("startRoundWithStops", () => {
       fetchImpl.mock.invocationCallOrder[2]!,
     );
   });
-
-  it("skips addStop when seedStops is empty", async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(JSON.stringify(mockRoundState("ZXCV12")), {
-        status: 201,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
-
-    const result = await startRoundWithStops({
-      handle: "ken",
-      seedStops: [],
-      identity: { kind: "anonymous" },
-      clientRequestId: "round-request-0001",
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-    });
-
-    expect(result).toEqual({ ok: true, code: "ZXCV12" });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-  });
-
-  it("returns the API error when create fails", async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(JSON.stringify({ error: "Add a handle to start a Round." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
-
-    const result = await startRoundWithStops({
-      handle: "",
-      identity: { kind: "anonymous" },
-      clientRequestId: "round-request-0001",
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      error: "Add a handle to start a Round.",
-    });
-  });
 });

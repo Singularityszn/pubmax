@@ -32,7 +32,6 @@ vi.mock("@/lib/supabase", () => ({
 import type { PlanState } from "@/lib/plan";
 import {
   claimPlanMembership,
-  linkPlanOwnerUser,
   recoverPlanMembership,
 } from "@/lib/planCrewIdentity";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
@@ -164,12 +163,6 @@ describe("account claim RPC failures", () => {
     expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_account_invite_seat_atomic");
     expect(supabase.rpc).not.toHaveBeenCalledWith("redeem_plan_invite_idempotent_atomic", expect.anything());
     expect(supabase.queryCalls).not.toContainEqual(["eq", "user_id", USER_ID]);
-  });
-
-  it("stamps the Plan owner through the configured store", async () => {
-    supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
-
-    await expect(linkPlanOwnerUser(PLAN_ID, USER_ID)).resolves.toBe(true);
   });
 
   it.each([

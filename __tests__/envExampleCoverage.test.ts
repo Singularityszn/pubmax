@@ -1,35 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { describe, it, expect } from "vitest";
-import { defined } from "@/__tests__/helpers/defined";
-
-import { PLATFORM_OWNED } from "@/lib/envCoverageLint.mjs";
-
-function documentedNames(): Set<string> {
-  const source = readFileSync(join(process.cwd(), ".env.example"), "utf8");
-  const names = new Set<string>();
-  for (const line of source.split("\n")) {
-    const match = /^([A-Z0-9_]+)=/.exec(line.trim());
-    if (match) names.add(defined(match[1]));
-  }
-  return names;
-}
-
-describe("environment configuration declarations", () => {
-  it("keeps platform-owned names separate from operator settings", () => {
-    const documented = documentedNames();
-    const overlap = Object.keys(PLATFORM_OWNED).filter((name) => documented.has(name));
-    expect(overlap).toEqual([]);
-  });
-
-  it("identifies the owner of each platform setting", () => {
-    for (const [name, owner] of Object.entries(PLATFORM_OWNED)) {
-      expect(name).toMatch(/^[A-Z][A-Z0-9_]*$/);
-      expect(owner.trim().length).toBeGreaterThan(0);
-    }
-  });
-});
 
 describe("environment coverage lint rule", () => {
   it("rejects undocumented reads and accepts declared settings", async () => {

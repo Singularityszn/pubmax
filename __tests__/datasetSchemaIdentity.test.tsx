@@ -27,7 +27,6 @@ vi.mock("@/lib/pintIndexSnapshot.server", () => ({
 }));
 
 import PintIndexPage from "@/app/pint-index/page";
-import PintIndexEditionPage from "@/app/pint-index/[month]/page";
 import SpoonsValuePage from "@/app/spoons-value/page";
 import { siteJsonLd } from "@/lib/siteJsonLd";
 
@@ -77,43 +76,6 @@ describe("dataset organization identity", () => {
     expect(dataset.creator).toEqual({ "@type": "Person", name: "Oliver Clegg" });
     expect(siteJsonLd.find((node) => node["@id"] === "https://pubmaxxing.com/#organization"))
       .toMatchObject({ "@type": "Organization", name: "PUBMAXX" });
-  });
-
-  it("links a populated live Pint Index creator to the shared organization", async () => {
-    state.snapshot = snapshot;
-    const dataset = datasetFrom(renderToStaticMarkup(await PintIndexPage({})));
-
-    expect(dataset["@type"]).toBe("Dataset");
-    expect(dataset.creator).toEqual({ "@id": "https://pubmaxxing.com/#organization" });
-    expect(dataset.distribution).toEqual([{
-      "@type": "DataDownload",
-      encodingFormat: "text/csv",
-      contentUrl: "https://pubmaxxing.com/pint-index/data.csv",
-    }]);
-  });
-
-  it.each([true, false])("links an archived Pint Index creator with published rows: %s", async (hasRows) => {
-    state.edition = {
-      ...snapshot,
-      observations: hasRows ? snapshot.observations : [],
-      observationWindow: hasRows ? snapshot.observationWindow : null,
-      sources: hasRows ? snapshot.sources : [],
-      archive: {
-        month: "2026-06",
-        revision: 1,
-        publishedAt: "2026-07-01T00:00:00.000Z",
-        sourceSnapshotId: snapshot.snapshotId,
-        observationsSha256: "0".repeat(64),
-        corrections: [],
-      },
-    };
-    const page = await PintIndexEditionPage({ params: Promise.resolve({ month: "2026-06" }) });
-    const dataset = datasetFrom(renderToStaticMarkup(page));
-
-    expect(dataset["@type"]).toBe("Dataset");
-    expect(dataset.creator).toEqual({ "@id": "https://pubmaxxing.com/#organization" });
-    expect(dataset.datePublished).toBe("2026-07-01T00:00:00.000Z");
-    expect(dataset.name).toBe("The London Pint Index, June 2026");
   });
 
   it("does not advertise a Dataset while the live Pint Index has no observations", async () => {

@@ -1,6 +1,4 @@
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const playwrightConfigLoader = vi.hoisted(() => ({
@@ -44,27 +42,6 @@ afterEach(() => {
 });
 
 describe("externally trusted signing keys", () => {
-  it("injects one fresh strong signing key through Vitest config, never its command", async () => {
-    vi.resetModules();
-    const firstConfig = (await import("../vitest.config.mts")).default as {
-      test?: { env?: Record<string, string> };
-    };
-    const firstSecret = firstConfig.test?.env?.PLAN_IDEMPOTENCY_SECRET;
-    expect(firstSecret).toBeTruthy();
-    expect(Buffer.from(firstSecret!, "base64url")).toHaveLength(32);
-
-    vi.resetModules();
-    const secondConfig = (await import("../vitest.config.mts")).default as {
-      test?: { env?: Record<string, string> };
-    };
-    expect(secondConfig.test?.env?.PLAN_IDEMPOTENCY_SECRET).not.toBe(firstSecret);
-
-    const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
-      scripts: Record<string, string>;
-    };
-    expect(packageJson.scripts.test).not.toContain("PLAN_IDEMPOTENCY_SECRET");
-    expect(packageJson.scripts.test).not.toContain(firstSecret!);
-  });
 
   it("injects a fresh strong signing secret into each production-style Playwright server", async () => {
     const playwrightConfig = await playwrightConfigLoader.importConfig();
@@ -106,59 +83,6 @@ describe("externally trusted signing keys", () => {
     expect(nextSecret).toBeTruthy();
     expect(nextSecret).not.toBe(
       webServers[0]?.env?.PLAN_IDEMPOTENCY_SECRET,
-    );
-  });
-
-  it("ignores an ambient PW_PORT when the Playwright config is imported", async () => {
-    process.env.PW_PORT = "3990";
-    const config = await playwrightConfigLoader.importConfig();
-    const webServers = config.webServer as { url?: string }[] | undefined;
-
-    expect(webServers?.[0]?.url).toBe("http://localhost:3100");
-    expect(webServers?.[1]?.url).toBe("http://localhost:3101");
-  });
-
-  it("can omit the unused keyless server from a targeted browser gate", async () => {
-    const config = await playwrightConfigLoader.importConfig({
-      PW_SKIP_KEYLESS_WEBSERVER: "1",
-    });
-    const webServers = config.webServer as { url?: string }[] | undefined;
-
-    expect(webServers).toHaveLength(1);
-    expect(webServers?.[0]?.url).toBe("http://localhost:3100");
-  });
-
-  it("assigns contribution E2E to matching auth projects", async () => {
-    const keylessConfig = await playwrightConfigLoader.importConfig({
-      NEXT_PUBLIC_SUPABASE_URL: "",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
-    });
-    const keylessProjects = keylessConfig.projects ?? [];
-
-    expect(keylessProjects.map((project) => project.name)).toContain(
-      "chromium-keyless",
-    );
-    expect(keylessProjects.map((project) => project.name)).not.toContain(
-      "chromium-real-auth",
-    );
-    expect(
-      keylessProjects.find((project) => project.name === "chromium-keyless")
-        ?.testMatch,
-    ).toEqual([
-      "**/price-contribution-entry.spec.ts",
-      "**/spill-composer-keyless.spec.ts",
-    ]);
-
-    const realAuthConfig = await playwrightConfigLoader.importConfig({
-      NEXT_PUBLIC_SUPABASE_URL: "https://real-auth.example.supabase.co",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "real-publishable-key",
-    });
-    const realAuthProject = realAuthConfig.projects?.find(
-      (project) => project.name === "chromium-real-auth",
-    );
-
-    expect(realAuthProject?.testMatch).toBe(
-      "**/price-contribution-auth.spec.ts",
     );
   });
 

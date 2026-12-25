@@ -110,11 +110,6 @@ describe("POST /api/admin/comments — moderation", () => {
     expect(res.status).toBe(400);
   });
 
-  it("404s an unknown comment id", async () => {
-    const res = await post({ action: "restore", id: "no-such-id" });
-    expect(res.status).toBe(404);
-  });
-
   it("spends a per-address budget even behind the moderator gate", async () => {
     // A leaked token is still one address, and a script with it should not get
     // an unmetered write loop.

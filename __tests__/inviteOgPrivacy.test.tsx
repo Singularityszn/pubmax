@@ -167,18 +167,4 @@ describe("invite link metadata privacy", () => {
       expect(JSON.stringify(metadata)).not.toContain(secret);
     }
   });
-
-  it("uses safe metadata labels when the area and start time are unavailable", async () => {
-    store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, stops: [], plan: { ...plan.plan, startTime: "invalid" } } });
-    const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
-    const preview = {
-      title: "You’re invited",
-      description: "Time to be confirmed",
-    };
-    expect(metadata).toMatchObject({
-      ...preview,
-      openGraph: preview,
-      twitter: preview,
-    });
-  });
 });

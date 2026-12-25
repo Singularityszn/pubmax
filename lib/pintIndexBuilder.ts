@@ -57,7 +57,7 @@ type IndexMapPint = {
 };
 
 /** Why a price did not reach the snapshot. Closed, and each is counted. */
-export const PINT_INDEX_EXCLUSION_REASONS = [
+const PINT_INDEX_EXCLUSION_REASONS = [
   "date_missing",
   "measure_not_pint",
   "price_not_recorded",

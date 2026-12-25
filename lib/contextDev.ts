@@ -50,7 +50,7 @@ const CONTEXT_DEV_REQUEST_TIMEOUT_MS = 60_000;
  * hour per retry. Past this ceiling the answer is that we are rate limited,
  * which the next scheduled run can act on, rather than a job that hangs.
  */
-export const CONTEXT_DEV_MAX_RETRY_AFTER_MS = 30_000;
+const CONTEXT_DEV_MAX_RETRY_AFTER_MS = 30_000;
 
 export type ContextDevBudget = {
   /** Requests this run may send in total. */
@@ -79,7 +79,7 @@ export function createContextDevBudget(limit: number): ContextDevBudget {
   };
 }
 
-export type ContextDevFailure = {
+type ContextDevFailure = {
   code: string;
   message: string;
   retryable: boolean;
@@ -120,13 +120,9 @@ export type ContextDevCallOptions = {
   robots?: RobotsChecker;
 };
 
-export function contextDevApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
+function contextDevApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
   const key = env.CONTEXT_DEV_API_KEY?.trim();
   return key ? key : null;
-}
-
-export function isContextDevConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return contextDevApiKey(env) !== null;
 }
 
 function defaultSleep(ms: number): Promise<void> {

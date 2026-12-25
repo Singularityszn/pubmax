@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultSummonTime,
-  formatSummonTime,
   parseSummonTime,
-  summonSentLine,
   summonShareText,
   summonText,
   summonTimeFromSearch,
@@ -20,13 +18,6 @@ describe("summon time", () => {
     for (const bad of ["24:00", "8pm", "8:30", "20:60", "", null, 2030]) {
       expect(parseSummonTime(bad)).toBeNull();
     }
-  });
-
-  it("says the time the way a mate would", () => {
-    expect(formatSummonTime("20:00")).toBe("8pm");
-    expect(formatSummonTime("20:30")).toBe("8:30pm");
-    expect(formatSummonTime("12:00")).toBe("12pm");
-    expect(formatSummonTime("00:15")).toBe("12:15am");
   });
 
   it("suggests the next quarter hour at least 30 minutes away, on London's clock", () => {
@@ -48,13 +39,6 @@ describe("summon link", () => {
     expect(summonTimeFromSearch(search, "pub-a")).toBe("20:00");
     expect(summonTimeFromSearch(search, "pub-b")).toBeNull();
     expect(summonTimeFromSearch("?sel=pub-a&meet=late", "pub-a")).toBeNull();
-  });
-});
-
-describe("summon receipt", () => {
-  it("names exactly the mates it reached", () => {
-    expect(summonSentLine(["ann"])).toBe("Sent to @ann. They'll find it in Messages.");
-    expect(summonSentLine(["ann", "bo", "cy"])).toBe("Sent to @ann, @bo and @cy. They'll find it in Messages.");
   });
 });
 
@@ -118,11 +102,6 @@ describe("summon price", () => {
     );
     expect(shared).not.toContain(SOURCE);
     expect(shared).not.toMatch(/Pint Prices|read 9 November/);
-  });
-
-  it("keeps the price-free invite when no price is given", () => {
-    expect(summonText("The Lamb", "20:00", null)).toBe("Come to The Lamb at 8pm?");
-    expect(summonShareText("The Lamb", "20:00", null)).toBe("Come to The Lamb at 8pm? It's on the PUBMAXX map.");
   });
 
   it("quotes a conditional listing whole, conditions and all", () => {

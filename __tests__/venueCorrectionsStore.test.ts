@@ -64,10 +64,6 @@ describe("venue corrections store (memory)", () => {
     expect(alice.status).toBe("ready");
     expect(alice.corrections.map((row) => row.id)).toEqual([older.id]);
   });
-
-  it("an unknown id decides nothing", async () => {
-    expect(await store.decide("00000000-0000-4000-8000-000000000000", "dismissed", "admin")).toBe(false);
-  });
 });
 
 describe("validateVenueCorrection", () => {

@@ -40,12 +40,12 @@ export function palForNav(pal: PubPal | null, accountId: string | null): PubPal 
 }
 
 /** The door's accessible name. */
-export function palNavLabel(pal: PubPal | null): string {
+function palNavLabel(pal: PubPal | null): string {
   return pal ? `Pub Pal, ${pal.name}` : "Pub Pal";
 }
 
 /** Whether /pal is the page open now. */
-export function palNavActive(pathname: string): boolean {
+function palNavActive(pathname: string): boolean {
   return pathname === PAL_NAV_HREF || pathname.startsWith(`${PAL_NAV_HREF}/`);
 }
 

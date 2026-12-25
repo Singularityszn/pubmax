@@ -46,7 +46,7 @@ export type MomentPhotoKind = "jpeg" | "png" | "webp" | "heic";
 /** Enough leading bytes to name any of the four containers. */
 export const PHOTO_SNIFF_BYTES = 16;
 
-export const MOMENT_PHOTO_NOT_A_PHOTO_LINE = "That file is not a photo. Choose a JPEG, PNG, WebP or HEIC.";
+const MOMENT_PHOTO_NOT_A_PHOTO_LINE = "That file is not a photo. Choose a JPEG, PNG, WebP or HEIC.";
 
 const MIME_BY_KIND: Record<MomentPhotoKind, string> = {
   jpeg: "image/jpeg",
@@ -101,7 +101,7 @@ export type MomentFitAttempt = {
 export const MOMENT_FIT_LONG_EDGES: readonly number[] = [2560, 2048, 1600, 1280];
 
 /** Qualities tried at each edge, best first. */
-export const MOMENT_FIT_QUALITIES: readonly number[] = [0.86, 0.78, 0.7];
+const MOMENT_FIT_QUALITIES: readonly number[] = [0.86, 0.78, 0.7];
 
 export const MOMENT_FIT_OUTPUT_TYPE = "image/jpeg";
 

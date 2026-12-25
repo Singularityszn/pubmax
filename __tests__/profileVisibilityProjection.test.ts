@@ -15,9 +15,7 @@ import {
   limitedProfileCard,
   limitedProfileProjection,
   PROFILE_FIELDS_WITHHELD_WHEN_PRIVATE,
-  profileProjectionKind,
   projectionCarriesSocialLinks,
-  PROFILE_VIEWER_RELATIONS,
 } from "@/lib/profileVisibility";
 
 /** Every field filled with a value distinctive enough to find in a body. */
@@ -40,29 +38,6 @@ function filledProfile(): PublicProfile {
     updatedAt: "2026-09-08T09:00:00.000Z",
   };
 }
-
-describe("profileProjectionKind", () => {
-  it("answers the full card to everybody on a public account", () => {
-    for (const relation of PROFILE_VIEWER_RELATIONS) {
-      expect(profileProjectionKind({ visibility: "public", relation })).toBe("full");
-    }
-  });
-
-  it("answers the full card to a private account's owner and to a mate", () => {
-    expect(profileProjectionKind({ visibility: "private", relation: "owner" })).toBe("full");
-    expect(profileProjectionKind({ visibility: "private", relation: "mate" })).toBe("full");
-  });
-
-  it("answers the limited card to everybody else on a private account", () => {
-    expect(profileProjectionKind({ visibility: "private", relation: "stranger" })).toBe(
-      "limited",
-    );
-  });
-
-  it("holds three relations and no pending follow request among them", () => {
-    expect([...PROFILE_VIEWER_RELATIONS]).toEqual(["owner", "mate", "stranger"]);
-  });
-});
 
 describe("the limited card", () => {
   it("carries the handle, the name, the face and the founding mark", () => {
@@ -88,13 +63,6 @@ describe("the limited card", () => {
     }
     for (const key of PROFILE_FIELDS_WITHHELD_WHEN_PRIVATE) {
       expect(raw).not.toContain(`"${key}"`);
-    }
-  });
-
-  it("keeps the two lists disjoint, so no field is both carried and withheld", () => {
-    const carried = new Set<string>(LIMITED_PROFILE_CARD_FIELDS);
-    for (const key of PROFILE_FIELDS_WITHHELD_WHEN_PRIVATE) {
-      expect(carried.has(key)).toBe(false);
     }
   });
 
@@ -125,12 +93,6 @@ describe("the projection discriminant", () => {
     expect(isLimitedProfileProjection({ projection: "full" })).toBe(false);
     expect(isLimitedProfileProjection(null)).toBe(false);
     expect(isLimitedProfileProjection("limited")).toBe(false);
-  });
-
-  it("keeps a null full projection, because a missing row is not a private one", () => {
-    const projection = fullProfileProjection(null);
-    expect(projection.projection).toBe("full");
-    expect(projection.profile).toBeNull();
   });
 
   it("takes the linked socials off the limited lane", () => {

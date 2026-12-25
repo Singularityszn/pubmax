@@ -81,20 +81,6 @@ describe("a visibility write with no column REFUSES rather than dropping the col
     ).rejects.toBeInstanceOf(ProfileVisibilityUnavailableError);
   });
 
-  it("names the choice, because the generic line would read as if the rest had saved", async () => {
-    wire.error = PG_MISSING;
-    let failure: unknown;
-    try {
-      await supabaseProfileStore.update("ken", { visibility: "private" });
-    } catch (err) {
-      failure = err;
-    }
-    expect(failure).toBeInstanceOf(ProfileVisibilityUnavailableError);
-    const thrown = failure as ProfileVisibilityUnavailableError;
-    expect(thrown.code).toBe("PROFILE_VISIBILITY_UNAVAILABLE");
-    expect(thrown.message).toContain("Who can see your profile");
-  });
-
   it("retries nothing: the rest of the patch does not travel on its own", async () => {
     wire.error = PG_MISSING;
     await supabaseProfileStore

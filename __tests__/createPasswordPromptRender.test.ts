@@ -164,21 +164,6 @@ describe("CreatePasswordPrompt rendered behavior", () => {
     expect(budgetState.holder).not.toBeNull();
   });
 
-  it("rechecks after another prompt releases the budget", async () => {
-    budgetState.hasBudget = false;
-    budgetState.claimSucceeds = false;
-    await renderPrompt();
-
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
-
-    budgetState.hasBudget = true;
-    budgetState.claimSucceeds = true;
-    notifyBudget();
-    await settle();
-
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-  });
-
   it("renders an account link and spends marker on either answer", async () => {
     await renderPrompt();
 

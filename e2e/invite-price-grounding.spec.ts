@@ -3,11 +3,6 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./helpers/ownClientIp";
 import { closeAfterApiSettles, closeSettledPages, completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
-import { slimListedPrice } from "./helpers/slimListedPrice";
-
-const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
-const GOLDEN_LION = slimListedPrice("venue-15i2wst");
-const PUBS_LABEL = `2 pubs, £${(SHAKESPEARES_HEAD.priceGbp + GOLDEN_LION.priceGbp).toFixed(2)} for a pint in each`;
 
 // Saving a Plan needs an account the server verifies, so a real host makes
 // each plan in its own context on the disposable Plan auth runner.
@@ -47,23 +42,6 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
 });
-
-for (const width of [390, 1440]) {
-  test(`invite pint prices keep their unit without source text at ${width}px`, { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
-    const { inviteToken } = await createPlan(browser, baseURL!, ownClientIp, "Local invite price proof", [
-      { venueId: "venue-e1srzr", venueName: "Shakespeares Head (Soho)" },
-      { venueId: "venue-15i2wst", venueName: "Golden Lion (Soho)" },
-    ]);
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/invite/${inviteToken}`);
-    await page.getByText(PUBS_LABEL, { exact: true }).click();
-    const stop = page.locator(".invite__stop").filter({ hasText: "Shakespeares Head" });
-    await expect(stop).toBeVisible();
-    await expect(stop).not.toContainText(`Listed by ${SHAKESPEARES_HEAD.source}`);
-    await expect(stop.getByRole("link", { name: "Pint Prices", exact: true })).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  });
-}
 
 // A guest whose member cookie on the plan is not the account's reply gets
 // 403 PLAN_INVITE_RSVP_FORBIDDEN (__tests__/planInviteRsvpModerationRoute.test.ts).

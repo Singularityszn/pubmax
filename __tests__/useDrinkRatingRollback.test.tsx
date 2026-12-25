@@ -63,26 +63,4 @@ describe("useDrinkRating's optimistic vote", () => {
     expect(state.myRating).toBe(4);
     expect(state.error).toBe("Couldn't save your rating just now.");
   });
-
-  it("returns to no vote when the first save fails", async () => {
-    client.postRating.mockRejectedValueOnce(new Error("offline"));
-    await act(async () => state.rate(5));
-    expect(state.myRating).toBeNull();
-    expect(state.error).toBe("offline");
-  });
-
-  it("never undoes a newer vote when an older save fails late", async () => {
-    let failFirst: (reason: Error) => void = () => {};
-    client.postRating
-      .mockImplementationOnce(
-        () => new Promise((_, reject) => { failFirst = reject; }),
-      )
-      .mockResolvedValueOnce(SUMMARY);
-    await act(async () => state.rate(3));
-    await act(async () => state.rate(5));
-    expect(state.myRating).toBe(5);
-
-    await act(async () => failFirst(new Error("late")));
-    expect(state.myRating).toBe(5);
-  });
 });

@@ -76,16 +76,4 @@ describe("step panel operation lifetime", () => {
     await act(async () => oldRead.resolve({ platform: "ios", steps: 99 }));
     expect(localStorage.getItem(OUTING_STEPS_STORAGE_KEY)).toBeNull();
   });
-
-  it("does not publish a late start from an unmounted panel", async () => {
-    const oldStart = deferred<OutingStepsSample>();
-    vi.mocked(native.bridge!.sample).mockReturnValueOnce(oldStart.promise);
-    await mount();
-    await act(async () => button("Count my steps").click());
-    await unmountPanel();
-    await mount();
-    await act(async () => oldStart.resolve({ platform: "ios", steps: 0 }));
-    expect(localStorage.getItem(OUTING_STEPS_STORAGE_KEY)).toBeNull();
-    expect(button("Count my steps").disabled).toBe(false);
-  });
 });

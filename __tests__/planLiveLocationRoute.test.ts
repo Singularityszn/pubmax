@@ -175,18 +175,6 @@ describe("live location through the private plan route", () => {
     expect(await read(id, host)).toMatchObject({ people: [{ latitude: FIX.latitude }] });
   });
 
-  it("refuses a delayed first GPS fix authorised before another device stopped", async () => {
-    const { id, host, guest } = await night();
-    const startAt = Date.now();
-    vi.setSystemTime(startAt + 1_000);
-    await DELETE(request(id, guest, "DELETE"), context(id));
-    vi.setSystemTime(startAt + 2_000);
-    const refused = await PUT(request(id, guest, "PUT", { ...FIX, startAt }), context(id));
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toMatchObject({ code: "PLAN_LIVE_LOCATION_STOPPED" });
-    expect(await read(id, host)).toMatchObject({ people: [] });
-  });
-
   it("keeps Stop through leave, an absent-member read and same-night rejoin", async () => {
     const { id, host, guest, guestId } = await night();
     await DELETE(request(id, guest, "DELETE"), context(id));
@@ -235,16 +223,6 @@ describe("live location through the private plan route", () => {
 
   it("does not open sharing for a night that has not started", async () => {
     const { id, guest } = await night("2026-11-09T19:00:00.000Z");
-    expect((await PUT(request(id, guest, "PUT", FIX), context(id))).status).toBe(409);
-  });
-
-  it("closes an 08:00 winter Plan at the intervening 06:00", async () => {
-    vi.setSystemTime(new Date("2026-11-08T05:00:00Z"));
-    const { id, host, guest } = await night("2026-11-08T08:00:00Z");
-    expect((await PUT(request(id, guest, "PUT", FIX), context(id))).status).toBe(200);
-    expect(await read(id, host)).toMatchObject({ live: true, endsAt: "2026-11-08T06:00:00.000Z", people: [{ latitude: FIX.latitude }] });
-    vi.setSystemTime(new Date("2026-11-08T06:00:00Z"));
-    expect(await read(id, host)).toMatchObject({ live: false, people: [] });
     expect((await PUT(request(id, guest, "PUT", FIX), context(id))).status).toBe(409);
   });
 

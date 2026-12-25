@@ -3,7 +3,7 @@ import "server-only";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { samePremises } from "@/lib/londonBasePubs.server";
-import { isAirportStation } from "@/lib/stationPages";
+import { isAirportStation, pubNameKey } from "@/lib/stationPages";
 import type { Station } from "@/lib/stationPageStations";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -44,12 +44,12 @@ export async function stationMapPubs(station: Station, curated: readonly Venue[]
   })).filter((pub) => !pub.curatedVenueId && !pub.unnamed && canonicalBundledVenueId(pub.id) === pub.id && isPublicRankablePub(pub));
   const held = curated
     .filter((venue) => Math.abs(venue.latitude - lat) < latRange * 2 && Math.abs(venue.longitude - lng) < lngRange * 2)
-    .map((venue) => ({ lat: venue.latitude, lng: venue.longitude, name: plainWords(venue.name) }));
+    .map((venue) => ({ lat: venue.latitude, lng: venue.longitude, name: plainWords(venue.name), key: pubNameKey(venue.name) }));
   const heldNear = (pub: UkBasePub) => held.some((venue) => {
     if (samePremises(venue, pub)) return true;
     const name = plainWords(pub.name);
     const metres = haversineMeters(venue.lat, venue.lng, pub.lat, pub.lng);
-    return venue.name === name ? metres <= SAME_NAME_METRES : metres <= NEAR_NAME_METRES && nameOpensOther(venue.name, name);
+    return venue.key === pubNameKey(pub.name) ? metres <= SAME_NAME_METRES : metres <= NEAR_NAME_METRES && nameOpensOther(venue.name, name);
   });
   return pubs.filter((pub) =>
     haversineMeters(lat, lng, pub.lat, pub.lng) <= withinMetres

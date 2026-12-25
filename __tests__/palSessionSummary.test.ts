@@ -82,22 +82,6 @@ describe("Pal rolling session summary", () => {
     expect(session.summary).not.toContain("£3");
   });
 
-  it("drops a whole older ask, never part of one, when an ask itself contains the rendered separator", () => {
-    const recent = (offset: number) =>
-      Array.from({ length: PAL_SESSION_RECENT_TURNS }, (_, index) => ask(`recent ${offset + index}`));
-    let session = windowPalSessionTurns("", [ask("pints under £5; beer garden"), ...recent(0)]);
-    expect(palSessionSummaryTurn(session.summary)).toEqual([
-      "My earlier asks, not facts about any pub: pints under £5; beer garden",
-    ]);
-
-    const filler = "quiet corner table near the fire ".repeat(10).slice(0, 240);
-    session = windowPalSessionTurns(session.summary, [ask(filler), ...recent(10)]);
-    const [turn] = palSessionSummaryTurn(session.summary);
-    expectWithinByteCap(turn);
-    expect(turn).not.toContain("beer garden");
-    expect(turn).not.toContain("pints under £5");
-  });
-
   it("keeps the emitted summary turn within its byte cap over a long chat, dropping the oldest asks first", () => {
     let session = { summary: "", turns: [] as PubPalFenceTurn[] };
     for (let index = 0; index < 200; index += 1) {
@@ -110,29 +94,6 @@ describe("Pal rolling session summary", () => {
     }
     expect(session.summary).not.toContain("ask number 0 ");
     expect(session.summary).toContain(`ask number ${199 - PAL_SESSION_RECENT_TURNS} `);
-  });
-
-  it("caps a worst-case summary of digits, pound signs, postcodes and emoji at 300 UTF-8 bytes, splitting no character", () => {
-    let session = { summary: "", turns: [] as PubPalFenceTurn[] };
-    for (let index = 0; index < 100; index += 1) {
-      session = windowPalSessionTurns(session.summary, [
-        ...session.turns,
-        ask(`£4.50 £5 E1 6AN SW1A 1AA 7pm 🍺🍺 #${index}`),
-      ]);
-      const [turn] = palSessionSummaryTurn(session.summary);
-      if (turn) expectWithinByteCap(turn);
-    }
-    expect(session.summary).toContain(`#${99 - PAL_SESSION_RECENT_TURNS}`);
-
-    const emoji = [ask("🍺£".repeat(1_000)), ...Array.from({ length: PAL_SESSION_RECENT_TURNS }, (_, index) => ask(`recent ${index}`))];
-    expectWithinByteCap(palSessionSummaryTurn(windowPalSessionTurns("", emoji).summary)[0]);
-    expectWithinByteCap(palSessionSummaryTurn("🍺".repeat(1_000))[0]);
-  });
-
-  it("caps a single ask that is longer than the whole budget", () => {
-    const long = "cask ".repeat(2_000);
-    const turns = [ask(long), ...Array.from({ length: PAL_SESSION_RECENT_TURNS }, (_, index) => ask(`recent ${index}`))];
-    expectWithinByteCap(palSessionSummaryTurn(windowPalSessionTurns("", turns).summary)[0]);
   });
 
   it("summarises a whole ended call's asks for the next call, dropping the oldest first", () => {

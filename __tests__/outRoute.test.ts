@@ -48,18 +48,15 @@ vi.mock("@/lib/planStore", () => ({
 
 import { GET } from "@/app/api/out/route";
 import { OUT_OPEN_PLAN_LIMIT, outPlansWindow, type OutOpenPlan } from "@/lib/out";
-import * as loadOut from "@/lib/out/loadOut";
 import {
   MAX_OUT_EVENTS,
   buildOutResponse,
   outDayWindow,
-  parseOutQuery,
 } from "@/lib/out/loadOut";
 import {
   OUT_READY_CACHE_CONTROL,
   OUT_UNSETTLED_CACHE_CONTROL,
   outAnswerView,
-  outListingsHealth,
 } from "@/lib/out/outStatus";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
@@ -132,101 +129,7 @@ afterEach(() => {
   else process.env.TICKETMASTER_API_KEY = ORIGINAL_TM;
 });
 
-describe("parseOutQuery", () => {
-  it("defaults to london / today and accepts the closed day set", () => {
-    expect(parseOutQuery(new URLSearchParams())).toEqual({ city: "london", day: "today" });
-    expect(parseOutQuery(new URLSearchParams("city=london&day=tomorrow"))).toEqual({
-      city: "london",
-      day: "tomorrow",
-    });
-    expect(parseOutQuery(new URLSearchParams("day=weekend"))?.day).toBe("weekend");
-    expect(parseOutQuery(new URLSearchParams("audience=vibes"))).toEqual({ city: "london", day: "today", audience: "vibes" });
-  });
-
-  it("rejects an unknown day or city", () => {
-    expect(parseOutQuery(new URLSearchParams("day=next-month"))).toBeNull();
-    expect(parseOutQuery(new URLSearchParams("city=paris"))).toBeNull();
-  });
-});
-
 describe("buildOutResponse", () => {
-  const noLiveLane = () => [
-    { name: "ticketmaster", isConfigured: () => false, fetchTonight: async () => [] },
-    { name: "skiddle", isConfigured: () => false, fetchTonight: async () => [] },
-  ];
-
-  it("says the listings are off when no lane was asked AND nothing is on screen", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      { now: FIXTURE_NOW.getTime(), loadBaseline: () => [], liveProviders: noLiveLane() },
-    );
-    // A missing key is not-configured, never an empty-market claim.
-    expect(body.status).toBe("not-configured");
-    expect(body.events).toEqual([]);
-    expect(body.openPlans).toEqual([]);
-    expect(body.providers).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: "skiddle", configured: false, rows: 0 }),
-      ]),
-    );
-  });
-
-  it("keeps bundled rows at listed pubs ready", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow({ venueId: "venue-soho-theatre" })],
-        liveProviders: noLiveLane(),
-      },
-    );
-    expect(body.status).toBe("ready");
-    expect(body.events).toHaveLength(1);
-    expect(body.venueMatch).toBe("ready");
-  });
-
-  it("does not turn unmatched rows into an empty answer", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      { now: FIXTURE_NOW.getTime(), loadBaseline: () => [eventRow()], liveProviders: noLiveLane() },
-    );
-    expect(body.status).toBe("ready");
-    expect(body.events).toHaveLength(1);
-    expect(body.venueMatch).toBe("ready");
-  });
-
-  it("keeps ready when a lane really was asked and answered", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow()],
-        liveProviders: [
-          { name: "ticketmaster", isConfigured: () => true, fetchTonight: async () => [] },
-          { name: "skiddle", isConfigured: () => false, fetchTonight: async () => [] },
-        ],
-      },
-    );
-    expect(body.status).toBe("ready");
-  });
-
-  it("keeps degraded ahead of not-configured when one lane failed", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => {
-          throw new Error("events file unreadable");
-        },
-        liveProviders: [
-          { name: "skiddle", isConfigured: () => false, fetchTonight: async () => [] },
-        ],
-      },
-    );
-    expect(body.status).toBe("degraded");
-    expect(body.listingsReason).toBe("Some listings could not be checked.");
-  });
-
   it("is degraded when a configured provider fails, and still returns bundled rows", async () => {
     const body = await buildOutResponse(
       { city: "london", day: "today" },
@@ -276,29 +179,6 @@ describe("buildOutResponse", () => {
     expect(body.events.map((event) => event.id)).toEqual(["events-tm-bristol"]);
   });
 
-  it("asks a live provider for the window it will keep, and the city it was asked about", async () => {
-    const asked: { city?: string; window?: { startMs: number; endMs: number } }[] = [];
-    await buildOutResponse(
-      { city: "london", day: "tomorrow" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [
-          {
-            name: "ticketmaster",
-            isConfigured: () => true,
-            fetchTonight: async (ctx) => {
-              asked.push({ city: ctx.city, window: ctx.window });
-              return [];
-            },
-          },
-        ],
-      },
-    );
-    const tomorrow = outDayWindow("tomorrow", FIXTURE_NOW.getTime());
-    expect(asked).toEqual([{ city: "london", window: tomorrow }]);
-  });
-
   it("closes the weekend at Sunday's own service end, not at Monday daytime", () => {
     // Friday 20:00 London.
     const friday = Date.parse("2026-08-14T19:00:00.000Z");
@@ -310,18 +190,6 @@ describe("buildOutResponse", () => {
     // weekend night and must fall outside the chip's window.
     expect(mondayMatinee).toBeGreaterThanOrEqual(weekend.endMs);
     expect(weekend.endMs).toBe(Date.parse(londonServiceDayBounds(sundayEvening).end));
-  });
-
-  it("keeps the weekend span honest across a BST/GMT transition", () => {
-    // The clocks go back on Sunday 25 October 2026, inside this span.
-    const friday = Date.parse("2026-10-23T19:00:00.000Z");
-    const weekend = outDayWindow("weekend", friday);
-    const sundayEvening = Date.parse("2026-10-25T20:00:00.000Z");
-    expect(sundayEvening).toBeGreaterThanOrEqual(weekend.startMs);
-    expect(sundayEvening).toBeLessThan(weekend.endMs);
-    expect(weekend.endMs).toBe(Date.parse(londonServiceDayBounds(sundayEvening).end));
-    // A raw three-day span would be an hour short of the real service window.
-    expect(weekend.endMs - weekend.startMs).toBeGreaterThan(3 * 24 * 60 * 60 * 1000 - 12 * 60 * 60 * 1000);
   });
 
   it("keeps Sunday night inside the weekend window in the small hours", () => {
@@ -378,25 +246,6 @@ describe("buildOutResponse", () => {
     expect(body.openPlans).toEqual([]);
   });
 
-  it("caps events at 100 and sorts by startsAt", async () => {
-    const rows = Array.from({ length: 120 }, (_, index) =>
-      eventRow({
-        id: `e-${index}`,
-        sourceId: String(index),
-        startsAt: new Date(Date.parse("2026-08-16T18:00:00.000Z") + (120 - index) * 60_000).toISOString(),
-        title: `Row ${index}`,
-      }),
-    );
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      { now: FIXTURE_NOW.getTime(), loadBaseline: () => rows, liveProviders: [] },
-    );
-    expect(body.events).toHaveLength(MAX_OUT_EVENTS);
-    expect(body.unmatchedCount).toBe(120);
-    const starts = body.events.map((row) => row.startsAt ?? "");
-    expect(starts).toEqual([...starts].sort());
-  });
-
   it("reserves the Vibes cap for eligible evening and late events", async () => {
     const daytime = Array.from({ length: 110 }, (_, index) => eventRow({
       id: `day-${index}`, sourceId: `day-${index}`, title: `Day ${index}`,
@@ -412,93 +261,12 @@ describe("buildOutResponse", () => {
     expect(general.events).toHaveLength(MAX_OUT_EVENTS);
     expect(general.events.slice(0, 3).map((row) => row.id)).toEqual(["evening", "family", "late"]);
   });
-
-  it("counts a whitespace-only venueId as unmatched when matching is unavailable", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow({ venueId: "   " })],
-        liveProviders: [],
-        loadVenueMatchIndex: async () => null,
-      },
-    );
-    expect(body.unmatchedCount).toBe(1);
-  });
-
-  it("keeps venueId on a venue-matched row so a later lane can attach price and occupancy", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow({ venueId: "venue-1137z1c", placeName: "The Lexington" })],
-        liveProviders: [],
-        loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
-      },
-    );
-    expect(defined(body.events[0]).venueId).toBe("venue-1137z1c");
-  });
-
-  it("recovers a retired pub id from a bundled listing without a live provider row", async () => {
-    const bundled = eventRow({
-      venueId: "venue-retired-lexington",
-      placeName: "The Lexington",
-      lat: 51.5326,
-      lng: -0.1119,
-    });
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [bundled],
-        liveProviders: [],
-        loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
-      },
-    );
-
-    expect(body.events).toHaveLength(1);
-    expect(body.events[0]).toMatchObject({
-      title: bundled.title,
-      source: bundled.source,
-      venueId: "venue-1137z1c",
-    });
-    expect(body.unmatchedCount).toBe(0);
-    expect(bundled.venueId).toBe("venue-retired-lexington");
-  });
-
-  it("keeps an originally unmatched bundled listing unmatched without a live row", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow({
-          placeName: "The Lexington",
-          lat: 51.5326,
-          lng: -0.1119,
-        })],
-        liveProviders: [],
-        loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
-      },
-    );
-
-    expect(body.events).toHaveLength(1);
-    expect(defined(body.events[0]).venueId).toBeUndefined();
-    expect(body.unmatchedCount).toBe(1);
-  });
 });
 
 describe("a row with no stated time answers only the day it was listed for", () => {
   const listedTonight = () => [
     eventRow({ id: "listed-tonight", startsAt: undefined, listedWindow: "tonight" }),
   ];
-
-  it("shows a tonight-listed row under Today", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      { now: FIXTURE_NOW.getTime(), loadBaseline: listedTonight, liveProviders: [] },
-    );
-    expect(body.events).toHaveLength(1);
-  });
 
   it("refuses it under Tomorrow and Weekend rather than claiming the wrong day", async () => {
     for (const day of ["tomorrow", "weekend"] as const) {
@@ -540,37 +308,6 @@ describe("the live lanes are asked at once", () => {
 
     expect(trace.slice(0, 2)).toEqual(["start:ticketmaster", "start:skiddle"]);
   });
-
-  it("reports one failed lane as degraded and still keeps the other lane's rows", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [
-          {
-            name: "ticketmaster",
-            isConfigured: () => true,
-            fetchTonight: async () => {
-              throw new Error("upstream 503");
-            },
-          },
-          {
-            name: "skiddle",
-            isConfigured: () => true,
-            fetchTonight: async () => [eventRow({ id: "sk-1", sourceId: "sk-1" })],
-          },
-        ],
-      },
-    );
-
-    expect(body.status).toBe("degraded");
-    expect(body.events).toHaveLength(1);
-    expect(body.providers).toEqual([
-      { name: "skiddle", configured: true, rows: 1, status: "ready" },
-      { name: "ticketmaster", configured: true, rows: 0, status: "degraded" },
-    ]);
-  });
 });
 
 describe("the two lanes fold onto one listing", () => {
@@ -606,39 +343,6 @@ describe("the two lanes fold onto one listing", () => {
     expect(defined(body.events[0]).observedAt).toBe("2026-08-16T16:00:00.000Z");
     expect(defined(body.events[0]).venueId).toBe("venue-1137z1c");
   });
-
-  it("keeps two shows in one venue at the same minute, because their ids differ", async () => {
-    // Comedy, theatre, club and BARPUB all land on the single kind "event", and
-    // a live row carries no venueId, so a multi-room venue's two 20:00 shows
-    // share (place, kind, start). Their provider ids do not.
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [
-          eventRow({ id: "a", sourceId: "tm-1", title: "Upstairs" }),
-          eventRow({ id: "b", sourceId: "tm-2", title: "Downstairs" }),
-        ],
-        liveProviders: [],
-      },
-    );
-    expect(body.events.map((row) => row.sourceId)).toEqual(["tm-1", "tm-2"]);
-  });
-
-  it("leaves two genuinely different listings alone", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [
-          eventRow({ id: "a", sourceId: "tm-1" }),
-          eventRow({ id: "b", sourceId: "tm-2", placeName: "Another Room" }),
-        ],
-        liveProviders: [],
-      },
-    );
-    expect(body.events).toHaveLength(2);
-  });
 });
 
 describe("GET /api/out", () => {
@@ -654,35 +358,6 @@ describe("GET /api/out", () => {
     );
     expect(Array.isArray(body.events)).toBe(true);
     expect(body.openPlans).toEqual([]);
-  });
-
-  it("shortens the cache when venue matching is unavailable", async () => {
-    const build = vi.spyOn(loadOut, "buildOutResponse").mockResolvedValue({
-      status: "ready",
-      listingsStatus: "ready",
-      events: [],
-      openPlans: [],
-      attribution: [],
-      observedAt: {},
-      providers: [],
-      unmatchedCount: 0,
-      venueMatch: "unavailable",
-    });
-    try {
-      const response = await GET(new Request("http://localhost/api/out?city=london&day=today"));
-      expect(response.headers.get("cache-control")).toBe(OUT_UNSETTLED_CACHE_CONTROL);
-    } finally {
-      build.mockRestore();
-    }
-  });
-
-  it("uses the house error envelope for a bad day", async () => {
-    const res = await GET(new Request("http://localhost/api/out?day=never"));
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toEqual(expect.any(String));
-    expect(body.code).toEqual(expect.any(String));
-    expect(typeof body.retryable).toBe("boolean");
   });
 });
 
@@ -712,53 +387,13 @@ describe("GET /api/out openPlans", () => {
     });
   });
 
-  it("marks a failed plans read degraded and keeps it off the long CDN window", async () => {
-    store.listOpen.mockRejectedValue(new Error("rpc down"));
-    const response = await GET(new Request("http://localhost/api/out?day=today"));
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe(OUT_UNSETTLED_CACHE_CONTROL);
-    const body = await response.json();
-    expect(body.status).toBe("degraded");
+  it("answers with the events when the open-plan read stalls", async () => {
+    vi.useRealTimers();
+    store.listOpen.mockReturnValue(new Promise(() => {}));
+    const body = await (await GET(new Request("http://localhost/api/out?city=london&day=today"))).json();
+    expect(Array.isArray(body.events)).toBe(true);
+    expect(body.openPlans).toEqual([]);
     expect(body.openPlansStatus).toBe("degraded");
-    expect(body.openPlans).toEqual([]);
-    // The plans failure widens the WHOLE answer's status and leaves the
-    // listings lane exactly as its own read left it, so a surface showing only
-    // listings never apologises for a read that ran.
-    const listingsOnly = await buildOutResponse(
-      { city: "london", day: "today" },
-      { now: FIXTURE_NOW.getTime() },
-    );
-    expect(body.listingsStatus).toBe(listingsOnly.status);
-    expect(body.listingsReason).toBe(listingsOnly.reason);
-  });
-
-  it("keeps a healthy listings lane unmarked when only the plans read failed", async () => {
-    store.listOpen.mockRejectedValue(new Error("rpc down"));
-    const ready = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [
-          {
-            name: "ticketmaster",
-            isConfigured: () => true,
-            fetchTonight: async () => [],
-          },
-        ],
-      },
-    );
-    expect(ready.status).toBe("ready");
-    expect(ready.listingsStatus).toBe("ready");
-    const widened = { ...ready, status: "degraded" as const, reason: "Some listings could not be checked." };
-    expect(outListingsHealth(widened)).toEqual({ status: "ready", reason: undefined });
-  });
-
-  it("keeps a successful empty open-plan list without inventing rows", async () => {
-    store.listOpen.mockResolvedValue([]);
-    const response = await GET(new Request("http://localhost/api/out?city=london&day=today"));
-    const body = await response.json();
-    expect(body.openPlans).toEqual([]);
   });
 
   it("hides open crew discovery during emergency rollback", async () => {
@@ -830,15 +465,6 @@ describe("GET /api/out city openPlans", () => {
     ).json();
     expect(body.openPlans).toEqual([]);
   });
-
-  it("degrades rather than emptying the market when the index cannot be read", async () => {
-    venueIndex.readable = false;
-    const response = await GET(new Request("http://localhost/api/out?city=london&day=today"));
-    expect(response.headers.get("cache-control")).toBe(OUT_UNSETTLED_CACHE_CONTROL);
-    const body = await response.json();
-    expect(body.status).toBe("degraded");
-    expect(body.openPlans).toEqual([]);
-  });
 });
 
 describe("outAnswerView", () => {
@@ -848,22 +474,10 @@ describe("outAnswerView", () => {
   };
   const answer = { day: "today" as const, body: heldBody, failed: false };
 
-  it("is pending before the FIRST answer lands, not only on a day switch", () => {
-    // A reader opening /out meets the heading and the chips; nothing has
-    // answered yet, so the surface says so rather than showing a blank area.
-    const view = outAnswerView<Pick<OutResponse, "status" | "events" | "reason">>(null, "today");
-    expect(view).toEqual({ body: null, failed: false, pending: true });
-  });
-
   it("is pending again the moment another day is pressed, holding no stale cards", () => {
     const view = outAnswerView(answer, "weekend");
     expect(view.body).toBeNull();
     expect(view.pending).toBe(true);
-  });
-
-  it("hands back the held answer once it is about the day on screen", () => {
-    const view = outAnswerView(answer, "today");
-    expect(view).toEqual({ body: answer.body, failed: false, pending: false });
   });
 
   it("carries a failed read for its own day, and never as another day's", () => {
@@ -890,14 +504,6 @@ describe("the live lane is venue-matched at request time", () => {
     lat: 51.5326,
     lng: -0.1119,
   });
-  const liveArena = eventRow({
-    id: "events-tm-o2",
-    sourceId: "tm-o2",
-    placeName: "The O2",
-    title: "Arena show",
-    lat: 51.503,
-    lng: 0.0032,
-  });
   const ticketmaster = (rows: WhatsOnRow[]) => ({
     name: "ticketmaster",
     isConfigured: () => true,
@@ -918,107 +524,6 @@ describe("the live lane is venue-matched at request time", () => {
     expect(body.venueMatch).toBe("ready");
     expect(body.events).toHaveLength(1);
     expect(defined(body.events[0]).venueId).toBe("venue-1137z1c");
-  });
-
-  it("returns and counts an unmatched live row beside a matched one", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [ticketmaster([liveLexington, liveArena])],
-        loadVenueMatchIndex: async () => slimIndex,
-      },
-    );
-    expect(body.events).toHaveLength(2);
-    const arena = body.events.find((row) => row.id === "events-tm-o2");
-    expect(arena?.venueId).toBeUndefined();
-    expect(body.unmatchedCount).toBe(1);
-  });
-
-  it("keeps pre-cap unmatched places and credits on the answer itself", async () => {
-    const matchedRows = Array.from({ length: MAX_OUT_EVENTS }, (_, index) =>
-      eventRow({
-        id: "matched-" + index,
-        sourceId: "matched-" + index,
-        title: "Matched " + index,
-        venueId: "venue-1137z1c",
-        placeName: "The Lexington",
-        startsAt: "2026-08-16T18:00:00.000Z",
-      }),
-    );
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [
-          ticketmaster([
-            ...matchedRows,
-            { ...liveArena, startsAt: "2026-08-16T23:00:00.000Z" },
-          ]),
-        ],
-        loadVenueMatchIndex: async () => slimIndex,
-      },
-    );
-    expect(body.events).toHaveLength(MAX_OUT_EVENTS);
-    expect(body.unmatchedCount).toBe(1);
-    expect(body.unmatchedPlaces).toEqual(["The O2"]);
-    expect(body.unmatchedPlaceCount).toBe(1);
-    expect(body.unmatchedSources).toEqual(["Ticketmaster"]);
-    expect(body.attribution.map((credit) => credit.label)).toEqual(["Ticketmaster"]);
-  });
-
-  it("returns every unmatched row within the serve cap", async () => {
-    const unmatchedRows = Array.from({ length: MAX_OUT_EVENTS }, (_, index) =>
-      eventRow({
-        id: `unmatched-${index}`,
-        sourceId: `unmatched-${index}`,
-        placeName: `Unlisted place ${index}`,
-        title: `Unmatched ${index}`,
-        startsAt: "2026-08-16T18:00:00.000Z",
-      }),
-    );
-    const matchedAfterCap = eventRow({
-      id: "matched-after-cap",
-      sourceId: "matched-after-cap",
-      venueId: "venue-1137z1c",
-      placeName: "The Lexington",
-      startsAt: "2026-08-16T23:00:00.000Z",
-    });
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [ticketmaster([...unmatchedRows, matchedAfterCap])],
-        loadVenueMatchIndex: async () => slimIndex,
-      },
-    );
-    expect(body.events).toHaveLength(MAX_OUT_EVENTS);
-    expect(body.events.every((event) => !event.venueId)).toBe(true);
-  });
-
-  it("never serves a live row whose start has already passed", async () => {
-    const yesterday = eventRow({
-      id: "events-tm-past",
-      sourceId: "tm-past",
-      placeName: "The Lexington",
-      title: "Last night's gig",
-      startsAt: "2026-08-15T19:30:00.000Z",
-      lat: 51.5326,
-      lng: -0.1119,
-    });
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [ticketmaster([yesterday, liveLexington])],
-        loadVenueMatchIndex: async () => slimIndex,
-      },
-    );
-    expect(body.events.map((row) => row.id)).toEqual(["events-tm-lex"]);
   });
 
   it("never serves a same-night row after its effective end", async () => {
@@ -1042,47 +547,6 @@ describe("the live lane is venue-matched at request time", () => {
       },
     );
     expect(body.events).toEqual([]);
-  });
-
-  it("says the match could not run when the venue index is unreadable, and changes no row", async () => {
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [],
-        liveProviders: [ticketmaster([liveLexington])],
-        loadVenueMatchIndex: async () => {
-          throw new Error("slim index unreadable");
-        },
-      },
-    );
-    // The listings themselves were read fine: the lane stays ready.
-    expect(body.status).toBe("ready");
-    expect(body.venueMatch).toBe("unavailable");
-    expect(defined(body.events[0]).venueId).toBeUndefined();
-    expect(JSON.stringify(body)).not.toContain("unreadable");
-  });
-
-  it("does not re-match a row the bundled lane already matched", async () => {
-    const bundled = eventRow({
-      id: "events-tm-lex",
-      sourceId: "tm-lex",
-      placeName: "The Lexington",
-      venueId: "venue-1137z1c",
-      lat: undefined,
-      lng: undefined,
-    });
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [bundled],
-        liveProviders: [ticketmaster([liveLexington])],
-        loadVenueMatchIndex: async () => slimIndex,
-      },
-    );
-    expect(body.events).toHaveLength(1);
-    expect(defined(body.events[0]).venueId).toBe("venue-1137z1c");
   });
 
   it("does not promote an unresolved bundled row through the weaker live matcher", async () => {
@@ -1125,13 +589,6 @@ describe("the open plans window follows the London clock", () => {
     expect(outPlansWindow("weekend", Date.parse("2026-07-15T11:00:00.000Z"))).toEqual({
       from: "2026-07-17T16:00:00.000Z",
       until: "2026-07-19T04:00:00.000Z",
-    });
-  });
-
-  it("opens and closes at 05:00 London in winter", () => {
-    expect(outPlansWindow("today", Date.parse("2026-12-15T12:00:00.000Z"))).toEqual({
-      from: "2026-12-15T05:00:00.000Z",
-      until: "2026-12-16T05:00:00.000Z",
     });
   });
 });

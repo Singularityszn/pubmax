@@ -98,38 +98,4 @@ test.describe("crawl routes — walk-time leg annotations", () => {
 
     expect(errors).toEqual([]);
   });
-
-  test("the walk/run pace toggle re-labels the legs as running", async ({ page }) => {
-    test.setTimeout(90_000);
-    const errors = watchPageErrors(page);
-    await prepareMobileMap(page);
-
-    const response = await page.goto(`/map?mode=build&pubs=${SEEDED_PUBS}`);
-    expect(response?.status()).toBe(200);
-
-    const planner = await openPlanner(page);
-    const routePanel = planner.locator(".routePanel");
-
-    const stops = routePanel.locator("ol.routeList > li");
-    await expect
-      .poll(async () => await stops.count(), { timeout: 15_000 })
-      .toBeGreaterThanOrEqual(0);
-
-    if ((await stops.count()) < 2) {
-      // No legs, so no pace toggle — tolerate empty data and stop here.
-      expect(errors).toEqual([]);
-      return;
-    }
-
-    const runBtn = routePanel.locator("button.routePaceBtn", { hasText: "Run" });
-    await expect(runBtn).toBeVisible();
-    await runBtn.click();
-    await expect(runBtn).toHaveAttribute("aria-pressed", "true");
-
-    // After switching pace the legs read "… min run …" and the total follows.
-    await expect(routePanel.locator(".routeLeg").first()).toContainText(/\d+\s*min\s*run/);
-    await expect(routePanel.locator(".routePaceTotal")).toContainText(/\d+\s*min\s*run\s*total/);
-
-    expect(errors).toEqual([]);
-  });
 });

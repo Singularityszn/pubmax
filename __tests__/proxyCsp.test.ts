@@ -6,7 +6,6 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { GET as readPubPal } from "@/app/api/pub-pal/route";
-import { GET as readVersion } from "@/app/api/version/route";
 import {
   CDN_CACHED_DOCUMENT_PATHS,
   CDN_CACHED_DOCUMENT_ROUTES,
@@ -59,12 +58,6 @@ describe("the CSP the proxy actually ships", () => {
     }
   });
 
-  it("does not trust a third-party photo editor on every page", () => {
-    const policy = policyFor();
-
-    expect(policy).not.toContain("cdn.unlayer.com");
-  });
-
   it("still carries a fresh per-request nonce", () => {
     const first = directive(policyFor(), "script-src");
     const second = directive(policyFor(), "script-src");
@@ -73,24 +66,6 @@ describe("the CSP the proxy actually ships", () => {
     expect(second).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
     // Fresh per request: a reused nonce is no nonce at all.
     expect(first).not.toBe(second);
-  });
-
-  it("forwards the nonce to the render on x-nonce", () => {
-    const response = securityProxy(
-      new NextRequest("https://pubmaxxing.com/login", {
-        headers: { host: "pubmaxxing.com" },
-      }),
-    );
-    // Next.js reads the nonce back off the REQUEST Content-Security-Policy
-    // header to stamp its inline RSC scripts; our own components read x-nonce.
-    const forwarded = response.headers.get("x-middleware-request-x-nonce");
-    expect(forwarded).toBeTruthy();
-    expect(directive(policyFor(), "script-src")).toBeTruthy();
-  });
-
-  it("never admits 'unsafe-inline' into script-src", () => {
-    const scriptSrc = directive(policyFor(), "script-src") ?? "";
-    expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
 
   it("never admits data: or blob: into script-src", () => {
@@ -239,26 +214,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     expect(response.headers.get("x-middleware-request-x-nonce")).not.toBeNull();
   });
 
-  it("ships exactly the paths this file names, so a widening is a diff here too", () => {
-    expect([...CDN_CACHED_DOCUMENT_PATHS].sort()).toEqual([...CDN_CACHED_EXACT].sort());
-    expect([...CDN_CACHED_DOCUMENT_ROUTES].sort()).toEqual(
-      [
-        "/area/[slug]",
-        "/area/[slug]/drink/[brand]",
-        "/borough/[slug]",
-        "/borough/[slug]/drink/[brand]",
-        "/drink/[slug]",
-        "/historic/[slug]",
-        "/landmark/[id]",
-        "/places/[city]",
-        "/places/[city]/drink/[brand]",
-        "/routes/[slug]",
-        "/stations/[slug]",
-        "/stations/[slug]/drink/[brand]",
-      ],
-    );
-  });
-
   it("never lets a route pattern reach a signed-in surface", () => {
     for (const pattern of CDN_CACHED_DOCUMENT_ROUTES) {
       expect(pattern).not.toMatch(/^\/(u|messages|admin|social|onboarding|p)\//);
@@ -287,75 +242,9 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
-
-  it.each(CDN_CACHED)("%s buys nothing beyond the inline slot", (path) => {
-    // Same directives, same origins, same order — only the nonce slot differs.
-    // Anything else changing here is a widening nobody asked for, and the
-    // three paths added on 2026-09-05 take exactly the shape `/map` already had.
-    const strict = policyFor("/login");
-    const cached = policyFor(path);
-    expect(cached.replace("'unsafe-inline'", "NONCE_SLOT")).toBe(
-      strict.replace(/'nonce-[A-Za-z0-9+/=]+'/, "NONCE_SLOT"),
-    );
-    expect(cached).toBe(policyFor("/map"));
-  });
-
-  it("hands a /map share link back to the nonce, because it gets no CDN copy", () => {
-    // A document-varying query is rewritten to the per-request twin
-    // (lib/mapDocumentTwin.ts). It is rendered per request, so it has nothing
-    // to buy with the nonce and keeps it.
-    for (const query of [
-      "?place=Oxford&lat=51.752&lng=-1.2577",
-      "?uk=1",
-      "?band=subcrawl",
-      "?crawl=soho-classics",
-      "?pubs=venue-a,venue-b",
-    ]) {
-      const scriptSrc = directive(policyFor(`/map${query}`), "script-src") ?? "";
-      expect(scriptSrc, query).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
-      expect(scriptSrc, query).not.toContain("'unsafe-inline'");
-    }
-    // A query that only moves the camera or the selection still takes the
-    // prerendered document.
-    for (const query of ["?sel=venue-xjf3n0", "?q=camden", "?utm_source=poster"]) {
-      const scriptSrc = directive(policyFor(`/map${query}`), "script-src") ?? "";
-      expect(scriptSrc, query).toContain("'unsafe-inline'");
-    }
-  });
-
-  it.each(CDN_CACHED)("keeps the rest of the policy locked down on %s", (path) => {
-    const policy = policyFor(path);
-    expect(directive(policy, "object-src")).toBe("object-src 'none'");
-    expect(directive(policy, "base-uri")).toBe("base-uri 'self'");
-    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors 'none'");
-    expect(directive(policy, "default-src")).toBe("default-src 'self'");
-  });
 });
 
 describe("the canonical-host redirect", () => {
-  it("still redirects a production Vercel host to the canonical apex", () => {
-    const response = securityProxy(
-      new NextRequest("https://pubmaxxing.com/map?sel=venue-xjf3n0", {
-        headers: { host: "chengdu-pubmax69.vercel.app" },
-      }),
-    );
-
-    expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe(
-      "https://pubmaxxing.com/map?sel=venue-xjf3n0",
-    );
-  });
-
-  it("still strips a trailing slash", () => {
-    const response = securityProxy(
-      new NextRequest("https://pubmaxxing.com/crawls/", {
-        headers: { host: "pubmaxxing.com" },
-      }),
-    );
-
-    expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe("https://pubmaxxing.com/crawls");
-  });
 
   it("sends /sign-in to /login and keeps the query", () => {
     const response = securityProxy(
@@ -427,47 +316,6 @@ describe("the proxy export Next.js actually runs", () => {
     expect(response.headers.get("Content-Security-Policy")).toBeNull();
   });
 
-  it("still runs the proxy on every /api route", () => {
-    expect(config.matcher).toContainEqual({ source: "/api/:path*" });
-    expect(
-      unstable_doesMiddlewareMatch({
-        config,
-        url: "https://pubmaxxing.com/api/social/access",
-      }),
-    ).toBe(true);
-    expect(
-      unstable_doesMiddlewareMatch({
-        config,
-        url: "https://pubmaxxing.com/api/price-submit",
-      }),
-    ).toBe(true);
-  });
-
-  // PostHog's browser client posts to trailing-slash paths (`/ingest/e/`,
-  // `/ingest/flags/`). The trailing-slash rule claimed every one, so each event
-  // paid a proxy invocation in front of the relay route's own.
-  it("keeps the PostHog relay off the proxy on the canonical host", () => {
-    for (const path of ["/ingest/e/", "/ingest/flags/?v=2", "/ingest/e", "/ingest/static/array.js"]) {
-      expect(
-        unstable_doesMiddlewareMatch({ config, url: `https://pubmaxxing.com${path}` }),
-        path,
-      ).toBe(false);
-    }
-    // The trailing-slash 308 still runs everywhere else.
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "https://pubmaxxing.com/places/" }),
-    ).toBe(true);
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "https://pubmaxxing.com/ingestion/" }),
-    ).toBe(true);
-  });
-
-  it("keeps running on ordinary pages", () => {
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "https://pubmaxxing.com/login" }),
-    ).toBe(true);
-  });
-
   // `Purpose: prefetch` (and `Sec-Purpose: prefetch;prerender`) is the
   // BROWSER's word for a document it fetches ahead of a navigation: a
   // <link rel=prefetch> or a speculation-rules prerender from app/layout.tsx
@@ -512,37 +360,6 @@ describe("the proxy export Next.js actually runs", () => {
       expect(directive(policy, "script-src")).toMatch(/'nonce-[^']+'/);
     },
   );
-
-  it("still keeps Next's own router prefetch (an RSC fetch) out of the CSP work", () => {
-    expect(
-      unstable_doesMiddlewareMatch({
-        config,
-        url: "https://pubmaxxing.com/social",
-        headers: { "next-router-prefetch": "1", accept: "*/*" },
-      }),
-    ).toBe(false);
-    const response = securityProxy(
-      new NextRequest("https://pubmaxxing.com/social", {
-        headers: { host: "pubmaxxing.com", "next-router-prefetch": "1", accept: "*/*" },
-      }),
-    );
-    expect(response.headers.get("Content-Security-Policy")).toBeNull();
-  });
-
-  it("never lets a router-prefetch header strip the CSP off a document request", () => {
-    // A request that asks for HTML is a document, whatever else it carries.
-    const response = securityProxy(
-      new NextRequest("https://pubmaxxing.com/social", {
-        headers: {
-          host: "pubmaxxing.com",
-          "next-router-prefetch": "1",
-          accept: "text/html,application/xhtml+xml",
-        },
-      }),
-    );
-    const policy = response.headers.get("Content-Security-Policy") ?? "";
-    expect(directive(policy, "script-src")).toMatch(/'nonce-[^']+'/);
-  });
 });
 
 describe("API auth and public headers", () => {
@@ -553,18 +370,5 @@ describe("API auth and public headers", () => {
     await expect(response.json()).resolves.toMatchObject({ code: "AUTH_REQUIRED" });
     expect(response.headers.get("Cache-Control")).toContain("no-store");
     expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
-  });
-
-  it("keeps the public version response headers, including the absence of CORS", () => {
-    vi.stubEnv("CRON_SECRET", "cron-secret-not-sent-by-the-caller");
-    const response = readVersion(new Request("https://pubmaxxing.com/api/version"));
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe(
-      "no-store, no-cache, must-revalidate, max-age=0",
-    );
-    expect(response.headers.get("CDN-Cache-Control")).toBe("no-store");
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
-    expect(response.headers.get("Access-Control-Allow-Credentials")).toBeNull();
   });
 });

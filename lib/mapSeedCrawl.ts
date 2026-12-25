@@ -22,7 +22,7 @@ function matchBuiltIds(crawls: CuratedCrawl[], builtIds: string[]): CuratedCrawl
 }
 
 /** Resolve a curated crawl from ?crawl= or an exact pubs= stop list match. */
-export async function resolveSeededCuratedCrawl(
+async function resolveSeededCuratedCrawl(
   cityId: CityId,
   crawlId: string | undefined,
   builtIds: string[],

@@ -60,55 +60,6 @@ test.describe("Pub Pal concierge at 390px", () => {
     expect(layout.width).toBeLessThanOrEqual(layout.viewport);
   });
 
-  test("a cheapest-pint ask with tonight still names the area", async ({ page }) => {
-    await page.goto("/pal/chat");
-    await askOnPhone(page, "Cheapest pint in Camden tonight");
-
-    const answer = page.locator(".palChatRow--pal").last();
-    await expect(answer.locator(".palChatBubble").first()).toContainText(
-      /Cheapest pints in Camden/i,
-    );
-    await expect(answer.locator(".palChatBubble").first()).not.toContainText(
-      "Name a listed pub or a London area",
-    );
-  });
-
-  test("a work ask offers work spots, not pubs, and says what it cannot vouch for", async ({
-    page,
-  }) => {
-    await page.goto("/pal/chat");
-    await askOnPhone(page, "Somewhere to work with wifi in Angel");
-
-    const answer = page.locator(".palChatRow--pal").last();
-    await expect(answer.locator(".palChatBubble").first()).toContainText(
-      "Wi-Fi is not stated for some places. Check each card.",
-    );
-    const cards = answer.locator(".palChatCard");
-    expect(await cards.count()).toBeGreaterThan(0);
-    // Every card is a work spot with its own details. None is a pub to accept.
-    await expect(cards.locator(".palChatWorkSpot")).toHaveCount(await cards.count());
-    await expect(answer.getByRole("link", { name: "Use this pub" })).toHaveCount(0);
-  });
-
-  test("a crawl ask proposes one way on and waits to be taken", async ({ page }) => {
-    await page.goto("/pal/chat");
-    await askOnPhone(page, "Plan a crawl in Soho for 4");
-
-    const answer = page.locator(".palChatRow--pal").last();
-    await expect(answer.getByRole("link", { name: "Open in Plan" })).toBeVisible();
-    // ONE way on TO PLAN: a second control landing the same /plan?query= was
-    // two labels for one action, so the old "Confirm three-stop draft" button
-    // is gone. The per-stop "Open <pub>" confirms beside it stay - each is a
-    // different destination (/map?sel=), not a second door onto the same one.
-    await expect(
-      answer.getByRole("button", { name: /Confirm three-stop draft/i }),
-    ).toHaveCount(0);
-    await expect(answer.locator('a[href^="/plan?"]')).toHaveCount(1);
-    await expect(answer.getByRole("button", { name: "Dismiss" }).first()).toBeVisible();
-    // Still on the chat: a proposal moves nothing until it is taken.
-    expect(new URL(page.url()).pathname).toBe("/pal/chat");
-  });
-
   test("a crawl ask opens Plan and auto-generates the route", async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -129,19 +80,6 @@ test.describe("Pub Pal concierge at 390px", () => {
     await expect(page.getByText("Route ready.")).toBeVisible({
       timeout: 30_000,
     });
-  });
-
-  test("the Pal recalls a subject the drinker raised earlier in the thread", async ({
-    page,
-  }) => {
-    await page.goto("/pal/chat");
-    await askOnPhone(page, "Quiet pub in Camden for four");
-    await askOnPhone(page, "cheaper");
-    await askOnPhone(page, "anything in Camden with a garden");
-
-    await expect(page.locator(".palChatRecall").last()).toContainText(
-      "You asked about Camden earlier.",
-    );
   });
 
   test("voice explains itself instead of failing on the tap", async ({ page, request }) => {

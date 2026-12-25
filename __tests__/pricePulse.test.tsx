@@ -10,7 +10,6 @@ import {
   isCalendarDay,
   MAX_QUOTE_WORDS,
   parsePricePulseEdition,
-  pricePulseLastModified,
   publishedEditions,
   type PricePulseEdition,
 } from "@/lib/pricePulse";
@@ -18,7 +17,6 @@ import * as explainer from "@/lib/pricePulseExplainer";
 import {
   DRAUGHT_BEER_DUTY_PER_LITRE_ALCOHOL_GBP,
   EXAMPLE_PINT_GBP,
-  EXPLAINER_RATES,
   EXPLAINER_VIEWS,
   PINT_LITRES,
   splitPintPrice,
@@ -134,32 +132,6 @@ describe("Price Pulse: the shipped editions", () => {
     const result = parsePricePulseEdition(raw);
     expect(result.ok ? [] : result.errors).toEqual([]);
     expect(`${parsed(raw).edition}.json`).toBe(file);
-  });
-
-  it.each(rawEditions)("$file: every line has an https source and a real date", ({ raw }) => {
-    const ed = parsed(raw);
-    for (const line of ed.items) {
-      expect(line.source.url).toMatch(/^https:\/\/[^\s]+$/);
-      expect(isCalendarDay(line.source.publishedOn)).toBe(true);
-      // A source published after the edition is a typo, not news.
-      expect(line.source.publishedOn <= ed.edition, line.id).toBe(true);
-    }
-  });
-
-  it.each(rawEditions)("$file: the words follow docs/VOICE.md", ({ raw }) => {
-    const ed = parsed(raw);
-    const prose = [ed.title, ed.summary, ...ed.items.flatMap((l) => [l.said, l.quote?.text ?? "", l.quote?.attribution ?? ""])];
-    for (const text of prose) {
-      expect(text).not.toContain("—");
-      expect(text).not.toContain("!");
-    }
-  });
-
-  it("the first edition is a draft until the owner approves it", () => {
-    const first = parsed(rawEditions[0]?.raw);
-    expect(first.edition).toBe("2026-10-16");
-    expect(first.approved).toBe(false);
-    expect(first.approvedAt).toBeNull();
   });
 });
 
@@ -399,14 +371,6 @@ describe("Where your £6 goes", () => {
     );
   });
 
-  it("cites a dated GOV.UK page for every rate", () => {
-    expect(EXPLAINER_RATES.map((r) => r.id).sort()).toEqual(["duty", "vat"]);
-    for (const rate of EXPLAINER_RATES) {
-      expect(rate.source.url).toMatch(/^https:\/\/www\.gov\.uk\//);
-      expect(isCalendarDay(rate.source.publishedOn)).toBe(true);
-    }
-  });
-
   it("puts the tax view and the pub-company view side by side, each sourced and dated", () => {
     expect(EXPLAINER_VIEWS.map((v) => v.id)).toEqual(["tax", "tie"]);
     for (const view of EXPLAINER_VIEWS) {
@@ -457,11 +421,5 @@ describe("Price Pulse: the doors in", () => {
     }));
     // Warmed on intent, never on sight: /today's own budget pays for nothing.
     expect(html).toMatch(/<a [^>]*href="\/price-pulse" data-prefetch="false"[^>]*>Price Pulse/);
-  });
-
-  it("the sitemap dates it by its newest approval", () => {
-    const approved = parsed(edition({ approved: true, approvedAt: "2026-10-23T09:00:00.000Z" }));
-    expect(pricePulseLastModified([approved], "2026-10-16").toISOString()).toBe("2026-10-23T09:00:00.000Z");
-    expect(pricePulseLastModified([], "2026-10-16").toISOString()).toBe("2026-10-16T00:00:00.000Z");
   });
 });

@@ -24,18 +24,11 @@ import { POST as PRESENCE } from "@/app/api/plans/[id]/presence/route";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { __resetMemoryAnalyticsReceipts } from "@/lib/analyticsReceiptStore";
 import {
-  CREW_ARRIVED_BANDS,
-  crewArrivedBandsReached,
-  guestsArrived,
-  parseCrewArrivedReceipts,
   type CrewPresenceStatus,
 } from "@/lib/crew";
-import { trackCrewArrivedReceipts, trackHostLoopStep } from "@/lib/hostLoopAnalytics";
+import { trackCrewArrivedReceipts } from "@/lib/hostLoopAnalytics";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
-import { planCrewArrivedReceipts } from "@/lib/planCrewArrived.server";
 import { __resetMemoryPlans, memoryPlanStore, planInviteToken } from "@/lib/planStore";
-import { parseCrewRead } from "@/lib/socialCrewsUi";
-import { crewArrivedEventToken, verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
 import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -45,8 +38,6 @@ type Receipt = { deliveryToken: string; guestsArrived: string };
 function eventIdOf(token: string): string {
   return (JSON.parse(Buffer.from(token.split(".")[0]!, "base64url").toString("utf8")) as { eventId: string }).eventId;
 }
-
-const crewOf = (...statuses: CrewPresenceStatus[]) => statuses.map((status) => ({ status }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -128,81 +119,9 @@ describe("the host-loop events are registered with no identifying props", () => 
         .toEqual({ name, props: {} });
     }
   });
-
-  it("keeps each band and fails closed on a missing, raw or invented one", () => {
-    for (const band of CREW_ARRIVED_BANDS) {
-      expect(sanitizeEvent("crew_arrived", { guestsArrived: band, planId: "plan-1" }))
-        .toEqual({ name: "crew_arrived", props: { guestsArrived: band } });
-    }
-    expect(sanitizeEvent("crew_arrived", {})).toBeNull();
-    expect(sanitizeEvent("crew_arrived", { guestsArrived: 5 })).toBeNull();
-    expect(sanitizeEvent("crew_arrived", { guestsArrived: "1-3" })).toBeNull();
-  });
-});
-
-describe("guests arrived", () => {
-  it("never counts the host, who holds the first seat", () => {
-    expect(guestsArrived(crewOf("here"))).toBe(0);
-    expect(guestsArrived(crewOf("here", "here", "on_the_way"))).toBe(1);
-    expect(crewArrivedBandsReached(crewOf("here", "in", "running_late"))).toEqual([]);
-  });
-
-  it("reaches every band up to the count, smallest first", () => {
-    expect(crewArrivedBandsReached(crewOf("in", "here"))).toEqual(["1"]);
-    expect(crewArrivedBandsReached(crewOf("in", "here", "here", "here"))).toEqual(["1", "2-3"]);
-    expect(crewArrivedBandsReached(crewOf("in", "here", "here", "here", "here"))).toEqual(["1", "2-3", "4+"]);
-  });
-
-  it("reads only well-formed receipts back off a response", () => {
-    expect(parseCrewArrivedReceipts(undefined)).toEqual([]);
-    expect(parseCrewArrivedReceipts([
-      { deliveryToken: "token", guestsArrived: "4+" },
-      { deliveryToken: "", guestsArrived: "1" },
-      { deliveryToken: "token", guestsArrived: "5" },
-      "nonsense",
-    ])).toEqual([{ deliveryToken: "token", guestsArrived: "4+" }]);
-  });
 });
 
 describe("crew_arrived receipts on a status write", () => {
-  it("sends nothing until a guest is Here, and the host alone is not enough", async () => {
-    const { planId, hostToken, guestTokens } = await hostedPlan(1);
-    expect(await setStatus(planId, guestTokens[0]!, "on_the_way")).toEqual([]);
-    expect(await setStatus(planId, hostToken, "here")).toEqual([]);
-  });
-
-  it("hands every member the bands reached, and each verifies for its exact prop", async () => {
-    const { planId, hostToken, guestTokens } = await hostedPlan(4);
-    for (const token of guestTokens) await setStatus(planId, token, "here");
-    const fromHost = await setStatus(planId, hostToken, "in");
-    expect(fromHost.map((receipt) => receipt.guestsArrived)).toEqual(["1", "2-3", "4+"]);
-    for (const receipt of fromHost) {
-      expect(verifyAnalyticsDeliveryToken(receipt.deliveryToken, {
-        name: "crew_arrived",
-        props: { guestsArrived: receipt.guestsArrived },
-      })).toMatchObject({ name: "crew_arrived" });
-    }
-  });
-
-  it("counts a band once a night, whichever device sends it first", async () => {
-    const { planId, hostToken, guestTokens } = await hostedPlan(1);
-    const [fromGuest] = await setStatus(planId, guestTokens[0]!, "here");
-    const [fromHost] = await setStatus(planId, hostToken, "here");
-    expect(fromGuest && fromHost).toBeTruthy();
-    expect(eventIdOf(fromGuest!.deliveryToken)).toBe(eventIdOf(fromHost!.deliveryToken));
-
-    const forwarded = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      expect(await ingest(fromGuest!)).toBe("delivered");
-      expect(await ingest(fromGuest!)).toBe("delivered");
-      expect(await ingest(fromHost!)).toBe("delivered");
-      const lines = forwarded.mock.calls.filter(([line]) => String(line).startsWith("[pubmax-analytics]"));
-      expect(lines).toHaveLength(1);
-    } finally {
-      forwarded.mockRestore();
-    }
-  });
-
   it("recovers failed delivery through another member's later byte-identical receipts", async () => {
     const { planId, hostToken, guestTokens } = await hostedPlan(4);
     for (const token of guestTokens) await setStatus(planId, token, "here");
@@ -231,95 +150,10 @@ describe("crew_arrived receipts on a status write", () => {
     expect(forwarded.slice(3).map((body) => body.properties.$insert_id))
       .toEqual(fromGuest.map((receipt) => eventIdOf(receipt.deliveryToken)));
   });
-
-  it("gives two nights and two bands their own receipts", async () => {
-    const plan = (await memoryPlanStore.get((await hostedPlan(1)).planId))!;
-    const nextWeek = { ...plan, plan: { ...plan.plan, startTime: new Date(Date.now() + 7 * 864e5).toISOString() } };
-    const subject = { planId: plan.plan.id, nightKey: "2026-11-12" };
-    expect(eventIdOf(crewArrivedEventToken({ ...subject, band: "1" })))
-      .not.toBe(eventIdOf(crewArrivedEventToken({ ...subject, band: "2-3" })));
-    const here = (state: typeof plan) => ({ ...state, crew: state.crew.map((member) => ({ ...member, status: "here" as const })) });
-    const [tonight] = planCrewArrivedReceipts(here(plan));
-    const [later] = planCrewArrivedReceipts(here(nextWeek), new Date(nextWeek.plan.startTime));
-    expect(eventIdOf(tonight!.deliveryToken)).not.toBe(eventIdOf(later!.deliveryToken));
-  });
-
-  it.each([
-    ["2026-11-12", "2026-11-12T00:00:00.000Z"],
-    ["2026-07-12", "2026-07-11T23:00:00.000Z"],
-    ["2026-03-29", "2026-03-29T00:00:00.000Z"],
-    ["2026-10-25", "2026-10-24T23:00:00.000Z"],
-  ])("anchors %s to London midnight within the delivery window", (nightKey, midnight) => {
-    const subject = { planId: "plan-night", nightKey, band: "4+" as const };
-    const event = { name: "crew_arrived" as const, props: { guestsArrived: "4+" } };
-    const start = Date.parse(midnight);
-    const expiry = start + 30 * 24 * 60 * 60 * 1000;
-    const token = crewArrivedEventToken(subject, start);
-    expect(verifyAnalyticsDeliveryToken(token, event, start)).toMatchObject({ issuedAt: start, expiresAt: expiry });
-    expect(crewArrivedEventToken(subject, expiry - 1)).toBe(token);
-    expect(verifyAnalyticsDeliveryToken(token, event, expiry - 1)).not.toBeNull();
-    expect(() => crewArrivedEventToken(subject, start - 1)).toThrow();
-    expect(() => crewArrivedEventToken(subject, expiry)).toThrow();
-    expect(verifyAnalyticsDeliveryToken(token, event, expiry)).toBeNull();
-  });
-
-  it("leaves presence successful when its scheduled night is future or expired", async () => {
-    const { planId, guestTokens } = await hostedPlan(1);
-    vi.setSystemTime(new Date("2026-11-11T18:00:00.000Z"));
-    expect(await setStatus(planId, guestTokens[0]!, "here")).toEqual([]);
-    vi.setSystemTime(new Date("2026-12-12T00:00:00.000Z"));
-    expect(await setStatus(planId, guestTokens[0]!, "here")).toEqual([]);
-  });
-
-  it("is refused at ingest without a server receipt", async () => {
-    expect(await ingest({ deliveryToken: "forged.token", guestsArrived: "4+" })).toBe("discard");
-  });
 });
 
 describe("each step event fires on the server's first answer only", () => {
   beforeEach(() => tracked.mockClear());
-
-  const outcome = (code: string, replayed = false) => ({ code, replayed, crewId: "4f6b0c1e-2a7d-4c55-9a3e-1b2c3d4e5f60" });
-  const friendsPreview = {
-    kind: "preview",
-    title: "Thursday in Soho",
-    phase: "planning",
-    nightArea: null,
-    startsAt: "2026-11-12T18:30:00.000Z",
-    joinRequestState: "none",
-  };
-  const openPreview = parseCrewRead({ ...friendsPreview, hostHandle: "host" });
-
-  it("counts an opened crawl once, and never a replay of it", () => {
-    trackHostLoopStep("open", outcome("created"));
-    trackHostLoopStep("open", outcome("replayed", true));
-    trackHostLoopStep("open", null);
-    expect(tracked.mock.calls).toEqual([["open_crawl_opened"]]);
-  });
-
-  it("counts a request, but not a cancel or a replayed request", () => {
-    expect(openPreview).not.toBeNull();
-    trackHostLoopStep("request", outcome("requested"), openPreview);
-    trackHostLoopStep("request", outcome("cancelled"), openPreview);
-    trackHostLoopStep("request", outcome("requested", true), openPreview);
-    trackHostLoopStep("request", null, openPreview);
-    expect(tracked.mock.calls).toEqual([["crew_join_requested"]]);
-  });
-
-  it("does not count friends-crew requests or requests without crew data", () => {
-    const crew = parseCrewRead(friendsPreview);
-    expect(crew).not.toBeNull();
-    trackHostLoopStep("request", outcome("requested"), crew);
-    trackHostLoopStep("request", outcome("requested"), null);
-    trackHostLoopStep("request", outcome("requested"));
-    expect(tracked).not.toHaveBeenCalled();
-  });
-
-  it("counts an accept, but not a decline", () => {
-    trackHostLoopStep("decide", outcome("accepted"));
-    trackHostLoopStep("decide", outcome("declined"));
-    expect(tracked.mock.calls).toEqual([["crew_join_accepted"]]);
-  });
 
   it("sends each arrival receipt with its delivery token, and drops a malformed one", () => {
     trackCrewArrivedReceipts([

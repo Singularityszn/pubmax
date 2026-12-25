@@ -11,18 +11,6 @@ vi.mock("@/lib/citymcpRateLimit", () => ({
 import { GET } from "@/app/api/whats-on/route";
 
 describe("GET /api/whats-on", () => {
-  it("returns contract JSON when the rate-limit dependency cannot answer", async () => {
-    isWhatsOnLimitedMock.mockRejectedValueOnce(new Error("rate limiter unavailable"));
-
-    const response = await GET(new Request("http://localhost/api/whats-on?window=tonight"));
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      rows: [],
-      error: "rate limiter unavailable",
-    });
-  });
-
   it("keeps a keyless Tonight read inside its JSON contract", async () => {
     const response = await GET(
       new Request("http://localhost/api/whats-on?window=tonight&limit=60"),

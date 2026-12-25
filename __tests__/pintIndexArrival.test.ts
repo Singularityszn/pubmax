@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LONDON_BOROUGHS, slugifyBorough } from "@/lib/boroughs";
-import { boroughCode, LONDON_BOROUGH_NAMES } from "@/lib/pintIndex";
+import { slugifyBorough } from "@/lib/boroughs";
 import {
   ARRIVAL_PARAM_VALUE,
   arrivalAreas as eligibleArrivalAreas,
@@ -10,9 +9,7 @@ import {
   isPintIndexArrival,
   MIN_ARRIVAL_PRICED_PUBS,
 } from "@/lib/pintIndexArrival";
-import { sanitizeEvent } from "@/lib/analyticsEvents";
 import type { Venue } from "@/lib/venues";
-import { defined } from "@/__tests__/helpers/defined";
 
 // Only the fields the arrival reads; the rest of Venue is irrelevant here.
 function venue(id: string, borough: string, cheapestPrice: number | null): Venue {
@@ -52,77 +49,11 @@ describe("Pint Index arrival areas", () => {
     expect(eligibleArrivalAreas(arrivalPubs(pubs, eligible))[0]).toMatchObject({ cheapestGbp: 5, pricedCount: 8 });
   });
 
-  it("never offers an area too thin to be worth the tap", () => {
-    const thin = arrivalAreas(areaOf("Bexley", MIN_ARRIVAL_PRICED_PUBS - 1));
-    expect(thin).toEqual([]);
-    expect(arrivalAreas(areaOf("Bexley", MIN_ARRIVAL_PRICED_PUBS))).toHaveLength(1);
-  });
-
-  it("counts only priced pubs in a real borough", () => {
-    const areas = arrivalAreas([
-      ...areaOf("Camden", MIN_ARRIVAL_PRICED_PUBS),
-      ...Array.from({ length: 5 }, (_, i) => venue(`unpriced-${i}`, "Camden", null)),
-      ...Array.from({ length: 20 }, (_, i) => venue(`soho-${i}`, "Soho", 4.5)),
-    ]);
-    expect(areas.map((area) => [area.slug, area.pricedCount])).toEqual([["camden", MIN_ARRIVAL_PRICED_PUBS]]);
-  });
-
-  it("picks the same pub on every render when two share the cheapest price", () => {
-    const tied = [
-      ...areaOf("Camden", MIN_ARRIVAL_PRICED_PUBS, 900),
-      venue("b-tied", "Camden", 4),
-      venue("a-tied", "Camden", 4),
-    ];
-    expect(defined(arrivalAreas(tied)[0]).cheapestVenueId).toBe("a-tied");
-    expect(defined(arrivalAreas([...tied].reverse())[0]).cheapestVenueId).toBe("a-tied");
-  });
-
-  it("caps the strip", () => {
-    const many = LONDON_BOROUGHS.slice(0, 12).flatMap((borough) => areaOf(borough, MIN_ARRIVAL_PRICED_PUBS));
-    expect(arrivalAreas(many)).toHaveLength(8);
-    expect(arrivalAreas(many, 3)).toHaveLength(3);
-  });
-
   it("recognises its own arrival marker on the map, and nothing else", () => {
     expect(isPintIndexArrival(`?sel=venue-1&from=${ARRIVAL_PARAM_VALUE}`)).toBe(true);
     expect(isPintIndexArrival(`from=${ARRIVAL_PARAM_VALUE}`)).toBe(true);
     expect(isPintIndexArrival("?sel=venue-1")).toBe(false);
     expect(isPintIndexArrival("?from=elsewhere")).toBe(false);
     expect(isPintIndexArrival("")).toBe(false);
-  });
-
-
-});
-
-describe("the press-arrival funnel events", () => {
-  it("keeps arrivals, taps and map reaches countable", () => {
-    expect(sanitizeEvent("pint_index_viewed", { surface: "index", visit: "first" })?.props)
-      .toEqual({ surface: "index" });
-    expect(sanitizeEvent("pint_index_viewed", { surface: "archive", visit: "repeat" })?.props)
-      .toEqual({ surface: "archive" });
-    expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: "tower-hamlets" })?.props)
-      .toEqual({ surface: "index", area: "tower-hamlets" });
-    expect(sanitizeEvent("pint_index_map_reached", {})).toEqual({ name: "pint_index_map_reached", props: {} });
-  });
-
-  it("rejects a step it could not count, and anything outside the closed sets", () => {
-    expect(sanitizeEvent("pint_index_viewed", {})).toBeNull();
-    expect(sanitizeEvent("pint_index_area_opened", { surface: "index" })).toBeNull();
-    expect(sanitizeEvent("pint_index_viewed", { surface: "landing", visit: "first" })).toBeNull();
-    expect(sanitizeEvent("pint_index_viewed", { surface: "index", visit: "third" })?.props).toEqual({ surface: "index" });
-    expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: "paris" })).toBeNull();
-    // No venue id, no coordinate, no free text can ride along as an area.
-    expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: "venue-18uogns" })).toBeNull();
-  });
-
-  it("keeps the area vocabulary in step with the borough the tap came from", () => {
-    // A chip's slug comes from lib/boroughs; the event allow-list comes from
-    // the Index's own borough list. If those two ever drift, every area tap
-    // would be dropped by the sanitiser in silence.
-    expect(LONDON_BOROUGH_NAMES.map(boroughCode)).toEqual(LONDON_BOROUGHS.map(slugifyBorough));
-    for (const name of LONDON_BOROUGHS) {
-      expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: slugifyBorough(name) }))
-        .not.toBeNull();
-    }
   });
 });

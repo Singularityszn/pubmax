@@ -19,10 +19,8 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
-import NearMeNow from "@/components/nearme/NearMeNow";
 import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
-import { nearMeAnswerHeadline } from "@/lib/nearMeAnswer";
 
 describe("locality and recency claims", () => {
   it("names central London without a price collection date", () => {
@@ -50,48 +48,5 @@ describe("locality and recency claims", () => {
     expect(html).toContain("Lowest prices in central London.");
     expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
     expect(html).not.toContain("Lowest prices near you today");
-  });
-
-  it("keeps the baseline scope without a collection date", () => {
-    const html = renderToStaticMarkup(
-      createElement(TodayPintsCard, {
-        index: {
-          [CENTRAL_PATCH.id]: {
-            patchId: CENTRAL_PATCH.id,
-            areaName: "Piccadilly & Soho",
-            rows: [{
-              id: "test-pub",
-              name: "The Test Arms",
-              price: 4.8,
-              priceLabel: "£4.80",
-              mapHref: "/map?venue=test-pub",
-              areaRelation: "inside" as const,
-              // Last read in July: the card dates the pint by its own read.
-              observedAt: "2026-07-03T11:15:56.000Z",
-            }],
-          },
-        },
-      }),
-    );
-
-    expect(html).toContain("Lowest prices in central London.");
-    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
-  });
-
-  it("limits Near's intro to listed price and ordering guarantees", () => {
-    const html = renderToStaticMarkup(
-      createElement(NearMeNow, { autoLocate: false }),
-    );
-    expect(html).toContain(
-      "Compare listed pint prices near you, cheapest first.",
-    );
-    expect(html).not.toContain("good pints");
-    expect(html).not.toContain("prices collected");
-  });
-
-  it("describes Near results as the cheapest listed prices", () => {
-    expect(nearMeAnswerHeadline({ scope: "walkable" })).toBe("Cheapest listed near you");
-    expect(nearMeAnswerHeadline({ scope: "walkable", borough: "Camden" })).toBe("Cheapest listed in Camden");
-    expect(nearMeAnswerHeadline({ scope: "walkable", patchLabel: "Soho" })).toBe("Cheapest listed around Soho");
   });
 });

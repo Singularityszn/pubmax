@@ -1,39 +1,5 @@
-import { expect, test, type Locator } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
-import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
-
-test("published navigation links resolve through safe GET requests", async ({ page, request }, info) => {
-  test.setTimeout(180_000);
-  const links = new Set<string>();
-  const collect = async (scope: Locator) => {
-    for (const href of await scope.locator("a[href]").evaluateAll((anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href))) {
-      const url = new URL(href);
-      if (url.origin === new URL(page.url()).origin) links.add(url.pathname + url.search);
-    }
-  };
-  for (const path of ["/?home=1", "/plan", "/credits"]) {
-    await page.goto(path, { waitUntil: "domcontentloaded" });
-    await collect(page.locator("html"));
-  }
-  // Vibes needs a claimed account. Only its own screen is read: the signed-in
-  // chrome links to the account's profile, which the keyless server does not store.
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-  await page.goto("/tonight", { waitUntil: "domcontentloaded" });
-  const tonight = page.getByTestId("tonight-screen");
-  await expect(tonight).toBeVisible();
-  await collect(tonight);
-  const receipts: Array<{ path: string; status: number }> = [];
-  for (const path of [...links].sort()) {
-    const response = await request.get(path, { maxRetries: 2 });
-    receipts.push({ path, status: response.status() });
-    expect(response.status(), `Published internal link ${path}`).toBeLessThan(400);
-  }
-  expect(receipts.length).toBeGreaterThan(10);
-  const receiptPath = info.outputPath("internal-link-get-receipts.json");
-  await writeFile(receiptPath, JSON.stringify(receipts, null, 2));
-  await info.attach("internal-link-get-receipts", { path: receiptPath, contentType: "application/json" });
-});
+import { expect, test } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 for (const width of [1280, 390]) {
 

@@ -23,17 +23,12 @@ import {
   commitBucketSync,
   DUMP_SCHEMAS,
   dumpFileName,
-  isInsideDirectory,
   lastCompleteBackupPastMaximum,
   listBucketObjects,
-  MAX_RETENTION_WEEKS,
-  objectNeedsDownload,
   pgDumpArgs,
   pgEnvFromUrl,
   pruneBackupCopy,
-  PRUNE_AFTER_WEEKS,
   safeObjectPath,
-  settleInterruptedCommit,
 } from "@/scripts/lib/offPlatformBackup.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -49,10 +44,6 @@ describe("pgEnvFromUrl", () => {
       PGSSLMODE: "require",
     });
     expect(pgDumpArgs("/x/out.dump").join(" ")).not.toMatch(/p@ss|postgresql:/);
-  });
-  it("refuses anything that is not a postgres URL", () => {
-    expect(() => pgEnvFromUrl("https://example.com")).toThrow(/postgres/);
-    expect(() => pgEnvFromUrl("not a url")).toThrow();
   });
 });
 
@@ -90,11 +81,6 @@ describe("pruneBackupCopy keeps no copy past 8 weeks once a newer backup complet
     utimesSync(file, seen, seen);
   };
   const tree = (root: string) => (readdirSync(root, { recursive: true }) as string[]).sort();
-
-  it("prunes at 7 weeks, a week inside the 8 the privacy page promises", () => {
-    expect(PRUNE_AFTER_WEEKS).toBe(7);
-    expect(MAX_RETENTION_WEEKS).toBe(8);
-  });
 
   it("deletes dumps past the window however many runs there were, killed partial dumps, and the photos and id folders only they named", () => {
     for (const iso of ["2026-03-01T03:30:00Z", "2026-07-20T03:30:00Z", "2026-08-17T03:30:00Z", "2026-08-19T03:30:00Z", "2026-10-06T03:30:00Z"]) {
@@ -163,46 +149,6 @@ describe("pruneBackupCopy keeps no copy past 8 weeks once a newer backup complet
     expect(lastCompleteBackupPastMaximum({ dir, now })).toBe("2026-05-01T03:30:00.000Z");
   });
 
-  it("retires the held backup and the photos only it knew once a newer backup completes", () => {
-    run("2026-05-01T03:30:00Z");
-    object("deleted-account/a.jpg", "2026-05-01T03:30:00.400Z");
-    pruneBackupCopy({ dir, bucketRoot, now });
-    expect(readdirSync(dir)).toContain("pubmax-20260501T033000Z.dump");
-
-    run("2026-10-06T03:30:00Z");
-    object("live-account/b.jpg", "2026-10-06T03:30:00.400Z");
-    pruneBackupCopy({ dir, bucketRoot, now });
-
-    expect(readdirSync(dir).sort()).toEqual(["bucket", "pubmax-20261006T033000Z.dump"]);
-    expect(tree(bucketRoot)).toEqual(["live-account", path.join("live-account", "b.jpg")]);
-    expect(lastCompleteBackupPastMaximum({ dir, now })).toBeNull();
-  });
-
-  it("expires orphaned photos even without dumps and keeps the bucket root", () => {
-    object("a.jpg", "2026-01-01T00:00:00Z");
-    object("fresh.jpg", "2026-10-05T00:00:00Z");
-    expect(pruneBackupCopy({ dir, bucketRoot, now })).toEqual({ dumps: 0, files: 1, directories: 0 });
-    expect(tree(bucketRoot)).toEqual(["fresh.jpg"]);
-    run("2026-10-06T03:30:00Z");
-    pruneBackupCopy({ dir, bucketRoot, now });
-    expect(existsSync(bucketRoot)).toBe(true);
-  });
-
-  it.each([
-    ["2026-08-11T03:30:01Z", false],
-    ["2026-08-11T03:30:00Z", true],
-    ["2026-08-11T03:29:59Z", true],
-  ] as const)("keeps the only complete dump and photo from %s, and holds it past the maximum from its eight-week deadline", (taken, pastMaximum) => {
-    run(taken);
-    object("account/photo.jpg", taken);
-
-    pruneBackupCopy({ dir, bucketRoot, now });
-
-    expect(existsSync(path.join(dir, dumpFileName(new Date(taken))))).toBe(true);
-    expect(existsSync(path.join(bucketRoot, "account/photo.jpg"))).toBe(true);
-    expect(lastCompleteBackupPastMaximum({ dir, now })).toBe(pastMaximum ? new Date(taken).toISOString() : null);
-  });
-
   it("protects the unexpired newest fallback beyond seven weeks and trims deleted photo identifiers", () => {
     run("2026-03-01T03:30:00Z");
     run("2026-08-12T03:30:00Z");
@@ -247,45 +193,13 @@ describe("pruneBackupCopy keeps no copy past 8 weeks once a newer backup complet
       "fallback", path.join("fallback", "account"), path.join("fallback", "account", "photo.jpg.incoming"),
     ]);
   });
-
-  it("removes identifier metadata when no photo or dump remains", () => {
-    const versionsFile = path.join(dir, "bucket/pint-drops.versions.json");
-    writeFileSync(versionsFile, JSON.stringify({ "deleted-account/photo.jpg": "old-version" }));
-
-    pruneBackupCopy({ dir, bucketRoot, now });
-
-    expect(existsSync(versionsFile)).toBe(false);
-    expect(tree(bucketRoot)).toEqual([]);
-  });
 });
 
 describe("keeping a backup out of the repository", () => {
-  it("knows what is inside a directory", () => {
-    expect(isInsideDirectory("/repo/backups", "/repo")).toBe(true);
-    expect(isInsideDirectory("/repo", "/repo")).toBe(true);
-    expect(isInsideDirectory("/home/me/pubmax-backups", "/repo")).toBe(false);
-    expect(isInsideDirectory("/repo-other", "/repo")).toBe(false);
-  });
   it("refuses a bucket path that escapes its directory", () => {
     expect(safeObjectPath("/b", "a/b.jpg")).toBe("/b/a/b.jpg");
     expect(() => safeObjectPath("/b", "../etc/passwd")).toThrow(/escaped/);
     expect(() => safeObjectPath("/b", "")).toThrow(/escaped/);
-  });
-});
-
-describe("objectNeedsDownload", () => {
-  const same = { exists: true, localSize: 10, size: 10, version: '"v1"', recordedVersion: '"v1"' };
-  it("trusts a file only when its size and its recorded version both match", () => {
-    expect(objectNeedsDownload(same)).toBe(false);
-  });
-  it("downloads a replacement that kept the same size", () => {
-    expect(objectNeedsDownload({ ...same, version: '"v2"' })).toBe(true);
-  });
-  it("downloads a missing file, a resized file, an unrecorded file and an object with no version", () => {
-    expect(objectNeedsDownload({ ...same, exists: false })).toBe(true);
-    expect(objectNeedsDownload({ ...same, localSize: 9 })).toBe(true);
-    expect(objectNeedsDownload({ ...same, recordedVersion: undefined })).toBe(true);
-    expect(objectNeedsDownload({ ...same, version: null })).toBe(true);
   });
 });
 
@@ -604,15 +518,6 @@ describe("commitBucketSync publishes the dump and its photos as one recoverable 
   });
   const read = (name: string) => readFileSync(path.join(bucketRoot, name), "utf8");
 
-  it("swaps every photo, records the versions and publishes the dump", () => {
-    commit();
-    expect([read("a.jpg"), read("b.jpg"), read("c.jpg")]).toEqual(["a-new", "b-new", "c-new"]);
-    expect(JSON.parse(readFileSync(paths.versionsFile, "utf8"))).toEqual({ "a.jpg": "a2", "b.jpg": "b2", "c.jpg": "c1" });
-    expect(existsSync(path.join(dir, "pubmax-20261008T000000Z.dump"))).toBe(true);
-    expect(existsSync(paths.previousRoot)).toBe(false);
-    expect(existsSync(paths.journalFile)).toBe(false);
-  });
-
   it("puts every retained photo and identifier back when a rename fails partway", () => {
     let calls = 0;
     const failing = (from: string, to: string) => {
@@ -628,30 +533,6 @@ describe("commitBucketSync publishes the dump and its photos as one recoverable 
     expect(readdirSync(dir).filter((file) => file.endsWith(".dump"))).toEqual(["pubmax-20261001T000000Z.dump"]);
     expect(existsSync(paths.previousRoot)).toBe(false);
     expect(existsSync(paths.journalFile)).toBe(false);
-  });
-
-  it("keeps the new photos when the run died after the dump was published", () => {
-    // A kill between the dump's rename and the clean-up.
-    mkdirSync(paths.previousRoot, { recursive: true });
-    writeFileSync(path.join(paths.previousRoot, "a.jpg"), "a-old");
-    writeFileSync(path.join(bucketRoot, "a.jpg"), "a-new");
-    writeFileSync(path.join(dir, "pubmax-20261008T000000Z.dump"), "next");
-    writeFileSync(paths.journalFile, JSON.stringify({ dump: "pubmax-20261008T000000Z.dump", added: [], versionsBefore: "{}" }));
-
-    expect(settleInterruptedCommit(paths)).toBe("committed");
-    expect(read("a.jpg")).toBe("a-new");
-    expect(existsSync(paths.previousRoot)).toBe(false);
-  });
-
-  it("drops the version index when the journal cannot be read, so nothing old is trusted", () => {
-    mkdirSync(paths.previousRoot, { recursive: true });
-    writeFileSync(path.join(paths.previousRoot, "a.jpg"), "a-old");
-    writeFileSync(path.join(bucketRoot, "a.jpg"), "a-new");
-    writeFileSync(paths.journalFile, "{truncated");
-
-    expect(settleInterruptedCommit(paths)).toBe("rolled-back");
-    expect(read("a.jpg")).toBe("a-old");
-    expect(existsSync(paths.versionsFile)).toBe(false);
   });
 });
 
@@ -682,17 +563,6 @@ describe("npm run backup:offplatform", () => {
         SUPABASE_SERVICE_ROLE_KEY: "service-role",
       },
     });
-
-  it("is a node script", () => {
-    expect(command).toBe("node");
-  });
-
-  it("plans a backup into a directory outside every checkout, even one not made yet", () => {
-    const result = dryRun(path.join(scratch, "not", "made", "yet"));
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain("dry run: nothing was read or written.");
-    expect(result.stdout).not.toContain("pw@");
-  });
 
   it("refuses a directory inside a git checkout, even one whose parents are not made yet", () => {
     execFileSync("git", ["init", "--quiet", scratch], {

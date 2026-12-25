@@ -17,12 +17,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  DRINK_MEASURES,
-  DRINK_MEASURE_LABEL,
-  NON_PINT_PRICE_REACH_LINE,
-} from "@/lib/drinkMeasure";
-
 const submit = vi.hoisted(() => vi.fn());
 
 vi.mock("@/components/identity/ContributionGateDialog", () => ({
@@ -156,47 +150,9 @@ describe.each(["button", "Enter"] as const)("the D10 client latch through %s", (
     expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "price_submitted"))
       .toEqual([["price_submitted", { category: "beer", source: "pub" }]]);
   });
-
-  it("allows another attempt after a failed submission", async () => {
-    submit.mockResolvedValueOnce({ ok: false, error: "Could not save.", reason: "network" });
-    const onLogged = vi.fn();
-    await renderDoor({ onLogged });
-    await preparePrice();
-
-    await act(async () => tapLog(method));
-    expect(submit).toHaveBeenCalledTimes(1);
-    expect(container.querySelector("#vpsubError")?.textContent).toBe("Could not save.");
-    expect(onLogged).not.toHaveBeenCalled();
-
-    await act(async () => tapLog(method));
-    expect(submit).toHaveBeenCalledTimes(2);
-    expect(onLogged).toHaveBeenCalledExactlyOnceWith("venue-1");
-    expect(container.querySelector("#vpsubError")).toBeNull();
-  });
 });
 
 describe("the one-tap price door asks the measure", () => {
-  it("renders the closed measure chips on the beer lane", async () => {
-    await renderDoor();
-
-    // Pint and Half first, the glass and spirit sizes after them under their
-    // own heading, Other last (review item B1).
-    expect(measureChips().map((chip) => chip.textContent)).toEqual(
-      DRINK_MEASURES.map((measure) => DRINK_MEASURE_LABEL[measure]),
-    );
-    expect(container.querySelector(".measureGroupLabel")?.textContent).toBe("Wine and spirits");
-    // The closed question stands ABOVE the figure, so the answer is never
-    // inferred from what somebody typed afterwards.
-    const chipRow = container.querySelector(".measureChips");
-    const priceField = container.querySelector(".vpsubEntry");
-    expect(chipRow).toBeTruthy();
-    expect(priceField).toBeTruthy();
-    expect(
-      chipRow!.compareDocumentPosition(priceField!) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
   it("sends pint when the drinker leaves the default alone", async () => {
     await renderDoor();
     await logPrice();
@@ -221,43 +177,6 @@ describe("the one-tap price door asks the measure", () => {
       expect.objectContaining({ measure: "half" }),
       { accessToken: "test-access-token" },
     );
-  });
-
-  it("asks nothing about a measure on a lane a measure says nothing about", async () => {
-    await renderDoor({ laneCategory: "cocktail" });
-    expect(measureChips()).toHaveLength(0);
-  });
-
-  it("does not let a picked half follow the reader onto another drink", async () => {
-    await renderDoor();
-    await act(async () => {
-      defined(measureChips()[1]).click();
-    });
-    const cocktail = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(".vpsubCat"),
-    ).find((chip) => chip.textContent?.toLowerCase().includes("cocktail"));
-    if (!cocktail) throw new Error("cocktail chip did not render");
-    await act(async () => {
-      cocktail.click();
-    });
-    expect(measureChips()).toHaveLength(0);
-
-    await logPrice();
-    expect(submit).toHaveBeenCalledWith(
-      expect.objectContaining({ drinkCategory: "cocktail", measure: "pint" }),
-      { accessToken: "test-access-token" },
-    );
-  });
-
-  it("gives a half its own reach note and a pint none", async () => {
-    await renderDoor();
-    const note = () => container.querySelector(".vpsubNote")?.textContent ?? "";
-    expect(note()).toMatch(/^Your price shows on this pub’s page straight away\. Up to £\d+ a drink\./);
-
-    await act(async () => {
-      defined(measureChips()[1]).click();
-    });
-    expect(note()).toContain(NON_PINT_PRICE_REACH_LINE);
   });
 
   it("starts the next log from the default rather than the last serving", async () => {

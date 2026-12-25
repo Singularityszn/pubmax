@@ -22,8 +22,8 @@
 // handoff are held in sessionStorage for this tab only. BUDGET_QUESTION owns
 // the disclosure for storage and transmission through onboardingPlanHref.
 
-import { BUDGET_CHOICES, BUDGET_KEY, budgetCeiling, isBudgetChoiceId, readBudgetChoice, writeBudgetChoice, type BudgetChoiceId } from "@/lib/budgetChoice";
-export { BUDGET_CHOICES, BUDGET_KEY, budgetCeiling, isBudgetChoiceId, readBudgetChoice, writeBudgetChoice, type BudgetChoiceId };
+import { BUDGET_CHOICES, BUDGET_KEY, budgetCeiling, readBudgetChoice, writeBudgetChoice, type BudgetChoiceId } from "@/lib/budgetChoice";
+export { BUDGET_CHOICES, BUDGET_KEY, budgetCeiling,  readBudgetChoice, writeBudgetChoice, type BudgetChoiceId };
 import { WALKABLE_RADIUS_KM, walkMinutesFromKm, type NearMeCard } from "@/lib/nearMeAnswer";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";

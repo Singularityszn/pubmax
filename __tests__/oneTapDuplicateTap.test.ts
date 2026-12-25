@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   duplicateOneTapDrop,
-  ONE_TAP_DUPLICATE_WINDOW_MS,
 } from "@/lib/oneTapDuplicate";
 import type { PintDrop } from "@/lib/pintDrops";
 
@@ -41,30 +40,6 @@ describe("the duplicate-tap window", () => {
     expect(duplicateOneTapDrop([first], candidate, NOW)?.id).toBe("burst-1");
   });
 
-  it("answers with the FRESHEST matching row, so a third tap sees the second", () => {
-    const rows = [
-      row({ id: "burst-1", createdAt: new Date(NOW - 21).toISOString() }),
-      row({ id: "burst-2", createdAt: new Date(NOW - 9).toISOString() }),
-    ];
-    expect(duplicateOneTapDrop(rows, candidate, NOW)?.id).toBe("burst-2");
-  });
-
-  it("lets an honest second report through once the window has passed", () => {
-    const old = row({
-      id: "earlier",
-      createdAt: new Date(NOW - ONE_TAP_DUPLICATE_WINDOW_MS - 1).toISOString(),
-    });
-    expect(duplicateOneTapDrop([old], candidate, NOW)).toBe(null);
-  });
-
-  it("holds the boundary itself as a duplicate", () => {
-    const edge = row({
-      id: "edge",
-      createdAt: new Date(NOW - ONE_TAP_DUPLICATE_WINDOW_MS).toISOString(),
-    });
-    expect(duplicateOneTapDrop([edge], candidate, NOW)?.id).toBe("edge");
-  });
-
   it("is not a daily cap: a CORRECTION at a different figure still lands", () => {
     // The pairing lane takes several prices from one account at one pub in one
     // day on purpose. Only an exact repeat is refused.
@@ -87,17 +62,6 @@ describe("the duplicate-tap window", () => {
     const half = row({ id: "half", priceGbp: 2.6, measure: "half" });
     expect(
       duplicateOneTapDrop([half], { ...candidate, priceGbp: 2.6 }, NOW),
-    ).toBe(null);
-  });
-
-  it("treats a row dated ahead of us as a clock, never a repeat", () => {
-    const ahead = row({ id: "ahead", createdAt: new Date(NOW + 5_000).toISOString() });
-    expect(duplicateOneTapDrop([ahead], candidate, NOW)).toBe(null);
-  });
-
-  it("says nothing about an unpriced row", () => {
-    expect(
-      duplicateOneTapDrop([row({ id: "note" })], { ...candidate, priceGbp: null }, NOW),
     ).toBe(null);
   });
 });

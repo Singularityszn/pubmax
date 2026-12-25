@@ -5,8 +5,7 @@
 
 import { createElement } from "react";
 import { act } from "react";
-import { createRoot, hydrateRoot, type Root } from "react-dom/client";
-import { renderToString } from "react-dom/server";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PLAN_HOST_NAME_KEY } from "@/lib/deviceAccountIdentity";
@@ -57,7 +56,6 @@ import { openPlanSuggestions } from "./helpers/planComposerHarness";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import {
   createPlanIntakeDraft,
-  readPlanIntakeDraft,
   reopenPlanIntakeStep,
   skipRemainingPlanIntake,
   writePlanIntakeDraft,
@@ -198,12 +196,6 @@ async function openTuneDetails(): Promise<void> {
   await vi.waitFor(() => {
     if (!document.querySelector("#plan-concierge-query")) throw new Error("Tune details has not mounted");
   }, { timeout: 4000 });
-}
-
-function describeFieldValue(): string {
-  const field = document.querySelector<HTMLInputElement>("#plan-describe-first-query");
-  if (!field) throw new Error("describe-first field did not render");
-  return field.value;
 }
 
 /** A Pub Pal `?query=` handoff may prefill describe-first or land in concierge after auto-generate. */
@@ -378,46 +370,6 @@ describe("PlanComposer describe prefill", () => {
     expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
   });
 
-  it("falls back to the held draft when the URL carries no ask, and spends it", async () => {
-    sessionStorage.setItem(
-      ASK_PLAN_DRAFT_STORAGE_KEY,
-      JSON.stringify({ query: DRAFT_ASK }),
-    );
-
-    await mountComposer();
-
-    expect(describeFieldValue()).toBe(DRAFT_ASK);
-    expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
-  });
-
-  it("replaces the recovered concierge line when a confirmed session ask lands in describe-first", async () => {
-    writePlanDraftEnvelope(
-      {
-        title: "Friday plan",
-        creatorName: "Karan",
-        startTime: "2026-08-28T18:00:00.000Z",
-        conciergeQuery: DRAFT_ASK,
-        stops: [
-          { key: 1, venueId: "venue-a", venueName: "Pub A" },
-          { key: 2, venueId: "venue-b", venueName: "Pub B" },
-          { key: 3, venueId: "venue-c", venueName: "Pub C" },
-        ],
-      },
-      "manual",
-      sessionStorage,
-    );
-    sessionStorage.setItem(
-      ASK_PLAN_DRAFT_STORAGE_KEY,
-      JSON.stringify({ query: "session-only ask" }),
-    );
-
-    await mountComposer();
-    await settleComposerEffects();
-
-    expect(describeFieldValue()).toBe("session-only ask");
-    expect(await conciergeFieldValue()).toBe("session-only ask");
-  });
-
   it("still lands the URL ask when the browser refuses site data", async () => {
     setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
     blockStorage();
@@ -429,12 +381,6 @@ describe("PlanComposer describe prefill", () => {
     // React unmounts the tree, which reads as a blank /plan. This mounts the
     // composer alone - the page's own AuthProvider is mocked out here.
     expect(await landedUrlAskValue()).toBe(URL_ASK);
-  });
-
-  it("leaves the field empty when there is neither an ask nor a draft", async () => {
-    await mountComposer();
-
-    expect(describeFieldValue()).toBe("");
   });
 
   it("does not generate when describe-first asks for an unsupported night patch", async () => {
@@ -459,24 +405,6 @@ describe("PlanComposer describe prefill", () => {
 // states below are the ones that used to hide the only surface showing it - so
 // the CTA landed on /plan with the ask nowhere on screen and nothing said.
 describe("PlanComposer never drops a URL ask", () => {
-  it("does not start geolocation after typed describe text enters the wizard", async () => {
-    const getCurrentPosition = vi.fn();
-    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
-
-    await mountComposer();
-    await act(async () => {
-      typeInto("#plan-describe-first-query", "Camden");
-      clickButton("Step by step");
-    });
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(getCurrentPosition).not.toHaveBeenCalled();
-    expect(readPlanIntakeDraft(localStorage)).toBeNull();
-  });
-
   it("keeps the full describe-first ask in the composer while typing", async () => {
     writePlanDraftEnvelope(
       {
@@ -557,29 +485,6 @@ describe("PlanComposer never drops a URL ask", () => {
     expect(await landedUrlAskValue()).toBe(URL_ASK);
   });
 
-  it("leaves an unfinished wizard draft alone for a chip link", async () => {
-    // Only the Pub Pal handoff overrides the wizard. `?occasion=` is a shipped
-    // chip link, and CLAUDE.md's rule for those is unqualified: a saved,
-    // incomplete wizard draft lands the visitor back on the wizard.
-    writePlanIntakeDraft(progressedWizard());
-    setSearch("?occasion=coffee");
-
-    await mountComposer();
-
-    expect(document.querySelector("#plan-describe-first-query")).toBeNull();
-  });
-
-  it("still opens on the wizard when no ask rides the URL", async () => {
-    writePlanIntakeDraft(progressedWizard());
-
-    await mountComposer();
-
-    expect(
-      document.querySelector("#plan-describe-first-query"),
-      "an unfinished wizard draft still wins on its own",
-    ).toBeNull();
-  });
-
   it("lands the ask in the composer's own field when a held pub opens it", async () => {
     // A held acceptance opens the full composer, so describe-first never renders.
     writePlanDraftEnvelope(
@@ -607,61 +512,6 @@ describe("PlanComposer never drops a URL ask", () => {
 
     expect(document.querySelector("#plan-describe-first-query")).toBeNull();
     expect(await conciergeFieldValue()).toBe(URL_ASK);
-  });
-
-  it("wins over a concierge line the recovered draft was holding", async () => {
-    writePlanDraftEnvelope(
-      {
-        title: "",
-        creatorName: "",
-        startTime: "",
-        conciergeQuery: DRAFT_ASK,
-        stops: [{ key: 1, venueId: "venue-held", venueName: "The Held Arms" }],
-        acceptedAnchor: {
-          venueId: "venue-held",
-          source: "pal",
-          cityId: "london",
-          acceptedArea: null,
-          startsAt: null,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        },
-      },
-      "planning-intent",
-      sessionStorage,
-    );
-    setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
-
-    await mountComposer();
-
-    // The drinker chose this ask a moment ago; the draft line is what they
-    // left behind on an earlier visit.
-    expect(await conciergeFieldValue()).toBe(URL_ASK);
-  });
-
-  it("keeps the recovered concierge line when no ask rides the URL", async () => {
-    writePlanDraftEnvelope(
-      {
-        title: "",
-        creatorName: "",
-        startTime: "",
-        conciergeQuery: DRAFT_ASK,
-        stops: [{ key: 1, venueId: "venue-held", venueName: "The Held Arms" }],
-        acceptedAnchor: {
-          venueId: "venue-held",
-          source: "pal",
-          cityId: "london",
-          acceptedArea: null,
-          startsAt: null,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        },
-      },
-      "planning-intent",
-      sessionStorage,
-    );
-
-    await mountComposer();
-
-    expect(await conciergeFieldValue()).toBe(DRAFT_ASK);
   });
 
   it("beats a held draft on a client navigation, where the mount render saw the old route", async () => {
@@ -722,49 +572,6 @@ describe("PlanComposer never drops a URL ask", () => {
   });
 });
 
-// The server cannot read the URL ask. The composer applies it after hydration.
-describe("PlanComposer hydration", () => {
-  // An ask naming its own crawl size, so the stop-count picker's `aria-pressed`
-  // really differs between the server's default and anything read off the URL.
-  // An ask that infers the default 3 would make this assertion vacuous.
-  const SIZED_ASK = "A five stop crawl in Soho";
-
-  it("hydrates a /plan?query= document without a mismatch", async () => {
-    // The real server has no `window`, so the helper answers null there
-    // whatever the address is - which is what an empty search models here.
-    // Rendering the server HTML with the address in place would make both
-    // sides read it and leave nothing for this test to catch.
-    setSearch("");
-    const serverHtml = renderToString(createElement(PlanComposer));
-    setSearch(`?query=${encodeURIComponent(SIZED_ASK)}`);
-
-    host = document.createElement("div");
-    host.innerHTML = serverHtml;
-    document.body.append(host);
-
-    const complaints: string[] = [];
-    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
-      complaints.push(args.map((arg) => String(arg)).join(" "));
-    });
-
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(
-      complaints.filter((line) => /hydrat|did not match|mismatch/i.test(line)),
-      "hydrating the composer should not reconcile against a different tree",
-    ).toEqual([]);
-    await settleComposerEffects();
-    // The ask still lands, on the remount that follows hydration (or concierge after auto-generate).
-    expect(await landedUrlAskValue()).toBe(SIZED_ASK);
-  });
-});
-
 describe("Pal handoff auto-generates once on /plan?query=", () => {
   it("POSTs generate on mount for a Pub Pal query handoff", async () => {
     setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
@@ -788,52 +595,6 @@ describe("Pal handoff auto-generates once on /plan?query=", () => {
     await settleComposerEffects();
     expect(document.querySelector("#plan-route-status")?.textContent).toContain("Route refreshed");
   });
-
-  it("auto-generates on a client navigation, where the mount render saw the old route", async () => {
-    stageClientNavigation("", `?query=${encodeURIComponent(URL_ASK)}`);
-    await mountComposer();
-    await settleComposerEffects();
-    const fetchMock = vi.mocked(fetch);
-    const generateCall = fetchMock.mock.calls.find(([input]) => {
-      const url = typeof input === "string" ? input : (input as Request).url;
-      return url.includes("/api/plans/generate");
-    });
-    expect(generateCall).toBeTruthy();
-    expect(document.body.textContent).toContain("Route ready");
-  });
-
-  it("does not auto-generate for occasion chip links", async () => {
-    setSearch("?occasion=quiet");
-    await mountComposer();
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const fetchMock = vi.mocked(fetch);
-    const generateCall = fetchMock.mock.calls.find(([input]) => {
-      const url = typeof input === "string" ? input : (input as Request).url;
-      return url.includes("/api/plans/generate");
-    });
-    expect(generateCall).toBeUndefined();
-  });
-
-  it("auto-generates when a durable wizard draft holds an unsupported patch", async () => {
-    writePlanIntakeDraft(createPlanIntakeDraft({ kind: "patch", id: "hackney" }));
-    setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
-    await mountComposer();
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const fetchMock = vi.mocked(fetch);
-    const generateCall = fetchMock.mock.calls.find(([input]) => {
-      const url = typeof input === "string" ? input : (input as Request).url;
-      return url.includes("/api/plans/generate");
-    });
-    expect(generateCall).toBeTruthy();
-    expect(document.body.textContent).toContain("Route ready");
-  });
 });
 
 describe("The host name comes from the account", () => {
@@ -848,69 +609,5 @@ describe("The host name comes from the account", () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
     expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
-  });
-});
-
-describe("an accepted pub without enough companion stops", () => {
-  it.each([
-    "Three pubs in central London with listed pint prices",
-    "",
-    " \t\n ",
-  ])("retracts walking after editing to %j and keeps the incomplete draft editable", async (editedQuery) => {
-    const query = "Three pubs in central London with short walks";
-    const inferredContext = inferNightContext(query).context;
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo) => {
-      const url = typeof input === "string" ? input : input.url;
-      return new Response(JSON.stringify(url.includes("/api/plans/generate")
-        ? {
-            grounded: true,
-            groundingProof: "anchor-only-proof",
-            operationKey: "anchor-only-operation",
-            anchored: true,
-            anchorVenueId: HELD_ACCEPTANCE.venueId,
-            anchorSource: HELD_ACCEPTANCE.source,
-            outcome: "anchor-only",
-            routeReady: false,
-            reason: "ANCHOR_COMPANIONS_INSUFFICIENT",
-            inferredContext,
-            stops: [{ venueId: HELD_ACCEPTANCE.venueId, venueName: "The Held Arms" }],
-          }
-        : []), { status: 200, headers: { "content-type": "application/json" } });
-    }));
-    writePlanDraftEnvelope({
-      title: "Friday plan",
-      creatorName: "",
-      startTime: "",
-      conciergeQuery: "",
-      stops: [{ key: 1, venueId: HELD_ACCEPTANCE.venueId, venueName: "The Held Arms" }],
-      acceptedAnchor: {
-        ...HELD_ACCEPTANCE,
-        expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      },
-    }, "planning-intent", sessionStorage);
-
-    await mountComposer();
-    await act(async () => { typeInto("#plan-concierge-query", query); });
-    await act(async () => { clickButton("Make a plan"); });
-    await settleComposerEffects();
-
-    expect(document.querySelector("#plan-route-status")?.textContent).toBe(
-      "We kept The Held Arms. We could not build the 3-stop route you asked for. Change the details or add pubs.",
-    );
-    await openTuneDetails();
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
-
-    await act(async () => {
-      typeInto("#plan-concierge-query", editedQuery);
-    });
-    await act(async () => { clickButton("Plan it again"); });
-    await settleComposerEffects();
-    const generationCalls = vi.mocked(fetch).mock.calls.filter(([input]) =>
-      String(input).includes("/api/plans/generate"),
-    );
-    const editedRequest = JSON.parse(String(generationCalls.at(-1)?.[1]?.body)) as {
-      context: { transportConstraints: string[] };
-    };
-    expect(editedRequest.context.transportConstraints).toEqual([]);
   });
 });

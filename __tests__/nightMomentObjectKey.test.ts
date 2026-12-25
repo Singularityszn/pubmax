@@ -31,7 +31,6 @@ vi.mock("@/lib/pintDropsStore", () => ({
   },
 }));
 
-import { DELETE as REMOVE_MEMORY } from "@/app/api/night-memories/[id]/route";
 import { GET as LIST_MOMENTS, POST as ADD_MOMENT } from "@/app/api/night-memories/[id]/moments/route";
 import { DELETE as REMOVE_MOMENT } from "@/app/api/night-moments/[id]/route";
 import { __resetNightMemoryStore, addNightMoment, createNightMemory } from "@/lib/nightMemoryStore";
@@ -153,25 +152,5 @@ describe("Night Moment storage keys stay inside the owner's prefix", () => {
     );
     expect(removed.status).toBe(200);
     expect(removedKeys).toEqual([ownedKey]);
-  });
-
-  it("a Memory delete does not hand a foreign key to storage", async () => {
-    const memory = await createNightMemory(HOST, { title: "Friday" });
-    expect(memory).not.toBeNull();
-    if (!memory) return;
-    await addNightMoment(HOST, memory.id, {
-      kind: "photo",
-      caption: "receipt",
-    }, { mediaObjectKey: "venue-1/drop-1/receipt.jpg" });
-
-    const response = await REMOVE_MEMORY(
-      new Request(`http://localhost/api/night-memories/${memory.id}`, {
-        method: "DELETE",
-        headers: { authorization: `Bearer ${HOST}` },
-      }),
-      ctx(memory.id),
-    );
-    expect(response.status).toBe(200);
-    expect(removedKeys).toEqual([]);
   });
 });

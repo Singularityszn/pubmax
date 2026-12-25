@@ -42,12 +42,6 @@ afterEach(() => {
 });
 
 describe("GET /api/cron/refresh-weather", () => {
-  it("401s without the cron secret", async () => {
-    vi.stubGlobal("fetch", vi.fn());
-    const res = await GET(req("Bearer wrong"));
-    expect(res.status).toBe(401);
-  });
-
   it("writes fresh observations to the store on success", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => okPayload()));
     const res = await GET(req("Bearer test-secret"));

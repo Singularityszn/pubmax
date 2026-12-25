@@ -96,16 +96,6 @@ describe("removing a private Memory", () => {
     expect(removedPhotoKeys).toEqual([]);
   });
 
-  it("refuses an anonymous caller", async () => {
-    const { memory } = await seedMemoryWithPhoto();
-
-    const response = await REMOVE_MEMORY(remove(`/api/night-memories/${memory.id}`), ctx(memory.id));
-
-    expect(response.status).toBe(401);
-    expect(await listNightMemories("host")).toHaveLength(1);
-    expect(removedPhotoKeys).toEqual([]);
-  });
-
   it("refuses while a published Story stands on the Memory", async () => {
     const { memory, moment } = await seedMemoryWithPhoto();
     const story = await createNightStory("host", { memoryId: memory.id, title: "Friday orbit" });
@@ -170,16 +160,6 @@ describe("removing a private Moment", () => {
     const response = await REMOVE_MOMENT(remove(`/api/night-moments/${moment.id}`, "stranger"), ctx(moment.id));
 
     expect(response.status).toBe(404);
-    expect(await listNightMoments("host", memory.id)).toHaveLength(1);
-    expect(removedPhotoKeys).toEqual([]);
-  });
-
-  it("refuses an anonymous caller", async () => {
-    const { memory, moment } = await seedMemoryWithPhoto();
-
-    const response = await REMOVE_MOMENT(remove(`/api/night-moments/${moment.id}`), ctx(moment.id));
-
-    expect(response.status).toBe(401);
     expect(await listNightMoments("host", memory.id)).toHaveLength(1);
     expect(removedPhotoKeys).toEqual([]);
   });

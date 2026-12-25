@@ -62,7 +62,7 @@ export function youngsHostname(url: string): string | null {
  * (e.g. foundersarms.co.uk → Founders Arms). Prefer markdown-derived names
  * when available; this is a fallback only.
  */
-export function youngsNameFromHostname(hostname: string): string {
+function youngsNameFromHostname(hostname: string): string {
   const host = hostname.replace(/^www\./, "").toLowerCase();
   const base = host.split(".")[0] ?? host;
   const spaced = base

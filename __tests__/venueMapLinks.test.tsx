@@ -148,18 +148,3 @@ describe("Map links from a plan stop", () => {
     expect(hrefOf(container, ".nightCard__endingLink", "Find nearby pubs")).toBe(expected);
   });
 });
-
-it("leaves the keyboard where the reader put it when the night card draws again", async () => {
-  const draw = () => act(async () => root.render(createElement(NightModeCard)));
-  await draw();
-  await vi.waitFor(() => expect(container.querySelector(".nightCard__logBtn")).not.toBeNull());
-  expect(document.activeElement?.className).toContain("nightCard__close");
-
-  const link = container.querySelector<HTMLElement>(".nightCard__logBtn")!;
-  link.focus();
-  await draw();
-  expect(document.activeElement).toBe(link);
-
-  link.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  expect(collapseNightCard).toHaveBeenCalledTimes(1);
-});

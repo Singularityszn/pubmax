@@ -183,7 +183,7 @@ const ACCESS_KEYS = new Set<CommunityVenueSignalKey>([
  * they carry the stricter rule: only corroboration leaves `unknown`, and being
  * unable to check never reads as "no".
  */
-export function isAccessSignalKey(
+function isAccessSignalKey(
   signalKey: CommunityVenueSignalKey,
 ): boolean {
   return ACCESS_KEYS.has(signalKey);

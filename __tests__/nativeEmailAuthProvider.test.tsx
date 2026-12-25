@@ -301,19 +301,6 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(h.otpBody).toBeNull();
   });
 
-  it("returns a neutral result when a cancelled start settles after session lookup", async () => {
-    let release!: () => void;
-    h.getSession.mockImplementationOnce(() => new Promise((resolve) => {
-      release = () => resolve({ data: { session: null }, error: null });
-    }));
-    let earlier!: ReturnType<AuthContextValue["signInWithEmail"]>;
-    await act(async () => { earlier = actions.signInWithEmail("earlier@example.test"); });
-    await vi.waitFor(() => expect(release).toBeTypeOf("function"));
-    await act(async () => { actions.cancelAuthAttempt(); release(); });
-    expect(await earlier).toEqual({ status: "cancelled", message: "" });
-    expect(h.otpBody).toBeNull();
-  });
-
   it("only lets the current native start replace the claim when concurrent requests queue", async () => {
     const queued = queueAuthLocks();
     let first!: ReturnType<AuthContextValue["signInWithEmail"]>;

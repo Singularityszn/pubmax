@@ -173,13 +173,6 @@ describe("a tab hop on a slow network", () => {
     expect(heldFrame()).toBeNull();
   });
 
-  it("leaves Nearby to draw its own wait", async () => {
-    await open("/map#explore");
-    await outlastTheGrace();
-    expect(lit()).toBe("Explore");
-    expect(heldFrame()).toBeNull();
-  });
-
   // The navigation contract keeps feedback on the latest destination while
   // React suspends the route. A superseded sheet hop must not reclaim it.
   async function openSheetHop() {

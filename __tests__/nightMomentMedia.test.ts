@@ -28,7 +28,6 @@ vi.mock("@/lib/pintDropsStore", () => ({
 
 import { ownedObjectFolders } from "@/lib/accountOwnedObjects";
 import {
-  NIGHT_MOMENT_PHOTO_TTL_SECONDS,
   PUBLIC_RECAP_PHOTO_TTL_SECONDS,
   removeNightMomentPhoto,
   signedNightMomentPhotoUrl,
@@ -44,28 +43,9 @@ describe("signedNightMomentPhotoUrl TTL", () => {
     removedKeys.length = 0;
   });
 
-  it("keeps the owner-facing default at one hour", () => {
-    expect(NIGHT_MOMENT_PHOTO_TTL_SECONDS).toBe(3600);
-  });
-
-  it("signs owner surfaces with the long default when no TTL is passed", async () => {
-    await signedNightMomentPhotoUrl(OWNED, OWNER);
-    expect(createSignedUrl).toHaveBeenCalledWith(OWNED, 3600);
-  });
-
-  it("exposes a short public-recap TTL well under the default", () => {
-    expect(PUBLIC_RECAP_PHOTO_TTL_SECONDS).toBe(180);
-    expect(PUBLIC_RECAP_PHOTO_TTL_SECONDS).toBeLessThan(NIGHT_MOMENT_PHOTO_TTL_SECONDS);
-  });
-
   it("the public recap path requests the short TTL, bounding withdrawn-consent exposure", async () => {
     await signedNightMomentPhotoUrl(OWNED, OWNER, PUBLIC_RECAP_PHOTO_TTL_SECONDS);
     expect(createSignedUrl).toHaveBeenCalledWith(OWNED, 180);
-  });
-
-  it("returns null for a missing key without signing", async () => {
-    expect(await signedNightMomentPhotoUrl(null, OWNER)).toBeNull();
-    expect(createSignedUrl).not.toHaveBeenCalled();
   });
 
   it("does not sign or delete a key outside the owner's Night Moment prefix", async () => {

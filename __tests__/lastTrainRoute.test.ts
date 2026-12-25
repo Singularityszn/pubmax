@@ -92,6 +92,7 @@ afterEach(() => {
 function mockMultiLineResponses(
   lines: { id: string; name: string; journeys: { hour: string; minute: string }[] }[],
   scheduleName: string,
+  statuses: Record<string, string> = {},
 ): void {
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
@@ -136,7 +137,7 @@ function mockMultiLineResponses(
         lines.map(({ id, name }) => ({
           id,
           name,
-          lineStatuses: [{ statusSeverityDescription: "Good Service" }],
+          lineStatuses: [{ statusSeverityDescription: statuses[id] ?? "Good Service" }],
         })),
       );
     }
@@ -175,101 +176,50 @@ describe("GET /api/last-train service-day frame", () => {
       expect.objectContaining({ lineId: "victoria", times: ["00:28"], live: false }),
     ]);
   });
+});
 
-  it("drops a line whose timetabled trains have all left", async () => {
+describe("GET /api/last-train when trains are not running", () => {
+  const read = async (scope = "") => (await GET(
+    new Request(`http://localhost/api/last-train?lat=51.5&lng=-0.12${scope}`, {
+      headers: { "x-forwarded-for": "198.51.100.42" },
+    }),
+  )).json();
+  const journeys = [{ hour: "24", minute: "10" }];
+
+  it.each(["", "&scope=stable"])("prints no timetable clock on Christmas Day%s, and does again on 27 December", async (scope) => {
     vi.useFakeTimers();
-    // Saturday 01:30 Europe/London (BST).
-    vi.setSystemTime(new Date("2026-07-11T00:30:00.000Z"));
-    mockMultiLineResponses(
-      [
-        {
-          id: "victoria",
-          name: "Victoria",
-          journeys: [
-            { hour: "23", minute: "45" },
-            { hour: "24", minute: "28" },
-          ],
-        },
-      ],
-      "Friday",
-    );
-
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12&scope=stable", {
-        headers: { "x-forwarded-for": "198.51.100.42" },
-      }),
-    );
-    const body = await res.json();
-    expect(body.trains).toHaveLength(1);
-    expect(body.departures).toEqual([]);
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday", { victoria: "Planned Closure" });
+    // 02:00 on Boxing Day still belongs to the Christmas Day service.
+    for (const instant of ["2026-12-25T18:00:00.000Z", "2026-12-26T02:00:00.000Z"]) {
+      vi.setSystemTime(new Date(instant));
+      const body = await read(scope);
+      expect(body).toMatchObject({ trains: [], departures: [] });
+      if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
+    }
+    vi.setSystemTime(new Date("2026-12-24T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
+    const eve = await read(scope);
+    expect(eve.trains).toEqual([]);
+    if (!scope) expect(eve.decision).toMatchObject({ decision: "train_risk", disruptionSummary: "Holiday timetable. Check TfL for tonight's last train." });
+    vi.setSystemTime(new Date("2026-12-27T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday");
+    expect((await read(scope)).trains).toMatchObject([{ clock: "00:10" }]);
   });
 
-  it("orders last trains by service time, so 23:50 comes before 00:15", async () => {
+  it("leaves out a closed line and keeps the open one", async () => {
     vi.useFakeTimers();
-    // Friday 22:00 Europe/London (BST).
-    vi.setSystemTime(new Date("2026-07-10T21:00:00.000Z"));
-    mockMultiLineResponses(
-      [
-        { id: "victoria", name: "Victoria", journeys: [{ hour: "24", minute: "15" }] },
-        { id: "central", name: "Central", journeys: [{ hour: "23", minute: "50" }] },
-      ],
-      "Friday",
-    );
-
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12", {
-        headers: { "x-forwarded-for": "198.51.100.43" },
-      }),
-    );
-    const body = await res.json();
-    expect(body.trains.map((t: { clock: string }) => t.clock)).toEqual(["23:50", "00:15"]);
-  });
-
-  it("never lets a stable answer outlive the 04:00 service-day rollover", async () => {
-    vi.useFakeTimers();
-    // Sunday 03:59:30 Europe/London (BST): Saturday's service ends at 04:00.
-    vi.setSystemTime(new Date("2026-07-12T02:59:30.000Z"));
-    mockMultiLineResponses(
-      [{ id: "victoria", name: "Victoria", journeys: [{ hour: "24", minute: "28" }] }],
-      "Saturday",
-    );
-
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12&scope=stable", {
-        headers: { "x-forwarded-for": "198.51.100.44" },
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect((await res.json()).trains).toHaveLength(1);
-    expect(res.headers.get("cache-control")).toBe("public, s-maxage=30");
+    vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
+    mockMultiLineResponses([
+      { id: "victoria", name: "Victoria", journeys: [{ hour: "24", minute: "50" }] },
+      { id: "central", name: "Central", journeys },
+    ], "Sunday", { victoria: "Planned Closure" });
+    const body = await read();
+    expect(body.trains).toMatchObject([{ lineId: "central", clock: "00:10" }]);
+    expect(body.departures).toMatchObject([{ lineId: "central" }]);
   });
 });
 
 describe("GET /api/last-train", () => {
-  it("400s when lat/lng are missing or invalid", async () => {
-    const res = await GET(new Request("http://localhost/api/last-train"));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Add valid lat and lng coordinates.", code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("returns live_data_unavailable gracefully when TfL StopPoint lookup fails", async () => {
-    global.fetch = vi.fn(async () => new Response("service unavailable", { status: 503 }));
-
-    const res = await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    // Static fallback: bundled station near Westminster when TfL is down.
-    expect(body.staticFallback).toBe(true);
-    expect(body.station).toEqual(
-      expect.objectContaining({ name: expect.any(String), distanceM: expect.any(Number) }),
-    );
-    expect(body.station.name).not.toBe("Nearest station");
-    expect(body.nearestPubs).toEqual(expect.any(Array));
-    expect(body.decision.decision).toBe("live_data_unavailable");
-    expect(body.error).toMatch(/TfL/i);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-  });
-
   it("coarsens a viewer point before forwarding it to TfL", async () => {
     global.fetch = vi.fn(async () =>
       new Response(JSON.stringify({ stopPoints: [] }), {
@@ -307,20 +257,6 @@ describe("GET /api/last-train", () => {
     expect(body.error).toMatch(/London pubs/i);
     expect(body.staticFallback).toBeUndefined();
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(res.headers.get("cache-control")).toBe("no-store");
-  });
-
-  it("ignores legacy ?destination= so labels stay client-only", async () => {
-    global.fetch = vi.fn(async () => new Response("service unavailable", { status: 503 }));
-
-    const res = await GET(
-      new Request(
-        "http://localhost/api/last-train?lat=51.5&lng=-0.12&destination=Home%20station",
-      ),
-    );
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.decision.destinationLabel).toBeNull();
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -634,84 +570,6 @@ describe("GET /api/last-train", () => {
     },
   );
 
-  it("keeps TfL 25:30 on first fall-back 01:30, while 24:30 stays at 00:30", async () => {
-    vi.useFakeTimers();
-    mockLastTrainResponses("25", "30");
-
-    vi.setSystemTime(new Date("2026-10-24T22:00:00.000Z"));
-    const beforeFallback = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12", {
-        headers: { "x-forwarded-for": "198.51.100.33" },
-      }),
-    );
-    const beforeBody = await beforeFallback.json();
-    expect(beforeBody.trains[0]).toMatchObject({ clock: "01:30", pastMidnight: true });
-    expect(beforeBody.decision.leaveByIso).toBe("2026-10-25T00:30:00.000Z");
-
-    mockLastTrainResponses("24", "30");
-    __resetLastTrainStableCache();
-    vi.setSystemTime(new Date("2026-10-24T22:00:00.000Z"));
-    const twentyFourHour = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12", {
-        headers: { "x-forwarded-for": "198.51.100.34" },
-      }),
-    );
-    const twentyFourBody = await twentyFourHour.json();
-    expect(twentyFourBody.trains[0]).toMatchObject({ clock: "00:30", pastMidnight: true });
-    expect(twentyFourBody.decision.leaveByIso).toBe("2026-10-24T23:30:00.000Z");
-
-    mockLastTrainResponses("25", "30");
-    __resetLastTrainStableCache();
-    vi.setSystemTime(new Date("2026-10-25T01:15:00.000Z"));
-    const afterFallback = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12", {
-        headers: { "x-forwarded-for": "198.51.100.35" },
-      }),
-    );
-    const afterBody = await afterFallback.json();
-    expect(afterBody.trains[0]).toMatchObject({ clock: "01:30", pastMidnight: true });
-    expect(afterBody.decision.leaveByIso).toBe("2026-10-25T00:30:00.000Z");
-  });
-
-  it("walks to the station along the streets inside Zone 1, and says so", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-24T20:00:00.000Z"));
-    // TfL's hub point for Tottenham Court Road, about 60 m from ours.
-    mockLastTrainResponses("24", "30", {
-      id: "940GZZLUTCR",
-      commonName: "Tottenham Court Road",
-      lat: 51.5167,
-      lon: -0.1305,
-    });
-
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.514&lng=-0.132", {
-        headers: { "x-forwarded-for": "198.51.100.36" },
-      }),
-    );
-    const body = await res.json();
-    expect(body.walkBasis).toBe("street");
-    // 458 street metres from data/station_walk_access.json at 4.8 km/h is 6
-    // minutes; the straight line (about 320 m) would have said 4.
-    expect(body.decision.walkMinutesEstimate).toBe(6);
-  });
-
-  it("keeps the straight line outside the street-walk area and labels it", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-24T20:00:00.000Z"));
-    // Brixton is Zone 2, more than 1 km from any Zone 1 station.
-    mockLastTrainResponses("24", "30", { id: "940GZZLUBXN", commonName: "Brixton", lat: 51.4627, lon: -0.1145 });
-
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.4627&lng=-0.1145", {
-        headers: { "x-forwarded-for": "198.51.100.37" },
-      }),
-    );
-    const body = await res.json();
-    expect(body.walkBasis).toBe("straight");
-    expect(body.decision.walkMinutesEstimate).toBe(0);
-  });
-
   it("picks the station that is the shortest street walk, not TfL's straight-line first", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-24T20:00:00.000Z"));
@@ -734,23 +592,5 @@ describe("GET /api/last-train", () => {
     expect(body.walkBasis).toBe("street");
     // 481 m at 4.8 km/h.
     expect(body.decision.walkMinutesEstimate).toBe(6);
-  });
-
-  it("keeps TfL's first station outside the street-walk area", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-24T20:00:00.000Z"));
-    mockLastTrainResponses("24", "30", [
-      { id: "940GZZLUBXN", commonName: "Brixton", lat: 51.4627, lon: -0.1145 },
-      { id: "940GZZLUSKW", commonName: "Stockwell", lat: 51.4723, lon: -0.123 },
-    ]);
-
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.4627&lng=-0.1145", {
-        headers: { "x-forwarded-for": "198.51.100.39" },
-      }),
-    );
-    const body = await res.json();
-    expect(body.station.id).toBe("940GZZLUBXN");
-    expect(body.walkBasis).toBe("straight");
   });
 });

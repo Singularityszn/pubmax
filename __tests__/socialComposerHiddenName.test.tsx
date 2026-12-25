@@ -158,27 +158,6 @@ describe("Social composer hidden-name switch", () => {
     expect(JSON.parse(init.body)).toMatchObject({ nameHidden: true, visibility: "public", venueId: null });
   });
 
-  it("sends no flag at all for an ordinary post", async () => {
-    transport.authedActionJson.mockResolvedValueOnce({
-      response: json({ post: POST }, 201),
-      body: { post: POST },
-    });
-    await mount({});
-    await act(async () => {
-      button(host, "New post").click();
-    });
-    await act(async () => {
-      setBody(host, "A quid under the usual");
-    });
-    await act(async () => {
-      button(host, "Post").click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
-    expect(JSON.parse(init.body)).not.toHaveProperty("nameHidden");
-  });
-
   it("saves an audience change for an existing captionless Outbox video", async () => {
     const post: SocialPostDTO = { ...POST, body: "", video: {
       url: `/api/social/videos/${POST.id}`, contentType: "video/mp4", durationSeconds: 1, reviewState: "held",

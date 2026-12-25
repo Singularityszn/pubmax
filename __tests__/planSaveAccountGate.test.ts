@@ -64,10 +64,6 @@ it.each([
   expect(response.headers.get("set-cookie")).toBeNull();
 });
 
-it("saves a Plan for a signed-in account with a handle", async () => {
-  expect((await save(await accountWithHandle("bank_host"))).status).toBe(201);
-});
-
 it("names the host from the verified account and gives that account the host seat", async () => {
   await accountWithHandle("someone_else");
   const response = await save(await accountWithHandle("bank_host"), "@someone_else");

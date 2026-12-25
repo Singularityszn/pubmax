@@ -93,20 +93,3 @@ export async function askForFourPubs(page: Page, query: string) {
   return answer;
 }
 
-export async function observePalScripts(page: Page) {
-  const scripts: Promise<{ url: string; sdk: boolean }>[] = [];
-  await page.route("**/*", async route => {
-    const request = route.request();
-    if (request.resourceType() !== "script") return route.fallback();
-    // A page navigation can discard Chrome's copy of the previous response.
-    const response = route.fetch();
-    const inspected = response.then(reply => reply.text()).then(body => ({
-      url: request.url(),
-      sdk: body.includes("conversation_initiation_client_data"),
-    }));
-    scripts.push(inspected);
-    await inspected;
-    await route.fulfill({ response: await response });
-  });
-  return scripts;
-}

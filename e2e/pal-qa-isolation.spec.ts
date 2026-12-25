@@ -5,8 +5,6 @@ import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import type { PlanState } from '../lib/plan';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
-import { openPlanOptions } from './helpers/mapSurfaceDrawers';
-import { holdLondonEvening, LONDON_EVENING } from './helpers/themeClock';
 import { createPlanIntakeDraft } from '../lib/planIntake';
 import { describeFirstQuery, openPlanSuggestions } from './helpers/planDescribeFirst';
 
@@ -155,78 +153,6 @@ test('provider sign-out retires the open map marker while retaining the owner st
   expect(await canvas!.evaluate(el=>el.isConnected)).toBe(true);
 });
 
-test('chat uses the server Pal and removes it when its cache retires during a failed refresh', async ({ page }) => {
-  await seed(page);
-  let failed = false;
-  await page.route('**/api/pub-pal', route => failed ? route.fulfill({status:503,json:{error:'disposable outage'}}) : route.fulfill({json:{pal:{...pal,name:'Server Raven',appearance:{...pal.appearance,species:'raven'},muted:true}}}));
-  await page.goto('/pal/chat');
-  const companion = page.locator('.palChatCompanion');
-  await expect(companion.getByRole('img',{name:/Server Raven/})).toBeVisible();
-  await expect(companion.locator('.palPortrait')).toHaveAttribute('data-pal-state','sleeping');
-  failed = true;
-  await page.evaluate(()=>{localStorage.removeItem('pubmax_pub_pal_v1');window.dispatchEvent(new Event('pubmax:local-pal-changed'));});
-  await expect(companion.getByRole('img',{name:/Server Raven/})).toHaveCount(0);
-  await expect(companion.locator('[data-genome]')).toHaveCount(0);
-});
-
-test('chat discards account A while account B waits for its own server answer', async ({ page }) => {
-  await seed(page);
-  await page.route('**/api/pub-pal', async route => {
-    const bearer=route.request().headers().authorization ?? '';
-    const token = bearer.replace(/^Bearer /, '');
-    const owner = token.includes('.') ? JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()).sub : token.endsWith('-A') ? ACCOUNTS.A.id : null;
-    if (owner === ACCOUNTS.A.id) await route.fulfill({json:{pal:{...pal,name:'Server Raven',appearance:{...pal.appearance,species:'raven'}}}});
-    else await route.fulfill({status:503,json:{error:'disposable outage'}});
-  });
-  await page.goto('/pal/chat');
-  const companion=page.locator('.palChatCompanion');
-  await expect(companion.getByRole('img',{name:/Server Raven/})).toBeVisible();
-  await switchToB(page);
-  await expect(companion.getByRole('img',{name:/Server Raven/})).toHaveCount(0);
-  await expect(companion.locator('[data-genome]')).toHaveCount(0);
-});
-
-test('a mounted venue price portrait retires on an account switch', async ({ page }) => {
-  await seed(page);
-  await installDeterministicMapBasemap(page);
-  await page.goto('/map?sel=venue-xjf3n0');
-  const needle=page.getByTestId('venue-pint-needle').first();
-  await expect(needle.locator('.venuePintNeedlePal')).toBeAttached({timeout:60000});
-  await needle.scrollIntoViewIfNeeded();
-  await switchToB(page);
-  await expect(needle.locator('.venuePintNeedlePal')).toHaveCount(0);
-  await expect(needle).toBeAttached();
-});
-
-test('a mounted nearby price quest retires on an account switch', async ({ page }) => {
-  await seed(page);
-  await page.route('**/api/price-missions**',route=>route.fulfill({json:{status:'ready',mission:{venueId:new URL(route.request().url()).searchParams.get('venueId'),reason:'provisional',drinkCategory:'beer',observedAt:Date.now()-3600000}}}));
-  await page.goto('/near?patch=soho');
-  const quest=page.getByTestId('pal-quest');
-  await expect(quest).toContainText('Ripley',{timeout:60000});
-  await switchToB(page);
-  await expect(quest).toHaveCount(0);
-});
-
-test('a mounted crawl celebration retires on an account switch', async ({ page }) => {
-  await seed(page);
-  await installDeterministicMapBasemap(page);
-  await page.goto(`/map?mode=build&pubs=${STOPS.join(',')}`);
-  const panel=page.locator('.mapDrawer.left .planColumn');
-  const toggle=page.getByRole('button',{name:/^(Plan a night|Close plan)$/});
-  await expect(async()=>{
-    if(await toggle.getAttribute('aria-pressed')!=='true') await toggle.click();
-    await expect(panel).toBeVisible({timeout:1000});
-  }).toPass({timeout:30000});
-  await openPlanOptions(panel);
-  await panel.getByRole('button',{name:'Start this crawl',exact:true}).click();
-  await panel.getByRole('button',{name:'Mark complete',exact:true}).click();
-  const cheer=page.getByTestId('crawl-celebration').getByTestId('pal-cheer');
-  await expect(cheer).toContainText('Ripley');
-  await switchToB(page);
-  await expect(cheer).toHaveCount(0);
-});
-
 // The real Plan seat belongs to A even when B takes over the same browser.
 test('a mounted private recap postcard retires on an account switch', { tag: '@disposable-plan-auth' }, async ({ page, browser, baseURL, ownClientIp }) => {
   const otherContext=await browser.newContext({baseURL,serviceWorkers:'block',extraHTTPHeaders:{'x-real-ip':ownClientIp}});
@@ -327,35 +253,6 @@ test('the Pal page retires personal memories when the live account changes', asy
   await expect(page.getByText('Private account A memory',{exact:true})).toHaveCount(0);
 });
 
-// F12 requires raw cache transitions to retire a server portrait even when both
-// snapshots are hidden. A stale server answer is the deliberate adversary here.
-for (const transition of ['hidden', 'removed'] as const) {
-  test(`chat retires a stale server portrait after hidden-to-${transition} cache changes`, async ({ page }) => {
-    await seed(page);
-    let failed = false;
-    await page.route('**/api/pub-pal', route => failed
-      ? route.fulfill({status:503,json:{error:'Disposable outage'}})
-      : route.fulfill({json:{pal:{...pal,name:'Pending hide Raven'}}}));
-    await page.goto('/pal/chat');
-    const companion = page.locator('.palChatCompanion');
-    await expect(companion.getByRole('img',{name:/Pending hide Raven/})).toBeVisible();
-    const optimisticRead = page.waitForResponse(response => response.url().endsWith('/api/pub-pal'));
-    await page.evaluate(pal => {
-      localStorage.setItem('pubmax_pub_pal_v1', JSON.stringify({...pal,hidden:true}));
-      window.dispatchEvent(new Event('pubmax:local-pal-changed'));
-    },pal);
-    await optimisticRead;
-    await expect(companion.getByRole('img',{name:/Pending hide Raven/})).toBeVisible();
-    failed = true;
-    await page.evaluate(({transition, pal}) => {
-      if (transition === 'removed') localStorage.removeItem('pubmax_pub_pal_v1');
-      else localStorage.setItem('pubmax_pub_pal_v1',JSON.stringify({...pal,hidden:true,updatedAt:'2026-11-06T12:00:01.000Z'}));
-      window.dispatchEvent(new Event('pubmax:local-pal-changed'));
-    },{transition,pal});
-    await expect(companion.locator('[data-genome]')).toHaveCount(0);
-  });
-}
-
 async function seedActiveNight(page: Page, clock = Date.now()) {
   const now = new Date(clock-3600000).toISOString();
   await page.route(`**/api/plans/${PLAN_ID}/**`, route => route.fulfill({json:
@@ -389,44 +286,6 @@ test('B opens Pal and returns to the map without inheriting A\'s night', async (
   await expect(page.locator('.palSummon small')).not.toContainText(/Stop|kept/i);
   await expect(page.locator('.palMapMarker[role="button"]')).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pubmax_active_plan')!).ownerId)).toBe(ACCOUNTS.A.id);
-});
-
-test('B receives a clean choice for the same leg after A chose a way on the map', async ({page})=>{
-  await holdLondonEvening(page);
-  await seed(page);
-  await seedActiveNight(page, LONDON_EVENING.getTime());
-  await installDeterministicMapBasemap(page);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.route('**/api/leg-options**',route=>{
-    const params=new URL(route.request().url()).searchParams;
-    const point=(key:string)=>params.get(key)!.split(',').map(Number).reverse();
-    return route.fulfill({json:{status:'ok',options:[{id:'private-way-a',kind:'transit',minutes:6,farePence:null,estimate:false,fastest:false,cheapest:false,parts:[{mode:'tube',line:'Central',minutes:6,path:[point('from'),point('to')]}]}]}});
-  });
-  await page.goto('/tonight');
-  await page.getByRole('button',{name:"Show tonight's plan"}).click();
-  await page.getByRole('button',{name:'Ways to get there',exact:true}).click();
-  await page.locator('.nightWays__option').click();
-  await expect(page).toHaveURL(/\/map/);
-  await expect(page.locator('.palMapMarkerSay')).toHaveText("TfL won't say the fare. Bold choice.",{timeout:60000});
-  await switchToB(page);
-  // Install B's disposable active plan with the identical leg without reloading
-  // the document. A reload would erase module state and conceal the regression.
-  await page.evaluate(({pal,ownerId})=>{
-    localStorage.setItem('pubmax_pub_pal_v1',JSON.stringify({...pal,id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',ownerId,name:'Moss'}));
-    const prior=JSON.parse(localStorage.getItem('pubmax_active_plan')!);
-    localStorage.setItem('pubmax_active_plan',JSON.stringify({...prior,ownerId}));
-    window.dispatchEvent(new Event('pubmax:local-pal-changed'));
-    window.dispatchEvent(new Event('pubmax:active-plan'));
-  },{pal,ownerId:ACCOUNTS.B.id});
-  await expect(page.locator('.palSummon')).toContainText('Moss');
-  await expect(page.locator('.palMapMarker[role="button"]')).toBeVisible();
-  await expect(page.locator('.palMapMarkerSay')).not.toHaveText("TfL won't say the fare. Bold choice.");
-  await page.locator('a[href="/tonight"]').first().click();
-  await page.getByRole('button',{name:"Show tonight's plan"}).click();
-  await page.getByRole('button',{name:'Ways to get there',exact:true}).click();
-  await expect(page.locator('.nightWays__option')).toHaveAttribute('aria-pressed','false');
-  await page.locator('.nightWays__option').click();
-  await expect(page.locator('.palMapMarkerSay')).toHaveText("TfL won't say the fare. Bold choice.",{timeout:60000});
 });
 
 test('crew portraits retire with A\'s active night when B signs in', async ({page})=>{

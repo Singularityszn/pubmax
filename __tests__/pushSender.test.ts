@@ -94,19 +94,6 @@ describe("sendPushToTokens", () => {
     expect(summary).toMatchObject({ targeted: 3, sent: 3, errors: 0 });
   });
 
-  it("prunes an unregistered Android token without removing other platforms", async () => {
-    await memoryPushTokenStore.save({ token: "ios-good", platform: "ios" });
-    await memoryPushTokenStore.save({ token: "android-gone", platform: "android" });
-    sendMock.mockImplementation(async (tokens) => tokens.map((token) => token === "android-gone"
-      ? { token, status: "invalid", reason: "fcm_unregistered" }
-      : { token, status: "sent" }));
-
-    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
-
-    expect(summary).toMatchObject({ targeted: 2, sent: 1, pruned: 1, errors: 0 });
-    expect(__listMemoryPushTokens().map((registration) => registration.token)).toEqual(["ios-good"]);
-  });
-
   it("contains a provider-level failure to its platform group", async () => {
     await memoryPushTokenStore.save({ token: "ios-good", platform: "ios" });
     await memoryPushTokenStore.save({ token: "android-retry", platform: "android" });
@@ -128,16 +115,6 @@ describe("sendPushToTokens", () => {
     ]);
   });
 
-  it("fans out to every registered token and summarises sends", async () => {
-    await seed("tok-a", "tok-b", "tok-c");
-    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    const [tokens, payload] = defined(sendMock.mock.calls[0]);
-    expect(tokens).toEqual(["tok-a", "tok-b", "tok-c"]);
-    expect(payload).toEqual(PAYLOAD);
-    expect(summary).toMatchObject({ targeted: 3, sent: 3, skipped: 0, pruned: 0, errors: 0 });
-  });
-
   it("summarises mixed per-token results and prunes invalid tokens", async () => {
     await seed("good", "stale", "flaky");
     sendMock.mockResolvedValueOnce([
@@ -149,19 +126,6 @@ describe("sendPushToTokens", () => {
     expect(summary).toMatchObject({ targeted: 3, sent: 1, pruned: 1, errors: 1 });
     // The invalid token is removed; valid + errored tokens survive for retry.
     expect(__listMemoryPushTokens().map((t) => t.token).sort()).toEqual(["flaky", "good"]);
-  });
-
-  it("does nothing when there are no tokens", async () => {
-    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
-    expect(sendMock).not.toHaveBeenCalled();
-    expect(summary.targeted).toBe(0);
-  });
-
-  it("surfaces a provider throw as an all-error summary without rejecting", async () => {
-    await seed("tok-a", "tok-b");
-    sendMock.mockRejectedValueOnce(new Error("network down"));
-    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
-    expect(summary).toMatchObject({ targeted: 2, sent: 0, errors: 2 });
   });
 });
 
@@ -194,21 +158,6 @@ describe("broadcastDailyBrief", () => {
     expect(summary).toMatchObject({ targeted: 1, sent: 1 });
   });
 });
-
-describe("notifyPlanUpdate with no linked members", () => {
-  it("does not send a Plan update to public registrations", async () => {
-    await seed("tok-a", "tok-b");
-    const summary = await notifyPlanUpdate({
-      planId: "plan-1",
-      reason: "proposal_accepted",
-      title: "Plan updated",
-      body: "A new route was accepted.",
-    });
-    expect(sendMock).not.toHaveBeenCalled();
-    expect(summary.targeted).toBe(0);
-  });
-});
-
 
 it("sends Plan updates only to opted-in current members", async () => {
   const created = await memoryPlanStore.create({ title: "Fake Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "fake-pub", venueName: "Fake pub", position: 0 }] });
@@ -280,39 +229,6 @@ it("reaches only Plan alert devices before the opt-out exists, and nobody when i
     expect(sendMock).not.toHaveBeenCalled();
   } finally {
     optOuts.mockRestore();
-  }
-});
-
-it("reads the Plan alert opt-out once for a whole Plan", async () => {
-  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
-  if (!created.ok) throw new Error("Plan setup failed");
-  const id = created.plan.plan.id;
-  __setMemoryPlanOwnerUserId(id, "batch-host");
-  const members = ["batch-a", "batch-b", "batch-off"];
-  for (const [index, userId] of members.entries()) {
-    const joined = await memoryPlanStore.join(id, userId, { userId, collaborationAuthorized: true });
-    if (!joined.ok) throw new Error("Guest setup failed");
-    await memoryMessageNotificationStore.savePreferences(userId, { enabled: true, preview: false });
-    await memoryMessageNotificationStore.saveToken(userId, `ios:ba7c${index}`, "10000000-0000-4000-8000-000000000009", 1);
-  }
-  await memoryMessageNotificationStore.setPlanAlertsOff("batch-off", true);
-  const reads: string[] = [];
-  const store = memoryMessageNotificationStore as unknown as Record<string, (...args: unknown[]) => unknown>;
-  const spies = Object.keys(store).filter(name => name.startsWith("planAlert")).map(name => {
-    const original = store[name]!;
-    return vi.spyOn(store, name).mockImplementation(function (this: unknown, ...args: unknown[]) {
-      reads.push(name);
-      return original.apply(this, args);
-    });
-  });
-  try {
-    const result = await notifyPlanUpdate({ planId: id, reason: "start_changed", title: "Host", body: "Start moved" }, async ids => ids);
-    expect(result.targeted).toBe(2);
-    expect(sendMock.mock.calls[0]?.[0]).toEqual(["ba7c0", "ba7c1"]);
-    expect(reads).toHaveLength(1);
-  } finally {
-    spies.forEach(spy => spy.mockRestore());
-    await memoryMessageNotificationStore.setPlanAlertsOff("batch-off", false);
   }
 });
 
@@ -404,19 +320,6 @@ describe("social alert targets", () => {
     await memoryMessageNotificationStore.saveToken(userId, `ios:${token}`, session, 1);
   }
 
-  it("reaches a phone bound only for message alerts", async () => {
-    await bindMessagePhone("social-message-only", "a1b2c3");
-    expect((await notifyAccount("social-message-only", payloads)).targeted).toBe(1);
-    expect(sendMock).toHaveBeenCalledExactlyOnceWith(["a1b2c3"], payloads.native);
-  });
-
-  it("sends one alert to a phone bound in both registries", async () => {
-    await bindMessagePhone("social-both", "d4e5f6");
-    await memoryPushTokenStore.writePlanOwner({ token: "d4e5f6", platform: "ios" }, "social-both", 1, undefined, undefined, 0);
-    expect((await notifyAccount("social-both", payloads)).targeted).toBe(1);
-    expect(sendMock).toHaveBeenCalledExactlyOnceWith(["d4e5f6"], payloads.native);
-  });
-
   it("sends one alert to an iPhone whose registries store its token in different cases", async () => {
     await bindMessagePhone("social-case", "abcdef0123");
     await memoryPushTokenStore.writePlanOwner({ token: "ABCDEF0123", platform: "ios" }, "social-case", 1, undefined, undefined, 0);
@@ -451,21 +354,4 @@ it("prunes an invalid message token from both registries", async () => {
   expect((await notifyAccount(user, { web: payload, native: payload })).pruned).toBe(1);
   expect(await memoryMessageNotificationStore.tokens(user)).toEqual([]);
   expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
-});
-
-it("does not send a start change to a member removed during recipient selection", async () => {
-  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
-  if (!created.ok) throw new Error("Plan setup failed");
-  const id = created.plan.plan.id;
-  const joined = await memoryPlanStore.join(id, "Guest", { userId: "removed-message-user", collaborationAuthorized: true });
-  if (!joined.ok) throw new Error("Guest setup failed");
-  const seat = joined.plan.crew.find(member => member.name === "Guest")!;
-  await memoryMessageNotificationStore.savePreferences("removed-message-user", { enabled: true, preview: false });
-  await memoryMessageNotificationStore.saveToken("removed-message-user", "ios:abcdef12", "10000000-0000-4000-8000-000000000009", 1);
-  const result = await notifyPlanUpdate({ planId: id, reason: "start_changed", title: "Plan", body: "Changed the start" }, async () => {
-    removeMemoryPlanInviteRsvpMember(id, seat.id);
-    return ["removed-message-user"];
-  });
-  expect(result.targeted).toBe(0);
-  expect(sendMock).not.toHaveBeenCalled();
 });

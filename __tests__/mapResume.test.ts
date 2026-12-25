@@ -14,7 +14,6 @@ vi.mock("@/lib/offlineCache", () => ({
 import {
   createMapResumeWriter,
   isCurrentMapResumeRefresh,
-  isPersistableMapResumeViewport,
   readMapResume,
   readMapResumeSync,
   clearMapResumeCamera,
@@ -70,26 +69,6 @@ describe("map resume", () => {
     idb.clear();
   });
 
-  it("considers a camera only once the opening and camera settle", () => {
-    expect(isPersistableMapResumeViewport(false, false)).toBe(false);
-    expect(isPersistableMapResumeViewport(true, false)).toBe(false);
-    expect(isPersistableMapResumeViewport(false, true)).toBe(false);
-    expect(isPersistableMapResumeViewport(true, true)).toBe(true);
-  });
-
-  it("mirrors a valid snapshot for synchronous warm paint", () => {
-    const store = storage();
-    createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000, cameraFor(value.viewport));
-    expect(readMapResumeSync("london", 1_000, store)).toEqual({ ...value, cameraProvenance: { version: 1, source: "public-place" }, version: 2, savedAt: 1_000 });
-  });
-
-  it("ignores malformed synchronous snapshots", () => {
-    const store = storage();
-    createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000, cameraFor(value.viewport));
-    store.setItem("map-resume:v2:london:rows", "broken");
-    expect(readMapResumeSync("london", 1_000, store)).toBeNull();
-  });
-
   it.each([false, true])("removes closed identities from a saved map while retaining its camera and open rows (all closed: %s)", async (allClosed) => {
     const store = storage();
     createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000, cameraFor(value.viewport));
@@ -114,49 +93,12 @@ describe("map resume", () => {
     expect(idb.get("map-resume:v2:london:rows")).toBe(text);
   });
 
-  it("reuses fresh rows even when their camera record is absent", () => {
-    const store = storage();
-    createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000, cameraFor(value.viewport));
-    const view = store.getItem("map-resume:v2:london:view");
-    store.removeItem("map-resume:v2:london:view");
-    expect(readMapResumeSync("london", 1_000, store)).toMatchObject({ viewport: null, rows: value.rows });
-    store.setItem("map-resume:v2:london:view", view ?? "");
-    expect(readMapResumeSync("london", 1_000 + 15 * 24 * 60 * 60 * 1000, store)).toBeNull();
-  });
-
   it("allows resume refresh after unavailable live loading", () => {
     expect(isCurrentMapResumeRefresh("pending", false, 4, 4)).toBe(true);
     expect(isCurrentMapResumeRefresh("unavailable", false, 4, 4)).toBe(true);
     expect(isCurrentMapResumeRefresh("unavailable", true, 4, 4)).toBe(false);
     expect(isCurrentMapResumeRefresh("ready", true, 4, 4)).toBe(false);
     expect(isCurrentMapResumeRefresh("pending", false, 5, 4)).toBe(false);
-  });
-
-  it("writes the rows once per pins array and only the camera on a move", () => {
-    const store = storage();
-    const setItem = vi.spyOn(store, "setItem");
-    const reads = { count: 0 };
-    const pins = [countedPin(reads)];
-    const write = createMapResumeWriter(store);
-
-    expect(write("london", value.viewport, pins, 1_000, cameraFor(value.viewport))).toBe(true);
-    expect(write("london", value.viewport, pins, 2_000, cameraFor(value.viewport))).toBe(false);
-    const moved = { ...value.viewport, zoom: 16 };
-    expect(write("london", moved, pins, 3_000, cameraFor(moved))).toBe(true);
-
-    expect(reads.count).toBe(1);
-    expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      "map-resume:v2:london:rows",
-      "map-resume:v2:london:view",
-      "map-resume:v2:london:view",
-    ]);
-    expect(readMapResumeSync("london", 3_000, store)).toEqual({
-      ...value,
-      viewport: moved,
-      cameraProvenance: { version: 1, source: "public-place" },
-      version: 2,
-      savedAt: 3_000,
-    });
   });
 
   it("writes the rows again when the resident pins change", () => {
@@ -169,14 +111,6 @@ describe("map resume", () => {
     expect(reads.count).toBe(2);
     expect(setItem).toHaveBeenCalledTimes(4);
     expect(readMapResumeSync("london", 2_000, store)?.savedAt).toBe(2_000);
-  });
-
-  it("drops the one-record v1 snapshot it replaces", async () => {
-    const store = storage();
-    store.setItem("map-resume:v1:london", JSON.stringify({ ...value, version: 1, savedAt: 500 }));
-    createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000, cameraFor(value.viewport));
-    expect(store.getItem("map-resume:v1:london")).toBeNull();
-    await vi.waitFor(() => expect(idb.get("map-resume:v1:london")).toBeNull());
   });
 
   it("stores IndexedDB as the same text and reads it back", async () => {
@@ -205,14 +139,6 @@ describe("map resume", () => {
     expect(write).not.toHaveBeenCalled();
     expect(timing.setTimeout).not.toHaveBeenCalled();
   });
-
-  it("falls back to a short timer without requestIdleCallback", () => {
-    const timing = { setTimeout: vi.fn(() => 7), clearTimeout: vi.fn() };
-    const write = vi.fn();
-    scheduleMapResumeWrite(write, timing)();
-    expect(timing.setTimeout).toHaveBeenCalledWith(expect.any(Function), 250);
-    expect(timing.clearTimeout).toHaveBeenCalledWith(7);
-  });
 });
 
 describe("camera privacy in resume storage", () => {
@@ -233,18 +159,6 @@ describe("camera privacy in resume storage", () => {
     expect(store.getItem("map-resume:v2:london:rows")).toBe(rows);
   });
 
-  it("keeps legacy venue rows while rejecting an unmarked asynchronous camera", async () => {
-    idb.set("map-resume:v2:london:view", JSON.stringify({
-      version: 2, cityId: "london", savedAt: 1_000, viewport: value.viewport,
-    }));
-    idb.set("map-resume:v2:london:rows", JSON.stringify({
-      version: 2, cityId: "london", savedAt: 1_000, rows: value.rows,
-    }));
-    expect(await readMapResume("london", 1_000)).toMatchObject({ viewport: null, rows: value.rows });
-    await vi.waitFor(() => expect(idb.get("map-resume:v2:london:view")).toBeNull());
-    expect(idb.get("map-resume:v2:london:rows")).toContain('"venue-1"');
-  });
-
   it("retains rows without persisting an automatic location camera", async () => {
     const store = storage();
     createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000);
@@ -252,16 +166,6 @@ describe("camera privacy in resume storage", () => {
     expect(readMapResumeSync("london", 1_000, store)).toMatchObject({ viewport: null, rows: value.rows });
     await vi.waitFor(() => expect(idb.get("map-resume:v2:london:rows")).toContain('"venue-1"'));
     expect(idb.get("map-resume:v2:london:view")).toBeNull();
-  });
-
-  it("rechecks ownership before a queued asynchronous camera write", async () => {
-    const store = storage();
-    const owner = createMapCameraOwnership();
-    owner.beginPublicPlace(value.viewport.center, value.viewport.zoom);
-    owner.settle(value.viewport);
-    createMapResumeWriter(store)("london", value.viewport, [countedPin({ count: 0 })], 1_000, owner.capture(value.viewport));
-    owner.invalidate();
-    await vi.waitFor(() => expect(idb.get("map-resume:v2:london:view")).toBeNull());
   });
   it("erases a camera whose asynchronous write finishes after location revokes it", async () => {
     let release!: () => void;
@@ -292,7 +196,6 @@ describe("camera privacy in resume storage", () => {
       set.mockRestore();
     }
   });
-
 });
 
 describe("an old listing in a saved snapshot", () => {

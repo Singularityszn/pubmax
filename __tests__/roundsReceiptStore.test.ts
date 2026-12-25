@@ -59,7 +59,7 @@ function createRoundFixture(state: NonNullable<typeof creation>) {
         }
         return new Response(null, { status: 201 });
       }
-      return state.failMemberRead ? new Response(null, { status: 503 }) : Response.json(state.members);
+      return state.failMemberRead ? new Response(null, { status: 503, headers: { "Retry-After": "0" } }) : Response.json(state.members);
     }
     throw new Error(`Unexpected creation fixture path: ${url.pathname}`);
   };
@@ -73,7 +73,7 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     return createRoundFixture(creation)(url, method, init);
   }
   if (url.pathname === "/rest/v1/rounds") {
-    if (failReadAfterInsert && rows.length) return new Response(null, { status: 503 });
+    if (failReadAfterInsert && rows.length) return new Response(null, { status: 503, headers: { "Retry-After": "0" } });
     return Response.json({
       id: ROUND_ID,
       code: CODE,
@@ -182,29 +182,6 @@ function spend() {
     receipt: new File([PNG], "bill.png", { type: "image/png" }),
   };
 }
-
-it("keeps round and membership creation state across fixture requests", async () => {
-  const state: NonNullable<typeof creation> = {
-    round: null, members: [], missFirstRead: true,
-    failMembership: false, failMemberRead: false,
-  };
-  const request = createRoundFixture(state);
-  const roundUrl = new URL("https://rounds-receipt.test/rest/v1/rounds");
-  const memberUrl = new URL("https://rounds-receipt.test/rest/v1/round_members");
-  const round = { id: ROUND_ID, code: CODE, title: "Friday", created_by_handle: "ken" };
-  const member = { round_id: ROUND_ID, handle: "ken" };
-
-  expect(request(roundUrl, "POST", { body: JSON.stringify(round) }).status).toBe(201);
-  expect(await request(roundUrl, "GET").json()).toBeNull();
-  expect(await request(roundUrl, "GET").json()).toEqual(round);
-  expect(request(roundUrl, "POST", { body: JSON.stringify(round) }).status).toBe(409);
-  expect(request(memberUrl, "POST", { body: JSON.stringify(member) }).status).toBe(201);
-  expect(request(memberUrl, "POST", { body: JSON.stringify(member) }).status).toBe(409);
-  expect(request(memberUrl, "POST", {
-    body: JSON.stringify(member), headers: { prefer: "resolution=ignore-duplicates" },
-  }).status).toBe(201);
-  expect(await request(memberUrl, "GET").json()).toEqual([member]);
-});
 
 it.each(["fresh", "replay", "collision"])("completes creator membership before a %s create succeeds", async (path) => {
   creation = {

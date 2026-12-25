@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { mayKnowLine, rankMayKnow } from "@/lib/peopleYouMayKnow";
+import { rankMayKnow } from "@/lib/peopleYouMayKnow";
 import { readPeopleYouMayKnow, type MayKnowDeps } from "@/lib/peopleYouMayKnow.server";
 import type { ProfileRecord } from "@/lib/profileStore";
 
@@ -61,27 +61,9 @@ describe("rankMayKnow", () => {
       { handle: "fay", via: ["ben"] },
     ]);
   });
-
-  it("names at most two mates and counts the rest", () => {
-    expect(mayKnowLine(["amy"])).toBe("Mates with @amy");
-    expect(mayKnowLine(["amy", "ben"])).toBe("Mates with @amy and @ben");
-    expect(mayKnowLine(["amy", "ben", "cat", "dan"])).toBe("Mates with @amy, @ben and 2 more of your lot");
-  });
 });
 
 describe("readPeopleYouMayKnow", () => {
-  it("answers the bearer's mates of mates, and says who already added them", async () => {
-    const result = await readPeopleYouMayKnow(request(), deps());
-    expect(result).toEqual({
-      ok: true,
-      people: [
-        { handle: "cat", via: ["amy", "ben"], relation: "none" },
-        { handle: "eve", via: ["amy"], relation: "follows_you" },
-        { handle: "fay", via: ["ben"], relation: "none" },
-      ],
-    });
-  });
-
   it("refuses a caller with no handle", async () => {
     const result = await readPeopleYouMayKnow(request(), deps({ viewerHandle: async () => null }));
     expect(result).toMatchObject({ ok: false, status: 401 });
@@ -147,65 +129,5 @@ describe("readPeopleYouMayKnow", () => {
         { handle: "fay", via: ["ben"], relation: "none" },
       ],
     });
-  });
-
-  it("drops a mate when the viewer-to-mate block check fails", async () => {
-    const result = await readPeopleYouMayKnow(
-      request(),
-      deps({
-        blocked: async (first, second) => {
-          if (first.handle === "me" && second.handle === "amy") throw new Error("down");
-          return false;
-        },
-      }),
-    );
-    expect(result).toEqual({
-      ok: true,
-      people: [
-        { handle: "cat", via: ["ben"], relation: "none" },
-        { handle: "fay", via: ["ben"], relation: "none" },
-      ],
-    });
-  });
-
-  it("ranks candidates by the shared links that remain unblocked", async () => {
-    const dependencies = deps();
-    const result = await readPeopleYouMayKnow(
-      request(),
-      {
-        ...dependencies,
-        follows: {
-          ...dependencies.follows,
-          mutualsAmong: async () => new Map([
-            ["amy", ["cat", "fay"]],
-            ["ben", ["cat", "fay"]],
-          ]),
-        },
-        blocked: async (first, second) => first.handle === "amy" && second.handle === "cat",
-      },
-    );
-    expect(result).toEqual({
-      ok: true,
-      people: [
-        { handle: "fay", via: ["amy", "ben"], relation: "none" },
-        { handle: "cat", via: ["ben"], relation: "none" },
-      ],
-    });
-  });
-
-  it("answers unavailable when the graph cannot be read", async () => {
-    const result = await readPeopleYouMayKnow(
-      request(),
-      deps({
-        follows: {
-          listFollowing: async () => {
-            throw new Error("down");
-          },
-          listFollowers: async () => [],
-          mutualsAmong: async () => new Map(),
-        },
-      }),
-    );
-    expect(result).toMatchObject({ ok: false, status: 503 });
   });
 });

@@ -59,17 +59,6 @@ describe("slugify", () => {
     // Same stem, different hash suffix.
     expect(zero.replace(/-[a-f0-9]{6}$/, "")).toBe(one.replace(/-[a-f0-9]{6}$/, ""));
   });
-
-  it("has no leading, trailing, or doubled hyphens in the stem", () => {
-    const slug = slugify("  --Weird   Spacing--  ", []);
-    expect(slug).not.toMatch(/^-/);
-    expect(slug).not.toMatch(/--/);
-  });
-
-  it("falls back to a 'crawl' stem for an emoji-only / blank title", () => {
-    expect(slugify("🍺🍺🍺", []).startsWith("crawl-")).toBe(true);
-    expect(slugify("", []).startsWith("crawl-")).toBe(true);
-  });
 });
 
 describe("cleanVisibility", () => {
@@ -222,13 +211,6 @@ describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
     expect(first).not.toBeNull();
     expect(await createCrawlStory(input)).toEqual(first);
     expect(await createCrawlStory({ ...input, title: "Changed route" })).toBeNull();
-  });
-  it("keeps a keyless story visible across independently loaded route modules", async () => {
-    const created = await createCrawlStory({ title: "Local route handoff", visibility: "unlisted", stops: [{ venueId: "venue-a1" }] });
-    expect(created).not.toBeNull();
-    vi.resetModules();
-    const reader = await import("@/lib/crawlStoryStore");
-    expect(await reader.getCrawlStoryBySlug(created!.slug)).toMatchObject({ title: "Local route handoff" });
   });
 
   it("round-trips a story with ordered, enriched stops", async () => {

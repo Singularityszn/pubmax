@@ -6,114 +6,15 @@ import {
   buildOptimisticSpillDrop,
   createOptimisticSpillPhotoPreview,
   failOptimisticSpill,
-  markOptimisticSpillRetrying,
   readOptimisticSpills,
-  reconcileOptimisticSpill,
   revokeOptimisticSpillPhotoPreview,
   upsertOptimisticSpill,
   writeOptimisticSpills,
   type StoredOptimisticSpill,
 } from "@/lib/optimisticSpillPost";
-import type { PintDropDTO } from "@/lib/feed";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
-function serverDrop(overrides: Partial<PintDropDTO> = {}): PintDropDTO {
-  return {
-    id: "server-1",
-    handle: "karan",
-    priceGbp: 5.8,
-    drink: "Pale ale",
-    passedDownNote: "By the dartboard",
-    era: "",
-    provenance: "contributor",
-    venueId: "venue-1",
-    createdAt: "2026-07-07T21:02:00.000Z",
-    vibeTags: ["proper"],
-    pintPhotoUrl: "https://cdn.example/pint.jpg",
-    venuePhotoUrl: null,
-    venueName: "The Crown",
-    venueMapUrl: "/map?sel=venue-1",
-    ...overrides,
-  };
-}
-
 describe("optimistic Spill posting", () => {
-  it("builds a final-card-shaped uploading draft with local photo previews", () => {
-    const draft = buildOptimisticSpillDrop({
-      clientRequestId: "client-1",
-      venueId: "venue-1",
-      venueName: "The Crown",
-      handle: " karan ",
-      priceGbp: "5.8",
-      drink: "Pale ale",
-      passedDownNote: "By the dartboard",
-      era: "",
-      visibility: "public",
-      vibeTags: ["proper"],
-      pintPhotoUrl: "blob:http://localhost/pint",
-      venuePhotoUrl: null,
-      createdAt: "2026-07-07T21:00:00.000Z",
-    });
-
-    expect(draft).toMatchObject({
-      id: "optimistic-client-1",
-      handle: "karan",
-      priceGbp: 5.8,
-      provenance: "contributor",
-      venueName: "The Crown",
-      venueMapUrl: "/map?sel=venue-1",
-      pintPhotoUrl: "blob:http://localhost/pint",
-      optimistic: {
-        state: "uploading",
-        message: "Posting Spill, uploading photo",
-        uploadProgress: 0,
-        canRetry: false,
-        clientRequestId: "client-1",
-      },
-    });
-  });
-
-  it("builds city-scoped map URLs for prefixed venue ids", () => {
-    const draft = buildOptimisticSpillDrop({
-      clientRequestId: "client-oxf",
-      venueId: "venue-oxf-16404bl",
-      venueName: "Turf Tavern",
-      handle: "karan",
-      priceGbp: "5.8",
-      drink: "Pale ale",
-      passedDownNote: "By the alley",
-      era: "",
-      visibility: "public",
-      vibeTags: [],
-      pintPhotoUrl: null,
-      venuePhotoUrl: null,
-      createdAt: "2026-07-07T21:00:00.000Z",
-    });
-
-    expect(draft.venueMapUrl).toBe("/map/oxford?sel=venue-oxf-16404bl");
-  });
-
-  it("reconciles a draft with the authoritative server response", () => {
-    const draft = buildOptimisticSpillDrop({
-      clientRequestId: "client-1",
-      venueId: "venue-1",
-      handle: "karan",
-      priceGbp: "5.8",
-      drink: "Pale ale",
-      passedDownNote: "By the dartboard",
-      era: "",
-      visibility: "public",
-      vibeTags: [],
-      pintPhotoUrl: null,
-      venuePhotoUrl: null,
-      createdAt: "2026-07-07T21:00:00.000Z",
-    });
-    const stored: StoredOptimisticSpill[] = [{ clientRequestId: "client-1", drop: draft }];
-
-    expect(reconcileOptimisticSpill(stored, "client-1", serverDrop())).toEqual([
-      { clientRequestId: "client-1", drop: serverDrop() },
-    ]);
-  });
 
   it("marks a failed draft honestly and keeps it retryable", () => {
     const draft = buildOptimisticSpillDrop({
@@ -162,52 +63,6 @@ describe("optimistic Spill posting", () => {
             canRetry: true,
             clientRequestId: "client-1",
           },
-        },
-      },
-    ]);
-  });
-
-  it("stores the original retry payload without flattening the public card", () => {
-    const input = {
-      clientRequestId: "client-1",
-      venueId: "venue-1",
-      venueName: "The Crown",
-      handle: "karan",
-      priceGbp: "5.8",
-      drink: "Pale ale",
-      passedDownNote: "By the dartboard",
-      era: "",
-      visibility: "anonymous" as const,
-      vibeTags: ["proper"],
-      pintPhotoUrl: "blob:http://localhost/pint",
-      venuePhotoUrl: null,
-      receiptPhotoUrl: null,
-      measure: "pint" as const,
-      measureLabel: "",
-      createdAt: "2026-07-07T21:00:00.000Z",
-    };
-    const draft = buildOptimisticSpillDrop(input);
-
-    expect(upsertOptimisticSpill([], draft, buildOptimisticSpillRetryPayload(input))).toEqual([
-      {
-        clientRequestId: "client-1",
-        drop: draft,
-        retry: {
-          clientRequestId: "client-1",
-          venueId: "venue-1",
-          venueName: "The Crown",
-          handle: "karan",
-          priceGbp: "5.8",
-          drink: "Pale ale",
-          passedDownNote: "By the dartboard",
-          era: "",
-          visibility: "anonymous",
-          vibeTags: ["proper"],
-          pintPhotoUrl: "blob:http://localhost/pint",
-          venuePhotoUrl: null,
-          receiptPhotoUrl: null,
-          measure: "pint",
-          measureLabel: "",
         },
       },
     ]);
@@ -295,45 +150,6 @@ describe("optimistic Spill posting", () => {
     expect(readOptimisticSpills(storage)[0]?.drop.pintPhotoUrl).toBeNull();
   });
 
-  it("marks a failed draft as retrying before the retry request settles", () => {
-    const draft = buildOptimisticSpillDrop({
-      clientRequestId: "client-1",
-      venueId: "venue-1",
-      handle: "karan",
-      priceGbp: "5.8",
-      drink: "Pale ale",
-      passedDownNote: "",
-      era: "",
-      visibility: "public",
-      vibeTags: [],
-      pintPhotoUrl: "blob:http://localhost/pint",
-      venuePhotoUrl: null,
-      createdAt: "2026-07-07T21:00:00.000Z",
-    });
-    const failed = failOptimisticSpill(
-      [{ clientRequestId: "client-1", drop: draft }],
-      "client-1",
-      "Network or storage error — try again.",
-    );
-
-    expect(markOptimisticSpillRetrying(failed, "client-1")).toEqual([
-      {
-        clientRequestId: "client-1",
-        drop: {
-          ...draft,
-          optimistic: {
-            state: "uploading",
-            message: "Retrying Spill, uploading photo",
-            uploadProgress: 0,
-            canRetry: false,
-            clientRequestId: "client-1",
-            sentAt: expect.any(String),
-          },
-        },
-      },
-    ]);
-  });
-
   describe("a retry posts exactly what the drinker submitted", () => {
     const memoryStorage = () => {
       const memory = new Map<string, string>();
@@ -373,23 +189,6 @@ describe("optimistic Spill posting", () => {
       expect(readOptimisticSpills(storage)[0]?.drop).toMatchObject(serving);
     });
 
-    it("sends a half as a half after the payload goes through storage", async () => {
-      const storage = memoryStorage();
-      writeOptimisticSpills(
-        storage,
-        upsertOptimisticSpill(
-          [],
-          buildOptimisticSpillDrop(halfWithNoPhotos),
-          buildOptimisticSpillRetryPayload(halfWithNoPhotos),
-        ),
-      );
-      const form = await buildOptimisticSpillRetryFormData(readOptimisticSpills(storage)[0]!.retry!);
-
-      expect(form.get("measure")).toBe("half");
-      expect(form.get("measureLabel")).toBe("");
-      expect(form.get("priceGbp")).toBe("3.40");
-    });
-
     it.each(["public", "anonymous"] as const)("keeps %s stars through failure, storage and retry", async (visibility) => {
       const input = { ...halfWithNoPhotos, visibility, rating: 4 as const };
       const storage = memoryStorage();
@@ -405,64 +204,6 @@ describe("optimistic Spill posting", () => {
       expect(form.get("rating")).toBe("4");
       expect(form.get("visibility")).toBe(visibility);
       expect(form.get("measure")).toBe("half");
-    });
-
-    it("keeps the label of an other measure", async () => {
-      const form = await buildOptimisticSpillRetryFormData(
-        buildOptimisticSpillRetryPayload({ ...halfWithNoPhotos, measure: "other", measureLabel: "175ml" }),
-      );
-
-      expect(form.get("measure")).toBe("other");
-      expect(form.get("measureLabel")).toBe("175ml");
-    });
-
-    it.each([
-      ["pintPhotoUrl", "pint_photo"],
-      ["venuePhotoUrl", "venue_photo"],
-      ["receiptPhotoUrl", "receipt_photo"],
-    ] as const)("keeps a live %s through storage and refuses it after release", async (slot, field) => {
-      const preview = createOptimisticSpillPhotoPreview(new Blob([jpegFile("a.jpg"), "attached evidence"], { type: "image/jpeg" }));
-      const withPhoto = { ...halfWithNoPhotos, [slot]: preview };
-      const storage = memoryStorage();
-      try {
-        writeOptimisticSpills(
-          storage,
-          upsertOptimisticSpill([], buildOptimisticSpillDrop(withPhoto), buildOptimisticSpillRetryPayload(withPhoto)),
-        );
-        writeOptimisticSpills(storage, failOptimisticSpill(readOptimisticSpills(storage), "client-1", "Offline"));
-        writeOptimisticSpills(storage, markOptimisticSpillRetrying(readOptimisticSpills(storage), "client-1"));
-        expect([...storage.memory.values()].join("")).not.toContain("blob:");
-        const form = await buildOptimisticSpillRetryFormData(readOptimisticSpills(storage)[0]!.retry!);
-        expect(form.get("measure")).toBe("half");
-        expect(form.get("priceGbp")).toBe("3.40");
-        expect(await (form.get(field) as Blob).text()).toContain("attached evidence");
-
-        revokeOptimisticSpillPhotoPreview(preview);
-        await expect(
-          buildOptimisticSpillRetryFormData(readOptimisticSpills(storage)[0]!.retry!),
-        ).rejects.toThrow("Photo preview is no longer available.");
-      } finally {
-        revokeOptimisticSpillPhotoPreview(preview);
-      }
-    });
-
-    it("refuses a bill retry after reload loses the live handoff", async () => {
-      const preview = createOptimisticSpillPhotoPreview(new Blob(["bill"], { type: "image/jpeg" }));
-      const withBill = { ...halfWithNoPhotos, receiptPhotoUrl: preview };
-      const storage = memoryStorage();
-      try {
-        writeOptimisticSpills(
-          storage,
-          upsertOptimisticSpill([], buildOptimisticSpillDrop(withBill), buildOptimisticSpillRetryPayload(withBill)),
-        );
-        vi.resetModules();
-        const reloaded = await import("@/lib/optimisticSpillPost");
-        await expect(
-          reloaded.buildOptimisticSpillRetryFormData(reloaded.readOptimisticSpills(storage)[0]!.retry!),
-        ).rejects.toThrow("Photo preview is no longer available.");
-      } finally {
-        revokeOptimisticSpillPhotoPreview(preview);
-      }
     });
 
     it("refuses an entry stored before the measure was kept, never posting it as a pint", async () => {

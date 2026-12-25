@@ -18,6 +18,7 @@
 // #a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent.
 
 import { isValidEmail, normalizeEmail } from "@/lib/emailAddress";
+import { londonWallParts } from "@/lib/londonWallTime";
 import { londonCalendarDate } from "@/lib/privateIdentity";
 import { cleanText } from "@/lib/textClean";
 import { escapeHtml } from "@/lib/escapeHtml";
@@ -25,7 +26,7 @@ import { parseTableRequestPartySize, TABLE_REQUEST_MIN_PARTY, TABLE_REQUEST_MAX_
 export { parseTableRequestPartySize, TABLE_REQUEST_MIN_PARTY, TABLE_REQUEST_MAX_PARTY } from "@/lib/tableRequestPartySize";
 
 /** How far ahead a request may ask, in days. A pub does not plan a table further out from an app. */
-export const TABLE_REQUEST_MAX_DAYS_AHEAD = 120;
+const TABLE_REQUEST_MAX_DAYS_AHEAD = 120;
 
 const MAX_NAME = 60;
 const MAX_NOTE = 300;
@@ -269,6 +270,12 @@ function parseRequestContact(
   return null;
 }
 
+/** The London wall clock as HH:MM, which sorts as text against a request's time. */
+function londonClock(now: number): string {
+  const { hour, minute } = londonWallParts(new Date(now));
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 function daysBetween(fromDay: string, toDay: string): number {
   return Math.round((Date.parse(`${toDay}T12:00:00Z`) - Date.parse(`${fromDay}T12:00:00Z`)) / DAY_MS);
 }
@@ -310,6 +317,9 @@ export function validateTableRequest(
 
   const time = parseRequestTime(raw.time);
   if (!time) return refuse("time", "Pick a time.");
+  if (ahead === 0 && time <= londonClock(now)) {
+    return refuse("time", "That time has gone. Pick a later time or another day.");
+  }
 
   const note = cleanText(raw.note, MAX_NOTE) || null;
 
@@ -422,4 +432,14 @@ export function tableRequestDateBounds(now: number = Date.now()): { min: string;
   const min = londonCalendarDate(now);
   const max = londonCalendarDate(Date.parse(`${min}T12:00:00Z`) + TABLE_REQUEST_MAX_DAYS_AHEAD * DAY_MS);
   return { min, max };
+}
+
+const USUAL_TIME = "19:00";
+
+/** What the form starts on: tonight at 19:00, or tomorrow once that has gone. */
+export function tableRequestStart(now: number = Date.now()): { date: string; time: string } {
+  const today = londonCalendarDate(now);
+  const date =
+    londonClock(now) < USUAL_TIME ? today : londonCalendarDate(Date.parse(`${today}T12:00:00Z`) + DAY_MS);
+  return { date, time: USUAL_TIME };
 }

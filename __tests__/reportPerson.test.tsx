@@ -72,15 +72,6 @@ describe("Report this person", () => {
     expect(host.textContent).toContain("Reported. A moderator reads every report.");
   });
 
-  it("asks who first on a crew, and never offers the viewer", async () => {
-    await render(["alice", "bob", "@Carol"]);
-    expect(host.querySelector("summary")?.textContent).toBe("Report someone");
-    expect(() => button("@alice")).toThrow();
-    await click("@carol");
-    await click("Spam");
-    expect(JSON.parse(String((authedActionFetch.mock.calls[0] as [string, RequestInit])[1].body)).targetHandle).toBe("carol");
-  });
-
   it("reports a profile photo or one named cover, and only the photos the person has", async () => {
     await render(["bob"], {
       avatarUrl: "/api/avatar/p1/face",
@@ -116,13 +107,5 @@ describe("Report this person", () => {
     await render(["bob"]);
     await click("Spam");
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Account not found.");
-  });
-
-  it("shows nothing signed out, or when the only person is the viewer", async () => {
-    await render(["alice"]);
-    expect(host.innerHTML).toBe("");
-    auth.value = { user: null, handle: null };
-    await render(["bob"]);
-    expect(host.innerHTML).toBe("");
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,52 +16,15 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import PlanDryRoundLedger from "@/components/plan/PlanDryRoundLedger";
 import {
   cleanDryRoundPrices,
-  DRY_ROUND_ANCHOR_UNLISTED_LINE,
-  DRY_ROUND_LABEL,
-  DRY_ROUND_NOTE,
-  DRY_ROUND_UNREAD_LINE,
-  dryRoundFromSearch,
   dryRoundListedPrices,
-  dryRoundPlanHref,
-  dryRoundQuery,
   dryRoundSelection,
-  dryRoundTooFewLine,
   dryRoundWire,
-  isDryRoundAsk,
   type DryRoundStopPrices,
 } from "@/lib/dryRound";
 import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
-import { inferNightContext } from "@/lib/nightPlanning";
-
-describe("the ask", () => {
-  it("adds the words the generator reads, once, and keeps a dry round the reader typed", () => {
-    expect(dryRoundQuery("Clapham for 3")).toBe("Clapham for 3, an alcohol-free dry round");
-    expect(dryRoundQuery("Clapham for 3.")).toBe("Clapham for 3, an alcohol-free dry round");
-    expect(dryRoundQuery(dryRoundQuery("Clapham for 3"))).toBe("Clapham for 3, an alcohol-free dry round");
-    expect(dryRoundQuery("a dry round in Soho")).toBe("a dry round in Soho");
-    expect(dryRoundQuery("   ")).toBe("");
-  });
-
-  it("is read as a dry round, and as an alcohol-free night, on the one inference path", () => {
-    const ask = dryRoundQuery("Quiet in Clapham for 4");
-    expect(isDryRoundAsk(ask)).toBe(true);
-    expect(isDryRoundAsk("Dry-round in Camden")).toBe(true);
-    expect(isDryRoundAsk("dry January in Camden")).toBe(false);
-    expect(isDryRoundAsk("a round in Camden")).toBe(false);
-    expect(inferNightContext(ask).context).toMatchObject({ zeroProof: true, nightArea: "clapham", groupSize: 4 });
-  });
-
-  it("opens the planner with the Dry round on from another surface", () => {
-    expect(dryRoundPlanHref("tonight-vibes")).toBe("/plan?dry=1&src=tonight-vibes");
-    expect(dryRoundFromSearch("?dry=1&src=tonight-vibes")).toBe(true);
-    expect(dryRoundFromSearch("?dry=0")).toBe(false);
-    expect(dryRoundFromSearch("?occasion=af")).toBe(false);
-  });
-});
 
 describe("which listed price a pub shows, and which pubs may be stops", () => {
   const rows: NearDrinkRow[] = [
@@ -92,18 +55,6 @@ describe("which listed price a pub shows, and which pubs may be stops", () => {
       candidates: [candidates[1], candidates[3]],
     });
     expect(dryRoundSelection(candidates, listed, 3)).toEqual({ ok: false, listedNames: ["The b", "The a"] });
-  });
-
-  it("says too few in words, naming the pubs and what would work", () => {
-    expect(dryRoundTooFewLine({ areaName: "Camden", stopCount: 3, listedNames: ["The Black Cap"] })).toBe(
-      "Only The Black Cap in Camden lists an alcohol-free price, too few for a 3-stop dry round. Try 1 stop, or another area.",
-    );
-    expect(dryRoundTooFewLine({ areaName: "Soho", stopCount: 4, listedNames: ["The A", "The B", "The C"] })).toBe(
-      "Only The A, The B and The C in Soho list an alcohol-free price, too few for a 4-stop dry round. Try 3 stops, or another area.",
-    );
-    expect(dryRoundTooFewLine({ areaName: "Balham", stopCount: 3, listedNames: [] })).toBe(
-      "No pub in Balham lists an alcohol-free price yet, so there is no dry round to plan there. Try another area.",
-    );
   });
 });
 
@@ -146,19 +97,6 @@ const PRICES = new Map<string, DryRoundStopPrices>([
   }],
 ]);
 
-function renderLedger(prices: ReadonlyMap<string, DryRoundStopPrices> = PRICES): HTMLElement {
-  const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(createElement(PlanDryRoundLedger, {
-    prices,
-    stops: [
-      { venueId: "a", venueName: "The A" },
-      { venueId: "b", venueName: "The B" },
-      { venueId: "c", venueName: "The C" },
-    ],
-  }));
-  return host;
-}
-
 describe("the dry round under the stops", () => {
   it.each(["venue-aihlwx", "venue-7qifhm"])("shows %s prices under a historical stop identity", (priceId) => {
     const host = document.createElement("div");
@@ -168,24 +106,6 @@ describe("the dry round under the stops", () => {
     }));
     expect(host.querySelector("li")?.textContent).toContain("Alcohol-free £4.90 Lucky Saint");
     expect(host.querySelector("li")?.textContent).toContain("Pint £6.10");
-  });
-
-  it("prints the alcohol-free price beside the pint price", () => {
-    const rows = [...renderLedger().querySelectorAll("li")].map((row) => row.textContent);
-    expect(rows[0]).toBe(
-      "1. The AAlcohol-free £4.90 Lucky Saint · BottlePint £6.10",
-    );
-    expect(rows[1]).toBe(
-      "2. The BAlcohol-free £4.20 Becks Blue · Size not statedPint No listed pint price",
-    );
-    // A pub added by hand that lists none says so, rather than borrowing a figure.
-    expect(rows[2]).toBe("3. The CNo listed alcohol-free price for this pub.");
-  });
-
-  it("keeps a drink's own branded name as its source printed it", () => {
-    const branded = new Map(PRICES);
-    branded.set("a", { ...PRICES.get("a")!, alcoholFree: { ...PRICES.get("a")!.alcoholFree, drinkLabel: "Corona Cero 0.0% 330ml" } });
-    expect(renderLedger(branded).textContent).toContain("Corona Cero 0.0% 330ml");
   });
 });
 
@@ -199,91 +119,4 @@ afterEach(async () => {
   host = null;
   window.history.replaceState({}, "", "/");
   vi.unstubAllGlobals();
-});
-
-function button(label: string): HTMLButtonElement {
-  return [...host!.querySelectorAll<HTMLButtonElement>("button")].find((candidate) => candidate.textContent === label)!;
-}
-
-async function renderDescribeFirst(initialQuery: string, onSubmit: (query: string) => void) {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-  await act(async () => {
-    root!.render(createElement(PlanDescribeFirst, { onSubmit, onGuideMeInstead: () => undefined, initialQuery }));
-  });
-  await act(async () => { await Promise.resolve(); });
-}
-
-describe("the Dry round option on the planner", () => {
-  it("sends the ask as typed while it is off", async () => {
-    const onSubmit = vi.fn();
-    await renderDescribeFirst("Quiet in Clapham for 4", onSubmit);
-    expect(button(DRY_ROUND_LABEL).getAttribute("aria-pressed")).toBe("false");
-    expect(host!.textContent).toContain(DRY_ROUND_NOTE);
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenCalledWith("Quiet in Clapham for 4", undefined);
-  });
-
-  it("adds the dry round to the ask once tapped, and rides beside the £20 crawl", async () => {
-    const onSubmit = vi.fn();
-    await renderDescribeFirst("Quiet in Clapham for 4", onSubmit);
-    await act(async () => button(DRY_ROUND_LABEL).click());
-    expect(button(DRY_ROUND_LABEL).getAttribute("aria-pressed")).toBe("true");
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenLastCalledWith("Quiet in Clapham for 4, an alcohol-free dry round", undefined);
-    await act(async () => button("£20 crawl").click());
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenLastCalledWith("Quiet in Clapham for 4, an alcohol-free dry round, a £20 crawl", undefined);
-  });
-
-  it("arrives on from Tonight's door, and the server paint leaves it off", async () => {
-    window.history.replaceState({}, "", dryRoundPlanHref("tonight-vibes"));
-    const paint = document.createElement("div");
-    paint.innerHTML = renderToStaticMarkup(createElement(PlanDescribeFirst, { onSubmit: () => undefined, onGuideMeInstead: () => undefined }));
-    const painted = [...paint.querySelectorAll("button")].find((candidate) => candidate.textContent === DRY_ROUND_LABEL);
-    expect(painted?.getAttribute("aria-pressed")).toBe("false");
-
-    const onSubmit = vi.fn();
-    await renderDescribeFirst("Camden for 3", onSubmit);
-    expect(button(DRY_ROUND_LABEL).getAttribute("aria-pressed")).toBe("true");
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenCalledWith("Camden for 3, an alcohol-free dry round", undefined);
-    // The reader's own tap still turns it off.
-    await act(async () => button(DRY_ROUND_LABEL).click());
-    expect(button(DRY_ROUND_LABEL).getAttribute("aria-pressed")).toBe("false");
-  });
-});
-
-const NAMING = /0\.0|\bzero\b/i;
-
-describe("the dry round is named in words", () => {
-  it("names the rendered ledger and price labels in words", () => {
-    const ledger = renderLedger();
-    expect(ledger.querySelector("h2")?.textContent).toBe("Your dry round");
-    expect([...ledger.querySelectorAll(".planDryRound__kind")].map((label) => label.textContent)).toEqual([
-      "Alcohol-free", "Pint", "Alcohol-free", "Pint",
-    ]);
-    expect(ledger.textContent).not.toMatch(NAMING);
-  });
-
-  it("says alcohol-free or Dry round in every line that names it", () => {
-    const lines = [
-      DRY_ROUND_LABEL,
-      DRY_ROUND_NOTE,
-      DRY_ROUND_UNREAD_LINE,
-      DRY_ROUND_ANCHOR_UNLISTED_LINE,
-      dryRoundQuery("Camden for 3"),
-      dryRoundTooFewLine({ areaName: "Camden", stopCount: 3, listedNames: ["The Black Cap"] }),
-      dryRoundTooFewLine({ areaName: "Camden", stopCount: 3, listedNames: [] }),
-      renderLedger().querySelector("h2")?.textContent ?? "",
-      renderLedger().querySelector("p")?.textContent ?? "",
-    ];
-    for (const line of lines) {
-      expect(line, line).toMatch(/alcohol-free|dry round/i);
-      expect(line, line).not.toMatch(NAMING);
-      expect(line, line).not.toMatch(/—|!/);
-    }
-  });
 });

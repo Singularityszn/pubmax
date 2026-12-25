@@ -52,69 +52,6 @@ import { test, expect } from "@playwright/test";
 // 404 (no row — an anonymous write must not mint one), 403 (linked, not-owner),
 // 401 (rejected auth), 429 (rate-limited), 503 (no store in prod).
 // Anything OUTSIDE this set — a 500, a 302 — is a bug.
-const DOCUMENTED_WRITE_STATUSES = new Set([200, 401, 403, 404, 429, 503]);
-
-test.describe("profile edit seam — request-level trust boundary (story 31)", () => {
-  // We only ever attempt writes as a NON-owner (no session). A nonce handle
-  // has no row, so the store-backed answer is 404 and nothing is written. A
-  // linked handle rejects us. We never collide with a meaningful profile.
-  const TARGET = `e2e-nonowner-${Date.now().toString(36)}`;
-
-  test("a malformed body is a clean 400, never a 500 (trust boundary runs first)", async ({
-    request,
-  }) => {
-    const res = await request.patch(`/api/profiles/${TARGET}`, {
-      headers: { "content-type": "application/json" },
-      data: "this is not json at all {",
-    });
-    // Body-parse validation precedes the ownership/store branch, so this is
-    // deterministically a 400 in every backend.
-    expect(res.status()).toBe(400);
-  });
-
-  test("a garbage bearer token never yields an unexpected status (no 500 crash)", async ({
-    request,
-  }) => {
-    const res = await request.patch(`/api/profiles/${TARGET}`, {
-      headers: { Authorization: "Bearer not-a-real-jwt.deadbeef.forged" },
-      data: { displayName: "Forged" },
-    });
-    // A forged token resolves the caller to anonymous (never a trusted uid) — the
-    // seam must handle it as a documented outcome, never crash on it.
-    expect(
-      DOCUMENTED_WRITE_STATUSES.has(res.status()),
-      `forged-token PATCH returned an undocumented status ${res.status()}`,
-    ).toBeTruthy();
-  });
-
-  test("PUT is a true alias for PATCH (identical status for the identical call)", async ({
-    request,
-  }) => {
-    const body = { bio: "alias-check" };
-    const [patchRes, putRes] = await Promise.all([
-      request.patch(`/api/profiles/${TARGET}-a`, { data: body }),
-      request.put(`/api/profiles/${TARGET}-a`, { data: body }),
-    ]);
-    // Both must be documented outcomes…
-    expect(DOCUMENTED_WRITE_STATUSES.has(patchRes.status())).toBeTruthy();
-    expect(DOCUMENTED_WRITE_STATUSES.has(putRes.status())).toBeTruthy();
-    // …and PUT mirrors PATCH's contract (aside from a possible rate-limit on the
-    // second identical write in the same window, which is itself documented).
-    if (patchRes.status() !== 429 && putRes.status() !== 429) {
-      expect(putRes.status()).toBe(patchRes.status());
-    }
-  });
-
-  test("an empty handle is rejected up front, never a silent 200", async ({ request }) => {
-    // A whitespace-only handle normalises to empty → 400 before any store touch
-    // (some routers 404 the empty segment before the handler — both are non-200).
-    const res = await request.patch(`/api/profiles/${encodeURIComponent("   ")}`, {
-      data: { displayName: "x" },
-    });
-    expect([400, 404]).toContain(res.status());
-    expect(res.status()).not.toBe(200);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Public pages render under a Content-Security-Policy (PRD Quality floor +

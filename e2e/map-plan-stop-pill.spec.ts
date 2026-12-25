@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
-  COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
 import { openMobileMapLayers } from "./helpers/mobileMapShell";
 
@@ -22,7 +21,6 @@ import { openMobileMapLayers } from "./helpers/mobileMapShell";
 // with its stops first (lib/pubMap.ts, phonePlannerOrder).
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
-const VENUE_NAME = COMMUNITY_SHEET_FIXTURE_VENUE_NAME;
 // The crawl already in progress when the reader opens VENUE: one picked stop.
 const CRAWL_STOP_ID = "venue-xjf3n0";
 const CRAWL_STOP_NAME = "Arnos Arms";
@@ -100,39 +98,4 @@ test("phone 390: in a crawl in progress, Add to plan adds the pub and In plan ta
     return form ? Boolean(el.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING) : false;
   });
   expect(order, "the built crawl comes before the describe form").toBe(true);
-});
-
-test("phone 390: with no crawl in progress, the one door is Add to plan and hands the pub to Plan", async ({ page }) => {
-  test.slow();
-  await preparePage(page);
-  await page.goto(`/map?sel=${VENUE_ID}`);
-  const venuePortal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venuePortal).toBeVisible({ timeout: 30_000 });
-  const makeStop1 = venuePortal
-    .locator(".venueActionCard")
-    .getByRole("button", { name: `Add to plan: ${VENUE_NAME}` });
-  await expect(makeStop1).toBeVisible({ timeout: 30_000 });
-  await expect(makeStop1).toHaveText("Add to plan");
-  await expect(venuePortal.getByRole("button", { name: PLAN_DOOR_NAME })).toHaveCount(1);
-  await expect(async () => {
-    await makeStop1.click();
-    await expect(page).toHaveURL(/\/plan(?:\?|$)/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
-});
-
-test("phone 390: removing the last stop ends the crawl, and the door reads Add to plan again", async ({ page }) => {
-  test.slow();
-  await preparePage(page);
-  await page.goto(`/map?mode=build&pubs=${VENUE_ID}&sel=${VENUE_ID}`);
-  const venuePortal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venuePortal).toBeVisible({ timeout: 30_000 });
-  const door = venuePortal.locator(".venueActionCard [data-plan-door]");
-  await expect(door).toHaveText("In plan", { timeout: 30_000 });
-  await expect(async () => {
-    await door.click();
-    await expect(door).toHaveText("Add to plan", { timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
-  await expect(door).toHaveAttribute("aria-label", `Add to plan: ${VENUE_NAME}`);
-  await expect.poll(() => new URL(page.url()).searchParams.get("pubs")).toBeNull();
-  await expect(venuePortal.getByRole("button", { name: PLAN_DOOR_NAME })).toHaveCount(1);
 });

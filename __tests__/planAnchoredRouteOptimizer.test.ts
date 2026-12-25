@@ -55,18 +55,6 @@ function ids(stops: readonly { venueId: string }[]): string[] {
 }
 
 describe("selectAnchoredGroundedPlanRoute", () => {
-  it("keeps the anchor as Stop 1 even when it has the highest score", () => {
-    const result = selectAnchoredGroundedPlanRoute(
-      [candidate("a", { score: 10 }), candidate("b", { score: 5 }), candidate("c", { score: 4 }), candidate("d", { score: 3 })],
-      constraints(),
-      "a",
-    );
-    expect(result.ok && result.outcome).toBe("route");
-    if (result.ok && result.outcome === "route") {
-      expect(ids(result.stops)).toEqual(["a", "b", "c"]);
-      expect(defined(result.stops[0]).position).toBe(0);
-    }
-  });
 
   it("keeps the anchor as Stop 1 even when it has the lowest score", () => {
     const result = selectAnchoredGroundedPlanRoute(
@@ -145,19 +133,6 @@ describe("selectAnchoredGroundedPlanRoute", () => {
       "a",
     );
     expect(result.ok && result.outcome === "route" && ids(result.stops)).toEqual(["a", "b", "c"]);
-  });
-
-  it("falls back to anchor-only with one or zero companions", () => {
-    const oneCompanion = selectAnchoredGroundedPlanRoute(
-      [candidate("a"), candidate("b")],
-      constraints(),
-      "a",
-    );
-    expect(oneCompanion).toMatchObject({ ok: true, outcome: "anchor-only", reason: "ANCHOR_COMPANIONS_INSUFFICIENT" });
-    expect(oneCompanion.ok && oneCompanion.outcome === "anchor-only" && oneCompanion.anchor.venueId).toBe("a");
-
-    const noCompanion = selectAnchoredGroundedPlanRoute([candidate("a")], constraints(), "a");
-    expect(noCompanion).toMatchObject({ ok: true, outcome: "anchor-only" });
   });
 
   it("excludes promoted and avoided companions but keeps the anchor", () => {

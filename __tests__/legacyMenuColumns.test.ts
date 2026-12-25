@@ -6,7 +6,6 @@ import DrinkMenu from "@/components/drinks/DrinkMenu";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
-import { combineVenueMenuUpdates, withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { allDrinkPriceUpdates, venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -34,37 +33,6 @@ describe("operator menus recorded before the menu-only flag", () => {
       { lane: "listing-site" as const }, { servingSize: "250ml" },
     ]) expect(venueDisplayMenuUpdates([base, { ...second, ...change }])).toEqual([]);
     expect(venueDisplayMenuUpdates([base, second, second])).toEqual([]);
-  });
-
-  it("keeps the first price once on the public page, while retaining other sources and known pours", () => {
-    const previous = { ...base, lane: "drink-price-update" as const, observedAt: "2026-11-15",
-      servingSize: undefined, priceColumn: undefined };
-    function view(row: UkPriceBundleRow) {
-      return renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row, base, second] } }));
-    }
-    expect(view(previous).match(/£6\.00/g)).toHaveLength(1);
-    for (const change of [
-      { servingSize: "125ml" }, { sourceUrl: "https://example.org/wine" }, { observedAt: "2026-12-03" },
-      { venueId: "pub-two" }, { category: "other" }, { drinkLabel: "Rioja Reserva" },
-    ]) expect(view({ ...previous, ...change }).match(/£6\.00/g)).toHaveLength(2);
-  });
-
-  it("keeps the original price when the newer columns are incomplete or repeated", () => {
-    const previous = { ...base, lane: "drink-price-update" as const, observedAt: "2026-11-15",
-      servingSize: undefined, priceColumn: undefined };
-    for (const rows of [[base], [base, second, second], [base, { ...second, priceColumn: 3 }]]) {
-      expect(withoutEarlierMenuCopies([previous, ...rows])).toContain(previous);
-    }
-    expect(withoutEarlierMenuCopies([previous, second, base])).not.toContain(previous);
-  });
-
-  it("keeps the original rating key when a curated alias adds the same old quote again", () => {
-    const columns = venueDisplayMenuUpdates([base, second]);
-    const previous = { ...columns[0]!, venueKey: "address-key", observedAt: "2026-11-15", menuOnly: undefined,
-      itemId: undefined, servingSize: undefined, priceColumn: undefined };
-    const first = combineVenueMenuUpdates([previous, ...columns]);
-    expect(first[0]?.venueKey).toBe(previous.venueKey);
-    expect(combineVenueMenuUpdates([...first, { ...previous, venueKey: "pub-one" }])).toEqual(first);
   });
 
   it("distinguishes a default pint from another price reported for the same beer", () => {

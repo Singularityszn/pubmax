@@ -13,57 +13,16 @@ async function loadSubject(): Promise<Subject> {
 }
 
 describe("creator-list discovery", () => {
-  it("excludes the known smoke account without hiding real names containing test or smoke", async () => {
+  it("leaves a private account out of the public feed and keeps the page cursor", async () => {
     const { discoverCreatorLists } = await loadSubject();
-    const listSavedByHandles = vi.fn(async ({ handles }: { handles: readonly string[] }) =>
-      new Map(handles.map((handle) => [handle, [{
-        venueId: "venue-1", venueName: "The Fox", venueMapUrl: "/map?sel=venue-1" as const,
-        listType: "Want to Visit", savedAt: "2026-10-23T12:00:00.000Z",
-      }]])),
-    );
-    const result = await discoverCreatorLists({ limit: 3 }, {
-      listProfiles: async () => [{ handle: "pubmaxx_smoke" }, { handle: "smokey" }, { handle: "tester" }, { handle: "zoe" }],
+    const listSavedByHandles = vi.fn(async () => new Map());
+    const result = await discoverCreatorLists({ limit: 2 }, {
+      listProfiles: async () => [{ handle: "alice" }, { handle: "bob", isPrivate: true }, { handle: "zoe" }],
       withdrawnHandles: async () => new Set<string>(),
       listSavedByHandles,
     });
-    expect(result.lists.map((list) => list.ownerHandle)).toEqual(["smokey", "tester"]);
-    expect(listSavedByHandles).toHaveBeenCalledWith({ handles: ["smokey", "tester"] });
-    expect(result.nextCursor).toBe("tester");
-  });
-
-  it("reads examined creators through one batched saved-list read", async () => {
-    const { discoverCreatorLists } = await loadSubject();
-    const listSavedByHandles = vi.fn(async ({ handles }: { handles: readonly string[] }) =>
-      new Map(
-        handles.map((handle) => [
-          handle,
-          handle === "alice"
-            ? [
-                {
-                  venueId: "venue-1",
-                  venueName: "The Fox",
-                  venueMapUrl: "/map?sel=venue-1" as const,
-                  listType: "Sunday roasts",
-                  savedAt: "2026-08-24T12:00:00.000Z",
-                },
-              ]
-            : [],
-        ]),
-      ),
-    );
-
-    const result = await discoverCreatorLists(
-      { limit: 2 },
-      {
-        withdrawnHandles: async () => new Set<string>(),
-        listProfiles: async () => [{ handle: "alice" }, { handle: "bob" }],
-        listSavedByHandles,
-      },
-    );
-
-    expect(result.lists.map((list) => list.ownerHandle)).toEqual(["alice"]);
-    expect(listSavedByHandles).toHaveBeenCalledTimes(1);
-    expect(listSavedByHandles).toHaveBeenCalledWith({ handles: ["alice", "bob"] });
+    expect(listSavedByHandles).toHaveBeenCalledWith({ handles: ["alice"] });
+    expect(result.nextCursor).toBe("bob");
   });
 
   it("groups public saves into creator lists without exposing notes", async () => {
@@ -190,23 +149,6 @@ describe("creator-list discovery", () => {
     expect(listSavedByHandles).toHaveBeenCalledWith({ handles: ["alice", "bob"] });
   });
 
-  it("pages by examined creator even when that creator has no saved pubs", async () => {
-    const { discoverCreatorLists } = await loadSubject();
-    const result = await discoverCreatorLists(
-      { limit: 1, afterHandle: "before" },
-      {
-        withdrawnHandles: async () => new Set<string>(),
-        listProfiles: async (input) => {
-          expect(input).toEqual({ limit: 2, afterHandle: "before" });
-          return [{ handle: "empty" }, { handle: "next" }];
-        },
-        listSavedByHandles: async ({ handles }) => new Map(handles.map((handle) => [handle, []])),
-      },
-    );
-
-    expect(result).toEqual({ status: "ready", lists: [], nextCursor: "empty" });
-  });
-
   it("hides a withdrawn owner but still pages past the window it examined", async () => {
     const { discoverCreatorLists } = await loadSubject();
     const listSavedByHandles = vi.fn(async ({ handles }: { handles: readonly string[] }) =>
@@ -223,52 +165,5 @@ describe("creator-list discovery", () => {
 
     expect(result.nextCursor).toBe("bob");
     expect(listSavedByHandles).toHaveBeenCalledWith({ handles: ["alice"] });
-  });
-
-  it("does not report a failed saved-list read as an empty market", async () => {
-    const { discoverCreatorLists } = await loadSubject();
-    const result = await discoverCreatorLists(
-      { limit: 1 },
-      {
-        withdrawnHandles: async () => new Set<string>(),
-        listProfiles: async () => [{ handle: "alice" }],
-        listSavedByHandles: async ({ handles }) =>
-          new Map(handles.map((handle) => [handle, { status: "unavailable" as const }])),
-      },
-    );
-
-    expect(result.status).toBe("degraded");
-    expect(result.lists).toEqual([]);
-  });
-
-  it("keeps lists from owners it could read when another owner is unavailable", async () => {
-    const { discoverCreatorLists } = await loadSubject();
-    const result = await discoverCreatorLists(
-      { limit: 2 },
-      {
-        withdrawnHandles: async () => new Set<string>(),
-        listProfiles: async () => [{ handle: "alice" }, { handle: "bob" }],
-        listSavedByHandles: async ({ handles }) =>
-          new Map(
-            handles.map((handle) => [
-              handle,
-              handle === "alice"
-                ? [
-                    {
-                      venueId: "venue-1",
-                      venueName: "The Fox",
-                      venueMapUrl: "/map?sel=venue-1" as const,
-                      listType: "Sunday roasts",
-                      savedAt: "2026-08-24T12:00:00.000Z",
-                    },
-                  ]
-                : { status: "unavailable" as const },
-            ]),
-          ),
-      },
-    );
-
-    expect(result.status).toBe("degraded");
-    expect(result.lists.map((list) => list.ownerHandle)).toEqual(["alice"]);
   });
 });

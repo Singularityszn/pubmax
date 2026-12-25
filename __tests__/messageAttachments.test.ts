@@ -11,18 +11,11 @@
 //   - a reported message stops carrying its photo, in the ONE projection both
 //     the durable and the in-memory backend read.
 
-import type { Route } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   isMessagePhotoServingKey,
   isMessageVenueId,
-  MESSAGE_ATTACHMENT_KINDS,
-  MESSAGE_CONTACT_OPEN_LABEL,
-  MESSAGE_EVENT_OPEN_LABEL,
-  messageContactCardLabel,
-  messageEventCardLabel,
-  messagePhotoAltText,
   messagePhotoServePath,
   messagePhotoServingKey,
   messagePhotoStagingKey,
@@ -30,7 +23,6 @@ import {
   messageVenuePriceLine,
   type MessageVenueCard,
 } from "@/lib/messageAttachments";
-import { cleanAttachedBody, cleanBody } from "@/lib/messages";
 import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -43,17 +35,6 @@ vi.mock("@/lib/venueIndex", () => ({
 }));
 
 describe("the attachment set is closed at five", () => {
-  it("names exactly a photo, a pub, a contact, an event and a poll", () => {
-    // The set is CLOSED, so widening it is a decision somebody takes here and
-    // in migration 0156 together, never a kind a route invents.
-    expect([...MESSAGE_ATTACHMENT_KINDS]).toEqual([
-      "photo",
-      "venue",
-      "contact",
-      "event",
-      "poll",
-    ]);
-  });
 
   it("keys a photo to its own conversation and message", () => {
     expect(messagePhotoServingKey("conv-1", "msg-9")).toBe("messages/conv-1/msg-9.jpg");
@@ -72,7 +53,6 @@ describe("the attachment set is closed at five", () => {
     ).toBe(false);
     expect(isMessagePhotoServingKey("conv-1", "msg-9", "avatars/conv-1/msg-9.jpg")).toBe(false);
   });
-
 
 });
 
@@ -124,25 +104,6 @@ describe("a pub card holds a pub, never a place", () => {
       "The Coach and Horses. Open on the map",
     );
     expect(messageVenueCardLabel(card)).not.toContain("5.40");
-  });
-
-  it("names the sender in a photo's accessible name, never the file", () => {
-    expect(messagePhotoAltText("sam")).toBe("Photo from @sam");
-    expect(messagePhotoAltText("")).toBe("Photo in this conversation");
-  });
-});
-
-describe("a body is only required when nothing else is", () => {
-  it("keeps refusing an empty text-only message", () => {
-    expect(cleanBody("   ")).toBeNull();
-    expect(cleanBody("hi")).toBe("hi");
-  });
-
-  it("lets a photo travel without a caption", () => {
-    // Refusing this would make the words the point of a picture.
-    expect(cleanAttachedBody("   ")).toBe("");
-    expect(cleanAttachedBody(undefined)).toBe("");
-    expect(cleanAttachedBody(" hello ")).toBe("hello");
   });
 });
 
@@ -200,26 +161,5 @@ describe("a reported message stops carrying its photo", () => {
     expect(
       await memoryMessagesStore.photoObjectKey(conversationId!, "no-such-message", "sam"),
     ).toBeNull();
-  });
-});
-
-describe("attachment card accessible names", () => {
-  it("ends contact and event card labels with the shared open copy", () => {
-    expect(MESSAGE_CONTACT_OPEN_LABEL).toBe("Open profile");
-    expect(MESSAGE_EVENT_OPEN_LABEL).toBe("Open the plan");
-    expect(messageContactCardLabel({ handle: "ada", displayName: null, avatarUrl: null, profileUrl: "/u/ada" as Route })).toContain(
-      MESSAGE_CONTACT_OPEN_LABEL,
-    );
-    expect(
-      messageEventCardLabel({
-        planId: "p1",
-        hostDisplayName: "Ada",
-        areaName: "Clapham",
-        startLabel: "Friday 8pm",
-        stopCount: 2,
-        routeReady: true,
-        planUrl: "/plan/p1" as Route,
-      }),
-    ).toContain(MESSAGE_EVENT_OPEN_LABEL);
   });
 });

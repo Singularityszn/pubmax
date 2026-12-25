@@ -27,7 +27,7 @@ export type LondonNightAreaSlug = (typeof LONDON_NIGHT_AREA_SLUGS)[number];
  * `public/data/night_areas/uk_cities.json` stop naming the same areas, so the
  * builder cannot add one without it landing here too.
  */
-export const DERIVED_NIGHT_AREA_SLUGS = [
+const DERIVED_NIGHT_AREA_SLUGS = [
   "manchester-city-centre",
   "manchester-shaw-heath",
   "manchester-werneth",

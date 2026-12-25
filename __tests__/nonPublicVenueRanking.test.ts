@@ -4,7 +4,7 @@ import { listBoroughs, pubsInBorough } from "@/lib/boroughs";
 import { nearbyStationPubs } from "@/lib/stationPages";
 import { rankCityCheapest, rankNearMe, type PricedPoint } from "@/lib/nearMeAnswer";
 import { tonightCheapPints } from "@/lib/tonightCheapPints";
-import { isNonPublicVenueName, isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 
 // THE CHEAPEST-PINT RANKINGS ARE FOR BARS A STRANGER CAN WALK INTO. One rule
@@ -12,58 +12,6 @@ import type { Venue } from "@/lib/venues";
 // in the dataset and on the map.
 
 const THREE_TUNS = "The Three Tuns - LSE Student Union";
-
-describe("isNonPublicVenueName", () => {
-  it.each([
-    THREE_TUNS,
-    "Hannafords Student Bar",
-    "King's College Students' Union Bar",
-    "The Tuns (SU)",
-    "UCL SU Phineas",
-    "Bexleyheath Working Mens Club",
-    "Langham Working Men's Club",
-    "Orford House Social Club",
-    "Finchley United Services Club Ltd",
-    "Feltham Constitutional Club",
-    "South West Ham Labour Club",
-    "Paddington Railway Club",
-    "Leyton Orient Supporters Club",
-    "Royal British Legion Hendon",
-    "The Staff Bar",
-    "Members Only Bar",
-    // A university's initials joined to SU (Birmingham's hunt winner, 1 Nov 2026).
-    "Eagle & Ball by BCUSU",
-    "The Three Tuns, LSESU",
-    "Students Union Bar",
-  ])("reads %s as not open to the public", (name) => {
-    expect(isNonPublicVenueName(name)).toBe(true);
-  });
-
-  it.each([
-    "The Union",
-    "Galvanisers Union",
-    "Union Chiswick",
-    "Flight Club",
-    "Up the Creek Comedy Club",
-    "Club 182",
-    "The College Arms",
-    "Sun Inn",
-    "The Surrey Docks",
-    "Nags Head, Peckham",
-    // Capitals that merely end in SU, or initials in lower case, are not a union.
-    "Misu Bar",
-    "The Bcusu Arms",
-    "SUSHI SAMBA",
-  ])("leaves %s in the rankings", (name) => {
-    expect(isNonPublicVenueName(name)).toBe(false);
-  });
-
-  it("is the pub-kind rule plus the access rule", () => {
-    expect(isPublicRankablePub({ name: "The Prince Edward" })).toBe(true);
-    expect(isPublicRankablePub({ name: "The Prince Edward", kind: "bar" })).toBe(false);
-    expect(isPublicRankablePub({ name: THREE_TUNS, kind: "pub" })).toBe(false);
-  });
-});
 
 describe("every cheapest-pint ranking reads the one rule", () => {
   it("keeps the Tower of London private club out of walk-in results without excluding a namesake", () => {

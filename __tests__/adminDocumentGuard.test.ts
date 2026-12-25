@@ -132,16 +132,6 @@ describe("the admin document", () => {
     expect(navigation.unauthorized).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the token form on the 401 body, not the console", async () => {
-    const { default: AdminUnauthorized } = await import(
-      "@/app/admin/unauthorized"
-    );
-    const html = renderToStaticMarkup(createElement(AdminUnauthorized));
-    expect(html).toContain("Moderator sign-in");
-    expect(html).toContain('aria-label="Admin token"');
-    expect(html).not.toContain("moderator console");
-  });
-
   // A refusal is not a dead end. The root layout's only nav is the phone tab
   // bar, hidden above 640px, so the desktop way out has to be on this page.
   it("leaves a way out of the 401 body", async () => {

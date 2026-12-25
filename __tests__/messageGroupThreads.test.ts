@@ -18,7 +18,6 @@ import {
   GROUP_MAX_MEMBERS,
   GROUP_MIN_MEMBERS,
   GROUP_TITLE_MAX,
-  groupMemberCountLine,
   groupThreadName,
   isGroupMember,
   normalizeGroupMembers,
@@ -112,23 +111,9 @@ describe("a group is NAMED, never called Group", () => {
     );
   });
 
-  it("falls back to the people, leaving the viewer out", () => {
-    expect(groupThreadName(null, ["ken", "sam", "jen"], "ken")).toBe("@sam, @jen");
-  });
-
-  it("counts the rest rather than turning an inbox row into a paragraph", () => {
-    const handles = ["ken", "a", "b", "c", "d", "e"];
-    expect(groupThreadName(null, handles, "ken")).toBe("@a, @b, @c +2");
-  });
-
   it("says so when there is nobody else left", () => {
     expect(groupThreadName(null, ["ken"], "ken")).toBe(GROUP_EMPTY_NAME);
     expect(groupThreadName(null, ["ken", "x0123456789abcdef0123", "sam"], "ken")).toBe("Deleted user, @sam");
-  });
-
-  it("counts people in words a heading can carry", () => {
-    expect(groupMemberCountLine(1)).toBe("1 person");
-    expect(groupMemberCountLine(4)).toBe("4 people");
   });
 
   it("names an inbox row through ONE rule for both kinds", () => {

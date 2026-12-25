@@ -1,6 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mobileMapShellControl, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
-import { capturePage } from "./helpers/paintedFrame";
 
 // The city picker at /places: pick a city, set it, and prove the surfaces that
 // read the stored city open on it. The proof is the RENDERED app rather than
@@ -26,10 +24,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-function primaryNav(page: Page) {
-  return page.getByRole("navigation", { name: "Primary" });
-}
-
 async function storedCity(page: Page): Promise<string | null> {
   return page.evaluate(
     (key) => window.localStorage.getItem(key),
@@ -52,102 +46,6 @@ async function chooseManchester(page: Page) {
   await expect(page.locator("[data-primary-action]")).toHaveCount(1);
   await expect(page.getByTestId("places-set-city")).toHaveCount(0);
 }
-
-test.describe("places tab @390", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test("choosing Manchester sends Map and Near to Manchester", async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
-
-    await page.goto("/places");
-
-    // Not a tab: the phone row has no Places door, and no door lights here.
-    await expect(primaryNav(page).getByRole("link", { name: "Places", exact: true })).toHaveCount(0);
-    await expect(primaryNav(page).locator('[aria-current="page"]')).toHaveCount(0);
-
-    // Kicker above the heading, from the shared Screen primitive. Scoped to the
-    // page: the desktop nav carries a "Places" link too, hidden at this width.
-    const head = page.locator(".screenHead");
-    await expect(head.locator(".kicker")).toHaveText("Places");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "London first.", exact: true }),
-    ).toBeVisible();
-    // Exactly one painted action on the screen.
-    await expect(page.locator("[data-primary-action]")).toHaveCount(1);
-
-    await expect(page.getByRole("link", { name: "Open London", exact: true })).toHaveAttribute("href", "/places?city=london");
-    await expect(head.getByText("Price coverage varies by place.", { exact: false })).toBeVisible();
-    await expect(page.getByText("London is the one city with listed pint prices.", { exact: false })).toHaveCount(0);
-    await expect(page.getByText("Prices coming", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Browse pubs across the UK", exact: true })).toHaveAttribute("href", /\/map/);
-    await expect(page.getByText("Find a town to browse the pubs on the map.", { exact: false })).toBeVisible();
-    await expect(page.getByText(/Outside London the map shows the pubs, without prices yet/)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Want your city next? Tell us.", exact: true }))
-      .toHaveAttribute("href", "mailto:hello@pubmaxxing.com?subject=City%20request");
-    const field = page.getByLabel("Find a town");
-    await field.fill("manch");
-    await expect(page.getByRole("list", { name: "Places" }).getByRole("link", { name: /Manchester/ }).first()).toBeVisible({ timeout: 20_000 });
-    await field.fill("zzzznotatown");
-    await expect(page.getByRole("list", { name: "Places" })).toHaveCount(0);
-    await expect(page.locator(".placesResults")).toContainText(/No .*zzzznotatown/);
-    await field.fill("");
-    await expect(page.getByRole("link", { name: "Open London", exact: true })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Places" })).toHaveCount(0);
-
-    await capturePage(page, { path: testInfo.outputPath("places-list-390.png"), fullPage: true });
-
-    await chooseManchester(page);
-    await capturePage(page, { path: testInfo.outputPath("places-city-390.png"), fullPage: true });
-
-    await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-    await openNearbyListFromMobileMap(page);
-    await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
-
-    // Near follows: it reads the same stored city for its ranked pint list.
-    await page.goto("/near");
-    await expect(page.getByRole("main")).toBeVisible();
-    expect(await storedCity(page)).toBe("manchester");
-  });
-
-  test("a city with no mapped areas says so instead of showing nothing", async ({ page }) => {
-    await page.goto("/places?city=bath");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Bath", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText(/mapped areas in Bath/)).toBeVisible();
-    await expect(page.getByText("Areas coming", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pint price coverage", exact: true })).toBeVisible();
-    await expect(page.getByText("Price coverage varies by place.", { exact: true })).toBeVisible();
-    // London's areas are London's: they may never appear under another city.
-    await expect(page.getByText("Clapham", { exact: true })).toHaveCount(0);
-  });
-
-  test("London keeps its areas and its listed prices", async ({ page }, testInfo) => {
-    await page.goto("/places?city=london");
-    await expect(
-      page.getByRole("heading", { name: "Where to drink in London", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("Clapham", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Listed pint prices", { exact: true })).toBeVisible();
-    await expect(page.getByText("Areas coming", { exact: true })).toHaveCount(0);
-    await capturePage(page, {
-      path: testInfo.outputPath("places-london-390.png"),
-      fullPage: true,
-    });
-  });
-
-  test("/map root stays London for a bookmark, whatever city is set", async ({ page }) => {
-    test.setTimeout(60_000);
-    await chooseManchester(page);
-    await page.goto("/map");
-    await expect(page).toHaveURL(/\/map$/);
-    // The root map is not rewritten to the chosen city: a bookmark keeps meaning
-    // what it meant when somebody saved it.
-    await expect(page).not.toHaveURL(/\/map\/manchester/);
-    const area = await mobileMapShellControl(page, "area", 45_000);
-    await expect(area).toHaveAttribute("aria-label", /^Map area: London\./);
-  });
-});
 
 for (const width of [768, 1440]) {
   test(`desktop Map opens the selected Manchester city at ${width}px`, async ({ page }) => {

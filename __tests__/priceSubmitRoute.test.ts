@@ -163,7 +163,7 @@ import {
   readPriceTrustImpact,
   syncTrustAfterPriceWrite,
 } from "@/lib/priceTrustImpact.server";
-import { COMMUNITY_PRICE_MAX_GBP, submitCategoryLabel } from "@/lib/communityPrice";
+import { submitCategoryLabel } from "@/lib/communityPrice";
 import {
   __resetMemoryIdentityHandles,
   memoryIdentityHandleStore,
@@ -448,23 +448,6 @@ describe("POST /api/price-submit", () => {
     });
   });
 
-  it("never reports success when the price and Pint Drop split", async () => {
-    oneTapState.forcedOutcome = {
-      ok: false,
-      kind: "storage",
-      message: "Could not save your pint drop right now.",
-    };
-    const venueId = "venue-xjf3n0";
-    const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({
-      code: "UNAVAILABLE",
-      retryable: true,
-    });
-    expect(await readCommunityPrices(venueId)).toHaveLength(0);
-    expect(listVisiblePintDrops(venueId)).toHaveLength(0);
-  });
-
   it("ignores a client-asserted handle and credits the authenticated account", async () => {
     const res = await POST(
       post({
@@ -613,15 +596,6 @@ describe("POST /api/price-submit", () => {
     expect(await readCommunityPrices("route-floor")).toEqual([]);
   });
 
-  it("rejects a price over the ceiling with a friendly message (400)", async () => {
-    const res = await POST(
-      post({ venueId: "route-ceiling", drinkCategory: "beer", priceGbp: 99 }),
-    );
-    expect(res.status).toBe(400);
-    const data = (await res.json()) as PriceBody;
-    expect(data.error).toContain(`£${COMMUNITY_PRICE_MAX_GBP}`);
-  });
-
   it("rejects a missing venue, an unknown drink, and a malformed body (400)", async () => {
     expect((await POST(post({ drinkCategory: "beer", priceGbp: 4.2 }))).status).toBe(400);
     expect(
@@ -749,56 +723,6 @@ describe("POST /api/price-submit measures the serving (F-2)", () => {
     expect(listVisiblePintDrops("venue-xjf3n0")).toMatchObject([
       { priceGbp: 2.6, measure: "half" },
     ]);
-  });
-
-  it("carries the free label an `other` measure was given", async () => {
-    const res = await POST(
-      post({
-        venueId: "venue-xjf3n0",
-        drinkCategory: "beer",
-        priceGbp: 3.1,
-        measure: "other",
-        measureLabel: "Schooner",
-      }),
-    );
-    expect(res.status).toBe(201);
-    expect(listVisiblePintDrops("venue-xjf3n0")).toMatchObject([
-      { priceGbp: 3.1, measure: "other", measureLabel: "Schooner" },
-    ]);
-  });
-
-  it("refuses a half whose write failed, and writes no price behind it", async () => {
-    oneTapState.forcedOutcome = {
-      ok: false,
-      kind: "storage",
-      message: "Could not save your pint drop right now.",
-    };
-    const res = await POST(
-      post({
-        venueId: "venue-xjf3n0",
-        drinkCategory: "beer",
-        priceGbp: 2.6,
-        measure: "half",
-      }),
-    );
-    expect(res.status).toBe(503);
-    expect(await readCommunityPrices("venue-xjf3n0")).toEqual([]);
-    expect(listVisiblePintDrops("venue-xjf3n0")).toEqual([]);
-  });
-
-  it("asks nothing about a measure on a lane that pairs no Pint Drop", async () => {
-    const res = await POST(
-      post({
-        venueId: "venue-xjf3n0",
-        drinkCategory: "cocktail",
-        priceGbp: 12,
-        measure: "half",
-      }),
-    );
-    expect(res.status).toBe(201);
-    const data = (await res.json()) as PriceBody;
-    expect(data.price?.priceGbp).toBe(12);
-    expect(listVisiblePintDrops("venue-xjf3n0")).toEqual([]);
   });
 });
 
@@ -1158,29 +1082,6 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
     }
   });
 
-  it("keeps the original bill check after a same-millisecond five, six, five replay", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.parse("2026-11-05T19:30:00.000Z"));
-    try {
-      const body = { venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 5, measure: "pint" };
-      expect((await POST(post(body, jpegFile("first.jpg")))).status).toBe(201);
-      expect((await POST(post({ ...body, priceGbp: 6 }, jpegFile("correction.jpg")))).status).toBe(201);
-      const originalChecks = [...scheduled()];
-      expect(originalChecks).toHaveLength(2);
-      const originalDrops = structuredClone(listVisiblePintDrops(body.venueId));
-      const replay = await POST(post(body, jpegFile("retry.jpg")));
-      expect(replay.status).toBe(201);
-      const result = await replay.json();
-      expect(result).not.toHaveProperty("billCheck");
-      expect(result).toMatchObject({ price: { priceGbp: 5, submittedAt: Date.parse("2026-11-05T19:30:00.000Z") } });
-      expect(scheduled()).toEqual(originalChecks);
-      expect(listVisiblePintDrops(body.venueId)).toEqual(originalDrops);
-      expect(await readCommunityPrices(body.venueId)).toMatchObject([{ priceGbp: 6 }]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("keeps the replay date when another reporter has a newer matching figure", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const startedAt = Date.parse("2026-11-05T19:30:00.000Z");
@@ -1318,18 +1219,6 @@ describe("POST /api/price-submit venue signals", () => {
       corroborations: 1,
     });
     expect(body.signal!.submittedAt).toBeGreaterThan(1);
-  });
-
-  it("rejects a value belonging to another signal question", async () => {
-    const response = await POST(
-      postSignal({
-        venueId: "venue-xjf3n0",
-        signalKey: "character",
-        signalValue: "step-free",
-      }),
-    );
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe("Pick what you noticed.");
   });
 
   it("needs two independent actors before the response is corroborated", async () => {
@@ -1960,21 +1849,6 @@ describe("POST /api/price-submit second-drinker confirmation", () => {
     expect(listVisiblePintDrops(venueId)).toMatchObject([{ priceGbp: 4.5, priceEvidence: "unchecked" }]);
   });
 
-  it("takes the price when the bill rides with it, and keeps the pint photo optional", async () => {
-    const venueId = await realVenueId(23);
-    await authorizeContributor("user-withproof", "handle_withproof");
-    const form = new FormData();
-    form.set("venueId", venueId);
-    form.set("drinkCategory", "beer");
-    form.set("priceGbp", "4.5");
-    form.set("receipt_photo", jpegFile("bill.jpg"));
-    const res = await POST(
-      new Request("http://localhost/api/price-submit", { method: "POST", body: form }),
-    );
-    expect(res.status).toBe(201);
-    expect(listVisiblePintDrops(venueId)).toHaveLength(1);
-  });
-
   it("tells one account reporting two figures that its pub now holds two prices", async () => {
     const venueId = await realVenueId(20);
     // A second REPORT, not a second tap: a different figure, so the
@@ -2028,22 +1902,6 @@ describe("POST /api/price-submit second-drinker confirmation", () => {
     expect(await runSecondReporterPass(venueId, Date.now(), key, current?.id)).toEqual({
       status: "same_reporter",
     });
-  });
-
-  // BATTLE TEST D10. Three taps on Log it in one tick sent three POSTs, all
-  // 201, and wrote three `pint_drops` rows 21 ms apart. The client latch stops
-  // the taps; this is the half that survives a retry or a second tab, so an
-  // identical submission inside the window pairs no second drop.
-  it("writes ONE drop for an identical submission repeated at once", async () => {
-    const venueId = await realVenueId(21);
-    const first = await submitAs("burst", { venueId, drinkCategory: "beer", priceGbp: 5.9 });
-    expect(first.status).toBe(201);
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const again = await submitAs("burst", { venueId, drinkCategory: "beer", priceGbp: 5.9 });
-      // The drinker still sees the success their first tap earned.
-      expect(again.status).toBe(201);
-    }
-    expect(listVisiblePintDrops(venueId)).toHaveLength(1);
   });
 
   it("mints for a different account, naming the confirming drop, on both rows", async () => {

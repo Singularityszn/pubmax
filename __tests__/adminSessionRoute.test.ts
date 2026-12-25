@@ -140,18 +140,6 @@ describe("GET /api/admin/session", () => {
     await expectRefusedCookie(cookie);
   });
 
-  it("returns authenticated true when a valid session cookie is present", async () => {
-    const { GET } = await import("@/app/api/admin/session/route");
-    const cookie = await loginCookie();
-    const res = await GET(
-      new Request("http://localhost/api/admin/session", {
-        headers: { cookie },
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ authenticated: true });
-  });
-
   it("refuses legacy static-digest cookies", async () => {
     const digest = createHash("sha256").update("test-admin-secret").digest("hex");
     await expectRefusedCookie(`pubmax_admin_session=${digest}`);

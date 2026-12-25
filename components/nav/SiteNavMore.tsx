@@ -41,6 +41,7 @@ const SITE_NAV_MORE_LINKS: readonly SiteNavMoreLinkItem[] = [
     description: "Every UK Wetherspoon ranked by what a tenner buys",
   },
   { href: "/pal", label: "Pal", description: "Ask for a pub that fits tonight" },
+  { href: "/business", label: "For pubs", description: "Run a pub? Get more people in" },
 ];
 
 /** The More links as menu items, each a fresh copy. */

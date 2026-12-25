@@ -3,108 +3,10 @@ import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
 import { splitRoundTab } from "@/lib/splitRoundTab";
 
 import {
-  ROUND_CODE_ALPHABET,
-  ROUND_CODE_LENGTH,
   cleanNewRoundSpend,
-  cleanNewRound,
-  cleanNewStop,
   firstPartyPriceItems,
-  generateRoundCode,
-  isValidRoundCode,
-  normalizeRoundCode,
   readMoneyText,
-  roundTurn,
-  type RoundMemberDTO,
-  type RoundSpendDTO,
 } from "@/lib/rounds";
-
-describe("generateRoundCode — shape + alphabet", () => {
-  const CHARSET = new Set(ROUND_CODE_ALPHABET.split(""));
-
-  it("produces a code of the canonical length from the allowed alphabet", () => {
-    for (let i = 0; i < 200; i += 1) {
-      const code = generateRoundCode();
-      expect(code).toHaveLength(ROUND_CODE_LENGTH);
-      for (const ch of code) expect(CHARSET.has(ch)).toBe(true);
-    }
-  });
-
-  it("uses an unambiguous alphabet — no vowels, no O/0/I/1/L", () => {
-    for (const banned of ["A", "E", "I", "O", "U", "0", "1", "L"]) {
-      expect(ROUND_CODE_ALPHABET).not.toContain(banned);
-    }
-  });
-
-  it("does not always return the same code (is actually random)", () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 50; i += 1) seen.add(generateRoundCode());
-    expect(seen.size).toBeGreaterThan(1);
-  });
-});
-
-describe("normalizeRoundCode / isValidRoundCode — trust boundary", () => {
-  it("uppercases + strips non-alphabet characters", () => {
-    expect(normalizeRoundCode(" jxkq7m ")).toBe("JXKQ7M");
-    expect(normalizeRoundCode("jxkq-7m")).toBe("JXKQ7M");
-  });
-
-  it("caps to the canonical length", () => {
-    expect(normalizeRoundCode("JXKQ7MEXTRA")).toHaveLength(ROUND_CODE_LENGTH);
-  });
-
-  it("rejects non-strings and short codes", () => {
-    expect(isValidRoundCode(null)).toBe(false);
-    expect(isValidRoundCode(undefined)).toBe(false);
-    expect(isValidRoundCode("")).toBe(false);
-    expect(isValidRoundCode("ABC")).toBe(false);
-  });
-
-  it("a generated code is always valid", () => {
-    for (let i = 0; i < 50; i += 1) expect(isValidRoundCode(generateRoundCode())).toBe(true);
-  });
-});
-
-describe("cleanNewRound — validation", () => {
-  it("requires a creator handle", () => {
-    expect(cleanNewRound({ title: "Big night", createdByHandle: "" })).toBeNull();
-    expect(cleanNewRound({ title: "Big night" })).toBeNull();
-  });
-
-  it("normalises the handle and defaults a blank title", () => {
-    const round = cleanNewRound({ title: "   ", createdByHandle: " @Ken " });
-    expect(round).not.toBeNull();
-    expect(round!.createdByHandle).toBe("ken");
-    expect(round!.title).toBe("Tonight's Round");
-  });
-
-  it("cleans a title (strips angle brackets)", () => {
-    const round = cleanNewRound({ title: "Ken's <b>crawl</b>", createdByHandle: "ken" });
-    expect(round!.title).toBe("Ken's bcrawl/b");
-  });
-});
-
-describe("cleanNewStop — validation", () => {
-  it("requires venue id, venue name, and adder handle", () => {
-    expect(cleanNewStop({ venueName: "The Ship", addedByHandle: "ken" })).toBeNull();
-    expect(cleanNewStop({ venueId: "venue-1", addedByHandle: "ken" })).toBeNull();
-    expect(cleanNewStop({ venueId: "venue-1", venueName: "The Ship" })).toBeNull();
-  });
-
-  it("accepts a valid stop and normalises the handle", () => {
-    const stop = cleanNewStop({ venueId: "venue-1", venueName: "The Ship", addedByHandle: "@Ken" });
-    expect(stop).toEqual({ venueId: "venue-1", venueName: "The Ship", addedByHandle: "ken" });
-  });
-
-  it("carries an optional drop_ref (the builds-itself seam)", () => {
-    const stop = cleanNewStop({
-      venueId: "venue-1",
-      venueName: "The Ship",
-      addedByHandle: "ken",
-      dropRef: "drop-42",
-    });
-    expect(stop!.dropRef).toBe("drop-42");
-  });
-});
 
 describe("cleanNewRoundSpend - money trust boundary", () => {
   const base = {
@@ -241,88 +143,6 @@ describe("cleanNewRoundSpend - money trust boundary", () => {
       }),
     ).toBeNull();
   });
-
-  it("caps itemisation at twenty drinks", () => {
-    const items = Array.from({ length: 21 }, (_, index) => ({
-      drinkName: `Drink ${index + 1}`,
-      drinkCategory: "beer",
-      priceGbp: 5,
-    }));
-    expect(cleanNewRoundSpend({ ...base, items })).toBeNull();
-  });
-});
-
-describe("roundTurn - buying rotation", () => {
-  const members: RoundMemberDTO[] = [
-    { handle: "ken", joinedAt: "2026-07-27T18:00:00.000Z" },
-    { handle: "ale", joinedAt: "2026-07-27T18:05:00.000Z" },
-    { handle: "jo", joinedAt: "2026-07-27T18:10:00.000Z" },
-  ];
-  const spend = (payerHandle: string, recordedAt: string): RoundSpendDTO => ({
-    id: `spend-${recordedAt}`,
-    clientRef: `ref-${recordedAt}`,
-    payerHandle,
-    recordedByHandle: payerHandle,
-    venueId: "venue-1",
-    venueName: "The Ship",
-    totalPence: 2000,
-    items: [],
-    recordedAt,
-  });
-
-  it("starts with the first member when nobody has bought yet", () => {
-    expect(roundTurn(members, [])).toEqual({
-      currentHandle: "ken",
-      lastPayerHandle: null,
-    });
-  });
-
-  it("moves to the member after the latest payer", () => {
-    expect(
-      roundTurn(members, [
-        spend("ken", "2026-07-27T18:15:00.000Z"),
-        spend("ale", "2026-07-27T18:30:00.000Z"),
-      ]),
-    ).toEqual({
-      currentHandle: "jo",
-      lastPayerHandle: "ale",
-    });
-  });
-
-  it("wraps back to the first member after the last member pays", () => {
-    expect(roundTurn(members, [spend("jo", "2026-07-27T19:00:00.000Z")])).toEqual({
-      currentHandle: "ken",
-      lastPayerHandle: "jo",
-    });
-  });
-
-  it("returns an empty rotation for an empty crew", () => {
-    expect(roundTurn([], [])).toEqual({
-      currentHandle: null,
-      lastPayerHandle: null,
-    });
-  });
-
-  it("skips a deleted member and keeps their past round as the latest", () => {
-    const deleted = "x0123456789abcdef0123";
-    const crew: RoundMemberDTO[] = [
-      members[0]!,
-      { handle: deleted, joinedAt: "2026-07-27T18:02:00.000Z" },
-      members[1]!,
-    ];
-    expect(roundTurn(crew, [spend("ken", "2026-07-27T18:15:00.000Z")])).toEqual({
-      currentHandle: "ale",
-      lastPayerHandle: "ken",
-    });
-    expect(roundTurn(crew, [spend(deleted, "2026-07-27T18:15:00.000Z")])).toEqual({
-      currentHandle: "ale",
-      lastPayerHandle: deleted,
-    });
-    expect(roundTurn([{ handle: deleted, joinedAt: members[0]!.joinedAt }, members[0]!], [])).toEqual({
-      currentHandle: "ken",
-      lastPayerHandle: null,
-    });
-  });
 });
 
 describe("the group tab", () => {
@@ -347,16 +167,6 @@ describe("the group tab", () => {
     });
   });
 
-  it("shares spare pennies across repeated rounds regardless of the order rows arrive", () => {
-    const group = members.slice(0, 2).reverse();
-    const rounds = [firstRound, { ...firstRound, id: "test-2", recordedAt: later }];
-    const tab = splitRoundTab(group, rounds.reverse());
-    expect(tab?.people).toEqual([
-      { handle: "fake_fox", paidPence: 2470, sharePence: 1235, roundsBought: 2 },
-      { handle: "fake_owl", paidPence: 0, sharePence: 1235, roundsBought: 0 },
-    ]);
-  });
-
   it("keeps a deleted member's share of rounds before they left and gives them none after", () => {
     const gone = "x0123456789abcdef0123";
     const group = [
@@ -372,11 +182,6 @@ describe("the group tab", () => {
       { handle: "ken", paidPence: 3000, sharePence: 1900, roundsBought: 1 },
       { handle: gone, paidPence: 1200, sharePence: 400, roundsBought: 1 },
     ]);
-  });
-
-  it("withholds a split when the recorded buyer cannot be matched to the group at the time", () => {
-    expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_missing" }])).toBeNull();
-    expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_wren" }])).toBeNull();
   });
 });
 

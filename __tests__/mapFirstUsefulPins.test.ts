@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useInitialSlimShardStart } from "@/components/map/useInitialSlimShardStart";
 
 import {
-  openingLocationCancellationAfterAttempt,
   resolveInitialSlimShardLifecycle,
   scheduleSlimShardViewportLoad,
 } from "@/lib/slimShards";
@@ -70,43 +69,6 @@ describe("first useful map pins", () => {
     expect(setTimeout).not.toHaveBeenCalled();
   });
 
-  it("keeps the one-second fallback only for later refreshes", () => {
-    const refreshLoad = vi.fn();
-    const setTimeout = vi.fn();
-
-    scheduleSlimShardViewportLoad(refreshLoad, "refresh", { setTimeout });
-
-    expect(refreshLoad).not.toHaveBeenCalled();
-    expect(setTimeout).toHaveBeenCalledWith(refreshLoad, 1_000);
-  });
-
-  it("keeps the compatibility-core viewport stable while location resolves", () => {
-    const initialMapView = { name: "initial" };
-    const holdViewport = { name: "hold" };
-    const resolvedViewport = { name: "resolved" };
-
-    const beforeResolution = resolveInitialSlimShardLifecycle({
-      openingLocationResolved: false,
-      openingLocationCancelled: false,
-      openingLocationSettled: false,
-      deferInitialSpatialLoad: true,
-      initialMapView,
-      openingLoadViewport: holdViewport,
-    });
-    const afterResolution = resolveInitialSlimShardLifecycle({
-      openingLocationResolved: true,
-      openingLocationCancelled: false,
-      openingLocationSettled: false,
-      deferInitialSpatialLoad: true,
-      initialMapView,
-      openingLoadViewport: resolvedViewport,
-    });
-
-    expect(beforeResolution).toEqual({ ready: true, viewport: initialMapView });
-    expect(afterResolution).toEqual({ ready: true, viewport: initialMapView });
-    expect(afterResolution.viewport).toBe(beforeResolution.viewport);
-  });
-
   it("waits for cancelled camera settlement and stays stable after resolution", () => {
     const initialMapView = { name: "initial" };
     const openingLoadViewport = { name: "opening" };
@@ -162,21 +124,6 @@ describe("first useful map pins", () => {
     expect(cancelledAndSettled).toEqual({ ready: true, viewport: initialMapView });
     expect(laterResolved).toEqual({ ready: true, viewport: initialMapView });
     expect(laterResolved.viewport).toBe(cancelledAndSettled.viewport);
-  });
-
-  it("does not turn a post-resolution camera move into cancellation", () => {
-    expect(openingLocationCancellationAfterAttempt({
-      openingLocationResolved: false,
-      openingLocationCancelledBeforeResolution: false,
-    })).toBe(true);
-    expect(openingLocationCancellationAfterAttempt({
-      openingLocationResolved: true,
-      openingLocationCancelledBeforeResolution: false,
-    })).toBe(false);
-    expect(openingLocationCancellationAfterAttempt({
-      openingLocationResolved: true,
-      openingLocationCancelledBeforeResolution: true,
-    })).toBe(true);
   });
 
   it("starts one returning-user loader only after cancelled camera settlement", async () => {

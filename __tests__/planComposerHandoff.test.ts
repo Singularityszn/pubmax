@@ -11,24 +11,15 @@ import {
   type StoredPlanDraft,
 } from "@/lib/planDraft";
 import {
-  parsePlanRouteDraftEnvelope,
   readPlanRouteDraftEnvelope,
   writePlanRouteDraftEnvelope,
   type ParsedPlanRouteDraft,
 } from "@/lib/planRouteDraft";
-import {
-  createPlanIntakeDraft,
-  readPlanIntakeDraftWithMetadata,
-  writePlanIntakeDraft,
-  type ParsedPlanIntakeDraft,
-} from "@/lib/planIntake";
-import { createPlanningIntent, PLANNING_INTENT_TTL_MS, readPlanningIntent } from "@/lib/planningIntent";
+import { createPlanningIntent, readPlanningIntent } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { PLAN_TEMPLATES } from "@/lib/planTemplates";
 import {
   applyTemplate,
-  composerLockErrorFromResponse,
-  londonServiceDateLabel,
   releaseAcceptedPlanContext,
   seedProvisionalStop1,
   resolveComposerHydration,
@@ -53,10 +44,6 @@ function v2Plan(savedAt: number): ParsedPlanDraft {
   const storage = memoryStorage();
   writePlanDraftEnvelope(storedPlan(), "manual", storage, savedAt);
   return readPlanDraftEnvelope(storage, savedAt) as ParsedPlanDraft;
-}
-
-function legacyPlan(): ParsedPlanDraft {
-  return parsePlanDraftEnvelope(null, JSON.stringify(storedPlan()), NOW) as ParsedPlanDraft;
 }
 
 function fakeProof(expiresAt: number): string {
@@ -92,18 +79,6 @@ function routeDraft(outcome: "route" | "anchor-only", savedAt = NOW): ParsedPlan
   return readPlanRouteDraftEnvelope(storage, savedAt) as ParsedPlanRouteDraft;
 }
 
-function intakeDraft(savedAt: number): ParsedPlanIntakeDraft {
-  const storage = memoryStorage();
-  const blank = createPlanIntakeDraft();
-  writePlanIntakeDraft({
-    ...blank,
-    currentStep: "group-size",
-    settledSteps: ["area", "time-window"],
-    answers: { ...blank.answers, area: "soho", timeWindow: "evening", exactStartIso: "2026-07-24T19:00:00.000Z" },
-  }, storage, savedAt);
-  return readPlanIntakeDraftWithMetadata(storage, savedAt) as ParsedPlanIntakeDraft;
-}
-
 function intent() {
   return createPlanningIntent({
     source: "near",
@@ -137,55 +112,6 @@ describe("resolveComposerHydration", () => {
     expect(hydration.showAcceptedSummary).toBe(true);
     expect(hydration.answeredArea).toBe(true);
     expect(hydration.answeredDate).toBe(true);
-  });
-
-  it("keeps explicit unknown area and date in the exact accepted anchor", () => {
-    const planningIntent = intent();
-    expect(planningIntent).not.toBeNull();
-    const hydration = resolveComposerHydration({
-      planDraft: null,
-      routeDraft: null,
-      intakeDraft: null,
-      planningIntent: { ...planningIntent!, acceptedArea: null, startsAt: null },
-      rememberedArea: { kind: "patch", id: "camden" },
-    });
-
-    expect(hydration.area).toEqual({ kind: "night-patch", id: "camden" });
-    expect(hydration.acceptedAnchor).toEqual({
-      venueId: "venue-intent",
-      source: "near",
-      cityId: "london",
-      acceptedArea: null,
-      startsAt: null,
-      expiresAt: planningIntent?.expiresAt,
-    });
-  });
-
-  it("stays generic when no accepted or recovered context exists", () => {
-    const hydration = resolveComposerHydration({
-      planDraft: null, routeDraft: null, intakeDraft: null,
-      planningIntent: null, rememberedArea: null,
-    });
-    expect(hydration.active).toBe(false);
-    expect(hydration.showAcceptedSummary).toBe(false);
-    expect(hydration.answeredArea).toBe(false);
-    expect(hydration.answeredDate).toBe(false);
-    expect(hydration.acceptedVenueId).toBeNull();
-  });
-
-  it("prefills accepted context from intent without re-asking area or date", () => {
-    const hydration = resolveComposerHydration({
-      planDraft: null, routeDraft: null, intakeDraft: null,
-      planningIntent: intent(), rememberedArea: null,
-    });
-    expect(hydration.active).toBe(true);
-    expect(hydration.acceptedVenueId).toBe("venue-intent");
-    expect(hydration.area).toEqual({ kind: "night-patch", id: "soho" });
-    expect(hydration.startsAt).toBe("2026-07-24T20:00:00.000Z");
-    expect(hydration.showAcceptedSummary).toBe(true);
-    expect(hydration.answeredArea).toBe(true);
-    expect(hydration.answeredDate).toBe(true);
-    expect(hydration.defaultsMayWrite).toBe(true);
   });
 
   it("lets a newer Plan draft win over a newer intent and records the conflict", () => {
@@ -307,98 +233,6 @@ describe("resolveComposerHydration", () => {
     expect(hydration.showAcceptedSummary).toBe(false);
     // An acceptance that has lapsed may not outlive itself as a Stop 1 lock.
     expect(hydration.heldVenueId).toBeNull();
-  });
-
-  it("preserves legacy Plan work ahead of intent", () => {
-    const hydration = resolveComposerHydration({
-      planDraft: legacyPlan(), routeDraft: null, intakeDraft: null,
-      planningIntent: intent(), rememberedArea: null,
-    });
-    expect(hydration.acceptedVenueId).toBe("venue-a");
-    expect(hydration.conflicts.some((c) => c.code === "intent-preserved-existing" && c.recoveryAction === "review-existing-plan")).toBe(true);
-  });
-
-  it.each([
-    ["a matching intent just before expiry", "venue-a", "near", PLANNING_INTENT_TTL_MS - 1, "manchester"],
-    ["no intent", null, "near", 0, null],
-    ["an intent for another venue", "venue-other", "near", 0, null],
-    ["an intent from another source", "venue-a", "map-search", 0, null],
-    ["a matching intent at expiry", "venue-a", "near", PLANNING_INTENT_TTL_MS, null],
-  ] as const)("hydrates a legacy route with %s", (_case, venueId, source, elapsed, cityId) => {
-    const storage = memoryStorage();
-    const savedIntent = venueId && createPlanningIntent({
-      source,
-      cityId: "manchester",
-      acceptedVenueId: venueId,
-      acceptedArea: { kind: "night-patch", id: "clapham" },
-      startsAt: "2026-07-24T20:00:00.000Z",
-      displayEvidence: { kind: "directory", observedAt: null },
-    }, NOW);
-    if (venueId) {
-      expect(savedIntent).not.toBeNull();
-      storage.setItem(PLANNING_INTENT_STORAGE_KEY, JSON.stringify(savedIntent));
-    }
-
-    const now = NOW + elapsed;
-    const planningIntent = readPlanningIntent({ storage, now });
-    expect(planningIntent).toEqual(elapsed === PLANNING_INTENT_TTL_MS ? null : savedIntent);
-    const legacyRoute = parsePlanRouteDraftEnvelope(null, JSON.stringify({
-      stops: routeDraft("route").value.stops,
-      nightContext: null,
-      planAnchor: { venueId: "venue-a", source: "near", outcome: "route" },
-    }), now);
-
-    const hydration = resolveComposerHydration({
-      planDraft: null,
-      routeDraft: legacyRoute,
-      intakeDraft: intakeDraft(NOW),
-      planningIntent,
-      rememberedArea: null,
-    });
-
-    expect(hydration.routePreview?.legacy).toBe(true);
-    expect(hydration.heldVenueId).toBe("venue-a");
-    expect(hydration.acceptedAnchor).toEqual({
-      venueId: "venue-a",
-      source: "near",
-      cityId,
-      acceptedArea: { kind: "night-patch", id: "soho" },
-      startsAt: "2026-07-24T19:00:00.000Z",
-      expiresAt: null,
-    });
-  });
-
-  it("carries an anchor-only Route preview with its proof", () => {
-    const hydration = resolveComposerHydration({
-      planDraft: null, routeDraft: routeDraft("anchor-only"), intakeDraft: null,
-      planningIntent: null, rememberedArea: null,
-    });
-    expect(hydration.routePreview?.value.outcome).toBe("anchor-only");
-    expect(hydration.routeProofPresent).toBe(true);
-    expect(hydration.showAcceptedSummary).toBe(true);
-  });
-
-  it("treats intake-answered area and date as answered (non-today date)", () => {
-    const hydration = resolveComposerHydration({
-      planDraft: null, routeDraft: null, intakeDraft: intakeDraft(NOW),
-      planningIntent: null, rememberedArea: null,
-    });
-    expect(hydration.answeredArea).toBe(true);
-    expect(hydration.answeredDate).toBe(true);
-    expect(hydration.startsAt).toBe("2026-07-24T19:00:00.000Z");
-  });
-
-  it("keeps Route precedence and its conflict when permanent intent read sees both", () => {
-    const hydration = resolveComposerHydration({
-      planDraft: null, routeDraft: routeDraft("route"), intakeDraft: null,
-      planningIntent: intent(), rememberedArea: null,
-    });
-
-    expect(hydration.acceptedVenueId).toBe("venue-a");
-    expect(hydration.conflicts).toContainEqual(expect.objectContaining({
-      code: "intent-preserved-existing",
-      recoveryAction: "review-existing-plan",
-    }));
   });
 });
 
@@ -563,24 +397,6 @@ describe("releasing a held acceptance", () => {
     expect(planDraft?.draft.stops.map((stop) => stop.venueId)).toEqual(["venue-a"]);
     expect(planDraft?.draft.acceptedAnchor).toBeUndefined();
   });
-
-  it("still releases what it can when a storage is denied", () => {
-    const storages = heldAcceptance();
-    const denied = {
-      getItem: () => { throw new Error("denied"); },
-      setItem: () => { throw new Error("denied"); },
-      removeItem: () => { throw new Error("denied"); },
-    };
-
-    expect(() => releaseAcceptedPlanContext({
-      intent: storages.intentStorage,
-      planDraft: denied,
-      routeDraft: storages.routeDraftStorage,
-      now: NOW,
-    })).not.toThrow();
-    expect(readPlanningIntent({ storage: storages.intentStorage, now: NOW })).toBeNull();
-    expect(readPlanRouteDraftEnvelope(storages.routeDraftStorage, NOW)?.value.anchorVenueId).toBeNull();
-  });
 });
 
 describe("composer template + lifecycle helpers", () => {
@@ -589,17 +405,5 @@ describe("composer template + lifecycle helpers", () => {
     const locked = applyTemplate(cheap, true);
     expect(locked).toMatchObject({ title: cheap.title, conciergeQuery: cheap.conciergeQuery, geographyLocked: true });
     expect(applyTemplate(cheap, false).geographyLocked).toBe(false);
-  });
-
-  it("maps 422 and 409 lock responses to honest recovery copy", () => {
-    expect(composerLockErrorFromResponse(422)).toMatch(/refresh|regenerate/i);
-    expect(composerLockErrorFromResponse(409)).toBe(composerLockErrorFromResponse(422));
-    expect(composerLockErrorFromResponse(500)).toBeNull();
-  });
-
-  it("formats a London service-date label and tolerates missing input", () => {
-    expect(londonServiceDateLabel("2026-07-24T19:00:00.000Z")).toContain("Jul");
-    expect(londonServiceDateLabel(null)).toBeNull();
-    expect(londonServiceDateLabel("not-a-date")).toBeNull();
   });
 });

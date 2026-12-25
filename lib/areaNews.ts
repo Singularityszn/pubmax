@@ -19,7 +19,7 @@ import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import { slugifyVenueName as slugifyBorough } from "@/lib/venuePermalinkSlug";
 import { NIGHT_AREA_SLUGS, type NightAreaSlug } from "@/lib/nightAreas";
 
-export const AREA_NEWS_KINDS = [
+const AREA_NEWS_KINDS = [
   "opening",
   "closure",
   "refurb",
@@ -63,7 +63,7 @@ export type AreaNewsDataset = {
 export const NEW_ROUND_HERE_CAP = 3;
 
 /** A dated fact may only support the "New round here" claim for 21 days. */
-export const AREA_NEWS_MAX_AGE_DAYS = 21;
+const AREA_NEWS_MAX_AGE_DAYS = 21;
 
 // Short, dry labels for each kind. No exclamation, no hype — the fact carries
 // the weight.
@@ -182,12 +182,6 @@ const AREA_INDEX: Record<string, AreaMeta> = {
   kilburn: { borough: "brent", label: "Kilburn" },
   willesden: { borough: "brent", label: "Willesden" },
 };
-
-/** The neighbourhood slugs of the join table. The harvest area list must hold
- *  every one, or no fact can ever be filed under that neighbourhood. */
-export function areaNewsNeighbourhoodSlugs(): string[] {
-  return Object.keys(AREA_INDEX);
-}
 
 /** Night Area slugs some neighbourhood in the join table maps onto. Derived from
  *  AREA_INDEX, so a new lane needs one more neighbourhood mapped to a patch here,

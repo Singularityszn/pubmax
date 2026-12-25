@@ -23,7 +23,7 @@ import type { Venue } from "@/lib/venues";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 /** The morning brief shows a tight five, not the full area list. */
-export const TODAY_PINTS_LIMIT = 5;
+const TODAY_PINTS_LIMIT = 5;
 
 /** The patch a locationless viewer sees before any area is remembered. */
 export const TODAY_PINTS_DEFAULT_PATCH_ID = CENTRAL_PATCH.id;

@@ -90,11 +90,6 @@ export function navPathMatches(pathname: string, prefixes: readonly string[]): b
   );
 }
 
-/** Which durable primary destination owns `pathname`, if any. */
-export function primaryNavKeyForPath(pathname: string): PrimaryNavKey | undefined {
-  return PRIMARY_NAV_ITEMS.find((item) => navPathMatches(pathname, item.match))?.key;
-}
-
 export function safeMomentReturnTo(value: string | null | undefined): MomentReturnTarget {
   if (!value) return "/map";
   if (!value.startsWith("/") || value.startsWith("//")) return "/map";

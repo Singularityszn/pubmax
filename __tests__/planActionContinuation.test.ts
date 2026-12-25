@@ -49,10 +49,6 @@ describe("transitionPlanContinuation", () => {
 });
 
 describe("plan continuation storage", () => {
-  it.each([ready("/plan"), ready("/plan/p1"), awaitingSave, awaitingShare])("reads back $phase for its own account", (state) => {
-    expect(parsePlanContinuation(serializePlanContinuation(state), "a", at)).toEqual(state);
-  });
-
   it("is idle for another account, after it expires and when broken", () => {
     const raw = serializePlanContinuation(ready("/plan"));
     expect(parsePlanContinuation(raw, "b", at)).toBe(IDLE_PLAN_CONTINUATION);

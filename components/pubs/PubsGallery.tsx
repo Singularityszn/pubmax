@@ -30,7 +30,7 @@ import type { ZoneSelection } from "@/lib/zones";
 import "./pubsGallery.css";
 import "@/components/map/zonePicker.css";
 
-export function pubsCountLabel({
+function pubsCountLabel({
   matchingPubs,
   filter,
   zone,

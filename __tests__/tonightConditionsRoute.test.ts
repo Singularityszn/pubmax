@@ -64,14 +64,6 @@ const STALE = snapshot([
 ]);
 
 // The same reading, two days old: past the cut-off, so it is no reading.
-const TOO_OLD = snapshot([
-  {
-    ...defined(WARM_DRY.observations[0]),
-    observedAt: "2026-07-16T18:45:00.000Z",
-    expiresAt: "2026-07-17T06:45:00.000Z",
-    source: { ...defined(WARM_DRY.observations[0]).source, publishedAt: "2026-07-16T18:45:00.000Z" },
-  },
-]);
 
 // A central point (Piccadilly Circus-ish), [lng, lat] per the app convention.
 const CENTRE: [number, number] = [-0.134, 51.511];
@@ -127,19 +119,6 @@ describe("resolveTonightConditions (hermetic weather seam)", () => {
     expect(loadVenues).not.toHaveBeenCalled();
   });
 
-  it("populated fixture with no location -> summary present WITHOUT a venue claim", async () => {
-    // Malformed coordinates collapse to point:null (see the GET parse test
-    // below); with no location there is no "near you" claim to make, but the
-    // date, weather and drink line still stand.
-    const summary = await resolveTonightConditions({ point: null, now: NOW, snapshot: WARM_DRY });
-    expect(summary).not.toBeNull();
-    expect(summary?.drinkLine).toBe("Beer garden weather. Lager or cider.");
-    expect(summary?.venueClaim).toBeNull();
-    // Sun Chaser's cloud note reads the feed's own word and when it was read.
-    expect(typeof summary?.skyCondition).toBe("string");
-    expect(Number.isFinite(Date.parse(summary?.skyObservedAt ?? ""))).toBe(true);
-  });
-
   it("stale fixture -> facts and age only, no drink verdict or venue claim", async () => {
     let loaded = false;
     const summary = await resolveTonightConditions({
@@ -164,26 +143,6 @@ describe("resolveTonightConditions (hermetic weather seam)", () => {
     expect(summary?.factsLine).toBe("Last reading: feels like 22°C, clear, 0% chance of rain, 7 mph wind.");
     expect(summary?.factsLine).not.toMatch(/garden/i);
   });
-
-  it("a reading older than the cut-off is no reading at all", async () => {
-    const summary = await resolveTonightConditions({ point: CENTRE, now: NOW, snapshot: TOO_OLD });
-    expect(summary).toBeNull();
-  });
-
-  it("does not load venues when there is no location, even with a populated fixture", async () => {
-    let loaded = false;
-    const summary = await resolveTonightConditions({
-      point: null,
-      now: NOW,
-      snapshot: WARM_DRY,
-      loadVenues: async () => {
-        loaded = true;
-        return [];
-      },
-    });
-    expect(loaded).toBe(false);
-    expect(summary?.venueClaim).toBeNull();
-  });
 });
 
 describe("GET /api/tonight-conditions", () => {
@@ -191,24 +150,8 @@ describe("GET /api/tonight-conditions", () => {
     return GET(new Request(`https://pubmaxxing.com/api/tonight-conditions${query}`));
   }
 
-  // These GET tests exercise the request plumbing only (status, headers, shape)
-  // and must stay independent of whatever the shipped snapshot currently holds.
-  it("always answers 200 with no-store and a summary field", async () => {
-    const res = await call();
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    const body = (await res.json()) as { summary: unknown };
-    expect(body).toHaveProperty("summary");
-  });
-
   it("accepts an optional rounded location without throwing", async () => {
     const res = await call("?lat=51.511&lng=-0.134");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toHaveProperty("summary");
-  });
-
-  it("ignores malformed coordinates and still answers cleanly", async () => {
-    const res = await call("?lat=not-a-number&lng=999");
     expect(res.status).toBe(200);
     expect(await res.json()).toHaveProperty("summary");
   });

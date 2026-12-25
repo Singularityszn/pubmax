@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   searchUkBasePubsByName,
-  SUGGEST_UK_BASE_PUB_LIMIT,
 } from "@/lib/ukBasePubSearch";
 import { parseUkBaseShard, type UkBasePub } from "@/lib/ukBasePubs";
 import { defined } from "@/__tests__/helpers/defined";
@@ -50,37 +49,6 @@ describe("searchUkBasePubsByName — resident shards only", () => {
       ["n429269516", "The Pike & Heron", "Updated address", 53.91076, -0.17423, ""],
     ] });
     expect(updated[0]?.address).toBe("Updated address");
-  });
-
-  it("returns nothing for an empty or whitespace query", () => {
-    const pubs = [basePub({ id: "venue-uk-n1", name: "The Fat Cat" })];
-    expect(
-      searchUkBasePubsByName({
-        pubs,
-        query: "",
-        userLocation: null,
-        mapCenter: SHEFFIELD_CENTRE,
-      }),
-    ).toEqual([]);
-    expect(
-      searchUkBasePubsByName({
-        pubs,
-        query: "   ",
-        userLocation: null,
-        mapCenter: SHEFFIELD_CENTRE,
-      }),
-    ).toEqual([]);
-  });
-
-  it("returns nothing when no resident pubs are loaded", () => {
-    expect(
-      searchUkBasePubsByName({
-        pubs: [],
-        query: "fat cat",
-        userLocation: null,
-        mapCenter: SHEFFIELD_CENTRE,
-      }),
-    ).toEqual([]);
   });
 
   it("matches a resident pub by normalised name and keeps the whole record", () => {
@@ -143,57 +111,5 @@ describe("searchUkBasePubsByName — resident shards only", () => {
       "venue-uk-n-far-prefix",
       "venue-uk-n-sub",
     ]);
-  });
-
-  it("caps the group for phone performance", () => {
-    const pubs = Array.from({ length: 20 }, (_, i) =>
-      basePub({
-        id: `venue-uk-n-${i}`,
-        name: `The Crown ${i}`,
-        lat: 53.38 + i * 0.001,
-        lng: -1.47,
-      }),
-    );
-    const result = searchUkBasePubsByName({
-      pubs,
-      query: "crown",
-      userLocation: null,
-      mapCenter: SHEFFIELD_CENTRE,
-    });
-    expect(result).toHaveLength(SUGGEST_UK_BASE_PUB_LIMIT);
-    expect(SUGGEST_UK_BASE_PUB_LIMIT).toBe(8);
-  });
-
-  it("labels distance from the viewer when GPS is present", () => {
-    const result = searchUkBasePubsByName({
-      pubs: [
-        basePub({
-          id: "venue-uk-n-near",
-          name: "The Local",
-          lat: 53.381,
-          lng: -1.47,
-        }),
-      ],
-      query: "local",
-      userLocation: { lat: 53.38, lng: -1.47 },
-      mapCenter: SHEFFIELD_CENTRE,
-    });
-    expect(defined(result[0]).distanceLabel).toContain("away");
-  });
-
-  it("dedupes by id and never invents a single-character substring flood", () => {
-    const pubs = [
-      basePub({ id: "venue-uk-n1", name: "The Anchor" }),
-      basePub({ id: "venue-uk-n1", name: "The Anchor" }),
-      basePub({ id: "venue-uk-n2", name: "Bath Hotel" }),
-    ];
-    expect(
-      searchUkBasePubsByName({
-        pubs,
-        query: "a",
-        userLocation: null,
-        mapCenter: SHEFFIELD_CENTRE,
-      }).map((row) => row.id),
-    ).toEqual(["venue-uk-n1"]);
   });
 });

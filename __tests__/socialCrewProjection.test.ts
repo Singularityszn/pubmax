@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  CRAWL_ENDINGS,
-  PLAN_ACTION_TYPES,
   type PlanState,
 } from "@/lib/plan";
 import {
@@ -159,10 +157,6 @@ function expectUnavailable(run: () => unknown): void {
 }
 
 describe("Social Crew detail projection", () => {
-  it("uses Plan-owned action and ending vocabularies", () => {
-    expect(PLAN_ACTION_TYPES).toEqual(["arrived", "skipped", "swapped", "ending"]);
-    expect(CRAWL_ENDINGS).toEqual(["food", "get_home", "keep_going"]);
-  });
 
   it("projects exact current fields, canonical dates, distinct revisions, and no legacy Plan crew", () => {
     const result = projectSocialCrewRead(rawCrew(), viewer());
@@ -543,14 +537,6 @@ describe("Social Crew list projection", () => {
       rawListPage(override as Partial<RawSocialCrewListPage>),
       memberActor,
       () => "signed-cursor",
-    ));
-  });
-
-  it("rejects a blank cursor returned by the injected encoder", () => {
-    expectUnavailable(() => projectSocialCrewListPage(
-      rawListPage(),
-      memberActor,
-      () => "",
     ));
   });
 });

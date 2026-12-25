@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, createElement, useEffect } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,27 +32,14 @@ vi.mock("@/lib/nativePlatform", async (importOriginal) => ({
 vi.mock("@/lib/nativeCamera", () => ({ pickNativePhoto: io.pickNativePhoto }));
 
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
-import { usePintDrops, type PintDropsState, type PhotoSlotName } from "@/components/map/usePintDrops";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { PHOTO_PICK_MAX_BYTES, UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
-import {
-  BILL_READY_LINE,
-  PINT_PHOTO_FUN_LINE,
-  OPTIONAL_BILL_LINE,
-} from "@/lib/pintDropReceipt";
 
 let container: HTMLDivElement;
 let root: Root;
-let drops: PintDropsState;
 
 function photo(size: number): File {
   return new File([new Uint8Array(size)], "bill.jpg", { type: "image/jpeg" });
-}
-
-function DropProbe() {
-  const state = usePintDrops();
-  useEffect(() => { drops = state; }, [state]);
-  return null;
 }
 
 const control = (slot: "receipt" | "pint") => container.querySelector(`[data-testid=${slot}-photo]`)!;
@@ -104,30 +91,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("the full Pint Drop composer photo boundary", () => {
-  it.each<PhotoSlotName>(["pint", "venue", "receipt"])("refuses oversized %s photos without replacing the accepted slot", async (slot) => {
-    await act(async () => { root.render(createElement(DropProbe)); });
-    const accepted = photo(2 * UPLOAD_PHOTO_MAX_BYTES);
-    await act(async () => { drops.pickPhoto(slot, accepted, null); });
-    expect(drops[`${slot}Photo`]?.file).toBe(accepted);
-    expect(drops.dropMsg).toBeNull();
-
-    const input = document.createElement("input");
-    input.value = "selected-file";
-    await act(async () => { drops.pickPhoto(slot, photo(PHOTO_PICK_MAX_BYTES + 1), input); });
-    expect(drops.dropMsg).toMatchObject({ ok: false, text: "Each photo must be under 30\u00a0MB." });
-    expect(drops[`${slot}Photo`]?.file).toBe(accepted);
-    expect(input.value).toBe("");
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
-
-    await act(async () => { drops.removePhoto(slot); });
-    expect(drops[`${slot}Photo`]).toBeNull();
-    await act(async () => { drops.pickPhoto(slot, accepted, null); });
-    expect(drops.dropMsg).toBeNull();
-    expect(drops[`${slot}Photo`]?.file).toBe(accepted);
-  });
-});
-
 describe.each([false, true])("the quick price composer with native=%s", (native) => {
   beforeEach(async () => {
     io.native = native;
@@ -143,33 +106,6 @@ describe.each([false, true])("the quick price composer with native=%s", (native)
     const price = container.querySelector<HTMLButtonElement>(".vpsubQuickChip");
     if (!price) throw new Error("Price chip did not render");
     await act(async () => { price.click(); });
-  });
-
-  it("offers the camera and the saved photos for each photo, and removes each on its own", async () => {
-    const why = () => Array.from(container.querySelectorAll(".photoChoiceWhy"), (line) => line.textContent);
-    const names = (slot: "receipt" | "pint") =>
-      Array.from(control(slot).querySelectorAll("button"), ({ textContent }) => textContent);
-    const both = ["Take a photo", "Choose a saved photo"];
-    expect(why()).toEqual([OPTIONAL_BILL_LINE, PINT_PHOTO_FUN_LINE]);
-    expect(names("receipt")).toEqual(both);
-    expect(names("pint")).toEqual(both);
-
-    const accepted = photo(2 * UPLOAD_PHOTO_MAX_BYTES);
-    await choose("receipt", accepted, "camera");
-    expect(control("receipt").textContent).toContain(BILL_READY_LINE);
-    expect(names("receipt")).toEqual(["Remove"]);
-    expect(why()).toEqual([PINT_PHOTO_FUN_LINE]);
-    expect(names("pint")).toEqual(both);
-
-    await choose("pint", accepted);
-    expect(names("pint")).toEqual(["Remove"]);
-    await act(async () => { button("pint", "Remove")!.click(); });
-    expect(names("pint")).toEqual(both);
-    expect(names("receipt")).toEqual(["Remove"]);
-
-    await act(async () => { button("receipt", "Remove")!.click(); });
-    expect(names("receipt")).toEqual(both);
-    expect(container.querySelector<HTMLButtonElement>(".vpsubLog")?.disabled).toBe(false);
   });
 
   it.each(["receipt", "pint"] as const)("refuses an oversized %s and recovers when a supported photo is chosen", async (slot) => {

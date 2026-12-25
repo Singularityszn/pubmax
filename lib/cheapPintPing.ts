@@ -27,7 +27,7 @@ export type CheapPintPrefView = {
 };
 
 /** Monday = 0 … Sunday = 6 in Europe/London. */
-export function londonWeekdayMon0(now: Date): number {
+function londonWeekdayMon0(now: Date): number {
   const label = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     weekday: "short",
@@ -65,7 +65,7 @@ export function canSendCheapPint(pref: CheapPintPrefView, now: Date = new Date()
   );
 }
 
-export function isAllowedCheapPintCopy(text: string): boolean {
+function isAllowedCheapPintCopy(text: string): boolean {
   return !BANNED_BODY.test(text);
 }
 

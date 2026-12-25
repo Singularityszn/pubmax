@@ -19,11 +19,6 @@ beforeEach(() => {
   root.style.setProperty("--font-body", "'Inter', 'Inter Fallback'");
 });
 
-async function pinsVisible() {
-  const { markPubmaxTiming } = await import("@/lib/performanceMarks");
-  markPubmaxTiming("pubmax:pins-visible");
-}
-
 describe("warming the held faces", () => {
   it("loads both held faces once, after the pins are visible", async () => {
     document.documentElement.dataset.faceHold = "on";
@@ -39,23 +34,5 @@ describe("warming the held faces", () => {
       ["1em 'Space Grotesk', 'Space Grotesk Fallback'"],
       ["1em 'Inter', 'Inter Fallback'"],
     ]);
-  });
-
-  it("asks for nothing on a visit that holds no face", async () => {
-    await pinsVisible();
-    idle.splice(0).forEach((run) => run());
-    expect(load).not.toHaveBeenCalled();
-  });
-});
-
-describe("releasing the held faces", () => {
-  it("gives the faces back when the reader leaves the map, and keeps them held on it", async () => {
-    const { releaseHeldFacesOffMap } = await import("@/lib/faceHold");
-    const root = document.documentElement;
-    root.dataset.faceHold = "on";
-    releaseHeldFacesOffMap("/map/london");
-    expect(root.dataset.faceHold).toBe("on");
-    releaseHeldFacesOffMap("/plan");
-    expect(root.dataset.faceHold).toBeUndefined();
   });
 });

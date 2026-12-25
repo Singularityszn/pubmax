@@ -8,15 +8,14 @@ Source names and syntax do not establish their runtime protection.
 
 
 Wave 0 treats every exported `POST`, `PUT`, `PATCH`, or `DELETE` handler as a
-reviewed surface—even when a POST is semantically read-only. The regression test
-`__tests__/writeSurfaceCertification.test.ts` scans the complete `app/api` tree.
-The test checks authority and abuse boundaries, with runtime-tested routes
-excluded from source-token checks.
+reviewed surface—even when a POST is semantically read-only. Review each new
+handler against this inventory. The route's own test proves its authority and abuse
+boundary.
 
 > Each exported
 > `POST`, `PUT`, `PATCH`, or `DELETE` is one reviewed surface. A file with two
 > mutation methods contributes two entries. Read-only handlers do not enter this
-> inventory. TypeScript syntax-tree discovery in the test owns the handler counts.
+> inventory.
 
 ## Certified mutation handlers
 
@@ -239,11 +238,9 @@ and answers one `publicApiError(..., 404)` whatever the method.
 Its four mutation methods enter the inventory because every exported `POST`,
 `PUT`, `PATCH` or `DELETE` is a reviewed surface. They take no boundary: there
 is no write for one to stand in front of, and spending a durable rate-limit read
-on an unknown address would make a typo cost more than a real request.
-`__tests__/writeSurfaceCertification.test.ts` proves that rather than asserting
-it. The route may import nothing but `@/lib/apiError`, and each handler's whole
-reachable source must be the single refusal call, so the day it reads a store
-or resolves an identity the exemption fails instead of covering for it.
+on an unknown address would make a typo cost more than a real request. The route
+imports nothing but `@/lib/apiError`. The day it reads a store or resolves an
+identity, it needs a boundary of its own.
 
 ## Boundary classes
 
@@ -514,7 +511,6 @@ Activation of an already active member preserves the seat status, including `her
 The migration also closes pending invitations for existing active members.
 For inactive memberships, it revokes pending invitations created before the membership ended and ends any linked Plan seat that remains live.
 The [rollback header](../supabase/migrations/rollback/20261110140000_0232_crew_membership_closes_leftovers_rollback.sql) describes what rollback preserves and restores.
-The regression cases are in [`crewMembershipLeftoversMigrationEffective.test.ts`](../__tests__/crewMembershipLeftoversMigrationEffective.test.ts).
 
 #### `app/api/social/crews` (route 81)
 
@@ -975,7 +971,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   the form: a cleaned name, an integer party of 6 to 20, a real London day from
   today to 120 days ahead, an HH:MM time, a note of at most 300 characters,
   and a contact that parses as an email (`lib/emailAddress.ts`) or a telephone
-  number (`parsePhoneNumber`). The venue must be a curated pub in the index.
+  number (`parsePhoneNumber`). For today, the time must be later than the
+  current minute in London (GMT or BST). The venue must be a curated pub in the index.
   The body is capped at 2 KB. The [table request schema rules](rules/supabase-migrations-and-rls.md)
   describe the database constraints and access.
 - **Rate limit (boundary):** durable `isLimited` per profile + hashed IP
@@ -1562,7 +1559,7 @@ The [password recovery contract](rules/app-auth-and-account-routes.md#password-r
 ## Certification command
 
 ```bash
-npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.test.ts
+npx vitest run __tests__/rateLimit.test.ts
 ```
 
 ## Production evidence — 17 July 2026

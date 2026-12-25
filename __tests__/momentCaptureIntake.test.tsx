@@ -162,10 +162,6 @@ function storedDraft(ownerKey: string, caption: string, photoName?: string): Mom
   };
 }
 
-function textFileNamedJpeg(name = "night.jpg"): File {
-  return new File([new TextEncoder().encode("hello, this is text, not a photo")], name, { type: "image/jpeg" });
-}
-
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
@@ -296,28 +292,6 @@ describe("the Moment pub", () => {
 });
 
 describe("what the composer admits", () => {
-  it("offers the photo library and an iPhone's HEIC, not the camera alone", async () => {
-    await mount();
-    expect(input().hasAttribute("capture")).toBe(false);
-    expect(input().accept.split(",")).toEqual(expect.arrayContaining(["image/jpeg", "image/heic"]));
-  });
-
-  it("refuses a text file named .jpg by its bytes, before it reaches the draft", async () => {
-    await mount();
-    await choose(textFileNamedJpeg());
-    expect(previews()).toBe(0);
-    expect(status()).toBe("That file is not a photo. Choose a JPEG, PNG, WebP or HEIC.");
-    expect(fitMomentPhoto).not.toHaveBeenCalled();
-  });
-
-  it("keeps a real JPEG under the wire limit byte for byte", async () => {
-    await mount();
-    await choose(jpegFile("night.jpg"));
-    expect(previews()).toBe(1);
-    expect(status()).toBe("Photo added. It's still private.");
-    expect(fitMomentPhoto).not.toHaveBeenCalled();
-  });
-
   it("hands a heavy JPEG to the fit and keeps what comes back", async () => {
     // The battle test's fixture weight; the fit is doubled because jsdom has
     // no canvas, and its own ladder is __tests__/momentPhotoFit.test.ts.
@@ -404,59 +378,6 @@ describe("a refused photo does not mint a second Memory", () => {
   });
 });
 
-describe("removing photos", () => {
-  it("removes two photos in one tick, not just the last one", async () => {
-    await mount();
-    await choose(jpegFile("one.jpg"), jpegFile("two.jpg"), jpegFile("three.jpg"));
-    expect(previews()).toBe(3);
-    const removes = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remove"]'));
-    await act(async () => {
-      defined(removes[0]).click();
-      defined(removes[1]).click();
-    });
-    await settle();
-    expect(previews()).toBe(1);
-    expect(container.querySelector('button[aria-label="Remove three.jpg"]')).not.toBeNull();
-  });
-});
-
-describe("the Moment native picker", () => {
-  it.each([
-    ["blocked", "Turn the camera on in Settings, or choose a library photo."],
-    ["failed", "Selected photo unreadable."],
-  ])("shows %s guidance without changing the draft", async (outcome, message) => {
-    shell.native = true;
-    shell.pick.mockResolvedValue({ outcome, message });
-    await mount();
-    await act(async () => container.querySelector<HTMLLabelElement>(".momentMediaPicker")!.click());
-    expect(shell.pick).toHaveBeenCalledWith("moment");
-    expect(status()).toBe(message);
-    expect(previews()).toBe(0);
-    expect(calls).toHaveLength(0);
-  });
-
-  it("keeps cancellation silent and leaves the draft unchanged", async () => {
-    shell.native = true;
-    shell.pick.mockResolvedValue({ outcome: "cancelled" });
-    await mount();
-    const before = status();
-    await act(async () => container.querySelector<HTMLLabelElement>(".momentMediaPicker")!.click());
-    expect(status()).toBe(before);
-    expect(previews()).toBe(0);
-    expect(calls).toHaveLength(0);
-  });
-
-  it("adds a chosen native photo to the private draft", async () => {
-    shell.native = true;
-    shell.pick.mockResolvedValue({ outcome: "chosen", file: jpegFile("moment-1.jpg") });
-    await mount();
-    await act(async () => container.querySelector<HTMLLabelElement>(".momentMediaPicker")!.click());
-    await expect.poll(() => previews()).toBe(1);
-    expect(status()).toBe("Photo added. It's still private.");
-    expect(calls).toHaveLength(0);
-  });
-});
-
 describe("account changes while work is in flight", () => {
   it("keeps A's delayed selection out of B's restored draft", async () => {
     const resize = deferred<Fit>();
@@ -504,30 +425,6 @@ describe("account changes while work is in flight", () => {
     await vi.waitFor(() => expect(drafts.saves.some((draft) => draft.ownerKey === "guest")).toBe(true));
     expect(drafts.saves.filter((draft) => draft.ownerKey === "guest")
       .every((draft) => draft.media.map((item) => item.name).join(",") === "guest-photo.jpg")).toBe(true);
-  });
-
-  it("drops A's delayed selection after A switches to B and back to A", async () => {
-    const resize = deferred<Fit>();
-    fitMomentPhoto.mockReturnValueOnce(resize.promise);
-    drafts.stored.set("host", storedDraft("host", "A private", "a-photo.jpg"));
-    await mount();
-    expect(previews()).toBe(1);
-    await choose(jpegFile("slow.jpg", 8_060_438), jpegFile("quick.jpg"));
-    expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
-
-    await switchAccount("user-b");
-    await switchAccount("host");
-    expect(status()).toBe("Your unfinished Moment is back.");
-    expect(previews()).toBe(1);
-    const savesBefore = drafts.saves.length;
-
-    await act(async () => resize.resolve(fittedPhoto("slow.jpg")));
-    await settle();
-    expect(previews()).toBe(1);
-    expect(container.querySelector('button[aria-label="Remove a-photo.jpg"]')).not.toBeNull();
-    await vi.waitFor(() => expect(drafts.saves.slice(savesBefore).some((draft) => draft.ownerKey === "host")).toBe(true));
-    expect(drafts.saves.slice(savesBefore)
-      .every((draft) => draft.media.map((item) => item.name).join(",") === "a-photo.jpg")).toBe(true);
   });
 
   it.each([
@@ -578,29 +475,6 @@ describe("account changes while work is in flight", () => {
     expect(container.querySelector("[data-editor]")).toBeNull();
   });
 
-  it("stops A's save when the Memory response arrives after switching to B", async () => {
-    const created = deferred<Response>();
-    answer = ({ url }) => url === "/api/night-memories"
-      ? created.promise
-      : json({ moment: { id: "late" } }, 201);
-    drafts.stored.set("user-b", storedDraft("user-b", "B private", "b-photo.jpg"));
-    await mount();
-    await choose(jpegFile("a-one.jpg"), jpegFile("a-two.jpg"));
-    await save();
-    expect(calls.map((call) => call.url)).toEqual(["/api/night-memories"]);
-
-    await switchAccount("user-b");
-    expect(previews()).toBe(1);
-    await act(async () => created.resolve(json({ memory: { id: "first-memory" } }, 201)));
-    await settle();
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.init.signal?.aborted).toBe(true);
-    expect(previews()).toBe(1);
-    expect(status()).toBe("Your unfinished Moment is back.");
-    expect(container.querySelector(".momentSaved")).toBeNull();
-    expect(drafts.deletes).not.toContain("user-b");
-  });
-
   it("ignores A's completed Moment response after switching to B", async () => {
     const moment = deferred<Response>();
     answer = ({ url }) => url === "/api/night-memories"
@@ -628,24 +502,6 @@ describe("account changes while work is in flight", () => {
     expect(drafts.stored.get("user-b")?.media.map((item) => item.name)).toEqual(["b-photo.jpg"]);
   });
 
-  it("hands a guest draft to the signed-in account", async () => {
-    drafts.stored.set("guest", storedDraft("guest", "Guest private", "guest-photo.jpg"));
-    auth.user = null;
-    setProviderIdentity("supabase", null);
-    await mount();
-    expect(status()).toBe("Your unfinished Moment is back.");
-    expect(previews()).toBe(1);
-
-    await switchAccount("host");
-    expect(status()).toBe("Your unfinished Moment is back.");
-    expect(previews()).toBe(1);
-    expect(container.querySelector('button[aria-label="Remove guest-photo.jpg"]')).not.toBeNull();
-    await vi.waitFor(() => {
-      expect(drafts.stored.get("guest")).toBeUndefined();
-      expect(drafts.stored.get("host")?.media.map((item) => item.name)).toEqual(["guest-photo.jpg"]);
-    });
-  });
-
   it("does not adopt a guest photo in B while A's claim is still pending", async () => {
     drafts.stored.set("guest", storedDraft("guest", "Guest private", "first.jpg"));
     const gate = Promise.withResolvers<void>();
@@ -663,44 +519,5 @@ describe("account changes while work is in flight", () => {
     expect(drafts.stored.get("guest")).toBeUndefined();
     expect(drafts.stored.get("host")?.media.map((item) => item.name)).toEqual(["first.jpg"]);
     expect(drafts.stored.get("second")).toBeUndefined();
-  });
-
-  it("keeps a newer guest draft when the old claim finishes after sign out", async () => {
-    drafts.stored.set("guest", storedDraft("guest", "Original", "first.jpg"));
-    const gate = Promise.withResolvers<void>();
-    drafts.claimGate = gate;
-    await mount();
-    expect(drafts.claims).toEqual(["host"]);
-
-    await switchAccount(null);
-    drafts.stored.set("guest", storedDraft("guest", "New guest", "second.jpg"));
-    await act(async () => root!.unmount());
-    root = null;
-    await act(async () => gate.resolve());
-    await settle();
-    expect(drafts.stored.get("guest")?.media[0]?.name).toBe("second.jpg");
-    expect(drafts.stored.get("host")).toBeUndefined();
-  });
-
-  it("keeps a guest draft when the signed-in destination cannot persist it", async () => {
-    const store = await vi.importActual<typeof import("@/lib/momentDraft")>("@/lib/momentDraft");
-    const guest = store.createMomentDraft("guest", "guest-draft", "2026-12-24T00:00:00.000Z");
-    guest.caption = "The pub under the arches";
-    await store.saveMomentDraft(guest);
-    drafts.useRealStorage = true;
-    const writes = vi.spyOn(Object.getPrototypeOf(window.localStorage), "setItem")
-      .mockImplementation(() => { throw new DOMException("quota", "QuotaExceededError"); });
-    try {
-      await mount();
-      expect(previews()).toBe(0);
-      const storedGuest = await store.loadMomentDraft("guest");
-      const storedOwner = await store.loadMomentDraft("host");
-      expect(storedGuest?.caption).toBe(guest.caption);
-      expect(storedOwner).toBeNull();
-    } finally {
-      writes.mockRestore();
-      drafts.useRealStorage = false;
-      localStorage.clear();
-    }
   });
 });

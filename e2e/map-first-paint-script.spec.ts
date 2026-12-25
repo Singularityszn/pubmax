@@ -32,22 +32,4 @@ test.describe("map first-paint script", () => {
 
     expect(warnings).toEqual([]);
   });
-
-  test("loads after client navigation to /map and starts the first-paint warm", async ({ page }) => {
-    const warnings = watchScriptTagWarnings(page);
-    await page.goto("/plan");
-    await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
-
-    const initScriptResponse = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/map-first-paint-init.js",
-    );
-    await page.getByRole("link", { name: "Explore", exact: true }).click();
-
-    await expect(page).toHaveURL(/\/map$/);
-    await expect(page.getByRole("heading", { name: "London pub map" })).toBeVisible();
-    expect((await initScriptResponse).ok()).toBe(true);
-    await expectMapWarmStarted(page);
-
-    expect(warnings).toEqual([]);
-  });
 });

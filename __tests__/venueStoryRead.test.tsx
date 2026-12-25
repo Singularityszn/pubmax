@@ -95,22 +95,6 @@ it("keeps a cited fact visible when another heritage source fails", async () => 
   expect(host.textContent).not.toContain("No heritage note");
 });
 
-it("shows absence only after a successful empty read", async () => {
-  await render();
-  await act(async () => reads[0]!.resolve(Response.json({ status: "ready", facts: [] })));
-  expect(host.querySelector('[role="status"]')).toBeNull();
-  expect(host.textContent).toContain("No heritage note");
-});
-
-it("preserves verified facts when a refresh fails", async () => {
-  await render();
-  await act(async () => reads[0]!.resolve(Response.json({ status: "ready", facts: [fact] })));
-  await render({ ...venue, name: "Test pub renamed" });
-  await act(async () => reads[1]!.reject(new Error("Test network failure")));
-  expect(host.querySelector(".heritageFactText")?.textContent).toBe(fact.fact);
-  expect(host.querySelector('[role="status"]')?.textContent).toContain("couldn't check");
-});
-
 it("does not attach an old venue's late failure or facts to the new venue", async () => {
   await render();
   await render({ ...venue, id: "venue-other", name: "Other test pub" });

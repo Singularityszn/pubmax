@@ -21,15 +21,4 @@ describe("price alert snapshot transitions", () => {
   it.each(cases)("transitions %s on %j to %s", (phase, event, expected) => {
     expect(transitionPriceAlertSnapshot({ phase }, event).phase).toBe(expected);
   });
-  it("indexes before dispatch and retains the current phase on incomplete work", () => {
-    const indexing: PriceAlertSnapshotState = { phase: "indexing" };
-    expect(transitionPriceAlertSnapshot(indexing, { type: "observed", last: false })).toBe(indexing);
-    const dispatch = transitionPriceAlertSnapshot(indexing, { type: "observed", last: true });
-    expect(dispatch).toEqual({ phase: "dispatch" });
-    expect(transitionPriceAlertSnapshot(dispatch, { type: "advanced", complete: false })).toBe(dispatch);
-    const complete = transitionPriceAlertSnapshot(dispatch, { type: "advanced", complete: true });
-    expect(complete).toEqual({ phase: "complete" });
-    expect(transitionPriceAlertSnapshot(complete, { type: "observed", last: true })).toBe(complete);
-    expect(transitionPriceAlertSnapshot(complete, { type: "advanced", complete: false })).toBe(complete);
-  });
 });

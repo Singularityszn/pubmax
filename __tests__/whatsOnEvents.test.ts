@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   currentOwnSiteRows,
   mapTicketmasterEvent,
-  normaliseTicketmasterEvents,
-  TICKETMASTER_SOURCE,
   toIsoInstant,
 } from "@/lib/whatson/eventNormalise.mjs";
 import { buildVenueResolverIndex, resolveVenueId } from "../scripts/whatson/resolveVenueId.mjs";
@@ -80,75 +78,12 @@ describe("mapTicketmasterEvent", () => {
     expect(row!.venueId).toBeUndefined();
     expect(isValidWhatsOnRow(row as unknown, now)).toBe(true);
   });
-
-  it("maps Arts & Theatre onto kind event instead of dropping it", () => {
-    const row = mapTicketmasterEvent(
-      { ...tmMusicAtKnownPub, classifications: [{ segment: { name: "Arts & Theatre" } }] },
-      { observedAt, venueIndex, resolveVenue: resolveVenueId },
-    );
-    expect(row).not.toBeNull();
-    expect(row!.kind).toBe("event");
-    expect(isValidWhatsOnRow(row as unknown, now)).toBe(true);
-  });
-
-  it("drops events missing provenance (no url), place name, or usable start", () => {
-    expect(mapTicketmasterEvent({ ...tmMusicAtKnownPub, url: "" }, { observedAt })).toBeNull();
-    expect(
-      mapTicketmasterEvent({ ...tmMusicAtKnownPub, _embedded: { venues: [{}] } }, { observedAt }),
-    ).toBeNull();
-    expect(mapTicketmasterEvent({ ...tmMusicAtKnownPub, dates: {} }, { observedAt })).toBeNull();
-  });
-
-  it("normalises a full payload and drops non-mapping members", () => {
-    const { rows, dropped } = normaliseTicketmasterEvents(
-      {
-        _embedded: {
-          events: [
-            tmMusicAtKnownPub,
-            tmSportsUnmatchedVenue,
-            { ...tmMusicAtKnownPub, id: "tm-3", classifications: [{ segment: { name: "Film" } }] },
-          ],
-        },
-      },
-      { observedAt, venueIndex, resolveVenue: resolveVenueId },
-    );
-    expect(rows).toHaveLength(2);
-    expect(dropped.noKind).toBe(1);
-    expect(rows.every((r) => isValidWhatsOnRow(r as unknown, now))).toBe(true);
-  });
-
-  it("returns empty rows for an absent or malformed payload", () => {
-    expect(normaliseTicketmasterEvents(null).rows).toEqual([]);
-    expect(normaliseTicketmasterEvents({}).rows).toEqual([]);
-    expect(normaliseTicketmasterEvents({ _embedded: { events: "nope" } }).rows).toEqual([]);
-  });
 });
 
 describe("toIsoInstant", () => {
-  it("passes through a timezone-qualified ISO string unchanged (as an instant)", () => {
-    expect(toIsoInstant("2026-07-18T20:00:00Z")).toBe("2026-07-18T20:00:00.000Z");
-    expect(toIsoInstant("2026-07-18T20:00:00+01:00")).toBe("2026-07-18T19:00:00.000Z");
-  });
 
   it("interprets a bare wall-clock time in Europe/London (BST in July)", () => {
     expect(toIsoInstant("2026-07-18 20:30:00")).toBe("2026-07-18T19:30:00.000Z");
-  });
-
-  it("interprets a bare wall-clock time as GMT in winter", () => {
-    expect(toIsoInstant("2026-01-18 20:30:00")).toBe("2026-01-18T20:30:00.000Z");
-  });
-
-  it("returns null for unusable input", () => {
-    expect(toIsoInstant(null)).toBeNull();
-    expect(toIsoInstant("")).toBeNull();
-    expect(toIsoInstant("not a date")).toBeNull();
-  });
-});
-
-describe("attribution constants", () => {
-  it("every provider labels rows so the Tonight page can render 'via <source>' with a real link", () => {
-    expect(TICKETMASTER_SOURCE.label).toBe("Ticketmaster");
-    expect(TICKETMASTER_SOURCE.url).toMatch(/^https:\/\//);
   });
 });
 

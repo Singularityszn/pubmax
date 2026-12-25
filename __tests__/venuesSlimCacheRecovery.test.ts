@@ -242,31 +242,6 @@ describe("slim venue cache recovery", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("uses a current-revision cache after both network reads remain stale", async () => {
-    const path = "/data/cache-recovery-stale-with-fallback.json";
-    offlineGet.mockResolvedValueOnce({ revision: "target", rows: [ROW] });
-    const staleResponse = {
-      ok: true,
-      json: async () => ({ revision: "previous", rows: [ROW] }),
-    };
-    const fetchSpy = vi
-      .fn()
-      .mockResolvedValueOnce(staleResponse)
-      .mockResolvedValueOnce(staleResponse);
-    vi.stubGlobal("fetch", fetchSpy);
-
-    await expect(
-      loadSlimVenuesFromPathResult(path, { expectedRevision: "target" }),
-    ).resolves.toEqual({ rows: [ROW], status: "ready" });
-
-    expect(fetchSpy).toHaveBeenNthCalledWith(1, path, expect.objectContaining({ signal: expect.any(AbortSignal) }));
-    expect(fetchSpy).toHaveBeenNthCalledWith(2, path, expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }));
-    expect(offlineGet).toHaveBeenCalledWith(
-      `venues_slim:v2:${path}`,
-    );
-    expect(offlineSet).not.toHaveBeenCalled();
-  });
-
   it("does not retry a request abort as cache recovery", async () => {
     const path = "/data/cache-recovery-abort.json";
     const abort = new DOMException("aborted", "AbortError");

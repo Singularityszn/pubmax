@@ -5,7 +5,6 @@ vi.mock("@/lib/supabase", () => ({ supabaseServerConfig: () => null }));
 import {
   broadcastPintDropLanded,
   PINT_DROPS_BROADCAST_TIMEOUT_MS,
-  signalPintDropLanded,
 } from "@/lib/pintDropsBroadcast.server";
 import { PINT_DROPS_LIVE_EVENT, PINT_DROPS_LIVE_TOPIC } from "@/lib/pintDropsTopics";
 import { defined } from "@/__tests__/helpers/defined";
@@ -65,9 +64,5 @@ describe("pint drop broadcast", () => {
     await broadcastPintDropLanded({ fetchImpl, config });
     expect(defined(calls[0]).init.signal).toBeInstanceOf(AbortSignal);
     expect(PINT_DROPS_BROADCAST_TIMEOUT_MS).toBeLessThanOrEqual(2_000);
-  });
-
-  it("the deferred signal does not throw when there is no request scope", () => {
-    expect(() => signalPintDropLanded()).not.toThrow();
   });
 });

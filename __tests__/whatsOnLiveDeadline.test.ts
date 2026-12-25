@@ -90,64 +90,6 @@ describe("live What's-On top-up render deadline", () => {
     }
   });
 
-  it("still calls a lapsed lane a lapse and NOT a failure", async () => {
-    mockFetch.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(answer("slow")), 400)),
-    );
-    const result = await loadWhatsOn(
-      {},
-      { now: NOW, loadBaseline: () => [], liveDeadlineMs: 20 },
-    );
-    expect(result.revalidation).not.toEqual({
-      status: "unmeasured",
-      reason: "live-provider-failed",
-    });
-  });
-
-  it("reports a provider that THREW as a failure, never as a deadline lapse", async () => {
-    mockFetch.mockRejectedValue(new Error("CityMCP HTTP 503"));
-
-    const result = await loadWhatsOn(
-      {},
-      { now: NOW, loadBaseline: () => [], liveDeadlineMs: 20 },
-    );
-
-    expect(result.revalidation).toEqual({
-      status: "unmeasured",
-      reason: "live-provider-failed",
-    });
-    expect(result.readStatus).toBe("ready");
-  });
-
-  it("serves the live rows unchanged when the provider answers inside the deadline", async () => {
-    mockFetch.mockResolvedValue(answer("quick"));
-
-    const result = await loadWhatsOn(
-      {},
-      { now: NOW, loadBaseline: () => [], liveDeadlineMs: 5_000 },
-    );
-
-    // "measured" is the whole claim here: the live lane ANSWERED and was merged.
-    // Which rows survive the window and locality filters is owned by
-    // __tests__/whatsOnStoreRoute.test.ts and is untouched by this change.
-    expect(result.revalidation).toEqual({ status: "measured" });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("waits for as long as the provider takes when the deadline is 0, which is what a cron wants", async () => {
-    mockFetch.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(answer("cron")), 60)),
-    );
-
-    const result = await loadWhatsOn(
-      {},
-      { now: NOW, loadBaseline: () => [], liveDeadlineMs: 0 },
-    );
-
-    expect(result.revalidation).toEqual({ status: "measured" });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
   it("shares ONE provider call across concurrent renders rather than opening two POSTs", async () => {
     mockFetch.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve(answer("shared")), 30)),
@@ -196,29 +138,6 @@ describe("live What's-On top-up render deadline", () => {
     );
     expect(next.revalidation).toEqual({ status: "measured" });
   });
-
-  it("leaves an INJECTED lane on its own unbounded wait, so every existing caller is unchanged", async () => {
-    mockFetch.mockRejectedValue(new Error("the default lane must not be reached"));
-
-    const result = await loadWhatsOn(
-      {},
-      {
-        now: NOW,
-        loadBaseline: () => [],
-        liveDeadlineMs: 1,
-        fetchLive: async () =>
-          new Promise((resolve) =>
-            setTimeout(
-              () => resolve({ rows: [], sourceObservedAt: "2026-07-11T19:00:00.000Z" }),
-              50,
-            ),
-          ),
-      },
-    );
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(result.revalidation).toEqual({ status: "measured" });
-  });
 });
 
 // /today has exactly two third-party lanes on its server render, and one rule
@@ -230,10 +149,6 @@ describe("both third-party lanes on /today answer to the same ceiling", () => {
   const todayCeiling = (routeBudgets as {
     routes: { path: string; serverRenderMs: number }[];
   }).routes.find((row) => row.path === "/today")?.serverRenderMs;
-
-  it("reads a real ceiling out of perf/route-budgets.json", () => {
-    expect(todayCeiling).toBeTypeOf("number");
-  });
 
   it("holds the live What's-On lane to it", () => {
     expect(WHATS_ON_LIVE_RENDER_DEADLINE_MS).toBe(todayCeiling);

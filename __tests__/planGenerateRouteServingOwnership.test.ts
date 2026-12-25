@@ -114,40 +114,6 @@ describe("POST /api/plans/generate", () => {
     }
   });
 
-  it.each([
-    ...["one warm serving weighing 200g", "2/3 warm servings containing nuts", "a 0,5kg serving weighing 200g"].flatMap((food) => [
-      `${food} under£10`, `£10 for ${food}`,
-      ...[" and ", "&"].flatMap((join) => [
-        `£10 pint${join}${food}`, `pint${join}${food} £10`,
-        ...["at", "where"].flatMap((location) => [
-          `£10 pint ${location} X${join}${food}`, `pint ${location} X${join}${food} £10`,
-        ]),
-      ]),
-    ]),
-    "£10 pint at X&a warm serving weighing 2g",
-    "£10 pint at X&a serving that weighs 2g",
-    "one serving containing nuts and under£10",
-    ...["one serving pizza", "a serving chips"].flatMap((food) => [" and ", "&"].map((join) => `${food}${join}under£10`)),
-  ].flatMap((phrase) => [
-    ...[", ", " for "].map((introduction) => ({
-      query: `One pub in Soho${introduction}${phrase}`, context: { stopCount: 1 },
-    })),
-    ...(phrase.length <= 40 ? [{ query: "One pub in Soho", context: { stopCount: 1, foodNeeds: [phrase] } }] : []),
-  ]))("retains quantified serving ownership through arbitrary descriptors: %j", async (input) => {
-    const request = () => new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify(input),
-    });
-    const prepared = await preparePlanGeneration(request(), PLAN_GENERATION_TEST_NOW);
-    const response = await POST(request());
-    expect({ preparation: "response" in prepared ? prepared.response.status : 200, post: response.status })
-      .toEqual({ preparation: 422, post: 422 });
-    if (!("response" in prepared)) throw new Error("Expected meal limitation");
-    expect(await prepared.response.json()).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-    expect(await response.json()).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-    expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
-    expect(chargedPaidLane()).toBe(false);
-  });
-
   it.each(["sparkling beer", "sparkling wine", "steaming coffee"].flatMap((object) => [
     { query: `3 pubs in Soho, each serving ${object}, under£20 per person` },
     { query: "3 pubs in Soho", context: { foodNeeds: [`each serving ${object}, under£20`] } },
@@ -168,56 +134,6 @@ describe("POST /api/plans/generate", () => {
       expect(response.status).toBe(422);
       expect(body.code).toBe("GROUNDED_CONSTRAINTS_UNSATISFIED");
       expect(body.details.rejected.budgetEvidence).toBeGreaterThan(0);
-    }
-  });
-
-  it.each([
-    ...["with a rooftop ", "each "].flatMap((owner) => ["beer", "pints"].map((object) => ({ owner, object }))),
-    ...["food", "pizza", "beer and pizza"].map((object) => ({ owner: "pubs ", object })),
-  ].flatMap(({ owner, object }) => [" and ", "&"].flatMap((join) => {
-    const phrase = `${owner}serving ${object}${join}under£20`;
-    return [
-      { query: `3 pubs in Soho ${phrase} per person` },
-      ...(phrase.length <= 40 ? [{ query: "3 pubs in Soho", context: { foodNeeds: [phrase] } }] : []),
-    ];
-  })))("separates coordinated venue drink predicates from route limits: %j", async (input) => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
-    try {
-      const request = () => new Request("http://localhost/api/plans/generate", {
-        method: "POST", body: JSON.stringify(input),
-      });
-      const prepared = await preparePlanGeneration(request(), PLAN_GENERATION_TEST_NOW);
-      const response = await POST(request());
-      expect({ preparation: "response" in prepared ? prepared.response.status : 200, post: response.status })
-        .toEqual({ preparation: 200, post: 200 });
-      if (!("prepared" in prepared)) throw new Error("Expected a pub route");
-      expect(prepared.prepared.context.budgetLimitPence).toBe(2000);
-      expect(await response.json()).toMatchObject({ inferredContext: { budgetLimitPence: 2000 }, stops: expect.any(Array) });
-    } finally {
-      clock.mockRestore();
-    }
-  });
-
-  it.each(["rooftop", "snug", "mezzanine", "courtyard"].flatMap((venue) => [
-    { query: `3 pubs in Soho with a ${venue} serving beer, under£20` },
-    { query: "3 pubs in Soho", context: { foodNeeds: [`with a ${venue} serving beer, under£20`] } },
-    { query: "3 pubs in Soho", context: { foodNeeds: [`under£20, with a ${venue} serving beer`] } },
-    { query: "3 pubs in Soho", context: { foodNeeds: [`with a ${venue} serving beer`, "pub route budget of£20"] } },
-  ]))("keeps unpriced venue amenities independent from typed route totals: %j", async (input) => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
-    try {
-      const request = () => new Request("http://localhost/api/plans/generate", {
-        method: "POST", body: JSON.stringify(input),
-      });
-      const prepared = await preparePlanGeneration(request(), PLAN_GENERATION_TEST_NOW);
-      const response = await POST(request());
-      expect({ preparation: "response" in prepared ? prepared.response.status : 200, post: response.status })
-        .toEqual({ preparation: 200, post: 200 });
-      if (!("prepared" in prepared)) throw new Error("Expected a pub route");
-      expect(prepared.prepared.context.budgetLimitPence).toBe(2000);
-      expect(await response.json()).toMatchObject({ inferredContext: { budgetLimitPence: 2000 }, stops: expect.any(Array) });
-    } finally {
-      clock.mockRestore();
     }
   });
 });

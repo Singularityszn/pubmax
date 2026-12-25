@@ -162,7 +162,7 @@ const YOU_SENTINEL = "you";
  */
 const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
 
-export type ProfileSurface =
+type ProfileSurface =
   | "missing"
   | "identity-loading"
   | "you-invitation"
@@ -170,7 +170,7 @@ export type ProfileSurface =
   | "error"
   | "profile";
 
-export function profileSurfaceFor({
+function profileSurfaceFor({
   routeHandle,
   identityResolved,
   hasUser,
@@ -196,7 +196,7 @@ export function profileSurfaceFor({
   return "profile";
 }
 
-export function shouldShowContributionClaimNudge({
+function shouldShowContributionClaimNudge({
   isOwnProfile,
   identityResolved,
   hasUser,
@@ -228,7 +228,7 @@ export function ProfileClaimOffer({ onClaim }: { onClaim: () => void }) {
   );
 }
 
-export function ProfileFollowBoundary({
+function ProfileFollowBoundary({
   friendsLaunchEnabled,
   isAnonymous,
   routeHandle,
@@ -286,7 +286,7 @@ type ProfileSocialData = {
   followsViewer: boolean;
 };
 
-export function profileSocialDataForLaunch(
+function profileSocialDataForLaunch(
   friendsLaunchEnabled: boolean,
   data: ProfileSocialData,
 ): ProfileSocialData {
@@ -295,7 +295,7 @@ export function profileSocialDataForLaunch(
     : { socialLinks: [], counts: null, following: false, followsViewer: false };
 }
 
-export function YouSignedOutSurface({
+function YouSignedOutSurface({
   nightMemoriesInvite,
 }: {
   nightMemoriesInvite: boolean;
@@ -1411,7 +1411,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           <CrewsPanel viewerHandle={viewerHandle} resolveAccess />
         ) : null}
 
-        {!youSignedOut ? (
+        {!youSignedOut && projection === "full" ? (
           <div id="saved-pubs">
             {followedListsUnavailable ? readFailure("followed lists") : null}
             <SavedPubList

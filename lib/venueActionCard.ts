@@ -2,9 +2,6 @@ import { haversineKm } from "@/lib/haversine";
 import { mapReaderPositionMeasures } from "@/lib/mapReaderPosition";
 import { LONGEST_SHOWN_WALK_MINUTES } from "@/lib/walkMinutes";
 
-/** The one painted control the card carries, by class. Pinned by the card's tests. */
-export const ACTION_CARD_CORAL_CLASS = "mobileVenuePeekPlanDoor";
-
 /** Minutes a kilometre takes on foot, at the pace the phone peek always used. */
 const WALK_MINUTES_PER_KM = 12.5;
 

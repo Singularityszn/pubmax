@@ -1004,7 +1004,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
    --brass-ink exists for: --brass reads 2.49:1 to 2.91:1 as a word on the
    light elevation ladder and points back at --brass in dark, so one token
    serves both. axe reported this as a serious contrast violation on
-   /map?sel= at 1440 light (e2e/a11y-core-journeys.spec.ts). The tint, the
+   /map?sel= at 1440 light. The tint, the
    border and the hover are untouched. */
 .venueTabPanel .saveToListToggle {
   border-color: var(--line);
@@ -1574,24 +1574,18 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
     padding: 18px 0;
   }
 
-  /* Golden Thread beside the Pint Drops list instead of stacked: the panel
-     is wide enough now to read both at once. An open composer stacks below. */
-  .venuePintsCols {
+  /* Golden Thread beside the Pint Drops list instead of stacked, when the
+     drawer is wide enough to read both at once. In the desktop list column
+     (about 430px) two columns left each one about 190px, so the drawer
+     stacks them as on a phone. An open composer stacks at every width. */
+  .appShell:not(:has(> .mapSplitList)) .venuePintsCols:not(.venuePintsCols--composing) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
     align-items: start;
   }
 
-  /* An open composer takes the full width. Two columns of this drawer
-     (at most 640px) left it about 240 to 290px wide, which wrapped the price
-     chips and put the empty Pint Drops note alone in the right column. The
-     list then stacks below the composer, as it does on a phone. */
-  .venuePintsCols--composing {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .venuePintsCols:not(.venuePintsCols--composing) .pintDrops {
+  .appShell:not(:has(> .mapSplitList)) .venuePintsCols:not(.venuePintsCols--composing) .pintDrops {
     /* Reset the stacked-section rule (globals.css) — as a grid column it no
        longer needs the dashed divider that used to separate it from the
        Golden Thread above. */

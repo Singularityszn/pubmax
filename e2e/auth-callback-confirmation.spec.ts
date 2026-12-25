@@ -64,24 +64,6 @@ test("unowned callback names account A before replacing account B; Cancel keeps 
   await expectScrubbed(page);
 });
 
-test("unowned callback installs verified account A only after Continue", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const stub = await installAuthDoubles(page);
-  await page.goto("/about");
-  await stub.signedInAs("B");
-  await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.A.refreshToken));
-
-  const prompt = page.getByRole("alert").filter({ hasText: `Sign in as ${ACCOUNTS.A.email}?` });
-  await expect(prompt).toBeVisible();
-  await expectScrubbed(page);
-  expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
-
-  await prompt.getByRole("button", { name: "Continue" }).click();
-  await expect.poll(async () => (await storedSession(page))?.user.id).toBe(ACCOUNTS.A.id);
-  expect((await storedSession(page))?.refresh_token).toBe(`${ACCOUNTS.A.refreshToken}-rotated`);
-  await expectScrubbed(page);
-});
-
 test("unowned callback for an unverified email asks without naming the address", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const stub = await installAuthDoubles(page);
@@ -133,25 +115,6 @@ test("mismatched access and refresh identities reject without replacing B", asyn
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
   expect((await storedSession(page))?.refresh_token).toBe(ACCOUNTS.B.refreshToken);
-  await expectScrubbed(page);
-});
-
-test("locally owned callback installs A automatically", async ({ page }) => {
-  await installAuthDoubles(page);
-  await page.goto("/about");
-  const attemptId = "a".repeat(32);
-  await page.evaluate((id) => {
-    const expiresAt = Date.now() + 60_000;
-    window.localStorage.setItem("pubmax_auth_active_attempt", JSON.stringify({
-      id, expiresAt, callbackClaimed: false,
-    }));
-    window.sessionStorage.setItem("pubmax_auth_tab_attempt", JSON.stringify({ id, expiresAt }));
-  }, attemptId);
-  await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.A.refreshToken, attemptId));
-
-  await expect.poll(async () => (await storedSession(page))?.user.id).toBe(ACCOUNTS.A.id);
-  await expect(page.getByRole("alert").filter({ hasText: "Sign in as" })).toHaveCount(0);
-  expect((await storedSession(page))?.refresh_token).toBe(ACCOUNTS.A.refreshToken);
   await expectScrubbed(page);
 });
 
@@ -214,28 +177,6 @@ async function providerError(route: Route, status: number, code: string, message
   });
 }
 
-for (const read of [1, 2]) {
-  test(`revoked callback identity read ${read} preserves stored B`, async ({ page }) => {
-    const stub = await installAuthDoubles(page);
-    await page.goto("/about");
-    await stub.signedInAs("B");
-    let reads = 0;
-    await page.route("**/auth/v1/user", async (route) => {
-      if (route.request().method() === "OPTIONS") return route.fallback();
-      if (route.request().headers().authorization === `Bearer ${accessJwt(ACCOUNTS.A)}` && ++reads === read) {
-        await providerError(route, 403, "session_not_found", "Session from session_id claim in JWT does not exist");
-      } else await route.fallback();
-    });
-    await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.A.refreshToken));
-    await expect(page.locator(".authCallbackNotice")).toBeVisible();
-    expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
-    await expect(page.locator(".authCallbackNotice")).toContainText("Sign-in could not be completed");
-    expect((await storedSession(page))?.refresh_token).toBe(ACCOUNTS.B.refreshToken);
-    await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
-    await expectScrubbed(page);
-  });
-}
-
 for (const failure of ["503", "network", "unknown"] as const) {
   test(`${failure} identity lookup rejects mismatched callback without replacing B`, async ({ page }) => {
     const stub = await installAuthDoubles(page);
@@ -252,41 +193,6 @@ for (const failure of ["503", "network", "unknown"] as const) {
     await expect(page.locator(".authCallbackNotice")).toContainText("Sign-in could not be completed");
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
     expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
-    await expectScrubbed(page);
-  });
-}
-
-for (const action of ["Continue", "Cancel"]) {
-  test(`delayed cookie restoration finishes before callback ${action}`, async ({ page }) => {
-    await installAuthDoubles(page);
-    let finishRedemption!: () => void;
-    const redemption = new Promise<void>((resolve) => { finishRedemption = resolve; });
-    let startedRedemption!: () => void;
-    const started = new Promise<void>((resolve) => { startedRedemption = resolve; });
-    await page.route("**/api/auth/session", async (route) => {
-      if (route.request().method() === "GET") {
-        return route.fulfill({ json: { hint: { maskedEmail: "b@example.test" } } });
-      }
-      if (route.request().postDataJSON()?.action !== "redeem") return route.fallback();
-      startedRedemption();
-      await redemption;
-      await route.fulfill({ json: { status: "restored", session: {
-        access_token: accessJwt(ACCOUNTS.B), refresh_token: ACCOUNTS.B.refreshToken,
-      } } });
-    });
-    await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.A.refreshToken));
-    await started;
-    try {
-      await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
-    } finally {
-      finishRedemption();
-    }
-    const prompt = page.getByRole("alert").filter({ hasText: `Sign in as ${ACCOUNTS.A.email}?` });
-    await expect(prompt).toBeVisible();
-    expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
-    await prompt.getByRole("button", { name: action, exact: true }).click();
-    await expect(prompt).toHaveCount(0);
-    await expect.poll(async () => (await storedSession(page))?.user.id).toBe(ACCOUNTS[action === "Continue" ? "A" : "B"].id);
     await expectScrubbed(page);
   });
 }

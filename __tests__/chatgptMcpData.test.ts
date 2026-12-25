@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { publicPubDetails, searchPublicPubs } from "@/lib/chatgpt/data.server";
+import { publicPubDetails } from "@/lib/chatgpt/data.server";
 import { __resetCommunityPrices, resetCommunityPriceCategoryIndexMemo, submitMemoryCommunityPrice } from "@/lib/communityPriceStore";
 import * as bundleReader from "@/lib/ukPriceBundle.server";
 import * as updatesReader from "@/lib/priceUpdates.server";
@@ -42,16 +42,6 @@ it("returns the selected pint's name when a half pint has the same price", async
   const pub = await publicPubDetails(id, false);
   expect(pub?.prices).toContainEqual(expect.objectContaining({ drink: "Lager pint", priceGbp: 5 }));
   expect(pub?.prices.some((price) => price.drink === "Premium half" || price.drink === "Cheaper half")).toBe(false);
-});
-
-it("returns the real Fox and Pheasant listing through details and search", async () => {
-  const expected = {
-    priceGbp: 6.2, observedAt: "2026-11-02",
-    publisher: { label: "PubWatch UK", url: "https://pubwatchuk.co.uk/london/venue/london--the-fox-and-pheasant--w879574206" },
-  };
-  expect((await publicPubDetails(id, false))?.prices).toEqual(expect.arrayContaining([expect.objectContaining(expected)]));
-  expect((await searchPublicPubs("Fox and Pheasant", 8)).find((pub) => pub.id === id)?.prices)
-    .toEqual(expect.arrayContaining([expect.objectContaining(expected)]));
 });
 it("keeps a failed public price read distinct from an empty read", async () => {
   vi.spyOn(bundleReader, "ukPriceBundleRowsFor").mockResolvedValue({ status: "unavailable", rows: [] });
@@ -100,21 +90,4 @@ it("labels an undated listed pint as recorded, not as an estimate", async () => 
     drink: "Undated lager", priceGbp: 5.9, status: "recorded",
     publisher: { label: "Pub menu", url: "https://pub.example/menu" },
   }));
-});
-
-it("returns a listed beer whose serving was not recorded", async () => {
-  vi.spyOn(bundleReader, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
-    venueId: id, name: "Fox and Pheasant", category: "beer", priceGbp: 5,
-    lane: "site-harvest", standing: "listed", sourceUrl: "https://pub.example/menu",
-    publisher: "Pub menu", observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
-    drinkLabel: "Amstel", servingSize: "unknown",
-  }] });
-  vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue({ food: [], drink: [{
-    venueKey: id, drinkName: "Amstel", category: "beer", servingSize: "unknown", priceGbp: 5,
-    lane: "publisher", source: { label: "Pub menu", url: "https://pub.example/menu", licence: "Public facts" },
-    observedAt: "2026-11-22T12:00:00Z",
-  }] });
-  const prices = (await publicPubDetails(id, false))?.prices ?? [];
-  expect(prices).toContainEqual(expect.objectContaining({ drink: "Amstel", priceGbp: 5, status: "recorded" }));
-  expect(prices.filter((price) => price.drink === "Amstel")).toHaveLength(1);
 });

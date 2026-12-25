@@ -1,5 +1,4 @@
 import { clamp as clampRange } from "@/lib/mathClamp";
-import { PAL_MASCOT_SLUGS, type PalMascotSlug } from "@/lib/palMascotAssets.mjs";
 import type { PubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
 import { cleanText } from "@/lib/textClean";
 
@@ -26,14 +25,14 @@ const PAL_LEGACY_SPECIES = [
   "squirrel",
   "bot",
 ] as const;
-export const PAL_SPECIES = [...PAL_ONBOARDING_SPECIES, ...PAL_LEGACY_SPECIES] as const;
+const PAL_SPECIES = [...PAL_ONBOARDING_SPECIES, ...PAL_LEGACY_SPECIES] as const;
 export const SIGNAL_FAMILIES = ["beer", "gin", "rum", "whisky", "brandy", "vodka"] as const;
 export const PAL_VOICES = ["ember", "velvet", "signal"] as const;
 export type PubPalSpecies = (typeof PAL_SPECIES)[number];
 type SignalFamily = (typeof SIGNAL_FAMILIES)[number];
 export type PubPalVoiceId = (typeof PAL_VOICES)[number];
 
-export const PAL_ANIMATION_STATES = [
+const PAL_ANIMATION_STATES = [
   "idle",
   "noticing",
   "listening",
@@ -45,32 +44,6 @@ export const PAL_ANIMATION_STATES = [
   "error",
 ] as const;
 export type PalAnimationState = (typeof PAL_ANIMATION_STATES)[number];
-
-export type PalVisualManifest = {
-  species: PubPalSpecies;
-  /**
-   * A species names its own asset slug, which is the SAME string
-   * lib/palMascotAssets.mjs holds for it. Every onboarding species ships a
-   * master; the layered-SVG rigs are gone (captain decision 2026-09-04).
-   */
-  format: PalMascotSlug;
-  silhouette: string;
-  face: string;
-  signatureProp: string;
-  material: string;
-  idlePose: string;
-  supportedStates: readonly PalAnimationState[];
-};
-
-export const PAL_VISUAL_MANIFEST: Record<(typeof PAL_ONBOARDING_SPECIES)[number], PalVisualManifest> = {
-  robin: { species: "robin", format: PAL_MASCOT_SLUGS.robin, silhouette: "circuit robin with a warm amber signal chest", face: "bright eyes and a grounded companion gaze", signatureProp: "signal seam", material: "soft black plush with a coral signal chest and amber traces", idlePose: "upright and ready beside the route", supportedStates: PAL_ANIMATION_STATES },
-  greyhound: { species: "greyhound", format: PAL_MASCOT_SLUGS.greyhound, silhouette: "long-nosed, swept-ear greyhound", face: "loyal bright eyes and a narrow muzzle", signatureProp: "signal collar", material: "soft black plush with a coral signal chest and amber traces", idlePose: "upright and gently leaning into the route", supportedStates: PAL_ANIMATION_STATES },
-  cat: { species: "cat", format: PAL_MASCOT_SLUGS.cat, silhouette: "compact black cat with a hooked signal tail", face: "half-lidded luminous eyes and a dry smile", signatureProp: "brass bell", material: "soft black plush with a coral signal chest and amber traces", idlePose: "seated with one paw lifted", supportedStates: PAL_ANIMATION_STATES },
-  fox: { species: "fox", format: PAL_MASCOT_SLUGS.fox, silhouette: "sharp-eared quick fox with a curled brush tail", face: "curious eyes and an alert tapered muzzle", signatureProp: "route compass", material: "soft black plush with a coral signal chest and amber traces", idlePose: "forward on its toes with its tail curled", supportedStates: PAL_ANIMATION_STATES },
-  pigeon: { species: "pigeon", format: PAL_MASCOT_SLUGS.pigeon, silhouette: "round city pigeon with a proud chest", face: "side-eye with a tiny knowing brow", signatureProp: "transit tag", material: "soft black plush with a coral signal chest and amber traces", idlePose: "one foot forward, head tilted toward the street", supportedStates: PAL_ANIMATION_STATES },
-  badger: { species: "badger", format: PAL_MASCOT_SLUGS.badger, silhouette: "low, broad badger with strong mask stripes", face: "steady eyes and a reassuring blunt muzzle", signatureProp: "night lantern", material: "soft black plush with a coral signal chest and amber traces", idlePose: "planted firmly with the lantern held close", supportedStates: PAL_ANIMATION_STATES },
-  corgi: { species: "corgi", format: PAL_MASCOT_SLUGS.corgi, silhouette: "short, bright corgi with oversized ears", face: "open grin and eager round eyes", signatureProp: "crew band", material: "soft black plush with a coral signal chest and amber traces", idlePose: "front paws wide and ready to celebrate", supportedStates: PAL_ANIMATION_STATES },
-};
 
 const PAL_SPECIES_COMPATIBILITY = {
   hound: "greyhound",
@@ -172,7 +145,7 @@ export type PubPalMemory = {
   updatedAt: string;
 };
 
-export type PalUnlock = {
+type PalUnlock = {
   id: string;
   pointsRequired: number;
   category: "material" | "accessory" | "animation" | "home_object" | "lore";
@@ -200,7 +173,7 @@ export type PalOnboardingDraftV1 = {
   privacy: PalOnboardingPrivacy;
 };
 
-export const PAL_ONBOARDING_DRAFT_KEY = "pubmaxx.pub-pal-onboarding.v1";
+const PAL_ONBOARDING_DRAFT_KEY = "pubmaxx.pub-pal-onboarding.v1";
 export const PAL_ROUTE_ACTIVATION_KEY = "pubmaxx.pub-pal-route-activation.v1";
 const PAL_ANONYMOUS_OWNER_KEY = "pubmaxx.pub-pal-onboarding-owner.v1";
 let fallbackAnonymousOwner = "";
@@ -376,7 +349,7 @@ export function cleanPalDraft(value: unknown): PubPalDraft | null {
   };
 }
 
-export const PAL_UNLOCKS: PalUnlock[] = [
+const PAL_UNLOCKS: PalUnlock[] = [
   { id: "signal-ring", pointsRequired: 40, category: "accessory", label: "Signal ring" },
   { id: "gin-glass", pointsRequired: 90, category: "material", label: "Gin crystal" },
   { id: "victorian-lore", pointsRequired: 140, category: "lore", label: "Victorian London chapter" },

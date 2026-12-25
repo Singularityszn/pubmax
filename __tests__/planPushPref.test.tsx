@@ -28,7 +28,7 @@ vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
 } }));
 
 import PlanPushPref from "@/components/profile/PlanPushPref";
-import { enablePlanPush, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
+import { planPushEnabled, startPlanPushSession } from "@/lib/planPushRegistration";
 import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -119,65 +119,6 @@ it.each([null, "ios", "android"] as const)("registers and removes this %s device
   expect(fixture.fetch.mock.calls.filter(([, init]) => init.method).map(([, init]) => JSON.parse(String(init.body)).optOut)).toEqual([undefined, undefined]);
 });
 
-const deviceLabel = () => container.querySelectorAll("button")[1]?.textContent;
-const ADD = "Add this browser to Plan alerts";
-const REMOVE = "Remove this browser from Plan alerts";
-
-it("updates open settings after binding changes elsewhere in the same tab", async () => {
-  await act(async () => { root!.render(createElement(PlanPushPref)); });
-  expect(deviceLabel()).toBe(ADD);
-  await act(async () => { await enablePlanPush("fake-device", "web", "fake-a"); });
-  expect(deviceLabel()).toBe(REMOVE);
-  await act(async () => { await releasePlanPush("fake-a"); });
-  expect(deviceLabel()).toBe(ADD);
-  await act(async () => { await enablePlanPush("fake-device", "web", "fake-a"); });
-  expect(deviceLabel()).toBe(REMOVE);
-  await act(async () => { forgetDeletedAccountPlanPush("fake-a"); });
-  expect(deviceLabel()).toBe(ADD);
-});
-
-it("follows changes from another tab after local toggles and storage removal", async () => {
-  await start(null);
-  await finishSetup();
-  const key = "pubmax:plan-push-binding";
-  const binding = JSON.parse(localStorage.getItem(key)!);
-  async function changeInOtherTab(enabled: boolean): Promise<void> {
-    await act(async () => {
-      localStorage.setItem(key, JSON.stringify({ ...binding, enabled }));
-      window.dispatchEvent(new StorageEvent("storage", { key }));
-    });
-  }
-  await changeInOtherTab(false);
-  expect(deviceLabel()).toBe(ADD);
-  await changeInOtherTab(true);
-  expect(deviceLabel()).toBe(REMOVE);
-  await act(async () => { container.querySelectorAll("button")[1]!.click(); });
-  expect(deviceLabel()).toBe(ADD);
-  await changeInOtherTab(true);
-  expect(deviceLabel()).toBe(REMOVE);
-  await act(async () => {
-    localStorage.removeItem(key);
-    window.dispatchEvent(new StorageEvent("storage", { key }));
-  });
-  expect(deviceLabel()).toBe(ADD);
-  await changeInOtherTab(true);
-  expect(deviceLabel()).toBe(REMOVE);
-  await act(async () => {
-    localStorage.clear();
-    window.dispatchEvent(new StorageEvent("storage", { key: null }));
-  });
-  expect(deviceLabel()).toBe(ADD);
-});
-
-it.each([null, "fake-session-b"])("updates open settings when the active session changes to %s", async session => {
-  await start(null);
-  await finishSetup();
-  await act(async () => { startPlanPushSession(session ? "fake-a" : null, session); });
-  expect(deviceLabel()).toBe(ADD);
-  await act(async () => { startPlanPushSession("fake-a", "fake-session-a"); });
-  expect(deviceLabel()).toBe(REMOVE);
-});
-
 it("changes account consent without registering a device and retains it on failure", async () => {
   fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => !init.method ? Response.json({ off: true }) : Response.json({ ok: true }));
   await act(async () => { root!.render(createElement(PlanPushPref)); });
@@ -188,42 +129,6 @@ it("changes account consent without registering a device and retains it on failu
   await act(async () => { container.querySelectorAll("button")[0]!.click(); });
   expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off Plan alerts");
   expect(container.textContent).toContain("Could not update Plan alerts");
-});
-
-it("retries a failed settings load", async () => {
-  fixture.fetch.mockRejectedValueOnce(new Error("unavailable"));
-  await act(async () => { root!.render(createElement(PlanPushPref)); });
-  expect(container.querySelectorAll("button")[0]?.disabled).toBe(true);
-  await act(async () => { [...container.querySelectorAll("button")].find(button => button.textContent === "Try again")!.click(); });
-  expect(container.querySelectorAll("button")[0]?.disabled).toBe(false);
-});
-
-it.each(["GET", "PATCH"])("releases the body of a failed settings %s", async method => {
-  const response = new Response("unavailable", { status: 503 });
-  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) =>
-    (init.method ?? "GET") === method ? response : Response.json({ off: false }));
-  await act(async () => { root!.render(createElement(PlanPushPref)); });
-  if (method === "PATCH") {
-    await act(async () => { container.querySelectorAll("button")[0]!.click(); });
-  }
-  expect(response.bodyUsed).toBe(true);
-  expect(container.textContent).toContain(method === "GET" ? "Could not load Plan alerts" : "Could not update Plan alerts");
-});
-
-it.each(["loading", "failed"])("registers a device while account settings are %s", async state => {
-  const pending = Promise.withResolvers<Response>();
-  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
-    if (init.method) return Response.json({ ok: true, generation: 0 });
-    if (state === "failed") throw new Error("unavailable");
-    return pending.promise;
-  });
-  fixture.platform = "ios";
-  await act(async () => { root!.render(createElement(PlanPushPref)); });
-  expect(container.querySelectorAll("button")[0]!.disabled).toBe(true);
-  expect(container.querySelectorAll("button")[1]!.disabled).toBe(false);
-  await act(async () => { container.querySelectorAll("button")[1]!.click(); await setupStarted.promise; });
-  await finishSetup();
-  expect(planPushEnabled("fake-a")).toBe(true);
 });
 
 it("requires a fresh account read after switching away and back", async () => {

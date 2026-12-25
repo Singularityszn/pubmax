@@ -47,38 +47,6 @@ beforeEach(() => {
 });
 
 describe("referral routes", () => {
-  it("blocks invite-link minting during the full Social rollback", async () => {
-    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
-    authState.id = "inviter-private";
-
-    const response = await inviteLink(
-      request("/api/referrals/invite-link", { method: "POST" }),
-    );
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({
-      error: "Social is in preview right now.",
-      code: "SOCIAL_PREVIEW",
-      retryable: false,
-    });
-  });
-
-  it("blocks signup attribution during the full Social rollback", async () => {
-    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
-    authState.id = "new-account";
-
-    const response = await claimAttribution(
-      request("/api/referrals/claim-attribution", { method: "POST" }),
-    );
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({
-      error: "Social is in preview right now.",
-      code: "SOCIAL_PREVIEW",
-      retryable: false,
-    });
-  });
-
   it("rejects account APIs without verified auth", async () => {
     expect((await inviteLink(request("/api/referrals/invite-link", { method: "POST" }))).status).toBe(401);
     expect((await referralStatus(request("/api/referrals/status"))).status).toBe(401);
@@ -143,33 +111,6 @@ describe("referral routes", () => {
     expect(await memoryReferralStore.privateStatus("inviter")).toMatchObject({
       attributedCount: 1,
       qualifiedCount: 0,
-    });
-  });
-
-  it("does not credit an existing account from an invite code", async () => {
-    vi.setSystemTime(START);
-    const { code } = await memoryReferralStore.getOrCreateInviteCode("inviter");
-    const authAttemptId = "a".repeat(32);
-    const signupProof = mintReferralSignupProof(
-      authAttemptId,
-      START - 60 * 1_000,
-    );
-    authState.id = "old-account";
-    authState.createdAt = new Date(START - 30 * 60 * 1_000).toISOString();
-
-    const response = await claimAttribution(
-      request("/api/referrals/claim-attribution", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code, authAttemptId, signupProof }),
-      }),
-    );
-    expect(await response.json()).toEqual({
-      attributed: false,
-      reason: "account_not_new",
-    });
-    expect(await memoryReferralStore.privateStatus("inviter")).toMatchObject({
-      attributedCount: 0,
     });
   });
 

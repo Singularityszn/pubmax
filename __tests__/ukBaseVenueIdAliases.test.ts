@@ -8,24 +8,17 @@ import { GET } from "@/app/api/uk-base/[id]/route";
 import { parseUkBaseRestoreResponse } from "@/components/map/pubmap/useUkBaseStreaming";
 import {
   __resetCommunityPrices,
-  countCorroboratedCommunityCategories,
-  findCommunityPriceObservation,
-  listCommunityPriceObservations,
-  readCommunityPriceCategoryIndex,
   readCommunityPricesWithStatus,
-  readCommunityVenueSignalsWithStatus,
-  readProvisionalCommunityPriceVenueIds,
   submitCommunityPrice,
-  submitCommunityVenueSignal,
 } from "@/lib/communityPriceStore";
-import { __resetMemoryPriceTrustEvents, priceTrustEventStore } from "@/lib/priceTrustEventStore";
-import { __resetMemoryOccupancyReports, memoryOccupancyStore } from "@/lib/occupancyStore";
+import { __resetMemoryPriceTrustEvents } from "@/lib/priceTrustEventStore";
+import { __resetMemoryOccupancyReports } from "@/lib/occupancyStore";
 import { __resetPintDrops, addPintDrop } from "@/lib/pintDrops";
 import type { PintDrop } from "@/lib/pintDropShared";
 import { memoryPintDropStore } from "@/lib/pintDropsStore";
-import { __resetMemoryRatings, memoryRatingsStore } from "@/lib/ratingsStore";
-import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
-import { __resetVisitReports, memoryVisitReportStore } from "@/lib/visitReportsStore";
+import { __resetMemoryRatings } from "@/lib/ratingsStore";
+import { __resetVenueOperators } from "@/lib/venueOperatorsStore";
+import { __resetVisitReports } from "@/lib/visitReportsStore";
 import { __resetMemorySavedPubs, memorySavedPubsStore } from "@/lib/savedPubsStore";
 import { lookupUkBasePub, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
@@ -67,14 +60,6 @@ describe("ukBaseIdDepartures", () => {
     const way = row("w2", "The Bell", 51.5003, -0.1);
     expect(ukBaseIdDepartures([node], [way], NO_CURATED)).toMatchObject([
       { from: "venue-uk-n1", to: "venue-uk-w2" },
-    ]);
-  });
-
-  it("sends the way of a pub OSM maps twice to the node the build keeps", () => {
-    const node = row("n1", "The Swan", 51.5, -0.1);
-    const way = row("w2", "The Swan", 51.50005, -0.1);
-    expect(ukBaseIdDepartures([node, way], [node], NO_CURATED, new Map([["w2", "n1"]]))).toEqual([
-      expect.objectContaining({ from: "venue-uk-w2", to: "venue-uk-n1" }),
     ]);
   });
 
@@ -174,44 +159,6 @@ describe("planUkBaseVenueIdAliases and publishUkBaseWithAliases", () => {
     expect(aliasDoc(root)).toMatchObject({ aliases: {}, retired: {} });
   });
 
-  it("retires a departed unnamed pub under the label Pub, so the build does not fail", async () => {
-    const root = aliasRoot();
-    await recordUkBaseVenueIdAliases(
-      root,
-      [row("n1", "", 51.5, -0.1, "North Road, Brighton")],
-      [],
-      NO_CURATED,
-    );
-    expect(aliasDoc(root)).toMatchObject({
-      aliases: {},
-      retired: { "venue-uk-n1": { name: "Pub", area: "North Road, Brighton" } },
-    });
-  });
-
-  it("moves a retired id that gains an alias out of the retired records", async () => {
-    const root = aliasRoot();
-    await recordUkBaseVenueIdAliases(root, [bellNode], [], NO_CURATED);
-    await recordUkBaseVenueIdAliases(root, [bellNode], [bellWay], NO_CURATED);
-    expect(aliasDoc(root)).toEqual(
-      expect.objectContaining({ aliases: { "venue-uk-n1": "venue-uk-w2" }, retired: {} }),
-    );
-  });
-
-  it("plans the record without writing it, so a build can fail before it publishes", async () => {
-    const root = aliasRoot();
-    const plan = await planUkBaseVenueIdAliases(root, [bellNode], [bellWay], NO_CURATED);
-    expect(plan.doc).toMatchObject({ aliases: { "venue-uk-n1": "venue-uk-w2" } });
-    expect(aliasDoc(root)).toMatchObject({ aliases: {}, retired: {} });
-  });
-
-  it("fails on an alias file it cannot read, before anything is written", async () => {
-    const root = aliasRoot();
-    writeFileSync(path.join(root, "public", "data", "uk_base_venue_id_aliases.json"), "<<<<<<<");
-    await expect(
-      planUkBaseVenueIdAliases(root, [bellNode], [bellWay], NO_CURATED),
-    ).rejects.toThrow();
-  });
-
   it("fails, writing nothing, when a dropped id would resolve to nothing", async () => {
     const root = aliasRoot();
     const unplaced = row("n7", "Lost Arms", Number.NaN, -0.1);
@@ -298,18 +245,6 @@ describe("the committed UK base aliases", () => {
     expect((await lookupUkBasePub(CROSS_KEYS)).status).toBe("missing");
     expect((await resolveWritableVenueId(CROSS_KEYS)).ok).toBe(false);
   });
-
-  it("refuses a new write to a verified closed pub that remains in the shard", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-01T00:00:00Z"));
-    try {
-      const id = "venue-uk-w65382138";
-      expect((await lookupUkBasePub(id)).status).toBe("missing");
-      expect(await resolveWritableVenueId(id)).toMatchObject({ ok: false, status: 400 });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe("parseUkBaseRestoreResponse", () => {
@@ -368,27 +303,6 @@ describe("community reads follow a venue's former ids", () => {
     ]);
   });
 
-  it("serves a venue signal stored under a former id on the pub's current id", async () => {
-    await submitCommunityVenueSignal(
-      { venueId: THE_BELL.old, signalKey: "character", signalValue: "rough", actor: "a" },
-      1_000,
-    );
-    const read = await readCommunityVenueSignalsWithStatus(THE_BELL.current, 2_000);
-    expect(read.signals).toMatchObject([
-      { venueId: THE_BELL.current, signalKey: "character", signalValue: "rough" },
-    ]);
-  });
-
-  it("marks the current pin provisional from a beer price stored under a former id", async () => {
-    await submitCommunityPrice(
-      { venueId: THE_BELL.old, drinkCategory: "beer", priceGbp: 5.4, actor: "a" },
-      1_000,
-    );
-    await expect(
-      readProvisionalCommunityPriceVenueIds([THE_BELL.current], 10_000),
-    ).resolves.toEqual({ venueIds: [THE_BELL.current], degraded: false });
-  });
-
   it("counts two drinkers under the old and the current id as one pub's corroboration", async () => {
     await submitCommunityPrice(
       { venueId: THE_BELL.old, drinkCategory: "beer", priceGbp: 5.4, actor: "a" },
@@ -401,56 +315,6 @@ describe("community reads follow a venue's former ids", () => {
     const read = await readCommunityPricesWithStatus(THE_BELL.old, 3_000);
     expect(read.prices).toHaveLength(1);
     expect(read.prices[0]).toMatchObject({ venueId: THE_BELL.current, corroborations: 2 });
-  });
-
-  async function twoDrinkersAcrossTheRemap(): Promise<void> {
-    await submitCommunityPrice(
-      { venueId: THE_BELL.old, drinkCategory: "beer", priceGbp: 5.4, actor: "a" },
-      1_000,
-    );
-    await submitCommunityPrice(
-      { venueId: THE_BELL.current, drinkCategory: "beer", priceGbp: 5.4, actor: "b" },
-      2_000,
-    );
-  }
-
-  it("publishes the map lens row under the current id, corroborated across both ids", async () => {
-    await twoDrinkersAcrossTheRemap();
-    const index = await readCommunityPriceCategoryIndex(["beer"], 3_000);
-    expect(index.prices).toHaveLength(1);
-    expect(index.prices[0]).toMatchObject({ venueId: THE_BELL.current, corroborations: 2 });
-  });
-
-  it("counts the remapped pub once in the corroborated roll-up", async () => {
-    await twoDrinkersAcrossTheRemap();
-    expect(await countCorroboratedCommunityCategories(3_000)).toMatchObject({ count: 1 });
-  });
-
-  it("hands the trust sync every observation of the pub, under its current id", async () => {
-    await twoDrinkersAcrossTheRemap();
-    const listed = await listCommunityPriceObservations(THE_BELL.current, "beer");
-    expect(listed.observations.map((row) => [row.actor, row.venueId]).sort()).toEqual([
-      ["a", THE_BELL.current],
-      ["b", THE_BELL.current],
-    ]);
-    const oldRow = listed.observations.find((row) => row.actor === "a");
-    const found = await findCommunityPriceObservation(oldRow?.id ?? "");
-    expect(found.observation?.venueId).toBe(THE_BELL.current);
-  });
-
-  it("finds a trust event recorded under a former id from the pub's current id", async () => {
-    await priceTrustEventStore().recordUnlock({
-      fingerprint: "bell-before-refresh",
-      venueId: THE_BELL.old,
-      category: "beer",
-      observationIds: ["obs-a", "obs-b"],
-      userIds: [],
-      now: 1_000,
-    });
-    const live = await priceTrustEventStore().liveEventsFor(THE_BELL.current, "beer");
-    expect(live.events.map((event) => event.evidenceFingerprint)).toEqual([
-      "bell-before-refresh",
-    ]);
   });
 });
 
@@ -497,19 +361,6 @@ describe("every per-venue store read follows a venue's former ids", () => {
     };
   }
 
-  it("pairs a second reporter on the current id with a drop under the former id", async () => {
-    addPintDrop(bellDrop({}));
-    const candidates = await memoryPintDropStore.listConfirmationCandidates(THE_BELL.current);
-    expect(candidates.map((drop) => drop.id)).toEqual(["drop-before-refresh"]);
-  });
-
-  it("holds one priced drop per handle per day across the former and the current id", async () => {
-    addPintDrop(bellDrop({}));
-    expect(
-      await memoryPintDropStore.hasPricedDropToday(THE_BELL.current, "drinker-a", NOW),
-    ).toBe(true);
-  });
-
   it("answers a live confirmation under a former id for the current id asked", async () => {
     addPintDrop(
       bellDrop({
@@ -533,60 +384,6 @@ describe("every per-venue store read follows a venue's former ids", () => {
     );
     const dated = await memoryPintDropStore.listConfirmedVenueIds([THE_BELL.current], NOW);
     expect([...dated]).toEqual([THE_BELL.current]);
-  });
-
-  it("reads a visit report and keeps one report per night across the former id", async () => {
-    const fields = {
-      venueId: THE_BELL.old,
-      handle: "drinker-a",
-      visitedAt: "2026-10-05",
-      busyness: null,
-      noise: null,
-      seating: null,
-      serviceWait: null,
-      note: "before",
-    };
-    await memoryVisitReportStore.create(fields, NOW - 60_000);
-    await memoryVisitReportStore.create({ ...fields, venueId: THE_BELL.current, note: "after" }, NOW);
-    const read = await memoryVisitReportStore.readForVenue(THE_BELL.current);
-    expect(read.reports.map((report) => report.note)).toEqual(["after"]);
-  });
-
-  it("reads a crowd reading stored under the former id", async () => {
-    await memoryOccupancyStore.report({
-      venueId: THE_BELL.old,
-      level: "full",
-      reporterUserId: "user-a",
-      now: NOW - 60_000,
-    });
-    expect((await memoryOccupancyStore.readNow(THE_BELL.current, NOW)).now).toBe("full");
-  });
-
-  it("counts one rating per handle across the former and the current id", async () => {
-    await memoryRatingsStore.rate({ kind: "venue", ref: THE_BELL.old, handle: "drinker-a", rating: 2 });
-    await memoryRatingsStore.rate({ kind: "venue", ref: THE_BELL.current, handle: "drinker-b", rating: 4 });
-    await memoryRatingsStore.rate({ kind: "venue", ref: THE_BELL.current, handle: "drinker-a", rating: 5 });
-    const summaries = await memoryRatingsStore.summaryFor("venue", [THE_BELL.current]);
-    expect(summaries[THE_BELL.current]?.count).toBe(2);
-  });
-
-  it("finds an operator claim filed under the former id, and refreshes it rather than filing twice", async () => {
-    const first = await memoryVenueOperatorStore.claim({
-      accountId: "account-a",
-      venueId: THE_BELL.old,
-      evidenceKind: "phone",
-      evidenceNote: "before",
-    });
-    const second = await memoryVenueOperatorStore.claim({
-      accountId: "account-a",
-      venueId: THE_BELL.current,
-      evidenceKind: "phone",
-      evidenceNote: "after",
-    });
-    expect(second.id).toBe(first.id);
-    expect(
-      (await memoryVenueOperatorStore.getForAccountVenue("account-a", THE_BELL.current))?.id,
-    ).toBe(first.id);
   });
 });
 

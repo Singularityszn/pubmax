@@ -25,7 +25,7 @@
 import type { EstimatedPriceInput } from "@/lib/priceTier";
 
 /** The baseline engine's bases. London zone estimates use lib/zonePriceEstimate.ts. */
-export const ESTIMATE_BASES = ["chain_menu", "regional_baseline"] as const;
+const ESTIMATE_BASES = ["chain_menu", "regional_baseline"] as const;
 type EstimateBasis = (typeof ESTIMATE_BASES)[number];
 
 /**

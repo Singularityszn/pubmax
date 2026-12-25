@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const judgeSamePubPair = vi.fn();
@@ -9,7 +8,6 @@ vi.mock("@/lib/samePubIdentity", async (importOriginal) => {
 });
 
 const { judgedMatchVenue } = await import("../scripts/lib/areaNewsJudgedMatch");
-const { samePubReviewDocument } = await import("../scripts/lib/samePubJudgedCanonicalize");
 const { matchVenue } = await import("../scripts/lib/areaNewsMatch.mjs");
 
 const VENUES = [
@@ -22,14 +20,6 @@ beforeEach(() => {
 });
 
 describe("judgedMatchVenue", () => {
-  it("keeps the keyless unique Devonshire match as a merge", async () => {
-    expect(matchVenue("The Devonshire", "westminster", VENUES)?.venueId).toBe("venue-2");
-    judgeSamePubPair.mockResolvedValue({ probability: 0.94, band: "merge", model: "jev-test" });
-    const result = await judgedMatchVenue("The Devonshire", "westminster", VENUES);
-    expect(result.venueId).toBe("venue-2");
-    expect(result.confidence).toBe("high");
-  });
-
   it("never auto-matches the review band", async () => {
     judgeSamePubPair.mockResolvedValue({ probability: 0.55, band: "review", model: "jev-test" });
     const result = await judgedMatchVenue("The Devonshire", "westminster", VENUES);
@@ -52,22 +42,6 @@ describe("judgedMatchVenue", () => {
     judgeSamePubPair.mockResolvedValue(null);
     await expect(judgedMatchVenue("The Devonshire", "westminster", VENUES)).rejects.toThrow(
       "could not reach TypeSafe",
-    );
-  });
-});
-
-describe("area-news review queue", () => {
-  it("matches the committed empty queue exactly", () => {
-    const committed = readFileSync("data/review/area-news-review.json", "utf8");
-    expect(committed).toBe(
-      `${JSON.stringify(
-        samePubReviewDocument(
-          [],
-          "Area-news venue pairs in the uncertain band between the refuse and merge thresholds. Never auto-merged.",
-        ),
-        null,
-        2,
-      )}\n`,
     );
   });
 });

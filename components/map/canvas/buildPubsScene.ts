@@ -45,11 +45,11 @@ import {
 } from "./tokens";
 
 export const CLUSTER_FILTER: maplibregl.FilterSpecification = ["has", "point_count"];
-export const CLUSTER_MAX_RADIUS_PX = DONUT_OUTER_RADIUS_LARGE;
-export const CLUSTER_MIN_RADIUS_PX = DONUT_OUTER_RADIUS_SMALL;
-export const CLUSTER_DISC_SMALL_FROM_ZOOM = DONUT_SMALL_FROM_ZOOM;
-export const CLUSTER_CASING_PX = DONUT_CASING_PX;
-export const CLUSTER_RING_PX = DONUT_RING_PX;
+const CLUSTER_MAX_RADIUS_PX = DONUT_OUTER_RADIUS_LARGE;
+const CLUSTER_MIN_RADIUS_PX = DONUT_OUTER_RADIUS_SMALL;
+const CLUSTER_DISC_SMALL_FROM_ZOOM = DONUT_SMALL_FROM_ZOOM;
+const CLUSTER_CASING_PX = DONUT_CASING_PX;
+const CLUSTER_RING_PX = DONUT_RING_PX;
 
 const clusterFigureSizeExpr = (outer: number): maplibregl.ExpressionSpecification => {
   const stops: number[] = [];
@@ -62,13 +62,13 @@ const clusterFigureSizeExpr = (outer: number): maplibregl.ExpressionSpecificatio
 const CLUSTER_COUNT_BADGE_SIZE_PX = 10;
 export const CLUSTER_FILL_OPACITY = 0.98;
 export const CLUSTER_STROKE_OPACITY = 1;
-export const CLUSTER_LABEL_HALF_HEIGHT_EM = 1.2 / 2;
+const CLUSTER_LABEL_HALF_HEIGHT_EM = 1.2 / 2;
 
-export const CLUSTER_COLLISION_PADDING =
+const CLUSTER_COLLISION_PADDING =
   CLUSTER_MAX_RADIUS_PX -
   CLUSTER_LABEL_HALF_HEIGHT_EM * donutFigureFontSize(DONUT_FIGURE_MAX_LENGTH, CLUSTER_MAX_RADIUS_PX);
 
-export function clusterCaptionTopPx(outer: number): number {
+function clusterCaptionTopPx(outer: number): number {
   const ownBox =
     CLUSTER_LABEL_HALF_HEIGHT_EM * donutFigureFontSize(1, outer) + CLUSTER_COLLISION_PADDING;
   return Math.max(outer + 2, Math.ceil(ownBox) + 1);
@@ -77,7 +77,6 @@ export function clusterCaptionTopPx(outer: number): number {
 export const PROVISIONAL_BADGE_OFFSET_PX: [number, number] = [6.5, -8.5];
 const PROVISIONAL_BADGE_RADIUS_MIN_PX = 3.2;
 export const PROVISIONAL_BADGE_RADIUS_MAX_PX = 4.2;
-export const PIN_HALO_ENVELOPE_PX = 15;
 
 export function provisionalBadgePaint(
   tokens: Tokens,
@@ -103,7 +102,7 @@ export function provisionalBadgePaint(
   };
 }
 
-export const CONFIRMED_BADGE_STROKE_PX = 1.6;
+const CONFIRMED_BADGE_STROKE_PX = 1.6;
 function confirmedBadgePaint(
   tokens: Tokens,
   dark: boolean,
@@ -141,7 +140,7 @@ export const PIN_PRICE_PILL_TEXT_SIZE_EXPR: maplibregl.ExpressionSpecification =
   16.5,
   13,
 ];
-export const SELECTED_PRICE_PILL_SCALE = 1.15;
+const SELECTED_PRICE_PILL_SCALE = 1.15;
 export const SELECTED_PRICE_PILL_TEXT_SIZE_EXPR: maplibregl.ExpressionSpecification = [
   "interpolate",
   ["linear"],

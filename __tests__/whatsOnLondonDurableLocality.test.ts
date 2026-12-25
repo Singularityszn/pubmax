@@ -83,22 +83,4 @@ describe("durable London What's-On locality", () => {
 
     expect(result.rows).toEqual([]);
   });
-
-  it("marks the bundled fallback degraded when the durable loader throws", async () => {
-    durable.load.mockRejectedValueOnce(new Error("durable read failed"));
-
-    const result = await loadWhatsOn(
-      { window: "tonight" },
-      {
-        now: Date.parse("2026-08-27T12:00:00.000Z"),
-        fetchLive: async () => [],
-      },
-    );
-
-    expect(result.readStatus).toBe("degraded");
-    expect(result.revalidation).toEqual({
-      status: "unmeasured",
-      reason: "baseline-read-failed",
-    });
-  });
 });

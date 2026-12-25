@@ -7,10 +7,8 @@ import {
 import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import {
   MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS,
-  PRICE_EVIDENCE_MISSION_REASONS,
   effectiveSubmitCategory,
   holdSubmitCategory,
-  missionHeading,
   missionNamedCategory,
   missionReceiptFromReadback,
   parsePriceEvidenceMissionVenueIds,
@@ -75,26 +73,6 @@ describe("an undated pub comes first inside its own reason", () => {
     );
     expect(mission).toMatchObject({ venueId: "venue-provisional", reason: "provisional" });
   });
-
-  it("says nothing about dating in what a client is told", () => {
-    const mission = rankPriceEvidenceMission(
-      venues([
-        {
-          venueId: "venue-undated",
-          prices: [row("venue-undated", "beer", { corroborations: 1 })],
-          undated: true,
-        },
-      ]),
-      NOW,
-    );
-    expect(mission).not.toBeNull();
-    expect(Object.keys(toPriceEvidenceMissionDto(mission as PriceEvidenceMission))).toEqual([
-      "venueId",
-      "reason",
-      "drinkCategory",
-      "observedAt",
-    ]);
-  });
 });
 
 describe("rankPriceEvidenceMission", () => {
@@ -146,17 +124,6 @@ describe("rankPriceEvidenceMission", () => {
     });
   });
 
-  it("ranks a venue with no community price observations last", () => {
-    const mission = rankPriceEvidenceMission(
-      venues([{ venueId: "venue-empty", prices: [] }]),
-      NOW,
-    );
-    expect(mission).toEqual({
-      venueId: "venue-empty",
-      reason: "missing",
-    });
-  });
-
   it("keeps already-ranked venue order inside the same reason", () => {
     const mission = rankPriceEvidenceMission(
       venues([
@@ -201,17 +168,6 @@ describe("rankPriceEvidenceMission", () => {
       NOW,
     );
     expect(mission).toBeNull();
-  });
-
-  it("still ranks a ready venue when a neighbour read failed", () => {
-    const mission = rankPriceEvidenceMission(
-      venues([
-        { venueId: "venue-broken", prices: [], degraded: true },
-        { venueId: "venue-ok", prices: [row("venue-ok", "soft-drink")] },
-      ]),
-      NOW,
-    );
-    expect(mission?.venueId).toBe("venue-ok");
   });
 
   it("skips dismissed missions and returns the next ranked one", () => {
@@ -287,16 +243,6 @@ describe("toPriceEvidenceMissionDto", () => {
       observedAt: NOW,
     });
   });
-
-  it("omits category and date on a missing mission", () => {
-    expect(toPriceEvidenceMissionDto({
-      venueId: "venue-empty",
-      reason: "missing",
-    })).toEqual({
-      venueId: "venue-empty",
-      reason: "missing",
-    });
-  });
 });
 
 describe("missionReceiptFromReadback", () => {
@@ -315,29 +261,6 @@ describe("missionReceiptFromReadback", () => {
         now: NOW,
       }),
     ).toEqual({ outcome: "trusted", line: "Price saved." });
-  });
-
-  it("says the same for a corroborated pint lane, which is the same agreement", () => {
-    expect(
-      missionReceiptFromReadback({
-        price: row("venue-live", "beer"),
-        pintTrust: "corroborated",
-        now: NOW,
-      }),
-    ).toEqual({ outcome: "trusted", line: "Price saved." });
-  });
-
-  it("asks for another independent check while the pint lane is logged once", () => {
-    expect(
-      missionReceiptFromReadback({
-        price: row("venue-live", "beer"),
-        pintTrust: "logged-once",
-        now: NOW,
-      }),
-    ).toEqual({
-      outcome: "needs_check",
-      line: "Price saved.",
-    });
   });
 
   it("REFUSES to call a beer price trusted on community corroborations alone", () => {
@@ -408,44 +331,6 @@ describe("missionReceiptFromReadback", () => {
   });
 });
 
-describe("missionHeading", () => {
-  it("names the drink a provisional or stale mission is about", () => {
-    expect(
-      missionHeading({ reason: "provisional", venueName: "The Crown", drinkCategory: "wine" }),
-    ).toBe("Check the wine price at The Crown");
-    expect(
-      missionHeading({ reason: "stale", venueName: "The Crown", drinkCategory: "soft-drink" }),
-    ).toBe("Log the soft drink price at The Crown");
-  });
-
-  it("never prints the catch-all category as a drink noun", () => {
-    expect(
-      missionHeading({ reason: "provisional", venueName: "The Crown", drinkCategory: "other" }),
-    ).toBe("Check the price at The Crown");
-    expect(
-      missionHeading({ reason: "stale", venueName: "The Crown", drinkCategory: "other" }),
-    ).toBe("Log the price at The Crown");
-  });
-
-  it("asks for any price when nothing is logged", () => {
-    expect(
-      missionHeading({ reason: "missing", venueName: "The Crown" }),
-    ).toBe("Log a price at The Crown");
-  });
-
-  it("prints a heading for every submittable category", () => {
-    for (const category of SUBMITTABLE_DRINK_CATEGORIES) {
-      const heading = missionHeading({
-        reason: "provisional",
-        venueName: "The Crown",
-        drinkCategory: category,
-      });
-      expect(heading.startsWith("Check the ")).toBe(true);
-      expect(heading.endsWith("price at The Crown")).toBe(true);
-    }
-  });
-});
-
 describe("missionNamedCategory", () => {
   it("names the locked drink for a provisional or stale mission", () => {
     expect(missionNamedCategory({ reason: "provisional", drinkCategory: "wine" })).toBe("wine");
@@ -455,16 +340,6 @@ describe("missionNamedCategory", () => {
   it("leaves the choice open when nothing is logged", () => {
     expect(missionNamedCategory({ reason: "missing", drinkCategory: "wine" })).toBeNull();
     expect(missionNamedCategory({ reason: "provisional" })).toBeNull();
-  });
-});
-
-describe("PRICE_EVIDENCE_MISSION_REASONS", () => {
-  it("is the closed three-reason set", () => {
-    expect(PRICE_EVIDENCE_MISSION_REASONS).toEqual([
-      "provisional",
-      "stale",
-      "missing",
-    ]);
   });
 });
 

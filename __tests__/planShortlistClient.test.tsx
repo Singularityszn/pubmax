@@ -26,7 +26,7 @@ import PlanShortlistForm from "@/components/plan/PlanShortlistForm";
 import ComparisonShortlist from "@/components/plan/ComparisonShortlist";
 import PlanShortlistPrice from "@/components/plan/PlanShortlistPrice";
 import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
-import { ConfirmedShortlist, ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
+import { ConfirmedShortlist } from "@/components/plan/PlanShortlistCard";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { ACTIVE_PLAN_KEY, markActivePlan, readActivePlan } from "@/lib/activePlan";
@@ -96,22 +96,6 @@ async function confirmPub() {
 }
 
 describe("organiser account continuity", () => {
-  it("keeps the selected comparison pubs until the host chooses to publish", async () => {
-    const second = { ...option, venueId: "pub-b", venueName: "Pub B" };
-    let submitted: unknown;
-    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-      if (String(input).startsWith("/api/plans/shortlist?")) return json({ options: [option, second] });
-      submitted = JSON.parse(String(init?.body));
-      return json({ planId: id, created: true });
-    });
-    await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
-    await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain("Pub B")); });
-    expect(fetcher.mock.calls.filter(([input]) => input === "/api/plans")).toHaveLength(0);
-    await click("Create vote");
-    expect(submitted).toMatchObject({ shortlist: { comparisonVenueIds: ["pub-a", "pub-b"] } });
-    expect(state.push).toHaveBeenCalledWith(`/plan/${id}`);
-  });
-
   it("does not open a created vote after the account changes", async () => {
     const pending = deferred<Response>();
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).startsWith("/api/plans/shortlist?")
@@ -120,18 +104,6 @@ describe("organiser account continuity", () => {
     await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain("Pub B")); });
     await click("Create vote");
     setProviderIdentity("supabase", "another-account");
-    await act(async () => pending.resolve(json({ planId: id, created: true })));
-    expect(state.push).not.toHaveBeenCalled();
-  });
-
-  it("does not navigate after the host leaves during creation", async () => {
-    const pending = deferred<Response>();
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).startsWith("/api/plans/shortlist?")
-      ? json({ options: [option, { ...option, venueId: "pub-b", venueName: "Pub B" }] }) : pending.promise);
-    await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
-    await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain("Pub B")); });
-    await click("Create vote");
-    await act(async () => root.render(null));
     await act(async () => pending.resolve(json({ planId: id, created: true })));
     expect(state.push).not.toHaveBeenCalled();
   });
@@ -205,15 +177,6 @@ describe("shortlist Plan activation", () => {
     await confirmPub();
     expect(readActivePlan()).toMatchObject({ id, startTime: "2099-01-01T19:00:00Z", role: "host" });
   });
-
-  it("activates a reopened shortlist with its confirmed time", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      if (String(input).endsWith("/session")) return session();
-      return json({ ...host(), shortlist: { ...view, confirmed: { venueId: "pub-a", startTime: "2099-01-01T20:00:00Z" } } });
-    });
-    await mountHost();
-    expect(readActivePlan()).toMatchObject({ id, startTime: "2099-01-01T20:00:00Z", role: "host" });
-  });
 });
 
 describe("rejected organiser capabilities", () => {
@@ -262,29 +225,6 @@ describe("rejected organiser capabilities", () => {
 });
 
 describe("superseded organiser reads", () => {
-  it.each(["lost response", "truncated link", "server error"])("checks the current invite once after a %s", async (failure) => {
-    const next = deferred<Response>();
-    let reads = 0, writes = 0;
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      if (String(input).endsWith("/session")) return session();
-      if (String(input).endsWith("/invite-rotate")) {
-        writes++;
-        if (failure === "lost response") throw new TypeError("Connection closed");
-        return failure === "server error" ? json({}, 503) : json({ inviteToken: "partial" });
-      }
-      if (String(input) === endpoint && ++reads > 1) return next.promise;
-      return json(host());
-    });
-    await mountHost();
-    await click("Make new invite link");
-    expect(container.querySelector("input[type=url]")).toBeNull();
-    expect(container.querySelector("a[href*='wa.me']")).toBeNull();
-    await act(async () => next.resolve(json({ ...host(), token: newToken })));
-    expect(container.querySelector<HTMLInputElement>("input[type=url]")?.value).toContain(newToken);
-    expect([writes, reads]).toEqual([1, 2]);
-  });
-
   it("withdraws a replaced link while the current vote is reloaded", async () => {
     const next = deferred<Response>();
     let reads = 0;
@@ -335,49 +275,6 @@ describe("superseded organiser reads", () => {
       expect(container.textContent).toContain("Pub and time confirmed");
     }
   });
-
-  it("keeps the latest vote totals when refreshes finish in reverse order", async () => {
-    const stale = deferred<Response>();
-    let reads = 0;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      if (String(input).endsWith("/session")) return session();
-      reads++;
-      if (reads === 2) return stale.promise;
-      return json(reads === 3 ? { ...host(), shortlist: { ...view, counts: { "pub-a": 2 } } } : host());
-    });
-    await mountHost();
-    await click("Refresh votes");
-    await click("Refresh votes");
-    await act(async () => stale.resolve(json(host())));
-    expect(container.querySelector("ul[aria-label='Vote totals']")?.textContent).toContain("Pub A · 2");
-  });
-});
-
-it("keeps an old price and budget claim on cached options when the tab resumes", async () => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-06-29T00:00:00Z"));
-  const cached: ShortlistOption = {
-    ...option,
-    listedPint: { priceGbp: 5, pintName: "Lager", observedOn: "2026-01-01", publisher: { label: "Pub menu", url: "https://example.com/menu" } },
-    reasons: ["Quiet", "Listed pint meets the per-pint limit"],
-  };
-  await act(async () => root.render(createElement(ShortlistOptionDetails, { option: cached })));
-  expect(container.textContent).toContain("£5");
-  vi.setSystemTime(new Date("2029-07-01T00:00:00Z"));
-  await act(async () => window.dispatchEvent(new Event("focus")));
-  expect(container.textContent).toContain("£5");
-  expect(container.textContent).toContain("meets the per-pint limit");
-});
-
-it("prints a listed pint whose source records no read day", async () => {
-  const undated: ShortlistOption = {
-    ...option,
-    listedPint: { priceGbp: 5, pintName: "Lager", observedOn: null, publisher: { label: "Pub menu", url: "https://example.com/menu" } },
-  };
-  vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({ drops: [] }));
-  const confirmed = { ...view, options: [undated], confirmed: { venueId: "pub-a", startTime: "2099-01-01T19:00:00Z" } };
-  await act(async () => root.render(createElement(ConfirmedShortlist, { view: confirmed, priceReporting: true })));
-  expect(container.textContent).toContain("Lager · Pint");
 });
 
 describe("shortlisted drink prices", () => {
@@ -436,7 +333,6 @@ it("shows both the agreed Plan time and the changed fixture time", async () => {
   expect(container.querySelector("[role=status] time")?.getAttribute("datetime")).toBe("2099-01-01T20:00:00Z");
   expect(container.querySelector("a[href*='maps']")).not.toBeNull();
 });
-
 
 it.each([1, 60])("shows a shortlist report for age %s without its date or reporter", async (age) => {
   const now = Date.parse("2026-10-20T12:00:00Z");

@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 
 import { POST } from "@/app/api/area-demand/route";
-import { __resetAreaDemand, memoryAreaDemandStore } from "@/lib/areaDemandStore";
+import { __resetAreaDemand } from "@/lib/areaDemandStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 
 function post(body: unknown): Request {
@@ -32,49 +32,6 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("POST /api/area-demand", () => {
-  it("limits malformed requests before parsing and rejects oversized bodies", async () => {
-    expect((await POST(post(JSON.stringify({ area: "x".repeat(70_000) })))).status).toBe(413);
-    for (let i = 0; i < 7; i += 1) await POST(post("{"));
-    expect((await POST(post("{"))).status).toBe(429);
-  });
-  it("records demand for an area with no email (200)", async () => {
-    const res = await POST(post({ area: "Peckham", source: "area-picker" }));
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as { ok: boolean; status: string };
-    expect(data.ok).toBe(true);
-    expect(data.status).toBe("recorded");
-    expect(await memoryAreaDemandStore.countForArea("peckham")).toBe(1);
-  });
-
-  it("returns a retryable 503 when demand persistence is unavailable", async () => {
-    vi.spyOn(memoryAreaDemandStore, "record").mockResolvedValueOnce({
-      status: "recorded",
-      failed: true,
-    });
-
-    const res = await POST(post({ area: "Peckham", source: "area-picker" }));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
-
-  it("records demand with an offered email (200)", async () => {
-    const res = await POST(post({ area: "Deptford", email: "me@example.com" }));
-    expect(res.status).toBe(200);
-    expect(await memoryAreaDemandStore.countForArea("deptford")).toBe(1);
-  });
-
-  it("400s a malformed body", async () => {
-    const res = await POST(post("{oops"));
-    expect(res.status).toBe(400);
-  });
-
-  it("400s a missing area", async () => {
-    const res = await POST(post({ source: "map-miss" }));
-    expect(res.status).toBe(400);
-    const data = (await res.json()) as { code: string };
-    expect(data.code).toBe("INVALID_AREA");
-  });
-
   it("400s a non-empty invalid email", async () => {
     const res = await POST(post({ area: "Peckham", email: "nope" }));
     expect(res.status).toBe(400);

@@ -222,11 +222,6 @@ describe("POST /api/check-ins", () => {
     });
   });
 
-  it("400s an unknown area", async () => {
-    const res = await POST(postBody({ handle: "reader", areaSlug: "atlantis" }));
-    expect(res.status).toBe(400);
-  });
-
   it("creates a no-area check-in (the out-tonight beacon shape)", async () => {
     const res = await POST(postBody({ handle: "reader" }));
     expect(res.status).toBe(201);

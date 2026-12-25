@@ -3,53 +3,6 @@ import { describe, expect, it } from "vitest";
 import { GROUP_PREF_MAX_ATMOSPHERE_CHIPS, overlapGroupPrefs, parseMatePreference, type MatePreference } from "@/lib/groupPrefs";
 
 describe("group preferences", () => {
-  it("fails soft with an empty crew", () => {
-    expect(overlapGroupPrefs([])).toEqual({
-      mateCount: 0,
-      hardConstraints: {
-        budgetBand: null,
-        budgetLabel: null,
-        zeroProofRequired: false,
-        accessibilityRequired: false,
-        weatherShelterRequired: false,
-        sharedAtmosphereChips: [],
-      },
-      softScore: 0,
-      scoreLabel: "No picks yet",
-      summaryLabels: ["waiting on mate picks"],
-      mustHaveLabels: [],
-    });
-  });
-
-  it("turns one mate pick into a summary with hard constraints", () => {
-    const overlap = overlapGroupPrefs([
-      {
-        mateId: "host",
-        budgetBand: "standard",
-        atmosphereChips: ["chatty"],
-        zeroProof: false,
-        accessibilityRequired: false,
-        weatherShelterRequired: false,
-      },
-    ]);
-
-    expect(overlap).toMatchObject({
-      mateCount: 1,
-      hardConstraints: {
-        budgetBand: "standard",
-        budgetLabel: "standard-price pints",
-        zeroProofRequired: false,
-        accessibilityRequired: false,
-        weatherShelterRequired: false,
-        sharedAtmosphereChips: ["chatty"],
-      },
-      softScore: 100,
-      scoreLabel: "First pick saved",
-      mustHaveLabels: ["Budget: standard-price pints"],
-    });
-    expect(overlap.summaryLabels).toEqual(["Budget: standard-price pints", "Shared vibe: Chatty tables"]);
-  });
-
   it("promotes the strictest budget and any must-have asks to hard constraints", () => {
     const overlap = overlapGroupPrefs([
       {

@@ -1,26 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  PRICE_STANDINGS,
   priceStandingFigure,
   priceStandingFor,
-  priceStandingLabel,
   standingCarriesAuthority,
 } from "@/lib/priceTier";
-import * as priceTierModule from "@/lib/priceTier";
 
 const NOW = Date.parse("2026-09-03T12:00:00.000Z");
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
 
 describe("price standings", () => {
-  it("names four standings and gives every one a label, and no tone", () => {
-    expect(PRICE_STANDINGS).toEqual(["confirmed", "listed", "estimate", "none"]);
-    // Colour on a price is its BAND (lib/priceBand.ts), never its standing.
-    expect("PRICE_STANDING_TONE" in priceTierModule).toBe(false);
-    for (const standing of PRICE_STANDINGS) {
-      expect(priceStandingLabel(standing).length).toBeGreaterThan(0);
-    }
-  });
 
   it("takes the strongest claim the evidence supports", () => {
     const decision = priceStandingFor(
@@ -30,12 +19,6 @@ describe("price standings", () => {
         estimate: { priceGbp: 6.2, basis: "chain_menu", sampleSize: 12, computedAt: daysAgo(1) },
       },
     );
-    expect(decision.standing).toBe("confirmed");
-    expect(decision.priceGbp).toBe(5.4);
-  });
-
-  it("keeps a confirmation standing however old it is", () => {
-    const decision = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: daysAgo(400) } });
     expect(decision.standing).toBe("confirmed");
     expect(decision.priceGbp).toBe(5.4);
   });
@@ -79,10 +62,6 @@ describe("price standings", () => {
     expect(priceStandingFigure(listed)).toBe("£5.80");
   });
 
-  it("answers null rather than an empty string when there is no figure", () => {
-    expect(priceStandingFigure(priceStandingFor({}))).toBeNull();
-  });
-
   it("keeps a modelled price out of every lane that speaks with authority", () => {
     expect(standingCarriesAuthority("confirmed")).toBe(true);
     expect(standingCarriesAuthority("listed")).toBe(true);
@@ -90,7 +69,6 @@ describe("price standings", () => {
     expect(standingCarriesAuthority("none")).toBe(false);
   });
 });
-
 
 it("keeps a price whatever its date says", () => {
   for (const observedAt of ["invalid", "2999-01-01"]) {

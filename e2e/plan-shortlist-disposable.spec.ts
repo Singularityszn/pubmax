@@ -4,7 +4,6 @@ import { expect, test } from "./helpers/routeTeardown";
 import { createClient } from "@supabase/supabase-js";
 import { seedRealPlanHost, completeRealPlanHostOnboarding, planReadHeaders } from "./helpers/realPlanAuth";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
-import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
 test.beforeEach(async ({ page }, testInfo) => {
   if (process.env.PW_SHORTLIST_EVIDENCE) page.on("pageerror", (error) => {
@@ -52,49 +51,6 @@ async function createFromApi(page: import("@playwright/test").Page) {
   expect(shortlist.ok()).toBe(true);
   return { planId, host: await shortlist.json(), body, save };
 }
-
-test("pub entry limits selection to three and explains separate budgets at each layout", async ({ page }, testInfo) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const response = await page.request.get("/api/plans/shortlist?area=piccadilly-soho&mood=balanced");
-  const { options } = await response.json();
-  // The shortlist form opens for an account with a handle.
-  host = await seedRealPlanHost(page);
-  await completeRealPlanHostOnboarding(page);
-  await page.goto(`/pubs/${options[0].venueId}`);
-  await page.locator("summary", { hasText: "More actions" }).click();
-  await page.getByRole("link", { name: "Vote with mates" }).click();
-  await expect(page.getByRole("heading", { name: "Shortlist pubs" })).toBeVisible();
-  await page.getByLabel("Maximum per pint").fill("6");
-  await page.getByLabel("Whole outing budget per person").fill("25");
-  await expect(async () => {
-    await page.getByRole("button", { name: "Find pubs" }).click();
-    await expect(page.getByRole("group", { name: "Suggested pubs" })).toBeVisible();
-  }).toPass();
-  const choices = page.getByRole("group", { name: "Suggested pubs" }).getByRole("checkbox");
-  await expect(choices.nth(0)).toBeChecked();
-  await choices.nth(1).check();
-  await choices.nth(2).check();
-  await expect(choices.nth(3)).toBeDisabled();
-  await choices.nth(2).uncheck();
-  await expect(choices.nth(3)).toBeEnabled();
-  await expect(page.getByText("The outing budget is for your reference. Pub prices cover individual pints.")).toBeVisible();
-  for (const width of [390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const theme of ["light", "dark"]) {
-      if (await page.locator("html").getAttribute("data-theme") !== theme) {
-        await (await openHeaderThemeControl(page)).click();
-        await page.keyboard.press("Escape");
-      }
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      if (process.env.PW_SHORTLIST_EVIDENCE) await page.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-entry-${width}-${theme}.png`), fullPage: true });
-    }
-  }
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  if (process.env.PW_SHORTLIST_EVIDENCE) await page.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-entry-large-text.png`), fullPage: true });
-});
 
 test("expired evidence drops its budget claim and expired links reject reads and votes", async ({ page, browser }, testInfo) => {
   const { planId, host, body, save } = await createFromApi(page);

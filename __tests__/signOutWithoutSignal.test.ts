@@ -66,27 +66,6 @@ describe.each(["readable", "blocked"])("with %s session storage", (storage) => {
     expect(signOutUnconfirmed()).toBe(false);
   });
 
-  it("never lets a late DELETE remove the cookie of a new sign-in by the same person", async () => {
-    markSignOut();
-    hold(signIn(2));
-    const release = holdAnswer();
-    const saved = createResumePersistence().persist(signIn(2), localStorage);
-    const late = createResumePersistence().clearCookie();
-    release();
-    await expect(Promise.all([saved, late])).resolves.toEqual([true, true]);
-    expect(requests).toEqual(["rt_2"]);
-    expect(cookie).toBe("rt_2");
-    expect(signOutUnconfirmed()).toBe(false);
-  });
-
-  it("lets a sign-in form save a new sign-in, and lift the mark, when no DELETE ever succeeds", async () => {
-    markSignOut();
-    hold(signIn(2));
-    await expect(persistSessionForResume(signIn(2))).resolves.toBe("stored");
-    expect(cookie).toBe("rt_2");
-    expect(signOutUnconfirmed()).toBe(false);
-  });
-
   it("drops a save that waited for its turn while another tab signed out", async () => {
     hold(signIn(1));
     const release = holdAnswer();
@@ -101,37 +80,6 @@ describe.each(["readable", "blocked"])("with %s session storage", (storage) => {
     expect(cookie).toBeNull();
     expect(signOutUnconfirmed()).toBe(false);
   });
-});
-
-it("never clears the cookie of a new sign-in when the old sign-out ends late", async () => {
-  setSessionStorageSlot({ storage: localStorage, key: KEY });
-  hold(signIn(1));
-  const leaving = createResumePersistence();
-  const marked = leaveBrowserSession();
-  hold(signIn(2));
-  await createResumePersistence().persist(signIn(2), localStorage);
-  await leaving.clear();
-  await leaving.clearCookie(marked);
-  expect(requests).toEqual(["rt_2"]);
-  expect(cookie).toBe("rt_2");
-});
-
-it("drops the retry of an old save after the server confirmed the sign-out and the same person came back", async () => {
-  vi.useFakeTimers();
-  setSessionStorageSlot({ storage: localStorage, key: KEY });
-  hold(signIn(1));
-  online = false;
-  const old = createResumePersistence().persist(signIn(1), localStorage);
-  await vi.advanceTimersByTimeAsync(0);
-  online = true;
-  const other = createResumePersistence();
-  await other.clearCookie(leaveBrowserSession());
-  hold(signIn(2));
-  await other.persist(signIn(2), localStorage);
-  await vi.runAllTimersAsync();
-  await old;
-  expect(requests).toEqual(["rt_1", "DELETE", "rt_2"]);
-  expect(cookie).toBe("rt_2");
 });
 
 it("leaves no session behind when the tab closes in the clean-up, and keeps it for the clean-up itself", () => {

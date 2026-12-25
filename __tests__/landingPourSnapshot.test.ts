@@ -33,8 +33,8 @@ vi.mock("node:fs/promises", () => ({
 }));
 
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
-import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
-import { countPourPubs, pickPourPreview, snapPourBudget } from "@/lib/landingPourData";
+import { buildPourMapHref, buildPourPlanHref } from "@/lib/landingPourLinks";
+import { countPourPubs } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-05T18:00:00Z")); });
@@ -76,50 +76,12 @@ describe("landing pour snapshot", () => {
   });
 });
 
-describe("landing pour preview rows", () => {
-  const row = (pub: string, drink: string, pricePence: number) => ({ pub, drink, pricePence });
-
-  it("shows four pubs with varied drinks, cheapest first", () => {
-    const rows = [
-      row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Oak", "Bud Light", 199),
-      row("Swan", "Carling", 258), row("Hand", "Carlsberg, Pint", 310), row("Bell", "Carlsberg", 320), row("Crown", "Stout", 340),
-    ];
-    expect(pickPourPreview(rows)).toEqual([rows[0], rows[4], rows[5], rows[7]]);
-  });
-
-  it("keeps branches as separate rows when a budget reaches nothing else", () => {
-    const rows = [row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Oak", "Bud Light", 199)];
-    expect(pickPourPreview(rows)).toEqual(rows);
-  });
-
-  it("treats a diet mark as the same drink", () => {
-    const rows = [row("A", "Flat White", 220), row("B", "Flat White, Cup", 300), row("C", "Flat White", 310), row("D", "Flat White", 320), row("E", "Flat White (V)", 350)];
-    expect(pickPourPreview(rows)).toEqual(rows.slice(0, 4));
-  });
-
-  it("sends the varied pubs with their places when one chain fills the cheapest price", async () => {
-    chain.on = true;
-    try {
-      const beer = (await loadLandingPourLanes())[0]!;
-      const shown = pickPourPreview(beer.rows);
-      expect(shown.map((item) => item.venueId)).toEqual(["moon-0", "oak", "yew", "zed"]);
-      expect(shown.every((item) => item.point)).toBe(true);
-    } finally {
-      chain.on = false;
-    }
-  });
-});
-
 describe("landing pour budgets and counts", () => {
   it.each([["coffee", "coffee"], ["af", "alcohol-free"], ["wine", "wine"], ["cocktail", "cocktail"]] as const)("opens the named %s pub with the selected budget", (lane, category) => {
     const href = new URL(buildPourMapHref(lane, 300, "venue-1ynmd1u"), "https://pubmaxxing.com");
     expect(href.searchParams.get("drink")).toBe(category);
     expect(href.searchParams.get("drinkMax")).toBe("3.00");
     expect(href.searchParams.get("sel")).toBe("venue-1ynmd1u");
-  });
-  it("snaps budgets to ten pence before handing them to the map", () => {
-    expect(snapPourBudget(505)).toBe(510);
-    expect(buildPourMapHref("beer", 505)).toContain("max=5.10");
   });
 
   it.each([
@@ -137,16 +99,5 @@ describe("landing pour budgets and counts", () => {
     expect(href.searchParams.get("drink")).toBe(category);
     expect(href.searchParams.get("drinkMax")).toBe("5.70");
     expect(href.searchParams.get("alt")).toBe(style ?? null);
-  });
-
-  it("clears selected stops when the Pour tab changes drink lanes", () => {
-    const stops = [{ venueId: "greyhound" }];
-    expect(pourPlanStopsForLaneChange(stops, "coffee", "coffee")).toBe(stops);
-    expect(pourPlanStopsForLaneChange(stops, "coffee", "beer")).toEqual([]);
-  });
-
-  it("counts every pub at or below the cap, including prices between steps", () => {
-    expect(countPourPubs({ 300: 2, 310: 3, 320: 1 }, 310)).toBe(5);
-    expect(countPourPubs({ 300: 2, 310: 3, 320: 1 }, 300)).toBe(2);
   });
 });

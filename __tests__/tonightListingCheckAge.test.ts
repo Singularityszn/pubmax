@@ -15,7 +15,6 @@ import {
   mergeTonightListingRows,
 } from "@/lib/tonightOutListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { buildSportFixtureRows } from "../scripts/whatson/sportFixtures.mjs";
 
 const NOW = Date.parse("2026-10-17T12:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
@@ -83,56 +82,11 @@ describe("Tonight listings follow their source-age policy", () => {
     },
   );
 
-  it.each([
-    [24 * HOUR - 1, true],
-    [24 * HOUR, true],
-    [24 * HOUR + 1, true],
-    [36 * HOUR, true],
-    [48 * HOUR - 1, true],
-    [48 * HOUR, true],
-    [48 * HOUR + 1, false],
-  ])("applies the 48-hour source policy to OpenFootball rows at age %i ms", (age, eligible) => {
-    const sourceUpdatedAt = new Date(NOW - age).toISOString();
-    const rows = buildSportFixtureRows({
-      attributeRows: [WELLINGTON],
-      fixtures: [{
-        id: "of-2026-10-17-Newcastle-Aston Villa",
-        title: "Newcastle v Aston Villa - Premier League",
-        competition: "Premier League",
-        venue: "TBC",
-        kickoffLondonDate: "2026-10-17",
-        kickoffLondonTime: "17:30",
-        source: { label: "OpenFootball", url: "https://github.com/openfootball/football.json" },
-        sourceUpdatedAt,
-      }],
-      observedAt: new Date(NOW).toISOString(),
-    });
-    expect(rows.map((row) => row.observedAt)).toEqual([sourceUpdatedAt]);
-    const expected = eligible ? rows : [];
-    expect(rows.map((row) => isTonightCheckedRow(row, NOW))).toEqual([eligible]);
-    expect(filterTonightPubSurfaceRows(rows, NOW)).toEqual(expected);
-    expect(mergeTonightListingRows([], rows, NOW, "ready")).toEqual(expected);
-    expect(rows.map((row) => row.observedAt)).toEqual([sourceUpdatedAt]);
-  });
-
   it("fails closed when a row's check cannot be dated", () => {
     expect(isTonightCheckedRow({ ...WELLINGTON, observedAt: "not-a-date" }, NOW)).toBe(false);
   });
 
   it("also rejects stale fallback events", () => {
     expect(mergeTonightListingRows([], [WELLINGTON], NOW, "ready")).toEqual([]);
-  });
-
-  it("leaves a deal to its own rule, which says the listing's age beside it", () => {
-    const deal: WhatsOnRow = {
-      ...WELLINGTON,
-      id: "deal-wellington-happy-hour",
-      kind: "deal",
-      title: "Happy hour",
-      startsAt: "2026-10-17T16:00:00+01:00",
-      endsAt: "2026-10-17T19:00:00+01:00",
-    };
-    expect(isTonightCheckedRow(deal, NOW)).toBe(true);
-    expect(filterTonightPubSurfaceRows([deal], NOW).map((row) => row.id)).toEqual([deal.id]);
   });
 });

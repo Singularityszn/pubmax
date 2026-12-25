@@ -72,7 +72,10 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
           ))}
         </RowList>
       ) : search ? (
-        <p role="status">{search.pubs ? "No pub by that name yet. Check the spelling." : "We could not search pubs just now. Try again."}</p>
+        <>
+          <p role="status">{search.pubs ? "No pub by that name yet. Check the spelling, or tell us about it." : "We could not search pubs just now. Try again."}</p>
+          {search.pubs ? <a className="businessLink" href={`/add-a-pub?name=${encodeURIComponent(search.query)}`} target="_blank" rel="noopener">Add your pub</a> : null}
+        </>
       ) : null}
       {back}
     </section>

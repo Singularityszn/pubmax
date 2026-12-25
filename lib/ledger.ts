@@ -67,7 +67,7 @@ export type LedgerEntry = {
 // UTC server. Returns null
 // for an unparseable/missing timestamp rather than throwing — the entry still
 // renders, just without a date.
-export function formatLedgerDate(iso: string): string | null {
+function formatLedgerDate(iso: string): string | null {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return null;
   return new Date(t).toLocaleDateString("en-GB", {
@@ -178,7 +178,7 @@ export function buildFamilyTableEntries(drops: LedgerSourceDrop[]): FamilyTableE
 // through /api/ledger/[id].
 
 /** The fallback attribution when a handle is empty/unresolvable. */
-export const REDACTED_ANON_LABEL = "A regular";
+const REDACTED_ANON_LABEL = "A regular";
 
 /**
  * Redact a handle to a deterministic initials-style form:
@@ -190,7 +190,7 @@ export const REDACTED_ANON_LABEL = "A regular";
  * back to the handle, and tasteful enough to keep the human feel of the table.
  * Empty/unknown handles → REDACTED_ANON_LABEL.
  */
-export function redactHandle(raw: string | null | undefined): string {
+function redactHandle(raw: string | null | undefined): string {
   const bare = handleOnly(raw); // normalized, no "@"; "anon" fallback for empty
   if (!raw || bare === "anon") return REDACTED_ANON_LABEL;
   const initials = bare

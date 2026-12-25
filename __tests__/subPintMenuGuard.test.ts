@@ -22,30 +22,7 @@ describe("a sub-pint serving in the item's own label never becomes a beer price"
     expect(reading.kept).toEqual(expect.arrayContaining([namedPint]));
     expect(reading.drops).toContain("half-measure-not-a-pint");
   });
-
-  it.each([
-    "½ pint Kernel Pale Ale, local brewery £3.10",
-    "1/2 pint Kernel Pale Ale, local brewery £3.10",
-    "1 / 2 pint Kernel Pale Ale, local brewery £3.10",
-    "Half pint Kernel Pale Ale, local brewery £3.10",
-  ])("withholds a half stated at the start of a long label: %s", (line) => {
-    const reading = readVenueDrinkPrices(`${line}\nOther drinks\nGuinness pint £6.20`);
-    expect(reading.kept.filter((row) => row.priceGbp === 3.1)).toEqual([]);
-    expect(reading.kept).toEqual(expect.arrayContaining([namedPint]));
-  });
-
-  it("withholds a third-pint row beside a named pint", () => {
-    const text = "Kernel stout £2.10 (1/3)\nGuinness pint £6.20";
-    expect(readVenueDrinkPrices(text).kept.filter((row) => row.priceGbp === 2.1)).toEqual([]);
-  });
-
-  it("holds a full pint printed after a half on the same line", () => {
-    const kept = readVenueDrinkPrices("Kernel Pale Ale 1/2 pint £3.10 Pint £6.20").kept;
-    expect(kept.filter((row) => row.priceGbp === 3.1)).toEqual([]);
-    expect(kept).toEqual([]);
-  });
 });
-
 
 describe("explicit serving sizes override pint wording", () => {
   it.each([

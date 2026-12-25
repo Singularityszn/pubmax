@@ -76,7 +76,7 @@ type UnknownHoursReason =
   | "holiday-calendar-unknown";
 
 /** Hours read into a weekly table plus the bank holiday rule, when stated. */
-export type HolidayAwareHours = {
+type HolidayAwareHours = {
   /** Windows per weekday, 0 = Sunday. An empty list is a closed day. */
   weekly: Record<number, OpeningWindow[]>;
   /** The `PH` rule's windows; an empty list is `PH off`; null when unstated. */
@@ -92,7 +92,7 @@ const RULE = /^(.*?)\s+((?:\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}(?:\s*,\s*)?)+|off)$
  * `Su,PH 12:00-19:00` is a Sunday rule AND a holiday rule. Null when any rule
  * is one the shared reader (lib/osmOpeningHours.ts) does not read.
  */
-export function readHolidayAwareHours(raw: string | null | undefined): HolidayAwareHours | null {
+function readHolidayAwareHours(raw: string | null | undefined): HolidayAwareHours | null {
   if (typeof raw !== "string" || !raw.trim()) return null;
   const regularRules: string[] = [];
   let holiday: OpeningWindow[] | null = null;
@@ -189,7 +189,7 @@ function shiftDay(day: CivilDay, offset: number): CivilDay {
 }
 
 /** True, false, or null when the calendar above does not cover the year. */
-export function isBankHoliday(ymd: string): boolean | null {
+function isBankHoliday(ymd: string): boolean | null {
   const year = Number(ymd.slice(0, 4));
   const list = ENGLAND_WALES_BANK_HOLIDAYS[year];
   return list ? list.includes(ymd) : null;

@@ -9,6 +9,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import SignInScene from "@/components/auth/SignInScene";
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import BusinessToday from "@/components/business/BusinessToday";
+import BusinessWelcome from "@/components/business/BusinessWelcome";
 import ClaimPub from "@/components/business/ClaimPub";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import type { BusinessPub } from "@/lib/businessPubs";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
+import { loginPageHasSessionHint } from "@/lib/loginPageFraming";
 import { readPubCode } from "@/lib/pubRewards";
 
 import "./business.css";
@@ -29,38 +31,35 @@ function scannedCode(): string {
   return readPubCode(new URLSearchParams(window.location.search).get("code")) ?? "";
 }
 
-function signInHref(code: string): Route {
-  return `/login?mode=signin&from=${encodeURIComponent(code ? `${BUSINESS_PATH}?code=${code}` : BUSINESS_PATH)}` as Route;
+function hasStoredSession(): boolean {
+  try {
+    return loginPageHasSessionHint({ storageKeys: Object.keys(window.localStorage) });
+  } catch {
+    return false;
+  }
+}
+
+function doorHref(mode: "signin" | "signup", code: string): Route {
+  return `/login?mode=${mode}&from=${encodeURIComponent(code ? `${BUSINESS_PATH}?code=${code}` : BUSINESS_PATH)}` as Route;
 }
 
 export default function BusinessApp() {
   const { session, accountRevision } = useAuth();
-  const { signedOut } = useViewerSession();
+  const { signedOut, unresolved } = useViewerSession();
+  // This device may hold a session, so wait for the account in place of the welcome.
+  const sessionHinted = useSyncExternalStore(subscribeToNothing, hasStoredSession, () => false);
+  const welcome = signedOut || (unresolved && !sessionHinted);
   const code = useSyncExternalStore(subscribeToNothing, scannedCode, () => "");
   return (
     <div className="businessApp">
       <header className="businessBar">
         <PubmaxxWordmark />
         <span>for Business</span>
-        {signedOut ? null : <YouAvatarLink />}
+        {welcome ? <Link<string> className="businessLink businessSignIn" href={doorHref("signin", code)}>Sign in</Link> : <YouAvatarLink />}
       </header>
       <main id="main" className="businessMain">
-        {signedOut ? (
-          <div className="businessWelcome">
-            <SignInScene />
-            <Screen
-              as="div"
-              title="See who wants to come to your pub"
-              lede="Get table requests as they arrive. See how many people look you up, ask the way and plan a night with you."
-            >
-              <div className="businessWelcomeAction">
-                <Button asChild size="large" shape="pill" data-primary-action="">
-                  <Link<string> href={signInHref(code)}>Sign in</Link>
-                </Button>
-              </div>
-            </Screen>
-          </div>
-        ) : session ? <MyPubs key={`${session.user.id}:${accountRevision}`} />
+        {welcome ? <BusinessWelcome signUp={doorHref("signup", code)} />
+          : session ? <MyPubs key={`${session.user.id}:${accountRevision}`} />
           : <p className="businessWait" role="status">Opening your pub…</p>}
       </main>
     </div>

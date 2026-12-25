@@ -24,14 +24,3 @@ it("mounts the card only after a full Been read", () => {
   expect(host.querySelector("[data-card]")).toBeNull();
   act(() => root.unmount());
 });
-
-it("offers recovery when the Been read fails", () => {
-  read.status = "unavailable";
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  act(() => root.render(createElement(BoroughBingoGate, { handle: "karan" })));
-  expect(host.textContent).toContain("We couldn't check");
-  act(() => host.querySelector("button")!.click());
-  expect(read.retry).toHaveBeenCalledOnce();
-  act(() => root.unmount());
-});

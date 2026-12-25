@@ -30,7 +30,6 @@ import {
 // re-exported here so server callers (route, tests) keep one import site and the
 // UI ↔ validation source of truth can never drift.
 export {
-  REACTION_KEYS,
   isReactionKey,
   type ReactionKey,
 } from "@/lib/reactions";

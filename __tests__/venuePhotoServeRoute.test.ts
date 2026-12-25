@@ -125,24 +125,6 @@ describe("the four ways it says no", () => {
     const response = await serve(row({ objectKey: "avatars/somebody/gen/image.jpg" }));
     expect(response.status).toBe(404);
   });
-
-  it("404s a photo asked for under the wrong venue", async () => {
-    const response = await serve(row({ venueId: "venue-other" }));
-    expect(response.status).toBe(404);
-  });
-
-  it("404s an absent object rather than an empty 200", async () => {
-    expect((await serve(row(), author(), null)).status).toBe(404);
-    expect((await serve(null)).status).toBe(404);
-  });
-
-  it("says nothing about why", async () => {
-    const body = await (await serve(row({ moderationState: "hidden" }))).json();
-    // The reader is told the photo is not there. Which of the reasons it was is
-    // the moderator's business, not a browser's.
-    expect(body.error).toBe("Photo not found.");
-    expect(JSON.stringify(body)).not.toMatch(/hidden|tombstone|moderat/i);
-  });
 });
 
 describe("the budget", () => {

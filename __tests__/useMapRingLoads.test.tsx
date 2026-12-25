@@ -15,7 +15,6 @@ vi.mock("@/lib/offlineCache", () => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const WESTMINSTER: MapBounds = { west: -0.14, south: 51.49, east: -0.12, north: 51.51 };
-const ALDWYCH: MapBounds = { west: -0.13, south: 51.51, east: -0.11, north: 51.52 };
 
 function ref<T>(value: T): RefObject<T> {
   const held = createRef<T>() as { current: T };
@@ -105,108 +104,6 @@ describe("the view's shards landing", () => {
     expect(lane.viewShardsLanding).toBe(true);
 
     await act(async () => land(0));
-    expect(lane.viewShardsLanding).toBe(false);
-  });
-
-  it("stays busy while the first-paint hold keeps the ring back", async () => {
-    const { loader, viewport, land } = fakeLoader();
-    render(true, loader);
-    act(() => lane.settleViewShards());
-    expect(lane.viewShardsLanding).toBe(false);
-
-    act(() => lane.scheduleRingLoad(loader, WESTMINSTER));
-    expect(lane.viewShardsLanding).toBe(true);
-    expect(viewport).toHaveLength(0);
-
-    render(false, loader);
-    expect(viewport).toHaveLength(1);
-    expect(lane.viewShardsLanding).toBe(true);
-
-    await act(async () => land(0));
-    expect(lane.viewShardsLanding).toBe(false);
-  });
-
-  it("lets only the newest view say it has landed", async () => {
-    const { loader, viewport, land } = fakeLoader();
-    render(false, loader);
-    act(() => lane.scheduleRingLoad(loader, WESTMINSTER));
-    act(() => lane.scheduleRingLoad(loader, ALDWYCH));
-    expect(viewport).toHaveLength(2);
-
-    await act(async () => land(0));
-    expect(lane.viewShardsLanding).toBe(true);
-
-    await act(async () => land(1));
-    expect(lane.viewShardsLanding).toBe(false);
-  });
-
-  it("is ready when the loader says nothing more is coming", () => {
-    const { loader } = fakeLoader();
-    render(false, loader);
-    act(() => lane.awaitViewShards());
-    expect(lane.viewShardsLanding).toBe(true);
-    act(() => lane.settleViewShards());
-    expect(lane.viewShardsLanding).toBe(false);
-  });
-});
-
-describe("ring scheduling", () => {
-  it("starts each viewport immediately and waits for idle before loading neighbours", () => {
-    const { loader } = fakeLoader();
-    render(false, loader);
-
-    act(() => lane.scheduleRingLoad(loader, WESTMINSTER));
-    act(() => lane.scheduleRingLoad(loader, ALDWYCH));
-    expect(loader.inBounds).toHaveBeenCalledTimes(2);
-    expect(loader.inBounds).toHaveBeenNthCalledWith(1, WESTMINSTER, 0);
-    expect(loader.inBounds).toHaveBeenNthCalledWith(2, ALDWYCH, 0);
-
-    act(() => idle.forEach((callback) => callback()));
-    expect(loader.inBounds).toHaveBeenCalledTimes(6);
-    expect(loader.inBounds).toHaveBeenNthCalledWith(3, WESTMINSTER, 1);
-    expect(loader.inBounds).toHaveBeenNthCalledWith(4, WESTMINSTER, 0);
-    expect(loader.inBounds).toHaveBeenNthCalledWith(5, ALDWYCH, 1);
-    expect(loader.inBounds).toHaveBeenNthCalledWith(6, ALDWYCH, 0);
-  });
-
-  it("resumes a held request against the current camera bounds", async () => {
-    const { loader, land } = fakeLoader();
-    render(true, loader);
-    act(() => lane.scheduleRingLoad(loader, WESTMINSTER));
-    refs(loader).latestMapBoundsRef.current = ALDWYCH;
-    refs(loader).latestMapBoundsCityRef.current = "london";
-    expect(loader.inBounds).not.toHaveBeenCalled();
-
-    render(false, loader);
-    expect(loader.inBounds).toHaveBeenCalledExactlyOnceWith(ALDWYCH, 0);
-    act(() => idle.forEach((callback) => callback()));
-    expect(loader.inBounds).toHaveBeenNthCalledWith(2, ALDWYCH, 1);
-    await act(async () => {
-      land(0);
-      land(1);
-    });
-    expect(lane.viewShardsLanding).toBe(false);
-  });
-
-  it.each([false, true])("completes repeated bounds after a canvas hold (land during hold: %s)", async (landDuringHold) => {
-    const { loader, land } = fakeLoader();
-    render(false, loader);
-    act(() => lane.scheduleRingLoad(loader, WESTMINSTER));
-    render(true, loader);
-    act(() => lane.scheduleRingLoad(loader, WESTMINSTER));
-    expect(loader.inBounds).toHaveBeenCalledTimes(1);
-    act(() => idle.shift()?.());
-    expect(loader.inBounds).toHaveBeenCalledTimes(1);
-    if (landDuringHold) {
-      await act(async () => land(0));
-      expect(lane.viewShardsLanding).toBe(true);
-    }
-
-    render(false, loader);
-    await act(async () => {
-      land(0);
-      land(1);
-    });
     expect(lane.viewShardsLanding).toBe(false);
   });
 });

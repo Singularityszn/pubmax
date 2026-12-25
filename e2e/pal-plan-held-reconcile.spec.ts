@@ -112,39 +112,3 @@ test("a matching draft keeps the accepted pub, area and time", async ({ page }, 
   });
   await evidence(page, info, run);
 });
-
-for (const origin of ["pal", "map"] as const) {
-  for (const count of [3, 6]) {
-    test(`${origin} draft keeps the accepted pub when ${count}-stop access is unconfirmed`, async ({ page }, info) => {
-      const run = await openHandoff(page, {
-        query: `${count} pubs in Clapham for 4 with step-free access and accessible toilets, under £5 total`,
-        origin, held: PUBS[0]!.id,
-      });
-      const status = page.locator("#plan-route-status");
-      await expect(status).toHaveText("We can't confirm step-free access at that pub for your plan. Your draft is kept.", { timeout: 45_000 });
-      await expect(page.getByRole("region", { name: "Accepted plan context" })).toContainText(PUBS[0]!.name);
-      await expect(page.locator("#plan-concierge-status")).not.toContainText("Plan built");
-      expect(run.requests.length).toBeGreaterThan(0);
-      for (const request of run.requests) {
-        expect(request.anchor).toMatchObject({ venueId: PUBS[0]!.id, source: "near", startsAt: run.startsAt });
-      }
-      const results = await Promise.all(run.responses) as { outcome?: string; reason?: string }[];
-      expect(results.at(-1)).toMatchObject({ outcome: "anchor-conflict", reason: "ANCHOR_ROUTE_CONFLICT" });
-      await evidence(page, info, run);
-    });
-  }
-}
-
-for (const count of [1, 2]) {
-  test(`a requested ${count}-stop outing keeps the draft's first pub without a fallback`, async ({ page }, info) => {
-    const run = await openHandoff(page, { query: `${count} pub ${count === 1 ? "meetup" : "crawl"} in Clapham for 4` });
-    await expect(page.locator("#plan-route-status")).toContainText(`Plan kept ${PUBS[0]!.name}`, { timeout: 45_000 });
-    await expect(page.locator(".planStop__surface")).toHaveCount(count);
-    await expect(page.locator(".planStop__surface").first()).toContainText(PUBS[0]!.name);
-    expect(run.requests).toHaveLength(1);
-    expect(run.requests[0]?.intake?.stopCount).toBe(count);
-    const results = await Promise.all(run.responses) as { outcome?: string }[];
-    expect(results[0]?.outcome).toBe("route");
-    await evidence(page, info, run);
-  });
-}

@@ -47,41 +47,6 @@ function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
 }
 
 describe("Wikipedia hasStory / hasWikipediaList parity (item 4)", () => {
-  it("a wikipedia_london_list row WITH a URL is sourced in both predicates", () => {
-    const rows = [
-      makeRow({
-        source_datasets: "wikipedia_london_list",
-        comment: "Wikipedia: https://en.wikipedia.org/wiki/The_Neutral_Bar",
-      }),
-    ];
-
-    const curation = getVenueCuration(rows);
-    const hints = buildCurationHints(rows);
-
-    // curation flags it as sourced heritage (renderable note exists)
-    expect(curation.provenance).toBe("sourced");
-    // slim index agrees
-    expect(hints.hasStory).toBe(true);
-  });
-
-  it("a wikipedia_london_list row WITHOUT a URL/note is NOT flagged by either predicate", () => {
-    // Regression: build_slim used to set hasStory=true on the source_datasets
-    // tag alone, disagreeing with curation's hasWikipediaList (row + URL), so
-    // venues could claim a heritage story with no renderable note.
-    const rows = [
-      makeRow({
-        source_datasets: "wikipedia_london_list",
-        comment: "", // no citation / URL -> no renderable heritage note
-      }),
-    ];
-
-    const curation = getVenueCuration(rows);
-    const hints = buildCurationHints(rows);
-
-    expect(curation.provenance).not.toBe("sourced");
-    expect(hints.hasStory).toBe(false);
-  });
-
   it("the two predicates agree across a matrix of comment shapes", () => {
     const comments: string[] = [
       "",

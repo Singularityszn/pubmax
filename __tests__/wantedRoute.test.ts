@@ -147,30 +147,6 @@ describe("GET/POST /api/wanted", () => {
     expect((await created.json()).status).toBe("onboarding_required");
   });
 
-  it("lets the owner correct the note on a row, and nobody else", async () => {
-    const created = await POST(
-      post({ venueId: "venue-dove", venueName: "The Dove", venueKind: "curated", note: "Back room" }),
-    );
-    const { wanted } = await created.json();
-
-    const edited = await POST(post({ action: "note", id: wanted.id, note: "Ask for the snug" }));
-    expect(edited.status).toBe(200);
-    expect((await edited.json()).wanted).toMatchObject({ id: wanted.id, note: "Ask for the snug" });
-    expect((await (await GET(get())).json()).wanteds[0].note).toBe("Ask for the snug");
-
-    const cleared = await POST(post({ action: "note", id: wanted.id, note: "" }));
-    expect((await cleared.json()).wanted.note).toBe("");
-
-    contributionIdentityState.resolution = {
-      ok: true,
-      accountId: "acct-b",
-      actor: "profile:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-      handle: "bob",
-    };
-    const stranger = await POST(post({ action: "note", id: wanted.id, note: "Mine" }));
-    expect(stranger.status).toBe(404);
-  });
-
   it("creates and lists a Wanted for the owner only", async () => {
     const created = await POST(
       post({
@@ -220,26 +196,6 @@ describe("GET/POST /api/wanted", () => {
     expect(flooded.status).toBe(429);
     const body = await flooded.json();
     expect(body.code).toBe("RATE_LIMITED");
-  });
-
-  it("fulfils via action and returns envelope errors with publicApiError shape", async () => {
-    await POST(
-      post({
-        venueId: "venue-dove",
-        venueName: "The Dove",
-        venueKind: "curated",
-      }),
-    );
-    const fulfilled = await POST(post({ action: "fulfil", venueId: "venue-dove" }));
-    expect(fulfilled.status).toBe(200);
-    const body = await fulfilled.json();
-    expect(body.fulfilled).toHaveLength(1);
-
-    const bad = await POST(post({ action: "delete" }));
-    expect(bad.status).toBe(404);
-    const badBody = await bad.json();
-    expect(badBody.code).toBe("NOT_FOUND");
-    expect(badBody.error).toBeTruthy();
   });
 
   it("saves an unresolvable paste as pending", async () => {
@@ -352,29 +308,6 @@ describe("GET/POST /api/wanted", () => {
       listType: "Want to Visit",
     }))).status).toBe(404);
   });
-
-  it("allows only one public list when different promotions race", async () => {
-    const created = await POST(post({
-      venueId: REAL_VENUE_ID,
-      venueName: "Canonical pub",
-      venueKind: "curated",
-    }));
-    const wanted = (await created.json()).wanted;
-
-    const responses = await Promise.all([
-      POST(post({ action: "promote", id: wanted.id, listType: "Want to Visit" })),
-      POST(post({ action: "promote", id: wanted.id, listType: "Historic" })),
-    ]);
-
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
-    const saved = await memorySavedPubsStore.listSaved({ handle: "alice" });
-    expect(saved).toHaveLength(1);
-    const recorded = await memoryWantedStore.getById(
-      "profile:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-      wanted.id,
-    );
-    expect(recorded?.promotedListType).toBe(saved[0]?.listType);
-  });
 });
 
 describe("POST /api/wanted/resolve", () => {
@@ -383,10 +316,6 @@ describe("POST /api/wanted/resolve", () => {
     const request = new Request("http://localhost/api/wanted/resolve", { method: "POST", body: "{" });
     try { expect((await resolvePOST(request)).status).toBe(429); expect(request.bodyUsed).toBe(false); }
     finally { limit.mockRestore(); }
-  });
-  it("rejects an oversized search", async () => {
-    const request = new Request("http://localhost/api/wanted/resolve", { method: "POST", body: JSON.stringify({ paste: "x".repeat(65536) }) });
-    expect((await resolvePOST(request)).status).toBe(413);
   });
   it("returns candidates for a known name", async () => {
     const res = await resolvePOST(

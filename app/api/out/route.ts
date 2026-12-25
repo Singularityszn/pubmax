@@ -28,7 +28,19 @@ export const maxDuration = 15;
 
 const store = createSocialCrewStore();
 
+/** Clients abort at 8 s, so a slow plans read must not take the events down with it. */
+const OPEN_PLANS_DEADLINE_MS = 3_000;
+
 export const GET = withRouteTiming("out", getHandler);
+
+function withinPlansDeadline<T>(read: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("open plans read timed out")), OPEN_PLANS_DEADLINE_MS);
+  });
+  read.catch(() => {});
+  return Promise.race([read, deadline]).finally(() => clearTimeout(timer));
+}
 
 async function getHandler(request: Request): Promise<Response> {
   if (await isOutLimited(request)) {
@@ -65,14 +77,16 @@ async function getHandler(request: Request): Promise<Response> {
 
   const window = outPlansWindow(query.day, now);
   try {
-    const listed = await store.listOpen({
-      from: window.from,
-      until: window.until,
-      city: query.city,
-      limit: OUT_OPEN_PLAN_LIMIT,
-    });
-    const visible = await visibleOpenCrawls(request, listed, store);
-    const attached = await attachOpenPlanMeetingPoints(visible);
+    const attached = await withinPlansDeadline((async () => {
+      const listed = await store.listOpen({
+        from: window.from,
+        until: window.until,
+        city: query.city,
+        limit: OUT_OPEN_PLAN_LIMIT,
+      });
+      const visible = await visibleOpenCrawls(request, listed, store);
+      return attachOpenPlanMeetingPoints(visible);
+    })());
     if (attached.status === "degraded") {
       openPlansStatus = "degraded";
       if (status !== "degraded") status = "degraded";

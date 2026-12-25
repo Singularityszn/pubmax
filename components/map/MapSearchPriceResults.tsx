@@ -46,7 +46,7 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
  * search shows, each with its price. The evidence that qualifies a row stays
  * internal: the row never names a source or a date. A cap is strict.
  */
-export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, banded, onSelectVenue, onCompare }: {
+export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, pintBudget, onRetry, banded, onSelectVenue, onCompare }: {
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
@@ -54,6 +54,8 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   beerLabel?: string;
   loading?: boolean;
   underGbp: number | null;
+  pintBudget?: { maxPence: number; clear: () => void };
+  onRetry?: () => void;
   /** The pint lane paints price bands. A drink lens does not. */
   banded: boolean;
   onSelectVenue: (id: string) => void;
@@ -62,16 +64,28 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
 }) {
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
-  const head = underGbp === null ? `Cheapest ${drink}` : `${label} under ${pintPriceCapFigure(underGbp)}`;
+  const max = pintBudget && pintBudget.maxPence / 100;
+  const useBudget = max !== undefined && (underGbp === null || max < underGbp);
+  const limit = useBudget ? `up to ${pintPriceCapFigure(max)}` : underGbp !== null ? `under ${pintPriceCapFigure(underGbp)}` : "";
+  const head = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
+  const recovery = loading ? undefined : onRetry ?? (useBudget ? pintBudget?.clear : undefined);
+  const empty = limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
         <span>{head}</span>
       </p>
       {rows.length === 0 ? (
-        <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">
-          {loading ? "Checking prices…" : `No ${drink} logged under ${pintPriceCapFigure(underGbp ?? 0)} yet.`}
-        </p>
+        <>
+          <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">
+            {loading ? "Checking prices…" : onRetry ? `We couldn't load ${drink} prices.` : empty}
+          </p>
+          {recovery ? (
+            <Button type="button" variant="secondary" onMouseDown={(event) => event.preventDefault()} onClick={recovery}>
+              {onRetry ? "Retry" : "Clear price limit"}
+            </Button>
+          ) : null}
+        </>
       ) : (
         rows.map(({ venue, evidence }) => (
           <button

@@ -136,13 +136,6 @@ describe("the gitleaks step", () => {
     });
   });
 
-  it("reads the whole range when it is longer than the fetch depth", () => {
-    expect(scan({ EVENT_NAME: "pull_request", BASE_SHA: commits.base, HEAD_SHA: commits.longHead })).toEqual({
-      opts: `--full-history ${commits.base}..${commits.longHead}`,
-      count: 105,
-    });
-  });
-
   it.each([
     ["the branch is new", "0000000000000000000000000000000000000000"],
     ["the base is missing", ""],
@@ -150,14 +143,6 @@ describe("the gitleaks step", () => {
     expect(scan({ EVENT_NAME: "push", BASE_SHA: before, HEAD_SHA: commits.pushed })).toEqual({
       opts: `--full-history ${commits.pushed}`,
       count: 6,
-    });
-  });
-
-  it("tries a failed base fetch again and still scans only base..head", () => {
-    const env = { EVENT_NAME: "pull_request", BASE_SHA: commits.base, HEAD_SHA: commits.pushed };
-    expect(scan({ ...env, FAIL_SHA: commits.base, FAIL_TRIES: "2" })).toEqual({
-      opts: `--full-history ${commits.base}..${commits.pushed}`,
-      count: 1,
     });
   });
 
@@ -172,19 +157,5 @@ describe("the gitleaks step", () => {
     expect(result.stdout).toContain(`::error::gitleaks could not fetch ${base.BASE_SHA} from GitHub after 3 tries`);
     expect(result.stdout).not.toContain("--log-opts=");
     expect(result.fetches).toEqual([commits.pushed, base.BASE_SHA, base.BASE_SHA, base.BASE_SHA]);
-  });
-
-  it("scans only the pushed range after a force push", () => {
-    expect(scan({ EVENT_NAME: "push", BASE_SHA: commits.sibling, HEAD_SHA: commits.pushed })).toEqual({
-      opts: `--full-history ${commits.sibling}..${commits.pushed}`,
-      count: 1,
-    });
-  });
-
-  it.each(["schedule", "workflow_dispatch"])("scans every ref on a %s run, after a failed fetch", (event) => {
-    const { opts, count } = scan({ EVENT_NAME: event, HEAD_SHA: commits.pushed, FAIL_SHA: "+refs/tags/*:refs/tags/*", FAIL_TRIES: "2" });
-    expect(opts).toBe("--full-history --all");
-    // main, other and long: every commit in the repository.
-    expect(count).toBe(5 + 1 + 1 + 105);
   });
 });

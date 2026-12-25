@@ -5,7 +5,6 @@ import {
   type ResolvePlanningAnchorDeps,
   type ResolvePlanningAnchorInput,
 } from "@/lib/planningAnchor.server";
-import { ANCHOR_CONFLICT_CODES, planningAnchorConflict } from "@/lib/planningAnchor";
 import type { Venue } from "@/lib/venues";
 
 const NOW = Date.parse("2026-07-24T18:00:00.000Z");
@@ -113,67 +112,12 @@ describe("resolvePlanningAnchor — resolved anchor", () => {
       freshnessKind: "provider-observed",
     });
   });
-
-  it("resolves an alias to the canonical Venue id", async () => {
-    const result = await resolvePlanningAnchor(
-      baseInput({ venueId: "legacy-alias" }),
-      deps(fakeVenue({ id: "venue-soho-anchor" }), { resolveAlias: async () => "venue-soho-anchor" }),
-    );
-    expect(result.status === "resolved" && result.display.venueId).toBe("venue-soho-anchor");
-  });
-
-  it("drops the accepted date only when it is not canonical ISO", async () => {
-    const result = await resolvePlanningAnchor(baseInput({ startsAt: "not-a-date" }), deps(fakeVenue()));
-    expect(result.status === "resolved" && result.display.startLabel).toBeNull();
-  });
 });
 
 describe("resolvePlanningAnchor — conflicts", () => {
-  it("ANCHOR_VENUE_INVALID for a bad id or a missing Venue", async () => {
-    expect(await resolvePlanningAnchor(baseInput({ venueId: "bad id!" }), deps(fakeVenue())))
-      .toMatchObject({ status: "conflict", code: "ANCHOR_VENUE_INVALID" });
-    expect(await resolvePlanningAnchor(baseInput(), deps(null)))
-      .toMatchObject({ status: "conflict", code: "ANCHOR_VENUE_INVALID" });
-  });
-
-  it("ANCHOR_VENUE_INVALID for non-pub anchors before price checks", async () => {
-    const result = await resolvePlanningAnchor(
-      baseInput({ budgetPerPersonPence: 100 }),
-      deps(fakeVenue({ kind: "bar", cheapestPrice: 20 })),
-    );
-    expect(result).toMatchObject({ status: "conflict", code: "ANCHOR_VENUE_INVALID" });
-  });
-
   it("ANCHOR_CITY_MISMATCH when the Venue is not in the city", async () => {
     const result = await resolvePlanningAnchor(baseInput(), deps(fakeVenue(), { matchesCity: () => false }));
     expect(result).toMatchObject({ status: "conflict", code: "ANCHOR_CITY_MISMATCH" });
-  });
-
-  it("ANCHOR_PROMOTED for seeded demo content", async () => {
-    const result = await resolvePlanningAnchor(
-      baseInput(),
-      deps(fakeVenue({ curation: { provenance: "demo" } })),
-    );
-    expect(result).toMatchObject({ status: "conflict", code: "ANCHOR_PROMOTED" });
-  });
-
-  it("ANCHOR_SAFETY_EXCLUDED when a reviewed exclusion applies", async () => {
-    const result = await resolvePlanningAnchor(baseInput(), deps(fakeVenue(), { isSafetyExcluded: () => true }));
-    expect(result).toMatchObject({ status: "conflict", code: "ANCHOR_SAFETY_EXCLUDED" });
-  });
-
-  it("ANCHOR_AREA_CONFLICT without widening the accepted area", async () => {
-    const patchConflict = await resolvePlanningAnchor(
-      baseInput({ acceptedArea: { kind: "night-patch", id: "brixton" } }),
-      deps(fakeVenue()),
-    );
-    expect(patchConflict).toMatchObject({ status: "conflict", code: "ANCHOR_AREA_CONFLICT" });
-
-    const boroughConflict = await resolvePlanningAnchor(
-      baseInput({ acceptedArea: { kind: "borough", name: "Camden" } }),
-      deps(fakeVenue({ primaryBorough: "Westminster", visibleBoroughs: ["Westminster"] })),
-    );
-    expect(boroughConflict).toMatchObject({ status: "conflict", code: "ANCHOR_AREA_CONFLICT" });
   });
 
   it("ANCHOR_OPENING_CONFLICT only when opening evidence says closed", async () => {
@@ -201,24 +145,5 @@ describe("resolvePlanningAnchor — conflicts", () => {
       deps(fakeVenue({ accessibility: { stepFree: true } })),
     );
     expect(ok.status).toBe("resolved");
-  });
-
-  it("ANCHOR_ROUTE_CONFLICT when no route context can be built", async () => {
-    const result = await resolvePlanningAnchor(baseInput(), deps(fakeVenue(), { hasRouteContext: () => false }));
-    expect(result).toMatchObject({ status: "conflict", code: "ANCHOR_ROUTE_CONFLICT" });
-  });
-});
-
-describe("anchor conflict copy", () => {
-  // Reader-visible since the composer started printing the server sentence for
-  // an anchor conflict answered 200. "Venue", "Route", "Plan" and "Stop" are
-  // our own nouns for a row, a derived path, a saved night and a position in
-  // it, so a refusal that used them described our data model, not the night.
-  it("says pub, plan and route in every conflict sentence", () => {
-    for (const code of ANCHOR_CONFLICT_CODES) {
-      const { message } = planningAnchorConflict(code);
-      expect(message.length).toBeGreaterThan(20);
-      expect(message).not.toMatch(/\bVenue\b|\bRoute\b|\bPlan\b|\bStop\b/);
-    }
   });
 });

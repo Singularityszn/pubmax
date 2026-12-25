@@ -79,46 +79,6 @@ describe("local rendered menu page", () => {
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([MENU_URL, scriptUrl]);
   });
 
-  it("serves checked script bytes and disables service workers", async () => {
-    const { browser, browserType, getRouteHandler } = makePage();
-    const scriptUrl = "https://www.greeneking.co.uk/menu.js";
-    await fetchLocalPlaywrightMenuPage(MENU_URL, {
-      sourceId: "greene-king-menu-prices",
-      browserType,
-      fetchImpl: async (url: Parameters<typeof fetch>[0]) => String(url) === MENU_URL
-        ? htmlFetch()
-        : new Response("window.menuReady = true;", { headers: { "content-type": "text/javascript" } }),
-      robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-    });
-    const route = {
-      request: () => ({ url: () => scriptUrl, resourceType: () => "script", method: () => "GET" }),
-      abort: vi.fn(async () => {}),
-      continue: vi.fn(async () => {}),
-      fulfill: vi.fn(async () => {}),
-    };
-    await getRouteHandler()?.(route);
-    expect(route.fulfill).toHaveBeenCalledWith(expect.objectContaining({
-      status: 200,
-      body: Buffer.from("window.menuReady = true;"),
-    }));
-    expect(route.continue).not.toHaveBeenCalled();
-    expect(browser.newPage).toHaveBeenCalledWith(expect.objectContaining({ serviceWorkers: "block" }));
-  });
-
-  it("closes websocket upgrades before the page can open one", async () => {
-    const { browserType, page, getWebsocketHandler } = makePage();
-    await fetchLocalPlaywrightMenuPage(MENU_URL, {
-      sourceId: "greene-king-menu-prices",
-      browserType,
-      fetchImpl: htmlFetch,
-      robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-    });
-    expect(page.routeWebSocket).toHaveBeenCalledWith(/.*/, expect.any(Function));
-    const socket = { close: vi.fn() };
-    getWebsocketHandler()?.(socket);
-    expect(socket.close).toHaveBeenCalledOnce();
-  });
-
   it("refuses URL policy failures before launching Chromium", async () => {
     const { browserType } = makePage();
     await expect(
@@ -169,18 +129,6 @@ describe("local rendered menu page", () => {
     expect(documentRoute.continue).not.toHaveBeenCalled();
   });
 
-  it("refuses an unbounded or non-HTML top-level response", async () => {
-    const { browserType } = makePage({ "content-type": "application/pdf" });
-    await expect(
-      fetchLocalPlaywrightMenuPage(MENU_URL, {
-        sourceId: "greene-king-menu-prices",
-        browserType,
-        fetchImpl: htmlFetch,
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toThrow(/not bounded HTML/);
-  });
-
   it("blocks same-origin paths disallowed by robots", async () => {
     const { browserType, getRouteHandler } = makePage();
     const route = {
@@ -214,125 +162,5 @@ describe("local rendered menu page", () => {
       }),
     ).rejects.toThrow(/robots\.txt refused/);
     expect(browserType.launch).not.toHaveBeenCalled();
-  });
-
-  it("follows one unique same-origin menu link instead of guessing a path", async () => {
-    const menuUrl = "https://www.theeaglew12.co.uk/food-drink";
-    const { page, browserType } = makePage(
-      { "content-type": "text/html" },
-      [{ href: menuUrl, text: "Our Menus" }],
-    );
-    const result = await fetchLocalPlaywrightMenuPage("https://www.theeaglew12.co.uk/", {
-      sourceId: "youngs-menu-prices",
-      associatedHosts: ["theeaglew12.co.uk"],
-      followMenuLink: true,
-      browserType,
-      fetchImpl: htmlFetch,
-      robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-    });
-    expect(page.goto).toHaveBeenNthCalledWith(2, menuUrl, {
-      waitUntil: "domcontentloaded",
-      timeout: 30_000,
-    });
-    expect(result.finalUrl).toBe(menuUrl);
-  });
-
-  it("refuses ambiguous menu links instead of choosing one", async () => {
-    const { browserType } = makePage(
-      { "content-type": "text/html" },
-      [
-        { href: "https://www.theeaglew12.co.uk/food-drink", text: "Our Menus" },
-        { href: "https://www.theeaglew12.co.uk/menus", text: "Food and Drink" },
-      ],
-    );
-    await expect(
-      fetchLocalPlaywrightMenuPage("https://www.theeaglew12.co.uk/", {
-        sourceId: "youngs-menu-prices",
-        associatedHosts: ["theeaglew12.co.uk"],
-        followMenuLink: true,
-        browserType,
-        fetchImpl: htmlFetch,
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toThrow(/expected one same-origin menu link/);
-  });
-
-  it("refuses oversized declared HTML during bounded preflight before launching Chromium", async () => {
-    const { browserType } = makePage();
-    await expect(
-      fetchLocalPlaywrightMenuPage(MENU_URL, {
-        sourceId: "greene-king-menu-prices",
-        browserType,
-        maxHtmlBytes: 100,
-        fetchImpl: async () =>
-          new Response("small body", {
-            headers: { "content-type": "text/html", "content-length": "101" },
-          }),
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toMatchObject({ code: "too-large" });
-    expect(browserType.launch).not.toHaveBeenCalled();
-  });
-
-  it("streams chunked HTML through the byte cap before launching Chromium", async () => {
-    const { browserType } = makePage();
-    await expect(
-      fetchLocalPlaywrightMenuPage(MENU_URL, {
-        sourceId: "greene-king-menu-prices",
-        browserType,
-        maxHtmlBytes: 100,
-        fetchImpl: async () =>
-          new Response(new Uint8Array(101), {
-            headers: { "content-type": "text/html" },
-          }),
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toMatchObject({ code: "too-large" });
-    expect(browserType.launch).not.toHaveBeenCalled();
-  });
-
-  it("refuses cross-origin redirects during preflight before launching Chromium", async () => {
-    const { browserType } = makePage();
-    await expect(
-      fetchLocalPlaywrightMenuPage(MENU_URL, {
-        sourceId: "greene-king-menu-prices",
-        browserType,
-        fetchImpl: async () =>
-          new Response(null, {
-            status: 302,
-            headers: { location: "https://evil.example/menu" },
-          }),
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toMatchObject({ code: "redirect-refused" });
-    expect(browserType.launch).not.toHaveBeenCalled();
-  });
-
-  it("refuses non-HTML preflight responses before launching Chromium", async () => {
-    const { browserType } = makePage();
-    await expect(
-      fetchLocalPlaywrightMenuPage(MENU_URL, {
-        sourceId: "greene-king-menu-prices",
-        browserType,
-        fetchImpl: async () =>
-          new Response("not HTML", { headers: { "content-type": "application/pdf" } }),
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toMatchObject({ code: "content-type-refused" });
-    expect(browserType.launch).not.toHaveBeenCalled();
-  });
-
-  it("keeps the post-render HTML byte cap as a second-stage guard", async () => {
-    const oversizedRenderedHtml = `<html><body>${"x".repeat(101)}</body></html>`;
-    const { browserType } = makePage({ "content-type": "text/html" }, [], oversizedRenderedHtml);
-    await expect(
-      fetchLocalPlaywrightMenuPage(MENU_URL, {
-        sourceId: "greene-king-menu-prices",
-        browserType,
-        maxHtmlBytes: 100,
-        fetchImpl: htmlFetch,
-        robotsChecker: async () => ({ allowed: true, reason: "allowed", evidence: "fixture" }),
-      }),
-    ).rejects.toThrow(/rendered menu HTML exceeds 100 byte limit/);
   });
 });

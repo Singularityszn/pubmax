@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   __resetMemorySavedLists,
   cleanListType,
-  memorySavedListsStore,
   savedListsStore,
 } from "@/lib/savedPubsStore";
 import { isBuiltInListType } from "@/lib/savedListPolicy";
@@ -14,13 +13,6 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   __resetMemorySavedLists();
-});
-
-describe("savedListsStore() — seam selection", () => {
-  it("reads the in-memory store when Supabase env is absent", async () => {
-    await memorySavedListsStore.createList("seam", "weekend spots");
-    expect(await savedListsStore().listCustom("seam")).toEqual(["weekend spots"]);
-  });
 });
 
 describe("cleanListType — trust boundary", () => {

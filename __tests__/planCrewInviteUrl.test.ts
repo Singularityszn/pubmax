@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  isClassicPlanInviteToken,
   planCrewSharePath,
   planInviteSharePath,
   planInviteShareUrl,
@@ -61,14 +60,5 @@ describe("planInviteSharePath and planInviteShareUrl", () => {
     } finally {
       vi.unstubAllEnvs();
     }
-  });
-});
-
-describe("isClassicPlanInviteToken", () => {
-  it("accepts 32-hex classic tokens and rejects collaboration tokens", () => {
-    expect(isClassicPlanInviteToken(CLASSIC)).toBe(true);
-    expect(isClassicPlanInviteToken(CLASSIC.toUpperCase())).toBe(true);
-    expect(isClassicPlanInviteToken(COLLAB)).toBe(false);
-    expect(isClassicPlanInviteToken(PLAN_ID)).toBe(false);
   });
 });

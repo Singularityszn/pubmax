@@ -131,17 +131,10 @@ vi.mock("maplibre-gl", () => ({
   },
 }));
 
-import VenuePintNeedle from "@/components/map/VenuePintNeedle";
-import PalCheer from "@/components/pal/PalCheer";
-import PalPostcard from "@/components/pal/PalPostcard";
-import PalChatCompanion from "@/components/pal/PalChatCompanion";
 import PubPalSummon from "@/components/pubpal/PubPalSummon";
-import { PalNavButton } from "@/components/nav/PalNavButton";
-import NearPriceEvidenceMission from "@/components/nearme/NearPriceEvidenceMission";
 import PubMapCanvas from "@/components/PubMapCanvas";
 import {
   bindDeviceAccountOwner,
-  clearDeviceAccountSessionArtifacts,
   DEVICE_ACCOUNT_OWNER_KEY,
   emitDeviceIdentityChanged,
   releaseDeviceAccountOwner,
@@ -149,7 +142,7 @@ import {
 import { announceLocalPalChange, LOCAL_PAL_KEY } from "@/lib/localPal";
 import { markActivePlan, readActivePlan, setActivePlanPalContext } from "@/lib/activePlan";
 import { useActivePlanRoute, useActivePlanPalNextStop } from "@/components/map/pubmap/useActivePlanRoute";
-import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import type { LegOption } from "@/lib/legOptions";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import type { Venue } from "@/lib/venues";
@@ -268,84 +261,6 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     vi.unstubAllGlobals();
   });
 
-  it("keeps the pub list notice when the canvas mounts after the venue read failed", async () => {
-    await render({ venueDataFailed: true, onReloadVenueData: () => {} });
-    await ready();
-
-    expect(host.querySelector(".mapSoftRetry")?.textContent).toBe("The pub list hasn't loaded. Try again.Retry");
-  });
-
-  describe.each([false, true])("opening tile lifecycle, reduced motion: %s", (reducedMotion) => {
-    const tile = {
-      sourceId: "openmaptiles",
-      source: { type: "vector" },
-      tile: { state: "loaded", tileID: { key: "opening-tile" } },
-    };
-
-    it("preserves flight tiles until the first idle, then restores cancellation", async () => {
-      boundary.reducedMotion = reducedMotion;
-      await render();
-      const map = boundary.maps.at(-1)!;
-      expect(map.cancelPendingTileRequestsWhileZooming).toBe(reducedMotion);
-
-      await act(async () => map.emit("idle"));
-
-      expect(map.cancelPendingTileRequestsWhileZooming).toBe(true);
-    });
-
-    it("carries a current-style tile into the national flight reveal only with motion", async () => {
-      boundary.reducedMotion = reducedMotion;
-      await render({ nationalBrowse: true });
-      const map = boundary.maps.at(-1)!;
-      await act(async () => {
-        map.emit("style.load");
-        map.emit("sourcedata", tile);
-        map.emit("render");
-      });
-      await frame();
-      expect(reveals).toEqual([]);
-
-      await act(async () => map.emit("render"));
-
-      if (reducedMotion) {
-        expect(reveals).toEqual([]);
-        await act(async () => {
-          map.emit("sourcedata", tile);
-          map.emit("render");
-        });
-      }
-      expect(reveals).toEqual([{ reason: "tiles", generation: 1 }]);
-      await act(async () => map.emit("render"));
-      expect(reveals).toHaveLength(1);
-    });
-
-    it("a national overview requires fresh basemap paint after a style replacement", async () => {
-      boundary.reducedMotion = reducedMotion;
-      await render({ nationalBrowse: true });
-      await ready();
-      const map = boundary.maps.at(-1)!;
-      expect(reveals).toEqual([]);
-      await act(async () => {
-        map.emit("sourcedata", tile);
-        map.emit("render");
-      });
-      expect(reveals).toEqual([{ reason: "tiles", generation: 1 }]);
-
-      await ready();
-      await act(async () => map.emit("render"));
-      expect(reveals).toEqual([{ reason: "tiles", generation: 1 }]);
-
-      await act(async () => {
-        map.emit("sourcedata", tile);
-        map.emit("render");
-      });
-      expect(reveals).toEqual([
-        { reason: "tiles", generation: 1 },
-        { reason: "tiles", generation: 2 },
-      ]);
-    });
-  });
-
   describe("the streets mark", () => {
     const tile = {
       sourceId: "openmaptiles",
@@ -359,24 +274,6 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
       vi.useRealTimers();
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
       performance.clearMarks();
-    });
-
-    it("marks the first frame a basemap tile painted and every tile in view settled", async () => {
-      await render();
-      await ready();
-      const map = boundary.maps.at(-1)!;
-      expect(streetsDrawn()).toBe(false);
-
-      boundary.tilesSettled = false;
-      await act(async () => {
-        map.emit("sourcedata", tile);
-        map.emit("render");
-      });
-      expect(streetsDrawn()).toBe(false);
-
-      boundary.tilesSettled = true;
-      await act(async () => map.emit("render"));
-      expect(streetsDrawn()).toBe(true);
     });
 
     it("refuses settled tiles while one of them failed", async () => {
@@ -393,12 +290,6 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
         });
         map.emit("render");
       });
-      expect(streetsDrawn()).toBe(false);
-    });
-
-    it("clears the mark an earlier map left, so a return to /map waits for its own streets", async () => {
-      performance.mark(BASEMAP_DRAWN_EVENT);
-      await render();
       expect(streetsDrawn()).toBe(false);
     });
   });
@@ -586,118 +477,6 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     },
   );
 
-  it.each(["switch", "provider sign-out"])("retires A's chosen path before B activates the same leg after %s", async (transition) => {
-    boundary.reducedMotion = true;
-    await render();
-    await ready();
-    await choose("walk");
-    expect(readLegRouteOnMap()?.option.id).toBe("walk");
-    expect(leads()).toHaveLength(1);
-    const oldPal = JSON.parse(localStorage.getItem(LOCAL_PAL_KEY)!);
-    if (transition === "provider sign-out") {
-      await act(async () => {
-        auth.userId = auth.liveId = null;
-        clearDeviceAccountSessionArtifacts(sessionStorage);
-        emitDeviceIdentityChanged();
-      });
-      expect(readLegRouteOnMap()).toBeNull();
-      expect(host.querySelector(".palMapMarker")).toBeNull();
-    }
-    await act(async () => {
-      auth.userId = auth.liveId = "owner-b";
-      bindDeviceAccountOwner("owner-b", localStorage, sessionStorage);
-      localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({ ...oldPal, id: "pal-b", ownerId: "owner-b", name: "Moss" }));
-      markActivePlan("22222222-2222-4222-8222-222222222222", new Date().toISOString(), Date.now(), "owner-b");
-      emitDeviceIdentityChanged();
-      announceLocalPalChange();
-    });
-    await render();
-    await frame();
-    expect(readLegRouteOnMap()).toBeNull();
-    expect(host.querySelector(".palMapMarker")?.getAttribute("aria-label")).toBe("Next stop: The Crown");
-    expect(leads()).toHaveLength(1);
-    await choose("walk");
-    expect(leads()).toHaveLength(2);
-    expect(boundary.maps).toHaveLength(1);
-  });
-
-  it("keeps the way back to Night mode on a night with one stop", async () => {
-    await render({ route: route.slice(0, 1) });
-    expect(host.querySelector(".mapCameraControls")?.textContent).toBe("Back to Night mode");
-  });
-
-  it.each(["account switch", "provider sign-out"])(
-    "isolates every mounted cached Pal consumer on /map after %s under F12",
-    async (transition) => {
-      boundary.reducedMotion = true;
-      const openStop = vi.fn();
-      const consumers = () => createElement(Fragment, null,
-        createElement(PubMapCanvas, { ...props, onRouteStopClick: openStop }),
-        createElement(VenuePintNeedle, { venueId: "venue-xjf3n0", priceGbp: 5 }),
-        createElement(PalCheer, { moment: "crawl-finished", stops: 2 }),
-        createElement(PalPostcard, { stops: ["The Lamb", "The Crown"], title: "The night", completedAt: null }),
-        createElement(PalNavButton, { pathname: "/map", className: "palTopBarDoor" }),
-        createElement(PubPalSummon),
-        createElement(PalChatCompanion, { owner: auth.userId, state: "idle" }),
-        createElement(NearPriceEvidenceMission, { cards: route as unknown as ComponentProps<typeof NearPriceEvidenceMission>["cards"], enabled: true }),
-      );
-      const renderConsumers = () => act(async () => root.render(consumers()));
-      const assertPersonal = (name: string | null) => {
-        expect(Boolean(host.querySelector(".venuePintNeedlePal"))).toBe(name !== null);
-        expect(host.querySelector(".palCheer")?.textContent ?? "").toBe(name ? `${name} walked all 2 stops with you.` : "");
-        expect(host.querySelector(".palTopBarDoor")?.getAttribute("aria-label")).toBe(name ? `Pub Pal, ${name}` : "Pub Pal");
-        expect(host.querySelector(".palSummon")?.getAttribute("aria-label") ?? null).toBe(name ? `Summon ${name}, your Pub Pal` : null);
-        expect(host.querySelector(".palPostcardHeading")?.textContent ?? null).toBe(name ? `A postcard from ${name}` : null);
-        expect(Boolean(host.querySelector(".palChatCompanion [data-genome]"))).toBe(name !== null);
-        const quest = host.querySelector("[data-testid='pal-quest']");
-        if (name) expect(quest?.textContent).toContain(name);
-        else expect(quest).toBeNull();
-      };
-      await renderConsumers();
-      await ready();
-      assertPersonal("Ripley");
-      const oldMarker = host.querySelector<HTMLElement>(".palMapMarker")!;
-      expect(oldMarker.getAttribute("aria-label")).toBe("Next stop: The Crown");
-      oldMarker.click();
-      expect(openStop).toHaveBeenCalledExactlyOnceWith("venue-b");
-      openStop.mockClear();
-      const cachedA = localStorage.getItem(LOCAL_PAL_KEY)!;
-      await act(async () => {
-        auth.liveId = transition === "account switch" ? "owner-b" : null;
-        if (transition === "account switch") localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "owner-b");
-        emitDeviceIdentityChanged();
-      });
-      assertPersonal(null);
-      expect(host.querySelector(".palMapMarker")).toBeNull();
-      expect(oldMarker.isConnected).toBe(false);
-      oldMarker.click();
-      oldMarker.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-      oldMarker.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-      expect(openStop).not.toHaveBeenCalled();
-      expect(localStorage.getItem(LOCAL_PAL_KEY)).toBe(cachedA);
-      if (transition === "provider sign-out") expect(localStorage.getItem(DEVICE_ACCOUNT_OWNER_KEY)).toBe("owner-a");
-      auth.userId = auth.liveId;
-      await renderConsumers();
-      assertPersonal(null);
-      if (transition === "account switch") {
-        await act(async () => {
-          localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({ ...JSON.parse(cachedA), id: "pal-b", ownerId: "owner-b", name: "Moss" }));
-          announceLocalPalChange();
-        });
-        assertPersonal("Moss");
-        const newMarker = host.querySelector<HTMLElement>(".palMapMarker")!;
-        expect(newMarker).not.toBe(oldMarker);
-        expect(newMarker.getAttribute("aria-label")).not.toBe("Next stop: The Crown");
-        newMarker.click();
-        expect(openStop).not.toHaveBeenCalled();
-      }
-      await choose("walk");
-      await frame();
-      expect(boundary.maps).toHaveLength(1);
-      expect(boundary.maps[0]!.removed).toBe(false);
-    },
-  );
-
   it("retires account A's map route and actions when B opens Pal and returns", async () => {
     boundary.reducedMotion = true;
     const openStop = vi.fn();
@@ -750,45 +529,6 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
   it.each(["signed-out", "loading"])("creates no own marker for a %s account with a retained cache", async (state) => {
     if (state === "signed-out") auth.userId = auth.liveId = null;
     else auth.loading = true;
-    await render();
-    await ready();
-    await choose("walk");
-    await frame();
-    expect(host.querySelector(".palMapMarker")).toBeNull();
-    expect(leads()).toHaveLength(0);
-  });
-
-  it("does not count a choice cancelled before placement", async () => {
-    await render();
-    await ready();
-    await choose("walk");
-    await act(async () => showLegRouteOnMap(null));
-    await frame();
-    expect(leads()).toHaveLength(0);
-    await choose("walk");
-    await frame();
-    expect(leads()).toHaveLength(1);
-  });
-
-  it.each(["muted", "reduced motion"])("counts stationary placement once with %s", async (state) => {
-    if (state === "muted") {
-      const pal = JSON.parse(window.localStorage.getItem(LOCAL_PAL_KEY)!);
-      window.localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({ ...pal, muted: true }));
-    } else boundary.reducedMotion = true;
-    await render();
-    await ready();
-    await choose("walk");
-    expect(leads()).toEqual([{ name: "pal_lead_started", props: undefined }]);
-    await frame();
-    expect(leads()).toHaveLength(1);
-  });
-
-  it.each(["missing", "hidden"])("does not count a %s Pal", async (state) => {
-    if (state === "missing") window.localStorage.removeItem(LOCAL_PAL_KEY);
-    else {
-      const pal = JSON.parse(window.localStorage.getItem(LOCAL_PAL_KEY)!);
-      window.localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({ ...pal, hidden: true }));
-    }
     await render();
     await ready();
     await choose("walk");

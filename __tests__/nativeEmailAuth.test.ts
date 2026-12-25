@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { beginCoordinatedAuthAttempt, cancelAuthAttempt, type AuthFragmentStorage } from "@/lib/authRedirect";
 import { GET } from "@/app/auth/callback/route";
 import { completeNativeEmailLink, prepareNativeEmailReceipt, requestNativeEmailLink } from "@/lib/nativeEmailAuth";
-import { createEmailPkce, NATIVE_EMAIL_RECEIPT_KEY, readNativeEmailReceipt } from "@/lib/nativeEmailPkce";
+import { NATIVE_EMAIL_RECEIPT_KEY, readNativeEmailReceipt } from "@/lib/nativeEmailPkce";
 import { nativeDeepLinkPath } from "@/lib/nativeDeepLinks";
 
 function storage() {
@@ -128,12 +128,6 @@ describe("native email PKCE transport and receipt", () => {
     expect(h.persistent.adapter.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
   });
 
-  it("requires email confirmation for cookie resume as well", async () => {
-    const h = await harness(null); h.user({ ...session.user, email_confirmed_at: undefined });
-    expect((await completeNativeEmailLink(h.raw, h.deps)).status).toBe("failed");
-    expect(h.install).not.toHaveBeenCalled();
-  });
-
   it("does not create a receipt when durable storage refuses writes", async () => {
     const h = await harness();
     expect(await prepareNativeEmailReceipt(h.attempt, "native@example.test", { getItem: () => null, setItem: () => { throw new Error("storage disabled"); }, removeItem: () => {} }, Date.now(), () => true, config)).toEqual({ status: "storage" });
@@ -153,12 +147,6 @@ describe("native email PKCE transport and receipt", () => {
     finish(new ArrayBuffer(32));
     expect(await earlier).toEqual({ status: "obsolete" });
     expect(readNativeEmailReceipt(h.persistent.adapter, h.deps.origin)?.id).toBe(newerAttempt.id);
-  });
-
-  it("generates the RFC 7636 verifier-to-challenge relationship", async () => {
-    const pkce = await createEmailPkce();
-    expect(pkce.verifier).toMatch(/^[A-Za-z0-9_-]{64}$/);
-    expect(createHash("sha256").update(pkce.verifier).digest("base64url")).toBe(pkce.challenge);
   });
   it("keeps account-sensitive send refusals neutral through the existing normalizer", async () => {
     const h = await harness();

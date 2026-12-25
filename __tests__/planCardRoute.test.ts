@@ -113,8 +113,4 @@ describe("the plan card's privacy boundary (§4.10)", () => {
     expect(source).toContain("<DotRoute stops={preview.stopCount} />");
     expect(source).not.toMatch(/\b(lat|lng|latitude|longitude)\b/);
   });
-
-  it("always registers the brand face, so a stamp never changes the card's font", () => {
-    expect(source).toMatch(/fonts: vibeLabel \? \[\.\.\.loadOgFonts\(\), loadPartyFont\(\)\] : loadOgFonts\(\)/);
-  });
 });

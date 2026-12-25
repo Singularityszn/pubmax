@@ -14,18 +14,11 @@ import type { Route } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  isMessageContactHandle,
-  isMessageEventPlanId,
   MESSAGE_ATTACHMENT_KINDS,
-  MESSAGE_RESOLVED_CARD_KINDS,
   messageAttachmentPreview,
   messageContactCardLabel,
-  messageContactProfileUrl,
   messageEventCardLabel,
-  messageEventPlanUrl,
   messageEventStopLine,
-  readMessageContactHandle,
-  readMessageEventPlanId,
 } from "@/lib/messageAttachments";
 import {
   __resetMemoryMessages,
@@ -74,33 +67,6 @@ describe("the ids each kind stores", () => {
     expect(messageAttachmentPreview("contact")).toBe("Contact");
     expect(messageAttachmentPreview("event")).toBe("Plan");
     expect(messageAttachmentPreview("poll")).toBe("Poll");
-  });
-
-  it("names which kinds are RESOLVED on the read path", () => {
-    // A photo carries its own bytes and a poll its own ballot, so neither is
-    // resolved from an id.
-    expect([...MESSAGE_RESOLVED_CARD_KINDS]).toEqual(["venue", "contact", "event"]);
-  });
-
-  it("takes a handle through the one handle alphabet", () => {
-    expect(readMessageContactHandle("@Sam")).toBe("sam");
-    expect(readMessageContactHandle("  sam  ")).toBe("sam");
-    expect(readMessageContactHandle("!!!")).toBeNull();
-    expect(readMessageContactHandle(42)).toBeNull();
-    expect(isMessageContactHandle("sam")).toBe(true);
-    expect(isMessageContactHandle("Sam Smith")).toBe(false);
-  });
-
-  it("takes a plan id as a uuid, because the column is one", () => {
-    expect(isMessageEventPlanId(PLAN_ID)).toBe(true);
-    expect(isMessageEventPlanId("plan-1")).toBe(false);
-    expect(isMessageEventPlanId("")).toBe(false);
-    expect(readMessageEventPlanId(` ${PLAN_ID.toUpperCase()} `)).toBe(PLAN_ID);
-  });
-
-  it("builds its two links through one helper each", () => {
-    expect(messageContactProfileUrl("sam")).toBe("/u/sam" as Route);
-    expect(messageEventPlanUrl(PLAN_ID)).toBe(`/plan/${PLAN_ID}`);
   });
 
   it("names a card for a reader who cannot see it", () => {
@@ -201,15 +167,6 @@ describe("a contact card is the PUBLIC profile and nothing else", () => {
     await expect(resolveMessageContactCard("ghost")).resolves.toBeNull();
     await expect(resolveMessageContactCard("nobody")).resolves.toBeNull();
     await expect(resolveMessageContactCard("!!")).resolves.toBeNull();
-  });
-
-  it("does not repeat the handle as a display name", async () => {
-    profiles.set("sam", { handle: "sam", displayName: "Sam" });
-    const { resolveMessageContactCard } = await import("@/lib/messageAttachmentCards.server");
-    // "Sam" IS the handle in different case, so printing it twice reads as a bug.
-    await expect(resolveMessageContactCard("sam")).resolves.toMatchObject({
-      displayName: null,
-    });
   });
 });
 

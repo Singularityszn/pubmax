@@ -174,7 +174,7 @@ export function nicholsonSlugToName(slug: string): string {
 }
 
 /** Locality hint stripped from a slug (e.g. "soho", "strand") for fuzzy match. */
-export function nicholsonSlugLocality(slug: string): string {
+function nicholsonSlugLocality(slug: string): string {
   let body = slug.trim().toLowerCase();
   if (body.endsWith("london")) body = body.slice(0, -"london".length);
   for (const suffix of LOCALITY_SUFFIXES) {
@@ -195,19 +195,6 @@ export function nicholsonIdentityFromSlug(slug: string): NicholsonPubIdentity {
     drinksUrl: `${base}/drinks`,
     localityHint: nicholsonSlugLocality(clean),
   };
-}
-
-export function nicholsonSlugFromUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    if (!u.hostname.replace(/^www\./, "").includes("nicholsonspubs.co.uk")) {
-      return null;
-    }
-    const m = u.pathname.match(/\/restaurants\/london\/([^/]+)/i);
-    return m?.[1]?.toLowerCase() ?? null;
-  } catch {
-    return null;
-  }
 }
 
 function normalise(value: string): string {

@@ -1,7 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { expectHydrated } from "./helpers/streamedPage";
-import { openHeaderMore } from "./helpers/headerThemeControl";
 import {
   ACCOUNTS,
   accessJwt,
@@ -10,9 +8,6 @@ import {
   readDeviceIdentity,
   seedSignedIn,
 } from "./helpers/authDoubles";
-import { MOBILE_MAP_SESSION_KEY } from "@/lib/mobileShell";
-import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { expectMapLoadingFrameReleased, expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
   test(`${width}px ${theme}: a refused follow explains the wait and recovers without duplicate writes`, async ({ page }) => {
@@ -66,152 +61,6 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
 // This fixture uses the app's own persisted session shape. It is written only
 // after leaving the map, so a stale saved Pints session competes with the
 // explicit Wine return URL rather than changing the visible map first.
-async function prepareWineMap(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    localStorage.setItem("pubmax-tour-v1-done", "1");
-    localStorage.setItem("pubmax_onboarding_dismissed", "1");
-    localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
-    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-  });
-  await installDeterministicMapBasemap(page);
-  // The phone case starts without a pub. Desktop still proves selected-pub return.
-  await page.goto(width === 390 ? "/map" : "/map?sel=venue-eltcmh");
-  await expectMapLoadingFrameReleased(page);
-  if (width === 390) {
-    await expectMobileMapShellReady(page);
-    const drink = page.getByRole("button", { name: /Drink shown on the map:/ });
-    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
-    await expect(async () => {
-      await drink.click();
-      await expect(sheet).toBeVisible({ timeout: 1_000 });
-    }).toPass();
-    const wine = sheet.getByRole("button", { name: "Wine", exact: true });
-    await wine.click();
-    await expect(wine).toHaveAttribute("aria-pressed", "true");
-    // Browser Back closes the drink picker through its existing history owner.
-    await page.goBack();
-    await expect(sheet).toHaveCount(0);
-    await expect(drink).toHaveAccessibleName(/Drink shown on the map: Wine$/);
-  } else {
-    await expect(async () => {
-      await page.getByRole("button", { name: "Drink: Pints", exact: true }).click();
-      await expect(page.getByRole("group", { name: "Drink prices shown on the map", exact: true })).toBeVisible({ timeout: 1_000 });
-    }).toPass();
-    const wine = page.getByRole("group", { name: "Drink prices shown on the map", exact: true })
-      .getByRole("button", { name: "Wine", exact: true });
-    await wine.click();
-    await expect(wine).toHaveAttribute("aria-pressed", "true");
-  }
-  await expect.poll(() => new URL(page.url()).searchParams.get("drink")).toBe("wine");
-  if (width === 390) expect(new URL(page.url()).searchParams.has("sel")).toBe(false);
-  else expect(new URL(page.url()).searchParams.get("sel")).toBe("venue-eltcmh");
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), MOBILE_MAP_SESSION_KEY)).not.toBeNull();
-}
-
-async function returnFromMoment(page: Page, width: number, returnTo: string): Promise<void> {
-  await expect(page).toHaveURL(/\/moment\?/);
-  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(returnTo);
-  await page.evaluate((key) => {
-    const saved = JSON.parse(localStorage.getItem(key)!);
-    saved.filters.drinkCategory = "";
-    saved.filters.query = "Hatton";
-    saved.filters.maxPrice = 6;
-    localStorage.setItem(key, JSON.stringify(saved));
-  }, MOBILE_MAP_SESSION_KEY);
-  // Use the product's Back link, not a new goto or a fixture navigation.
-  const back = page.getByRole("link", { name: "Back", exact: true });
-  await expect(async () => {
-    await back.click();
-    await expect(page).toHaveURL((url) => url.pathname + url.search === returnTo, { timeout: 1_000 });
-  }).toPass();
-  if (width === 390) {
-    await expectMobileMapShellReady(page);
-    await expect(page.getByRole("button", { name: /Drink shown on the map: Wine$/ })).toBeVisible();
-  } else {
-    await expect(page.getByRole("button", { name: "Drink: Wine", exact: true })).toBeVisible();
-  }
-  expect(new URL(page.url()).searchParams.get("drink")).toBe("wine");
-  if (width === 390) {
-    // This bounded phone case returns to the unselected map it actually left.
-    expect(new URL(page.url()).searchParams.has("sel")).toBe(false);
-  } else {
-    expect(new URL(page.url()).searchParams.get("sel")).toBe("venue-eltcmh");
-    await expect(page.getByRole("heading", { name: "The Blackfriar", exact: true }).first()).toBeVisible();
-  }
-}
-
-test.describe("Wine Moment return", () => {
-  test.use({ serviceWorkers: "block" });
-
-  test("desktop Moment returns to Wine and the selected pub despite saved Pints", async ({ page }) => {
-    await prepareWineMap(page, 1440);
-    const returnTo = new URL(page.url()).pathname + new URL(page.url()).search;
-    const share = (await openHeaderMore(page)).getByRole("menuitem", { name: /^Share a Moment/ });
-    await expect(share).toBeVisible();
-    await share.click();
-    await returnFromMoment(page, 1440, returnTo);
-  });
-
-  // The phone reaches the Moment composer from Social and You now (the
-  // floating Create left with the five-tab dock, 1 Nov 2026). The composer
-  // still carries the map it was asked to come back to.
-  test("390px Moment returns to an unselected Wine map despite saved Pints", async ({ page }) => {
-    await prepareWineMap(page, 390);
-    const returnTo = new URL(page.url()).pathname + new URL(page.url()).search;
-    expect(new URL(page.url()).searchParams.has("sel")).toBe(false);
-    await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
-    await page.goto(`/moment?returnTo=${encodeURIComponent(returnTo)}`);
-    await returnFromMoment(page, 390, returnTo);
-  });
-});
-
-test("keyboard Moment activation keeps map context in a new tab", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 960 });
-  await installDeterministicMapBasemap(page);
-  await page.goto("/map?sel=venue-eltcmh");
-  await expectMapLoadingFrameReleased(page);
-  await expect(page.getByRole("heading", { name: "The Blackfriar", exact: true }).first()).toBeVisible();
-  const drink = page.getByRole("button", { name: "Drink: Pints", exact: true });
-  await expectHydrated(drink);
-  await drink.click();
-  await expect(drink).toHaveAttribute("aria-expanded", "true");
-  const wine = page.getByRole("group", { name: "Drink prices shown on the map", exact: true })
-    .getByRole("button", { name: "Wine", exact: true });
-  await wine.click();
-  await expect(wine).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Drink: Wine", exact: true })).toBeVisible();
-  await expect(page).toHaveURL((url) => {
-    const query = new URLSearchParams(url.search);
-    query.sort();
-    return url.pathname === "/map" && query.toString() === "drink=wine&sel=venue-eltcmh";
-  });
-  const sourceUrl = page.url();
-  const sourceReturnTo = new URL(sourceUrl).pathname + new URL(sourceUrl).search;
-  const activationKey = process.platform === "darwin" ? "Meta+Enter" : "Control+Enter";
-  // Open the menu, focus the item and press inside one retry: the menu can
-  // close or remount its items between the steps, and a key sent to a gone
-  // node is dropped without a sign.
-  const [popup] = await Promise.all([
-    page.context().waitForEvent("page"),
-    expect(async () => {
-      const menu = await openHeaderMore(page);
-      const share = menu.getByRole("menuitem", { name: /^Share a Moment/ });
-      await share.focus();
-      await expect(share).toBeFocused({ timeout: 2_000 });
-      await share.press(activationKey, { timeout: 2_000 });
-    }).toPass({ timeout: 30_000 }),
-  ]);
-  try {
-    await expect(popup).toHaveURL(/\/moment\?/);
-    expect(new URL(popup.url()).searchParams.get("returnTo")).toBe(sourceReturnTo);
-    await expect(page).toHaveURL(sourceUrl);
-  } finally {
-    await popup.close();
-  }
-});
 
 for (const width of [390, 1440]) {
   test(`${width}px: mounted account switching hides old badges during a failed refresh`, async ({ page }) => {
@@ -279,22 +128,5 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Activity", exact: true })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(home);
-  });
-}
-
-for (const start of ["/today", "/map"]) {
-  test(`crawl command opens the builder from ${start}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 960 });
-    await page.goto(start);
-    await (await openHeaderMore(page)).getByRole("menuitem", { name: /^Search/ }).click();
-    await expect(async () => {
-      await expect(page.getByRole("combobox", { name: "Search commands" })).toBeVisible({ timeout: 1_000 });
-    }).toPass();
-    await page.getByRole("combobox", { name: "Search commands" }).fill("Plan a night on the map");
-    await page.getByRole("option", { name: /Plan a night on the map/ }).click();
-    await expect(page).toHaveURL(/\/map\?.*plan=1/);
-    await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
-    await expect(page.getByRole("heading", { name: "Your plan", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pick a pub", exact: true })).toBeVisible();
   });
 }

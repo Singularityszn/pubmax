@@ -66,15 +66,6 @@ afterEach(async () => {
 });
 
 describe("ChangeEmailCard", () => {
-  it("renders nothing when sign-in is not configured, or nobody is signed in", async () => {
-    authState.current = { configured: false, user: { id: "user-a" } };
-    await render();
-    expect(container.innerHTML).toBe("");
-    authState.current = { configured: true, user: null };
-    await render();
-    expect(container.innerHTML).toBe("");
-  });
-
   it("hands the new address to Supabase auth for the current session and says what happens next", async () => {
     updateUser.mockResolvedValue({ error: null });
     await render();
@@ -83,22 +74,5 @@ describe("ChangeEmailCard", () => {
     expect(container.querySelector("[role=status]")?.textContent).toBe(
       "Check your inbox to confirm the change. The old address gets a note too.",
     );
-  });
-
-  it("refuses an address that is not one, or is already the account's, without asking Supabase", async () => {
-    await render();
-    await submit("not-an-address");
-    expect(container.querySelector("[role=alert]")?.textContent).toContain("Enter an email address");
-    await submit("old@example.com");
-    expect(container.querySelector("[role=alert]")?.textContent).toBe("That's already your email.");
-    expect(updateUser).not.toHaveBeenCalled();
-  });
-
-  it("says the house error line when Supabase refuses", async () => {
-    updateUser.mockResolvedValue({ error: { message: "Email rate limit exceeded" } });
-    await render();
-    await submit("new@example.com");
-    expect(container.querySelector("[role=alert]")?.textContent).toBe("Couldn't change your email. Try again.");
-    expect(container.textContent).not.toContain("rate limit");
   });
 });

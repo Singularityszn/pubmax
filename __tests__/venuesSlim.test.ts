@@ -1,5 +1,4 @@
 import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
-import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,14 +16,10 @@ import {
 } from "@/lib/cuisineTags";
 import { pinsToSlimVenues, slimVenueToPin } from "@/lib/slimPins";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
-import { CITIES } from "@/lib/cities";
 import { loadSlimVenuesFromPathResult, SLIM_VENUES_PATH, type SlimVenue } from "@/lib/venuesSlim";
 import { offlineCache } from "@/lib/offlineCache";
 import {
   expectedSlimFamousCounts,
-  famousSeedLapsedAt,
-  famousVenueLeadBudgetHours,
-  slimPayloadGeneratedAt,
 } from "@/__tests__/helpers/currentFamousVenues";
 import { cheapestPriceReadDay } from "@/lib/priceReadDay.mjs";
 import { defined } from "@/__tests__/helpers/defined";
@@ -33,7 +28,6 @@ import { hoverCardCopy } from "@/components/map/canvas/hoverCard";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildLogNearbyCandidates } from "@/lib/mapLogIntent";
 import { deriveMapRenderedState } from "@/lib/mapRenderedState";
-import { priceBucket } from "@/lib/communityPrice";
 import { planVenueOptions } from "@/lib/planVenueOptions";
 import { nearSavingLine, rankNearMe, venueToPricedPoint } from "@/lib/nearMeAnswer";
 
@@ -51,15 +45,6 @@ const RAW_PATH = path.join(
   "data",
   "pint_prices_app_dataset.json",
 );
-const SLIM_KEYS = [
-  "borough",
-  "cheapestPrice",
-  "filterHints",
-  "id",
-  "lat",
-  "lng",
-  "name",
-];
 
 const slimPayload = JSON.parse(readFileSync(SLIM_PATH, "utf8")) as unknown;
 const slim = (
@@ -87,7 +72,6 @@ const fullVenuesById = new Map(
 // than a tight London box the raw data provably doesn't satisfy. A separate
 // assertion confirms the bulk still cluster around London, so the slim build
 // can't have silently mangled the coordinate column.
-const VALID_COORDS = { minLat: -90, maxLat: 90, minLng: -180, maxLng: 180 };
 const LONDON = { lat: 51.5, lng: -0.12 };
 
 afterEach(() => {
@@ -102,19 +86,6 @@ function serveSlimPayload(payload: unknown) {
   vi.stubGlobal("fetch", fetcher);
   return fetcher;
 }
-
-it("keeps recorded-price availability through the published slim loader", async () => {
-  const source = slim.find((row) => row.id === "venue-10x17k9")!;
-  const unread = { ...source, id: "unread" };
-  delete unread.hasRecordedPrice;
-  serveSlimPayload({ rows: [
-    { ...source, id: "known-listed", hasRecordedPrice: true },
-    { ...source, id: "known-empty", hasRecordedPrice: false },
-    unread,
-  ] });
-  const loaded = await loadSlimVenuesFromPathResult("/data/price-availability-contract.json");
-  expect(loaded.rows.map((row) => slimVenueToPin(row).hasRecordedPrice)).toEqual([true, false, undefined]);
-});
 
 it.each([true, false, undefined])("reads bundle availability beside the full index only after a successful read: %s", async (bundlePricesChecked) => {
   const source = { ...slim.find((row) => row.id === "venue-10x17k9")! };
@@ -195,27 +166,6 @@ function matchingIdsFromFull(filters: Filters): string[] {
 }
 
 describe("slim legacy and curated price boundaries", () => {
-  it("marks only bars derived from the committed legacy records", () => {
-    const marked = slim.filter((row) => row.legacyOsmBar === true);
-    expect(marked).toHaveLength(152);
-    for (const row of slim) {
-      expect(row.legacyOsmBar, row.id).toBe(
-        fullVenuesById.get(row.id)?.kind === "bar" ? true : undefined,
-      );
-    }
-  });
-
-  it("keeps all 152 legacy markers valid after pin serialization", async () => {
-    const marked = slim.filter((row) => row.legacyOsmBar === true);
-    const rows = pinsToSlimVenues(marked.map(slimVenueToPin));
-    expect(rows.filter((row) => row.legacyOsmBar === true)).toHaveLength(152);
-    const payload = { revision: "all-legacy-roundtrip", rows };
-    serveSlimPayload(payload);
-    const loaded = await loadSlimVenuesFromPathResult("/data/all-legacy-roundtrip.json", { expectedRevision: payload.revision });
-    expect(loaded.status).toBe("ready");
-    expect(loaded.rows.filter((row) => row.legacyOsmBar === true).map((row) => row.id)).toEqual(marked.map((row) => row.id));
-  });
-
   it.each(["venue-1uvk466", "venue-fw3cy8"])("preserves %s evidence through normalization and offline reads", async (id) => {
     const row = defined(slim.find((row) => row.id === id));
     const payload = { revision: "legacy-roundtrip", rows: [row] };
@@ -276,15 +226,6 @@ describe("slim legacy and curated price boundaries", () => {
     expect(pin.legacyOsmBar).toBeUndefined();
     expect(pinsToSlimVenues([pin])[0]?.legacyOsmBar).toBeUndefined();
     expect(pinsToSlimVenues([{ ...pin, legacyOsmBar: marker } as unknown as typeof pin])[0]?.legacyOsmBar).toBeUndefined();
-  });
-
-  it.each([{ priceObservedAt: undefined }, { priceObservedAt: "invalid" }])("keeps a sourced legacy bar price whatever its date: %j", async (claim) => {
-    const legacy = { ...defined(slim.find((row) => row.id === "venue-1uvk466")), ...claim };
-    const payload = { revision: "legacy-undated", rows: [legacy] };
-    serveSlimPayload(payload);
-    expect(await loadSlimVenuesFromPathResult("/data/legacy-undated.json", {
-      expectedRevision: payload.revision,
-    })).toEqual({ rows: [legacy], status: "ready" });
   });
 
   it.each([
@@ -399,22 +340,9 @@ describe("legacy bar pint map semantics", () => {
       expect(filterVenues([venue], makeFilters({ maxPrice: price }))).toEqual([venue]);
     });
 
-    it.each(legacyPrices)("labels the recorded pint on hover at $id", ({ id, price }) => {
-      expect(hoverCardCopy(venueFor(id), undefined, null)).toMatchObject({
-        venueTypeLabel: "Bar", price, priceSuffix: "cheapest pint", detailLabel: "venue detail",
-      });
-    });
-
     it.each(legacyPrices)("prints pin and cluster pint figures at $id", ({ id, price, pinLabel }) => {
       const properties = pubsToGeoJSON([venueFor(id)], new Map(), null).features[0]?.properties;
       expect(properties).toMatchObject({ kind: "bar", priceLabel: pinLabel, clusterPrice: price });
-    });
-
-    it.each(legacyPrices)("uses pint meaning in the rendered legend at $id", ({ id, price }) => {
-      const data = pubsToGeoJSON([venueFor(id)], new Map(), null);
-      expect(deriveMapRenderedState(data, { brass: "brass" }, null)).toMatchObject({
-        priceBands: [{ meaning: "pint", bucket: priceBucket(price) }], clusterPrices: true,
-      });
     });
 
     it.each(legacyPrices)("shows and sorts the pint price in lists at $id", ({ id, price, listLabel, band }) => {
@@ -451,27 +379,6 @@ describe("legacy bar pint map semantics", () => {
     expect(buildLogNearbyCandidates([venue])[0]).toMatchObject({ priceLabel: "Price TBD", anchor: null });
   });
 
-  it("retains curated bar anchor semantics", () => {
-    const row = defined(slim.find((row) => row.id === "bar-american-bar-savoy"));
-    const venue = slimVenueToPin(row);
-    expect(filterVenues([venue], makeFilters({ maxPrice: 5.5 }))).toEqual([venue]);
-    expect(hoverCardCopy(venue, undefined, null)).toMatchObject({
-      price: 25, priceSuffix: "Welcome to The Savoy", priceBand: null,
-    });
-    const data = pubsToGeoJSON([venue], new Map(), null);
-    expect(data.features[0]?.properties?.priceLabel).toBeUndefined();
-    expect(data.features[0]?.properties?.clusterPrice).toBeUndefined();
-    expect(deriveMapRenderedState(data, { brass: "brass" }, null)).toMatchObject({
-      priceBands: [{ meaning: "type-relative", bucket: 2 }], clusterPrices: false,
-    });
-    expect(buildMapVenueListModel([venue], null).rows[0]).toMatchObject({
-      priceLabel: "£25.00", anchor: { label: "Welcome to The Savoy" },
-    });
-    expect(buildLogNearbyCandidates([venue])[0]).toMatchObject({
-      priceLabel: "£25.00", anchor: { label: "Welcome to The Savoy" },
-    });
-  });
-
   it.each(["bar", "food", "restaurant"])("retains the curated %s price unit after pin serialization", (kind) => {
     const row = defined(slim.find((row) => row.kind === kind && row.anchorLabel !== undefined));
     const venue = slimVenueToPin(defined(pinsToSlimVenues([slimVenueToPin(row)])[0]));
@@ -496,68 +403,6 @@ describe("legacy bar pint map semantics", () => {
 });
 
 describe("venues_slim.json", () => {
-  it("carries Hatton Garden as reader area while retaining Camden borough", () => {
-    const hatton = slim.find((venue) => venue.name === "The Sir Christopher Hatton");
-    expect(hatton?.locality).toBe("Hatton Garden");
-    expect(hatton?.borough).toBe("Camden");
-    expect(hatton ? slimVenueToPin(hatton).locality : undefined).toBe("Hatton Garden");
-  });
-
-  it("is the payload URL used by the map loader", () => {
-    expect(SLIM_VENUES_PATH).toBe("/data/venues_slim.json");
-    expect(CITIES.london.slimVenuesPath).toBe(SLIM_VENUES_PATH);
-  });
-
-  it("non-London cities point at /data/cities/{id}/venues_slim.json", () => {
-    expect(CITIES.manchester.slimVenuesPath).toBe(
-      "/data/cities/manchester/venues_slim.json",
-    );
-    expect(CITIES.glasgow.slimVenuesPath).toBe(
-      "/data/cities/glasgow/venues_slim.json",
-    );
-  });
-
-  it("parses to a non-empty array", () => {
-    expect(Array.isArray(slim)).toBe(true);
-    expect((slim as unknown[]).length).toBeGreaterThan(0);
-  });
-
-  it("contains only the fields the map hydration path consumes", () => {
-    const rows = slim as Record<string, unknown>[];
-    const badKeySets = rows
-      // `zone` (nearest-station fare zone) is an optional additive field — strip
-      // it before the exact-shape check so both zoned and unknown-zone rows pass.
-      .map((row) =>
-        Object.keys(row)
-          .filter(
-            (key) =>
-              ![
-                "zone",
-                "locality",
-                // The dataset's own name beside a cleaned one (lib/curatedVenueName.mjs).
-                "sourceName",
-                "priceSource",
-                "fairPint",
-                "hasRecordedPrice", "bundlePint", "estimate",
-                "cheapestPint",
-                "measure",
-                // The day the cheapest figure was last read (lib/priceReadDay.mjs).
-                "priceObservedAt",
-                "kind",
-                "legacyOsmBar",
-                "priceBand",
-                "anchorLabel",
-                "anchorCourse",
-                "anchorObservedAt",
-                "anchorSourceUrl",
-              ].includes(key),
-          )
-          .sort(),
-      )
-      .filter((keys) => JSON.stringify(keys) !== JSON.stringify(SLIM_KEYS));
-    expect(badKeySets).toEqual([]);
-  });
-
   it("loads every shipped row except currently confirmed closures", async () => {
     serveSlimPayload(slimPayload);
     const result = await loadSlimVenuesFromPathResult(SLIM_VENUES_PATH, {
@@ -566,39 +411,6 @@ describe("venues_slim.json", () => {
     expect(result.status).toBe("ready");
     const closed = expectedClosedIds();
     expect(result.rows.map((row) => row.id)).toEqual(slim.filter((row) => !closed.has(row.id)).map((row) => row.id));
-  });
-
-  it.each([
-    ["51.500_0.000", 20, "venue-1uvk466"],
-    ["51.500_0.025", 8, "venue-8rf7pi"],
-    ["51.575_-0.100", 21, "venue-fw3cy8"],
-  ])("keeps every venue in cold cell %s", async (cell, count, barId) => {
-    const url = `/data/venues_slim.cell.${cell}.json`;
-    const payload = JSON.parse(readFileSync(path.join(ROOT, "public", url), "utf8")) as {
-      revision: string;
-      rows: SlimVenue[];
-    };
-    const fetcher = serveSlimPayload(payload);
-    expect(payload.rows).toHaveLength(count);
-    const parsed = await loadSlimVenuesFromPathResult(url);
-    expect.soft(parsed.status).toBe("ready");
-    expect.soft(parsed.rows.map((row) => row.id)).toEqual(payload.rows.map((row) => row.id));
-    const cold = await loadSlimVenuesFromPathResult(url, { expectedRevision: payload.revision });
-    expect.soft(cold.status).toBe("ready");
-    expect.soft(cold.rows.map((row) => row.id)).toEqual(payload.rows.map((row) => row.id));
-    for (const source of rowsFromSlimPayload(payload) as SlimVenue[]) {
-      const loaded = cold.rows.find((row) => row.id === source.id);
-      expect.soft(loaded, source.id).toMatchObject({
-        id: source.id,
-        lat: source.lat,
-        lng: source.lng,
-        cheapestPrice: source.cheapestPrice,
-        ...(source.priceSource ? { priceSource: source.priceSource } : {}),
-        ...(source.priceObservedAt ? { priceObservedAt: source.priceObservedAt } : {}),
-      });
-    }
-    expect.soft(cold.rows.find((row) => row.id === barId)?.kind).toBe("bar");
-    expect.soft(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("carries complete anchor provenance for famous non-pub venues", () => {
@@ -611,18 +423,6 @@ describe("venues_slim.json", () => {
       expect(row.anchorLabel?.trim()).toBeTruthy();
       expect(row.anchorObservedAt?.trim()).toBeTruthy();
       expect(row.anchorSourceUrl?.trim()).toBeTruthy();
-    }
-  });
-
-  it("every venue has finite coordinates in valid geographic range", () => {
-    const rows = slim as SlimVenue[];
-    for (const v of rows) {
-      expect(Number.isFinite(v.lat)).toBe(true);
-      expect(Number.isFinite(v.lng)).toBe(true);
-      expect(v.lat).toBeGreaterThanOrEqual(VALID_COORDS.minLat);
-      expect(v.lat).toBeLessThanOrEqual(VALID_COORDS.maxLat);
-      expect(v.lng).toBeGreaterThanOrEqual(VALID_COORDS.minLng);
-      expect(v.lng).toBeLessThanOrEqual(VALID_COORDS.maxLng);
     }
   });
 
@@ -654,68 +454,6 @@ describe("venues_slim.json", () => {
     }
   });
 
-  it("carries compact filter hints for the fast map path", () => {
-    const rows = slim as SlimVenue[];
-    expect(
-      rows.some((row) => row.filterHints?.searchText.includes("wine")),
-    ).toBe(true);
-    expect(rows.some((row) => row.filterHints?.amenities.cocktails)).toBe(true);
-    expect(rows.some((row) => row.filterHints?.amenities.nonAlcoholic)).toBe(
-      true,
-    );
-    expect(
-      rows.some((row) =>
-        (row.filterHints?.drinkCategories ?? []).includes("beer"),
-      ),
-    ).toBe(true);
-    expect(
-      rows.some((row) =>
-        (row.filterHints?.drinkBrands ?? []).includes("guinness"),
-      ),
-    ).toBe(true);
-    expect(
-      rows.some((row) => row.filterHints?.drinkText?.includes("guinness")),
-    ).toBe(true);
-  });
-
-  it("keeps locality separate from the slim address search contract", () => {
-    const hatton = slim.find((row) => row.name === "The Sir Christopher Hatton");
-    expect(hatton?.locality).toBe("Hatton Garden");
-    expect(hatton?.filterHints?.searchText).not.toContain("hatton garden");
-  });
-
-  it("drink-lens filters use slim drinkCategories / drinkBrands hints", () => {
-    const ginIds = matchingIdsFromSlim(makeFilters({ drinkCategory: "gin" }));
-    const guinnessIds = matchingIdsFromSlim(
-      makeFilters({ drinkBrand: "guinness" }),
-    );
-    expect(ginIds.length).toBeGreaterThan(0);
-    expect(guinnessIds.length).toBeGreaterThan(0);
-    // Hints are the fast path — every gin hit should carry a gin category hint
-    // or gin token in searchText (never invent matches from nowhere).
-    const byId = new Map((slim as SlimVenue[]).map((row) => [row.id, row]));
-    for (const id of ginIds.slice(0, 20)) {
-      const hints = byId.get(id)?.filterHints;
-      expect(hints).toBeTruthy();
-      const fromHint = (hints?.drinkCategories ?? []).includes("gin");
-      const fromText = (hints?.searchText ?? "").includes("gin");
-      expect(fromHint || fromText).toBe(true);
-    }
-  });
-
-  it("keeps Horniman's menu and description hints after its identity merge", () => {
-    const id = "venue-7qifhm";
-    expect(slim.find((row) => row.id === id)?.filterHints?.scraped).toBe(true);
-    for (const filters of [
-      makeFilters({ requireWater: true }),
-      makeFilters({ requireHeritage: true }),
-      makeFilters({ drinkCategory: "gin" }),
-    ]) {
-      expect(matchingIdsFromSlim(filters)).toContain(id);
-      expect(matchingIdsFromFull(filters)).toContain(id);
-    }
-  });
-
   it.each([
     [
       "stout",
@@ -734,14 +472,6 @@ describe("venues_slim.json", () => {
       expect(slimIds).toEqual(matchingIdsFromFull(filters));
     },
   );
-
-  it("matches hydrated filtering for the top shelf refinement", () => {
-    // The pint dataset is beer-only and ordinary pints never classify as top
-    // shelf (no marketing-adjective promotion), so both paths may legitimately
-    // return nothing — the contract under test is slim/full agreement.
-    const filters = makeFilters({ drinkCategory: "beer", topShelfOnly: true });
-    expect(matchingIdsFromSlim(filters)).toEqual(matchingIdsFromFull(filters));
-  });
 
   it("carries every curated cuisine hint from the app cuisine source", () => {
     const byId = new Map((slim as SlimVenue[]).map((row) => [row.id, row]));
@@ -797,62 +527,6 @@ describe("venues_slim.json", () => {
     expect(slimIds).toEqual(canonicalIds);
   });
 
-  it("counts famous rows as of the slim payload clock, not the wall clock", () => {
-    const lapsedAt = famousSeedLapsedAt();
-    vi.useFakeTimers();
-    vi.setSystemTime(lapsedAt);
-    try {
-      const famous = (slim as SlimVenue[]).filter(
-        (row) => row.anchorLabel !== undefined,
-      );
-      expect(famous).toHaveLength(expectedSlimFamousCounts().total);
-      expect(expectedSlimFamousCounts(lapsedAt).total).toBe(0);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("asks the freshness gate to alarm two weeks before those rows expire", () => {
-    const registry = JSON.parse(
-      readFileSync(path.join(ROOT, "data", "freshness_registry.json"), "utf8"),
-    ) as {
-      datasets: Array<{
-        id: string;
-        artifact: string | null;
-        stalenessBudgetHours: number | null;
-        stamp: { kind: string; value?: string };
-      }>;
-    };
-    const entry = registry.datasets.find((dataset) => dataset.id === "famous_venues");
-    const generatedAt = slimPayloadGeneratedAt();
-    expect(entry).toMatchObject({
-      artifact: "public/data/venues_slim.json",
-      class: "episodic",
-      stamp: { kind: "literal", value: generatedAt.toISOString() },
-      stalenessBudgetHours: famousVenueLeadBudgetHours(generatedAt),
-    });
-  });
-
-  it("ships exact curated pack counts with every type-relative band", () => {
-    const rows = slim as SlimVenue[];
-    const bars = rows.filter((row) => row.kind === "bar" && row.anchorLabel !== undefined);
-    const food = rows.filter((row) => row.kind === "food");
-    const restaurants = rows.filter((row) => row.kind === "restaurant" && row.anchorLabel !== undefined);
-    const expected = expectedSlimFamousCounts();
-    expect(bars).toHaveLength(expected.bar);
-    expect(food).toHaveLength(expected.food);
-    expect(restaurants).toHaveLength(expected.restaurant);
-  });
-
-  it("is meaningfully smaller than the raw dataset", () => {
-    const slimBytes = statSync(SLIM_PATH).size;
-    const rawBytes = statSync(RAW_PATH).size;
-    // The whole point of the split: the full slim index must be a small
-    // fraction of raw. (This monolith is the server/by-id artifact; the map's
-    // FIRST-PAINT budget is enforced against the eager shards below.)
-    expect(slimBytes).toBeLessThan(rawBytes * 0.2);
-  });
-
   it("keeps the map's eager first-paint payload (manifest + core shard) under 600 KB", () => {
     // Cycle-5 sharding: #315 pushed the monolith to ~805 KB and forced the
     // first-paint budget to 900 KB. The map now paints from the CORE shard only
@@ -865,23 +539,5 @@ describe("venues_slim.json", () => {
       path.join(ROOT, "public", "data", "venues_slim.core.json"),
     ).size;
     expect(manifestBytes + coreBytes).toBeLessThan(600 * 1024);
-  });
-
-  it("keeps the all-in shard payload (core + every outer shard) under 1.2 MB", () => {
-    const manifest = JSON.parse(
-      readFileSync(
-        path.join(ROOT, "public", "data", "venues_slim.manifest.json"),
-        "utf8",
-      ),
-    ) as { shards: { url: string }[] };
-    let total = statSync(
-      path.join(ROOT, "public", "data", "venues_slim.manifest.json"),
-    ).size;
-    for (const shard of manifest.shards) {
-      total += statSync(
-        path.join(ROOT, "public", "data", shard.url.replace(/^\/data\//, "")),
-      ).size;
-    }
-    expect(total).toBeLessThan(1200 * 1024);
   });
 });

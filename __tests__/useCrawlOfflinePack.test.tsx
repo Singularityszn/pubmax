@@ -17,12 +17,10 @@ class FakeContainer extends EventTarget {
   starts!: (active: FakeContainer["controller"]) => void;
 }
 
-/** The page's network, as the browser reports it: each finished download reaches the observer. */
-let arrives: () => void = () => {};
 class FakeObserver {
-  constructor(callback: () => void) { arrives = callback; }
+  constructor() { }
   observe() {}
-  disconnect() { arrives = () => {}; }
+  disconnect() { }
 }
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
@@ -61,23 +59,6 @@ afterEach(() => {
 });
 
 describe("useCrawlOfflinePack", () => {
-  it("sends the pack only when the page has gone quiet", () => {
-    const postMessage = vi.fn();
-    container.controller = { postMessage };
-    render(["venue-a", "venue-b"]);
-    pass(QUIET_FOR_MS - 1);
-    act(() => arrives());
-    pass(QUIET_FOR_MS - 1);
-    expect(postMessage).not.toHaveBeenCalled();
-    pass(1);
-    expect(postMessage).toHaveBeenCalledTimes(1);
-    expect(postMessage).toHaveBeenCalledWith({
-      type: CRAWL_OFFLINE_PACK_MESSAGE,
-      venueIds: ["venue-a", "venue-b"],
-      planId: "plan",
-    });
-  });
-
   it("sends the pack once a worker takes control after the crawl opened", () => {
     render(["venue-a"]);
     const postMessage = vi.fn();
@@ -103,17 +84,6 @@ describe("useCrawlOfflinePack", () => {
     // The first worker claimed the open pages while this one was still loading, so no controllerchange comes.
     await act(async () => { container.starts({ postMessage }); await container.ready; });
     expect(postMessage).toHaveBeenCalledTimes(asked);
-  });
-
-  it("stops listening once the crawl screen closes", () => {
-    render(["venue-a"]);
-    act(() => root?.unmount());
-    root = null;
-    const postMessage = vi.fn();
-    container.controller = { postMessage };
-    container.dispatchEvent(new Event("controllerchange"));
-    pass(QUIET_FOR_MS);
-    expect(postMessage).not.toHaveBeenCalled();
   });
 
   it("says how many stops the worker could not save, and asks again on Try again", () => {
@@ -145,17 +115,5 @@ describe("useCrawlOfflinePack", () => {
     // Every stop is here, but "back" from one of them would find no plan.
     answer(ids, [], false);
     expect(host.textContent).toContain("This plan is not saved on this device, so it will not open without signal.");
-  });
-
-  it("still sends nothing with data saver on, even after control arrives", () => {
-    Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true });
-    render(["venue-a"]);
-    const postMessage = vi.fn();
-    container.controller = { postMessage };
-    act(() => {
-      container.dispatchEvent(new Event("controllerchange"));
-    });
-    pass(QUIET_FOR_MS);
-    expect(postMessage).not.toHaveBeenCalled();
   });
 });

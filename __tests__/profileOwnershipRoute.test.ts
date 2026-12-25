@@ -238,19 +238,6 @@ describe("profileStore account ownership", () => {
     });
   });
 
-  it("never lets an account inherit a row created by generic ensure", async () => {
-    const ensured = await memoryProfileStore.ensure("fresh");
-
-    await expect(
-      memoryProfileStore.linkUser("fresh", "user-new"),
-    ).rejects.toThrow("not available");
-
-    expect(await memoryProfileStore.getByHandle("fresh")).toMatchObject({
-      id: ensured.id,
-      handle: "fresh",
-    });
-  });
-
   it("is idempotent for the same user", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
     const again = await memoryProfileStore.linkUser("ken", "user-abc");

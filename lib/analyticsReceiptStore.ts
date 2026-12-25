@@ -23,7 +23,7 @@ const memoryGlobal = globalThis as typeof globalThis & {
 const memoryReceipts = memoryGlobal.__pubmaxAnalyticsReceipts ??= new Map<string, MemoryReceipt>();
 const LEASE_MS = 5_000;
 
-export const memoryAnalyticsReceiptStore: AnalyticsReceiptStore = {
+const memoryAnalyticsReceiptStore: AnalyticsReceiptStore = {
   async claim(input) {
     const now = (input.now ?? new Date()).getTime();
     const existing = memoryReceipts.get(input.eventId);

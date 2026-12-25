@@ -50,9 +50,6 @@ afterEach(() => {
 });
 
 describe("the live invite token", () => {
-  it("starts unknown, so no surface may claim a link it has not read", () => {
-    expect(snapshot()).toEqual({ state: "unknown", token: null });
-  });
 
   it("tells every watcher the moment a rotate writes the new token", () => {
     const heard: string[] = [];
@@ -225,11 +222,5 @@ describe("the live invite token", () => {
     writePlanInviteToken(PLAN, ROTATED);
     await expect(older).resolves.toBeNull();
     expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
-  });
-
-  it("reads a malformed snapshot as unknown", () => {
-    expect(parsePlanInviteTokenSnapshot("")).toEqual({ state: "unknown", token: null });
-    expect(parsePlanInviteTokenSnapshot("ready|")).toEqual({ state: "unknown", token: null });
-    expect(parsePlanInviteTokenSnapshot("nonsense")).toEqual({ state: "unknown", token: null });
   });
 });

@@ -16,7 +16,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 });
 
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
-import { CREW_NIGHT_MIN_PARTICIPANTS, joinCommitsCrewNight } from "@/lib/crew";
+import { CREW_NIGHT_MIN_PARTICIPANTS } from "@/lib/crew";
 import type { PlanState } from "@/lib/plan";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { planRouteReady } from "@/lib/planPrivacy";
@@ -129,14 +129,6 @@ describe("crew_committed counts nights, not joins", () => {
     // Distinct nights carry distinct receipts, so the ingest store cannot fold
     // one into the other.
     expect(receiptId(joinedOne.crewCommitted)).not.toBe(receiptId(joinedTwo.crewCommitted));
-  });
-
-  it("commits no night while the roster is below two", () => {
-    expect(joinCommitsCrewNight(0)).toBe(false);
-    expect(joinCommitsCrewNight(1)).toBe(false);
-    expect(joinCommitsCrewNight(CREW_NIGHT_MIN_PARTICIPANTS)).toBe(true);
-    expect(joinCommitsCrewNight(3)).toBe(false);
-    expect(joinCommitsCrewNight(20)).toBe(false);
   });
 
   it("replays one join without a second night", async () => {

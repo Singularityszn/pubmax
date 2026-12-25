@@ -51,7 +51,7 @@ export type StepOutNudgeDispatchDeps = {
   release: (ownerActor: string, claimedAt: string, priorSentAt: string | null) => Promise<void>;
 };
 
-export function defaultStepOutNudgeDispatchDeps(): StepOutNudgeDispatchDeps {
+function defaultStepOutNudgeDispatchDeps(): StepOutNudgeDispatchDeps {
   return {
     listEnabled: (after, limit) => stepOutNudgeStore().listEnabled(after, limit),
     checkpoint: isSupabaseConfigured() ? durableNudgeCursor : undefined,

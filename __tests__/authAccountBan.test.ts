@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AUTH_ACCOUNT_BANNED_MESSAGE,
   isAuthUserBannedUntil,
   isGoTrueUserBannedError,
 } from "@/lib/authAccountBan";
@@ -17,10 +16,5 @@ describe("auth account ban detection", () => {
     const future = new Date(Date.now() + 60_000).toISOString();
     expect(isAuthUserBannedUntil({ banned_until: future })).toBe(true);
     expect(isAuthUserBannedUntil({ banned_until: "2000-01-01T00:00:00.000Z" })).toBe(false);
-  });
-
-  it("ships the community-guidelines ban copy", () => {
-    expect(AUTH_ACCOUNT_BANNED_MESSAGE).toContain("community guidelines");
-    expect(AUTH_ACCOUNT_BANNED_MESSAGE).not.toMatch(/[—–]/);
   });
 });

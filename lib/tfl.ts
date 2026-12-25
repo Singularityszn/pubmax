@@ -16,7 +16,7 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 // Official TfL Colour Standard (Issue 10) line colours, keyed by TfL lineId.
 // Used to draw the small line dot in LastTrainCard so it reads like the real map.
-export const LINE_COLOURS: Record<string, string> = {
+const LINE_COLOURS: Record<string, string> = {
   bakerloo: "#B26300",
   central: "#DC241F",
   circle: "#FFC80A",
@@ -434,6 +434,7 @@ export type LastPintDecisionInput = {
 //
 // Thresholds (minutes of margin = minutesUntilLastTrain - walk - buffer):
 //   TfL unreachable                       -> live_data_unavailable
+//   no train time, line disrupted         -> train_risk, no leave-by
 //   margin < 5  OR disruption on the line -> train_risk
 //   5  <= margin < 20                     -> settle_up_now
 //   20 <= margin < 45                     -> half_pint_only
@@ -463,7 +464,9 @@ export function computeLastPintDecision(input: LastPintDecisionInput): LastPintD
   };
 
   if (!live || minutesUntilLastTrain === null) {
-    return { ...base, decision: "live_data_unavailable", leaveByIso: null };
+    // TfL answered and says the line is disrupted: that is the news, not a failed check.
+    const decision = live && disruptionOnNeededLine ? "train_risk" : "live_data_unavailable";
+    return { ...base, decision, leaveByIso: null };
   }
 
   const leaveBy = new Date(now.getTime() + (minutesUntilLastTrain - walkMinutesEstimate) * 60_000);
@@ -569,7 +572,9 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
   const mode = modeWord || "train";
   const lines: string[] = [];
 
-  if (decision === "live_data_unavailable" || !leaveByClock) {
+  if (decision === "train_risk" && !leaveByClock) {
+    lines.push(`No last ${mode} time from ${stationName} tonight. Check TfL and sort a backup way home.`);
+  } else if (decision === "live_data_unavailable" || !leaveByClock) {
     lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
     lines.push(shareToneTag("live_data_unavailable"));
   } else {

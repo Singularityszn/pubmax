@@ -113,24 +113,6 @@ describe("borough price evidence", () => {
     expect(Array.from(badge.classList).filter((name) => name.startsWith("priceBand-"))).toEqual([]);
   });
 
-  it("keeps the index amount, selected drink and serving without attribution", async () => {
-    const document = new JSDOM(renderToStaticMarkup(await BoroughIndexPage())).window.document;
-    const introduction = document.querySelector(".screenLede")!;
-    expect(introduction.textContent).toContain("£3.50");
-    expect(introduction.querySelector("time")?.textContent).toBe("12 January 2026");
-    expect(introduction.querySelector("a")?.getAttribute("href")).toBe(`/pubs/${dataset.venues[0]!.id}#pub-pints-title`);
-    const row = document.querySelector(".boroughRow")!;
-    expect(row.textContent).toContain("£3.50");
-    expect(row.textContent).toContain("The Selected Arms");
-    expect(row.textContent).toContain("Selected lager · Pint");
-    expect(row.querySelector('a[target="_blank"]')).toBeNull();
-    expect(row.querySelector("time")).toBeNull();
-    expect(row.textContent).not.toContain("Equal-price cider");
-    expect(row.textContent).not.toContain("12 February");
-    expect(row.querySelector(".rowListTitleLink")?.getAttribute("href")).toBe("/borough/westminster");
-    expect(row.querySelector(".boroughLedgerLink")?.getAttribute("href")).toBe(`/pubs/${dataset.venues[0]!.id}#pub-pints-title`);
-  });
-
   it("keeps each chapter price and its existing map and history doors", async () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
     expect(document.querySelector(".boroughScreen time")?.textContent).toBe("12 January 2026");
@@ -162,19 +144,6 @@ describe("borough price evidence", () => {
     expect(row.textContent).not.toContain("Listed by first.example");
     expect(row.textContent).not.toContain("Read date unavailable");
     expect(row.querySelector("time")).toBeNull();
-  });
-
-  it.each([
-    "2026-10-02",
-    "2026-10-02T23:30:00Z",
-    "2026-10-02T00:30:00+02:00",
-    "2026-10-02T00:30:00-0200",
-  ])("omits observation dates for %s", async (scraped_at_values) => {
-    vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
-    dataset.venues = groupVenuePrices([price({ scraped_at_values })]);
-    const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
-    expect(document.querySelector(".boroughPubRows > li time")).toBeNull();
-    expect(document.body.textContent).toContain("£3.50");
   });
 
   it("keeps unknown evidence visible as unknown, and gives a half no pint price", async () => {

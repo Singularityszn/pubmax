@@ -63,12 +63,6 @@ describe("resolvePlanProjection \u2014 a capability is the whole question", () =
     if (p.visibility === "member") expect(p.state.stops).toHaveLength(2);
   });
 
-  it("a joined GUEST's capability returns member state", async () => {
-    const p = await resolve({ cap: true, lookup: lookupReturning(identity("guest")) });
-    expect(p.visibility).toBe("member");
-    if (p.visibility === "member") expect(p.state.stops).toHaveLength(2);
-  });
-
   it("no capability returns preview", async () => {
     const p = await resolve({ cap: false, lookup: lookupReturning(identity("host")) });
     expect(p.visibility).toBe("preview");

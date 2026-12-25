@@ -4,16 +4,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  KITCHEN_FRESH_WINDOW_MS,
-  KITCHEN_TAP_LABELS,
-  kitchenReadingLine,
   kitchenReportOwnerFields,
   parseKitchenReading,
-  parseKitchenState,
   planKitchenTap,
 } from "@/lib/kitchenReports";
 import { __resetKitchenReports, memoryKitchenReportsStore } from "@/lib/kitchenReportsStore";
-import { OCCUPANCY_FRESH_WINDOW_MS } from "@/lib/occupancy";
 
 const ALICE = "a1111111-1111-4111-8111-111111111111";
 const BOB = "b2222222-2222-4222-8222-222222222222";
@@ -23,42 +18,6 @@ const T0 = Date.parse("2026-10-30T19:00:00.000Z");
 const MIN = 60_000;
 
 describe("the kitchen vocabulary and copy", () => {
-  it("takes exactly two words and refuses anything near them", () => {
-    expect(parseKitchenState("open")).toBe("open");
-    expect(parseKitchenState("closed")).toBe("closed");
-    for (const near of ["Open", " open", "shut", "serving", "", null, 1, undefined]) {
-      expect(parseKitchenState(near)).toBeNull();
-    }
-    expect(KITCHEN_TAP_LABELS).toEqual({ open: "Still serving", closed: "Kitchen closed" });
-  });
-
-  it("spends the crowd reading's 90 minute window, not a second one", () => {
-    expect(KITCHEN_FRESH_WINDOW_MS).toBe(OCCUPANCY_FRESH_WINDOW_MS);
-    expect(KITCHEN_FRESH_WINDOW_MS).toBe(90 * MIN);
-  });
-
-  it("prints whose word it is and how long ago, and nothing once the window passes", () => {
-    const report = { state: "open" as const, handle: "alice", reportedAt: new Date(T0).toISOString(), confirmed: false };
-    expect(kitchenReadingLine(report, T0 + 20 * MIN)).toBe("Kitchen open, said @alice 20 min ago");
-    expect(kitchenReadingLine({ ...report, state: "closed" }, T0 + 20 * MIN)).toBe(
-      "Kitchen closed, said @alice 20 min ago",
-    );
-    expect(kitchenReadingLine({ ...report, confirmed: true }, T0 + 20 * MIN)).toBe(
-      "Kitchen open, said @alice 20 min ago, confirmed by one other",
-    );
-    expect(kitchenReadingLine(report, T0)).toBe("Kitchen open, said @alice just now");
-    expect(kitchenReadingLine(report, T0 + 90 * MIN)).not.toBeNull();
-    expect(kitchenReadingLine(report, T0 + 90 * MIN + 1)).toBeNull();
-    expect(kitchenReadingLine({ ...report, handle: "" }, T0 + MIN)).toBeNull();
-  });
-
-  it("never prints hours, an em dash or an exclamation mark", () => {
-    const line = kitchenReadingLine(
-      { state: "closed", handle: "bob", reportedAt: new Date(T0).toISOString(), confirmed: true },
-      T0 + 5 * MIN,
-    );
-    expect(line).not.toMatch(/[—!]|hours|until|till/i);
-  });
 
   it("drops a stale or malformed read before it reaches a surface", () => {
     const report = { id: "k1", venueId: VENUE, state: "open", reportedAt: new Date(T0).toISOString(), handle: "alice", confirmed: true };

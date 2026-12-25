@@ -18,7 +18,7 @@ import {
   isHarvestableOperatorUrl,
   openDataSourceUrl,
 } from "@/lib/harvest/sourcePolicy";
-import { createHarvestReporter, countDrops, harvestShortfallLines, summariseHarvestRun } from "@/lib/harvest/runReport";
+import { createHarvestReporter, countDrops, harvestShortfallLines } from "@/lib/harvest/runReport";
 import {
   COMMON_FETCH_GAP_MS,
   COMMON_SITEMAP_URL,
@@ -28,7 +28,6 @@ import {
   WETHERSPOON_DIRECTORY_SOURCE_ID,
   wetherspoonDirectoryEndpoint,
 } from "../scripts/fetch_wetherspoons_pubs.mjs";
-import { defined } from "@/__tests__/helpers/defined";
 
 describe("every source is a decision with evidence", () => {
   it("gives every source a unique id and an http(s) provenance url", () => {
@@ -101,12 +100,6 @@ describe("every source is a decision with evidence", () => {
     if (skiddle?.access.allowed === false) {
       expect(skiddle.access.reason).toBe("terms-forbid-commercial-use");
     }
-  });
-
-  it("finds sources by kind", () => {
-    expect(harvestSourcesOfKind("chain-deals").length).toBeGreaterThan(0);
-    expect(harvestSourcesOfKind("venue-events").length).toBeGreaterThan(0);
-    expect(harvestSource("nope")).toBeUndefined();
   });
 
   it("registers the open-data APIs, and hands their builders only their own host", () => {
@@ -229,9 +222,6 @@ describe("every source is a decision with evidence", () => {
 });
 
 describe("a venue's own site is harvestable; a refused host wearing its name is not", () => {
-  it("accepts an ordinary operator site", () => {
-    expect(isHarvestableOperatorUrl("https://www.arnosarms.co.uk/")).toBe(true);
-  });
 
   it("accepts a Fuller's pub site under the 3 Dec 2026 public pub data ruling", () => {
     expect(isHarvestableOperatorUrl("https://www.dovehammersmith.co.uk/")).toBe(true);
@@ -242,13 +232,6 @@ describe("a venue's own site is harvestable; a refused host wearing its name is 
     expect(isHarvestableOperatorUrl("https://www.skiddle.com/whats-on/London/")).toBe(false);
     expect(isHarvestableOperatorUrl("https://dice.fm/browse/london")).toBe(false);
     expect(isHarvestableOperatorUrl("https://www.slugandlettuce.co.uk/bars/soho/menus")).toBe(false);
-  });
-
-  it("refuses anything that is not an absolute http(s) url", () => {
-    expect(isHarvestableOperatorUrl("")).toBe(false);
-    expect(isHarvestableOperatorUrl("/whats-on")).toBe(false);
-    expect(isHarvestableOperatorUrl("ftp://example.com")).toBe(false);
-    expect(isHarvestableOperatorUrl(null)).toBe(false);
   });
 
   it.each([
@@ -358,21 +341,6 @@ describe("the run report separates empty, skipped and failed", () => {
       statedItems: 5,
       rowsEmitted: 0,
     });
-  });
-
-  it("orders drop counts by how many there were", () => {
-    expect(defined(report.sources[0]).drops).toEqual([
-      { reason: "no-stated-window", count: 2 },
-      { reason: "no-stated-day", count: 1 },
-    ]);
-  });
-
-  it("summarises the run without collapsing empty into skipped", () => {
-    const summary = summariseHarvestRun(report);
-    expect(summary).toContain("1 stated nothing");
-    expect(summary).toContain("1 skipped");
-    expect(summary).toContain("1 failed");
-    expect(summary).toContain("4/12 requests spent");
   });
 
   it("spells out every shortfall with its own reason", () => {

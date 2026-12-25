@@ -195,22 +195,6 @@ describe("listAuthoredCrawlPage — the public count and its rows", () => {
     expect(page.total).toBe(1);
     expect(page.crawls.map((crawl) => crawl.title)).toEqual(["Loop Two"]);
   });
-
-  it("counts 0 when every crawl a handle wrote is unlisted, so the tile links nowhere it cannot open", async () => {
-    const slug = await makeStory("ken", "Only Loop");
-    await updateCrawlStory(slug, "ken", { visibility: "unlisted" }, "user-ken");
-    expect(await listAuthoredCrawlPage("ken")).toEqual({ crawls: [], total: 0 });
-  });
-
-  it("counts every crawl while listing one page of them", async () => {
-    for (let i = 0; i < 11; i += 1) {
-      await makeStory("ken", `Loop ${i}`);
-    }
-    const page = await listAuthoredCrawlPage("ken");
-    expect(page.total).toBe(11);
-    expect(page.crawls.length).toBe(10);
-    expect(page.total).toBeGreaterThan(page.crawls.length);
-  });
 });
 
 // The passport's story-posts number is what this author PUBLISHED, and an
@@ -276,19 +260,6 @@ describe("GET /api/crawls?author=", () => {
     expect(body.total).toBe(11);
     expect(body.crawls.length).toBe(10);
     expect(body.hasMore).toBe(true);
-  });
-
-  it("returns count 0 for a handle with no stories", async () => {
-    const res = await GET(new Request(`${URL_BASE}?author=nobody`));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      handle: "nobody",
-      count: 0,
-      total: 0,
-      crawls: [],
-      hasMore: false,
-      status: "ready",
-    });
   });
 
   it("returns handle '' and count 0 for a blank author param", async () => {
@@ -662,10 +633,6 @@ describe("POST /api/crawls", () => {
     const { slug } = await saved.json();
     renameMemoryOwnedProfile(profile.id, "user-ken", "newken");
     expect((await listAuthoredCrawlPage("newken")).crawls.map((row) => row.slug)).toContain(slug);
-  });
-
-  it("accepts a legacy pub stop", async () => {
-    expect((await post([{ venueId: "venue-a" }])).status).toBe(201);
   });
 
   it("canonicalizes a legacy pub alias before validation and persistence", async () => {

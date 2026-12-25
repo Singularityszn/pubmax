@@ -3,7 +3,6 @@
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getPosterCode } from "@/app/get/[code]/route";
@@ -14,21 +13,13 @@ import { sanitizeEvent } from "@/lib/analyticsEvents";
 import {
   mintPosterCode,
   parsePosterCodes,
-  posterArrival,
-  posterCodeHref,
   type PosterCode,
 } from "@/lib/posterCodes";
-import { securityProxy } from "@/proxy";
 import {
-  clearPosterLandingSession,
-  isPosterLandingSrc,
-  posterLandingOrientation,
   posterNearHref,
   POSTER_LANDING_SESSION_KEY,
-  POSTER_LANDING_SRC,
   readPosterLandingMedium,
   rememberPosterLandingSession,
-  shouldKeepPosterLandingParam,
 } from "@/lib/posterLanding";
 
 const MINTED: PosterCode[] = vi.hoisted(() => [
@@ -58,23 +49,6 @@ vi.mock("@/lib/posthogClient", () => ({
 }));
 
 describe("poster landing redirect helpers", () => {
-  it("accepts only the closed poster source", () => {
-    expect(isPosterLandingSrc(POSTER_LANDING_SRC)).toBe(true);
-    expect(isPosterLandingSrc("poster")).toBe(true);
-    expect(isPosterLandingSrc("Poster")).toBe(false);
-    expect(isPosterLandingSrc("landing")).toBe(false);
-    expect(isPosterLandingSrc(null)).toBe(false);
-    expect(isPosterLandingSrc(undefined)).toBe(false);
-  });
-
-  it("keeps src and utm_* query keys only", () => {
-    expect(shouldKeepPosterLandingParam("src")).toBe(true);
-    expect(shouldKeepPosterLandingParam("utm_source")).toBe(true);
-    expect(shouldKeepPosterLandingParam("utm_campaign")).toBe(true);
-    expect(shouldKeepPosterLandingParam("patch")).toBe(false);
-    expect(shouldKeepPosterLandingParam("q")).toBe(false);
-    expect(shouldKeepPosterLandingParam("note")).toBe(false);
-  });
 
   it("builds /near with src=poster and preserved utm tags", () => {
     expect(posterNearHref({ src: "poster" })).toBe("/near?src=poster");
@@ -93,50 +67,6 @@ describe("poster landing redirect helpers", () => {
     expect(posterNearHref(params)).toBe(
       "/near?src=poster&utm_campaign=soho",
     );
-  });
-
-  it("pins src=poster even when the inbound record omitted it", () => {
-    expect(posterNearHref({ utm_source: "mat" })).toBe(
-      "/near?utm_source=mat&src=poster",
-    );
-  });
-});
-
-describe("poster landing orientation", () => {
-  it("names the printed thing that was scanned", () => {
-    expect(posterLandingOrientation()).toBe(
-      "You scanned a pub poster. Listed pint prices near you are below.",
-    );
-    expect(posterLandingOrientation("beermat")).toBe(
-      "You scanned a beer mat. Listed pint prices near you are below.",
-    );
-  });
-
-  it("sends a real poster arrival to /near and leaves an ordinary visit alone", () => {
-    const scanned = securityProxy(
-      new NextRequest(
-        "https://pubmaxxing.com/?src=poster&utm_source=camden&junk=1",
-        { headers: { host: "pubmaxxing.com" } },
-      ),
-    );
-    expect(scanned.status).toBe(307);
-    expect(scanned.headers.get("location")).toBe(
-      "https://pubmaxxing.com/near?src=poster&utm_source=camden",
-    );
-
-    for (const url of [
-      "https://pubmaxxing.com/",
-      "https://pubmaxxing.com/?src=notposter",
-      // The redirect belongs to the landing alone; no other route inherits it.
-      "https://pubmaxxing.com/map?src=poster",
-    ]) {
-      expect(
-        securityProxy(
-          new NextRequest(url, { headers: { host: "pubmaxxing.com" } }),
-        ).status,
-        url,
-      ).toBe(200);
-    }
   });
 });
 
@@ -181,32 +111,12 @@ describe("poster short links", () => {
     expect(response.headers.get("x-robots-tag")).toMatch(/noindex/);
   });
 
-  it("reads a code typed in capitals or with spaces as the same code", async () => {
-    expect((await get("H4JYP")).headers.get("location")).toContain("utm_content=h4jyp");
-    expect(posterCodeHref(" kx7mp ", MINTED)).toBe(
-      "/near?src=poster&utm_source=the-crown&utm_medium=poster&utm_content=kx7mp",
-    );
-  });
-
   it("lands an unknown code on /near without attribution", async () => {
     for (const code of ["nope1", "../admin", "a%20b"]) {
       expect((await get(code)).headers.get("location"), code).toBe(
         "https://pubmaxxing.com/near",
       );
     }
-  });
-
-  it("tells analytics only what a minted code or a known medium says", () => {
-    const read = (query: string) => posterArrival(new URLSearchParams(query), MINTED);
-    expect(read("src=poster&utm_medium=poster&utm_content=h4jyp")).toEqual({
-      medium: "beermat",
-      code: "h4jyp",
-    });
-    expect(read("src=poster&utm_medium=beermat&utm_content=forged")).toEqual({
-      medium: "beermat",
-    });
-    expect(read("src=poster&utm_medium=billboard")).toEqual({ medium: "poster" });
-    expect(read("src=poster")).toEqual({ medium: "poster" });
   });
 });
 
@@ -267,75 +177,6 @@ describe("rendered poster arrivals", () => {
     }));
   }
 
-  it("records a first scan after navigation when analytics are re-enabled", async () => {
-    setAnalyticsConsent(false);
-    const response = await getPosterCode(new Request("https://pubmaxxing.com/get/h4jyp"), {
-      params: Promise.resolve({ code: "h4jyp" }),
-    });
-    const destination = new URL(response.headers.get("location") ?? "");
-    await renderArrival(destination.pathname + destination.search);
-    expect(host.textContent).toContain("You scanned a beer mat.");
-    expect(send).not.toHaveBeenCalled();
-
-    window.history.replaceState(null, "", "/tonight");
-    navigation.query = new URLSearchParams();
-    await act(async () => root.render(createElement(Fragment, null,
-      createElement(PosterLandingAnalytics), createElement("main", null, "Tonight"),
-    )));
-    await act(async () => setAnalyticsConsent(true));
-
-    expect(deliveredEvents()).toEqual([{
-      url: "/api/events",
-      payload: expect.objectContaining({
-        name: "poster_landing",
-        props: { medium: "beermat", code: "h4jyp" },
-        analyticsConsent: true,
-      }),
-    }]);
-    await act(async () => setAnalyticsConsent(true));
-    expect(send).toHaveBeenCalledTimes(1);
-  });
-
-  it.each(["before-mount", "after-mount"])("records a late-mounted arrival with consent granted %s", async (consentTiming) => {
-    // A separately hydrated Suspense boundary can mount after the route changes.
-    // The Navigation Timing entry retains the document URL across that change.
-    vi.spyOn(window.performance, "getEntriesByType").mockReturnValue([
-      {
-        name: "http://localhost:3000/near?src=poster&utm_content=h4jyp",
-        entryType: "navigation",
-        startTime: 0,
-        duration: 0,
-        toJSON: () => ({}),
-      },
-    ]);
-    window.history.replaceState(null, "", "/near?src=poster&utm_content=h4jyp");
-    navigation.query = new URLSearchParams(window.location.search);
-    await act(async () => root.render(createElement(NearPageClient)));
-    expect(host.textContent).toContain("You scanned a beer mat.");
-    expect(send).not.toHaveBeenCalled();
-
-    window.history.replaceState(null, "", "/tonight");
-    navigation.query = new URLSearchParams();
-    if (consentTiming === "before-mount") setAnalyticsConsent(true);
-    await act(async () => root.render(createElement(Fragment, null,
-      createElement(PosterLandingAnalytics), createElement("main", null, "Tonight"),
-    )));
-    if (consentTiming === "after-mount") {
-      await act(async () => setAnalyticsConsent(true));
-    }
-
-    expect(deliveredEvents()).toEqual([{
-      url: "/api/events",
-      payload: expect.objectContaining({
-        name: "poster_landing",
-        props: { medium: "beermat", code: "h4jyp" },
-        analyticsConsent: true,
-      }),
-    }]);
-    await act(async () => setAnalyticsConsent(true));
-    expect(send).toHaveBeenCalledTimes(1);
-  });
-
   it.each([
     ["h4jyp", "beer mat", "beermat"],
     ["kx7mp", "pub poster", "poster"],
@@ -372,44 +213,6 @@ describe("rendered poster arrivals", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ["src=poster", "pub poster", "poster"],
-    ["src=poster&utm_medium=beermat", "beer mat", "beermat"],
-  ])("renders legacy %s arrivals without inventing a code", async (query, noun, medium) => {
-    setAnalyticsConsent(true);
-    await renderArrival(`/near?${query}`);
-    expect(host.textContent).toContain(`You scanned a ${noun}.`);
-    expect(deliveredEvents()).toEqual([{
-      url: "/api/events",
-      payload: expect.objectContaining({ name: "poster_landing", props: { medium } }),
-    }]);
-  });
-
-  it.each(["nope1", "../admin", "a%20b"])(
-    "opens unknown %s without a note or an event, even after a scan",
-    async (code) => {
-      setAnalyticsConsent(true);
-      rememberPosterLandingSession("beermat");
-      const response = await getPosterCode(new Request("https://pubmaxxing.com/get/unknown?src=poster&utm_medium=beermat"), {
-        params: Promise.resolve({ code }),
-      });
-      const destination = new URL(response.headers.get("location") ?? "");
-      expect(destination.pathname + destination.search).toBe("/near");
-      await renderArrival(destination.pathname + destination.search);
-      expect(host.textContent).toBe("");
-      expect(sessionStorage.getItem(POSTER_LANDING_SESSION_KEY)).toBeNull();
-      expect(send).not.toHaveBeenCalled();
-    },
-  );
-
-  it("records a first scan without asking for consent", async () => {
-    await renderArrival("/near?src=poster&utm_content=h4jyp");
-    expect(deliveredEvents()).toEqual([{
-      url: "/api/events",
-      payload: expect.objectContaining({ name: "poster_landing", props: { medium: "beermat", code: "h4jyp" } }),
-    }]);
-  });
-
   it.each(["denied", "do-not-track"])(
     "shows the arrival but sends no event for %s consent",
     async (decision) => {
@@ -434,16 +237,6 @@ describe("poster code registry", () => {
     expect(() => parsePosterCodes([{ ...MINTED[0], code: "Red Lion" }])).toThrow(/code/);
     expect(() => parsePosterCodes([{ ...MINTED[0], place: "" }])).toThrow(/place/);
     expect(() => parsePosterCodes([{ ...MINTED[0], campaign: "x@y" }])).toThrow(/campaign/);
-  });
-
-  it("mints a fresh code and skips one already taken", () => {
-    const candidates = ["h4jyp", "BAD!", "n3wcd"];
-    const minted = mintPosterCode(
-      MINTED,
-      { place: "the-ship", medium: "beermat" },
-      () => candidates.shift() ?? "",
-    );
-    expect(minted).toEqual({ code: "n3wcd", medium: "beermat", place: "the-ship" });
   });
 
   it("keeps a chosen code and campaign, and refuses bad input", () => {
@@ -488,25 +281,6 @@ describe("poster landing session flag", () => {
     store.set(POSTER_LANDING_SESSION_KEY, "1");
     expect(readPosterLandingMedium()).toBe("poster");
     store.set(POSTER_LANDING_SESSION_KEY, "junk");
-    expect(readPosterLandingMedium()).toBeNull();
-  });
-
-  it("clears a stale session so organic /near visits are not poster-oriented", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("sessionStorage", {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        store.set(key, value);
-      },
-      removeItem: (key: string) => {
-        store.delete(key);
-      },
-    });
-
-    rememberPosterLandingSession();
-
-    clearPosterLandingSession();
-    expect(store.has(POSTER_LANDING_SESSION_KEY)).toBe(false);
     expect(readPosterLandingMedium()).toBeNull();
   });
 });

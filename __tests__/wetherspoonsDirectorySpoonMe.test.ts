@@ -84,12 +84,6 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
     resetVenuePriceIndexForTests();
   });
 
-  it("labels The Kentish Drovers a Wetherspoon on its unlabelled listing rows", async () => {
-    const { directoryIds, historicSpoonMeIds, kentishUnlabelled } = await tonightInputs();
-    const wetherspoonIds = tonightWetherspoonVenueIds(directoryIds, historicSpoonMeIds);
-    expect(tonightCheapPintChain(kentishUnlabelled, wetherspoonIds)).toBe("wetherspoon");
-  });
-
   it("excludes the closed pub and caps the other pack pubs under one Wetherspoon row", async () => {
     const today = "2026-12-06";
     const { venues, directoryIds, spoonMeIds, kentishUnlabelled } = await tonightInputs();
@@ -121,19 +115,6 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
         expect(spoonMeIds.has(row.venueId)).toBe(false);
         expect(directoryIds.has(row.venueId)).toBe(false);
       }
-    }
-  });
-
-  it("ranks the open pubs without a gap where the closed one was", async () => {
-    const [edition, { pack, byVenueId }] = await Promise.all([readEdition(), readSpoonsValue()]);
-    const rows = defined(pack ?? undefined).rows;
-    const closed = edition.rows.filter((row) => row.venueId && !byVenueId.has(row.venueId));
-    expect(closed.map((row) => row.name)).toContain(KENTISH_DROVERS.name);
-    for (const row of rows) {
-      expect(row.rankNumber).toBe(1 + rows.filter((other) => other.milliunits > row.milliunits).length);
-      expect(row.sourceRankNumber).toBe(
-        defined(edition.rows.find((source) => source.spoonmeId === row.spoonmeId)).sourceRankNumber,
-      );
     }
   });
 

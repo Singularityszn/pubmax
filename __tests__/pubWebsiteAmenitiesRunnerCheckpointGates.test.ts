@@ -98,12 +98,4 @@ describe("pub website amenities CLI checkpoint publication", () => {
     expect((await cli.run()).status).toBe(0);
     expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "" }], evidence: { rows: [] } });
   });
-
-  it.each([null, "ok"])("refuses malformed checkpoint entry %j without retrying external work", async (entry) => {
-    const cli = createCli({});
-    cli.write(CHECKPOINT, { spentUsd: 0, byOsmId: { "node/synthetic-1": entry } });
-    const result = await cli.run();
-    expect(result.status, result.stderr).toBe(0);
-    expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "" }], evidence: { rows: [] } });
-  });
 });

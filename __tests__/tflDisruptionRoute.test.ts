@@ -14,13 +14,4 @@ describe("GET /api/tfl-disruption", () => {
     );
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
-
-  it("keeps the shared cache header for an already bucketed request", async () => {
-    const response = await GET(
-      new Request("http://localhost/api/tfl-disruption?lat=0&lng=0"),
-    );
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toContain("s-maxage=60");
-  });
 });

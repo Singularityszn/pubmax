@@ -54,6 +54,120 @@ body:has(.businessApp) {
   display: grid;
 }
 
+.businessSignIn {
+  margin-inline-start: auto;
+}
+
+.businessLook {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-10);
+}
+
+.businessLook img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.businessLook figcaption {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* A hidden lazy picture is never fetched, so one theme costs one picture. */
+html:not([data-theme="dark"]) [data-look="dark"],
+html[data-theme="dark"] [data-look="light"] {
+  display: none;
+}
+
+.businessHelp,
+.businessPlans,
+.businessStart,
+.businessStart section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.businessHelp dl {
+  display: grid;
+  gap: var(--space-5) var(--space-8);
+}
+
+.businessHelp dl > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.businessHelp dt {
+  font-weight: 650;
+}
+
+.businessHelp dd {
+  color: var(--color-text-soft);
+  line-height: var(--leading-normal);
+}
+
+:is(.businessHelp, .businessPlans, .businessStart) {
+  padding-top: var(--space-10);
+}
+
+.businessStart {
+  gap: var(--space-10);
+}
+
+.businessPlans ul {
+  padding: 0;
+  list-style: none;
+}
+
+.businessPlans > ul {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.businessPlans > ul > li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.businessPlans h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.businessPlans strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+
+.businessPlans li ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  line-height: var(--leading-normal);
+}
+
+.businessStart ol {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: 1.4em;
+  line-height: var(--leading-normal);
+}
+
+.businessStart .businessLink {
+  justify-self: start;
+}
+
 .businessMain {
   padding-bottom: var(--space-12);
 }
@@ -535,6 +649,15 @@ button.businessLink {
 
   .businessWelcomeAction {
     max-width: 20rem;
+  }
+
+  .businessPlans > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .businessHelp dl,
+  .businessStart {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .businessToday {

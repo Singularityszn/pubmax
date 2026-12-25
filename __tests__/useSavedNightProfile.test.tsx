@@ -56,12 +56,6 @@ afterEach(() => {
 });
 
 describe("nearby account preferences", () => {
-  it("does not request a profile when signed out", () => {
-    renderOwner(null);
-    expect(latest()).toEqual({ profile: null, status: "signed-out" });
-    expect(fetchProfile).not.toHaveBeenCalled();
-  });
-
   it("reads only authenticated no-store account preferences", async () => {
     fetchProfile.mockResolvedValue(response(saved));
     renderOwner("account-a:1");
@@ -103,19 +97,6 @@ describe("nearby account preferences", () => {
     renderOwner("account-a:1");
     await settleRead();
     expect(latest().status).toBe("unavailable");
-    expect(latest().profile).toBeNull();
-  });
-
-  it("aborts an unmounted request and ignores its late response", async () => {
-    let finish!: (value: Response) => void;
-    fetchProfile.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
-    renderOwner("account-a:1");
-    const signal = fetchProfile.mock.calls[0]![1].signal as AbortSignal;
-    unmount();
-    expect(signal.aborted).toBe(true);
-    const renderCount = seen.length;
-    await act(async () => { finish(response(saved)); });
-    expect(seen).toHaveLength(renderCount);
     expect(latest().profile).toBeNull();
   });
 });

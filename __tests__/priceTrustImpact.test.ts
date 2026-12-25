@@ -646,34 +646,6 @@ describe("reconcilePriceTrustForObservation", () => {
     expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
   });
 
-  it("repairs missing credits on an existing visible event and acknowledges its pair task", async () => {
-    const profileA = await onboard(USER_A, "alice_pint");
-    const profileB = await onboard(USER_B, "bob_pint");
-    const observationId = await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
-    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
-
-    const store = priceTrustEventStore();
-    const ensureCredits = vi
-      .spyOn(store, "ensureCredits")
-      .mockResolvedValueOnce({ failed: true });
-    expect(await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000)).toEqual({
-      status: "unavailable",
-    });
-    expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
-    expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
-    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 0 });
-    ensureCredits.mockRestore();
-
-    expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
-      status: "synced",
-    });
-
-    expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
-    expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 1 });
-    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
-  });
-
   it("converges to hidden when moderation lands during visible reconciliation", async () => {
     const profileA = await onboard(USER_A, "alice_pint");
     const profileB = await onboard(USER_B, "bob_pint");

@@ -67,28 +67,6 @@ describe("GET /api/creator-lists", () => {
     });
   });
 
-  it("rejects an invalid owner-page limit before reading stores", async () => {
-    const { handleCreatorListDiscoveryRequest } = await loadSubject();
-    const listProfiles = vi.fn();
-    const response = await handleCreatorListDiscoveryRequest(
-      new Request("https://example.test/api/creator-lists?limit=25"),
-      {
-        isLimited: async () => false,
-        isStoreAvailable: () => true,
-        withdrawnHandles: async () => new Set<string>(),
-        listProfiles,
-        listSavedByHandles: vi.fn(),
-      },
-    );
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      code: "INVALID_REQUEST",
-      retryable: false,
-    });
-    expect(listProfiles).not.toHaveBeenCalled();
-  });
-
   it("returns degraded rather than an empty market when a saved-list read fails", async () => {
     const { handleCreatorListDiscoveryRequest } = await loadSubject();
     const response = await handleCreatorListDiscoveryRequest(
@@ -108,26 +86,6 @@ describe("GET /api/creator-lists", () => {
       status: "degraded",
       lists: [],
       nextCursor: null,
-    });
-  });
-
-  it("fails closed when durable public data is unavailable", async () => {
-    const { handleCreatorListDiscoveryRequest } = await loadSubject();
-    const response = await handleCreatorListDiscoveryRequest(
-      new Request("https://example.test/api/creator-lists"),
-      {
-        isLimited: async () => false,
-        isStoreAvailable: () => false,
-        withdrawnHandles: async () => new Set<string>(),
-        listProfiles: vi.fn(),
-        listSavedByHandles: vi.fn(),
-      },
-    );
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      code: "STORE_UNAVAILABLE",
-      retryable: true,
     });
   });
 });

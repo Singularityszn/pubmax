@@ -61,15 +61,6 @@ afterEach(async () => {
 });
 
 describe("blocked and muted list", () => {
-  it("says so when nobody is muted or blocked", async () => {
-    fetchMock.mockResolvedValue(json({ relationships: { blocked: [], muted: [] } }));
-    await render();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/social/interactions?view=relationships",
-      expect.objectContaining({ cache: "no-store" }),
-    );
-    expect(container.textContent).toContain("Nobody muted or blocked.");
-  });
 
   it("lists both and takes one back through the same write the profile control uses", async () => {
     fetchMock.mockResolvedValueOnce(

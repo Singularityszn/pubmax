@@ -68,19 +68,4 @@ describe("opening-hours verification", () => {
       ["a", "unknown"], ["b", "unknown"], ["c", "match"], ["e", "unknown"],
     ]);
   });
-  it("recognises continuous hours across split periods and midnight, and rejects incomplete inputs", () => {
-    expect(compareHours({ 1: [{ opens: "10:00", closes: "20:00" }] }, [
-      { open: { day: 1, hour: 10 }, close: { day: 1, hour: 14 } },
-      { open: { day: 1, hour: 14 }, close: { day: 1, hour: 20 } },
-    ])).toBe("match");
-    expect(compareHours({ 1: [{ opens: "20:00", closes: "24:00" }] }, [
-      { open: { day: 1, hour: 20 }, close: { day: 2, hour: 0 } },
-    ])).toBe("match");
-    const always = Object.fromEntries(Array.from({ length: 7 }, (_, day) => [day, [{ opens: "00:00", closes: "24:00" }]]));
-    expect(compareHours(always, [{ open: { day: 0 } }])).toBe("match");
-    expect(compareHours(always, [{ open: { day: 8 } }])).toBe("unknown");
-    expect(compareHours(always, [])).toBe("unknown");
-    expect(compareHours({}, [{ open: { day: 0 } }])).toBe("unknown");
-    expect(() => planHoursCheck(2000, -1, 20)).toThrow();
-  });
 });

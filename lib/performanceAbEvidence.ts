@@ -177,7 +177,7 @@ export function abWorkUnitsForRoute(route: AbRoutePlan, method: BudgetMethod): n
  * on a quiet route, so reading the sweep's figure made the budget half again
  * the size its own sentence claimed.
  */
-export function abNavigationBudget(method: BudgetMethod): number {
+function abNavigationBudget(method: BudgetMethod): number {
   return PERF_AB_BUDGET_ROUTES * abNavigationsForRoute({ path: "" }, method);
 }
 
@@ -214,7 +214,7 @@ export function abNavigationAllowanceMs(
  * network to go quiet. Every bound sized off the navigation alone is therefore
  * half the work it is waiting on, which is how a kill lands mid-sample.
  */
-export function abSampleAllowanceMs(
+function abSampleAllowanceMs(
   route: Pick<AbRoutePlan, "settledSelectorHidden">,
   method: BudgetMethod,
   routeReadyTimeoutMs: number,
@@ -228,7 +228,7 @@ export function abSampleAllowanceMs(
 }
 
 /** The worst one sample can cost on any budgeted route, gates and drain included. */
-export function abWorstSampleAllowanceMs(
+function abWorstSampleAllowanceMs(
   method: BudgetMethod,
   routeReadyTimeoutMs: number,
 ): number {
@@ -284,7 +284,7 @@ export function abUploadReserveMs(jobWallMs: number = PERF_AB_JOB_WALL_MS): numb
  * typed here, so the method and `timeout-minutes` still move every figure
  * between them.
  */
-export function abTeardownMarginMs(
+function abTeardownMarginMs(
   method: BudgetMethod,
   routeReadyTimeoutMs: number,
   jobWallMs: number = PERF_AB_JOB_WALL_MS,
@@ -472,7 +472,7 @@ export function selectAbBreaches(
  * as spent when it had spent a quarter of it. The first sentence is the one an
  * author quotes.
  */
-export function formatAbScopeLines(
+function formatAbScopeLines(
   selection: AbBreachSelection,
   routesMeasured: number,
   navigationsSpent: number,
@@ -594,7 +594,7 @@ export type AbComparison = {
  * spread on top of a median that already absorbed it counts the same noise
  * twice, on the four routes least able to measure themselves.
  */
-export function abNoiseBandPct(method: BudgetMethod): number {
+function abNoiseBandPct(method: BudgetMethod): number {
   return method.sampleSpreadWarnPct;
 }
 

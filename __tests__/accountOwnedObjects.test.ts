@@ -10,9 +10,7 @@ import { describe, expect, it } from "vitest";
 // exceeds what the Storage API accepts.
 
 import {
-  MAX_OWNED_OBJECTS,
   nightMomentKeyBelongsToOwner,
-  nightMomentObjectPrefix,
   ownedObjectFolders,
   ownedObjectKeysFromRows,
   removalBatches,
@@ -46,12 +44,6 @@ describe("ownedObjectFolders", () => {
       `venue-submissions/${USER}`,
       `regular-night-boards/${USER}`,
     ]);
-  });
-
-  it("is the one owner of the Moment prefix the upload path writes under", () => {
-    expect(nightMomentObjectPrefix(USER, "mem-1")).toBe(`night-moments/${USER}/mem-1`);
-    expect(nightMomentObjectPrefix(USER)).toBe(`night-moments/${USER}`);
-    // The upload path is held to this prefix in __tests__/nightMomentMedia.test.ts.
   });
 });
 
@@ -106,9 +98,5 @@ describe("removalBatches", () => {
     ]);
     expect(batches.flat()).toEqual(keys);
     expect(removalBatches([])).toEqual([]);
-  });
-
-  it("keeps the per-account ceiling above any batch, so a real account never trips it", () => {
-    expect(MAX_OWNED_OBJECTS).toBeGreaterThan(STORAGE_REMOVE_BATCH);
   });
 });

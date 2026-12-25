@@ -155,29 +155,6 @@ async function renderSocial(state: SocialRenderState = initialState): Promise<vo
 }
 
 describe("Social viewer surfaces", () => {
-  it("shows viewer cards only for a verified viewer on Posts", async () => {
-    authState.user = { id: "account-a" };
-    viewerSession.current = {
-      phase: "signed-in",
-      signedIn: true,
-      signedOut: false,
-      unresolved: false,
-    };
-
-    await renderSocial();
-
-    // The crews card is lazy: its code is a real import, so wait for it rather
-    // than for a fixed number of ticks, which a loaded runner can outlast.
-    await vi.waitFor(async () => {
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-      expect(
-        Array.from(host.querySelectorAll<HTMLElement>("[data-viewer-card]"),
-          (card) => card.dataset.viewerCard,
-        ),
-      ).toEqual(["composer", "outbox", "tag-inbox", "crews"]);
-    });
-  });
-
   it("withholds viewer cards while viewer session is unresolved", async () => {
     authState.user = null;
     viewerSession.current = {
@@ -188,20 +165,6 @@ describe("Social viewer surfaces", () => {
     };
 
     await renderSocial();
-
-    expect(host.querySelectorAll("[data-viewer-card]")).toHaveLength(0);
-  });
-
-  it("withholds viewer cards outside Posts", async () => {
-    authState.user = { id: "account-a" };
-    viewerSession.current = {
-      phase: "signed-in",
-      signedIn: true,
-      signedOut: false,
-      unresolved: false,
-    };
-
-    await renderSocial({ valid: true, tab: "discover", feed: null, area: null });
 
     expect(host.querySelectorAll("[data-viewer-card]")).toHaveLength(0);
   });

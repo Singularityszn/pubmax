@@ -539,7 +539,6 @@ type CompletePlanRequest = {
 - After the qualifying arrival check, a new completion must pass [`canTransitionPlannedNight(status, "completed")`](../lib/plan.ts).
   A refused transition returns `409 PLAN_CLOSED` with `retryable: false`.
   The memory store and both SQL overloads follow this rule.
-  [`planEndedRefusesActionsMigrationEffective.test.ts`](../__tests__/planEndedRefusesActionsMigrationEffective.test.ts) checks SQL parity and completion replays.
 - Completion writes the chosen ending, ending action, completion record, and terminal status atomically (Supabase RPC `complete_plan_atomic`). A completion without `endingSelection` is rejected.
 
 **Safety invariant (#252):** the default/encouraged endings are `food` and `get_home`; `keep_going` exists but the product must never frame more drinking as success. Food terminals are late-food places, never pint-price pins (see §10).

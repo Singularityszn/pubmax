@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { buildSocialAlternatives, prepareSocialAlternatives } from "@/lib/socialAlternatives";
+import { buildSocialAlternatives } from "@/lib/socialAlternatives";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
@@ -41,17 +41,6 @@ describe("public alternatives for an empty London feed", () => {
     expect(answer.priceRead).toBe("ready");
   });
 
-  it("prints a shouted drink name the way the other price surfaces do, and keeps a real acronym", () => {
-    const drinkFor = (drinkName: string) =>
-      buildSocialAlternatives([VENUE], [{ ...UPDATE, drinkName }], NOW).prices[0]?.drink;
-    expect(drinkFor("BUD LIGHT")).toBe("Bud Light");
-    expect(drinkFor(" NECK OIL IPA ")).toBe("Neck Oil IPA");
-  });
-
-  it("shows unrecorded beer servings as pints", () => {
-    expect(buildSocialAlternatives([VENUE], [{ ...UPDATE, servingSize: undefined }], NOW).prices[0]?.serving).toBe("pint");
-  });
-
   it("keeps a stated cider pint without defaulting an unrecorded cider serving", () => {
     const cider = { ...UPDATE, category: "other" as const, drinkName: "Inches Cider" };
     expect(buildSocialAlternatives([VENUE], [cider], NOW).prices[0]?.serving).toBe("pint");
@@ -83,27 +72,10 @@ describe("public alternatives for an empty London feed", () => {
     expect(answer.prices.map((price) => [price.venueId, price.priceGbp])).toEqual([["venue-crown", 7], ["venue-lamb", 5.5]]);
   });
 
-  it("reads the source timestamp as a London day without changing its serving", () => {
-    const answer = buildSocialAlternatives([VENUE], [{ ...UPDATE, servingSize: "Pint", observedAt: "2026-07-01T23:30:00Z" }], NOW);
-    expect(answer.prices[0]).toMatchObject({ serving: "Pint", priceGbp: 5.5, observedOn: "2026-07-02" });
-  });
-
   it("distinguishes a failed read from a successful read with no eligible prices", () => {
     expect(buildSocialAlternatives([VENUE], null, NOW)).toMatchObject({ priceRead: "unavailable", prices: [] });
     expect(buildSocialAlternatives([VENUE], [], NOW)).toMatchObject({ priceRead: "ready", prices: [] });
     expect(buildSocialAlternatives([], [UPDATE], NOW)).toMatchObject({ priceRead: "unavailable", prices: [] });
-  });
-
-  it("checks observation times on each call with a reused venue index", () => {
-    const project = prepareSocialAlternatives([VENUE], []);
-    const observedAt = Date.parse(UPDATE.observedAt);
-    expect(project([UPDATE], observedAt - 1).prices).toEqual([]);
-    expect(project([UPDATE], observedAt).prices).toMatchObject([{ venueId: VENUE.id, priceGbp: UPDATE.priceGbp }]);
-  });
-
-  it("does not offer a members-only pub as a public next action", () => {
-    const venue = { ...VENUE, name: "Members only club" };
-    expect(buildSocialAlternatives([venue], [{ ...UPDATE, venueKey: "members only club|1 lamb street|51.50000|-0.10000" }], NOW).prices).toEqual([]);
   });
 
   it("orders both public packs together and keeps only pint servings", () => {

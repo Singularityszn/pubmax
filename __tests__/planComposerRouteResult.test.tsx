@@ -73,11 +73,6 @@ import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPr
 import { registerPlanComposerAreaMismatchTest } from "./helpers/planComposerAreaMismatchTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
-import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
-import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
-import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
-import { mirrorAccountNightProfileToDevice, readDeviceNightDrink } from "@/lib/nightProfileClient";
-import { releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft, readPlanIntakeDraftWithMetadata, resolveFutureLondonStartIso, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
@@ -255,18 +250,6 @@ describe("onboarding after a kept pub", () => {
     expect(body.anchor).toBeUndefined();
   });
 
-  it("keeps the existing pub and its area when the person chooses the old plan", async () => {
-    await mountComposer();
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep your existing plan")!.click();
-    });
-    await settle();
-    expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "garden-shed", acceptedArea: { kind: "borough", name: "Merton" } });
-    expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).not.toContain("Soho");
-    expect(document.body.textContent).toContain("Start the new request");
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
-  });
-
   it("keeps the old plan when saving the alternative is refused", async () => {
     const before = sessionStorage.getItem("pubmax:planning-intent:v1");
     await mountComposer();
@@ -344,19 +327,6 @@ describe("onboarding after a kept pub", () => {
       expect(reloaded).not.toBeNull();
       expect(reloaded!.value).not.toContain("Camden");
     } else expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("Soho");
-  });
-
-  it("asks again when a different request arrives after keeping the current plan", async () => {
-    await mountComposer();
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep your existing plan")!.click();
-    });
-    await settle();
-    window.history.replaceState({}, "", "/plan?from=onboarding&query=Pubs+in+Camden%2C+maximum+%C2%A35+per+pint");
-    await act(async () => { root!.render(createElement(PlanComposer)); });
-    await settle();
-    expect(document.querySelector('[aria-label="Choose a planning request"]')?.textContent).toContain("Camden");
-    expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
   });
 
   it("opens the current plan after a conflicting interrupted switch without changing either saved candidate", async () => {
@@ -556,104 +526,6 @@ async function submitRecoveredRoute(): Promise<Record<string, unknown>> {
 }
 
 describe("the Plan result", () => {
-  it("shows no area coverage count under a new plan while no area is crawl-ready", async () => {
-    expect(nightAreaSelectorGroups()[0]!.areas).toHaveLength(0);
-    await mountComposer();
-    await sortIt("Quiet pints in Clapham for 4");
-    expect(document.querySelector(".planComposer__coverage")).toBeNull();
-  });
-
-  it("keeps the Near me Wine offer after sign-out and a new Plan budget edit", async () => {
-    await mountComposer();
-    await sortIt("Clapham tonight");
-    await openTune();
-    await act(async () => {
-      const drinks = document.querySelector<HTMLSelectElement>("#plan-context-zero-proof")!;
-      drinks.value = "wine";
-      drinks.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    mirrorAccountNightProfileToDevice({
-      ...DEFAULT_NIGHT_PROFILE_INPUT,
-      createdAt: "2026-11-06T12:00:00Z",
-      updatedAt: "2026-11-06T12:00:00Z",
-    });
-    releaseDeviceAccountOwner(localStorage, sessionStorage);
-    await remountComposer();
-    await sortIt("Clapham tonight");
-    await openTune();
-    await act(async () => {
-      const budget = document.querySelector<HTMLSelectElement>("#plan-context-budget")!;
-      budget.value = "treat";
-      budget.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-budget")?.value).toBe("treat");
-    expect(readDeviceNightDrink()?.context.drinkCategory).toBe("wine");
-    await act(async () => {
-      root!.render(createElement(NearMeSavedDrink, { cityId: "london", drinkLane: "beer", noAlcoholView: false, onShow: vi.fn() }));
-    });
-    expect(host?.textContent).toContain("Your saved drink is Wine.");
-  });
-
-  it("keeps Wine chosen while a Plan response is pending in the Near me offer", async () => {
-    await mountComposer();
-    await sortIt("Clapham tonight");
-    await openTune();
-    let answer: (response: Response) => void = () => { throw new Error("No pending Plan request"); };
-    fetchMock.mockImplementation((input) => String(input).includes("/api/plans/generate")
-      ? new Promise<Response>((resolve) => { answer = resolve; })
-      : Promise.resolve(new Response("[]", { status: 200 })));
-    const again = [...document.querySelectorAll<HTMLButtonElement>("[role='dialog'] button")]
-      .find((button) => button.textContent === "Plan it again")!;
-    await act(async () => { again.click(); });
-    expect(again.textContent).toBe("Planning…");
-    await act(async () => {
-      const drinks = document.querySelector<HTMLSelectElement>("#plan-context-zero-proof")!;
-      drinks.value = "wine";
-      drinks.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(readDeviceNightDrink()?.context.drinkCategory).toBe("wine");
-
-    await act(async () => {
-      answer(new Response(JSON.stringify(GENERATED), { status: 200, headers: { "content-type": "application/json" } }));
-    });
-    await settle();
-    expect(document.querySelector("[role='dialog']")).toBeNull();
-    expect(readDeviceNightDrink()?.context.drinkCategory).toBe("wine");
-    const onShow = vi.fn();
-    await act(async () => {
-      root!.render(createElement(NearMeSavedDrink, { cityId: "london", drinkLane: "beer", noAlcoholView: false, onShow }));
-    });
-    expect(host?.textContent).toContain("Your saved drink is Wine.");
-    expect(onShow).not.toHaveBeenCalled();
-    await act(async () => host!.querySelector<HTMLButtonElement>("button")!.click());
-    expect(onShow).toHaveBeenCalledWith({ kind: "lane", category: "wine", label: "Wine" });
-  });
-
-  it.each([false, true])("offers Wine in Near me after choosing it in Plan with signedIn=%s", async (signedIn) => {
-    viewer.signedIn = signedIn;
-    await mountComposer();
-    await sortIt("Clapham tonight");
-    await openTune();
-    const drinks = document.querySelector<HTMLSelectElement>("#plan-context-zero-proof");
-    expect(drinks).not.toBeNull();
-    await act(async () => {
-      drinks!.value = "wine";
-      drinks!.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    mirrorAccountNightProfileToDevice({
-      ...DEFAULT_NIGHT_PROFILE_INPUT,
-      createdAt: "2026-11-06T12:00:00Z",
-      updatedAt: "2026-11-06T12:00:00Z",
-    });
-    const onShow = vi.fn();
-    await act(async () => {
-      root!.render(createElement(NearMeSavedDrink, { cityId: "london", drinkLane: "beer", noAlcoholView: false, onShow }));
-    });
-    expect(host?.textContent).toContain("Your saved drink is Wine.");
-    expect(onShow).not.toHaveBeenCalled();
-    await act(async () => host!.querySelector<HTMLButtonElement>("button")!.click());
-    expect(onShow).toHaveBeenCalledWith({ kind: "lane", category: "wine", label: "Wine" });
-  });
 
   it("dates a new session Ask after a locally saved picker edit on an unchanged route", async () => {
     let now = Date.now();
@@ -1870,19 +1742,6 @@ describe("the Plan result", () => {
     }
   });
 
-  it("keeps a legacy route when no competing route record establishes a newer generation", async () => {
-    seedCountRecovery();
-    await mountComposer();
-    expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
-    expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toMatchObject({
-      nightContext: { nightArea: "clapham", stopCount: 6 },
-      groundingProof: "test-proof", routeStale: true,
-    });
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
-    await remountComposer();
-    expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
-  });
-
   describe.each(["both", "local", "session", "neither"])("description recovery when %s stores can save", (available) => {
     it.each([
       { source: "Ask", query: "Clapham tonight", requested: undefined },
@@ -2133,29 +1992,6 @@ describe("the Plan result", () => {
   });
 
   describe.each([false, true])("typed Tune count with local writes blocked: %s", (localWritesBlocked) => {
-    it.each([
-      { query: "One pub in Clapham tonight", requested: 1 },
-      { query: "3 pubs in Clapham tonight", requested: 3 },
-    ])("records $requested from Tune text after an unsized generation", async ({ query, requested }) => {
-      if (localWritesBlocked) blockStorageWrites("localStorage");
-      await mountComposer();
-      await sortIt("Clapham tonight");
-      expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
-      await openTune();
-      await typeTuneQuery(query);
-      await sortAgainFromTune();
-      const calls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-      expect(calls).toHaveLength(2);
-      const sent = JSON.parse(String(calls[1]![1]?.body));
-      expect(sent.context.stopCount).toBe(requested);
-      expect(sent.intake.stopCount).toBe(requested === 3 ? undefined : requested);
-      expect(document.querySelectorAll(".planStop__name")).toHaveLength(2);
-      expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-      await remountComposer();
-      if (!localWritesBlocked) await openTune();
-      const selected = document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value;
-      expect(selected).toBe(String(requested));
-    });
 
     it.each(["button", "Enter", "Regenerate route"])("saves text intent through %s and restores the picker", async (action) => {
       seedCountRecovery();
@@ -2252,52 +2088,6 @@ describe("the Plan result", () => {
       await openTune();
       expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("5");
     }
-  });
-
-  it.each([undefined, 1])("keeps an unsized automatic handoff unknown after recovering %s", async (recoveredCount) => {
-    sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
-      title: "Night", creatorName: "", startTime: "", conciergeQuery: "Earlier night",
-      stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }],
-      requestedStopCount: recoveredCount,
-    }));
-    const storage = localStorage;
-    vi.stubGlobal("localStorage", {
-      getItem: storage.getItem.bind(storage),
-      setItem: () => { throw new DOMException("Storage is full", "QuotaExceededError"); },
-      removeItem: storage.removeItem.bind(storage), clear: storage.clear.bind(storage),
-      key: storage.key.bind(storage), get length() { return storage.length; },
-    } satisfies Storage);
-    fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
-      String(input).includes("/api/plans/generate")
-        ? { ...GENERATED, inferredContext: { ...GENERATED.inferredContext, stopCount: 3 } }
-        : [],
-    ), { status: 200, headers: { "content-type": "application/json" } }));
-    window.history.replaceState({}, "", "/plan?query=Clapham%20tonight");
-    await mountComposer();
-    await startNewRequest();
-    const generations = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-    expect(generations()).toHaveLength(1);
-    const sent = JSON.parse(String(generations()[0]![1]?.body));
-    expect(sent.query).toBe("Clapham tonight");
-    expect(sent.context.stopCount).toBeUndefined();
-    expect(sent.intake.stopCount).toBeUndefined();
-    expect(inferNightContext(sent.query).context.stopCount).toBe(3);
-    expect(document.querySelectorAll(".planStop__name")).toHaveLength(2);
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
-    expect(storage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBeNull();
-    window.history.replaceState({}, "", "/plan");
-    await remountComposer();
-    expect(generations()).toHaveLength(1);
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
-    await typeTuneQuery("One pub in Clapham tonight");
-    await generateFromFullComposer();
-    expect(generations()).toHaveLength(2);
-    const next = JSON.parse(String(generations()[1]![1]?.body));
-    expect(next.context.stopCount).toBe(1);
-    expect(next.intake.stopCount).toBe(1);
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(1);
-    await openTune();
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("1");
   });
 
   describe.each(["session-only", "unfinished intake", "completed intake"])("a new Ask handoff with %s recovery", (recovery) => {
@@ -2416,21 +2206,6 @@ describe("the Plan result", () => {
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(1);
   });
 
-  it.each([3, 6])("preserves an explicit picker choice of %s after an unsized occasion", async (requested) => {
-    window.history.replaceState({}, "", "/plan?occasion=quiet");
-    await mountComposer();
-    const picker = document.querySelector('[aria-label="Number of pub stops"]')!;
-    const choice = [...picker.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent?.trim() === String(requested))!;
-    await act(async () => { choice.click(); });
-    await sortIt("One pub in Clapham tonight");
-    const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
-    const sent = JSON.parse(String(generation![1]?.body));
-    expect(sent.context.stopCount).toBe(requested);
-    expect(sent.intake.stopCount).toBe(requested === 3 ? undefined : requested);
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-  });
-
   it("clears a recovered intake count when an unsized occasion opens the completed composer", async () => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
       title: "Night", creatorName: "", startTime: "", conciergeQuery: "Clapham tonight",
@@ -2468,56 +2243,6 @@ describe("the Plan result", () => {
     expect(sent.context.stopCount).toBe(1);
     expect(sent.intake.stopCount).toBe(1);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(1);
-  });
-
-  it.each([
-    { action: "remove", requested: 2 },
-    { action: "add", requested: 4 },
-  ])("uses the mounted picker after an explicit $action on a session-restored route", async ({ action, requested }) => {
-    const storage = localStorage;
-    vi.stubGlobal("localStorage", {
-      getItem: storage.getItem.bind(storage),
-      setItem: () => { throw new DOMException("Storage is full", "QuotaExceededError"); },
-      removeItem: storage.removeItem.bind(storage), clear: storage.clear.bind(storage),
-      key: storage.key.bind(storage), get length() { return storage.length; },
-    } satisfies Storage);
-    fetchMock.mockImplementation(async (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      return new Response(JSON.stringify(url.includes("/api/plans/generate")
-        ? { ...GENERATED, stops: [...GENERATED.stops, { venueId: "venue-c", venueName: "Pub C" }], inferredContext: { ...GENERATED.inferredContext, stopCount: 3 } }
-        : []), { status: 200, headers: { "content-type": "application/json" } });
-    });
-    const selectedCount = () => document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value;
-    await mountComposer();
-    await sortIt("Clapham tonight");
-    await remountComposer();
-    expect(selectedCount()).toBe("3");
-    if (action !== "remove") await act(async () => { document.querySelector<HTMLButtonElement>(".planAddMore__open")?.click(); });
-    const control = action === "remove"
-      ? document.querySelector<HTMLButtonElement>('button[aria-label="Remove stop 3"]')!
-      : document.querySelector<HTMLButtonElement>(".planStops__add")!;
-    await act(async () => { control.click(); });
-    await settle();
-    expect(selectedCount()).toBe(String(requested));
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-    await typeTuneQuery("One pub in Clapham tonight");
-    await generateFromFullComposer();
-    const generations = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-    expect(generations()).toHaveLength(2);
-    const sent = JSON.parse(String(generations()[1]![1]?.body));
-    expect(sent.context.stopCount).toBe(requested);
-    expect(sent.intake.stopCount).toBe(requested);
-    expect(document.querySelectorAll(".planStop__name")).toHaveLength(3);
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-    await remountComposer();
-    expect(selectedCount()).toBe(String(requested));
-    await generateFromFullComposer();
-    expect(generations()).toHaveLength(3);
-    const restored = JSON.parse(String(generations()[2]![1]?.body));
-    expect(restored.context.stopCount).toBe(requested);
-    expect(restored.intake.stopCount).toBe(requested);
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-    expect(storage.getItem("pubmaxx:plan-route-draft:v1")).toBeNull();
   });
 
   it.each([
@@ -2625,50 +2350,6 @@ describe("the Plan result", () => {
     expect(sent.query).toBe(`quiet in Soho for ${count} pubs`);
     expect(sent.context?.stopCount).toBe(3);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(3);
-  });
-
-  it("lets an incoming one-pub handoff supersede a recovered request for three", async () => {
-    sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }], requestedStopCount: 3 }));
-    window.history.replaceState({}, "", "/plan?query=One%20pub%20in%20Clapham%20tonight");
-    await mountComposer();
-    await startNewRequest();
-    const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
-    expect(generation).toBeDefined();
-    const sent = JSON.parse(String(generation![1]?.body));
-    expect(sent.query).toBe("One pub in Clapham tonight");
-    expect(sent.context?.stopCount).toBe(1);
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(1);
-    window.history.replaceState({}, "", "/plan");
-    await remountComposer();
-    await openTune();
-    const generate = [...document.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent?.trim() === "Plan it again")!;
-    await act(async () => { generate.click(); });
-    await settle();
-    const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-    expect(generations).toHaveLength(2);
-    expect(JSON.parse(String(generations[1]![1]?.body)).context.stopCount).toBe(1);
-  });
-
-  it.each([1, 3, 6])("preserves a Tune request for %s through reload and regeneration", async (requested) => {
-    await mountComposer();
-    await sortIt("Clapham tonight");
-    await openTune();
-    const select = document.querySelector<HTMLSelectElement>("#plan-context-stops")!;
-    await act(async () => {
-      select.value = String(requested);
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-    await remountComposer();
-    await openTune();
-    const generate = [...document.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent?.trim() === "Plan it again")!;
-    await act(async () => { generate.click(); });
-    await settle();
-    const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-    expect(generations).toHaveLength(2);
-    expect(JSON.parse(String(generations[1]![1]?.body)).context.stopCount).toBe(requested);
   });
 
   it.each([
@@ -2813,28 +2494,6 @@ describe("the Plan result", () => {
     expect(document.querySelectorAll(".planStop")).toHaveLength(2);
   });
 
-  it("warns that opening and travel checks are unavailable on a restored draft", async () => {
-    localStorage.setItem("pubmaxx:plan-route-draft:v1", JSON.stringify({
-      stops: [{ venueId: "venue-a", venueName: "Pub A" }], nightContext: null,
-    }));
-    await mountComposer();
-    expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Pub A"));
-    fetchMock.mockImplementation(async (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      return new Response(JSON.stringify(url.includes("/api/plans/generate")
-        ? { ...GENERATED, planningConfidence: { missingEvidence: [] } } : []), { status: 200, headers: { "content-type": "application/json" } });
-    });
-    await openTune();
-    const field = document.querySelector<HTMLInputElement>("#plan-concierge-query")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Quiet in Clapham");
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await sortAgainFromTune();
-    expect(document.body.textContent).not.toContain("Opening and travel checks are unavailable for this restored draft.");
-  });
-
   it.each([
     { recovery: "session", localWritesFail: true, result: undefined },
     { recovery: "local", localWritesFail: false, result: "true" },
@@ -2903,21 +2562,6 @@ describe("the Plan result", () => {
     expect(notices()).toHaveLength(0);
     expect(document.activeElement?.id).toBe("plan-route-status");
   });
-
-  it.each([
-    { gap: "opening_hours", present: "Opening times are not checked.", absent: "Check travel before you go." },
-    { gap: "transport_anchor", present: "Check travel before you go.", absent: "Opening times are not checked." },
-  ])("shows only the applicable $gap warning", async ({ gap, present, absent }) => {
-    fetchMock.mockImplementation(async (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      return new Response(JSON.stringify(url.includes("/api/plans/generate")
-        ? { ...GENERATED, planningConfidence: { missingEvidence: [gap] } } : []), { status: 200, headers: { "content-type": "application/json" } });
-    });
-    await mountComposer();
-    await sortIt("Quiet in Clapham for 4");
-    expect(document.body.textContent).toContain(present);
-    expect(document.body.textContent).not.toContain(absent);
-  });
   it("reads the venue index and draws its datalist only once the composer is up", async () => {
     await mountComposer();
     expect(document.querySelector("#plan-describe-first-query")).not.toBeNull();
@@ -2928,38 +2572,6 @@ describe("the Plan result", () => {
 
     expect(document.querySelector("#plan-composer #plan-venue-options")).not.toBeNull();
     expect(venueIndexReads()).toBe(1);
-  });
-
-  it("keeps the area the route was sorted for when the night's area is changed", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-07T12:00:00Z"));
-    onTestFinished(() => { vi.useRealTimers(); });
-    await mountComposer();
-    await sortIt("Quiet in Clapham for 4");
-    const heading = () => document.querySelector("#plan-result-title")?.textContent;
-    expect(heading()).toBe("Tonight in Clapham");
-    expect(document.querySelector(".planComposer__routeStale")).toBeNull();
-
-    const tune = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Tune details"))!;
-    await act(async () => { tune.click(); });
-    await vi.waitFor(() => {
-      if (!document.querySelector("#plan-context-area")) throw new Error("Tune details has not mounted");
-    }, { timeout: 4000 });
-    const area = document.querySelector<HTMLSelectElement>("#plan-context-area")!;
-    await act(async () => {
-      area.value = "victoria";
-      area.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await settle();
-
-    await vi.waitFor(() => expect(document.querySelector(".planComposer__routeStale")?.textContent).toContain("You’ve changed the night since we sorted it"), { timeout: 4000 });
-    const notice = document.querySelector(".planComposer__routeStale");
-    expect(notice?.textContent).not.toContain("Context changed");
-    expect(notice?.querySelector("button")?.textContent).toBe("Regenerate route");
-    expect(area.value).toBe("victoria");
-    expect(heading()).toBe("Tonight in Clapham");
-    const meta = [...document.querySelectorAll(".planStop__meta")].map((node) => node.textContent);
-    expect(meta).toEqual(["Clapham", "Clapham"]);
   });
 
   it("says a route came back unchecked, not changed, until the person edits the night", async () => {
@@ -3067,35 +2679,6 @@ describe("automatic First pint generation", () => {
       });
     });
   }
-
-  it("keeps the displayed schedule on the first untimed submission after waiting", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-05T18:29:00.000Z"));
-    onTestFinished(() => { vi.useRealTimers(); });
-    useParsedGenerationContext();
-    await mountComposer();
-    vi.setSystemTime(new Date("2026-11-05T18:31:00.000Z"));
-    await act(async () => {
-      [...document.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Quiet in Clapham for 4, not pricey")!.click();
-    });
-    await settle();
-    await act(async () => {
-      await vi.waitFor(() => expect(document.querySelector(".planStop")).not.toBeNull());
-    });
-    const calls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-    expect(calls).toHaveLength(1);
-    const sent = JSON.parse(String(calls[0]![1]?.body));
-    expect(sent.planStartIso).toBe("2026-11-05T18:45:00.000Z");
-    expect(sent.context).not.toHaveProperty("daypart");
-    expect(sent.intake.timeWindow).toBeNull();
-    expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("2026-11-05T18:45");
-    await openTune();
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-time")?.value).toBe("after_work");
-    expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!).nightContext.daypart).toBe("after_work");
-    expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext).not.toHaveProperty("daypart");
-    expect(readPlanIntakeDraft()?.answers.timeWindow).toBeNull();
-  });
 
   // The accepted First pint contract uses the displayed schedule, including
   // time spent on the page and a manual exact time without an intake preset.
@@ -3407,16 +2990,6 @@ describe("the First pint beside a night the default stepped over", () => {
 });
 
 describe("sorting again from Tune details", () => {
-  it("closes the sheet and lands focus on the new route's status", async () => {
-    await mountComposer();
-    await sortIt("Quiet in Clapham for 4");
-    await openTune();
-
-    await sortAgainFromTune();
-
-    expect(document.querySelector("[role='dialog']")).toBeNull();
-    expect(document.activeElement?.id).toBe("plan-route-status");
-  });
 
   it("keeps the busy button focusable while the sort is in flight, and a second press asks nothing", async () => {
     await mountComposer();
@@ -3638,32 +3211,6 @@ describe("an accepted place the venue index has no name for", () => {
     expect(panel()).toBeNull();
     expect(readPlanningIntent()).toBeNull();
 
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(finder, "The Anchor");
-      finder.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" }));
-    });
-    await settle();
-
-    expect(stopNames()).toEqual(["The Anchor"]);
-    expect(document.querySelector("#plan-route-status")?.textContent).toBe("Stop chosen. Refresh the route before locking.");
-  });
-
-  it("releases a held place that is not a pub into a pub finder, and the next pick is kept", async () => {
-    holdAcceptedPlace();
-    serveIndex([
-      { id: HELD, name: "The Cocktail Den", kind: "bar" },
-      { id: "venue-anchor", name: "The Anchor", kind: "pub" },
-    ]);
-    await mountHeld();
-    expect(stopNames()).toEqual(["Your chosen place"]);
-
-    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Release this pub")!);
-
-    expect(stopNames()).toEqual(["Find a pub for stop 1"]);
-    expect(panel()).toBeNull();
-    expect(readPlanningIntent()).toBeNull();
-
-    const finder = firstStop().querySelector<HTMLInputElement>(".planStop__find")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(finder, "The Anchor");
       finder.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" }));

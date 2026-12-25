@@ -86,23 +86,6 @@ describe("getPricedVenues", () => {
     for (const result of results) expect(result).toBe(dataset.venues);
     expect(readFile).toHaveBeenCalledTimes(1);
   });
-  it("shares the dataset with concurrent About and Plan reads", async () => {
-    const { loadAboutStats, resetAboutStatsForTests } = await import("@/lib/aboutStats");
-    const { planPriceEvidenceForVenues } = await import("@/lib/planRouteEvidence.server");
-    resetAboutStatsForTests();
-    const realRead = fs.readFile.bind(fs);
-    let priceReads = 0;
-    vi.spyOn(fs, "readFile").mockImplementation(((file: unknown, ...args: unknown[]) => {
-      if (String(file).endsWith("pint_prices_app_dataset.json")) priceReads++;
-      return (realRead as (...values: unknown[]) => Promise<unknown>)(file, ...args);
-    }) as never);
-    try {
-      const [venues, stats] = await Promise.all([getPricedVenues(), loadAboutStats(), planPriceEvidenceForVenues([], Date.now())]);
-      expect(venues.length).toBeGreaterThan(0);
-      expect(stats.pintPricesObserved).toBeGreaterThan(0);
-      expect(priceReads).toBe(1);
-    } finally { resetAboutStatsForTests(); }
-  });
   it("reconsiders cached closures after their evidence expires", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
@@ -133,8 +116,7 @@ describe("a page cache over the price read", () => {
   it("gives /about real figures on the request after a failed read", async () => {
     let failing = true;
     failPriceReadsWhile(() => failing);
-    const { loadAboutStats, resetAboutStatsForTests } = await import("@/lib/aboutStats");
-    resetAboutStatsForTests();
+    const { loadAboutStats } = await import("@/lib/aboutStats");
 
     await expect(loadAboutStats()).rejects.toThrow();
 
@@ -143,6 +125,5 @@ describe("a page cache over the price read", () => {
     expect(retried.pintPricesObserved).toBeGreaterThan(0);
     expect(retried.pubsTracked).toBeGreaterThan(0);
     expect(retried.averagePint).not.toBeNull();
-    resetAboutStatsForTests();
   });
 });

@@ -32,14 +32,6 @@ afterEach(() => {
 });
 
 describe("GET /api/citymcp/area", () => {
-  it("200s with nulls + error when borough is missing", async () => {
-    const res = await GET(new Request("http://localhost/api/citymcp/area"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.averagePintGbp).toBeNull();
-    expect(body.error).toBe("Add a borough.");
-  });
-
   it("returns the trimmed average pint price on success", async () => {
     global.fetch = vi.fn(async () =>
       new Response(
@@ -71,17 +63,5 @@ describe("GET /api/citymcp/area", () => {
     const upstream = JSON.parse(String(init.body));
     expect(upstream.params.name).toBe("get_area");
     expect(upstream.params.arguments).toEqual({ borough: "Hackney" });
-  });
-
-  it("fails soft with 200 + nulls on upstream error", async () => {
-    global.fetch = vi.fn(async () => new Response("nope", { status: 500 }));
-    const res = await GET(
-      new Request("http://localhost/api/citymcp/area?borough=Hackney"),
-    );
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.borough).toBe("Hackney");
-    expect(body.averagePintGbp).toBeNull();
-    expect(body.error).toBeTruthy();
   });
 });

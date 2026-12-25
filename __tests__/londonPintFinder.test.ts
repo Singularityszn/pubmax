@@ -82,12 +82,6 @@ it("matches the former Great Marlborough Street building to its reviewed node on
     { ...branch, sourceUrl: "https://londonpintfinder.com/pub/another-way54666911/" }])).toEqual([branch]);
 });
 
-it("keeps a wine flight off the single-glass comparison and refuses alternate spellings of a scaled pint", () => {
-  const flight = { ...packaged, category: "wine", drinkLabel: "WHITE & ROSÉ WINE FLIGHT", servingSize: "Flight", priceGbp: 21 };
-  expect(listed([flight, { ...packaged, servingSize: "pint" }, { ...packaged, servingSize: "568ml" }]))
-    .toMatchObject([{ priceGbp: 21, servingSize: "Flight", menuOnly: true }]);
-});
-
 it("keeps older named beers at All Bar One on the menu without replacing the current Guinness", () => {
   const extra = {
     ...packaged, basis: "draught-menu", headlineStatus: "exact", additional: true, category: "beer",

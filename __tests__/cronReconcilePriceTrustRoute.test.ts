@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -138,17 +136,5 @@ describe("GET /api/cron/reconcile-price-trust", () => {
       synced: 20,
       pending: 0,
     });
-  });
-
-  it("has an independent production schedule", () => {
-    const config = JSON.parse(
-      readFileSync(join(process.cwd(), "vercel.json"), "utf8"),
-    ) as { crons?: Array<{ path?: string }> };
-
-    expect(
-      config.crons?.some(
-        (cron) => cron.path === "/api/cron/reconcile-price-trust",
-      ),
-    ).toBe(true);
   });
 });

@@ -1,5 +1,3 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Round 3 of "With" tags (WEEK1_HYGIENE_BUILD section 4): the line on the drop
@@ -24,7 +22,6 @@ vi.mock("@/lib/authedFetch", () => ({
   },
 }));
 
-import PintDropsList from "@/components/map/inspector/PintDropsList";
 import { __resetSentWithTags, proposeWithTags } from "@/components/map/composer/proposeWithTags";
 import { fetchWithSummaries, withSummaryIds } from "@/components/map/composer/useWithSummaries";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";
@@ -44,7 +41,6 @@ import {
   type WithTagDiaryEntry,
   type WithTagDrop,
 } from "@/lib/pintDropWithTagsStore";
-import type { Venue } from "@/lib/venues";
 
 const DROP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const DROP_2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -113,8 +109,6 @@ function drop(id: string, extra: Partial<DropWithPhotos> = {}): DropWithPhotos {
   } as DropWithPhotos;
 }
 
-const VENUE = { id: "venue-1", name: "The Seven Stars" } as Venue;
-
 describe("the With line on the drop card", () => {
   it("asks for every drop on screen in ONE read, skipping rows the server has not stored", async () => {
     const list = [drop(DROP), drop(DROP_2), drop("optimistic-1", { optimistic: { state: "pending" } } as never), drop(DROP)];
@@ -135,27 +129,6 @@ describe("the With line on the drop card", () => {
   it("a failed read is no lines, never an error", async () => {
     const failed = await fetchWithSummaries([DROP], async () => new Response("no", { status: 503 }));
     expect(failed.size).toBe(0);
-  });
-
-  it("paints the drops before the tags arrive, then prints 'with 1 person' and 'with @sam'", () => {
-    const props = { venue: VENUE, lastTrainDecision: null, reportDrop: async () => undefined };
-    const before = renderToStaticMarkup(createElement(PintDropsList, { ...props, drops: [drop(DROP), drop(DROP_2)] }));
-    expect(before.match(/dropCard/g)?.length).toBe(2);
-    expect(before).not.toContain("with ");
-
-    const after = renderToStaticMarkup(
-      createElement(PintDropsList, {
-        ...props,
-        drops: [drop(DROP), drop(DROP_2)],
-        withSummaries: new Map([
-          [DROP, { approved: [], pending: 1 }],
-          [DROP_2, { approved: ["sam"], pending: 0 }],
-        ]),
-      }),
-    );
-    expect(after).toContain("with 1 person");
-    expect(after).toContain('href="/u/sam"');
-    expect(after.match(/dropWithLine/g)?.length).toBe(2);
   });
 });
 

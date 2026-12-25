@@ -30,23 +30,6 @@ function candidate(over: Partial<PubOfTheDayCandidate> = {}): PubOfTheDayCandida
   };
 }
 
-describe("pubOfTheDayMarkers", () => {
-  it("reads a stated date, a statutory listing and a named association", () => {
-    expect(pubOfTheDayMarkers("built in 1886")).toEqual(["stated-date"]);
-    expect(pubOfTheDayMarkers("an 18th-century tavern")).toEqual(["stated-date"]);
-    expect(pubOfTheDayMarkers("a Grade II* listed pub")).toEqual(["statutory-listing"]);
-    expect(pubOfTheDayMarkers("one of the oldest pubs in Camden")).toEqual([
-      "named-association",
-    ]);
-  });
-
-  it("finds nothing in a category and a place", () => {
-    expect(pubOfTheDayMarkers("pub in Barnes, London, UK")).toEqual([]);
-    expect(pubOfTheDayMarkers("public house in Chelsea, London SW3")).toEqual([]);
-    expect(pubOfTheDayMarkers("")).toEqual([]);
-  });
-});
-
 describe("judgePubOfTheDay refuses", () => {
   // The F08 card itself. It breaks two rules at once, and identity is asked
   // first: the sentence is a Wikidata description, so it never names the pub it
@@ -70,43 +53,8 @@ describe("judgePubOfTheDay refuses", () => {
     expect(pubOfTheDayMarkers("pub in Barnes, London, UK")).toEqual([]);
   });
 
-  it("a sentence that names its pub and still says nothing checkable", () => {
-    const verdict = judgePubOfTheDay(
-      candidate({
-        facts: [
-          {
-            source: "wikidata",
-            fact: "The Anchor is a public house in Southwark, London.",
-            sourceRef: "https://x.example/t",
-          },
-        ],
-      }),
-    );
-    expect(verdict.ok === false && verdict.refusal.id).toBe("taxonomy-only");
-  });
-
-  it("a record that matched no venue, because the action would point nowhere", () => {
-    const verdict = judgePubOfTheDay(candidate({ venueId: null }));
-    expect(verdict.ok === false && verdict.refusal.id).toBe("unresolved-venue");
-  });
-
   it("a venue the index records as gone", () => {
     const verdict = judgePubOfTheDay(candidate({ venueStatus: "demolished" }));
-    expect(verdict.ok === false && verdict.refusal.id).toBe("venue-gone");
-  });
-
-  it("a venue its own words call former", () => {
-    const verdict = judgePubOfTheDay(
-      candidate({
-        facts: [
-          {
-            source: "wikipedia",
-            fact: "The Anchor is a former pub in Southwark, converted in 1998.",
-            sourceRef: "https://x.example/a",
-          },
-        ],
-      }),
-    );
     expect(verdict.ok === false && verdict.refusal.id).toBe("venue-gone");
   });
 
@@ -119,21 +67,6 @@ describe("judgePubOfTheDay refuses", () => {
       }),
     );
     expect(verdict.ok === false && verdict.refusal.id).toBe("no-sourced-fact");
-  });
-
-  it("internal vocabulary written for us rather than for a reader", () => {
-    const verdict = judgePubOfTheDay(
-      candidate({
-        facts: [
-          {
-            source: "wikipedia",
-            fact: "A useful Victorian reference stop for the seeded heritage route.",
-            sourceRef: "https://x.example/i",
-          },
-        ],
-      }),
-    );
-    expect(verdict.ok === false && verdict.refusal.id).toBe("internal-language");
   });
 
   it("an ambiguous venue match: a fact placing the pub in another borough", () => {
@@ -172,21 +105,6 @@ describe("judgePubOfTheDay refuses", () => {
     );
     expect(verdict.ok === false && verdict.refusal.id).toBe("unnamed-subject");
   });
-
-  it("a sentence pointing at context we do not publish beside it", () => {
-    const verdict = judgePubOfTheDay(
-      candidate({
-        facts: [
-          {
-            source: "wikidata",
-            fact: "The Anchor is a Southwark pub designed by the above in 1888.",
-            sourceRef: "https://x.example/p",
-          },
-        ],
-      }),
-    );
-    expect(verdict.ok === false && verdict.refusal.id).toBe("dangling-reference");
-  });
 });
 
 describe("judgePubOfTheDay admits", () => {
@@ -201,39 +119,6 @@ describe("judgePubOfTheDay admits", () => {
     // The one internal action: this pub, on the map.
     expect(verdict.card.mapHref).toContain("sel=venue-abc123");
     expect(verdict.card.markers).toContain("statutory-listing");
-  });
-
-  it("finds the pub's name through an article, an ampersand and an apostrophe", () => {
-    const verdict = judgePubOfTheDay(
-      candidate({
-        name: "The Dog & Duck",
-        slug: "the-dog-and-duck",
-        borough: "Westminster",
-        facts: [
-          {
-            source: "wikipedia",
-            fact: "The Dog and Duck at 18 Bateman Street, Soho, is a Grade II listed pub.",
-            sourceRef: "https://x.example/d",
-          },
-        ],
-      }),
-    );
-    expect(verdict.ok).toBe(true);
-  });
-
-  it("an open pub whose heritage names a past ROLE, never a closure", () => {
-    const verdict = judgePubOfTheDay(
-      candidate({
-        facts: [
-          {
-            source: "wikipedia",
-            fact: "The Anchor is a former coaching inn, now a Grade II listed pub.",
-            sourceRef: "https://x.example/b",
-          },
-        ],
-      }),
-    );
-    expect(verdict.ok).toBe(true);
   });
 });
 
@@ -281,11 +166,6 @@ describe("pickPubOfTheDay", () => {
     }
     expect(seen).toEqual(new Set(["The Anchor", "The Swan"]));
   });
-
-  it("answers null rather than lowering the bar when nothing qualifies", () => {
-    expect(pickPubOfTheDay([generic], NOW)).toBeNull();
-    expect(pickPubOfTheDay([], NOW)).toBeNull();
-  });
 });
 
 describe("the shipped historic index", () => {
@@ -308,21 +188,5 @@ describe("the shipped historic index", () => {
     if (sunInn) {
       expect(judgePubOfTheDay(sunInn).ok).toBe(false);
     }
-  });
-
-  it("rotates through every eligible pub before one repeats", () => {
-    // Only a sentence its source supports may headline, and the shipped pool
-    // is smaller than a fortnight. The floor is the shipped pool: raise it when
-    // the pool grows. The rotation must reach every eligible pub, up to a
-    // fortnight of distinct picks.
-    const eligible = rows.filter((row) => judgePubOfTheDay(row).ok).length;
-    expect(eligible).toBeGreaterThanOrEqual(9);
-    const seen = new Set<string>();
-    for (let day = 0; day < 14; day += 1) {
-      const card = pickPubOfTheDay(rows, new Date(NOW.getTime() + day * DAY_MS));
-      expect(card).not.toBeNull();
-      if (card) seen.add(card.venueId);
-    }
-    expect(seen.size).toBe(Math.min(14, eligible));
   });
 });

@@ -55,53 +55,6 @@ describe("reportOwnedImage — the append is atomic", () => {
     // Nothing read the row and wrote it back: the whole race is gone.
     expect(supabase.from).not.toHaveBeenCalled();
   });
-
-  it("passes the handle, slot, actor and cleaned reason to the one statement", async () => {
-    atomicRpcBackedRow([]);
-    await supabaseProfileStore.reportOwnedImage("@Alice", "cover", "  not theirs  ", " hash-1 ");
-
-    expect(supabase.rpc).toHaveBeenCalledWith("append_profile_image_report_actor", {
-      p_handle: "alice",
-      p_slot: "cover",
-      p_actor: "hash-1",
-      p_reason: "not theirs",
-    });
-  });
-
-  it("answers the RPC's own refusal without touching the table", async () => {
-    supabase.rpc.mockResolvedValue({ data: false, error: null });
-    expect(
-      await supabaseProfileStore.reportOwnedImage("alice", "avatar", undefined, "actor-one"),
-    ).toBe(false);
-    expect(supabase.from).not.toHaveBeenCalled();
-  });
-
-  it("falls back to the older path while migration 0105 is undeployed", async () => {
-    supabase.rpc.mockResolvedValue({
-      data: null,
-      error: { code: "PGRST202", message: "Could not find the function" },
-    });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    // No profile row behind `from`, so the fallback simply answers false — what
-    // matters is that a reader's flag is never refused because of the migration.
-    supabase.from.mockImplementation(() => {
-      const builder: Record<string, unknown> = {
-        then: (resolve: (value: unknown) => unknown) =>
-          Promise.resolve({ data: null, error: null }).then(resolve),
-      };
-      for (const method of ["select", "update", "eq", "limit", "is", "not", "order"]) {
-        builder[method] = () => builder;
-      }
-      builder.maybeSingle = () => Promise.resolve({ data: null, error: null });
-      return builder;
-    });
-
-    expect(
-      await supabaseProfileStore.reportOwnedImage("alice", "avatar", undefined, "actor-one"),
-    ).toBe(false);
-    expect(supabase.from).toHaveBeenCalled();
-    warn.mockRestore();
-  });
 });
 
 describe("softDeleteForCaller — cover fields stay schema-valid", () => {

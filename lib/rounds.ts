@@ -18,7 +18,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 // vowel) so a code can never accidentally spell a word and can't be misheard as
 // O-vs-0 or I-vs-1. 6 chars over a 26-symbol alphabet is ~309M combinations —
 // plenty of headroom for a demo, and short enough to type.
-export const ROUND_CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789"; // no vowels, no O/0/I/1/L
+const ROUND_CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789"; // no vowels, no O/0/I/1/L
 export const ROUND_CODE_LENGTH = 6;
 
 const CODE_CHARSET: ReadonlySet<string> = new Set(ROUND_CODE_ALPHABET.split(""));

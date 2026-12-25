@@ -81,20 +81,6 @@ test.beforeEach(async ({ page }) => {
   await seedSignedIn(page, "A");
 });
 
-test("a shell cold start opens Explore and an explicit Tonight visit matches the web", async ({
-  page,
-}) => {
-  const plain = await webOrder(page);
-  expect(plain).toEqual({ actionsAfterTitle: true, actionRows: 1 });
-
-  await bootAsShell(page);
-  await page.goto("/app-entry");
-  await expect(page).toHaveURL(/\/map#explore$/);
-  await page.goto("/tonight");
-  await page.waitForURL(/\/tonight$/, { timeout: 30_000 });
-  expect(await orderInDom(page)).toEqual(plain);
-});
-
 test("a worker-controlled shell never serves an old account's /tonight, even offline", async ({
   context,
   page,

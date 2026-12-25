@@ -4,10 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
 import { currentWithToken, pickWithHandle } from "@/components/map/composer/WithTagField";
-import { withTagHandlesFor } from "@/components/map/composer/proposeWithTags";
 import {
   EMPTY_WITH_SUMMARY,
-  formatWithLine,
   parseWithSummary,
   splitWithInput,
 } from "@/lib/pintDropWithTags";
@@ -21,7 +19,6 @@ import {
   type WithTagDrop,
 } from "@/lib/pintDropWithTagsStore";
 import { appendWithSuffix } from "@/lib/spill";
-import { buildSpillPreview } from "@/lib/spillPreview";
 
 const DROP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ALICE: WithTagActor = { profileId: "11111111-1111-4111-8111-111111111111", handle: "alice" };
@@ -80,20 +77,6 @@ describe("the With field keeps names and proposes handles", () => {
     expect(appendWithSuffix("", "@sam")).toBe("");
   });
 
-  it("the composer preview shows the typed tag separately from the note", () => {
-    const preview = buildSpillPreview({
-      handle: "alice", price: "", note: "Cracking", withWho: "@sam", drink: "", era: "",
-      visibility: "public", venueName: "The Seven Stars", hasPhoto: false,
-    });
-    expect(preview.withLine).toBe("with @sam");
-    expect(preview.note).not.toContain("@sam");
-  });
-
-  it("an anonymous drop proposes nothing", () => {
-    expect(withTagHandlesFor("@sam", "anonymous")).toEqual([]);
-    expect(withTagHandlesFor("@sam", "public")).toEqual(["sam"]);
-  });
-
   it("picking a match replaces the token being typed", () => {
     expect(currentWithToken("Jo, @sa")).toBe("@sa");
     expect(pickWithHandle("Jo, @sa", "sam")).toBe("Jo, @sam, ");
@@ -101,12 +84,6 @@ describe("the With field keeps names and proposes handles", () => {
 });
 
 describe("the with line", () => {
-  it("prints a count before approval and the handle after", () => {
-    expect(formatWithLine({ approved: [], pending: 1 })).toBe("with 1 person");
-    expect(formatWithLine({ approved: ["sam"], pending: 0 })).toBe("with @sam");
-    expect(formatWithLine({ approved: ["sam"], pending: 2 })).toBe("with @sam and 2 people");
-    expect(formatWithLine(EMPTY_WITH_SUMMARY)).toBe("");
-  });
 
   it("reads an untrusted summary defensively", () => {
     expect(parseWithSummary({ approved: ["@Sam", 4], pending: -2 })).toEqual({ approved: ["sam"], pending: 0 });

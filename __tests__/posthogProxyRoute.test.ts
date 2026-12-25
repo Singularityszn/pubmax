@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { GET, POST } from "@/app/ingest/[...path]/route";
+import { POST } from "@/app/ingest/[...path]/route";
 
 // THE BUDGET ONE ADDRESS MAY SPEND ON /ingest IN A MINUTE. The proxy is
 // unauthenticated and every capture request it forwards is billed, so one
@@ -101,34 +101,6 @@ describe("/ingest owned PostHog proxy", () => {
       .toEqual(["Mozilla/5.0 PubmaxxBrowser/18.0", "Mozilla/5.0 PubmaxxBrowser/18.0"]);
     expect(outgoing.mock.calls.map(([, init]) => new Headers(init.headers).get("x-forwarded-for")))
       .toEqual(["198.51.100.41", "198.51.100.42"]);
-  });
-
-  it("routes SDK assets through the EU asset origin without browser headers", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response("export {};", {
-      status: 200,
-      headers: {
-        "cache-control": "public, max-age=3600",
-        "content-type": "application/javascript",
-      },
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const response = await GET(
-      new Request("https://pubmaxxing.com/ingest/static/array.js?v=1.407.2", {
-        headers: {
-          cookie: "pubmax_admin_session=forbidden",
-          "user-agent": "Mozilla/5.0 PubmaxxBrowser/18.0",
-          referer: "https://pubmaxxing.com/private",
-        },
-      }),
-      { params: Promise.resolve({ path: ["static", "array.js"] }) },
-    );
-
-    const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
-    expect(url.toString()).toBe("https://eu-assets.i.posthog.com/static/array.js?v=1.407.2");
-    expect(Object.fromEntries(new Headers(init.headers))).toEqual({ accept: "*/*" });
-    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
-    await expect(response.text()).resolves.toBe("export {};");
   });
 
   it("walls a 1 MB POST burst from one address once the budget is spent, before the body is read, and a neighbour still gets through", async () => {

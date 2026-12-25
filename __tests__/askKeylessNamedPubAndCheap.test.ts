@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
-import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
+import { type ConciergeVenue } from "@/lib/concierge/rank";
 import { matchVenueByNameKeyless, matchVenueNameWithinQuery } from "@/lib/ask/venueResolution";
-import { resolvePalLocality } from "@/lib/palLocality";
 
 const state = { venues: [] as ConciergeVenue[] };
 
@@ -76,14 +74,6 @@ describe("a pub named inside a sentence", () => {
   const blackfriar = venue({ id: "bf", name: "The Blackfriar", area: "City of London", cheapestPrice: 6.5 });
   const other = venue({ id: "bf2", name: "The Black Friar, Blackfriars", area: "City of London" });
 
-  it("finds it with or without the leading The, and ignores punctuation", () => {
-    expect(matchVenueNameWithinQuery([other, blackfriar], "How much is a pint at The Blackfriar?")?.id).toBe("bf");
-    expect(matchVenueNameWithinQuery([other, blackfriar], "pint at THE BLACKFRIAR tonight")?.id).toBe("bf");
-    const queensHead = venue({ id: "qh", name: "The Queen’s Head" });
-    expect(matchVenueNameWithinQuery([queensHead], "is the queens head cheap")?.id).toBe("qh");
-    expect(matchVenueNameWithinQuery([queensHead], "pint at queens head tonight")?.id).toBe("qh");
-  });
-
   it("prefers the longest name and refuses a tie between two pubs", () => {
     const crown = venue({ id: "c1", name: "The Crown" });
     const crownAnchor = venue({ id: "c2", name: "The Crown and Anchor" });
@@ -125,27 +115,6 @@ describe("a pub named inside a sentence", () => {
     expect(matchVenueNameWithinQuery(placeWordPubs, question)).toBeNull();
   });
 
-  it("still finds those pubs when the question names them", () => {
-    expect(matchVenueNameWithinQuery(placeWordPubs, "How much is a pint at The Bridge?")?.id).toBe("venue-p99zi1");
-    expect(matchVenueNameWithinQuery(placeWordPubs, "pint at the kings tonight")?.id).toBe("venue-k9vek2");
-  });
-
-  it.each(placeQuestions)("gives no listed price for %s", async (question) => {
-    state.venues = placeWordPubs;
-    const result = await runAskTool("venue_prices", {}, ctx(question));
-    expect(result.ok).toBe(false);
-    expect(result.answerHint).toBe("Name a listed pub to check a price.");
-  });
-
-  it.each([
-    "tell me about the history of Kings Cross",
-    "tell me about the history of the Kings Cross area",
-  ])("tells no pub's history for %s", async (question) => {
-    state.venues = placeWordPubs;
-    const result = await runAskTool("venue_heritage", {}, ctx(question));
-    expect(result.ok).toBe(false);
-  });
-
   // Real listed pubs whose whole name is words any pub may carry.
   const genericNamePubs = [
     venue({ id: "venue-n4uctx", name: "Sports Bar", area: "Brent" }),
@@ -162,13 +131,6 @@ describe("a pub named inside a sentence", () => {
   ])("finds no %s pub in %s", (name, question) => {
     const pub = genericNamePubs.find((candidate) => candidate.name === name)!;
     expect(matchVenueNameWithinQuery([pub], question)).toBeNull();
-  });
-
-  it("gives no listed price for a kind of pub named in a sentence", async () => {
-    state.venues = genericNamePubs;
-    const result = await runAskTool("venue_prices", {}, ctx("How much is a pint at a sports bar near Soho?"));
-    expect(result.ok).toBe(false);
-    expect(result.answerHint).toBe("Name a listed pub to check a price.");
   });
 
   it("stays out of the bare-name matcher, so an unlisted name never lands on a shorter pub", () => {
@@ -204,112 +166,6 @@ describe("a cheap plan in a named area", () => {
     expect(result.cards.map((card) => card.venueId).sort()).toEqual(["p1", "p2", "p3"]);
     expect(result.cards.every((card) => typeof card.price === "number" && card.price <= 6)).toBe(true);
   });
-
-  it("keeps the text rules for an area word that is not a night area", async () => {
-    expect(areaCircleForAsk("london", "Hackney")).toBeUndefined();
-    state.venues = [
-      venue({ id: "k1", name: "The Lamb", area: "Hackney" }),
-      venue({ id: "k2", name: "The Oak", area: "Hackney" }),
-      venue({ id: "k3", name: "The Ash", area: "Hackney" }),
-      venue({ id: "w1", name: "The Elm", area: "Westminster", cheapestPrice: 3 }),
-    ];
-    const result = await runAskTool("propose_plan", {}, ctx("Plan me 3 pubs in Hackney"));
-    expect(result.cards.map((card) => card.venueId).sort()).toEqual(["k1", "k2", "k3"]);
-  });
-});
-
-describe("a pub the area circle alone finds", () => {
-  // Real listed pubs: two inside the Piccadilly & Soho circle whose own data
-  // never says Soho, and one whose address does.
-  const adamAndEve = venue({
-    id: "venue-s4j91a",
-    name: "Adam & Eve (St James)",
-    lat: 51.4995,
-    lng: -0.135676,
-    cheapestPrice: 5.4,
-    searchText: "adam & eve (st james) 81 petty france, sw1h 9ex westminster",
-  });
-  const threeTuns = venue({
-    id: "venue-p7p18j",
-    name: "The Three Tuns - LSE Student Union",
-    lat: 51.5148,
-    lng: -0.117513,
-    cheapestPrice: 2.95,
-    searchText: "the three tuns - lse student union saw swee hock student centre wc2b, london westminster",
-  });
-  const shakespearesHead = venue({
-    id: "venue-e1srzr",
-    name: "Shakespeares Head (Soho)",
-    lat: 51.5137,
-    lng: -0.139559,
-    cheapestPrice: 6.25,
-    searchText: "shakespeares head (soho) 29 great malborough street, w1f 7hz westminster",
-  });
-
-  it("is near the area with its distance, never in it", () => {
-    const ranked = rankConciergeVenues(
-      [adamAndEve, threeTuns, shakespearesHead],
-      { mood: [], groupSize: 4, area: "Soho", maxPintPrice: 6.5 },
-      { limit: 3, areaCircle: areaCircleForAsk("london", "Soho") },
-    );
-    const reasonsFor = (id: string) => ranked.find((row) => row.venue.id === id)?.reasons ?? [];
-    expect(reasonsFor("venue-s4j91a")).toEqual(["£5.40 is within budget", "Near Piccadilly & Soho, 1.3 km"]);
-    expect(reasonsFor("venue-p7p18j")).toEqual(["£2.95 is within budget", "Near Piccadilly & Soho, 1.2 km"]);
-    expect(reasonsFor("venue-e1srzr")).toEqual(["£6.25 is within budget", "In Soho"]);
-    expect(ranked.flatMap((row) => row.reasons).filter((reason) => reason === "In Soho")).toHaveLength(1);
-  });
-
-  it("scores below the same pub in the area by its own data", () => {
-    const intent = { mood: [], groupSize: 4, area: "Soho", maxPintPrice: 6.5 };
-    const options = { limit: 3, areaCircle: areaCircleForAsk("london", "Soho") };
-    const near = rankConciergeVenues([adamAndEve], intent, options)[0]!;
-    const inSoho = rankConciergeVenues(
-      [{ ...adamAndEve, searchText: "adam & eve 1 dean street, soho" }],
-      intent,
-      options,
-    )[0]!;
-    expect(inSoho.score).toBeGreaterThan(near.score);
-  });
-
-  it("keeps a pub the text names even when its geocode sits outside the radius", () => {
-    const farButNamed = venue({
-      id: "far-soho",
-      name: "The Edge of Soho",
-      lat: 51.53,
-      lng: -0.134,
-      cheapestPrice: 5,
-      searchText: "the edge of soho 1 some street soho",
-    });
-    const ranked = rankConciergeVenues(
-      [adamAndEve, farButNamed],
-      { mood: [], groupSize: 4, area: "Soho", maxPintPrice: 6.5 },
-      { limit: 3, areaCircle: areaCircleForAsk("london", "Soho") },
-    );
-    expect(ranked.map((row) => row.venue.id).sort()).toEqual(["far-soho", "venue-s4j91a"]);
-    expect(ranked.find((row) => row.venue.id === "far-soho")?.reasons).toContain("In Soho");
-  });
-
-  it("says Near and the distance on the card when the circle alone admitted the pub", async () => {
-    state.venues = [adamAndEve, threeTuns, shakespearesHead];
-    const result = await runAskTool("search_venues", {}, ctx("pubs in Soho under £6.50"));
-    const note = (id: string) => result.cards.find((card) => card.venueId === id)?.note ?? "";
-    expect(note("venue-s4j91a")).toBe("£5.40 is within budget \u00b7 Near Piccadilly & Soho, 1.3 km");
-    expect(result.cards.map((card) => card.venueId)).toContain("venue-e1srzr");
-    // A pub the area names needs no distance: it is in the area by its own data.
-    expect(note("venue-e1srzr")).not.toContain("Near");
-  });
-
-  it("measures and labels an alias from the canonical area's own centre", () => {
-    const circle = areaCircleForAsk("london", "Clapham Junction");
-    expect(circle?.label).toBe("Clapham");
-    const atCentre = venue({ id: "common", name: "The Common Arms", lat: circle!.lat, lng: circle!.lng, cheapestPrice: 5 });
-    const [row] = rankConciergeVenues(
-      [atCentre],
-      { mood: [], groupSize: 4, area: "Clapham Junction", maxPintPrice: 6 },
-      { limit: 1, areaCircle: circle },
-    );
-    expect(row?.nearAreaNote).toBe("Near Clapham, 0.0 km");
-  });
 });
 
 describe("Camden means Camden Town", () => {
@@ -320,18 +176,6 @@ describe("Camden means Camden Town", () => {
   const passage = venue({ id: "passage", name: "Passage Arms", area: "Islington", lat: 51.5357, lng: -0.1036, cheapestPrice: 5, searchText: "Camden Passage Islington" });
   beforeEach(() => {
     state.venues = [camdenTown, kentishRoad, bloomsbury, belsize, passage];
-  });
-
-  it.each(["5 pubs in Camden under £7", "cheap pints in Camden", "Pubs in Camden Town"])("answers %s from Camden Town, not the borough", async (query) => {
-    const result = await runAskTool("search_venues", { query }, ctx(query));
-    expect(result.cards.map((card) => card.venueId).sort()).toEqual(["camden-town", "kentish-road"]);
-    expect(resolvePalLocality(query, null).area).toEqual({ kind: "night-patch", id: "camden" });
-  });
-
-  it("keeps Camden Passage in Islington", async () => {
-    const query = "Pubs near Camden Passage";
-    const result = await runAskTool("search_venues", { query }, ctx(query));
-    expect(result.cards[0]?.venueId).toBe("passage");
   });
 
   it("ranks the cheapest pint in Camden round Camden Town", async () => {

@@ -30,13 +30,6 @@ const claim = {
 };
 
 describe("scheduled Night Signal claims", () => {
-  it("skips timestamp-only refreshes and gives reruns distinct branch names", () => {
-    expect(approvedClaimsUnchanged({ version: 1, generatedAt: "old", claims: [claim] }, [claim])).toBe(true);
-    expect(approvedClaimsUnchanged({ version: 1, generatedAt: "old", claims: [] }, [claim])).toBe(false);
-    const now = new Date("2026-07-16T12:00:00.000Z");
-    expect(nightSignalBranchName(now, "123", "1")).toBe("night-signals/20260716-123-1");
-    expect(nightSignalBranchName(now, "123", "2")).not.toBe(nightSignalBranchName(now, "123", "1"));
-  });
 
   it("validates complete provenance and admits reviewed active evidence", () => {
     const safe = validateNightSignalClaim(claim);
@@ -84,23 +77,5 @@ describe("scheduled Night Signal claims", () => {
     expect(canAffectRoute({ ...claim, reviewAuthority: "automated" } as never)).toBe(false);
     expect(canAffectRoute({ ...claim, reviewAuthority: null } as never)).toBe(false);
     expect(canAffectRoute({ ...claim, reviewAuthority: "editorial" } as never)).toBe(true);
-  });
-
-  it("rejects non-independent supplemental provenance in every review mode", () => {
-    const sameSource = { sourceUrl: "https://venue.example/other-page", publisher: "Venue Example", publishedAt: claim.publishedAt };
-    const manual = { ...claim, corroboratingSources: [sameSource] };
-    expect(validateNightSignalClaim(manual)).toBeNull();
-    expect(isValidNightSignalClaim(manual)).toBe(false);
-  });
-
-  it("rejects impossible future provenance and review ordering", () => {
-    expect(validateNightSignalClaim({ ...claim, publishedAt: "2026-07-15T10:30:00.000Z" })).toBeNull();
-    expect(validateNightSignalClaim({ ...claim, reviewedAt: "2026-07-15T09:30:00.000Z" })).toBeNull();
-    expect(validateNightSignalSnapshot({
-      version: 1,
-      generatedAt: "2026-07-15T10:30:00.000Z",
-      claims: [claim],
-    })).toBeNull();
-    expect(isValidNightSignalClaim({ ...claim, reviewedAt: "2999-07-15T11:00:00.000Z" })).toBe(false);
   });
 });

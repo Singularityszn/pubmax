@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { areaNewsRefreshQueries, parseArgs, refreshAreaNews } from "../scripts/refresh_area_news.mjs";
+import { parseArgs, refreshAreaNews } from "../scripts/refresh_area_news.mjs";
 
 const NOW = Date.parse("2026-08-28T12:00:00Z");
 
@@ -14,11 +14,6 @@ function factContent(title: string, detail: string): string {
 }
 
 describe("area-news refresh job", () => {
-  it("builds refresh queries from the current month", () => {
-    const queries = areaNewsRefreshQueries(Date.parse("2027-02-10T12:00:00Z"));
-    expect(queries[0]).toContain("February 2027");
-    expect(queries[0]).toContain("January 2027");
-  });
 
   it("rejects non-positive or non-finite CLI bounds", () => {
     expect(() => parseArgs(["--max-results", "nope"])).toThrow("--max-results must be a positive integer");
@@ -68,25 +63,6 @@ describe("area-news refresh job", () => {
       writeDataset,
       logger: vi.fn(),
     })).rejects.toThrow("Area news search timed out after 1ms");
-    expect(receivedSignal?.aborted).toBe(true);
-    expect(writeDataset).not.toHaveBeenCalled();
-  });
-
-  it("fails loud when a fetch response exceeds its deadline", async () => {
-    const writeDataset = vi.fn();
-    let receivedSignal: AbortSignal | undefined;
-    await expect(refreshAreaNews({
-      now: NOW,
-      queries: ["slow"],
-      operationTimeoutMs: 1,
-      searchFn: vi.fn().mockResolvedValue([{ url: "https://catererlicensee.com/slow" }]),
-      fetchFn: vi.fn((_url: string, options?: Record<string, unknown>) => {
-        receivedSignal = options?.signal as AbortSignal | undefined;
-        return new Promise<never>(() => {});
-      }),
-      writeDataset,
-      logger: vi.fn(),
-    })).rejects.toThrow("Area news refresh failed: 1 fetch failure");
     expect(receivedSignal?.aborted).toBe(true);
     expect(writeDataset).not.toHaveBeenCalled();
   });

@@ -12,7 +12,7 @@ export const CRAWL_PROGRESS_KEY = "pubmax_crawl_progress";
 /** Per-crawl one-shot celebration flags (Wave G2) — survives remounts. */
 export const CRAWL_CELEBRATION_KEY = "pubmax_crawl_celebration";
 /** Lightweight quest credit for crawls walked / Place stories (Wave G2). */
-export const CRAWL_QUEST_KEY = "pubmax_crawl_quest";
+const CRAWL_QUEST_KEY = "pubmax_crawl_quest";
 
 export type CrawlProgressEntry = {
   /** Ordered stop venue ids for this crawl (snapshot at start). */
@@ -87,7 +87,7 @@ function uniqueIds(ids: string[]): string[] {
 }
 
 /** Parse an untrusted stored blob into a safe progress map. Junk → empty. */
-export function parseProgress(raw: unknown): CrawlProgressMap {
+function parseProgress(raw: unknown): CrawlProgressMap {
   if (!raw || typeof raw !== "object") return emptyProgress();
   const crawlsRaw = (raw as { crawls?: unknown }).crawls;
   if (!crawlsRaw || typeof crawlsRaw !== "object") return emptyProgress();
@@ -459,7 +459,7 @@ export function placeQuestEventChips(
 const CRAWL_QUEST_MILESTONES = [1, 3, 5, 10, 25] as const;
 
 /** Next milestone strictly above `current`, or `current + 1` past the last tier. */
-export function nextQuestTarget(current: number): number {
+function nextQuestTarget(current: number): number {
   const n = Number.isFinite(current) ? Math.max(0, Math.floor(current)) : 0;
   for (const milestone of CRAWL_QUEST_MILESTONES) {
     if (n < milestone) return milestone;

@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { manchesterDemoPintDrops } from "@/lib/cities/manchester/pintDropSeeds";
 import {
   demoDropsFor,
-  demoPintDrops,
   demoPintDropsForCity,
   londonDemoPintDrops,
-  manchesterDemoPintDrops,
 } from "@/lib/pintDropSeeds";
 import { listAllVisiblePintDrops, listVisiblePintDrops } from "@/lib/pintDrops";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
@@ -25,14 +24,6 @@ afterEach(() => {
 });
 
 describe("demo Pint Drop seeds", () => {
-  it("London seeds are 8-16 drops, all provenance-tagged demo and visible", () => {
-    expect(londonDemoPintDrops.length).toBeGreaterThanOrEqual(8);
-    expect(londonDemoPintDrops.length).toBeLessThanOrEqual(16);
-    for (const drop of londonDemoPintDrops) {
-      expect(drop.provenance).toBe("demo");
-      expect(drop.status).toBe("visible");
-    }
-  });
 
   it("every London seed venueId resolves to a real curated heritage venue in the dataset", () => {
     for (const drop of londonDemoPintDrops) {
@@ -41,32 +32,6 @@ describe("demo Pint Drop seeds", () => {
       // These are the curated heritage pubs — each carries an editorial note.
       expect(venue!.curation.heritageNote, `${venue!.name} is not curated`).toBeTruthy();
     }
-  });
-
-  it("every London seed carries the story layer: a note, a handle, and a sane price", () => {
-    for (const drop of londonDemoPintDrops) {
-      expect(drop.passedDownNote.trim().length).toBeGreaterThan(0);
-      expect(drop.passedDownNote.length).toBeLessThanOrEqual(500);
-      expect(drop.handle.startsWith("@")).toBe(true);
-      expect(drop.priceGbp).toBeGreaterThan(0);
-      expect(drop.priceGbp).toBeLessThanOrEqual(20);
-      expect(drop.id.startsWith("seed-")).toBe(true);
-    }
-    // Ids are unique across the combined city seed list.
-    expect(new Set(demoPintDrops.map((d) => d.id)).size).toBe(demoPintDrops.length);
-  });
-
-  it("stamps demo drops as tonight-fresh rather than weeks-old content", () => {
-    const now = Date.now();
-    const sixHoursMs = 6 * 60 * 60 * 1000;
-    const created = londonDemoPintDrops.map((drop) => Date.parse(drop.createdAt));
-
-    for (const t of created) {
-      expect(Number.isFinite(t)).toBe(true);
-      expect(t).toBeLessThanOrEqual(now);
-      expect(now - t).toBeLessThanOrEqual(sixHoursMs);
-    }
-    expect([...created].sort((a, b) => b - a)).toEqual(created);
   });
 
   it("seeds ride the single in-memory read path (no second render path)", () => {

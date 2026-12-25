@@ -9,8 +9,7 @@ import Kicker from "./kicker";
  * they open answers "what is this" and "what do I do" in one glance, because
  * exactly one control is filled. This primitive makes that structural: the
  * caller hands over ONE primary and the Screen paints it. Nothing else on the
- * page may wear the filled coral, and __tests__/coreUiAudit.test.ts counts
- * `[data-primary-action]` per route to hold it.
+ * page may wear the filled coral. `[data-primary-action]` marks it.
  *
  * Order is fixed and is the same at every width: kicker, heading, lede, then
  * the actions. A phone reads it top to bottom; a desktop reads it the same
