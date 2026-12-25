@@ -51,6 +51,11 @@ describe("the band a figure wears", () => {
     expect(priceBand(averageMaxGbp + 0.01, LONDON)).toBe("expensive");
   });
 
+  it("gives a pint above the London upper threshold the expensive bucket", () => {
+    expect(priceBandBucket(averageMaxGbp, LONDON)).toBe(1);
+    expect(priceBandBucket(averageMaxGbp + 0.01, LONDON)).toBe(2);
+  });
+
   it("wears no band for no figure", () => {
     for (const value of [null, undefined, Number.NaN, 0, -3]) {
       expect(priceBand(value, LONDON)).toBeNull();

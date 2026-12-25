@@ -19,7 +19,7 @@
 
 import pintFreshness from "@/data/pint_dataset_freshness.json";
 
-export { formatMonthYear, formatObservedDate,  formatSnapshotFrom, isoDate, SNAPSHOT_CAPTION_PREFIX } from "@/lib/dataFreshnessFormat";
+export { formatMonthYear, formatObservedDate, formatSnapshotFrom, isoDate, SNAPSHOT_CAPTION_PREFIX } from "@/lib/dataFreshnessFormat";
 
 /** The bundled London pint-price dataset every borough/index page reads. */
 export const PINT_DATASET_FILE = "pint_prices_app_dataset.json";

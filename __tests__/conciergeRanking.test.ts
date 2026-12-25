@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  rankConciergeVenues,
-  type ConciergeVenue,
-} from "@/lib/concierge/rank";
+import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
 
 function venue(
   id: string,
@@ -115,6 +112,7 @@ describe("rankConciergeVenues", () => {
   // What's-On row matching the requested mood gets a gentle bump, not a hard
   // filter or reorder guarantee on its own.
   describe("tonightEventKindsByVenue (C3 soft weight)", () => {
+
     it("nudges a tied venue ahead when it has a matching-mood tonight row", () => {
       const candidates = [
         venue("quiet-room", { name: "The Quiet Room" }),

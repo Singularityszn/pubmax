@@ -143,6 +143,7 @@ it.each([
 });
 
 describe("confirmation candidate history", () => {
+
   it("reads durable candidates beyond the first page", async () => {
     const rows = Array.from({ length: 1001 }, (_, i) => ({
       id: String(i).padStart(5, "0"), venue_id: "the-crown", handle: "ale", drink: "Lager",
@@ -172,19 +173,16 @@ describe("public confirmation reads require the pair (F13)", () => {
     confirmingDropId: "b",
   };
 
-  it.each(["a", "b"])("removes both public readings when %s is hidden and restores them together", async (hiddenId) => {
+  it.each(["a", "b"])("removes the venue confirmation when %s is hidden and restores it", async (hiddenId) => {
     for (const id of ["a", "b"]) {
       addPintDrop(drop({ id, confirmation, drink: "Lager", visibility: "public" }));
     }
-    expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id).sort()).toEqual(["a", "b"]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
     await memoryPintDropStore.moderate(hiddenId, "hidden");
     const publicRows = await publicPricedDropsByVenue("all");
     expect(publicRows.get("the-crown")?.map(drop => drop.id)).toEqual([hiddenId === "a" ? "b" : "a"]);
-    expect(await memoryPintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
     await memoryPintDropStore.moderate(hiddenId, "visible");
-    expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id).sort()).toEqual(["a", "b"]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
   });
 
@@ -196,7 +194,6 @@ describe("public confirmation reads require the pair (F13)", () => {
   ])("does not count an ineligible peer: %o", async (overrides) => {
     addPintDrop(drop({ id: "a", confirmation, drink: "Lager", visibility: "public" }));
     addPintDrop(drop({ id: "b", confirmation, drink: "Lager", visibility: "public", ...overrides }));
-    expect(await memoryPintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
   });
 
@@ -209,17 +206,16 @@ describe("public confirmation reads require the pair (F13)", () => {
     };
   }
 
-  it.each(["a", "b"])("rejects a durable orphan %s at both public read boundaries", async (id) => {
+  it.each(["a", "b"])("rejects a durable orphan %s at the public read boundary", async (id) => {
     reviewRowsRef.rows = [row(id)];
-    expect(await supabasePintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
   });
 
   it("keeps a complete durable pair and an independent moderator confirmation", async () => {
     reviewRowsRef.rows = [row("a"), row("b"), { ...row("solo", "moderator"), venue_id: "other-pub" }];
-    expect((await supabasePintDropStore.listConfirmedDrops(now)).map((drop) => drop.id)).toEqual(["a", "b", "solo"]);
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown", "other-pub"], now)).toEqual(new Set(["the-crown", "other-pub"]));
   });
+
 });
 
 describe("replayBeforeCap", () => {
@@ -239,6 +235,7 @@ describe("replayBeforeCap", () => {
 });
 
 describe("toDTO", () => {
+
   // Report-count transparency (safe): a visible drop with reports exposes ONLY
   // the bare count — never reasons, reporter metadata, or moderator notes.
   it("exposes reportCount on a visible reported drop, but no reasons/metadata", () => {
@@ -354,6 +351,7 @@ describe("the memory store earns a priced drop's evidence from what arrived", ()
 });
 
 describe("moderator Pint Drop review queue", () => {
+
   it("bounds the durable queue while preserving reported-at ordering", async () => {
     reviewRowsRef.rows = [
       drop({ id: "fresh-report", createdAt: "2026-01-01T00:00:00.000Z", reportedAt: "2026-08-23T12:00:00.000Z" }),
@@ -457,3 +455,4 @@ describe("supabasePintDropStore.report (atomic RPC)", () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 });
+

@@ -4,11 +4,12 @@ import {
   buildMapVenueListModel,
   buildLondonRestaurantListModel,
   mapVenueListCheapest,
-  MAP_VENUE_LIST_LIMIT,
 } from "@/lib/mapVenueList";
 import { ukBasePubsWithEstimateLabels, type UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
+
+const LIST_LIMIT = 60;
 
 // A listed price expires after 180 days (lib/priceTier.ts), so a current fixture reads relative to today.
 const RECENT_READ = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
@@ -55,6 +56,7 @@ describe("buildMapVenueListModel — the list-toggle gate", () => {
 });
 
 describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
+
   it("cheapest sort uses active drink lens prices, not the pint baseline", () => {
     const softCheap = venue({
       id: "soft-cheap",
@@ -77,7 +79,7 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
     const model = buildMapVenueListModel(
       [softDear, noSoft, softCheap],
       [-0.12, 51.5],
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       new Map([
         [
           "soft-cheap",
@@ -150,6 +152,7 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
 });
 
 describe("buildMapVenueListModel — selection wiring + labels", () => {
+
   it("replaces pint figures with dedicated lens prices or honest silence", () => {
     const model = buildMapVenueListModel(
       [
@@ -157,7 +160,7 @@ describe("buildMapVenueListModel — selection wiring + labels", () => {
         venue({ id: "unknown", cheapestPrice: 5.8 }),
       ],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       new Map([
         ["soft", {
           venueId: "soft",
@@ -230,7 +233,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const model = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       lensPrices,
       "Whisky",
       "degraded",
@@ -263,3 +266,4 @@ describe("buildLondonRestaurantListModel", () => {
     expect(model).toMatchObject({ total: 2, shown: 2, truncated: false });
   });
 });
+

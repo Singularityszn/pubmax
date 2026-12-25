@@ -8,7 +8,7 @@ vi.mock("@/lib/serverEnv", () => ({
 import { POST } from "@/app/api/heritage/route";
 import {
   answerHeritage,
-  retrieveHeritage,
+  retrieveHeritageWithStatus,
   storedFactSource,
 } from "@/lib/heritage";
 import { parseOverlayRow } from "@/lib/harvestFold";
@@ -51,7 +51,8 @@ function post(body: unknown): Promise<Response> {
 
 const SOURCED_SOURCES = new Set(["osm", "wikidata", "wikipedia", "seed"]);
 
-describe("retrieveHeritage — trust boundary", () => {
+describe("retrieveHeritageWithStatus — trust boundary", () => {
+
   it("rejects unknown stored source labels instead of relabelling them", () => {
     expect(storedFactSource("webbing")).toBeNull();
     expect(storedFactSource("web ")).toBeNull();
@@ -59,7 +60,7 @@ describe("retrieveHeritage — trust boundary", () => {
   });
 
   it("ignores a forged client context entirely (context is no longer accepted)", async () => {
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       // "Nowhere Tavern" has no server facts, so with context ignored there are none.
       venueName: "Nowhere Tavern",
       // @ts-expect-error — context is no longer part of the input type; a client
@@ -76,7 +77,7 @@ describe("retrieveHeritage — trust boundary", () => {
   });
 
   it("does not combine caller name facts with an OSM-specific request", async () => {
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       venueId: "node/123",
       venueName: "Prospect of Whitby",
     });
@@ -99,7 +100,7 @@ describe("retrieveHeritage — trust boundary", () => {
         sources: ["https://redlion.example/"],
       }),
     ]);
-    const byId = await retrieveHeritage({
+    const { facts: byId } = await retrieveHeritageWithStatus({
       venueId: "venue-uk-n123",
       venueName: "Nowhere Tavern",
     });
@@ -108,12 +109,13 @@ describe("retrieveHeritage — trust boundary", () => {
       true,
     );
 
-    const byName = await retrieveHeritage({ venueName: "The Red Lion" });
+    const { facts: byName } = await retrieveHeritageWithStatus({ venueName: "The Red Lion" });
     expect(byName.some((f) => f.source === "web")).toBe(false);
   });
 });
 
 describe("answerHeritage (no key — grounded only)", () => {
+
   it("says it has no fuller story when there are zero facts", async () => {
     const res = await answerHeritage({
       venueName: "Nowhere Tavern",

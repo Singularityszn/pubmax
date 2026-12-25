@@ -28,6 +28,7 @@ function status(id: string, name: string, severity: number): RawLineStatus {
 }
 
 describe("tonightWindow", () => {
+
   it("rolls the evening back a day when now is before 02:00 (still the same night)", () => {
     const { start, end } = tonightWindow(AFTER_MIDNIGHT);
     // At 00:30 we are still inside the night that opened at 17:00 the prior day.
@@ -95,6 +96,7 @@ describe("materialDisruptionsFor", () => {
 });
 
 describe("describeDisruption copy", () => {
+
   it("covers every material kind and never contains an em/en dash", () => {
     const kinds: MaterialDisruption["kind"][] = [
       "closed",

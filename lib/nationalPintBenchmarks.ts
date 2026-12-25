@@ -207,4 +207,3 @@ export function nationalPintArc(row: NationalPintBenchmark): NationalPintArc | n
     years: Math.max(0, latest.year - then.year),
   };
 }
-

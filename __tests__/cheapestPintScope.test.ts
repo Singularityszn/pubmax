@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CHEAPEST_NEAR_KM,
-  cheapestPintAnswer,
-  cheapestPintLead,
   cheapestPintPoints,
   type CheapestPintPack,
   type CheapestPintRow,
 } from "@/lib/cheapestPintScope";
 import { livePintsToday } from "@/lib/goldenPint";
 import { londonDayKey } from "@/lib/londonHour";
+import { rankNearMe } from "@/lib/nearMeAnswer";
 import type { Venue } from "@/lib/venues";
 
 const TODAY = "2026-12-06";
@@ -25,43 +23,10 @@ function pack(rows: CheapestPintRow[]): CheapestPintPack {
   return { cityId: "london", cityName: "London", rows, noPrices: false };
 }
 
-describe("cheapestPintAnswer", () => {
-  const rows = [row("far", 2, north(12)), row("nowhere", 2.5), row("close", 3.4, north(0.8)), row("closer", 4.1, north(0.2))];
-
-  it("answers for the pints inside the near radius when a location is shared", () => {
-    expect(cheapestPintAnswer(pack(rows), HERE, TODAY)).toMatchObject({ scope: "near", row: { id: "close" } });
-  });
-
-  it("falls back to the city, and says so, when no pint is inside the radius", () => {
-    const city = pack([
-      row("old", 1, north(0.2), "2025-12-05"),
-      row("far", 2, north(CHEAPEST_NEAR_KM + 0.1)),
-    ]);
-    const answer = cheapestPintAnswer(city, HERE, TODAY);
-    expect(answer).toMatchObject({ scope: "city", row: { id: "far" } });
-    expect(cheapestPintLead(answer!, "London")).toBe("Cheapest pint in London");
+describe("cheapestPintPoints", () => {
+  it("leaves out a price that is no longer recent", () => {
+    const city = pack([row("old", 1, north(0.2), "2025-12-05"), row("far", 2, north(12))]);
     expect(cheapestPintPoints(city, TODAY).map((point) => point.id)).toEqual(["far"]);
-  });
-
-  it("crowns a price dated today only inside its own scope", () => {
-    const dated = [row("far", 2, north(12), TODAY), row("close", 3.4, north(0.8)), row("closer", 4.1, north(0.2), TODAY)];
-    const near = cheapestPintAnswer(pack(dated), HERE, TODAY);
-    expect(near).toMatchObject({ scope: "near", golden: true, row: { id: "closer" } });
-    expect(cheapestPintLead(near!, "London")).toBe("Golden Pint · cheapest pint priced today near you");
-    expect(cheapestPintAnswer(pack(dated), null, TODAY)).toMatchObject({ scope: "city", golden: true, row: { id: "far" } });
-    expect(cheapestPintAnswer(pack(dated), null, "2026-12-07")).toMatchObject({ golden: false, row: { id: "far" } });
-  });
-});
-
-describe("today's live pints", () => {
-  const rows = [row("far", 2, north(12)), row("close", 3.4, north(0.8)), row("closer", 4.1, north(0.2))];
-  const live = (id: string, priceGbp: number, at: [number, number]) => row(id, priceGbp, at, TODAY);
-
-  it("crowns nothing when a cheaper pint was logged today at a pub it cannot name", () => {
-    const pints = { rows: [live("fresh", 3.9, north(0.5))], unplaced: [{ id: "unknown", priceGbp: 3.5 }] };
-    expect(cheapestPintAnswer(pack(rows), null, TODAY, pints)).toMatchObject({ golden: false, row: { id: "far" } });
-    const dearer = { ...pints, unplaced: [{ id: "unknown", priceGbp: 4.5 }] };
-    expect(cheapestPintAnswer(pack(rows), null, TODAY, dearer)).toMatchObject({ golden: true, row: { id: "fresh" } });
   });
 });
 
@@ -83,5 +48,21 @@ describe("livePintsToday", () => {
     const live = livePintsToday(pubs, signals, londonDayKey(now));
     expect(live.rows.map((row) => [row.id, row.priceGbp])).toEqual([["confirmed", 4], ["agreed", 4.5]]);
     expect(live.unplaced).toEqual([{ id: "elsewhere", priceGbp: 3.5 }]);
+  });
+});
+
+describe("the Near me sheet", () => {
+  it("ranks cheapest first, and the nearer pub on a tie", () => {
+    const rows = [row("far", 2, north(12)), row("nowhere", 2.5), row("b", 3.4, north(0.8)), row("a", 3.4, north(0.3)), row("c", 4, north(0.2)), row("d", 5, north(0.6))];
+    const sheet = rankNearMe(HERE.lat, HERE.lng, cheapestPintPoints(pack(rows)));
+    expect(sheet.scope).toBe("walkable");
+    expect(sheet.cards.map((card) => card.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("prints the live figure for a pub whose pint was confirmed today", () => {
+    const rows = [row("a", 3.4, north(0.3)), row("b", 4, north(0.5)), row("c", 5, north(0.6))];
+    const live = { rows: [row("a", 6, north(0.3), TODAY)], unplaced: [{ id: "c", priceGbp: 3.8 }] };
+    const sheet = rankNearMe(HERE.lat, HERE.lng, cheapestPintPoints(pack(rows), TODAY, live));
+    expect(sheet.cards.map((card) => [card.id, card.cheapestPrice])).toEqual([["c", 3.8], ["b", 4], ["a", 6]]);
   });
 });

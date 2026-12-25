@@ -464,19 +464,6 @@ function osmRefFromOsmId(osmId: string): string {
   return `r${id}`;
 }
 
-export function overlayLookupKeys(osmId: string, extraVenueIds: readonly string[] = []): string[] {
-  const canonical = canonicalOsmId(osmId);
-  if (!canonical) return [];
-  const ref = osmRefFromOsmId(canonical);
-  const keys = [canonical, ref, `venue-uk-${ref}`, `venue-osm-${ref}`];
-  for (const extra of extraVenueIds) {
-    if (typeof extra === "string" && extra.trim() && !keys.includes(extra)) {
-      keys.push(extra.trim());
-    }
-  }
-  return keys;
-}
-
 function fail(code: HarvestFoldErrorCode, message: string, line?: number): never {
   throw new HarvestFoldError(code, message, line);
 }

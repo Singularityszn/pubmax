@@ -60,6 +60,7 @@ describe("Map surface history snapshot", () => {
 });
 
 describe("Map surface open decision", () => {
+
   it("keeps the landmark story as the parent of a pub opened out of it", () => {
     // verify-preview-4, J02: Back from The White Lion, opened from the Covent
     // Garden story, landed on a bare map. The story is a trail surface now.
@@ -302,6 +303,14 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     expect(new URLSearchParams(window.location.search).get("at")).toBe("51.5003,-0.2218");
     expect(onRestore).toHaveBeenLastCalledWith(expect.objectContaining({ id: "venue" }));
   });
+
+  it("today: Back after a reorder restores the pre-reorder trail (R3)", async () => {
+    openSurfaces(planner, venue, planner);
+    await traverse(() => navigation.back());
+    expect(trail()?.map((entry) => entry.id)).toEqual(["planner", "venue"]);
+    expect(onRestore).toHaveBeenLastCalledWith(expect.objectContaining({ id: "venue" }));
+    expect(readEntriesAboveRoot(window.history.state)).toBe(2);
+  });
 });
 
 describe("the planner deep link (plan=1) lives only on an entry that shows the planner", () => {
@@ -403,4 +412,5 @@ describe("the planner deep link (plan=1) lives only on an entry that shows the p
     expect(buildMapSeed(window.location.search).landmarkId).toBe("big-ben");
     expectPlannerClosed();
   });
+
 });

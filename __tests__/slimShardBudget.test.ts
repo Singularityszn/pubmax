@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync
 import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
-import { isFairPint } from "@/lib/fairPintPricing";
+import { fairPence } from "@/lib/fairPintPricing";
 import { createSlimShardLoader } from "@/lib/slimShards";
 import { getNightArea } from "@/lib/nightAreas";
 import { nearbyPints } from "@/lib/nearbyPints";
@@ -134,7 +134,7 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     expect(loaded.some((row) => closed.has(row.id))).toBe(false);
     const now = Date.parse("2026-11-17T12:00:00Z");
     for (const ceiling of [400, 550, 700]) {
-      const eligible = (rows: SlimVenue[]) => rows.filter((row) => isFairPint(row, ceiling, now)).map((row) => row.id).sort();
+      const eligible = (rows: SlimVenue[]) => rows.filter((row) => (fairPence(row, now) ?? Infinity) <= ceiling).map((row) => row.id).sort();
       expect(eligible(loaded)).toEqual(eligible(visibleExpected));
       expect(eligible(loaded).length).toBeGreaterThanOrEqual(3);
     }
@@ -147,7 +147,7 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
         + Math.cos(row.lat * rad) * Math.cos(area.centre.lat * rad) * Math.sin((row.lng - area.centre.lng) * rad / 2) ** 2;
       return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= area.radiusKm;
     };
-    const drawIds = (rows: SlimVenue[]) => rows.filter((row) => inDrawCircle(row) && isFairPint(row, 550, now)).map((row) => row.id).sort();
+    const drawIds = (rows: SlimVenue[]) => rows.filter((row) => inDrawCircle(row) && (fairPence(row, now) ?? Infinity) <= 550).map((row) => row.id).sort();
     expect(drawIds(nearby.rows)).toEqual(drawIds(visibleExpected));
     expect(drawIds(nearby.rows).length).toBeGreaterThanOrEqual(3);
   } finally {

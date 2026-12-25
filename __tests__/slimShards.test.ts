@@ -5,7 +5,6 @@ import {
   createSlimShardLoader,
   parseShardManifest,
   shardsForBounds,
-  shardForPoint,
   type MapBounds,
   type ShardEntry,
   type ShardManifest,
@@ -36,16 +35,34 @@ const BODIES: Record<string, unknown> = {
 };
 
 describe("slimShards pure geometry", () => {
+
   it("shardsForBounds returns only intersecting NON-core shards", () => {
     const bounds: MapBounds = { west: -0.02, south: 51.44, east: 0.12, north: 51.53 };
     const ids = shardsForBounds(MANIFEST, bounds).map((s) => s.id);
     expect(ids).toEqual(["greenwich"]);
   });
 
-  it("shardForPoint picks the containing shard", () => {
-    expect(shardForPoint(MANIFEST, 51.48, 0.05)?.id).toBe("greenwich");
-    expect(shardForPoint(MANIFEST, 51.65, -0.08)?.id).toBe("enfield");
-    expect(shardForPoint(MANIFEST, 51.5, -0.1)?.id).toBe("core");
+  it("loads kind shards by the bounds they cover", () => {
+    const withRestaurants: ShardManifest = {
+      ...MANIFEST,
+      shards: [
+        ...MANIFEST.shards,
+        {
+          id: "restaurants",
+          core: false,
+          partition: "kind",
+          url: "/data/venues_slim.restaurants.json",
+          count: 25,
+          bbox: [-0.2, 51.45, 0.1, 51.55],
+        },
+      ],
+    };
+    expect(shardsForBounds(withRestaurants, {
+      west: -0.2,
+      south: 51.45,
+      east: 0.1,
+      north: 51.55,
+    }).map((shard) => shard.id)).toContain("restaurants");
   });
 });
 

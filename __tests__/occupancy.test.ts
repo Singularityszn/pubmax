@@ -13,10 +13,8 @@ import {
   occupancyLevelFromSql,
   occupancyLevelToSql,
   occupancyNowFromReports,
-  occupancyReadState,
   occupancyReadingLine,
   occupancySignInHref,
-  occupancyToBusyness,
   occupancyWriteReceiptLine,
 } from "@/lib/occupancy";
 
@@ -39,15 +37,12 @@ function report(
 }
 
 describe("occupancy vocabulary", () => {
-  it("holds the three R-011 buttons and maps them onto visit-report busyness", () => {
+  it("holds the three R-011 buttons and maps visit-report busyness onto them", () => {
     expect(OCCUPANCY_LEVELS).toEqual(["empty", "some-seats", "full"]);
     expect(OCCUPANCY_LEVEL_LABELS.empty).toBe("Empty");
     expect(OCCUPANCY_LEVEL_LABELS["some-seats"]).toBe("Some seats");
     expect(OCCUPANCY_LEVEL_LABELS.full).toBe("Full");
 
-    expect(occupancyToBusyness("empty")).toBe("quiet");
-    expect(occupancyToBusyness("some-seats")).toBe("steady");
-    expect(occupancyToBusyness("full")).toBe("rammed");
     expect(occupancyFromBusyness("quiet")).toBe("empty");
     expect(occupancyFromBusyness("steady")).toBe("some-seats");
     expect(occupancyFromBusyness("rammed")).toBe("full");
@@ -78,7 +73,6 @@ describe("occupancy 90-minute now rule", () => {
     expect(fresh.ageMinutes).toBe(12);
     expect(fresh.reportersLast90).toBe(1);
     expect(fresh.degraded).toBe(false);
-    expect(occupancyReadState(fresh)).toBe("fresh");
     expect(occupancyReadingLine(fresh)).toBe("Empty · 12 min ago · 1 person");
 
     const stale = occupancyNowFromReports(
@@ -88,16 +82,13 @@ describe("occupancy 90-minute now rule", () => {
     expect(stale.now).toBeNull();
     expect(stale.ageMinutes).toBeNull();
     expect(stale.reportersLast90).toBe(0);
-    expect(occupancyReadState(stale)).toBe("stale");
     expect(occupancyReadingLine(stale)).toBe("No fresh reading");
 
     const none = occupancyNowFromReports([], NOW);
-    expect(occupancyReadState(none)).toBe("none");
     expect(occupancyReadingLine(none)).toBe("No fresh reading");
 
     const failed = occupancyNowFromReports([], NOW, { degraded: true });
     expect(failed.degraded).toBe(true);
-    expect(occupancyReadState(failed)).toBe("degraded");
     expect(occupancyReadingLine(failed)).not.toBe("No fresh reading");
   });
 

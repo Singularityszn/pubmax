@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   serializeInlineScriptJson,
 } from "@/lib/inlineScriptJson";
-import { inlineOfflineOrMessageJs } from "@/lib/apiErrorMessage";
 
 // Pentest finding P-4. Every <script> body we inline must be built by the ONE
 // hardened serializer in lib/inlineScriptJson.ts. A bare JSON.stringify is a
@@ -40,18 +39,8 @@ describe("serializeInlineScriptJson", () => {
   });
 });
 
-describe("the inline JavaScript block", () => {
-  it("escapes a hostile message inside both string literals", () => {
-    const body = inlineOfflineOrMessageJs(HOSTILE);
-    // The expression's own operators are the only markup-shaped characters.
-    expect(body.startsWith("navigator.onLine===false?")).toBe(true);
-    const literals = body.slice("navigator.onLine===false?".length);
-    expectInert(literals);
-    expect(literals).toContain(serializeInlineScriptJson(HOSTILE));
-  });
-});
-
 // ── The fence ────────────────────────────────────────────────────────────────
 // A new emitter must not reintroduce the raw path. Every dangerouslySetInnerHTML
 // under app/ and components/ is read, and its __html expression may not call
 // JSON.stringify: the serializer is the only way a body is built.
+

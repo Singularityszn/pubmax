@@ -7,15 +7,12 @@ import {
   isSelectionSentinel,
   PUBMAX_SELECTION_SENTINEL,
   selectionResolution,
-  selectionSentinel,
   selectionSentinelVenueId,
-  selectionTransition,
 } from "@/lib/mapSelectionHistory";
 
 describe("selection sentinel guards", () => {
   it("recognises a well-formed sentinel", () => {
-    const state = selectionSentinel("venue-abc");
-    expect(state).toEqual({ pubmaxSelection: PUBMAX_SELECTION_SENTINEL, venueId: "venue-abc" });
+    const state = { pubmaxSelection: PUBMAX_SELECTION_SENTINEL, venueId: "venue-abc" };
     expect(isSelectionSentinel(state)).toBe(true);
     expect(selectionSentinelVenueId(state)).toBe("venue-abc");
   });
@@ -59,16 +56,8 @@ describe("browseSelectionUrl", () => {
   });
 });
 
-describe("selectionTransition", () => {
-  it("pushes on the first selection from a clean Map", () => {
-    expect(selectionTransition({ prev: "", next: "v1", currentSentinelVenueId: null })).toEqual({
-      kind: "push",
-      venueId: "v1",
-    });
-  });
-});
-
 describe("selectionResolution", () => {
+
   it("canonicalises the selected Venue when its id really moved", () => {
     expect(selectionResolution({
       requestedVenueId: "venue-merged",

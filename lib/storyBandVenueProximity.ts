@@ -28,7 +28,7 @@ export function bandMemberPubs(
 }
 
 /** Place-story corridors containing a venue, ordered by nearest anchor. */
-export function venueDistanceToBandIn(
+function venueDistanceToBandIn(
   band: StoryBand,
   venue: { latitude: number; longitude: number },
   catalog: readonly Landmark[],

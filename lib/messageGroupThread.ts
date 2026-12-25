@@ -35,8 +35,7 @@ import { normalizeHandle } from "@/lib/handleNormalize";
 import { cleanText } from "@/lib/textClean";
 
 /** The closed set. A conversation is one of exactly these. */
-const CONVERSATION_KINDS = ["direct", "group"] as const;
-export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
+export type ConversationKind = "direct" | "group";
 
 /**
  * Opening needs THREE people, counting the creator (see rule 2). The

@@ -96,4 +96,3 @@ export function openNowStatesForVenues(
   return new Map(venues.map((venue) =>
     [venue.id, openStateForWetherspoonsPub(match(venue), now, timeZone)]));
 }
-

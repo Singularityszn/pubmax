@@ -15,9 +15,7 @@ import {
   foodPlacePriceRefusal,
   foodPlacePriceStanding,
   isFoodPlacePriceSubtype,
-  luciaMcDonaldsRows,
   parseLondonFoodPack,
-  type LondonFoodPlace,
 } from "@/lib/londonFoodPlaces";
 import { londonFoodPlaceSelection } from "@/lib/pubMap";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -35,12 +33,21 @@ const committedPack = readJson(LONDON_FOOD_PACK_PATH) as {
 };
 
 describe("the committed London food pack", () => {
+
   it("decodes in full, every row a food kind no pub lane reads, under its budget", () => {
     const places = parseLondonFoodPack(committedPack);
     expect(places).toHaveLength(committedPack.count);
     expect(places?.every((place) => place.kind === "food" && place.id.startsWith("venue-osm-"))).toBe(true);
     expect(isPubVenueKind("food")).toBe(false);
     expect(readFileSync(path.join(PUBLIC, LONDON_FOOD_PACK_PATH)).byteLength).toBeLessThan(64 * 1024);
+  });
+
+  it("holds the London McDonald's the shards hold", () => {
+    const places = parseLondonFoodPack(committedPack) ?? [];
+    const mcdonalds = places.filter((place) => /^mcdonald/i.test(place.name));
+    expect(mcdonalds.filter((place) => place.borough !== "").length).toBeGreaterThanOrEqual(35);
+    // The layer is cut by a box, so a counter outside every borough is in the pack with none.
+    expect(mcdonalds.some((place) => place.borough === "")).toBe(true);
   });
 });
 
@@ -114,45 +121,6 @@ describe("what a counter's price says", () => {
     expect(
       foodPlacePriceStanding([{ ...softDrink("v", 4.5, 1, { corroborations: 3 }), drinkCategory: "beer" }]),
     ).toEqual({ kind: "none" });
-  });
-});
-
-describe("the Lucia McDonald's list", () => {
-  const place = (id: string, borough: string, name = "McDonald's"): LondonFoodPlace => ({
-    id,
-    name,
-    address: `${id} High Street`,
-    lat: 51.5,
-    lng: -0.1,
-    kind: "food",
-    borough,
-  });
-
-  it("leads with agreed figures cheapest first, then one-voice reports newest first, then doors", () => {
-    const places = [
-      place("venue-osm-a", "Camden"),
-      place("venue-osm-b", "Brent"),
-      place("venue-osm-c", "Croydon"),
-      place("venue-osm-d", "Hackney"),
-      place("venue-osm-e", "Ealing"),
-      place("venue-osm-s", "Brent", "Subway"),
-      place("venue-osm-x", ""),
-    ];
-    const prices = new Map<string, CommunityPrice[]>([
-      ["venue-osm-a", [softDrink("venue-osm-a", 1.99, 1, { corroborations: 2 })]],
-      ["venue-osm-c", [softDrink("venue-osm-c", 1.69, 4, { corroborations: 3 })]],
-      ["venue-osm-d", [softDrink("venue-osm-d", 1.99, 5)]],
-      ["venue-osm-e", [softDrink("venue-osm-e", 1.49, 1)]],
-      ["venue-osm-s", [softDrink("venue-osm-s", 1.0, 1, { corroborations: 4 })]],
-    ]);
-    const rows = luciaMcDonaldsRows(places, prices);
-    expect(rows.map((row) => [row.venueId, row.standing.kind])).toEqual([
-      ["venue-osm-c", "agreed"],
-      ["venue-osm-a", "agreed"],
-      ["venue-osm-e", "logged-once"],
-      ["venue-osm-d", "logged-once"],
-      ["venue-osm-b", "none"],
-    ]);
   });
 });
 

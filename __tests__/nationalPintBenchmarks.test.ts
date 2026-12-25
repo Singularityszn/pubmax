@@ -20,6 +20,7 @@ const ROOT = resolve(__dirname, "..");
 const shipped = citableNationalBenchmarks(NATIONAL_PINT_BENCHMARKS);
 
 describe("national yardstick: citation", () => {
+
   it("states what was measured on every row, and never just 'a pint'", () => {
     // The honesty rule that costs the most to break: a national cask-ale
     // average and a London pint are different measurements, so the drink and

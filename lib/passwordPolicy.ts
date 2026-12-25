@@ -133,8 +133,3 @@ export function checkPassword(value: unknown): PasswordCheck {
     ? { ok: true }
     : { ok: false, failed, message: PASSWORD_POLICY_ERROR };
 }
-
-/** True when the value clears every rule. */
-export function meetsPasswordPolicy(value: unknown): boolean {
-  return checkPassword(value).ok;
-}

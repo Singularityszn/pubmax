@@ -29,12 +29,6 @@ export type ConciergeIntent = {
   maxPintPrice?: number;
 };
 
-type ConciergeContext = {
-  weather?: "rainy" | "cold" | "warm-dry" | "mild";
-  dayType?: "weekday" | "weekend";
-  timeOfDay?: "afternoon" | "evening" | "late";
-};
-
 export const QUIET_NOT_CHECKED = "Quietness not checked";
 
 export type ConciergeVenue = {
@@ -100,7 +94,6 @@ export type RankedConciergeVenue = {
 type RankingOptions = {
   now?: number;
   limit?: number;
-  context?: ConciergeContext;
   /**
    * C3 — soft, grounded planner weighting: a venue with a REAL tonight
    * What's-On row whose kind matches the requested occasion mood gets a
@@ -208,7 +201,6 @@ function areaFit(
 function scoreOne(
   venue: ConciergeVenue,
   intent: ConciergeIntent,
-  context: ConciergeContext,
   tonightEventKindsByVenue?: ReadonlyMap<string, ReadonlySet<WhatsOnKind>>,
   areaCircleKm?: number,
   areaLabel?: string,
@@ -267,18 +259,6 @@ function scoreOne(
 
   if (intent.groupSize >= 6) {
     score += Number(venue.amenities.food) * 2 + Number(venue.amenities.beerGarden) * 2;
-  }
-
-  if (context.weather === "warm-dry" && venue.amenities.beerGarden) {
-    score += 5;
-    reasons.push("Garden weather");
-  }
-  if ((context.weather === "rainy" || context.weather === "cold") && (venue.amenities.food || venue.hasStory)) {
-    score += 4;
-    reasons.push("A good fit for the weather");
-  }
-  if (context.dayType === "weekend" && context.timeOfDay === "late") {
-    score += Number(venue.amenities.liveMusic) * 3 + Number(venue.amenities.cocktails) * 2;
   }
 
   // C3 tonight-event soft weight: a real matching-kind row tonight is
@@ -362,7 +342,6 @@ export function rankConciergeVenues(
     .map((venue) => scoreOne(
       venue,
       intent,
-      options.context ?? {},
       options.tonightEventKindsByVenue,
       circleKm.get(venue.id),
       circle?.label,
@@ -371,4 +350,3 @@ export function rankConciergeVenues(
     .sort((left, right) => right.score - left.score || left.venue.id.localeCompare(right.venue.id, "en-GB"))
     .slice(0, limit);
 }
-

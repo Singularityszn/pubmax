@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
-import { comparisonDepartureNote, comparisonDetour, comparisonShareText } from "@/lib/pubComparisonPresentation";
+import {
+  comparisonDepartureNote,
+  comparisonShareText,
+} from "@/lib/pubComparisonPresentation";
 
 function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparisonResultVenue {
   return {
@@ -12,15 +15,6 @@ function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparison
 }
 
 describe("pub comparison decisions", () => {
-  it("compares the same complete order and keeps pounds separate from minutes", () => {
-    expect(comparisonDetour(venue(), venue({ id: "venue-b", totalPence: 800,
-      walk: { status: "routed", minutes: 12, method: "ors", timing: "shared-walking-pace" },
-    }))).toEqual({ savingPence: 200, extraMinutes: 7 });
-  });
-
-  it("refuses a saving based on an incomplete subtotal", () => {
-    expect(comparisonDetour(venue(), venue({ totalPence: null, knownSubtotalPence: 100 }))).toBeNull();
-  });
 
   it("shares public pub choices without meeting points, people, orders or private URLs", () => {
     const text = comparisonShareText([venue(), venue({ id: "venue-b", name: "The Bell", totalPence: null })]);

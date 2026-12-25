@@ -13,6 +13,7 @@ import {
 } from "@/lib/accountVisibility";
 
 describe("parseAccountVisibility", () => {
+
   // The opposite direction, and the reason the two cases are separate: a word
   // we cannot read was written by something that is not this app, and it is not
   // a licence to publish somebody's bio.

@@ -34,6 +34,7 @@ it("cleans group names and refuses common profanity before and after trimming", 
 });
 
 describe("a group is NAMED, never called Group", () => {
+
   it("says so when there is nobody else left", () => {
     expect(groupThreadName(null, ["ken"], "ken")).toBe(GROUP_EMPTY_NAME);
     expect(groupThreadName(null, ["ken", "x0123456789abcdef0123", "sam"], "ken")).toBe("Deleted user, @sam");
@@ -41,6 +42,7 @@ describe("a group is NAMED, never called Group", () => {
 });
 
 describe("the store opens a group whole and lets anybody leave", () => {
+
   it("lets every member read and send, and nobody else", async () => {
     const opened = await memoryMessagesStore.openGroupConversation(
       "ken",

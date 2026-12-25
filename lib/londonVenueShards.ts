@@ -155,4 +155,3 @@ export function parseLondonVenueManifest(value: unknown): ShardManifest | null {
   }
   return parseShardManifest({ ...manifest, shards });
 }
-

@@ -30,12 +30,6 @@ export type AccessibilityFilters = {
   seatedService: boolean;
 };
 
-export const EMPTY_ACCESSIBILITY_FILTERS: AccessibilityFilters = {
-  stepFree: false,
-  accessibleToilet: false,
-  seatedService: false,
-};
-
 // Human labels for each facet — shared by the filter checkboxes and the venue
 // chips so copy never drifts between the two surfaces.
 const ACCESSIBILITY_FACET_LABELS: Record<AccessibilityFacet, string> = {
@@ -67,9 +61,6 @@ const FACET_PREDICATES: Record<AccessibilityFacet, (venue: Venue) => boolean> = 
   accessibleToilet: isKnownAccessibleToilet,
   seatedService: isKnownSeatedService,
 };
-
-// True when a venue has at least one KNOWN-true accessibility fact worth showing
-// as a chip (quietHours counts — a published quiet-hours note is a real fact).
 
 // ---------------------------------------------------------------------------
 // The core filter contract: an UNKNOWN field FAILS a positive filter. Filtering

@@ -17,17 +17,6 @@ export function pubReplySummary([onlyFirst, onlySecond, either, neither]: readon
   return { count, first, second, split: first < count && second < count };
 }
 
-/** Both rows belong to the same comparison response and therefore the same order. */
-export function comparisonDetour(base: PubComparisonResultVenue, other: PubComparisonResultVenue): {
-  savingPence: number; extraMinutes: number;
-} | null {
-  if (base.totalPence === null || other.totalPence === null
-    || base.walk.status !== "routed" || other.walk.status !== "routed"
-    || base.walk.method !== other.walk.method || base.walk.timing !== other.walk.timing
-    || base.walk.minutes === null || other.walk.minutes === null) return null;
-  return { savingPence: base.totalPence - other.totalPence, extraMinutes: other.walk.minutes - base.walk.minutes };
-}
-
 export function comparisonPubLabel(venue: Pick<PubComparisonResultVenue, "name" | "address" | "borough">): string {
   return [venue.name, venue.address || venue.borough].filter(Boolean).join(", ");
 }

@@ -70,4 +70,3 @@ export function firstDropNudgeCopy(venueId: string): FirstDropCopy {
   const index = hashVenueId(venueId) % FIRST_DROP_VARIANTS.length;
   return FIRST_DROP_VARIANTS[index] ?? FIRST_DROP_VARIANTS[0];
 }
-

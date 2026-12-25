@@ -279,6 +279,7 @@ describe("Web Push / VAPID provider", () => {
     )).toBe(true);
     expect(send).not.toHaveBeenCalled();
   });
+
 });
 
 describe("buildApnsJwt", () => {

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  drinkCategoryFromText,
-} from "@/lib/drinkCategoryFromText";
+import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 
 describe("drinkCategoryFromText", () => {
+
   it("classifies beer/pint labels", () => {
     expect(drinkCategoryFromText("cheap pints in Soho")).toBe("beer");
     expect(drinkCategoryFromText("Guinness")).toBe("beer");

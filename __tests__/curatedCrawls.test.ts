@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { crawlShareMapHref, curatedCrawls, curatedCrawlsForBand, placeStoryMapHref } from "@/lib/curatedCrawls";
+import {
+  crawlShareMapHref,
+  curatedCrawls,
+} from "@/lib/curatedCrawls";
 import { listEnabledCities } from "@/lib/cities";
 import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { PINT_DATASET as dataset } from "./helpers/bundledData";
+import { curatedCrawlsForBandIn, placeStoryMapHrefIn } from "@/lib/curatedCrawlStoryLinks";
 
 // Recompute venue ids from the dataset exactly as the app does, so a re-export
 // that moves a venue is caught here instead of 404-ing a curated crawl.
@@ -14,16 +18,17 @@ const venues = groupVenuePrices(dataset as VenuePrice[]);
 const venueById = new Map(venues.map((venue) => [venue.id, venue]));
 
 describe("curated crawls", () => {
+
   it("keeps a story link in the chosen city's catalogue and preserves the London fallback", () => {
     const crawl = curatedCrawls.find((entry) => entry.placeStoryBandId === "river-history")!;
-    expect(curatedCrawlsForBand("river-history", [crawl])).toEqual([crawl]);
-    const local = new URL(placeStoryMapHref("river-history", crawl.id, "london", [crawl]), "https://pubmaxxing.com");
+    expect(curatedCrawlsForBandIn("river-history", [crawl])).toEqual([crawl]);
+    const local = new URL(placeStoryMapHrefIn("river-history", crawl.id, "london", [crawl]), "https://pubmaxxing.com");
     expect(local.searchParams.get("crawl")).toBe(crawl.id);
     expect(local.searchParams.get("pubs")).toBe(crawl.venueIds.join(","));
-    const otherCity = new URL(placeStoryMapHref("river-history", crawl.id, "manchester", []), "https://pubmaxxing.com");
+    const otherCity = new URL(placeStoryMapHrefIn("river-history", crawl.id, "manchester", [], curatedCrawls), "https://pubmaxxing.com");
     expect(otherCity.pathname).toBe("/map/manchester");
     expect(otherCity.searchParams.has("crawl")).toBe(false);
-    const fallback = new URL(placeStoryMapHref("river-history", crawl.id, undefined, []), "https://pubmaxxing.com");
+    const fallback = new URL(placeStoryMapHrefIn("river-history", crawl.id, undefined, [], curatedCrawls), "https://pubmaxxing.com");
     expect(fallback.searchParams.get("crawl")).toBe(crawl.id);
   });
 

@@ -99,34 +99,6 @@ export async function loadLondonFoodPlaces(
   return places;
 }
 
-/**
- * Whether OpenStreetMap names this counter McDonald's. The name is what OSM
- * states; nothing about the row is inferred from it, it only decides which
- * counters the Lucia lens lists.
- */
-function isMcDonaldsName(name: string): boolean {
-  return /^mc\s?donald['’]?s\b/i.test(name.trim());
-}
-
-/**
- * The London McDonald's in a decoded pack, in borough then address order. The
- * venue layer is cut by a box around Greater London, so a counter just outside
- * it (Ashford, Waltham Abbey) is in the pack with no borough; it is not a
- * London McDonald's and the list leaves it out.
- */
-export function londonMcDonalds(
-  places: readonly LondonFoodPlace[],
-): LondonFoodPlace[] {
-  return places
-    .filter((place) => isMcDonaldsName(place.name) && place.borough !== "")
-    .sort(
-      (left, right) =>
-        left.borough.localeCompare(right.borough) ||
-        left.address.localeCompare(right.address) ||
-        left.id.localeCompare(right.id),
-    );
-}
-
 /** True for the Lucia lens or one of its two leaves (Coke Zero, Diet Coke). */
 export function isFoodPlacePriceSubtype(subtypeId: unknown): boolean {
   if (typeof subtypeId !== "string") return false;
@@ -186,53 +158,4 @@ export function foodPlacePriceStanding(
     };
   }
   return { kind: "logged-once", priceGbp: row.priceGbp, submittedAt: row.submittedAt };
-}
-
-/** One London McDonald's as the Lucia 🐐 list prints it. */
-export type LuciaMcDonaldsRow = {
-  venueId: string;
-  name: string;
-  address: string;
-  borough: string;
-  standing: FoodPlacePriceStanding;
-};
-
-const STANDING_ORDER: Record<FoodPlacePriceStanding["kind"], number> = {
-  agreed: 0,
-  "logged-once": 1,
-  none: 2,
-};
-
-/**
- * The London McDonald's with what their community price says. Agreed figures
- * lead, cheapest first; one-voice reports follow, newest first, never ranked
- * among them; a counter with neither keeps its door, in borough order.
- */
-export function luciaMcDonaldsRows(
-  places: readonly LondonFoodPlace[],
-  pricesByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
-): LuciaMcDonaldsRow[] {
-  const rows = londonMcDonalds(places).map((place) => ({
-    venueId: place.id,
-    name: place.name,
-    address: place.address,
-    borough: place.borough,
-    standing: foodPlacePriceStanding(pricesByVenue.get(place.id)),
-  }));
-  return rows
-    .map((row, position) => ({ row, position }))
-    .sort((left, right) => {
-      const a = left.row.standing;
-      const b = right.row.standing;
-      const byKind = STANDING_ORDER[a.kind] - STANDING_ORDER[b.kind];
-      if (byKind !== 0) return byKind;
-      if (a.kind === "agreed" && b.kind === "agreed") {
-        if (a.priceGbp !== b.priceGbp) return a.priceGbp - b.priceGbp;
-      }
-      if (a.kind === "logged-once" && b.kind === "logged-once") {
-        if (a.submittedAt !== b.submittedAt) return b.submittedAt - a.submittedAt;
-      }
-      return left.position - right.position;
-    })
-    .map(({ row }) => row);
 }

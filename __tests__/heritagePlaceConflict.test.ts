@@ -5,9 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   heritagePlaceConflict,
-  partitionFactsByPlace,
 } from "../lib/heritagePlaceConflict.mjs";
-import { defined } from "@/__tests__/helpers/defined";
 
 // F06. Heritage facts are keyed by pub NAME, and London has several of nearly
 // every name. One key therefore collects facts about several pubs, and the join
@@ -51,20 +49,6 @@ describe("a fact about another borough is refused", () => {
     expect(conflict?.reason).toBe("borough-stated-in-fact");
     expect(conflict?.why).toContain("City of London");
     expect(conflict?.why).toContain("Westminster");
-  });
-});
-
-describe("similarly named pubs in different areas", () => {
-  const FACTS = [
-    { fact: "pub in Limehouse, London", sourceRef: "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse" },
-    { fact: "pub in Wandsworth, London", sourceRef: "https://en.wikipedia.org/wiki/The_Grapes,_Wandsworth" },
-  ];
-
-  it("keeps the fact about this pub and quarantines the one about the other", () => {
-    const { published, quarantined } = partitionFactsByPlace(FACTS, "Tower Hamlets");
-    expect(published.map((f) => f.fact)).toEqual(["pub in Limehouse, London"]);
-    expect(quarantined).toHaveLength(1);
-    expect(defined(quarantined[0]).conflict.stated).toBe("Wandsworth");
   });
 });
 

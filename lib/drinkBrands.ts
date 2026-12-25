@@ -274,4 +274,3 @@ export function parseDrinkCategoryParam(
   const trimmed = value.trim().toLowerCase();
   return isMapLensDrinkCategory(trimmed) ? trimmed : null;
 }
-

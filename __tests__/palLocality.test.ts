@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  PAL_DISTANCE_UNKNOWN,
-  palLocalityLine,
-  palWalkLabel,
-  resolvePalLocality,
-} from "@/lib/palLocality";
+import { palLocalityLine, resolvePalLocality } from "@/lib/palLocality";
 import type { RememberedArea } from "@/lib/nightPatches";
 
 const REMEMBERED_SOHO: RememberedArea = { kind: "patch", id: "soho" };
@@ -24,17 +19,6 @@ describe("resolvePalLocality", () => {
   it("becomes an honest London-wide scope with no context at all", () => {
     const locality = resolvePalLocality("cheap and lively", null);
     expect(locality).toEqual({ scope: "london-wide", area: null, label: "London", grounded: false });
-  });
-});
-
-describe("palWalkLabel — honest distance", () => {
-  it("labels a real walk time and never fabricates a missing one", () => {
-    expect(palWalkLabel(7)).toBe("about 7 min on foot");
-    expect(palWalkLabel(0)).toBe("about 0 min on foot");
-    expect(palWalkLabel(null)).toBeNull();
-    expect(palWalkLabel(undefined)).toBeNull();
-    expect(palWalkLabel(Number.NaN)).toBeNull();
-    expect(PAL_DISTANCE_UNKNOWN).toMatch(/not sourced/i);
   });
 });
 

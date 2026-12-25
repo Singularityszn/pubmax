@@ -17,7 +17,6 @@
 
 import personaData from "@/data/persona_drinks.json";
 import {
-  DRINK_CATEGORIES,
   isDrinkCategory,
   MAP_LENS_DRINK_CATEGORIES,
   type DrinkCategory,
@@ -179,15 +178,6 @@ export function loadPersonaDrinks(): PersonaDrink[] {
   return list;
 }
 
-// ── Category join ────────────────────────────────────────────────────────────
-/** Every DrinkCategory a persona in the dataset actually uses (sorted, unique). */
-export function personaDrinkCategories(
-  personas: PersonaDrink[] = loadPersonaDrinks(),
-): DrinkCategory[] {
-  const present = new Set(personas.map((p) => p.drinkCategory));
-  return DRINK_CATEGORIES.filter((c) => present.has(c));
-}
-
 // Categories the pub drink-category filter can meaningfully match against -
 // the map's own lens list, so a persona can never set a filter the picker
 // cannot show or clear. "other" is the uncovered-order bucket with no clean
@@ -208,16 +198,8 @@ export function personaHighlightsPubs(persona: PersonaDrink): boolean {
   return PUB_MATCHABLE_CATEGORIES.has(persona.drinkCategory);
 }
 
-/** Personas whose order maps to a given drink category (the lens filter seam). */
-export function personasForCategory(
-  category: DrinkCategory,
-  personas: PersonaDrink[] = loadPersonaDrinks(),
-): PersonaDrink[] {
-  return personas.filter((p) => p.drinkCategory === category);
-}
-
 // Re-export tonight bridge helpers from the leaf module (no persona JSON).
-export { drinkCategoryForSuggestion, drinkCategoryForVerdict } from "@/lib/personaTonightCategories";
+export { drinkCategoryForSuggestion } from "@/lib/personaTonightCategories";
 
 /** True when a persona's order matches the category that fits tonight. */
 export function personaFitsCategory(

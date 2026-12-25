@@ -1,10 +1,4 @@
-import type { Route } from "next";
-import {
-  curatedCrawlById,
-  curatedCrawlMapHref,
-  curatedCrawls,
-  type CuratedCrawl,
-} from "@/lib/curatedCrawls";
+import { curatedCrawls } from "@/lib/curatedCrawls";
 
 // Named route packs — thematic groupings of curated crawls for the /crawls
 // page. Packs may share crawl ids; membership is by curated crawl `id` only
@@ -105,19 +99,3 @@ export const routePacks: RoutePack[] = [
 export function getRoutePack(id: string): RoutePack | undefined {
   return routePacks.find((p) => p.id === id);
 }
-
-/** Lead curated crawl for a pack (first crawlId that still resolves). */
-export function routePackPrimaryCrawl(pack: RoutePack): CuratedCrawl | undefined {
-  for (const crawlId of pack.crawlIds) {
-    const crawl = curatedCrawlById(crawlId);
-    if (crawl) return crawl;
-  }
-  return undefined;
-}
-
-/** Map-first deep-link for a pack's lead crawl (Old London → Victorian Soho). */
-export function routePackMapHref(pack: RoutePack): Route {
-  const primary = routePackPrimaryCrawl(pack);
-  return primary ? curatedCrawlMapHref(primary) : "/map";
-}
-

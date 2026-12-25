@@ -100,6 +100,7 @@ const FRIDAY_NOON = new Date("2026-08-07T11:00:00.000Z");
 const FRIDAY_LATE = new Date("2026-08-07T22:30:00.000Z");
 
 describe("evaluateOpenState (busyness)", () => {
+
   it("returns open inside a listed window and closed outside it", () => {
     const hours = {
       5: [{ opens: "08:00", closes: "23:00" }],
@@ -110,6 +111,7 @@ describe("evaluateOpenState (busyness)", () => {
 });
 
 describe("openStateForWetherspoonsPub", () => {
+
   it("stays unknown with no hours, no match, or stale observation", () => {
     expect(openStateForWetherspoonsPub(null, FRIDAY_NOON)).toBe("unknown");
     expect(openStateForWetherspoonsPub(directoryPub({
@@ -136,7 +138,8 @@ describe("openStateForWetherspoonsPub", () => {
   });
 });
 
-describe("matchesOpenNowFilter / filterVenues wiring", () => {
+describe("filterVenues wiring", () => {
+
   it("filterVenues drops known-closed and keeps unknown when openNow is on", () => {
     const openPub = venue({ id: "open", name: "Open Arms" });
     const closedPub = venue({ id: "closed", name: "Closed Arms" });

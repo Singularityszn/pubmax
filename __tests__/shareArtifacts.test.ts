@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildPintDropShareText,
   buildPlanInviteShareText,
   buildVenueShareText,
   planInviteSpendBandFromListedPrices,
 } from "@/lib/shareArtifacts";
 
 describe("buildPlanInviteShareText", () => {
+
   it("omits the spend band when any stop price is missing", () => {
     expect(planInviteSpendBandFromListedPrices([4.5, null, 6])).toBeNull();
     expect(
@@ -21,18 +21,8 @@ describe("buildPlanInviteShareText", () => {
   });
 });
 
-describe("buildPintDropShareText", () => {
-  it.each([null, undefined, 0, -1, Number.NaN])(
-    "omits the price for dishonest/unknown value %s",
-    (priceGbp) => {
-      expect(buildPintDropShareText({ venueName: "The Test Tavern", priceGbp })).toBe(
-        "Logged a pint at The Test Tavern. Logged on PUBMAXX.",
-      );
-    },
-  );
-});
-
 describe("buildVenueShareText", () => {
+
   it("falls back to curated when a logged figure arrives without a day", () => {
     expect(
       buildVenueShareText({

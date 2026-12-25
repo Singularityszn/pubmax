@@ -6,37 +6,16 @@ import {
   buildOptimisticSpillDrop,
   createOptimisticSpillPhotoPreview,
   failOptimisticSpill,
-  mergeOptimisticSpillDrops,
   readOptimisticSpills,
   revokeOptimisticSpillPhotoPreview,
   upsertOptimisticSpill,
   writeOptimisticSpills,
   type StoredOptimisticSpill,
 } from "@/lib/optimisticSpillPost";
-import type { PintDropDTO } from "@/lib/feed";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
-function serverDrop(overrides: Partial<PintDropDTO> = {}): PintDropDTO {
-  return {
-    id: "server-1",
-    handle: "karan",
-    priceGbp: 5.8,
-    drink: "Pale ale",
-    passedDownNote: "By the dartboard",
-    era: "",
-    provenance: "contributor",
-    venueId: "venue-1",
-    createdAt: "2026-07-07T21:02:00.000Z",
-    vibeTags: ["proper"],
-    pintPhotoUrl: "https://cdn.example/pint.jpg",
-    venuePhotoUrl: null,
-    venueName: "The Crown",
-    venueMapUrl: "/map?sel=venue-1",
-    ...overrides,
-  };
-}
-
 describe("optimistic Spill posting", () => {
+
   it("marks a failed draft honestly and keeps it retryable", () => {
     const draft = buildOptimisticSpillDrop({
       clientRequestId: "client-1",
@@ -169,34 +148,6 @@ describe("optimistic Spill posting", () => {
       JSON.stringify([{ clientRequestId: "client-1", drop: buildOptimisticSpillDrop(input) }]),
     );
     expect(readOptimisticSpills(storage)[0]?.drop.pintPhotoUrl).toBeNull();
-  });
-
-  it("merges local optimistic drops ahead of server drops without duplicating reconciled ids", () => {
-    const local = [
-      { clientRequestId: "client-1", drop: serverDrop({ id: "server-1" }) },
-      {
-        clientRequestId: "client-2",
-        drop: buildOptimisticSpillDrop({
-          clientRequestId: "client-2",
-          venueId: "venue-2",
-          handle: "sam",
-          priceGbp: "4.5",
-          drink: "Lager",
-          passedDownNote: "",
-          era: "",
-          visibility: "public",
-          vibeTags: [],
-          pintPhotoUrl: null,
-          venuePhotoUrl: null,
-          createdAt: "2026-07-07T21:03:00.000Z",
-        }),
-      },
-    ];
-
-    expect(mergeOptimisticSpillDrops([serverDrop({ id: "server-1" })], local).map((d) => d.id)).toEqual([
-      "server-1",
-      "optimistic-client-2",
-    ]);
   });
 
   describe("a retry posts exactly what the drinker submitted", () => {

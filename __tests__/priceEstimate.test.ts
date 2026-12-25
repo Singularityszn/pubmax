@@ -55,6 +55,7 @@ const baselines: EstimateBaselines = {
 };
 
 describe("estimate engine", () => {
+
   it("matches a chain on its OSM operator whatever the spelling", () => {
     for (const operator of ["Greene King", "greene king plc", "GREENE KING LTD"]) {
       const estimate = estimateForPub({ operator }, baselines);
@@ -81,6 +82,7 @@ describe("estimate engine", () => {
 });
 
 describe("the shipped basis", () => {
+
   it("holds no basis under the sample floor, so no shipped estimate is a guess", () => {
     const shipped = estimateBaselines();
     expect(shipped).not.toBeNull();

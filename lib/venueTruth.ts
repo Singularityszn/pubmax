@@ -205,15 +205,6 @@ export function venueAreaClaim(
 }
 
 /**
- * The words for one claim. `null` when nothing may be said, so a caller cannot
- * print an empty locality by accident.
- */
-export function areaClaimLabel(claim: VenueAreaClaim): string | null {
-  if (claim.relation === "unplaced") return null;
-  return claim.relation === "inside" ? claim.area.name : `Near ${claim.area.name}`;
-}
-
-/**
  * The short qualifier a list row wears when it is only NEAR the area it is
  * listed under. It says the relation to the PLACE, not to the reader: a list
  * headed "The cheap ones in Piccadilly & Soho" is about that place, and

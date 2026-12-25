@@ -115,16 +115,6 @@ export function readerSavings(
   return { pints, savedGbp: round2(savedGbp) };
 }
 
-/**
- * The line a signed in reader reads. Null until they have logged a price that
- * beat the average, because a counter at zero is a scolding, not a reward.
- */
-export function readerSavingLine(savings: ReaderSavings): string | null {
-  if (savings.pints < 1 || savings.savedGbp < 0.05) return null;
-  const pints = savings.pints === 1 ? "1 pint" : `${savings.pints} pints`;
-  return `You've kept ${formatGbp(savings.savedGbp)} over ${pints} you logged under the London average.`;
-}
-
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }

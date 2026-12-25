@@ -36,6 +36,7 @@ afterEach(() => {
 });
 
 describe("Pal fail-closed heritage eval", () => {
+
   it.each(dataset.cases)("$id answers through the shared tool without network access", async (entry) => {
     const body = await ask(entry);
     const expected = expectations(entry);

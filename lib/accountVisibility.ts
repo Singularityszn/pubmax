@@ -100,4 +100,3 @@ export const ACCOUNT_VISIBILITY_COPY = {
     private: "Your profile is private. Only your mates read the rest of it.",
   },
 } as const;
-

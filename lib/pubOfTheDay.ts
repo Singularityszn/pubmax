@@ -370,4 +370,3 @@ export function pickPubOfTheDay(
   );
   return eligible[londonDayIndex(now) % eligible.length] ?? null;
 }
-

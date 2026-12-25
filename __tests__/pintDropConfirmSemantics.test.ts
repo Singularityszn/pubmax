@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   findSecondReporterConfirmation,
+  outcomeForUnmintedReading,
   readSecondReporter,
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
@@ -57,6 +58,7 @@ function splitLane(): ConfirmableDrop[] {
 }
 
 describe("a match confirms, and only a match", () => {
+
   it("mints nothing when the answer is a different figure, and says what the pub holds", () => {
     const third = [
       ...splitLane(),
@@ -69,6 +71,12 @@ describe("a match confirms, and only a match", () => {
 });
 
 describe("the closed vocabulary carries the answer to the browser", () => {
+  it("names the split outcome", () => {
+    expect(
+      outcomeForUnmintedReading({ kind: "split", prices: [4.5, 4.7], reporters: 3 }),
+    ).toEqual({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 });
+  });
+
   it("reads the outcome back off a response body, and refuses a malformed one", () => {
     expect(
       parseConfirmationOutcome({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 2 }),

@@ -19,7 +19,6 @@ import { priceStandingFor } from "@/lib/priceTier";
 import { authoritativePriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import {
-  confirmVenueBySecondReporter,
   runSecondReporterPass,
 } from "@/lib/pintDropConfirm.server";
 
@@ -234,6 +233,7 @@ function pairAt450(): [PintDrop, PintDrop] {
 }
 
 describe("a later drinker at a confirmed pub (F12)", () => {
+
   it("is never told that a different figure was already confirmed", () => {
     const reading = readSecondReporter(
       candidates(
@@ -264,7 +264,7 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
   it("stops reading Confirmed once a moderator hides the second drop", async () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 3 }));
     addPintDrop(drop({ id: "b", authorityKey: "key-two", priceGbp: 3 }));
-    expect(await confirmVenueBySecondReporter(VENUE, NOW)).not.toBeNull();
+    expect((await runSecondReporterPass(VENUE, NOW)).status).toBe("confirmed");
 
     const { pintDropsStore } = await import("@/lib/pintDropsStore");
     expect(await pintDropsStore().moderate("b", "hidden")).toBe(true);

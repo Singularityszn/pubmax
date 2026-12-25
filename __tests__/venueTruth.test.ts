@@ -14,7 +14,6 @@ import { nightAreaForPoint } from "@/lib/pricedLanding";
 import {
   AREA_CORE_RADIUS_FRACTION,
   amenityStatusFromValue,
-  areaClaimLabel,
   getInConfidence,
   venueAreaClaim,
   type AmenityStatus,
@@ -94,7 +93,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
     const claim = venueAreaClaim(THREE_TUNS, LONDON_AREAS);
     expect(claim.area?.slug).toBe("piccadilly-soho");
     expect(claim.relation).toBe("nearby");
-    expect(areaClaimLabel(claim)).toBe("Near Piccadilly & Soho");
     // The measurement behind the rule: 0.87 of the area's own 1.4 km radius.
     expect(claim.distanceKm).toBeGreaterThan(1.2);
     expect(claim.distanceKm).toBeLessThan(1.25);
@@ -126,7 +124,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
     const claim = venueAreaClaim({ longitude: 0, latitude: 0 }, LONDON_AREAS);
     expect(claim.relation).toBe("unplaced");
     expect(claim.area).toBeNull();
-    expect(areaClaimLabel(claim)).toBeNull();
   });
 });
 

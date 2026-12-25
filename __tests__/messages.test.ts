@@ -13,6 +13,7 @@ import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
 
 describe("league invitations in messages", () => {
+
   it.each([
     "https://evil.test/social/leagues/join/ABCDEFGH",
     "https://pubmaxxing.com/social/leagues/join/ABCDEFG0",
@@ -81,6 +82,7 @@ describe("a deleted person in a shared row", () => {
 });
 
 describe("thread header naming", () => {
+
   it("builds group identity from an inbox row only for group rows", () => {
     expect(
       threadIdentityFromInboxRow({

@@ -18,13 +18,13 @@ beforeEach(() => {
 describe("server pack file contracts", () => {
   it("opens exactly the declared artifacts and fails closed when they are absent", async () => {
     const { packHygieneForVenue, linkedFhrsIdForVenue } = await import("@/lib/fsaHygienePack.server");
-    const { packWikidataHistoryForVenue } = await import("@/lib/wikidataHistory.server");
+    const { packWikidataHistoryForVenueWithStatus } = await import("@/lib/wikidataHistory.server");
     const { siteFactsForVenue } = await import("@/lib/venueSiteFacts.server");
     const { enrichVenueWithRecordCopy } = await import("@/lib/venueRecordCopy.server");
     const venue = { id: "venue-missing" } as Venue;
     expect(await packHygieneForVenue(venue.id)).toBeNull();
     expect(await linkedFhrsIdForVenue(venue.id)).toBeNull();
-    expect(await packWikidataHistoryForVenue(venue.id)).toEqual([]);
+    expect(await packWikidataHistoryForVenueWithStatus(venue.id)).toEqual({ status: "degraded", facts: [] });
     expect(await siteFactsForVenue(venue.id)).toBeNull();
     expect(await enrichVenueWithRecordCopy(venue)).toBe(venue);
     const expected = [OSM_FHRS_LINKS_TRACING_INCLUDE, FSA_HYGIENE_PACK_TRACING_INCLUDE,

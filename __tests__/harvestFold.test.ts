@@ -5,7 +5,6 @@ import {
   canonicalOsmId,
   heritageFactFromOverlay,
   loreNameTownGate,
-  overlayLookupKeys,
   parseFoldStatsMarkdown,
   parseOverlayJsonl,
   parseOverlayRow,
@@ -98,6 +97,7 @@ describe("loreNameTownGate", () => {
 });
 
 describe("parseOverlayRow", () => {
+
   it("stores a concatenated https observation but serving drops it from CTAs", () => {
     const parsed = parseOverlayRow(
       row({
@@ -145,7 +145,7 @@ describe("parseOverlayRow", () => {
   });
 });
 
-describe("canonicalOsmId / overlayLookupKeys", () => {
+describe("canonicalOsmId", () => {
   it("maps OSM type/id, short ref, and salted venue ids onto one identity", () => {
     expect(canonicalOsmId("node/123")).toBe("node/123");
     expect(canonicalOsmId("n123")).toBe("node/123");
@@ -154,12 +154,9 @@ describe("canonicalOsmId / overlayLookupKeys", () => {
     expect(canonicalOsmId("venue-7l4pei")).toBeNull();
   });
 
-  it("never uses the pub name as a lookup key", () => {
-    const keys = overlayLookupKeys("node/123");
-    expect(keys).toEqual(
-      expect.arrayContaining(["node/123", "n123", "venue-uk-n123", "venue-osm-n123"]),
-    );
-    expect(keys.some((key) => /red lion/i.test(key))).toBe(false);
+  it("normalizes leading zeroes so equivalent OSM ids fold to one id", () => {
+    expect(canonicalOsmId("node/000123")).toBe("node/123");
+    expect(canonicalOsmId("n000123")).toBe("node/123");
   });
 });
 

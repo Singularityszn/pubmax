@@ -3,35 +3,17 @@ import { promises as fs } from "fs";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import {
-  buildVenueIndex,
   getVenueIndex,
   readCityVenueIndex,
   resetVenueIndexForTests,
   venueOsmIds,
-  type VenueRef,
 } from "@/lib/venueIndex";
 import {
   lookupCanonicalVenueWithOsm,
   resetVenueOsmIndexForTests,
 } from "@/lib/venueIndexOsm";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
-import type { Venue } from "@/lib/venues";
 import { currentFamousVenueIds } from "@/__tests__/helpers/currentFamousVenues";
-
-// buildVenueIndex only reads id/name/primaryBorough/latitude/longitude, so a
-// partial cast keeps fixtures readable.
-function v(over: Partial<Venue> & { id: string; name: string }): Venue {
-  return {
-    address: "",
-    latitude: 51.5,
-    longitude: -0.1,
-    primaryBorough: "",
-    visibleBoroughs: [],
-    cheapestPrice: null,
-    cheapestPint: "",
-    ...over,
-  } as Venue;
-}
 
 beforeEach(() => {
   resetVenueIndexForTests();
@@ -42,23 +24,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   resetVenueIndexForTests();
   resetVenueOsmIndexForTests();
-});
-
-describe("buildVenueIndex", () => {
-  it("maps ids to name/borough/coords and falls back to London with no borough", () => {
-    const index = buildVenueIndex([
-      v({ id: "venue-a", name: "The Nellie Dean", primaryBorough: "Westminster", latitude: 51.51, longitude: -0.13 }),
-      v({ id: "venue-b", name: "The Grapes", kind: "bar" }), // no borough
-    ]);
-    const a = index.get("venue-a") as VenueRef;
-    expect(a.name).toBe("The Nellie Dean");
-    expect(a.borough).toBe("Westminster");
-    expect(a.lat).toBe(51.51);
-    expect(a.lng).toBe(-0.13);
-    expect(index.get("venue-b")?.borough).toBe("London");
-    expect(index.get("venue-b")?.kind).toBe("bar");
-    expect(index.has("venue-unknown")).toBe(false);
-  });
 });
 
 describe("getVenueIndex", () => {

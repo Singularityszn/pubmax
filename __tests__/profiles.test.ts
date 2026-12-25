@@ -7,13 +7,7 @@ import {
   profileStats,
   type ProfileDrop,
 } from "@/lib/profiles";
-import {
-  removeSaved,
-  upsertSaved,
-  isSaved,
-  groupByList,
-  type SavedPub,
-} from "@/lib/savedPubs";
+import { upsertSaved, type SavedPub } from "@/lib/savedPubs";
 import { defined } from "@/__tests__/helpers/defined";
 
 function drop(overrides: Partial<ProfileDrop> = {}): ProfileDrop {
@@ -30,6 +24,7 @@ function saved(overrides: Partial<SavedPub> = {}): SavedPub {
 }
 
 describe("profileStats", () => {
+
   it("ignores null / non-finite / non-positive prices when finding the cheapest", () => {
     const stats = profileStats([
       drop({ priceGbp: null }),
@@ -92,7 +87,8 @@ describe("computeBadges", () => {
   });
 });
 
-describe("upsertSaved / removeSaved — (venueId,listType) uniqueness", () => {
+describe("upsertSaved — (venueId,listType) uniqueness", () => {
+
   it("never duplicates the same (venueId,listType) — re-save replaces in place", () => {
     const first = upsertSaved([], saved({ note: "old" }));
     const second = upsertSaved(first, saved({ note: "new", savedAt: "2026-02-02T00:00:00.000Z" }));
@@ -100,26 +96,5 @@ describe("upsertSaved / removeSaved — (venueId,listType) uniqueness", () => {
     expect(defined(second[0]).note).toBe("new");
     expect(defined(second[0]).savedAt).toBe("2026-02-02T00:00:00.000Z");
   });
-
-  it("removeSaved deletes only the matching (venueId,listType)", () => {
-    let list = upsertSaved([], saved({ listType: "Want to Visit" }));
-    list = upsertSaved(list, saved({ listType: "Cheap Pint" }));
-    list = removeSaved(list, "v1", "Want to Visit");
-    expect(list).toHaveLength(1);
-    expect(isSaved(list, "v1", "Want to Visit")).toBe(false);
-    expect(isSaved(list, "v1", "Cheap Pint")).toBe(true);
-  });
 });
 
-describe("groupByList", () => {
-  it("groups by list type and sorts newest-first within a group", () => {
-    const groups = groupByList([
-      saved({ venueId: "a", listType: "Cheap Pint", savedAt: "2026-01-01T00:00:00.000Z" }),
-      saved({ venueId: "b", listType: "Cheap Pint", savedAt: "2026-03-01T00:00:00.000Z" }),
-      saved({ venueId: "c", listType: "Historic", savedAt: "2026-02-01T00:00:00.000Z" }),
-    ]);
-    expect(Object.keys(groups).sort()).toEqual(["Cheap Pint", "Historic"]);
-    expect(groups["Cheap Pint"]!.map((p) => p.venueId)).toEqual(["b", "a"]);
-    expect(groups["Historic"]).toHaveLength(1);
-  });
-});

@@ -6,6 +6,7 @@ import {
 } from "@/lib/drinkBrands";
 
 describe("drinkBrands", () => {
+
   it("matches brand needles on word boundaries, not bare substrings", () => {
     const jd = findBrand("jack-daniels");
     expect(jd).not.toBeNull();

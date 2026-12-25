@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { NearMeCardList } from "@/components/nearme/NearMeNow";
 import { isoDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import type { NearMeCard } from "@/lib/nearMeAnswer";
-import { type NearPriceTrustResponse } from "@/lib/nearPriceTrust";
+import type { NearPriceTrustResponse } from "@/lib/nearPriceTrust";
 
 const CARDS: NearMeCard[] = [
   {
@@ -40,6 +40,7 @@ function render(priceTrust: "loading" | NearPriceTrustResponse): string {
 }
 
 describe("/near price trust rows", () => {
+
   it("does not attach evidence to a card when its price has changed", () => {
     const markup = render({
       status: "ready",
@@ -53,5 +54,16 @@ describe("/near price trust rows", () => {
     expect(markup).toContain("£3.25");
     expect(markup).not.toContain("Wrong price publisher");
     expect(markup).not.toContain("On record · Publisher could not be checked");
+  });
+
+  it("prints neither a dataset caption nor the response date", () => {
+    const markup = render({
+      status: "ready",
+      collectedAt: "2026-07-04",
+      results: [{ venueId: "venue-a", price: 3.25, publisher: "Pint Prices", observedAt: null }],
+    });
+
+    expect(markup).not.toContain("Pub list refreshed");
+    expect(markup).not.toContain("4 Jul");
   });
 });

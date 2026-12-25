@@ -16,11 +16,9 @@ import {
   type PosterCode,
 } from "@/lib/posterCodes";
 import {
-  isPosterLandingArrival,
   posterNearHref,
   POSTER_LANDING_SESSION_KEY,
   readPosterLandingMedium,
-  readPosterLandingSession,
   rememberPosterLandingSession,
 } from "@/lib/posterLanding";
 
@@ -51,6 +49,7 @@ vi.mock("@/lib/posthogClient", () => ({
 }));
 
 describe("poster landing redirect helpers", () => {
+
   it("builds /near with src=poster and preserved utm tags", () => {
     expect(posterNearHref({ src: "poster" })).toBe("/near?src=poster");
     expect(
@@ -273,19 +272,15 @@ describe("poster landing session flag", () => {
       },
     });
 
-    expect(readPosterLandingSession()).toBe(false);
-    expect(isPosterLandingArrival(null)).toBe(false);
+    expect(readPosterLandingMedium()).toBeNull();
     rememberPosterLandingSession();
     expect(store.get(POSTER_LANDING_SESSION_KEY)).toBe("poster");
-    expect(readPosterLandingSession()).toBe(true);
+    expect(readPosterLandingMedium()).toBe("poster");
     rememberPosterLandingSession("beermat");
     expect(readPosterLandingMedium()).toBe("beermat");
     store.set(POSTER_LANDING_SESSION_KEY, "1");
     expect(readPosterLandingMedium()).toBe("poster");
     store.set(POSTER_LANDING_SESSION_KEY, "junk");
-    expect(readPosterLandingSession()).toBe(false);
-    rememberPosterLandingSession();
-    expect(isPosterLandingArrival(null)).toBe(true);
-    expect(isPosterLandingArrival("poster")).toBe(true);
+    expect(readPosterLandingMedium()).toBeNull();
   });
 });

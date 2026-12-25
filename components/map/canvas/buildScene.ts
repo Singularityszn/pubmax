@@ -186,7 +186,7 @@ const UK_BASE_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification = [
 // The crawl route's width, in px, as a maps app draws directions: thick enough
 // to read as the way to go at a glance, and wider as the reader leans in. The
 // casing is the line plus a 3px edge each side at street level.
-const ROUTE_LINE_WIDTH: maplibregl.ExpressionSpecification = [
+export const ROUTE_LINE_WIDTH: maplibregl.ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["zoom"],
@@ -197,7 +197,7 @@ const ROUTE_LINE_WIDTH: maplibregl.ExpressionSpecification = [
   18,
   9,
 ];
-const ROUTE_CASING_WIDTH: maplibregl.ExpressionSpecification = [
+export const ROUTE_CASING_WIDTH: maplibregl.ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["zoom"],
