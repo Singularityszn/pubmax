@@ -18,7 +18,6 @@ import {
   MAP_SELECTION_NOTICE_PARAM,
   MAP_SELECTION_LOOKUP_FAILED_NOTE,
   UNKNOWN_MAP_SELECTION_NOTE,
-  venueUpdateKey,
   normaliseTonightVenueLookup,
   activeLensLabelFor,
   activeLensPricesFor,
@@ -356,24 +355,6 @@ describe("mapSelectionNoticeFromSearch", () => {
 
   it("ignores unsupported notice values", () => {
     expect(mapSelectionNoticeFromSearch(`?${MAP_SELECTION_NOTICE_PARAM}=other`)).toBeNull();
-  });
-});
-
-describe("venueUpdateKey", () => {
-  it("uses the first price grouping key when priced", () => {
-    const venue = makeVenue({
-      id: "v9",
-      prices: [
-        { pub_name: "The Test Arms", address: "1 Dean St", latitude: 51.5, longitude: -0.13 },
-      ] as unknown as Venue["prices"],
-    });
-    // grouping key is derived from the first price, not the raw id.
-    expect(venueUpdateKey(venue)).not.toBe("v9");
-    expect(typeof venueUpdateKey(venue)).toBe("string");
-  });
-
-  it("falls back to the venue id when unpriced", () => {
-    expect(venueUpdateKey(makeVenue({ id: "v9", prices: [] }))).toBe("v9");
   });
 });
 

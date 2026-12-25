@@ -19,21 +19,6 @@
       "gate": "none (bundled static; keyless)"
     },
     {
-      "id": "price_updates",
-      "label": "Cheapest-pint baseline price updates (RETIRED)",
-      "class": "episodic",
-      "retired": true,
-      "artifact": "public/data/price_updates/latest.json",
-      "stamp": {
-        "kind": "field",
-        "pointer": "generatedAt"
-      },
-      "cadence": "none: a closed lane. No producer exists in this tree and none may be built against today's allowlist.",
-      "stalenessBudgetHours": null,
-      "refreshWorkflow": "None. The hand-run publish (scripts/refresh_prices.mjs) and the parser module behind it (scripts/price_source_fetchers.mjs, whose fetchFromSource returned [] by construction) are DELETED rather than switched off, the refresh:prices package script is gone with them, and the nightly local-refresh scheduler no longer spends a slot on a command that could only ever write nothing. The registry used to name that command as this lane's refresh workflow, which read as progress somebody owed: it was not. The committed envelope stays EMPTY and its generatedAt dates NO observation: it is the day the empty envelope was aligned to the bundled pint dataset's own collection day, and it moves only when that day moves. Read it as an envelope date, never as a price date. This prose names no day of its own: the day the envelope is aligned to is whatever pint_prices reports, and a date typed here would rot the moment that one moved. Nothing restamps a row, because there are no rows.",
-      "gate": "SUPPLY, not permission, and it is measured rather than assumed: on the 2026-09-03 re-read Greene King and Wetherspoon both PERMIT automated reading and publish no web pint price at all, while the one chain that does publish one (Nicholson's, Mitchells & Butlers) answers robots.txt with a Cloudflare 403 and is refused on permission. A first-party parser therefore has nothing permissible to parse, so data/price_sources.json `sources` now holds no source rather than two example-* placeholders. Reviving the lane is a captain SOURCE decision followed by a parser and a producer, never a budget or a cadence change. See lib/harvest/sourcePolicy.ts and docs/plans/CHAIN_PRICE_HARVEST.md."
-    },
-    {
       "id": "drink_price_updates",
       "label": "Per-drink price updates",
       "class": "snapshot",

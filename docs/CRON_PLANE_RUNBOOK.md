@@ -109,15 +109,8 @@ success.
 ## Human review boundaries
 
 Vercel owns machine scheduling, not publication. Price publication stays a
-manual reviewed path because a read-only serverless filesystem cannot rewrite
-`public/data/price_updates/latest.json`. Vercel `refresh-prices` scheduling was
-retired because its in-function parsers returned no rows. While those Vercel
-parsers stay stubbed, its served envelope stays empty and its `generatedAt`
-names the bundled pint collection day (2026-07-03), not a fresher-looking date
-with no rows behind it. The served file is registered **episodic** with no
-machine staleness budget, like reviewed `night_signals`, so the freshness audit
-reads `untracked` rather than `stale` until a human publishes through
-`scripts/refresh_prices.mjs`.
+manual reviewed path because a read-only serverless filesystem cannot rewrite a
+committed file.
 
 The reviewed `night_signals` snapshot has no machine schedule. A person publishes
 it with `scripts/refresh_night_signal_claims.mjs`, and plan generation reads the
