@@ -1,5 +1,7 @@
 import { DEVICE_ACCOUNT_OWNER_KEY, deviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { ACTIVE_PLAN_KEY, PLAN_CHAT_SENT_KEY, PLAN_REPORT_LINE_PREFIX } from "@/lib/savedPlanKeys";
 
 /**
  * Recovery can remount the form, so the probe must block native entry whenever
@@ -8,12 +10,16 @@ import { safeLocalStorage } from "@/lib/safeStorage";
  */
 export const PLAN_EARLY_SUGGEST_ID = "plan-early-suggest";
 
+/** A saved plan's own records, read only on its page. Any other key with "plan" in it may hold a draft. */
+const SAVED_PLAN_KEYS = [ACTIVE_PLAN_KEY, PLAN_COPIES_KEY, PLAN_CHAT_SENT_KEY];
+
 const recoveryProbe = (block: string) => `(() => {
   let recovery = window.location.search !== "";
   try {
     for (const store of [window.localStorage, window.sessionStorage]) {
       for (let i = 0; i < store.length; i++) {
-        if (/plan/i.test(store.key(i) || "")) recovery = true;
+        const key = store.key(i) || "";
+        if (/plan/i.test(key) && !${JSON.stringify(SAVED_PLAN_KEYS)}.includes(key) && !key.startsWith(${JSON.stringify(PLAN_REPORT_LINE_PREFIX)})) recovery = true;
       }
     }
   } catch { recovery = true; }
