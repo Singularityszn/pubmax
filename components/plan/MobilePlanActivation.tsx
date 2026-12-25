@@ -26,7 +26,7 @@ import type { MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
 import { leaveMapRoute, NEW_PLAN } from "@/lib/mapRouteDoor";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
-import { planRouteTotalsFallbackLabel, resolvePlanRouteTotalLabel } from "@/lib/planRouteTotalsClient";
+import { planRouteTotalsLabel } from "@/lib/planRouteTotalsClient";
 import {
   isPlanStopCount,
   normalizePlanStopCount,
@@ -36,7 +36,6 @@ import {
 } from "@/lib/planStopCount";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
-import type { Venue } from "@/lib/venues";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { mapPlanDrinkDefaultContext, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 
@@ -98,7 +97,6 @@ function planResponse(response: Response, data: unknown) {
 export function MobilePlanActivation({
   cityId,
   initialNightArea,
-  venuesById,
   currentRoute,
   defaultDrinkSelection,
   onGenerated,
@@ -106,7 +104,6 @@ export function MobilePlanActivation({
   cityId: CityId;
   /** Null when no area is crawl-ready, so the reader picks one. */
   initialNightArea: NightAreaSlug | null;
-  venuesById?: ReadonlyMap<string, Venue>;
   currentRoute: CurrentRoute;
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
@@ -146,7 +143,6 @@ export function MobilePlanActivation({
   ]);
   const route = routeKey(currentRoute);
   const result = preview?.request === request && preview.route === route ? preview : null;
-  const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
 
@@ -156,8 +152,6 @@ export function MobilePlanActivation({
   useEffect(() => () => {
     requestRef.current?.abort();
     requestRef.current = null;
-    routeUpgradeRef.current?.abort();
-    routeUpgradeRef.current = null;
   }, []);
 
   useEffect(() => {
@@ -238,22 +232,11 @@ export function MobilePlanActivation({
         route: generatedRouteKey(stopIds, generated.context),
         confidence: generated.confidence,
         budgetLabel: budgetLabel(generated),
-        routeTotalLabel: planRouteTotalsFallbackLabel(generated.routeTotals),
+        routeTotalLabel: planRouteTotalsLabel(generated.routeTotals),
         endings: generated.endings,
         // Keep the original grounding proof and alternatives for the Plan transfer.
         mapRoute: body,
       });
-      routeUpgradeRef.current?.abort();
-      const routeController = new AbortController();
-      routeUpgradeRef.current = routeController;
-      void resolvePlanRouteTotalLabel(stopIds, generated.routeTotals, venuesById, routeController.signal)
-        .then((routeTotalLabel) => {
-          if (routeController.signal.aborted) return;
-          setPreview((current) => (current ? { ...current, routeTotalLabel } : current));
-        })
-        .catch(() => {
-          /* fail-soft: keep the straight-line label already shown */
-        });
       if (!user) writeDeviceNightContext(generated.context, cityId, undefined, generated.context);
       // First meaningful plan action (starting a round): arms the daily-brief
       // explainer in an installed PWA. It stays a no-op in an ordinary web tab,

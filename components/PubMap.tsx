@@ -2443,10 +2443,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     () => activeNightArea ?? nearestRouteReadyNightArea(cityId, mapViewport.center),
     [activeNightArea, cityId, mapViewport.center],
   );
-  const venuesById = useMemo(
-    () => new Map(filteredPubVenues.map((venue) => [venue.id, venue])),
-    [filteredPubVenues],
-  );
   // The Area button's live label: the Night Area whose region holds the map
   // centre. Recomputes only when the viewport settles (moveend drives
   // mapViewport), so panning updates it without a separate debounce timer.
@@ -3335,7 +3331,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         crawls: cityCuratedCrawls,
         onLoadCrawl: loadCuratedCrawl,
         cityId,
-        venuesById,
         onGenerated: applyGeneratedMobilePlan,
       }}
       controls={{
