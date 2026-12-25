@@ -167,7 +167,8 @@
 @media (min-width: 641px) {
   .planNight__map[data-streets] { background: var(--paper) url("/landing/map-opening/london-light-wide.webp") 50% 40% / cover; }
   html[data-theme="dark"] .planNight__map[data-streets] { background-image: url("/landing/map-opening/london-dark-wide.webp"); }
-  .planNight__close, .planNight__credit { display: none; }
+  .planNight__close { display: none; }
+  .planNight__credit { inset-block: auto 0; }
   .planNight__sheet { inline-size: min(480px, calc(100% - 2 * var(--space-6))); margin: auto; border-radius: 28px; box-shadow: var(--sheet-material-shadow); }
   .planCreateOverlay--night { inset-inline: 0; inline-size: auto; border: 0; border-radius: 0; box-shadow: none; }
 }
