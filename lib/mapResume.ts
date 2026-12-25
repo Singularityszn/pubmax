@@ -2,6 +2,7 @@ import { readMapCameraProvenance, type MapCameraProvenance, type MapCameraWrite 
 import type { CityId } from "@/lib/cities";
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import { validateMapViewport } from "@/lib/mobileShell";
+import { MAP_RESUME_MAX_AGE_MS } from "@/lib/mapResumeLimits";
 import { offlineCache } from "@/lib/offlineCache";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { pinsToSlimVenues } from "@/lib/slimPins";
@@ -11,7 +12,6 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 import { omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 
 const MAP_RESUME_VERSION = 2;
-const MAP_RESUME_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 const MAP_RESUME_KEY_PREFIX = "map-resume:v2:";
 // v1 kept the camera and the rows in one record, so every settled camera move
 // rewrote the whole resident row set (620 KB in London) to both stores.

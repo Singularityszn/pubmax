@@ -149,17 +149,28 @@
     if (tagKey.done) search = "";
   } catch {}
 
+  // Match freshRecord in lib/mapResume.ts without reading the saved pub rows.
+  function hasFreshLondonView(maxAge) {
+    var text = localStorage.getItem("map-resume:v2:london:view");
+    if (!text) return false;
+    var view;
+    try { view = JSON.parse(text); } catch { return false; }
+    if (view?.version !== 2 || view.cityId !== "london" || !Number.isFinite(view.savedAt)) return false;
+    var age = Date.now() - view.savedAt;
+    return age >= 0 && age <= maxAge;
+  }
+
   // The picture this browser kept of the map it is about to open (lib/lastMapPicture.ts).
   // It only loads here. public/map-engine-boot.js shows it, and ends it if the app never starts.
   // An upright phone has something better: prices that answer a tap from the first paint.
-  function openLastMap() {
+  function openLastMap(maxAge) {
     var root = document.documentElement;
     var last = null;
     try { last = JSON.parse(localStorage.getItem("pubmax:last-map-picture:v1")); } catch {}
     if (!last || last.w !== window.innerWidth || last.h !== window.innerHeight || last.theme !== root.dataset.theme) return;
     // The saved pubs a return visit draws first have the same limit (lib/mapResume.ts).
     var age = Date.now() - last.at;
-    if (!(age >= 0 && age < 14 * 24 * 60 * 60 * 1000)) return;
+    if (!(age >= 0 && age < maxAge)) return;
     var picture = new Image();
     picture.src = last.src;
     picture.style.cssText = "left:" + last.box[0] + "px;top:" + last.box[1] + "px;width:" + last.box[2] + "px;height:" + last.box[3] + "px";
@@ -173,9 +184,11 @@
     var phone = window.innerWidth <= 440 && window.innerHeight <= 960;
     if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") {
       if (search || localStorage.getItem("pubmax:map-opens-on-london:v1") !== "1") return;
-      if (sessionStorage.getItem("pubmax:tab-view:v1") || localStorage.getItem("map-resume:v2:london:view")) return;
+      if (sessionStorage.getItem("pubmax:tab-view:v1")) return;
+      var maxAge = Number(document.currentScript?.dataset.mapResumeMaxAgeMs);
+      if (!Number.isFinite(maxAge) || hasFreshLondonView(maxAge)) return;
       if (!phone || !window.matchMedia("(orientation: portrait)").matches) {
-        if (path === "/map") openLastMap();
+        if (path === "/map") openLastMap(maxAge);
         return;
       }
     }
