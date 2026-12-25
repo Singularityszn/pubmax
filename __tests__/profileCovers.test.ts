@@ -13,6 +13,7 @@ import {
 } from "@/lib/profileCovers";
 
 describe("which lane a field-level remove belongs in", () => {
+
   it("refuses on a read that could not answer, however many mirrors are held", () => {
     // THE DEFECT: a degraded read left the list empty, the owner was classified
     // mirror-only, the single-cover DELETE cleared `profiles.cover_*` alone,
@@ -29,6 +30,7 @@ describe("which lane a field-level remove belongs in", () => {
 });
 
 describe("when the rotation may run", () => {
+
   it("wraps round, and never leaves the list on junk input", () => {
     expect(nextCoverIndex(0, 3)).toBe(1);
     expect(nextCoverIndex(2, 3)).toBe(0);

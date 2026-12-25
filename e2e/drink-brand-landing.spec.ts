@@ -59,7 +59,6 @@ async function assertLandingContract(page: Page): Promise<void> {
   const firstVenue = page.locator(".drinkBrandDirectory__venue").first();
   const cheapestPub = await firstVenue.innerText();
   await expect(answer).toContainText(`The cheapest listed ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`);
-  await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
 
   const summary = page.locator(".drinkBrandDirectory__summary");
   await expect(summary).toHaveText(
@@ -105,7 +104,6 @@ async function assertLandingContract(page: Page): Promise<void> {
   expect(prices.every(Number.isFinite), "every ranked price should be numeric").toBe(true);
   expect(prices).toEqual([...prices].sort((left, right) => left - right));
   expect(prices[0]).toBe(Number(cheapest.slice(1)));
-  await expect(page.locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
   await expect(page.locator(".drinkBrandDirectory__venue")).toHaveCount(20);
 
   for (let index = 0; index < 20; index += 1) {

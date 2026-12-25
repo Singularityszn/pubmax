@@ -152,6 +152,7 @@ async function mountWithMemberRead(state: unknown): Promise<void> {
 }
 
 describe("finished Plan routes", () => {
+
   it("hides a finished route when a guest loses their seat before the next read resolves", async () => {
     capability.role = "guest";
     const saved = memberState(["The George", "The Swan"], 1);
@@ -170,6 +171,7 @@ describe("finished Plan routes", () => {
 });
 
 describe("the route preview ask", () => {
+
   it("lets the host skip a packed first pub only after reviewing the new meeting place", async () => {
     const initial = memberState(["The George", "The Swan"], 4);
     const saved = memberState(["The Swan"], 5);

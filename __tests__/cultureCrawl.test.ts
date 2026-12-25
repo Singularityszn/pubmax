@@ -40,6 +40,7 @@ describe("Culture Crawl chips", () => {
 });
 
 describe("Culture Crawl prefill queries", () => {
+
   it("round-trips every chip through the plan deep link", () => {
     for (const chip of CULTURE_CRAWL_CHIPS) {
       expect(planOccasionHref(chip.id, { src: "tonight-culture" })).toBe(
@@ -56,6 +57,7 @@ describe("Culture Crawl prefill queries", () => {
 });
 
 describe("Culture waypoint selection", () => {
+
   it("refuses a POI beyond the walk budget rather than reaching for it", () => {
     const far: Poi[] = [
       { id: "market-far", name: "Far Market", category: "market", coordinates: [-0.3, 51.5] },
@@ -66,6 +68,7 @@ describe("Culture waypoint selection", () => {
 });
 
 describe("Culture opener honesty", () => {
+
   it("says it found nothing rather than substituting a nearest anything", () => {
     const opener = buildCultureOpener({
       query: "gallery then a pint in Soho for 2",

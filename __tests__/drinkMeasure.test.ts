@@ -58,6 +58,7 @@ function confirmable(
 }
 
 describe("the closed measure set", () => {
+
   it("reads a size only off a stated serving field, never a guess", () => {
     expect(measureFromServingSize("175ml")).toBe("175ml");
     expect(measureFromServingSize("175 ml")).toBe("175ml");
@@ -80,6 +81,7 @@ describe("the closed measure set", () => {
 });
 
 describe("measure words in a drink text", () => {
+
   it("reads a measure word AS a measure, or not at all (F-22)", () => {
     // London brewery names are made of measure words, and a word boundary alone
     // refused four real pints with a sentence telling the drinker to pick the
@@ -201,6 +203,7 @@ describe("a confirmed cider", () => {
 });
 
 describe("the second-reporter pass", () => {
+
   it("will not let a half be the peer that confirms a pint", () => {
     const reading = readSecondReporter(
       [

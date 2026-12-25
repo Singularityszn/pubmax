@@ -195,6 +195,7 @@ describe("POST /api/table-requests: who may ask", () => {
 });
 
 describe("POST /api/table-requests: what a request must say", () => {
+
   it.each([
     ["partySize", { partySize: 5 }],
     ["partySize", { partySize: 21 }],
@@ -223,6 +224,7 @@ describe("POST /api/table-requests: what a request must say", () => {
 });
 
 describe("POST /api/table-requests: the two ways out", () => {
+
   it("emails a verified operator, replies to the person, and stores it for the panel", async () => {
     await verifyOperator(OPERATOR, "venue-crown");
     const response = await POST(post(request()));

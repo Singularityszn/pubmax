@@ -162,6 +162,7 @@ afterEach(() => {
 });
 
 describe("posting a london photo to the drink wall", () => {
+
   it("stores and serves a linked photo under its canonical venue", async () => {
     const storage = deps();
     const response = await POST(upload(await jpeg(), { wallCategory: "pub", venueId: "venue-old" }));

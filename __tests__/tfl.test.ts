@@ -24,6 +24,7 @@ describe("matchesDayType", () => {
 });
 
 describe("formatLastJourney", () => {
+
   it("rolls hour 24 to 00 and flags past-midnight", () => {
     expect(formatLastJourney({ hour: 24, minute: 28 })).toEqual({
       clock: "00:28",
@@ -122,6 +123,7 @@ describe("minutesUntilDeparture — wrap decided by now, not the timetable flag"
 // evening (hour<24) departure checked in the small hours has already left. It
 // used to be placed on today's date and read as ~22h away.
 describe("minutesUntilDeparture — evening trains seen from the small hours", () => {
+
   it("plain path: a 23:50 train is gone at 03:59 and is tonight's train again at 04:00", () => {
     expect(minutesUntilDeparture(23 * 60 + 50, false, 3 * 60 + 59)).toBe(-249);
     expect(minutesUntilDeparture(23 * 60 + 50, false, 4 * 60)).toBe(1190);
@@ -135,6 +137,7 @@ describe("minutesUntilDeparture — evening trains seen from the small hours", (
   });
 
   describe("spring-forward night 2027-03-28 (01:00 GMT -> 02:00 BST)", () => {
+
     it("a 23:00 train at 02:30 BST left 150 real minutes ago", () => {
       const now = new Date("2027-03-28T01:30:00Z");
       expect(minutesUntilDeparture(23 * 60, false, 150, now, 23)).toBe(-150);
@@ -144,6 +147,7 @@ describe("minutesUntilDeparture — evening trains seen from the small hours", (
 
 // --- Last Pint Guardian: "send to crew" share (issue #45 remaining item) -----
 describe("buildLastPintShareText", () => {
+
   it("degrades honestly when live data was unavailable (no invented time)", () => {
     const text = buildLastPintShareText({
       decision: "live_data_unavailable",

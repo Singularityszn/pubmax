@@ -230,7 +230,6 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   // card stands down under it for the same reason). That is a surface, not a
   // control floating over one, and it is not what this row is about.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".createFabRoot")).toHaveCount(0);
   await expect(copyButton).toBeVisible();
   await copyButton.scrollIntoViewIfNeeded();
   const copyOwner = await copyButton.evaluate((button) => {

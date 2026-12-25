@@ -29,6 +29,7 @@ vi.mock("@/lib/venueIndex", () => ({
 }));
 
 describe("the attachment set is closed at five", () => {
+
   it("refuses a key that belongs to another conversation or the staging lane", () => {
     expect(isMessagePhotoServingKey("conv-1", "msg-9", "messages/conv-1/msg-9.jpg")).toBe(true);
     expect(isMessagePhotoServingKey("conv-1", "msg-9", "messages/conv-2/msg-9.jpg")).toBe(false);
@@ -38,6 +39,7 @@ describe("the attachment set is closed at five", () => {
     ).toBe(false);
     expect(isMessagePhotoServingKey("conv-1", "msg-9", "avatars/conv-1/msg-9.jpg")).toBe(false);
   });
+
 });
 
 describe("a pub card holds a pub, never a place", () => {

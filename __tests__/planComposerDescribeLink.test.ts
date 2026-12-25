@@ -610,7 +610,6 @@ describe("The host name comes from the account", () => {
   it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
   });
 });

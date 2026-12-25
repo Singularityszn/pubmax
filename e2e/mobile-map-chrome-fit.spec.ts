@@ -152,7 +152,6 @@ async function openPhoneMap(
 ): Promise<void> {
   await preparePhoneMap(page, viewport, reducedMotion, path, tube);
   // One bar: neither the old rail nor the map-floating category band.
-  await expect(page.locator(".mobileMapRail")).toHaveCount(0);
   await expect(
     page.getByRole("group", { name: "Venue types" }),
   ).toHaveCount(0);

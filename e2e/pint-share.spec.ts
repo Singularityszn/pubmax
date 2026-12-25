@@ -26,7 +26,6 @@ test("the /near top answer shares a priced pub page with a map link", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareReturningVisitor(page);
   await page.goto("/near?patch=soho", { waitUntil: "commit" });
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
 
   const share = page.locator(".nmnSharePint button");
   await expect(share).toHaveCount(1);

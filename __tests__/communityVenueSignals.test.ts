@@ -28,6 +28,7 @@ function signal(
 }
 
 describe("validateCommunityVenueSignal", () => {
+
   it("cleans and caps the venue id without trusting client metadata", () => {
     const result = validateCommunityVenueSignal({
       venueId: `venue-\u0007abc${"x".repeat(200)}`,
@@ -49,6 +50,7 @@ describe("validateCommunityVenueSignal", () => {
 });
 
 describe("communityVenueSignalText", () => {
+
   it("does not turn one positive access report into a step-free claim", () => {
     expect(
       communityVenueSignalText(

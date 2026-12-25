@@ -63,6 +63,7 @@ const freeze = (snapshot = live(), month = "2026-06", publishedAt = "2026-07-01T
   buildArchivedMonth({ snapshot, month, publishedAt, sha256 });
 
 describe("monthly Pint Index editions", () => {
+
   it("freezes only the observations valid in that window, and the sources they cite", () => {
     const edition = freeze();
     expect(edition.observations.map((row) => row.venueId)).toEqual(["a", "b"]);

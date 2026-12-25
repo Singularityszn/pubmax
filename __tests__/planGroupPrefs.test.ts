@@ -161,6 +161,7 @@ describe("plan group prefs store", () => {
 });
 
 describe("plan group prefs HTTP route", () => {
+
   it("refuses cross-plan capability on the HTTP seam", async () => {
     const planA = await crew(1);
     const planB = await crew(1);

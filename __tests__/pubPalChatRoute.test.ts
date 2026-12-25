@@ -56,6 +56,7 @@ import { runPalElevenLabsChatTurn } from "@/lib/palElevenLabsChat.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 
 describe("POST /api/pub-pal/chat", () => {
+
   beforeEach(() => {
     __resetPintDrops();
     vi.stubEnv("ELEVENLABS_API_KEY", "test-key");

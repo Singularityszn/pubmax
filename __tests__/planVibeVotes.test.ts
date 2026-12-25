@@ -34,6 +34,7 @@ beforeEach(() => {
 });
 
 describe("vibe vote storage (plan-collaboration seam)", () => {
+
   it("admits only the host or a collaboration-authorized guest", async () => {
     const created = await memoryPlanStore.create({ title: "Auth night", startTime: "2026-07-19T19:00:00.000Z", creatorName: "Host", stops });
     if (!created.ok) throw new Error("plan setup failed");

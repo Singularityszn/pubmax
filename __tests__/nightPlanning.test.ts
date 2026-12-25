@@ -9,6 +9,7 @@ const AFTERNOON = new Date("2026-08-07T13:00:00.000Z");
 const EVENING = new Date("2026-08-07T19:30:00.000Z");
 
 describe("inferNightContext", () => {
+
   it.each([
     ["cheap wine in Soho for 2", "wine"],
     ["cocktails in Soho for 2", "cocktail"],
@@ -399,6 +400,10 @@ describe("inferNightContext", () => {
 });
 
 describe("DESCRIBE_FIRST_CHIPS occasion parsing", () => {
+  // Each chip label is a promise of parsed occasion fields, not only HTTP 200.
+  // Generate has no Wetherspoons chain filter: the Spoons chip pins daytime +
+  // value only. Residual gap: route stops are not forced onto the directory.
+
   it.each([
     [
       "Quiet in Clapham for 4, not pricey",

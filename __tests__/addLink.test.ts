@@ -93,6 +93,7 @@ describe("the add on arrival happens once", () => {
 });
 
 describe("what the add surface says and reports", () => {
+
   it("still drops a handle, whatever the outcome says", () => {
     expect(
       sanitizeEvent("add_link_added", {

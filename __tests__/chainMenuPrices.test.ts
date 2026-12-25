@@ -22,6 +22,7 @@ const menuPage = (body: string) => `<!doctype html><html><head>
   </head><body>${body}</body></html>`;
 
 describe("reading a chain menu page", () => {
+
   it("counts an unmeasured draught beer as a pint and keeps packaged beer out", () => {
     const draught = readChainPintPrices(menuPage("<h2>Draught</h2><p>Carling £4.50</p><p>Guinness £5.20</p>" +
       "<p>Camden Hells £5.90</p><p>London Pride £5.10</p>"));

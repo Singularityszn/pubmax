@@ -9,6 +9,7 @@ function memoryStorage(): Storage {
 afterEach(() => { delete (globalThis as { window?: unknown }).window; });
 
 describe("Pub Pal domain", () => {
+
   it("rejects arbitrary species and voice identifiers", () => {
     expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, name: "Morrow", appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: "dragon" } })).toBeNull();
     expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, name: "Morrow", voice: { ...DEFAULT_PAL_DRAFT.voice, id: "cloned-person" } })).toBeNull();

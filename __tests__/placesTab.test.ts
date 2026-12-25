@@ -72,6 +72,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe("Places capability copy", () => {
+
   it("every row's price claim matches the one capability profile", () => {
     for (const row of placesCityRows()) {
       const profile = getCityCapabilityProfile(row.cityId);
@@ -126,6 +127,7 @@ describe("Places is the one indexable city list", () => {
 
     expect(metadata.alternates?.canonical).toBe(PLACES_PATH);
   });
+
 });
 
 // ---------------------------------------------------------------------------

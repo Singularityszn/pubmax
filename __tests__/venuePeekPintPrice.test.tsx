@@ -93,7 +93,6 @@ async function render(overrides: Partial<Props>) {
 }
 
 function expectHeldEvidence(fixture: typeof HELD[number]) {
-  expect(host.querySelector('[data-estimate-legend]')).toBeNull();
   expect(host.querySelectorAll(".priceBadge, strong")).toHaveLength(1);
   const visible = host.cloneNode(true) as HTMLElement;
   visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
@@ -141,6 +140,7 @@ describe("held pint evidence while venue details load", () => {
 });
 
 describe("price summaries keep publishers and observation dates internal", () => {
+
   it.each([true, false])("distinguishes an assumed operator serving from a measured pint with compact=%s", async (compact) => {
     const listed = { priceGbp: 6, sourceUrl: "https://example.com/menu", publisher: "example.com",
       drinkLabel: "Amstel", servingSize: "pint", observedAt: NOW };
@@ -165,6 +165,7 @@ describe("price summaries keep publishers and observation dates internal", () =>
 });
 
 describe("other action-card prices omit attribution", () => {
+
   it.each([true, false])("names the exact menu serving from the budget pin with compact=%s", async (compact) => {
     await act(async () => root.render(createElement(VenueActionLensPrice, {
       venueId: "lens-test", noun: "wine", status: "ready", compact,

@@ -7,6 +7,7 @@ import {
 const NOW = Date.parse("2026-09-04T12:00:00.000Z");
 
 describe("landing hero policy", () => {
+
   it("reads publisher and standing off the price rows through the one decider", () => {
     const named = answerEvidenceFor(
       {

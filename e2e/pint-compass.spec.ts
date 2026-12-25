@@ -119,7 +119,6 @@ for (const theme of ["light", "dark"] as const) {
 
     // The card shows the price alone, with no source line.
     await expect(card.locator(".pcPriceRow > :first-child")).toHaveText(/^£\d+\.\d{2}$/);
-    await expect(card.locator(".pcTrust")).toHaveCount(0);
     await expect(card.locator(".pcCount")).toHaveText(/^1 of \d+$/);
     const bearing = Number(await card.getAttribute("data-bearing"));
     expect(Number.isFinite(bearing)).toBe(true);

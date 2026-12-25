@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -73,6 +72,7 @@ describe("perf/route-budgets.json", () => {
 });
 
 describe("findBudgetBreaches", () => {
+
   it("names the metric, the figure and how far past it went", () => {
     const breaches = findBudgetBreaches(
       [route()],
@@ -91,6 +91,7 @@ describe("findBudgetBreaches", () => {
 });
 
 describe("formatBreachTable", () => {
+
   it("says a missing figure was not measured instead of printing NaN", () => {
     expect(formatBreachTable(findBudgetBreaches([route()], new Map()))).toContain(
       "not measured",
@@ -264,6 +265,7 @@ describe("bankableRatchetCandidates", () => {
 });
 
 describe("formatUnmeasuredTable", () => {
+
   it("names the route, the spread and the ceiling the run could not decide", () => {
     const table = formatUnmeasuredTable([
       { path: "/activity", metric: "lcpMs", budget: 300, median: 396, min: 212, max: 512, spreadPct: 76 },

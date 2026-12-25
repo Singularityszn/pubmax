@@ -109,6 +109,7 @@ describe("POST /api/presence identity", () => {
 });
 
 describe("DELETE /api/presence", () => {
+
   function request(method: string, handle = ME, token = "fixture-me"): Request {
     return new Request("http://localhost/api/presence", {
       method,

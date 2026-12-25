@@ -1009,7 +1009,7 @@ jobs:
             (cd "$(dirname "$lockfile")" && node "$GITHUB_WORKSPACE/scripts/resilient-audit.mjs")
           done < "$RUNNER_TEMP/npm-audit-lockfiles"
 
-      # Recursive, so scripts/chatgpt-map, the iOS Package.resolved and any
+      # Recursive, so the iOS Package.resolved and any
       # lockfile added later are scanned without editing this line. It exits
       # non-zero when it finds no lockfile at all, so it cannot pass empty.
       # A pull request fails only on an advisory its lockfile diff adds or

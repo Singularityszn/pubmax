@@ -69,6 +69,7 @@ afterEach(() => {
 });
 
 describe("the You card counts what you mapped, never days running", () => {
+
   it("sends the bearer for the owner's private contribution counts", async () => {
     await mountCard();
     expect(fetch).toHaveBeenCalledWith(

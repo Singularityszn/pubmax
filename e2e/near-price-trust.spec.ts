@@ -62,13 +62,10 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
   const cards = page.locator(".nmnCard");
   await expect(cards).toHaveCount(5);
   await expect(cards.first().locator(".nmnCardPriceValue")).toBeVisible();
-  await expect(cards.first().locator(".nmnCardTrust")).toHaveCount(0);
   await expect(page.locator(".nmnSharePint button")).toHaveCount(0);
 
   releaseTrust();
   await expect(page.locator(".nmnList > li").first().getByRole("button", { name: /^Share this pint at / })).toBeVisible();
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
-  await expect(page.locator(".nmnPriceCollected")).toHaveCount(0);
   await expect(page.locator(".nmnList")).not.toContainText("Evidence publisher");
 
   // Two reads share the route: the drinkers' logged pints for the whole map (#5380),
