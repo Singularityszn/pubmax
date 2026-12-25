@@ -28,7 +28,7 @@ it.each([
   pubs.mockReset().mockResolvedValueOnce(null).mockResolvedValue(held === "none" ? [] : [localPub]);
   const props = {
     cityId: "london", livePubs: [], signals: new Map(), zoneIndex: null, lensPrices: null, favoriteBeer: undefined, spoonsValue: false,
-    filters: { matching: [], loaded: new Map(), experienceLens: "all", noAlcoholPrices: new Map(), priceBand: null, needsLoadedFacts: false, openNow: false, maxPrice: Infinity, savedIds: null, pubsShown: true, read: null },
+    filters: { matching: [], loaded: new Map(), experienceLens: "all", noAlcoholPrices: new Map(), priceBand: null, needsLoadedFacts: false, openNow: false, maxPrice: null, savedIds: null, pubsShown: true, read: null },
     near, locating: false, onLocate: vi.fn(), pubsLoadedWithin: () => true, onListed: vi.fn(), onClearFilters: vi.fn(), onSelectVenue: vi.fn(), onRestoreBasePub: vi.fn(),
   } satisfies ComponentProps<typeof MapNearMe>;
   const shows = (words: string) => vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toContain(words); });

@@ -7,14 +7,12 @@ import { enabledCityContainingPoint, listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
-import { haversineKm } from "@/lib/haversine";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
 import { defaultSearchIndex, mapSearchPints } from "@/lib/mapSearchPints";
-import { readMapSearchView } from "@/lib/mapSearchView";
+import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, type SearchPriceLimit } from "@/lib/mapSearchView";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
-import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
 import { UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
@@ -62,10 +60,10 @@ function readPintPrices(): Promise<ReadonlyMap<string, PinPint>> {
   return pintPrices;
 }
 
-function cheapestRows(prices: Iterable<Priced>, cap: number | null, index: MapSearchIndex) {
+function cheapestRows(prices: Iterable<Priced>, cap: SearchPriceLimit | null, index: MapSearchIndex) {
   const venues = new Map(index.venues.map((venue) => [venue.id, venue]));
   return [...prices]
-    .filter(([id, price]) => venues.has(id) && (cap === null || price < cap))
+    .filter(([id, price]) => venues.has(id) && (cap === null || matchesSearchLimit(price, cap)))
     .sort((left, right) => left[1] - right[1] || left[0].localeCompare(right[0]))
     .slice(0, LIMIT)
     .map(([id, price]) => {
@@ -88,9 +86,13 @@ function askedArea(text: string, capped: boolean): { area: NightArea; rest: stri
 }
 
 /** "best guinness in london" names a beer. London Pride keeps its first word. */
-function askedBeer(question: string) {
+function askedBeer(question: string, hasAreaOrLimit: boolean) {
   const beer = readMapSearchView(question).beer;
-  return beer ?? readMapSearchView(question.split(" ").filter((word) => !FILLER_WORDS.has(word)).join(" ")).beer;
+  if (beer) return beer;
+  const name = question.split(" ").filter((word) => !FILLER_WORDS.has(word)).join(" ");
+  // “The Corona” is a pub name. Only strip its article for a price or an area.
+  if (!hasAreaOrLimit && question === `the ${name}`) return null;
+  return readMapSearchView(name).beer;
 }
 
 function asksForPints(text: string, capped: boolean): boolean {
@@ -133,12 +135,12 @@ export async function openingLinkedPub(id: string): Promise<OpeningSearchAnswer>
 
 /** The first page's search box: a drink, a price, an area, a town or a pub, before the app loads. */
 export async function answerOpeningSearch(query: string): Promise<OpeningSearchAnswer> {
-  const { text, underGbp: cap } = readMapSearchView(query);
+  const { text, priceLimit: cap } = readMapSearchView(query);
   // Near me asks for the location itself, so this answer never needs one.
   if (NEAR_ME.test(text)) return { results: [{ name: "Find my pint", area: "Pubs near you, cheapest first", href: "/near" }] };
   const near = askedArea(text, cap !== null);
   const question = near?.rest ?? text;
-  const beer = askedBeer(question);
+  const beer = askedBeer(question, near !== null || cap !== null);
   if (beer || asksForPints(question, cap !== null)) {
     const [index, pins, listed] = await Promise.all([
       loadOpeningIndex(),
@@ -149,15 +151,15 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const inArea = near && pins
       ? prices.filter(([id]) => {
         const pin = pins.get(id);
-        return pin && haversineKm(pin.at, [near.area.centre.lng, near.area.centre.lat]) <= near.area.radiusKm;
+        return pin && inSearchArea(pin.at, near.area);
       })
       : prices;
     const results = cheapestRows(inArea, cap, index);
     const place = near?.area.name ?? "London";
     const what = beer?.label ?? "pints";
-    const under = cap === null ? "" : ` under ${pintPriceCapFigure(cap)}`;
-    if (results.length === 0) return { results, heading: `No ${what}${under || " prices"} in ${place} yet.` };
-    return { results, heading: under ? `${beer?.label ?? "Pints"}${under} in ${place}` : `Cheapest ${what} in ${place}` };
+    const limit = cap ? ` ${searchLimitLabel(cap)}` : "";
+    if (results.length === 0) return { results, heading: `No ${what}${limit || " prices"} in ${place} yet.` };
+    return { results, heading: limit ? `${beer?.label ?? "Pints"}${limit} in ${place}` : `Cheapest ${what} in ${place}` };
   }
 
   const [index, pins] = await Promise.all([loadOpeningIndex(), readPintPrices().catch(() => null)]);

@@ -6,9 +6,8 @@ import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
 import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
-import type { SearchPriceResult } from "@/lib/mapSearchView";
+import { searchBudgetPence, searchLimitLabel, type SearchPriceLimit, type SearchPriceResult } from "@/lib/mapSearchView";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
-import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { formatPrice } from "@/lib/venues";
 
@@ -44,16 +43,16 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
 /**
  * The answer to "guinness" or "under £5": the cheapest pubs for the drink the
  * search shows, each with its price. The evidence that qualifies a row stays
- * internal: the row never names a source or a date. A cap is strict.
+ * internal: the row never names a source or a date.
  */
-export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, pintBudget, onRetry, banded, onSelectVenue, onCompare }: {
+export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, priceLimit, pintBudget, onRetry, banded, onSelectVenue, onCompare }: {
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
   /** "Guinness": the one beer the rows price. */
   beerLabel?: string;
   loading?: boolean;
-  underGbp: number | null;
+  priceLimit: SearchPriceLimit | null;
   pintBudget?: { maxPence: number; clear: () => void };
   onRetry?: () => void;
   /** The pint lane paints price bands. A drink lens does not. */
@@ -65,8 +64,9 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
   const max = pintBudget && pintBudget.maxPence / 100;
-  const useBudget = max !== undefined && (underGbp === null || max < underGbp);
-  const limit = useBudget ? `up to ${pintPriceCapFigure(max)}` : underGbp !== null ? `under ${pintPriceCapFigure(underGbp)}` : "";
+  const typedMax = searchBudgetPence(priceLimit, null);
+  const useBudget = max !== undefined && (typedMax === null || max < typedMax / 100);
+  const limit = useBudget ? searchLimitLabel({ kind: "up to", gbp: max }) : priceLimit ? searchLimitLabel(priceLimit) : "";
   const head = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
   const recovery = loading ? undefined : onRetry ?? (useBudget ? pintBudget?.clear : undefined);
   const empty = limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;

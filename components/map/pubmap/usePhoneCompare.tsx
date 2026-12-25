@@ -12,7 +12,7 @@ import { filtersForPintBrand, filtersForSearchView } from "@/lib/drinkLanes";
 import { filterMapVenues, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { drinkCompareRows } from "@/lib/mapDrinkCompare";
 import { buildUkBasePubListModel, projectedItemIdsInViewport, type UkBasePubListModel } from "@/lib/mapVenueList";
-import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
+import { namedBeerList, readMapSearchView, withoutSearchDrinkWords, withoutSearchLimit, withPintBudget } from "@/lib/mapSearchView";
 import type { MapOverlay } from "@/lib/mobileShell";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { mapPinFilters } from "@/lib/pubMap";
@@ -51,7 +51,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   const drink = namedBeer?.label ?? (pintsOnly ? "pint" : activeLensNoun?.toLowerCase() ?? "drink");
 
   const setBudget = useCallback((pence: number | null) => {
-    if (budgetLane === "beer") setFilters((current) => ({ ...current, maxPrice: pence === null ? NO_PINT_PRICE_CAP : pence / 100 }));
+    if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? null : pence / 100));
     else setDrinkMaxPence(pence);
     onHome();
   }, [budgetLane, onHome, setDrinkMaxPence, setFilters]);
@@ -72,8 +72,9 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     };
     const uncapped = filterMapVenues(venues, { ...mapPinFilters(effectiveMapFilters), maxPrice: NO_PINT_PRICE_CAP },
       (id) => Boolean(venueSignals.get(id)?.hasPintDrops), undefined, venueSignals);
+    const inArea = namedBeer ? namedBeerList(uncapped, withoutSearchLimit(effectiveMapFilters.query), namedBeer.prices) : uncapped;
     const prices = drinkCompareRows({
-      venues: inView(filterVenuesByKind(uncapped, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
+      venues: inView(filterVenuesByKind(inArea, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
       baseRows: countsBasePubs
         ? buildUkBasePubListModel(inView(residentUkBasePubs.filter((pub) => !baseKindFilter?.hides(pub)), (pub) => [pub.lng, pub.lat]), null).rows : [],
       origin: [0, 0], lensPrices: namedBeer?.prices ?? null, signals: venueSignals, zoneIndex, maxPence: null, pintLabel,
@@ -87,7 +88,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   // A typed drink or "under £5" asks for prices this comparison does not read. The search answers it.
   const searchAsks = useMemo(() => {
     const view = readMapSearchView(filters.query);
-    return view.underGbp !== null || (pintsOnly && !namedBeer && view.drink !== null && !view.anyPint);
+    return !namedBeer && (view.priceLimit !== null || (pintsOnly && view.drink !== null && !view.anyPint));
   }, [filters.query, namedBeer, pintsOnly]);
   const located = userLocation !== null;
   const compare = useMemo<MapCompare | null>(() => pinsRevealed && priced && !searchAsks && !pinFavoritePint ? {
@@ -97,12 +98,18 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
 
   const compareDrink = useCallback(({ brandId }: CompareDrink) => {
     setDrinkMaxPence(null);
-    // Without a named beer the drink is the lane on the map, which a word in the search may only borrow.
-    setFilters((current) => ({
-      ...(brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current)),
-      maxPrice: brandId && readMapSearchView(current.query).beer?.id === brandId ? current.maxPrice : NO_PINT_PRICE_CAP,
-      query: withoutSearchDrinkWords(current.query),
-    }));
+    setFilters((current) => {
+      const view = readMapSearchView(current.query);
+      const sameBeer = brandId && view.beer?.id === brandId;
+      const keepQuestion = view.area && (sameBeer || (view.anyPint && !brandId));
+      const next = brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current);
+      const query = brandId ? next.query : withoutSearchDrinkWords(current.query);
+      return {
+        ...next,
+        maxPrice: sameBeer || (view.area && (view.beer || view.anyPint)) ? current.maxPrice : NO_PINT_PRICE_CAP,
+        query: keepQuestion ? current.query : query,
+      };
+    });
     onHome();
   }, [onHome, setDrinkMaxPence, setFilters]);
 

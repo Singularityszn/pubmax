@@ -3,15 +3,21 @@ import { describe, expect, it } from "vitest";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   mapSearchAnswer,
+  pintBudgetForControls,
+  withPintBudget,
+  namedBeerList,
+  searchBudgetPence,
+  withoutSearchLimit,
   readMapSearchView,
+  withoutSearchDrinkWords,
   searchAnswerMode,
 } from "@/lib/mapSearchView";
-import type { Venue } from "@/lib/venues";
+import { initialFilters, type Venue } from "@/lib/venues";
 
 describe("readMapSearchView", () => {
   it("reads a pint question with no drink, and one about a place", () => {
     expect(readMapSearchView("cheapest pint")).toMatchObject({ nameText: "", drink: "beer", beer: null, anyPint: true });
-    expect(readMapSearchView("Cheapest pint in Soho under £6")).toMatchObject({ nameText: "soho", drink: "beer", anyPint: true, underGbp: 6 });
+    expect(readMapSearchView("Cheapest pint in Soho under £6")).toMatchObject({ nameText: "soho", drink: "beer", anyPint: true, priceLimit: { kind: "under", gbp: 6 } });
     expect(readMapSearchView("the cheapest guinness in soho")).toMatchObject({ nameText: "soho", beer: { id: "guinness" }, anyPint: false });
     expect(readMapSearchView("cheapest wine near camden")).toMatchObject({ nameText: "camden", drink: "wine", anyPint: false });
     expect(readMapSearchView("cheap pint camden").area?.name).toBe("Camden");
@@ -21,6 +27,55 @@ describe("readMapSearchView", () => {
       expect(readMapSearchView(query)).toMatchObject({ nameText: expect.stringContaining("cheapest"), area: null });
     }
     expect(["The Pint Shop", "a"].map((query) => readMapSearchView(query).anyPint)).toEqual([false, false]);
+  });
+
+  it.each([
+    ["Guinness in Soho", "guinness", "soho"],
+    ["The Guinness in Soho", "guinness", "soho"],
+    ["Guinness Soho", "guinness", "soho"],
+    ["Neck Oil in Soho", "neck-oil", "soho"],
+    ["Stella near Soho", "stella-artois", "soho"],
+    ["Camden Hells near Shoreditch", "camden-hells", "shoreditch"],
+  ])("prices the requested beer in the area for %s", (query, id, place) => {
+    const view = readMapSearchView(query);
+    expect(view).toMatchObject({ nameText: place, drink: "beer", beer: { id }, anyPint: false });
+    expect(view.area?.slug).toContain(place);
+    expect(searchAnswerMode(view)).toBe("beer");
+  });
+
+  it("lets a price control show and replace the current search limit", () => {
+    for (const name of ["Guinness", "cheapest pint"]) {
+      const search = { ...initialFilters, query: `${name} in Soho under £6` };
+      expect(pintBudgetForControls(search)).toBe(5.99);
+      expect(withPintBudget(search, 5.99)).toEqual(search);
+      expect(pintBudgetForControls({ ...search, maxPrice: 5 })).toBe(5);
+      const raised = withPintBudget(search, 7);
+      expect(raised).toMatchObject({ query: `${name} in Soho`, maxPrice: 7 });
+      expect(pintBudgetForControls(raised)).toBe(7);
+      expect(withPintBudget(search, null).query).toBe(`${name} in Soho`);
+      const ten = { ...search, query: `${name} in Soho up to £10` };
+      expect(withPintBudget(ten, 10)).toBe(ten);
+      expect(withPintBudget(ten, null)).toMatchObject({ query: `${name} in Soho`, maxPrice: initialFilters.maxPrice });
+    }
+    const wine = { ...initialFilters, query: "wine under £6" };
+    expect(withPintBudget(wine, 7).query).toBe(wine.query);
+  });
+
+  it("reads a beer after an article when the question also names a price", () => {
+    expect(readMapSearchView("the Guinness under £6")).toMatchObject({
+      beer: { id: "guinness" }, nameText: "", priceLimit: { kind: "under", gbp: 6 },
+    });
+  });
+
+  it("removes only the beer when its name also contains the area", () => {
+    expect(withoutSearchDrinkWords("Camden Hells in Camden")).toBe("Camden");
+    expect(withoutSearchDrinkWords("Camden Hells Camden up to £7")).toBe("Camden up to £7");
+  });
+
+  it("leaves pub names and area names alone", () => {
+    for (const query of ["The Harp", "The Corona", "The Stella", "Camden", "Soho"]) {
+      expect(readMapSearchView(query)).toMatchObject({ nameText: query.toLowerCase(), beer: null, area: null });
+    }
   });
 });
 
@@ -38,6 +93,29 @@ function priced(prices: Record<string, number>) {
 function answerMode(query: string) {
   return searchAnswerMode(readMapSearchView(query));
 }
+
+it("carries a typed limit into the budget picker and removes only that limit on a new choice", () => {
+  const query = "Camden Hells in Camden up to £7";
+  expect(searchBudgetPence(readMapSearchView(query).priceLimit, null)).toBe(700);
+  expect(searchBudgetPence(readMapSearchView("Guinness under £6").priceLimit, null)).toBe(599);
+  expect(searchBudgetPence(readMapSearchView(query).priceLimit, 550)).toBe(550);
+  expect(withoutSearchLimit(query)).toBe("Camden Hells in Camden");
+  expect(withoutSearchLimit("UNDER £6  Neck Oil")).toBe("Neck Oil");
+  expect(withoutSearchLimit("The Seven Stars")).toBe("The Seven Stars");
+});
+
+it("keeps the comparison list inside the beer search area and price limit", () => {
+  const camden = readMapSearchView("Camden Hells in Camden").area!.centre;
+  const pubs = ["local", "limit", "missing", "far"].map((id) => ({
+    ...pub(id), latitude: camden.lat, longitude: camden.lng + (id === "far" ? 0.2 : 0),
+  }));
+  const prices = new Map([["local", { priceGbp: 6.5 }], ["limit", { priceGbp: 7 }], ["far", { priceGbp: 6.2 }]]);
+  const listed = (query: string) => namedBeerList(pubs, query, prices).map(({ id }) => id);
+  expect(listed("Camden Hells in Camden")).toEqual(["local", "limit", "missing"]);
+  expect(listed("Camden Hells in Camden under £7")).toEqual(["local"]);
+  expect(listed("Camden Hells in Camden up to £7")).toEqual(["local", "limit"]);
+  expect(namedBeerList(pubs, "Camden Hells", prices)).toBe(pubs);
+});
 
 describe("mapSearchAnswer priceRows", () => {
   const pubs = [pub("five"), pub("four"), pub("cheap"), pub("unpriced"), pub("dear")];
@@ -57,5 +135,16 @@ describe("mapSearchAnswer priceRows", () => {
   it("answers nothing for a name search or a drink nobody has priced", () => {
     expect(mapSearchAnswer(pubs, answerMode("the harp"), prices).priceRows).toBeNull();
     expect(mapSearchAnswer(pubs, answerMode("wine"), priced({})).priceRows).toBeNull();
+  });
+
+  it("includes the exact price for a maximum and excludes it for a strict limit", () => {
+    for (const phrase of ["up to £5", "max £5", "£5 or less"]) {
+      const view = readMapSearchView(`Guinness in Soho ${phrase}`);
+      expect(view).toMatchObject({ beer: { id: "guinness" }, nameText: "soho", priceLimit: { kind: "up to", gbp: 5 } });
+      const answer = mapSearchAnswer(pubs, searchAnswerMode(view), prices);
+      expect(answer.priceRows?.map(({ venue }) => venue.id)).toEqual(["cheap", "four", "five"]);
+    }
+    const strict = mapSearchAnswer(pubs, answerMode("Guinness in Soho less than £5"), prices);
+    expect(strict.priceRows?.map(({ venue }) => venue.id)).toEqual(["cheap", "four"]);
   });
 });
