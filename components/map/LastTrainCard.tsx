@@ -145,23 +145,28 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
-function provenanceCopyForDepartures(
-  departures: LastTrainResult["departures"] | undefined,
-): string {
-  const hasLiveDepartures = (departures ?? []).some((d) => d.live);
-  return hasLiveDepartures
-    ? "Live departures from TfL; last train uses the timetable."
-    : "Scheduled times from TfL, not a live feed.";
-}
-
-function provenanceCopyForResult(
-  data: Partial<LastRideResult> | LastTrainResult,
-): string {
-  const ride = data as Partial<LastRideResult>;
-  if (typeof ride.provenance === "string" && ride.provenance.trim()) {
-    return ride.provenance;
+export function lastRideTimingCopy(
+  cityId: CityId,
+  { trains, departures, decision, staticFallback, provenance }: LastRideResult,
+): { note?: string; provenance?: string } {
+  if (cityId !== "london") {
+    return typeof provenance === "string" && provenance.trim() ? { provenance } : {};
   }
-  return provenanceCopyForDepartures(ride.departures);
+  if (!trains.length && !departures?.length) {
+    if (staticFallback) {
+      return { note: "Station from our map. Live train times unavailable until TfL responds again." };
+    }
+    if (decision) return {};
+    return { note: "No last train time here tonight. Check TfL before you head out." };
+  }
+  if (!departures?.some((line) => line.live)) {
+    return { provenance: "Scheduled times from TfL, not a live feed." };
+  }
+  return {
+    provenance: trains.length
+      ? "Live departures from TfL; last train uses the timetable."
+      : "Live departures from TfL.",
+  };
 }
 
 // What the station line says about getting there. A street-walk answer
@@ -249,17 +254,6 @@ function emptyNoteForCity(cityId: CityId): string {
 function lastServiceLineLabel(lineName: string, mode: string): string {
   if (mode === "tram" || mode === "subway") return `Last ${lineName}`;
   return `Last ${lineDisplayLabel(lineName)}`;
-}
-
-function showLondonStaticFallback(
-  cityId: CityId,
-  data: LastTrainResult | undefined,
-): boolean {
-  return (
-    cityId === "london" &&
-    Boolean(data?.staticFallback) &&
-    (!data?.trains || data.trains.length === 0)
-  );
 }
 
 // The pub-native decision + live leave-by countdown + "send to crew" share.
@@ -433,7 +427,7 @@ export default function LastTrainCard({
   }
   // Provenance honesty (H5): prefer provider-supplied copy (Metrolink static);
   // London still scopes the live claim to departures only.
-  const provenance = readyData ? provenanceCopyForResult(readyData) : null;
+  const timing = readyData ? lastRideTimingCopy(cityId, readyData) : null;
   const walkCopy = readyData ? stationWalkCopy(readyData) : null;
 
   return (
@@ -466,11 +460,7 @@ export default function LastTrainCard({
         </>
       ) : null}
 
-      {readyData && showLondonStaticFallback(cityId, readyData) ? (
-        <p style={styles.note}>
-          Station from our map. Live train times unavailable until TfL responds again.
-        </p>
-      ) : null}
+      {timing?.note ? <p style={styles.note}>{timing.note}</p> : null}
 
       {decision ? (
         <DecisionBlock
@@ -546,7 +536,7 @@ export default function LastTrainCard({
         </div>
       ) : null}
 
-      {readyData ? <p style={styles.provenance}>{provenance}</p> : null}
+      {timing?.provenance ? <p style={styles.provenance}>{timing.provenance}</p> : null}
     </section>
   );
 }
