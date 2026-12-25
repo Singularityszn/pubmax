@@ -3,6 +3,7 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 import {
   desktopPlannerDrawer,
+  desktopVenueDrawer,
   expectSoleDesktopDrawer,
   openPlanOptions,
   planStops,
@@ -68,6 +69,10 @@ async function openMap(page: Page, path = "/map"): Promise<void> {
 
 function planner(page: Page) {
   return desktopPlannerDrawer(page);
+}
+
+function venue(page: Page) {
+  return desktopVenueDrawer(page);
 }
 
 async function expectSoleDrawer(
