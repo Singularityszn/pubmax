@@ -148,10 +148,12 @@ and automatic sheet opens do not count. Directory menu links use
 The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
 on **Plan a night** on a borough or station guide. The page path tells them apart.
 
-Pub pages count three link actions separately. Each event has no custom properties.
+Pub pages count five link actions separately. Each event has no custom properties.
 
 - `pub_price_list_clicked` counts a tap on **Drink prices** or **Pint prices**. Scrolling to a list or opening a shared fragment does not count.
 - `pub_menu_clicked` counts a tap on the pub's external menu. The directory and map also use this event.
+- `pub_cheaper_clicked` counts a tap on the **Cheaper nearby** line under the map button.
+- `pub_guide_clicked` counts a tap on the borough guide link under the map button.
 - `pub_map_clicked` counts a tap on the map link. Check the next `$pageview` on `/map` and `venue_sheet_opened` for arrival.
 
 On curated and UK base pub pages, the inline script handles early taps without

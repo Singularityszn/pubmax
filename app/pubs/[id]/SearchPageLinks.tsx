@@ -1,7 +1,5 @@
-import type { Route } from "next";
 import Link from "next/link";
 
-import { slugifyBorough } from "@/lib/boroughs";
 import type { SearchPubPage } from "@/lib/searchPubPages.server";
 
 function distanceLabel(metres: number) {
@@ -23,13 +21,6 @@ export default function SearchPageLinks({ page }: { page: SearchPubPage }) {
             </Link>
           </li>
         ))}
-        {page.borough ? (
-          <li>
-            <Link<string> href={`/borough/${slugifyBorough(page.borough)}` as Route} prefetch={false}>
-              Cheapest pints in {page.borough}
-            </Link>
-          </li>
-        ) : null}
       </ul>
     </section>
   );
