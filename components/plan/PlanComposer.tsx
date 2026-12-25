@@ -149,7 +149,7 @@ import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib
 import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
-import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
+import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_SOURCES, parsePlanningIntent, readPlanningIntent, settlePlanningIntent, type PlanningIntentSource } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import {
@@ -164,7 +164,7 @@ import {
   composerLockErrorFromResponse,
   lockRefusal,
   ROUTE_NEEDS_REFRESH_STATUS,
-  recordsBehindRequest, releaseAcceptedPlanContext, releasedAcceptanceStatus, replaceConflictingComposerRecords,
+  releaseAcceptedPlanContext, releasedAcceptanceStatus, replaceConflictingComposerRecords,
   resolveComposerHydration,
   seedProvisionalStop1,
   UNRESOLVED_ACCEPTED_STOP_LABEL,
@@ -352,8 +352,6 @@ export function pickedPlanStop(stop: DraftStop, venue: PlanVenueOption): DraftSt
     alternatives: [],
   };
 }
-
-const PLAN_ROUTE_DRAFT_KEY = "pubmaxx:plan-route-draft:v1";
 
 /** The area and daypart a route was sorted for, which a later edit to the night does not move. */
 type RouteNight = Pick<Partial<NightContext>, "nightArea" | "areaFocus" | "daypart">;
@@ -1333,6 +1331,16 @@ type ComposerDraftSaveFailure = "all" | "route" | "route-details" | "description
 
 function composerStopIdentity(stops: StoredPlanDraft["stops"]): string {
   return JSON.stringify(stops.map(({ venueId, venueName }) => venueId ? { venueId } : { venueName }));
+}
+
+function unseenPlanKeys({ v1, v2 }: ComposerDraftPair, stored: StoredRouteDraft | null, recovery: ReturnType<typeof projectComposerRecovery>) {
+  const shown = composerStopIdentity(recovery.route.route?.stops ?? []);
+  const unseen = (route: StoredRouteDraft | null) => !route?.stops.length || composerStopIdentity(route.stops) !== shown;
+  const keys: string[] = [];
+  if (unseen(readComposerRouteDraft({ v1, v2: null, pair: null }).route)) keys.push(PLAN_ROUTE_DRAFT_KEY);
+  if (unseen(readComposerRouteDraft({ v1: null, v2, pair: null }).route)) keys.push(PLAN_ROUTE_DRAFT_V2_KEY);
+  if (stored?.stops.length && unseen(stored) && recovery.intakeDraft === null) keys.push(PLAN_INTAKE_STORAGE_KEY);
+  return keys;
 }
 
 function composerRouteRecoveryContent(routeDraft: StoredRouteDraft): string {
@@ -4257,8 +4265,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
       const v2 = records.session?.[PLAN_DRAFT_V2_KEY];
       const routeV1 = records.local?.[PLAN_ROUTE_DRAFT_KEY];
       const routeV2 = records.local?.[PLAN_ROUTE_DRAFT_V2_KEY];
-      const routeRecovery = readComposerRouteDraft({
-        v1: routeV1 ?? null, v2: routeV2 ?? null,
+      const bytes = { v1: routeV1 ?? null, v2: routeV2 ?? null };
+      const routeRecovery = readComposerRouteDraft({ ...bytes,
         pair: routeV1 !== undefined && routeV2 !== undefined ? { v1: routeV1, v2: routeV2 } : null,
       });
       const recovery = projectComposerRecovery({
@@ -4268,11 +4276,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
         intake: parsePlanIntakeDraftWithMetadata(records.local?.[PLAN_INTAKE_STORAGE_KEY] ?? null),
         planningIntent: parsePlanningIntent(records.session?.[PLANNING_INTENT_STORAGE_KEY] ?? ""),
       }, routeRecovery);
-      return {
-        ...recovery,
-        previewToCopy: recoveredPreviewForStorage(recovery, routeRecovery),
-        unseen: recordsBehindRequest(routeRecovery.route?.stops, recovery.route.route?.stops, recovery.intakeDraft !== null),
-      };
+      return { ...recovery, previewToCopy: recoveredPreviewForStorage(recovery, routeRecovery),
+        unseen: unseenPlanKeys(bytes, routeRecovery.route, recovery) };
     } catch { return null; }
   }, [records, discarded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- read with the records, so a city picked in the open form never judges the plan again

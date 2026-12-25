@@ -448,13 +448,6 @@ export type ComposerRequestOwner = {
   unseen?: readonly string[];
 };
 
-/** A request in this tab can show in place of the route on the device, which another guest can have made. */
-export function recordsBehindRequest(stored: readonly SeedStop[] | undefined, shown: readonly SeedStop[] | undefined, showsAnswers: boolean): string[] {
-  const identity = (stops: readonly SeedStop[] = []) => JSON.stringify(stops.map(({ venueId, venueName }) => venueId || venueName));
-  if (!stored?.length || identity(stored) === identity(shown)) return [];
-  return [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, ...(showsAnswers ? [] : [PLAN_INTAKE_STORAGE_KEY])];
-}
-
 export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
   function read(storage: Storage | null, keys: string[]): Record<string, string | null | undefined> | null {
     if (!storage) return null;

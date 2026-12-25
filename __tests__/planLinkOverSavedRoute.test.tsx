@@ -47,6 +47,7 @@ import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { createPlanIntakeDraft } from "@/lib/planIntake";
+import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
@@ -518,4 +519,27 @@ it.each(["another guest", "this guest"])("keeps a route that a request in this t
   await accountArrives(true);
   expect(describedNight()).toBe(NEW_REQUEST);
   expect(PLAN_LOCAL_KEYS.map((key) => localStorage.getItem(key) !== null)).toEqual([maker === "this guest", maker === "this guest", false]);
+});
+
+it("keeps the displayed V1 route at sign-in and drops another guest's older V2", async () => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  expect(writePlanRouteDraftEnvelope({
+    stops: [{ key: 1, venueId: "venue-b", venueName: "Pub B", alternatives: [] }],
+    anchorVenueId: null, anchorSource: null, outcome: "unanchored", alternatives: [],
+    nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null,
+    warnings: [], groundingProof: null, operationKey: null, routeRevision: null, routeStale: true,
+  }, "map-generated", localStorage, T0 - 60_000).v2).toBe(true);
+  seedStaleRoute();
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  noteTabWrote(sessionStorage, PLAN_ROUTE_DRAFT_KEY, localStorage.getItem(PLAN_ROUTE_DRAFT_KEY));
+  openLink("");
+  await mountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toContain("Pub B");
+  await accountArrives(true);
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toContain("Pub A");
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBeNull();
 });
