@@ -2269,6 +2269,7 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
+  const timedPal = useRef<{ query: string; title: string | null } | null>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
   // chip tap the route status element only mounts with the same commit that
@@ -2816,7 +2817,9 @@ function PlanComposerForm({
     void Promise.resolve().then(() => {
       const handoffAsk = describeAskFromLocation().handoffAsk ?? liveHandoff;
       if (!handoffAsk?.trim()) return;
-      const firstPint = recoveredDraft?.startTime && planLinkSent(handoffAsk) ? null : palPlanStartInput(handoffAsk);
+      const requestedStart = palPlanStartInput(handoffAsk);
+      if (requestedStart) timedPal.current = { query: handoffAsk.trim(), title: null };
+      const firstPint = recoveredDraft?.startTime && planLinkSent(handoffAsk) ? null : requestedStart;
       markPlanLink(handoffAsk, "sent");
       if (firstPint) setStartTime(firstPint);
       submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint ?? undefined);
@@ -3342,9 +3345,13 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
-      const timedHandoff = firstPint || (planLinkSent(query) && palPlanStartInput(query));
+      const timedHandoff = timedPal.current?.query === query ? timedPal.current : null;
       const nightTitle = nightForm || timedHandoff ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
-      if (nightTitle) setTitle((previous) => (nightForm || previous === DEFAULT_PLAN_COMPOSER_TITLE) ? nightTitle : previous);
+      if (nightTitle) {
+        const priorSuggestion = timedHandoff?.title;
+        if (timedHandoff) timedHandoff.title = nightTitle;
+        setTitle((previous) => (!timedHandoff || previous === DEFAULT_PLAN_COMPOSER_TITLE || previous === priorSuggestion) ? nightTitle : previous);
+      }
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);

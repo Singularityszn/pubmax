@@ -1,6 +1,6 @@
-// The create sheet's Start and End rows: the words for a London start, the
-// day and time chips, and the end the route itself gives. Pure.
+// The London day and time used by the start field, Pal handoff and route labels.
 
+import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 
 const MINUTES_AT_EACH_PUB = 25;
@@ -52,6 +52,13 @@ function calendarDay(today: NonNullable<ReturnType<typeof londonToday>>, offset:
   return new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
 }
 
+function startsPlan(prefix: string): boolean {
+  const lead = prefix.toLowerCase().trim().replace(/(?:,|\b(?:at|from|for))$/, "").trim();
+  if (!lead || /\b(?:start(?:s|ing)?|begin(?:s|ning)?|meet(?:ing)?|first pint|pubs?|bars?|drinks?|crawl|night out|near me)$/.test(lead)) return true;
+  const place = lead.split(/\s+(?:in|around|near)\s+/).at(-1);
+  return NIGHT_AREAS.some((area) => [area.name, ...area.aliases].some((name) => name.toLowerCase() === place));
+}
+
 /** Only use a single start tied directly to the day. A range or an end is not a start. */
 export function palPlanStartInput(query: string, now = new Date()): string | null {
   const days = [...query.matchAll(/\b(today|tonight|tomorrow)\b/gi)];
@@ -65,7 +72,7 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   if (!/^(?:(?:night|evening)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
   const before = query.slice(0, first.index);
   const after = query.slice(last.index + last[0].length);
-  if (/\b(?:after|before|by|until|till?|finish(?:ing|es)?|end(?:ing|s)?|leav(?:e|es|ing)|home|train|bus|tube|closes?|closing|last orders|wrap up)\s*(?:at|by|for)?\s*$/i.test(before)) return null;
+  if (!startsPlan(before)) return null;
   if (/^\s*(?:finish|end|closes?|closing|last orders|curfew|train|bus|tube|departure)\b/i.test(after)) return null;
   if (/\d\s*(?:-|–|to|and|or)\s*$/i.test(before) || /^\s*(?:-|–|to|or)\s*\d/i.test(after)) return null;
 
