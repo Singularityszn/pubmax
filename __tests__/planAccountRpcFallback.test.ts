@@ -1,6 +1,6 @@
 // The account-claim RPCs are live in production. Signed-in joins and invite
 // redemptions must never fall back to account-blind writes when an account RPC
-// is unavailable. Claims keep their bounded compatibility fallback.
+// is unavailable.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -70,7 +70,7 @@ function missingFunction(name: string): { data: null; error: { code: string; mes
   };
 }
 
-describe("account claim RPC fallbacks", () => {
+describe("account claim RPC failures", () => {
   beforeEach(() => {
     supabase.rpc.mockReset();
     supabase.maybeSingleResults = [];
@@ -166,50 +166,19 @@ describe("account claim RPC fallbacks", () => {
     expect(supabase.queryCalls).not.toContainEqual(["eq", "user_id", USER_ID]);
   });
 
-  it("stamps the member row when the account claim function is unavailable", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("claim_plan_membership"));
-    supabase.maybeSingleResults.push({ data: { id: MEMBER_ID }, error: null });
-
-    await expect(claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID)).resolves.toBe("claimed");
-    expect(supabase.queryCalls.filter(([method, field, value]) =>
-      method === "is" && field === "membership_revoked_at" && value === null,
-    )).toHaveLength(1);
-
-    supabase.queryCalls = [];
-    supabase.maybeSingleResults.push({ data: null, error: null });
-    supabase.maybeSingleResults.push({ data: { user_id: USER_ID }, error: null });
-    await expect(claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID)).resolves.toBe("already_claimed");
-    expect(supabase.queryCalls.filter(([method, field, value]) =>
-      method === "is" && field === "membership_revoked_at" && value === null,
-    )).toHaveLength(2);
-
-    supabase.maybeSingleResults.push({ data: null, error: null });
-    supabase.maybeSingleResults.push({ data: { user_id: "44444444-4444-4444-8444-444444444444" }, error: null });
-    await expect(claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID)).resolves.toBe("conflict");
-  });
-
   it("stamps the Plan owner through the configured store", async () => {
     supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
 
     await expect(linkPlanOwnerUser(PLAN_ID, USER_ID)).resolves.toBe(true);
   });
 
-  it("maps the fallback membership unique violation to a conflict", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("claim_plan_membership"));
-    supabase.maybeSingleResults.push({
-      data: null,
-      error: { code: "23505", message: "duplicate key" },
-    });
+  it.each([
+    ["claim_plan_membership", () => claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID), "error"],
+    ["recover_plan_account_membership_atomic", () => recoverPlanMembership(PLAN_ID, USER_ID, "member-token"), { ok: false, error: "error" }],
+  ])("answers a retryable error when %s is unavailable", async (name, call, expected) => {
+    supabase.rpc.mockResolvedValue(missingFunction(name));
 
-    await expect(claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID)).resolves.toBe("conflict");
-  });
-
-  it("answers not_found when the recovery RPC is missing instead of a retryable error", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("recover_plan_account_membership_atomic"));
-
-    await expect(recoverPlanMembership(PLAN_ID, USER_ID, "member-token")).resolves.toEqual({
-      ok: false,
-      error: "not_found",
-    });
+    await expect(call()).resolves.toEqual(expected);
+    expect(supabase.queryCalls).toEqual([]);
   });
 });

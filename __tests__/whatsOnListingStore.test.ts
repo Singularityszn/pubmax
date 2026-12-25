@@ -17,7 +17,7 @@ const db = vi.hoisted(() => ({
   rows: [] as Row[],
   generations: [] as Array<{ kind: string; generated_at: string }>,
   failWrite: false,
-  schemaMiss: false,
+  failRead: false,
   configured: true,
   requiresStore: false,
   boundFilters: [] as string[],
@@ -38,12 +38,6 @@ vi.mock("@/lib/supabase", () => ({
   requiresSupabaseStore: () => db.requiresStore,
   requireSupabaseAdmin: () => ({
     rpc(_name: string, args: { p_kind: string; p_rows: Row[]; p_generated_at: string }) {
-      if (db.schemaMiss) {
-        return Promise.resolve({
-          data: null,
-          error: { message: "Could not find the table 'public.whats_on_listings'" },
-        });
-      }
       if (db.failWrite) return Promise.resolve({ data: null, error: { message: "write boom" } });
       db.rows = db.rows.filter((row) => row.kind !== args.p_kind);
       db.rows.push(...args.p_rows);
@@ -81,10 +75,10 @@ vi.mock("@/lib/supabase", () => ({
             order(column: string) {
               return {
                 range(from: number, to: number) {
-                  if (db.schemaMiss) {
+                  if (db.failRead) {
                     return Promise.resolve({
                       data: null,
-                      error: { message: "Could not find the table 'public.whats_on_listings'" },
+                      error: { message: "read boom" },
                     });
                   }
                   const matching = db.rows
@@ -100,10 +94,10 @@ vi.mock("@/lib/supabase", () => ({
           };
           return query;
         }
-        if (db.schemaMiss) {
+        if (db.failRead) {
           return Promise.resolve({
             data: null,
-            error: { message: "Could not find the table 'public.whats_on_listings'" },
+            error: { message: "read boom" },
           });
         }
         return Promise.resolve({ data: db.generations, error: null });
@@ -134,7 +128,7 @@ beforeEach(() => {
   db.rows = [];
   db.generations = [];
   db.failWrite = false;
-  db.schemaMiss = false;
+  db.failRead = false;
   db.configured = true;
   db.requiresStore = false;
   db.boundFilters = [];
@@ -363,22 +357,14 @@ describe("supabaseWhatsOnListingStore", () => {
     expect((await supabaseWhatsOnListingStore.readAll()).rows.map((row) => row.id)).toEqual(["kept"]);
   });
 
-  it("refuses a schema-miss memory write in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    db.schemaMiss = true;
-    const outcome = await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("lost")], GENERATED);
-    expect(outcome).toEqual({ written: 0, failed: true });
-    expect(await memoryWhatsOnListingStore.readAll()).toEqual({ rows: [], generatedAt: null });
-  });
-
-  it("marks a schema-miss read as failed while retaining memory fallback rows", async () => {
-    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("memory")], GENERATED);
-    db.schemaMiss = true;
+  it("marks a failed read as failed, never as an empty listing", async () => {
+    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("kept")], GENERATED);
+    db.failRead = true;
     await expect(supabaseWhatsOnListingStore.readAll()).resolves.toEqual({
-      rows: [eventRow("memory")],
-      generatedAt: GENERATED,
+      rows: [],
+      generatedAt: null,
       failed: true,
-      failure: "durable table missing (apply migration 0119)",
+      failure: "read boom",
     });
   });
 });

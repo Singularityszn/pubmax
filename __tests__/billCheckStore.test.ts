@@ -10,16 +10,12 @@ const db = vi.hoisted(() => ({
   rows: [] as Row[],
   inserts: [] as Row[],
   updates: [] as { patch: Row; filters: string[] }[],
-  schemaMiss: false,
   failWrites: false,
   uniqueViolation: false,
 }));
 
-vi.mock("@/lib/deploymentEnv", () => ({ isDeployedProduction: () => false }));
-
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
-  const TABLE_MISSING = "Could not find the table 'public.price_bill_checks' in the schema cache";
   function makeQuery() {
     const state = {
       op: "select" as "select" | "insert" | "update",
@@ -31,7 +27,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
       single: false,
     };
     const run = async () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
       if (state.op === "insert") {
         if (db.failWrites) return { data: null, error: { message: "insert boom" } };
         if (db.uniqueViolation) {
@@ -137,7 +132,6 @@ describe.each([
   beforeEach(() => {
     __resetBillChecks();
     db.rows.length = 0;
-    db.schemaMiss = false;
     db.failWrites = false;
     db.uniqueViolation = false;
   });
@@ -212,7 +206,6 @@ describe("the Supabase bill check store", () => {
     db.rows.length = 0;
     db.inserts.length = 0;
     db.updates.length = 0;
-    db.schemaMiss = false;
     db.failWrites = false;
     db.uniqueViolation = false;
     __resetBillChecks();
@@ -266,12 +259,5 @@ describe("the Supabase bill check store", () => {
     db.rows.push({ id: "check-bad", result: "mismatch", reviewed_at: null, lines: "oops" });
     const queue = await supabaseBillCheckStore.listMismatchesForReview();
     expect(queue.map((check) => check.id)).toEqual(["check-1"]);
-  });
-
-  it("falls back to memory outside production when the table is missing", async () => {
-    db.schemaMiss = true;
-    const stored = await supabaseBillCheckStore.record(MATCH);
-    expect(stored.result).toBe("match");
-    expect(await memoryBillCheckStore.listMismatchesForReview()).toEqual([]);
   });
 });

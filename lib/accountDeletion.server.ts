@@ -70,22 +70,6 @@ function isAuthDatabaseError(error: unknown): boolean {
   return !!error && typeof error === "object" && (error as { status?: unknown }).status === 500 && !isAlreadyGone(error);
 }
 
-/**
- * PostgREST's undefined-column answer, for the one read that asks for a column
- * migration `0151` adds. A deploy that lands before the migration must still
- * delete accounts.
- */
-function isMissingSenderProfileColumn(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  if (candidate.code === "42703") return true;
-  return (
-    typeof candidate.message === "string"
-    && /sender_profile_id/.test(candidate.message)
-    && /does not exist|schema cache/i.test(candidate.message)
-  );
-}
-
 function failureReason(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object") {
@@ -210,33 +194,24 @@ function supabaseDeps(): AccountDeletionDeps {
       }
     },
     async messagePhotoKeys(profileId, handle) {
-      const read = async (legacy: boolean): Promise<string[]> => {
-        const keys: string[] = [];
-        let cursor: string | undefined;
-        for (;;) {
-          const attached = admin().from("messages").select("id, attachment_object_key")
-            .not("attachment_object_key", "is", null);
-          const query = legacy
-            ? attached.eq("sender_handle", handle)
-            : attached.or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`);
-          const ordered = query.order("id").limit(LIST_PAGE);
-          const { data, error } = await (cursor ? ordered.gt("id", cursor) : ordered);
-          if (error) throw error;
-          const page = data ?? [];
-          for (const row of page) {
-            if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
-          }
-          if (page.length < LIST_PAGE) return keys;
-          const last = page.at(-1);
-          if (!last) return keys;
-          cursor = last.id;
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("messages").select("id, attachment_object_key")
+          .not("attachment_object_key", "is", null)
+          .or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`)
+          .order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
+        if (error) throw new Error(error.message);
+        const page = data ?? [];
+        for (const row of page) {
+          if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
         }
-      };
-      try {
-        return await read(false);
-      } catch (error) {
-        if (isMissingSenderProfileColumn(error)) return read(true);
-        throw error;
+        if (page.length < LIST_PAGE) return keys;
+        const last = page.at(-1);
+        if (!last) return keys;
+        cursor = last.id;
       }
     },
     async socialMediaKeys(profileId) {
