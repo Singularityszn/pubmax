@@ -2,9 +2,10 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import SignInScene from "@/components/auth/SignInScene";
+import { AskForCall } from "@/components/business/BusinessTalk";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
-import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
+import { CONTACT_EMAIL } from "@/lib/siteContact";
 
 /** Each line is something the product does today. Looks, directions and plans are counts of each, never of separate people. */
 const HELP: readonly { title: string; text: string }[] = [
@@ -35,7 +36,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
   },
   {
     name: "Pro",
-    monthly: 49,
+    monthly: 9,
     note: "Your first month is free. We ask before we charge you.",
     gets: [
       "Everything in Free",
@@ -46,7 +47,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
   },
   {
     name: "Max",
-    monthly: 99,
+    monthly: 19,
     note: "Coming later.",
     gets: ["Everything in Pro", "How many people come back", "How you compare with pubs near you", "All your pubs added up"],
   },
@@ -57,10 +58,6 @@ const STEPS = [
   "Show us you run it. A work email, a phone number or paperwork will do.",
   "We check, then your page opens.",
 ] as const;
-
-const CALL_MAILTO = `${CONTACT_MAILTO}?subject=${encodeURIComponent("A call about my pub")}&body=${encodeURIComponent(
-  "Pub name:\nPhone number:\nGood days and times to call:\n",
-)}`;
 
 /** Heights of the two crops, in CSS pixels. */
 const WIDE = 594;
@@ -83,6 +80,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
             <Button asChild size="large" shape="pill" data-primary-action="">
               <Link<string> href={signUp}>Set up your pub</Link>
             </Button>
+            <AskForCall />
           </div>
         </Screen>
       </div>
@@ -129,7 +127,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         <section aria-labelledby="business-talk">
           <h2 id="business-talk">Talk to us</h2>
           <p>Email {CONTACT_EMAIL} with your pub’s name and a good time, and we’ll ring you.</p>
-          <a className="businessLink" href={CALL_MAILTO}>Ask for a call</a>
+          <AskForCall />
         </section>
       </div>
     </>

@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SignInScene from "@/components/auth/SignInScene";
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
+import BusinessTalk from "@/components/business/BusinessTalk";
 import BusinessToday from "@/components/business/BusinessToday";
 import BusinessWelcome from "@/components/business/BusinessWelcome";
 import ClaimPub from "@/components/business/ClaimPub";
@@ -61,6 +62,7 @@ export default function BusinessApp() {
         {welcome ? <BusinessWelcome signUp={doorHref("signup", code)} />
           : session ? <MyPubs key={`${session.user.id}:${accountRevision}`} />
           : <p className="businessWait" role="status">Opening your pub…</p>}
+        {welcome ? null : <BusinessTalk />}
       </main>
     </div>
   );
