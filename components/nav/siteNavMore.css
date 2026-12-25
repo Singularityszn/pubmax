@@ -1,0 +1,58 @@
+/* Both the top layer and the portal escape the bar's backdrop filter. */
+.siteNavMoreMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: calc(var(--z-tabbar) + 1);
+  display: flex;
+  flex-direction: column;
+  width: 17.5rem;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  box-shadow: var(--shadow-sm);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Without CSS anchors, React measures the trigger once it starts. */
+.siteNavMoreMenu[popover] {
+  display: none;
+  top: calc(var(--topbar-inset) + var(--topbar-h) + 8px);
+  right: 8px;
+  max-height: calc(100dvh - var(--topbar-inset) - var(--topbar-h) - 16px - var(--chrome-bottom-clearance, 0px));
+}
+
+.siteNavMoreMenu:popover-open {
+  display: flex;
+}
+
+@supports (top: anchor(bottom)) {
+  .siteNavMoreBtn[popovertarget] {
+    anchor-name: --site-nav-more;
+  }
+
+  .siteNavMoreMenu[popover] {
+    position-anchor: --site-nav-more;
+    inset: calc(anchor(bottom) + 8px) max(8px, anchor(right)) calc(8px + var(--chrome-bottom-clearance, 0px)) 8px;
+    margin: 0 0 auto auto;
+    width: auto;
+    max-width: 17.5rem;
+    max-height: max-content;
+  }
+}
+
+.siteNavMoreMenu button:disabled {
+  cursor: default;
+}
+
+/* On a first visit the streamed page replaces the loading bar, taking any open
+   menu with it. Keep its space until the durable trigger arrives. Without JS
+   the bar stays, and moving between pages never hides it. */
+@media (scripting: enabled) {
+  .routeLoadingShell .siteNavMore[data-early] {
+    visibility: hidden;
+  }
+}
