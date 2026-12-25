@@ -1,11 +1,11 @@
 name: CI
 
-# Hosted Ubuntu with a self-hosted option for the merge queue. CI check is the
-# one aggregate: it needs every job here, the RLS session tests, Security CI,
-# the freshness gate and the browser law pins included. The layout pins and
-# the nightly full suite live in e2e.yml; performance.yml and prod-smoke.yml
-# hold the other Playwright jobs. Job timeout-minutes are the ceilings
-# already measured for these jobs; see docs/CI_RUNBOOK.md.
+# Hosted Ubuntu runs the merge queue. CI check is the one aggregate: it needs
+# every job here, the RLS session tests, Security CI, the freshness gate and
+# the browser law pins included. The layout pins and the nightly full suite
+# live in e2e.yml; performance.yml and prod-smoke.yml hold the other
+# Playwright jobs. Job timeout-minutes are the ceilings already measured for
+# these jobs; see docs/CI_RUNBOOK.md.
 
 on:
   pull_request:
@@ -74,8 +74,8 @@ jobs:
     # cache that pull requests restore.
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
-    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    # GitHub-hosted for every event: the type check needs more memory than the
+    # Mac pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 41
     steps:
@@ -198,8 +198,8 @@ jobs:
     name: ${{ github.event_name == 'pull_request' && 'Review and related tests' || 'Production build' }}
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
-    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    # GitHub-hosted for every event: the build needs more memory than the Mac
+    # pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 44
     steps:
@@ -356,9 +356,7 @@ jobs:
     name: Unit tests (${{ matrix.shard }}/3)
     needs: [queue-proof]
     if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request' && github.event_name != 'schedule' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 22
     strategy:
       fail-fast: false
@@ -772,8 +770,8 @@ jobs:
     needs: [queue-proof]
     if: &report-active ${{ (github.event_name != 'pull_request' || !cancelled()) && github.event_name != 'schedule' }}
     # ubuntu-26.04 has no postgresql-16 package. GitHub-hosted for every
-    # event: on the pubmax-linux Mac runner the job passes its 30 minute
-    # limit. The workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
+    # event: under x64 emulation the job passes its 30 minute limit. The
+    # workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -912,8 +910,8 @@ jobs:
     name: Security CI check
     needs: [queue-proof]
     if: ${{ (github.event_name != 'pull_request' || !cancelled()) && (github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1') }}
-    # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
-    # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
+    # GitHub-hosted for every event: semgrep-core fails under x64 emulation.
+    # See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     # The weekly and manual runs read every commit of every ref, so they get more time.
     timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
@@ -1170,9 +1168,7 @@ jobs:
   freshness:
     name: Freshness check
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || github.event.schedule == '47 7 * * *') }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -1231,10 +1227,8 @@ jobs:
     name: Coverage
     needs: [unit-tests]
     if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
-    # The same machine as the shards, so the blobs name the same paths.
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # The same hosted image as the shards, so the blobs name the same paths.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1312,9 +1306,7 @@ jobs:
     name: CI check
     if: *report-active
     needs: [queue-proof, lint-and-types, production-build, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # A pull request leaves the heavy checks to the merge queue, so main must
