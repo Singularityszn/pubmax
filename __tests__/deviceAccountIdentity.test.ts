@@ -21,6 +21,7 @@ import {
   subscribeDeviceAccountSession,
   subscribeDeviceIdentity,
 } from "@/lib/deviceAccountIdentity";
+import { LAST_MAP_PICTURE_KEY } from "@/lib/lastMapPicture";
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
@@ -671,6 +672,12 @@ describe("device account identity", () => {
     });
     clearDeviceAccountArtifacts(legacy);
     expect(legacy.getItem(NIGHT_PROFILE_DEVICE_KEY)).not.toBeNull();
+  });
+
+  it("takes the picture of the last map with the account, without waking other tabs for each new one", () => {
+    const local = fakeStorage({ [LAST_MAP_PICTURE_KEY]: "{}" });
+    clearDeviceAccountArtifacts(local);
+    expect([local.getItem(LAST_MAP_PICTURE_KEY), new Set<string>(DEVICE_IDENTITY_LOCAL_KEYS).has(LAST_MAP_PICTURE_KEY)]).toEqual([null, false]);
   });
 
   it("takes the unconfirmed Pint Drops with the account, on a switch and on sign-out", () => {

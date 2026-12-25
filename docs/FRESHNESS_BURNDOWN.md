@@ -93,7 +93,6 @@ below.
 | weather | STALE | 469.6h / 48h | (a) operational | low | operator |
 | whats_on | STALE | 660h / 48h | (a) operational, plus a separate architecture gap | medium-high | operator, then code |
 | whats_on_sport_fixtures | UNTRACKED | 469.1h / no budget | (a) operational (issue #408) | low-medium | code |
-| events_live_eventbrite | LIVE | n/a | n/a | none | n/a |
 | pint_index_snapshot | UNTRACKED | 540h / no budget | (c) episodic, light-touch ceiling | low | code |
 | late_food_evidence | UNTRACKED | 264h / no budget | (c) episodic, needs ceiling | low | code |
 | pubmaxxing_seed | UNTRACKED | 756h / no budget | (c) episodic, needs ceiling | low | code |

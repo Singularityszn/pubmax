@@ -603,9 +603,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   const routeController = new AbortController();
   const routeTimer = setTimeout(() => routeController.abort(), LAST_TRAIN_ROUTE_BUDGET_MS);
   try {
-  // Destination is client-only (user story 23): the card keeps the label in
-  // sessionStorage and never sends it here. Ignore any legacy ?destination=
-  // query so home/station labels cannot land in access logs or edge caches.
+  // Ignore any legacy ?destination= query so home/station labels cannot land in
+  // access logs or edge caches.
   const destinationLabel = null;
 
   // 1) Nearest station. Retried once for transient failures; any failure here is

@@ -4,7 +4,7 @@ import "server-only";
 // in, proposed line items out, and nothing written anywhere.
 //
 // THE SHARED JSON LANE (lib/claudeJson.server.ts): Claude on the shared key,
-// a strict JSON schema, a timeout and a token cap, and an Arize span with a
+// a strict JSON schema, a timeout and a token cap, and a PostHog report with a
 // static route tag. The bill check reads bills through the same client. The
 // paid ceiling is spent by the route (`paidSpendBudgetRefusal("board-read")`)
 // before this is called.
@@ -14,8 +14,8 @@ import "server-only";
 // Nothing here ever returns a price the model did not read off the photo,
 // because `parseBoardReadAnswer` keeps only rows it can check.
 //
-// The photo and the model's text never enter logs or tracing: the span records
-// the model, the token counts and a fixed error, nothing else.
+// The photo and the model's text never enter logs or analytics: the report
+// holds the model, the token counts and an error flag, nothing else.
 
 import { z } from "zod";
 
@@ -83,7 +83,6 @@ export async function readBoardPhoto(
       schema: z.object({ rows: z.array(modelRowSchema) }),
       maxTokens: BOARD_READ_MAX_TOKENS,
       timeoutMs: BOARD_READ_TIMEOUT_MS,
-      failure: "Board read failed.",
     },
     deps,
   );

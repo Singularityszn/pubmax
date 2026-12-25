@@ -146,8 +146,7 @@ export function desktopRailViewportSnapshot(): boolean {
   return typeof window !== "undefined" && window.matchMedia(DESKTOP_RAIL_MEDIA_QUERY).matches;
 }
 
-// VenueDetailStatus, detailStatusFor and venueUpdateKey (all pure) now live in
-// @/lib/pubMap.
+// VenueDetailStatus and detailStatusFor (both pure) now live in @/lib/pubMap.
 
 export type UserLocation = {
   lat: number;

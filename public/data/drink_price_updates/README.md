@@ -1,9 +1,7 @@
 # Permissible-source DRINK price updates
 
 Versioned, provenance-stamped price files for individual drinks on the E1
-**drinks menu** (`lib/drinks.ts`) — the per-drink counterpart to
-`public/data/price_updates/` (which refreshes a venue's single cheapest-pint
-baseline). Community drink ratings/observations remain the live signal — a
+**drinks menu** (`lib/drinks.ts`). Community drink ratings/observations remain the live signal — a
 fresher community observation always beats an update here (see
 `lib/drinkPriceUpdates.ts` `mergeDrinkPriceUpdates`).
 

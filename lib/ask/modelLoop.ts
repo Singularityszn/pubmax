@@ -22,7 +22,7 @@ import {
   claudePromptTokens,
   type ClaudeClient,
 } from "@/lib/claudeClient.server";
-import { traceArizeModelLoop, type ArizeModelLoopSpans } from "@/lib/observability/arize";
+import { startModelCall } from "@/lib/posthog/modelCall";
 
 const MAX_ROUNDS = 3;
 /** Tool calls one model round may run. */
@@ -54,7 +54,6 @@ function systemPrompt(): string {
 }
 
 type AskToolHandlers = {
-  toolCall: ArizeModelLoopSpans["toolCall"];
   ctx: AskToolContext;
   toolResults: AskToolResult[];
 };
@@ -63,7 +62,7 @@ type AskToolHandlers = {
  * Runs one model tool call and returns the reply the model reads, as JSON
  * text. A name off the allowlist
  * or arguments that are not an object get an error reply and run nothing.
- * A tool failure rethrows: the tool span records it and the loop ends.
+ * A tool failure rethrows and the loop ends.
  */
 async function askToolReply(
   name: string,
@@ -72,25 +71,7 @@ async function askToolReply(
 ): Promise<string> {
   if (!isAskToolName(name)) return JSON.stringify({ error: "Tool not allowlisted." });
   if (!args) return JSON.stringify({ error: "Tool arguments were not a JSON object." });
-  const toolSpan = handlers.toolCall({ name, input: args });
-  let result: AskToolResult;
-  try {
-    result = await runAskTool(name, args, {
-      ...handlers.ctx,
-      skipModel: true,
-    });
-  } catch (error) {
-    toolSpan?.setError(error);
-    toolSpan?.end();
-    throw error;
-  }
-  toolSpan?.setOutput(
-    JSON.stringify({
-      ok: result.ok,
-      answerHint: result.answerHint,
-    }),
-  );
-  toolSpan?.end();
+  const result = await runAskTool(name, args, { ...handlers.ctx, skipModel: true });
   handlers.toolResults.push(result);
   return JSON.stringify({
     ok: result.ok,
@@ -126,9 +107,8 @@ function askClaudeMessages(query: string, turns: AskTurn[] = []): Anthropic.Mess
 /**
  * Run a bounded model tool loop on Claude, on the shared SDK client unless a
  * test or eval passes one. Returns null when there is no key or the request
- * fails before any useful tool result. Traced as one AGENT span with the model
- * rounds and tool executions as children. See docs/rules/lib-observability.md
- * for the Arize and PostHog activation rules.
+ * fails before any useful tool result. Each round is one PostHog
+ * `$ai_generation` (docs/rules/lib-observability.md).
  */
 export async function runAskModelLoop(input: {
   query: string;
@@ -140,7 +120,7 @@ export async function runAskModelLoop(input: {
   claude?: ClaudeClient;
   /** Whole-loop deadline; defaults to TIMEOUT_MS. */
   timeoutMs?: number;
-  /** Static route tag for the trace (e.g. "api/ask"). */
+  /** Static route tag for the model-call report (e.g. "api/ask"). */
   traceRoute?: string;
   /**
    * The ask only wants pubs, so the first round that finds some ends the loop.
@@ -155,111 +135,91 @@ export async function runAskModelLoop(input: {
   const messages = askClaudeMessages(input.query, input.turns);
   const tools = askClaudeTools();
 
-  return traceArizeModelLoop({
-    route: input.traceRoute ?? "ask/model-loop",
-    model,
-    provider: "anthropic",
-    prompt: input.query,
-    invocationParameters: { max_tokens: CLAUDE_MAX_TOKENS, effort: CLAUDE_EFFORT },
-    run: async ({ modelRound, toolCall, setError }) => {
-      const toolResults: AskToolResult[] = [];
-      let tracedMessageCount = 0;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), input.timeoutMs ?? TIMEOUT_MS);
+  const toolResults: AskToolResult[] = [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), input.timeoutMs ?? TIMEOUT_MS);
 
+  try {
+    for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      const call = startModelCall({
+        route: input.traceRoute ?? "ask/model-loop",
+        model,
+        provider: "anthropic",
+      });
+      let message: Anthropic.Message;
       try {
-        for (let round = 0; round < MAX_ROUNDS; round += 1) {
-          const roundSpan = modelRound({
-            prompt: JSON.stringify(messages.slice(tracedMessageCount)),
-          });
-          tracedMessageCount = messages.length;
-          let message: Anthropic.Message;
-          try {
-            message = await client
-              .stream(
-                {
-                  model,
-                  max_tokens: CLAUDE_MAX_TOKENS,
-                  // The tools and prompt are the same for every asker: the
-                  // marker on the prompt caches both across asks, and the
-                  // top-level marker lets a later round of this ask read the
-                  // earlier rounds from the cache too.
-                  system: claudeCachedSystem(systemPrompt()),
-                  tools,
-                  cache_control: { type: "ephemeral" },
-                  output_config: { effort: CLAUDE_EFFORT },
-                  messages,
-                },
-                { signal: controller.signal },
-              )
-              .finalMessage();
-          } catch (error) {
-            roundSpan?.setError(error);
-            roundSpan?.end();
-            setError(error);
-            return toolResults.length ? { toolResults } : null;
-          }
-          roundSpan?.setUsage({
-            promptTokens: claudePromptTokens(message.usage),
-            completionTokens: message.usage.output_tokens,
-          });
-          const toolUses = message.content.filter(
-            (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
-          );
-          roundSpan?.setOutput(
-            JSON.stringify({
-              content:
-                message.content
-                  .flatMap((block) => (block.type === "text" ? [block.text] : []))
-                  .join("") || null,
-              toolCalls: toolUses.map((use) => use.name),
-            }),
-          );
-          roundSpan?.end();
-
-          if (message.stop_reason !== "tool_use" || toolUses.length === 0) {
-            return { toolResults };
-          }
-
-          // The whole assistant turn goes back, thinking blocks included.
-          messages.push({ role: "assistant", content: message.content });
-          // Claude needs a result for every call it made, so a call past the
-          // round's cap gets an error result rather than none.
-          const results: Anthropic.ToolResultBlockParam[] = [];
-          for (const [index, use] of toolUses.entries()) {
-            if (index >= MAX_TOOLS_PER_ROUND) {
-              results.push({
-                type: "tool_result",
-                tool_use_id: use.id,
-                is_error: true,
-                content: JSON.stringify({ error: `Only ${MAX_TOOLS_PER_ROUND} tools run per round.` }),
-              });
-              continue;
-            }
-            const args =
-              use.input && typeof use.input === "object" && !Array.isArray(use.input)
-                ? (use.input as Record<string, unknown>)
-                : null;
-            results.push({
-              type: "tool_result",
-              tool_use_id: use.id,
-              content: await askToolReply(use.name, args, { toolCall, ctx: input.ctx, toolResults }),
-            });
-          }
-          if (input.stopAtFirstPicks && toolResults.some((result) => result.cards.length > 0)) {
-            return { toolResults };
-          }
-          // Every result goes back in one user message.
-          messages.push({ role: "user", content: results });
-        }
-
-        return { toolResults };
-      } catch (error) {
-        setError(error);
+        message = await client
+          .stream(
+            {
+              model,
+              max_tokens: CLAUDE_MAX_TOKENS,
+              // The tools and prompt are the same for every asker: the
+              // marker on the prompt caches both across asks, and the
+              // top-level marker lets a later round of this ask read the
+              // earlier rounds from the cache too.
+              system: claudeCachedSystem(systemPrompt()),
+              tools,
+              cache_control: { type: "ephemeral" },
+              output_config: { effort: CLAUDE_EFFORT },
+              messages,
+            },
+            { signal: controller.signal },
+          )
+          .finalMessage();
+      } catch {
+        call.fail();
+        call.end();
         return toolResults.length ? { toolResults } : null;
-      } finally {
-        clearTimeout(timer);
       }
-    },
-  });
+      call.setUsage({
+        promptTokens: claudePromptTokens(message.usage),
+        completionTokens: message.usage.output_tokens,
+      });
+      call.end();
+      const toolUses = message.content.filter(
+        (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
+      );
+
+      if (message.stop_reason !== "tool_use" || toolUses.length === 0) {
+        return { toolResults };
+      }
+
+      // The whole assistant turn goes back, thinking blocks included.
+      messages.push({ role: "assistant", content: message.content });
+      // Claude needs a result for every call it made, so a call past the
+      // round's cap gets an error result rather than none.
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const [index, use] of toolUses.entries()) {
+        if (index >= MAX_TOOLS_PER_ROUND) {
+          results.push({
+            type: "tool_result",
+            tool_use_id: use.id,
+            is_error: true,
+            content: JSON.stringify({ error: `Only ${MAX_TOOLS_PER_ROUND} tools run per round.` }),
+          });
+          continue;
+        }
+        const args =
+          use.input && typeof use.input === "object" && !Array.isArray(use.input)
+            ? (use.input as Record<string, unknown>)
+            : null;
+        results.push({
+          type: "tool_result",
+          tool_use_id: use.id,
+          content: await askToolReply(use.name, args, { ctx: input.ctx, toolResults }),
+        });
+      }
+      if (input.stopAtFirstPicks && toolResults.some((result) => result.cards.length > 0)) {
+        return { toolResults };
+      }
+      // Every result goes back in one user message.
+      messages.push({ role: "user", content: results });
+    }
+
+    return { toolResults };
+  } catch {
+    return toolResults.length ? { toolResults } : null;
+  } finally {
+    clearTimeout(timer);
+  }
 }

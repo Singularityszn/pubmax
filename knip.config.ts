@@ -1,8 +1,7 @@
 // KNIP IS THE DEAD-CODE GATE: UNREAD FILES, UNREAD EXPORTS, UNREAD DEPENDENCIES.
 //
-// `npm run deadcode` runs scripts/deadcode-gate.mjs: same knip, then on a
-// branch subtracts findings origin/main already has. `npm run deadcode:all`
-// is the unfiltered run. `verify` runs deadcode after `typecheck`.
+// `npm run deadcode` is plain knip over the whole tree. CI runs it in the
+// `Lint` step of ci.yml, so main stays at zero findings.
 //
 // This is `.ts` rather than `.json` so the agent-tooling ignore list is READ
 // from lib/agentToolingPaths.mjs rather than being a second hand-written copy
@@ -65,9 +64,6 @@ const config: KnipConfig = {
     // tracing what it imports: the judgment leaf it calls is reached from here
     // and nowhere else, and an ignore would report that leaf as dead.
     "scripts/harvest/uk-prices/record-judgment-fixtures.mjs",
-    // Refreshes __tests__/fixtures/typesafe/conciergeIntentProbabilities.json
-    // and needs TYPESAFE_API_KEY.
-    "scripts/record_concierge_intent_probabilities.ts",
     // Standalone disposable Plan browser proof; traces its database helper too.
     "scripts/e2e/run-disposable-plan-browser.mjs",
     // run-disposable-plan-auth.mjs --perf-ab spawns this script by path.
@@ -78,6 +74,8 @@ const config: KnipConfig = {
     "e2e/preparePlanAuthCompiler.ts",
     // verify-changed.mjs names this Vitest reporter by path.
     "scripts/ci/coldLateImports.mjs",
+    // verify-changed.mjs starts this script by path.
+    "scripts/vitest-related.mjs",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.
@@ -222,9 +220,7 @@ const config: KnipConfig = {
   // scripts/gen-store-screenshots.mjs). Neither is a direct root dependency.
   // The nested MCP package declares postcss itself; its proof CLIs use the
   // root Playwright installation, as scripts/chatgpt-map/README.md describes.
-  // openai is imported only by @arizeai/openinference-instrumentation-openai when
-  // Arize tracing registers; this app never imports it directly.
-  ignoreDependencies: ["postcss", "playwright", "openai"],
+  ignoreDependencies: ["postcss", "playwright"],
   // The bytes of lib/venues.ts feed the published price digest
   // (scripts/build_slim_index.mjs), so any edit there restamps every data pack.
   ignoreIssues: { "lib/venues.ts": ["exports"] },

@@ -4,8 +4,8 @@ import {
   moderatorReportEvidence,
   mergeProfileCoverQueue,
   profileCoverFromAvatar,
-  readQueueResponse,
 } from "@/app/admin/AdminClient";
+import { readQueue } from "@/app/admin/moderationQueues";
 
 describe("admin profile cover queue", () => {
   it("keeps a real rotation identity and leaves mirror-only covers without one", () => {
@@ -29,7 +29,7 @@ describe("admin profile cover queue", () => {
   it("closes non-ok queue responses instead of leaving their body open", async () => {
     const response = new Response("temporary failure", { status: 503 });
 
-    expect(await readQueueResponse(response)).toEqual({});
+    expect(await readQueue(Promise.resolve(response), (body) => body.avatars)).toEqual({ status: "failed" });
     expect(response.bodyUsed).toBe(true);
   });
 

@@ -5,7 +5,7 @@ import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import { mapPixelRatio } from "./webgl";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
-type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean; pubsPaint?: Promise<void> };
+type MapBoot = { host: HTMLElement; wide: boolean; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean; pubsPaint?: Promise<void> };
 type BootWindow = Window & { __pubmaxMapBoot?: MapBoot };
 
 const OPENING_PAINT_LIMIT_MS = 1000;
@@ -50,7 +50,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.
   const container = options.container;
   const fits =
     map && container instanceof HTMLElement && Array.isArray(options.center) &&
-    !options.canvasContextAttributes && window.matchMedia(PHONE_MAP_QUERY).matches &&
+    !options.canvasContextAttributes && window.matchMedia(PHONE_MAP_QUERY).matches !== boot.wide &&
     sameCameraPose(
       MAP_OPENING_PREVIEW_CAMERA,
       {

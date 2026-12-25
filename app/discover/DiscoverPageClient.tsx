@@ -18,7 +18,6 @@ import {
 } from "@/lib/leaderboard";
 import { computeThenVsNow, type ThenVsNowItem } from "@/lib/thenVsNow";
 import LeaderboardTable from "@/components/discovery/LeaderboardTable";
-import CityRivalryTable from "@/components/discovery/CityRivalryTable";
 import TonightBoard from "@/components/discovery/TonightBoard";
 import EditorialCard, { type EditorialCardData } from "@/components/discovery/EditorialCard";
 import TonightMapPointer from "@/components/discovery/TonightMapPointer";
@@ -26,17 +25,10 @@ import MusicTonightLane from "@/components/discovery/MusicTonightLane";
 import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import GardenTonightCard from "@/components/discovery/GardenTonightCard";
 import ThenVsNowCard from "@/components/discovery/ThenVsNowCard";
-import SiteNav from "@/components/nav/SiteNav";
-import Screen from "@/components/ui/screen";
 import { CategoryShowcase } from "@/components/drinks/CategoryShowcase";
 import { brandsForCategory } from "@/lib/drinkBrands";
-import {
-  categoryLabel,
-  MAP_LENS_DRINK_CATEGORIES,
-  type DrinkCategory,
-} from "@/lib/drinks";
+import type { DrinkCategory } from "@/lib/drinks";
 import { KNOWN_CUISINE_TAGS } from "@/lib/cuisineTags";
-import type { CityRivalryEntry } from "@/lib/cityRivalry";
 import { runDiscoverAnalysisLoad, scheduleDiscoverAnalysisLoad } from "@/lib/discoverLazy";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import {
@@ -75,25 +67,6 @@ const DISCOVER_CUISINE_CHIPS = [
 
 /** Brand jump chips — beer + wine only (honest coverage on the map). */
 const JUMP_BY_BRAND_CATEGORIES = ["beer", "wine"] as const satisfies ReadonlyArray<DrinkCategory>;
-
-/**
- * Discover lede lists every drink the map can lens, derived from
- * `MAP_LENS_DRINK_CATEGORIES` so a new lens (coffee today) cannot drift out of
- * the browse sentence. `alcohol-free` keeps the noun "drinks" so the bare
- * adjective does not hang in the list.
- */
-function discoverDrinkBrowseLede(
-  categories: readonly DrinkCategory[] = MAP_LENS_DRINK_CATEGORIES,
-): string {
-  const labels = categories.map((category) => {
-    const label = categoryLabel(category).toLocaleLowerCase("en-GB");
-    return category === "alcohol-free" ? "alcohol-free drinks" : label;
-  });
-  if (labels.length === 0) return "Browse drinks on the map.";
-  if (labels.length === 1) return `Browse ${labels[0]}.`;
-  const last = labels[labels.length - 1]!;
-  return `Browse ${labels.slice(0, -1).join(", ")} and ${last}.`;
-}
 
 // "Explore by drink" → /map deep-link. decodeCrawl (lib/crawlUrl) maps these:
 //   cocktail → requireCocktails + drinkCategory
@@ -224,28 +197,22 @@ function heritageCrawlCards(crawls: CuratedCrawl[]): EditorialCardData[] {
   }));
 }
 
-type DiscoverPageClientProps = {
-  rivalry: CityRivalryEntry[];
+type DiscoverBodyProps = {
   heritageCrawls: CuratedCrawl[];
   walks: DiscoverWalks;
-  embedded?: boolean;
 };
 
 export function DiscoverBody({
-  rivalry,
   heritageCrawls,
   walks,
-  embedded = false,
-}: DiscoverPageClientProps) {
+}: DiscoverBodyProps) {
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
     () => readPreferredCity() ?? DEFAULT_CITY_ID,
     () => DEFAULT_CITY_ID, // SSR snapshot
   );
   const [entries, setEntries] = useState<DiscoverBoardRow[]>([]);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
-    embedded ? "loading" : "idle",
-  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   // "Then vs Now" is best-effort and independent of the leaderboard: it needs
   // BOTH the dataset (for baseline prices + names) and the community drops. If
   // either fetch fails we just leave this empty and show a friendly note — the
@@ -428,48 +395,12 @@ export function DiscoverBody({
     return () => window.removeEventListener("scroll", armReveal);
   }, []);
 
-  const Root = embedded ? "div" : "main";
-
   return (
-    <Root
-      id={embedded ? undefined : "main"}
-      className={embedded ? "discoverPage discoverPageEmbedded" : "discoverPage"}
-      data-embed-load={embedded ? status : undefined}
+    <div
+      className="discoverPage discoverPageEmbedded"
+      data-embed-load={status}
       ref={setRevealRoot}
     >
-      {!embedded ? <SiteNav active="discover" /> : null}
-
-      {/* The route's head is the launch Screen (docs/design/LAUNCH_SCREENS.md):
-          kicker, the h1, one painted action onto the map, and the nearest pint
-          as the quiet way onward. */}
-      {!embedded ? (
-        <Screen
-          as="section"
-          className="discoverHead"
-          kicker="Discover"
-          title="Pint prices, pub stories and routes worth walking."
-          titleId="discover-title"
-          lede={discoverDrinkBrowseLede()}
-          primary={<Link<string> prefetch={false} href={openMapHref}>Open the map</Link>}
-          secondary={<Link prefetch={false} href="/near">Find my pint</Link>}
-        >
-          {/* Hub rule (docs/MOBILE_FLOW_SPEC.md, section 1): Tonight, Feed and
-              Crawls have no tab of their own on mobile, so this page is their
-              hub: every surface reachable in two taps from a tab. */}
-          <nav className="discoverHubRow" aria-label="More stories">
-            <Link href="/tonight" className="discoverHubLink">
-              Tonight on Vibes
-            </Link>
-            <Link prefetch={false} href="/social" className="discoverHubLink">
-              Social
-            </Link>
-            <Link href="/crawls" className="discoverHubLink">
-              Crawl stories
-            </Link>
-          </nav>
-        </Screen>
-      ) : null}
-
       <NightAreaCoverage />
 
       <section className="discoverSection" aria-labelledby="explore-title">
@@ -572,37 +503,14 @@ export function DiscoverBody({
         </div>
       </section>
 
-      {/* THE CITY TABLE PRINTS REAL COUNTS OR NOTHING (launch review, 30 Oct
-          2026, item 10). It scored twelve cities from demo seed counts and said
-          so on the live site. `publishableCityRivalry` (lib/cityRivalry.ts)
-          hands over rows only when every city has a real count above zero, so
-          an empty list means no section and no heading. The lazy-load anchor
-          stays mounted either way, because the analysis read waits for it. */}
-      {rivalry.length > 0 ? (
-        <section
-          ref={analysisRef}
-          className="discoverSection"
-          aria-labelledby="rivalry-title"
-        >
-          <h2 id="rivalry-title" className="discoverSectionTitle">
-            UK cities, ranked
-          </h2>
-          <p className="discoverSectionDek">
-            Cities ranked on Pint Drops, crawl packs, and how much ground we
-            cover. Open a map and add to your
-            city&rsquo;s tally.
-          </p>
-          <CityRivalryTable entries={rivalry} />
-        </section>
-      ) : (
-        <div ref={(node) => { analysisRef.current = node; }} className="discoverAnalysisAnchor" aria-hidden="true" />
-      )}
+      {/* The board read waits for this anchor (lib/discoverLazy.ts). */}
+      <div ref={(node) => { analysisRef.current = node; }} className="discoverAnalysisAnchor" aria-hidden="true" />
 
       {/* Fail-soft: after load with zero drops, omit the whole section (heading
           included). Never leave a labeled empty board shell. Loading/error keep
           a short status so the layout does not jump while data is on the way.
           Lazy-load target is the city table above, or its anchor. */}
-      {status === "error" || status === "idle" || status === "loading" || tonight.length > 0 ? (
+      {status === "error" || status === "loading" || tonight.length > 0 ? (
         <section
           className="discoverSection"
           aria-labelledby="tonight-title"
@@ -613,11 +521,7 @@ export function DiscoverBody({
           <p className="discoverSectionDek">
             Pint prices, cheapest first.
           </p>
-          {status === "idle" ? (
-            <p className="discoverEmpty" role="status">
-              Tonight&rsquo;s prices load as you reach the rankings.
-            </p>
-          ) : status === "loading" ? (
+          {status === "loading" ? (
             <>
               <span className="srOnly" role="status">
                 Loading tonight&rsquo;s prices…
@@ -655,7 +559,7 @@ export function DiscoverBody({
       {/* Fail-soft (journey audit P1): after load, empty data → omit the whole
           section (no permanent "Counting…" / empty shell). Loading still shows
           a short status so the layout does not jump when data is on the way. */}
-      {status === "error" || status === "idle" || status === "loading" || entries.length > 0 ? (
+      {status === "error" || status === "loading" || entries.length > 0 ? (
         <section className="discoverSection" aria-labelledby="cheap-title">
           <h2 id="cheap-title" className="discoverSectionTitle">
             Cheap pint leaderboard
@@ -663,11 +567,7 @@ export function DiscoverBody({
           <p className="discoverSectionDek">
             The lowest pint prices we can trace to each pub.
           </p>
-          {status === "idle" ? (
-            <p className="discoverEmpty" role="status">
-              The cheap pint table loads when you reach the rankings.
-            </p>
-          ) : status === "loading" ? (
+          {status === "loading" ? (
             <p className="discoverEmpty" role="status">
               Counting the cheapest pints…
             </p>
@@ -683,7 +583,7 @@ export function DiscoverBody({
         </section>
       ) : null}
 
-      {status === "error" || status === "idle" || status === "loading" || thenVsNow.length > 0 ? (
+      {status === "error" || status === "loading" || thenVsNow.length > 0 ? (
         <section className="discoverSection" aria-labelledby="thenVsNow-title">
           <h2 id="thenVsNow-title" className="discoverSectionTitle">
             Then vs now
@@ -694,11 +594,7 @@ export function DiscoverBody({
           <p className="discoverSectionNote">
             See how each pub’s pint price has changed.
           </p>
-          {status === "idle" ? (
-            <p className="discoverEmpty" role="status">
-              Price comparisons load when you reach the rankings.
-            </p>
-          ) : status === "loading" ? (
+          {status === "loading" ? (
             <p className="discoverEmpty" role="status">
               Comparing earlier prices…
             </p>
@@ -749,10 +645,6 @@ export function DiscoverBody({
           </div>
         </section>
       )}
-    </Root>
+    </div>
   );
-}
-
-export default function DiscoverPageClient(props: DiscoverPageClientProps) {
-  return <DiscoverBody {...props} />;
 }

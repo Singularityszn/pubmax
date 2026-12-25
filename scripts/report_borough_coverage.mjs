@@ -9,23 +9,21 @@
 // cross-checks every venue's stored borough against the point-in-polygon
 // classifier so a mislabelled pin cannot inflate a borough's number.
 //
-// Provenance note: the bundled price dataset (public/data/pint_prices_app_dataset.json)
-// carries NO per-row observation date, so a per-borough "freshest observation"
-// cannot be derived from it. The dataset's provenance date is the scheduled
-// price-refresh snapshot under public/data/price_updates/ (reported once, global).
+// Provenance note: rows of the bundled price dataset
+// (public/data/pint_prices_app_dataset.json) carry their own read date in
+// `scraped_at_values`. This report counts prices and does not date them.
 //
 // Run: node scripts/report_borough_coverage.mjs
 //   Writes docs/BOROUGH_COVERAGE_<YYYY-MM-DD>.md (markdown table).
 //   Prints the same table to stdout. Read-only over the data; writes docs only.
 
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { boroughForPoint, LONDON_BOROUGH_CLASSIFIER_VERSION } from "./lib/boroughFromPoint.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SLIM_PATH = join(ROOT, "public", "data", "venues_slim.json");
-const PRICE_UPDATES_DIR = join(ROOT, "public", "data", "price_updates");
 
 // The 33 real Greater London boroughs (mirrors lib/boroughs.ts LONDON_BOROUGHS,
 // which __tests__/boroughs.test.ts asserts equals the classifier GeoJSON).
@@ -41,19 +39,6 @@ const LONDON_BOROUGHS = [
 
 function hasUsablePrice(v) {
   return typeof v.cheapestPrice === "number" && Number.isFinite(v.cheapestPrice);
-}
-
-function latestPriceSnapshotDate() {
-  try {
-    const files = readdirSync(PRICE_UPDATES_DIR).filter((f) => /^prices_\d{8}\.json$/.test(f));
-    files.sort();
-    const last = files[files.length - 1];
-    if (!last) return null;
-    const m = last.match(/^prices_(\d{4})(\d{2})(\d{2})\.json$/);
-    return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
-  } catch {
-    return null;
-  }
 }
 
 function main() {
@@ -90,7 +75,6 @@ function main() {
 
   const totalVenues = rows.reduce((a, r) => a + r.total, 0);
   const totalPriced = rows.reduce((a, r) => a + r.priced, 0);
-  const snapshot = latestPriceSnapshotDate();
   const today = new Date().toISOString().slice(0, 10);
 
   const pct = (n) => `${(n * 100).toFixed(0)}%`;
@@ -101,7 +85,6 @@ function main() {
   lines.push("");
   lines.push(`- **Venues on the map:** ${totalVenues} across 33 boroughs (+${unmatched.total} unmatched/out-of-borough).`);
   lines.push(`- **Priced venues:** ${totalPriced} (${pct(totalVenues ? totalPriced / totalVenues : 0)}) carry a usable cheapest-pint price; the rest render as unpriced pins.`);
-  lines.push(`- **Price-snapshot provenance:** ${snapshot ? `latest scheduled refresh snapshot \`prices_${snapshot.replace(/-/g, "")}.json\` (${snapshot})` : "no scheduled price snapshot on disk"}. The bundled dataset carries no per-row observation date, so no per-borough freshness column is derivable — see the note below.`);
   lines.push("");
   lines.push("`geo≠stored` = venues whose stored borough differs from the point-in-polygon classifier for their own lat/lng (data-quality signal; the map groups by the stored value).");
   lines.push("");
@@ -114,7 +97,7 @@ function main() {
   lines.push("");
   lines.push("### Freshness caveat");
   lines.push("");
-  lines.push("`public/data/pint_prices_app_dataset.json` rows carry `scraped_at_values`, the instant that row was last read. A per-venue date is that row's own read (`data/README.md`). Snapshot bundles under `public/data/price_updates/` sit beside those rows; they are not the only date the shipped data holds.");
+  lines.push("`public/data/pint_prices_app_dataset.json` rows carry `scraped_at_values`, the instant that row was last read. A per-venue date is that row's own read (`data/README.md`).");
   lines.push("");
   lines.push("### Worst 10 boroughs by priced-venue count (persona-hollow first)");
   lines.push("");
@@ -141,8 +124,7 @@ function main() {
   lines.push("");
   lines.push("### Price-refresh sources & provenance rules");
   lines.push("");
-  lines.push("- **The `price_updates` baseline lane is RETIRED.** `scripts/refresh_prices.mjs` and its stub `fetchFromSource()` are deleted, the `data/price_sources.json` `sources` allowlist is empty, and `data/freshness_registry.json` declares the lane `retired: true`. It was a safe no-op that added no rows; it is now absent rather than silent. Supply is the reason, not permission: the chains that permit automated reading publish no web pint price.");
-  lines.push("- **`refresh:drink-prices`** (`scripts/refresh_drink_prices.mjs`, one reviewed menu at a time) + the Firecrawl chain harvesters (`firecrawl_greene_king_prices.mjs`, `firecrawl_mbplc_prices.mjs`) target first-party chain drink menus (Greene King, Nicholson's). The harvesters require `FIRECRAWL_API_KEY` and live network access. **They feed `public/data/drink_price_updates/` — a separate runtime overlay read at venue-detail time — NOT the slim index's `cheapestPrice`.** `build_slim_index.mjs` reads no `price_updates` file, so running them does not change any number in this coverage table.");
+  lines.push("- **`refresh:drink-prices`** (`scripts/refresh_drink_prices.mjs`, one reviewed menu at a time) + the Firecrawl chain harvesters (`firecrawl_greene_king_prices.mjs`, `firecrawl_mbplc_prices.mjs`) target first-party chain drink menus (Greene King, Nicholson's). The harvesters require `FIRECRAWL_API_KEY` and live network access. **They feed `public/data/drink_price_updates/` — a separate runtime overlay read at venue-detail time — NOT the slim index's `cheapestPrice`.** `build_slim_index.mjs` does not read them, so running them does not change any number in this coverage table.");
   lines.push("- **Hard governance (all refreshers):** every emitted price carries `{ source, observedAt }` (or `licence`), rows that can't be attributed to a specific venue are dropped (never guessed), no competitor price-aggregators, and output goes through a reviewed PR — never a push to main.");
   lines.push("");
   lines.push("## Expansion status (this cycle)");

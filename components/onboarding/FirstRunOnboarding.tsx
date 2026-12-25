@@ -48,10 +48,8 @@ import {
   onboardingPlanHref,
   readBudgetChoice,
   readOnboardingPatch,
-  clearPlannerHandoff,
   writeBudgetChoice,
   writeOnboardingPatch,
-  writePlannerHandoff,
   type BudgetChoiceId,
   type OnboardingOrigin,
   type OnboardingStep,
@@ -79,12 +77,9 @@ const GEO_OPTIONS: PositionOptions = {
 /**
  * The shared planner generates from this handoff instead of displaying the
  * map's unrelated default crawl. A document load carries its query on mount.
- * The current choice supplies the link when session storage refuses a write.
  */
 function openPlannerDocument(handoff: PlannerHandoff): void {
-  const href = onboardingPlanHref(handoff);
-  clearPlannerHandoff();
-  window.location.assign(new URL(href, window.location.origin).href);
+  window.location.assign(new URL(onboardingPlanHref(handoff), window.location.origin).href);
 }
 
 function patchOrigin(id: string | null): OnboardingOrigin | null {
@@ -349,7 +344,6 @@ export default function FirstRunOnboarding({
         nightArea: locatedArea,
       } : {}),
     };
-    writePlannerHandoff(handoff);
     stepHistory.leave(() => openPlanner(handoff));
   }
 

@@ -90,7 +90,7 @@ describe("venue photo insert before 0158 is applied", () => {
     expect(defined(supabase.inserted[0]).id).toBe(id);
   });
 
-  it("refuses a city photo, which needs the 0158 columns, and names the migration", async () => {
+  it("refuses a city photo, which needs the 0158 columns, and names the missing one", async () => {
     const id = crypto.randomUUID();
     await expect(
       venuePhotoStore().create({
@@ -106,7 +106,7 @@ describe("venue photo insert before 0158 is applied", () => {
         width: 1080,
         height: 1350,
       }),
-    ).rejects.toThrow(/0158/);
+    ).rejects.toThrow(/'wall_category' column/);
     expect(supabase.inserted).toHaveLength(0);
   });
 });

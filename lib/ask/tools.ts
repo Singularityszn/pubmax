@@ -167,20 +167,20 @@ async function toolSearchVenues(
   const limitRaw = requestedVenueCount(query) ?? (typeof args.limit === "number" ? args.limit : 4);
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
-    const parsed = await askIntent(query, Boolean(reader));
+    const intent = askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
-    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
+    const otherCity = otherCityToolResult("search_venues", intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const exclude = ctx.excludeVenueIds;
     const venues = loadedVenues.filter((venue) => !exclude?.has(venue.id));
-    const ceiling = parsed.intent.maxPintPrice;
+    const ceiling = intent.maxPintPrice;
     const requiresPintPrice = resolveAskPriceIntent(query).kind === "pint";
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     // A model often rewrites the ask and drops the place, so the person's own words are read too.
     const place = reader ? { ...reader, name: "you", station: false }
-      : ctx.cityId === "london" ? palPlaceInQuery(query) ?? (parsed.intent.area ? null : palPlaceInQuery(ctx.query)) : null;
+      : ctx.cityId === "london" ? palPlaceInQuery(query) ?? (intent.area ? null : palPlaceInQuery(ctx.query)) : null;
     const scopedVenues = place ? venues.filter((venue) => !venue.promoted && !isNonPublicVenue(venue) && withinPlace(place, venue)) : venues;
     const priceEligible = ceiling === undefined && !requiresPintPrice ? scopedVenues : scopedVenues.filter((venue) => {
       const price = comparablePint(venue);
@@ -197,20 +197,20 @@ async function toolSearchVenues(
       return { ...row, directKm, walk };
     }) : [];
     const useWalk = distanceCandidates.length > 0 && distanceCandidates.every((row) => row.walk !== null);
-    const rankingIntent = place ? { ...parsed.intent, area: undefined } : parsed.intent;
+    const rankingIntent = place ? { ...intent, area: undefined } : intent;
     const rankOptions = {
       limit,
-      areaCircle: place ? undefined : areaCircleForAsk(ctx.cityId, parsed.intent.area),
+      areaCircle: place ? undefined : areaCircleForAsk(ctx.cityId, intent.area),
       now: ctx.now,
     };
-    const moods = parsed.intent.mood.filter((mood) => mood !== "quiet"); // No record rates quietness.
+    const moods = intent.mood.filter((mood) => mood !== "quiet"); // No record rates quietness.
     const ranked = place
       ? distanceCandidates
         .sort((a, b) => moodsMissing(a.venue, moods) - moodsMissing(b.venue, moods) || (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
         .slice(0, limit)
-        .map((row) => ({ venue: row.venue, score: 0, reasons: moods.length ? rankConciergeVenues([row.venue], rankingIntent, rankOptions)[0]?.reasons ?? [] : (parsed.intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
+        .map((row) => ({ venue: row.venue, score: 0, reasons: moods.length ? rankConciergeVenues([row.venue], rankingIntent, rankOptions)[0]?.reasons ?? [] : (intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
           nearAreaNote: reader ? `${walkMinutesFromKm(row.directKm)} min walk` : useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
-      : rankConciergeVenues(proven.map((row) => row.venue), parsed.intent, rankOptions)
+      : rankConciergeVenues(proven.map((row) => row.venue), intent, rankOptions)
         .map((row) => ({ ...row, evidence: evidenceById.get(row.venue.id) ?? [] }));
     const taggedById = new Map(priceEligible.flatMap((venue) => {
       const tagged = evidenceById.has(venue.id) ? null : unverifiedRequirements(venue, requirements, context);
@@ -247,8 +247,7 @@ async function toolSearchVenues(
       ok: true,
       tool: "search_venues",
       data: {
-        intent: parsed.intent,
-        intentSource: parsed.source,
+        intent,
         requirements: requirements.map(requirementKey),
         coverageGaps,
         found: ranked.length,
@@ -271,7 +270,7 @@ async function toolSearchVenues(
       proposals,
       answerHint:
         requirements.length && (cards.length < limit || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: cards.length, area: parsed.intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
+          ? requirementScarcityLine({ requirements, found: cards.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
             ? [
               cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : "",
@@ -830,9 +829,9 @@ async function toolProposePlan(
   const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
   try {
-    const parsed = await askIntent(query, Boolean(reader));
+    const intent = askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
-    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
+    const otherCity = otherCityToolResult("propose_plan", intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
@@ -855,7 +854,7 @@ async function toolProposePlan(
     // Rank a wider pool than the three stops, then keep only a crawl that
     // walks under Plan's own rule (lib/palPlanDraft.ts), so "Open in Plan"
     // hands over pubs Plan can keep rather than three that merely rank well.
-    const area = reader ? { intent: parsed.intent, areaCircle: undefined } : crawlArea(ctx.cityId, parsed.intent, query, venues);
+    const area = reader ? { intent, areaCircle: undefined } : crawlArea(ctx.cityId, intent, query, venues);
     const pool = rankConciergeVenues(venues, area.intent, {
       limit: 10,
       areaCircle: area.areaCircle,
@@ -870,21 +869,21 @@ async function toolProposePlan(
       ?? walkableDraftAround(pool.map(asCandidate), (seed) => rankConciergeVenues(
         venues.filter((venue) => venue.id !== seed.value.venue.id
           && straightLineWalkableKm([seed, venue]) !== null),
-        parsed.intent,
+        intent,
         { limit: 10, now: ctx.now },
       ).map(asCandidate), stopCount);
     if (!ranked) {
       return {
         ok: false,
         tool: "propose_plan",
-        data: { intent: parsed.intent, ...requirementData },
+        data: { intent, ...requirementData },
         provenance: [directoryProvenance()],
         cards: pool.slice(0, stopCount).map((row) =>
           venueCard(row.venue, stopNote(row), undefined),
         ),
         proposals: [],
         answerHint: requirements.length && (pool.length < stopCount || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: pool.length, area: parsed.intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
+          ? requirementScarcityLine({ requirements, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
           : pool.length < stopCount
             ? `No ${stopCount}-stop route meets that ask with the information available.`
             : "These pubs are too far apart to walk as one crawl. Pick one to start, or name a smaller area.",
@@ -913,7 +912,7 @@ async function toolProposePlan(
       ok: true,
       tool: "propose_plan",
       data: {
-        intent: parsed.intent,
+        intent,
         ...requirementData,
         stops: ranked.map(({ venue }) => ({
           id: venue.id,

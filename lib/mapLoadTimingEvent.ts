@@ -38,6 +38,7 @@ const DEVICE_MEMORY_BUCKETS = new Set([0.25, 0.5, 1, 2, 4, 8, 16, 32]);
 
 /** The milestone properties, each the first matching mark of this visit. */
 export const MAP_LOAD_MILESTONES = {
+  last_map_shown_ms: "pubmax:last-map-shown",
   map_chunk_ready_ms: "pubmax:map-chunk-ready",
   slim_venues_ready_ms: "pubmax:slim-venues-ready",
   map_constructed_ms: "pubmax:map-constructed",

@@ -330,9 +330,7 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/donutClusterGeometry.ts`
 - `lib/drinkBrands.ts`
 - `lib/drinkCategoryFromText.ts`
-- `lib/drinkMenu.ts`
 - `lib/drinkPriceUpdates.ts`
-- `lib/drinkSeeds.ts`
 - `lib/drinkSubtypes.ts`
 - `lib/drinkWeather.ts`
 - `lib/drinks.ts`
@@ -394,7 +392,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/lastRideClient.ts`
 - `lib/lastRideRateLimit.ts`
 - `lib/lastTrainBadge.ts`
-- `lib/lastTrainDestination.ts`
 - `lib/lastTrainStableCache.server.ts`
 - `lib/lateFood.ts`
 - `lib/lazyVenueDetail.ts`
@@ -615,7 +612,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/tflDisruption.ts`
 - `lib/thenVsNow.ts`
 - `lib/thingsToDoMap.ts`
-- `lib/todayPersonalization.ts`
 - `lib/tonight.ts`
 - `lib/tonightAcceptance.ts`
 - `lib/tonightConditions.ts`

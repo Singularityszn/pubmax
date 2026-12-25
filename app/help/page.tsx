@@ -37,7 +37,7 @@ export default function HelpPage() {
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Report a post or person</h2>
-          <p className="legalBody">To report a post, select its flag and choose a reason. To report a person, open their profile or crew page and choose Report followed by their handle, or Report someone.</p>
+          <p className="legalBody">To report a post, select its flag and choose a reason. To report a person, open their profile or crew page and choose Report followed by their handle, or Report someone. To report a profile photo or cover photo, open the same Report control on their profile and choose the photo.</p>
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Your account</h2>

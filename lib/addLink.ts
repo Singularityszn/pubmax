@@ -205,8 +205,7 @@ export const ADD_LINK_COPY = {
    * land in Your lot". Measured, that list does not exist. The lot feed tab
    * lived on `/feed`, which `next.config.mjs` answers with a permanent redirect
    * to `/social`, and `/social` carries a posts tab and a discover tab and no
-   * activity lane at all. `lib/feed.ts` still holds the `friends` filter the tab
-   * composed over, so the machinery is real and the SURFACE is not.
+   * activity lane at all.
    *
    * The roadmap's activity-history layer is the lane that would make the old
    * sentence true, and it is listed after this wave on purpose. Until it lands

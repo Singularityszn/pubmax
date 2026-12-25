@@ -27,6 +27,13 @@ export declare function importGraph(
   resolverCandidates?: readonly string[],
 ): Map<string, Set<string>>;
 
+export declare const runtimeImportGraph: typeof importGraph;
+
+export declare function testCandidates(
+  sources: readonly string[],
+  importers: ReadonlyMap<string, ReadonlySet<string>>,
+): string[] | null;
+
 export declare function planChecks(input: {
   changed: readonly ChangedFile[];
   importers: ReadonlyMap<string, ReadonlySet<string>>;

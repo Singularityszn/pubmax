@@ -33,7 +33,6 @@ import {
   ONBOARDING_STEPS,
   onboardingPlanHref,
   readBudgetChoice,
-  readPlannerHandoff,
   type PlannerHandoff,
 } from "@/lib/onboardingFlow";
 import { readHistoryStep } from "@/lib/useStepHistory";
@@ -268,7 +267,7 @@ describe("interrupted native onboarding", () => {
     expect(buttonContaining("Black Cat").getAttribute("aria-pressed")).toBe("true");
     await tap("Plan my night");
     expect(openPlanner).toHaveBeenCalledOnce();
-    expect(readPlannerHandoff()?.patch).toEqual({ lat: 51.5136, lng: -0.1365 });
+    expect(openPlanner.mock.calls[0]?.[0].patch).toEqual({ lat: 51.5136, lng: -0.1365 });
     expect(window.localStorage.getItem(NATIVE_FIRST_RUN_PATCH_KEY)).toBeNull();
     expect(decideEntry(readEntryContext("/"))).toEqual({
       kind: "route", href: "/map#explore", reason: "shell-cold-start",
@@ -705,8 +704,9 @@ describe("first-run handoff to the planner", () => {
     await setBudget("£5 or less");
     await tap("Choose a Pub Pal");
     await tap("Plan my night");
+    await historySettles();
 
-    expect(readPlannerHandoff()).toEqual({
+    expect(openPlanner).toHaveBeenCalledWith({
       patch: { lat: 51.5136, lng: -0.1365 },
       budget: "five",
     });
@@ -736,7 +736,7 @@ describe("first-run handoff to the planner", () => {
     await historySettles();
 
     expect(openPlanner).toHaveBeenCalledTimes(1);
-    expect(readPlannerHandoff()).toEqual({
+    expect(openPlanner).toHaveBeenCalledWith({
       patch: { lat: 51.5136, lng: -0.1365 },
       budget: "five",
     });
@@ -834,9 +834,10 @@ describe("first-run handoff to the planner", () => {
       });
     }
     await tap("Plan my night");
+    await historySettles();
 
-    expect(readPlannerHandoff()).toEqual({ patch: null, budget: "seven", nightArea: "piccadilly-soho" });
-    const href = new URL(onboardingPlanHref(readPlannerHandoff()), "http://localhost");
+    expect(openPlanner).toHaveBeenCalledWith({ patch: null, budget: "seven", nightArea: "piccadilly-soho" });
+    const href = new URL(onboardingPlanHref(openPlanner.mock.calls[0]![0]), "http://localhost");
     expect(href.searchParams.get("query")).toBe("Pubs in Piccadilly & Soho, maximum £7 per pint");
     expect(href.searchParams.get("from")).toBe("onboarding");
     for (const storage of [window.localStorage, window.sessionStorage]) {
@@ -869,49 +870,9 @@ describe("first-run handoff to the planner", () => {
     await tap("Plan my night");
     await historySettles();
     expect(openPlanner).toHaveBeenCalledOnce();
-    expect(readPlannerHandoff()).toEqual({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "six" });
+    expect(openPlanner).toHaveBeenCalledWith({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "six" });
     for (const storage of [window.localStorage, window.sessionStorage]) {
       expect(JSON.stringify(Object.entries(storage))).not.toMatch(/51\.6162|-0\.132117/);
     }
   });
-
-  // The tab's copy is optional restoration. A refused write must not lose the
-  // reader's choice, and an older copy must never stand in for it.
-  it.each([
-    { prior: false },
-    { prior: true },
-  ])("opens the planner on this click's choices when the tab refuses the handoff: %j", async ({ prior }) => {
-    const handoffKey = "pubmax:onboarding:planner-handoff:v1";
-    const older = JSON.stringify({ nightArea: "clapham", patch: null, budget: "five", at: Date.now() });
-    if (prior) window.sessionStorage.setItem(handoffKey, older);
-    const setItem = Storage.prototype.setItem;
-    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
-      if (this === window.sessionStorage && key === handoffKey) {
-        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
-      }
-      setItem.call(this, key, value);
-    });
-    try {
-      await reachLocation();
-      await tap("Soho");
-      await settle();
-      await setBudget("£6 or less");
-      await tap("Choose a Pub Pal");
-      await tap("Fox");
-      await tap("Plan my night");
-      await historySettles();
-    } finally {
-      refuse.mockRestore();
-    }
-
-    expect(window.sessionStorage.getItem(handoffKey)).toBe(prior ? older : null);
-    expect(openPlanner).toHaveBeenCalledOnce();
-    expect(openPlanner).toHaveBeenCalledWith({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "six" });
-    const firstCall = openPlanner.mock.calls[0];
-    if (!firstCall) throw new Error("The planner did not receive the onboarding choices.");
-    const href = new URL(onboardingPlanHref(firstCall[0]), "http://localhost");
-    expect(href.searchParams.get("query")).toBe("Pubs in Soho, maximum £6 per pint");
-    expect(href.searchParams.get("from")).toBe("onboarding");
-  });
-
 });

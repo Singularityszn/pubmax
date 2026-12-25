@@ -29,13 +29,11 @@ maxDuration against its route file.
 | `GET /api/cron/refresh-weather` | `0 */6 * * *` | 01:00·07:00·13:00·19:00 / 00:00·06:00·12:00·18:00 | Fetch Open-Meteo for every night area → durable `weather_snapshots` store | 60s |
 | `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 300s |
 | `GET /api/cron/freshness-audit` | `30 6 * * *` | 07:30 / 06:30 | Read the freshness spine and report stale feeds and unresolvable feeds separately. See [failure posture](#failure-posture-never-fake-success) for alert delivery. | 30s |
-| `GET /api/cron/enrich-city-pubs` | `15 3 * * *` | 04:15 / 03:15 | Rotating official-page discovery for the night's primary UK city (`lib/searchProvider.server.ts` selects Exa or Tavily; `lib/tavilyPubEnrichment.server.ts` owns rotation, caps, and Bristol spillover) - structured observations to logs only; a function cannot commit repository files | 120s |
 | `GET /api/cron/reconcile-price-trust` | `*/10 * * * *` | Every 10 minutes | Retry queued price-trust events and account credits, then await the [price-alert scan and retries](WEB_PUSH.md#price-alerts). Pending work and delivery failures affect the response | 30s |
 | `GET /api/cron/purge-social-media` | `*/10 * * * *` | Every 10 minutes | Remove expired stories, unused video uploads and orphaned or detached photos | 30s |
 | `GET /api/cron/expire-see-again` | `35 4 * * *` | 05:35 / 04:35 | Delete expired See Again entries and alert operations if cleanup fails | 30s |
 | `GET /api/cron/step-out-nudge` | `0 16 * * 4` | Thursday 17:00 / Thursday 16:00 | Send the weekly Step Out push to opted-in subscribers who are owed one, at most one a week per subscription | 60s |
 | `GET /api/cron/cheap-pint-ping` | `0 16,17 * * 1-5` | Weekdays 17:00·18:00 / weekdays 16:00·17:00 | Send the one-time cheap-pint push to opted-in accounts with a grounded listed price. Two UTC runs cover both halves of the year: the route sends only in the 17:00 London hour, so the 18:00 BST and 16:00 GMT runs skip | 60s |
-| `GET /api/cron/harvest-refresh` | `0 5 * * 1` | Monday 06:00 / Monday 05:00 | Weekly first-party London harvest under `HARVEST_CRON_REQUEST_BUDGET`; the run report goes to logs only, because `npm run harvest:run` owns the durable files. Without `FIRECRAWL_API_KEY` every source is skipped | 300s |
 
 The pg_cron job `pubmax-purge-pub-pal-tool-turns` (migration 0202) deletes expired
 Pub Pal tool turns (`pub_pal_tool_turns`) in the database every minute.
@@ -100,7 +98,6 @@ own observation times and bundled files remain the fallback.
 | **Weather** | Open-Meteo | **none** (keyless) | Always runs. No skip branch. |
 | What's-On — bounded lanes | Question One, OpenFootball, existing first-party definitions and bundled venue inputs | Keyless baseline. Optional sport keys are in [`.env.example`](../.env.example). | Cron refreshes quiz, music, and sport into `whats_on_listings`. It clears stored deal rows because it reads no deal source. A failed lane leaves its prior rows unchanged. Broader Exa / Firecrawl harvest remains a separate recovery path. |
 | What's-On — events vertical | Ticketmaster (the whole UK), Luma (keyless, public UK place pages under the `luma-discover` source row) | `TICKETMASTER_API_KEY` | Cron persists live rows to `whats_on_listings`, each under the city whose box holds it. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. |
-| **UK city pub enrichment** | Exa through Vercel AI Gateway, with Tavily fallback (discovery only - never provenance; see `data/price_sources.json`) | `SEARCH_PROVIDER`, `AI_GATEWAY_API_KEY` or automatic Vercel OIDC, `SEARCH_GATEWAY_MAX_CALLS`, `TAVILY_API_KEY` | Defaults to Exa. Missing Gateway credentials or a failed Gateway request fall back loudly when Tavily is configured. Explicit Tavily selection requires `TAVILY_API_KEY` and does not use Exa. When the selection has no configured provider or fallback, the cron is an honest no-op. Set server-only values as Vercel secrets. |
 
 Provider-key failures follow the table above. A missing key never produces fake
 success.
@@ -110,15 +107,8 @@ success.
 ## Human review boundaries
 
 Vercel owns machine scheduling, not publication. Price publication stays a
-manual reviewed path because a read-only serverless filesystem cannot rewrite
-`public/data/price_updates/latest.json`. Vercel `refresh-prices` scheduling was
-retired because its in-function parsers returned no rows. While those Vercel
-parsers stay stubbed, its served envelope stays empty and its `generatedAt`
-names the bundled pint collection day (2026-07-03), not a fresher-looking date
-with no rows behind it. The served file is registered **episodic** with no
-machine staleness budget, like reviewed `night_signals`, so the freshness audit
-reads `untracked` rather than `stale` until a human publishes through
-`scripts/refresh_prices.mjs`.
+manual reviewed path because a read-only serverless filesystem cannot rewrite a
+committed file.
 
 The reviewed `night_signals` snapshot has no machine schedule. A person publishes
 it with `scripts/refresh_night_signal_claims.mjs`, and plan generation reads the
@@ -182,8 +172,7 @@ would only duplicate the live path. Same for `/api/last-train` and friends
 - **Vercel dashboard → Project → Cron Jobs**: each job lists its last run,
   status, and duration. A `200` with `{ ok: true, ... }` body is success.
 - **Logs**: filter Runtime Logs for the tags
-  `[cron:refresh-weather]`, `[cron:refresh-whats-on]`, `[cron:freshness-audit]`,
-  `[cron:enrich-city-pubs]`.
+  `[cron:refresh-weather]`, `[cron:refresh-whats-on]`, `[cron:freshness-audit]`.
   - Weather success: `wrote N observations at <iso> (skipped M)`.
   - What's-On success: `persisted N rows at <iso>` with per-kind counts in
     the response.
@@ -195,16 +184,6 @@ would only duplicate the live path. Same for `/api/last-train` and friends
     A run of unresolvable feeds usually means the function shipped without its
     data files, so check `outputFileTracingIncludes` in `next.config.mjs` before
     suspecting the feeds.
-  - City enrichment success: a `[city-enrichment]` JSON line with
-    `primaryCity`, per-city `cityRuns`, cursor, selected provider,
-    queries/credits spent, Gateway calls, Gateway model, estimated tokens,
-    matched pubs, and extracted prices. The HTTP body mirrors `primaryCity` and
-    `cityRuns`. On Bristol rotation nights the route may answer `200 { ok: true
-    }` even when Bristol's own run failed, as long as spillover cities
-    enriched. The Gateway fields are the per-run spend record. Exa search calls
-    through AI Gateway are free through 31 August 2026, but `openai/gpt-5-nano`
-    model tokens are still billed. The call guard stops before a run exceeds
-    `SEARCH_GATEWAY_MAX_CALLS`.
 - **Manual trigger** (with the secret):
   ```bash
   curl -sS -H "Authorization: Bearer $CRON_SECRET" \
@@ -247,111 +226,4 @@ would only duplicate the live path. Same for `/api/last-train` and friends
   `social_stories.cleanup_failed` and returns 503 `UNAVAILABLE`. A failed photo
   or video-upload sweep also returns 503 `UNAVAILABLE`.
   Social checks photos during upload. The cron makes no moderation calls.
-- City enrichment provider failure on a **non-Bristol primary night** →
-  **`502 PROVIDER_UNAVAILABLE`** with a `[city-enrichment][ALERT]` log; any
-  partial batch already processed is logged as a `[partial]` line (progress
-  observations stream per pub, so a mid-batch failure never loses what was
-  found).
-- City enrichment on a **Bristol primary night** splits the nightly
-  `SEARCH_CRON_QUERY_CAP` (10): Bristol runs under `BRISTOL_CRON_QUERY_CAP`
-  (8) and `BRISTOL_CRON_WALL_MS` (45s), then spillover cities share the
-  remaining budget. A Bristol timeout or upstream 504 is isolated to that
-  city's `cityRuns` entry; spillover cities still enrich and the route stays
-  **`200 { ok: true }`** without an `[ALERT]`. One city failure stays one city.
 
----
-
-## City enrichment: the retry queue
-
-A venue whose search fails is not lost and not retried for ever. It is
-recorded in the checkpoint's `deferred` list, owed at most
-`MAX_VENUE_ATTEMPTS` (3) attempts with bounded backoff, and then moved to
-`terminal`, which is a refusal recorded **with a way back**. So a deferred
-venue always ends one of two ways: it is read and leaves both lists, or it is
-refused by name and waits for an operator. Neither outcome publishes anything.
-This cron's only output is its log, and the response says `published: 0`.
-
-The backoff steps are 30 minutes, 6 hours and 24 hours
-(`VENUE_RETRY_BACKOFF_MS`), each with up to `VENUE_RETRY_JITTER_RATIO` (25%)
-taken **off** it, derived from the venue's own id. Every venue one failed batch
-defers is stamped at the same instant, so without that they would share one
-retry time, come due together and be re-asked together against whatever was
-still down. Jitter only ever makes a retry earlier, so no venue waits longer
-than the table says.
-
-### Reading the queue age
-
-`deferred: 3` reads exactly the same whether the queue drains nightly or has
-been stuck since the first outage, and only the second is a fault. The **queue
-age** is the figure that tells them apart: how long the oldest owed retry has
-been owed, measured from its **first** failure, so a venue retried and
-re-failed every night never looks new.
-
-```bash
-curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" \
-  https://<prod-domain>/api/admin/city-enrichment | jq '{
-    durable, expectedDurable, citiesWithAgedQueue,
-    cities: [.cities[] | {city, deferred, terminal, queueAgeMs, queueAgeAlert}]
-  }'
-```
-
-The nightly response carries the same per-city figures under `checkpoints[]`,
-and the run logs `[city-enrichment][ALERT] deferred-queue-not-draining` once
-the oldest owed retry passes `DEFERRED_QUEUE_AGE_ALERT_MS` (72 hours). That
-threshold is three nights: a venue that fails just after a run waits about a
-day for the next one whatever its 30-minute backoff says, so attempt 2 lands
-near 24 h and attempt 3 near 48 h. Anything still deferred at 72 h has missed
-a whole extra night, and the retry lane rather than the venue is the finding.
-
-### `durable` and `expectedDurable`
-
-Two fields, and **the pair disagreeing is itself the alarm**. `expectedDurable`
-is what the credentials promise; `durable` is where the reads and writes really
-landed. They part company when migration 0142 has not been applied: the store
-falls back to process memory, every deferral is written to a map that dies with
-the function instance, and the retry queue is fiction. The run says so once, as
-`[city-enrichment][ALERT] checkpoint-not-durable`, and the remedy is in the
-line. Never read `durable: true` off the presence of Supabase keys.
-
-`checkpointDurable` in the cron response is **tri-state**: `null` means no city
-wrote a checkpoint this run (every one declined to spend), which is not the
-same answer as memory and is never flattened into `false`.
-
-### Putting a refused venue back
-
-`terminal` is the operator's queue. Every refusal is logged by name on both
-exits, success and failure alike, with this path beside it:
-
-```bash
-# every refused venue in the city
-curl -sS -X POST -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H 'content-type: application/json' \
-  -d '{"action":"requeue","city":"edinburgh"}' \
-  https://<prod-domain>/api/admin/city-enrichment | jq
-
-# or name them
-curl -sS -X POST -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H 'content-type: application/json' \
-  -d '{"action":"requeue","city":"edinburgh","osmIds":["node/33179113"]}' \
-  https://<prod-domain>/api/admin/city-enrichment | jq
-```
-
-Each named venue returns to `deferred` due immediately with its attempt count
-reset. A city that has refused nothing answers `{ ok: true, requeued: [] }`,
-a no-op rather than an error. A write that could not run answers **`503
-CHECKPOINT_UNAVAILABLE`** rather than reporting a requeue that never happened.
-
-### Two things a 502 here does not mean
-
-- **It does not mean work was lost.** The checkpoint is committed before the
-  refusal is raised, so the cursor, the deferrals and the run record are all on
-  disk. The `[city-enrichment][checkpoint]` line prints them.
-- **It does not mean the venues were skipped.** A run refuses when it read
-  *none* of the venues it asked about, which is a provider outage; every venue
-  it asked about is in `deferred` and owed its retry. A run that read some and
-  failed on others answers `200`.
-
-A failure that is about **us** (an exhausted provider budget, an absent
-credential, the run's own deadline) never spends a venue's attempts, because
-the search was never really put. Those venues keep their place in the queue and
-the cursor does not pass them either.

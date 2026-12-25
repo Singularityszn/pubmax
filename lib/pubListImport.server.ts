@@ -128,7 +128,7 @@ async function extractWithModel(text: string): Promise<unknown> {
     discardBody(refusal);
     return [];
   }
-  // Pasted text and model output never enter logs or tracing (lib/claudeJson.server.ts).
+  // Pasted text and model output never enter logs or analytics (lib/claudeJson.server.ts).
   const read = await readClaudeJson({
     route: "api/pub-list-import",
     system: EXTRACT_PROMPT,
@@ -137,7 +137,6 @@ async function extractWithModel(text: string): Promise<unknown> {
     schema: z.object({ items: z.array(modelItemSchema) }),
     maxTokens: 4_000,
     timeoutMs: 10_000,
-    failure: "Pub list extraction failed.",
   });
   if (read.status !== "read") return [];
   const parsed = z.object({ items: fallbackSchema }).safeParse(read.answer);

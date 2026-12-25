@@ -20,7 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("waits for the pins on desktop, then fetches the panel and its pint price together", async () => {
+it("waits for the pins on desktop, and fetches the panel only once the real map has drawn", async () => {
   vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
     callback();
     return 0;
@@ -30,5 +30,7 @@ it("waits for the pins on desktop, then fetches the panel and its pint price tog
   warmIntentPanels();
   expect(inspectorLoads).toEqual({ count: 0, price: 0 });
   window.dispatchEvent(new Event("pubmax:pins-visible"));
+  await vi.waitFor(() => expect(inspectorLoads).toEqual({ count: 0, price: 1 }));
+  window.dispatchEvent(new Event("pubmax:basemap-drawn"));
   await vi.waitFor(() => expect(inspectorLoads).toEqual({ count: 1, price: 1 }));
 });
