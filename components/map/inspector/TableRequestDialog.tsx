@@ -37,6 +37,7 @@ import {
   TABLE_REQUEST_SENT_LINE,
   tableRequestDateBounds,
   tableRequestLines,
+  tableRequestStart,
   parseTableRequestPartySize,
   validateTableRequest,
   type TableRequestContactKind,
@@ -108,8 +109,7 @@ export default function TableRequestDialog({
   const [draft, setDraft] = useState<Draft>(() => ({
     name: "",
     partySize: String(parseTableRequestPartySize(initialPartySize) ?? TABLE_REQUEST_MIN_PARTY),
-    date: bounds.min,
-    time: "19:00",
+    ...tableRequestStart(),
     note: "",
     contactKind: "email",
     contactValue: user?.email ?? "",

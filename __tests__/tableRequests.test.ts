@@ -11,6 +11,7 @@ import {
   TABLE_REQUEST_NOT_SENT_LINE,
   TABLE_REQUEST_OPERATOR_FOOTER,
   tableRequestDateBounds,
+  tableRequestStart,
   tableRequestOperatorEmail,
   toOperatorTableRequest,
   validateTableRequest,
@@ -136,6 +137,22 @@ describe("validateTableRequest", () => {
     [null, false],
   ])("party size %s is accepted: %s", (partySize, ok) => {
     expect(validateTableRequest(body({ partySize }), USER, NOW).ok).toBe(ok);
+  });
+
+  // 21:00 in London: GMT in December, an hour ahead of UTC in July.
+  it.each([
+    ["2026-12-25", "2026-12-26", "2026-12-25T21:00:00Z"],
+    ["2026-07-10", "2026-07-11", "2026-07-10T20:00:00Z"],
+  ])("refuses a time that has gone on %s and starts the form on a day it can take", (today, tomorrow, iso) => {
+    const now = Date.parse(iso);
+    const ask = (over: Record<string, unknown>) => validateTableRequest(body(over), USER, now);
+    expect(ask({ date: today, time: "12:00" })).toMatchObject({ ok: false, field: "time" });
+    expect(ask({ date: today, time: "21:00" })).toMatchObject({ ok: false, field: "time" });
+    expect(ask({ date: today, time: "21:15" }).ok).toBe(true);
+    expect(ask({ date: tomorrow, time: "12:00" }).ok).toBe(true);
+    expect(tableRequestStart(now)).toEqual({ date: tomorrow, time: "19:00" });
+    expect(tableRequestStart(now - 3 * 60 * 60 * 1000)).toEqual({ date: today, time: "19:00" });
+    expect(ask(tableRequestStart(now)).ok).toBe(true);
   });
 
   it("takes today and refuses yesterday and a day past the window, in London", () => {
