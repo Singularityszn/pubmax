@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 
 import {
   LINE_PATCH_RELEVANCE,
-  relevantLineIdsForPatch,
   isLiveMaterialSeverity,
   isPlannedClosureSeverity,
   tonightWindow,
@@ -304,20 +303,6 @@ describe("patch relevance mapping", () => {
     const patchIds = NIGHT_PATCHES.map((p) => p.id).sort();
     const tableIds = Object.keys(LINE_PATCH_RELEVANCE).sort();
     expect(tableIds).toEqual(patchIds);
-  });
-
-  it("maps the Victoria line to Brixton but not to Camden", () => {
-    expect(relevantLineIdsForPatch("brixton").has("victoria")).toBe(true);
-    expect(relevantLineIdsForPatch("camden").has("victoria")).toBe(false);
-  });
-
-  it("maps overground to Hackney", () => {
-    const hackney = relevantLineIdsForPatch("hackney");
-    expect(hackney.has("london-overground") || hackney.has("weaver")).toBe(true);
-  });
-
-  it("returns an empty set for an unknown patch", () => {
-    expect(relevantLineIdsForPatch("nowhere").size).toBe(0);
   });
 });
 

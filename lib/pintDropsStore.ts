@@ -335,8 +335,6 @@ export type PintDropStore = {
     confirmation: PintDropConfirmation,
     now?: number,
   ): Promise<boolean>;
-  /** Every publicly readable, priced drop with a live confirmation, newest first. */
-  listConfirmedDrops(now?: number): Promise<PintDrop[]>;
   /**
    * Which of these venues hold a live confirmation.
    * ONE read for the whole page, because the missions surface asks about up to
@@ -1082,10 +1080,6 @@ export const memoryPintDropStore: PintDropStore = {
       if (confirmPintDrop(id, confirmation, now)) wrote = true;
     }
     return wrote;
-  },
-  async listConfirmedDrops(now = Date.now()) {
-    return publicConfirmedDrops(listConfirmedPintDrops(), now)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     const requestedOf = await requestedIdByStoredId(venueIds);
@@ -2004,22 +1998,6 @@ const durablePintDropStore: PintDropStore = {
       .select("id");
     if (error) throw new Error(error.message);
     return (data ?? []).length > 0;
-  },
-
-  async listConfirmedDrops(now = Date.now()) {
-    const rows = (await everyIdPage((cursor) => {
-      const query = admin()
-        .from(TABLE)
-        .select("*")
-        .eq("status", "visible")
-        .in("visibility", ["public", "anonymous"])
-        .not("price_gbp", "is", null)
-        .not("confirmation_id", "is", null)
-        .order("id", { ascending: true })
-        .limit(KEYSET_PAGE);
-      return cursor === null ? query : query.gt("id", cursor);
-    })).map(pintDropFromRow);
-    return publicConfirmedDrops(rows, now).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async listConfirmedVenueIds(venueIds, now = Date.now()) {

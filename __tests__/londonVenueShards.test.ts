@@ -12,10 +12,8 @@ import { UK_BASE_ID_PREFIX } from "@/lib/ukBasePubs";
 import {
   LONDON_VENUE_ID_PREFIX,
   LONDON_VENUE_SHARD_VERSION,
-  WORK_SPOT_KINDS,
   isLondonVenueId,
   londonVenueIdFor,
-  londonVenuesOfKind,
   parseLondonVenueManifest,
   parseLondonVenueShard,
   parseLondonVenueShardForEntry,
@@ -246,12 +244,9 @@ describe("the layer stays out of every pub system", () => {
   });
 
   it("holds work-spot kinds no pub surface will claim", () => {
-    for (const kind of WORK_SPOT_KINDS) expect(isPubVenueKind(kind)).toBe(false);
-    expect(
-      londonVenuesOfKind(parseLondonVenueShard(shard([CAFE, LIBRARY])), ["library"]).map(
-        (venue) => venue.name,
-      ),
-    ).toEqual(["Reading Room"]);
+    const venues = parseLondonVenueShard(shard([CAFE, LIBRARY])) ?? [];
+    expect(venues).toHaveLength(2);
+    for (const { kind } of venues) expect(isPubVenueKind(kind)).toBe(false);
   });
 });
 

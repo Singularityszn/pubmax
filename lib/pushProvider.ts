@@ -66,16 +66,6 @@ export interface PushProvider {
   send(tokens: readonly string[], payload: PushPayload): Promise<PerTokenResult[]>;
 }
 
-/** Every APNs credential and an explicit target environment must be valid. */
-export function isApnsConfigured(): boolean {
-  return Boolean(
-    process.env.APNS_KEY_ID
-      && process.env.APNS_TEAM_ID
-      && process.env.APNS_PRIVATE_KEY
-      && isApnsEnvironment(process.env.APNS_ENV),
-  );
-}
-
 /** Distinguish an empty local setup from a broken partial production setup. */
 function isApnsConfigurationPresent(): boolean {
   return Boolean(

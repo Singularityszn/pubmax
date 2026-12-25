@@ -4,7 +4,7 @@ import dataset from "@/evals/pal/fail-closed-heritage.json";
 import type { PalEvalAnswerExpectations } from "@/evals/pal/types";
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { runAskTool } from "@/lib/ask/tools";
-import { retrieveHeritage } from "@/lib/heritage";
+import { retrieveHeritageWithStatus } from "@/lib/heritage";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { gradePalCase } from "@/evals/pal/grade";
 import { loadPalEvalVenueIndex } from "@/evals/pal/venueIndex";
@@ -54,7 +54,7 @@ describe("Pal fail-closed heritage eval", () => {
     expect(dataset.cases.filter((entry) => !entry.facts.length)).toHaveLength(10);
     for (const entry of dataset.cases) {
       expect((await getVenueDetail(entry.venueId))?.name, entry.id).toBe(entry.venueName);
-      const facts = await retrieveHeritage({ venueId: entry.venueId, venueName: entry.venueName });
+      const { facts } = await retrieveHeritageWithStatus({ venueId: entry.venueId, venueName: entry.venueName });
       expect(facts.map((fact) => ({ fact: fact.fact, source: fact.source.toUpperCase(), sourceUrl: fact.sourceRef })), entry.id)
         .toEqual(entry.facts);
     }

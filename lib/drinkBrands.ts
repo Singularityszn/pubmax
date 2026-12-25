@@ -274,8 +274,3 @@ export function parseDrinkCategoryParam(
   const trimmed = value.trim().toLowerCase();
   return isMapLensDrinkCategory(trimmed) ? trimmed : null;
 }
-
-/** Categories with at least one curated brand (for UI empty-state honesty). */
-export function categoryHasBrandCoverage(cat: DrinkCategory): boolean {
-  return brandsForCategory(cat).length > 0;
-}

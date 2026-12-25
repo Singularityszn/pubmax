@@ -117,12 +117,6 @@ export const LINE_PATCH_RELEVANCE: Record<NightPatchId, readonly string[]> = {
   hackney: ["weaver", "suffragette", "mildmay", "london-overground"],
 };
 
-/** The set of TfL line ids that materially serve a night patch, or empty. */
-export function relevantLineIdsForPatch(patchId: string): Set<string> {
-  const ids = (LINE_PATCH_RELEVANCE as Record<string, readonly string[]>)[patchId];
-  return new Set(ids ?? []);
-}
-
 // ---------------------------------------------------------------------------
 // Tonight window (17:00–02:00 London) as absolute instants.
 // ---------------------------------------------------------------------------

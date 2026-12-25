@@ -85,11 +85,6 @@ export function selectionSentinelVenueId(state: unknown): string | null {
   return isSelectionSentinel(state) ? state.venueId : null;
 }
 
-/** Build the sentinel state object for a given Venue. */
-export function selectionSentinel(venueId: string): PubmaxSelectionHistory {
-  return { pubmaxSelection: PUBMAX_SELECTION_SENTINEL, venueId };
-}
-
 /**
  * Merge the sentinel INTO the existing history.state so the framework router's
  * own state on this entry survives (Next.js App Router keeps its routing tree
@@ -188,42 +183,6 @@ export function refreshSelectionUrl(
   if (hint) params.set(SELECTION_HINT_PARAM, hint);
   else params.delete(SELECTION_HINT_PARAM);
   return toUrl(pathname, params, hash);
-}
-
-export type SelectionHistoryAction =
-  | { kind: "none" }
-  /** clean Map → first Venue selection: push one selected entry. */
-  | { kind: "push"; venueId: string }
-  /** switching Venue while a sentinel is active: replace the selected entry. */
-  | { kind: "replace"; venueId: string }
-  /** close and the current entry owns the sentinel: pop it with history.back(). */
-  | { kind: "back" }
-  /** close with no sentinel: replace the URL, stripping sel/accept/src. */
-  | { kind: "strip" };
-
-/**
- * Decide the history action for a selectedVenueId transition.
- *
- * - prev/next are the previous and next selectedVenueId ("" = no selection).
- * - currentSentinelVenueId is the sentinel Venue id on history.state, if any.
- *
- * Closing (next === "") pops the sentinel entry with Back when we own it, so a
- * single Back returns to the clean Map; otherwise we strip the params in place
- * so a stray `?sel=` never survives a local close.
- */
-export function selectionTransition(input: {
-  prev: string;
-  next: string;
-  currentSentinelVenueId: string | null;
-}): SelectionHistoryAction {
-  const prev = input.prev || "";
-  const next = input.next || "";
-  if (next === prev) return { kind: "none" };
-  if (next) {
-    if (input.currentSentinelVenueId === next) return { kind: "none" };
-    return prev ? { kind: "replace", venueId: next } : { kind: "push", venueId: next };
-  }
-  return input.currentSentinelVenueId !== null ? { kind: "back" } : { kind: "strip" };
 }
 
 /** What a resolved Venue detail should do to the selection URL. */

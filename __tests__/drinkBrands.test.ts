@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   brandMatchNeedles,
   brandsForCategory,
-  categoryHasBrandCoverage,
   findBrand,
   haystackMatchesBrand,
   haystackMatchesCategory,
@@ -37,8 +36,6 @@ describe("drinkBrands", () => {
       "still-water",
     ]);
     expect(brandsForCategory("alcohol-free")).toEqual([]);
-    expect(categoryHasBrandCoverage("shot")).toBe(false);
-    expect(categoryHasBrandCoverage("gin")).toBe(true);
   });
 
   it("normalizes brand query ids", () => {

@@ -135,14 +135,6 @@ export type CommunityVenueSignalReadResult = {
   degraded: boolean;
 };
 
-export type CommunityContributorCount = {
-  /** Opaque server-side contributor key. Never expose directly in UI. */
-  contributorKey: string;
-  priceCount: number;
-  venueSignalCount: number;
-  total: number;
-};
-
 export type CommunityPriceReadResult = {
   prices: CommunityPrice[];
   degraded: boolean;
@@ -292,8 +284,6 @@ export type CommunityPriceStore = {
    */
   listForReview(limit?: number): Promise<ModeratorCommunityPrice[]>;
   listForReviewWithStatus(limit?: number): Promise<CommunityPriceReviewReadResult>;
-  /** Server-only roll-up seam for a future contribution leaderboard. */
-  listContributorCounts(limit?: number): Promise<CommunityContributorCount[]>;
   /** Private all-time projection for contributor counting. */
   listLeaderboardContributions(): Promise<ContributionRecordReadResult>;
 };
@@ -557,45 +547,6 @@ function freshestVenueSignals(
       };
     })
     .sort((left, right) => right.submittedAt - left.submittedAt);
-}
-
-function contributorCountsFromRows(
-  priceRows: readonly StoredPrice[],
-  signalRows: readonly StoredVenueSignal[],
-  limit: number,
-): CommunityContributorCount[] {
-  const counts = new Map<string, CommunityContributorCount>();
-  const rowFor = (actor: string) => {
-    const held = counts.get(actor);
-    if (held) return held;
-    const created: CommunityContributorCount = {
-      contributorKey: actor,
-      priceCount: 0,
-      venueSignalCount: 0,
-      total: 0,
-    };
-    counts.set(actor, created);
-    return created;
-  };
-  for (const row of priceRows) {
-    if (!row.actor) continue;
-    const count = rowFor(row.actor);
-    count.priceCount += 1;
-    count.total += 1;
-  }
-  for (const row of signalRows) {
-    if (!row.actor) continue;
-    const count = rowFor(row.actor);
-    count.venueSignalCount += 1;
-    count.total += 1;
-  }
-  return [...counts.values()]
-    .sort(
-      (left, right) =>
-        right.total - left.total ||
-        left.contributorKey.localeCompare(right.contributorKey),
-    )
-    .slice(0, Math.max(0, limit));
 }
 
 /**
@@ -1251,12 +1202,6 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
     return (await this.listForReviewWithStatus(limit)).prices;
   },
 
-  async listContributorCounts(limit = REVIEW_LIMIT) {
-    const prices = [...venues.values()].flat();
-    const signals = [...venueSignals.values()].flat();
-    return contributorCountsFromRows(prices, signals, limit);
-  },
-
   async listLeaderboardContributions() {
     const records: ContributionRecord[] = [];
     for (const venueRows of venues.values()) {
@@ -1422,35 +1367,6 @@ async function selectVenueSignals(
     .limit(VENUE_SCAN_ROWS);
   if (error) throw new Error(error.message);
   return freshestVenueSignals(rowsToVenueSignals(data, keys[0]), now);
-}
-
-function contributorCountRows(rows: unknown): CommunityContributorCount[] {
-  if (!Array.isArray(rows)) return [];
-  const counts: CommunityContributorCount[] = [];
-  for (const raw of rows) {
-    if (typeof raw !== "object" || raw === null) continue;
-    const row = raw as Record<string, unknown>;
-    if (typeof row.contributor_key !== "string" || row.contributor_key === "") {
-      continue;
-    }
-    const priceCount = Number(row.price_count);
-    const venueSignalCount = Number(row.venue_signal_count);
-    const total = Number(row.total);
-    if (
-      !Number.isFinite(priceCount) ||
-      !Number.isFinite(venueSignalCount) ||
-      !Number.isFinite(total)
-    ) {
-      continue;
-    }
-    counts.push({
-      contributorKey: row.contributor_key,
-      priceCount: Math.max(0, Math.floor(priceCount)),
-      venueSignalCount: Math.max(0, Math.floor(venueSignalCount)),
-      total: Math.max(0, Math.floor(total)),
-    });
-  }
-  return counts;
 }
 
 export const supabaseCommunityPriceStore: CommunityPriceStore = {
@@ -1977,28 +1893,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
   async listForReview(limit = REVIEW_LIMIT) {
     return (await this.listForReviewWithStatus(limit)).prices;
   },
-
-  async listContributorCounts(limit = REVIEW_LIMIT) {
-    return guard<CommunityContributorCount[]>({
-      context: "contributor-counts",
-      onSchemaMiss: () =>
-        memoryCommunityPriceStore.listContributorCounts(limit),
-      message: "contributor count read failed - returning empty",
-      onError: () => [],
-      run: async () => {
-        const { data, error } = await admin()
-          .from("community_contributor_counts")
-          .select(
-            "contributor_key, price_count, venue_signal_count, total",
-          )
-          .order("total", { ascending: false })
-          .order("contributor_key", { ascending: true })
-          .limit(Math.max(0, limit));
-        if (error) throw new Error(error.message);
-        return contributorCountRows(data);
-      },
-    });
-  },
 };
 
 /** Narrow the untyped moderation-queue projection; a malformed row is skipped. */
@@ -2168,12 +2062,6 @@ export async function readCommunityVenueSignalsWithStatus(
   const aliases = await loadVenueAliasResolver();
   if (aliases.status !== "ready") return { signals: [], degraded: true };
   return communityPriceStore().latestSignalsForVenue(aliases.storedIds(venueId), now);
-}
-
-export function listCommunityContributorCounts(
-  limit?: number,
-): Promise<CommunityContributorCount[]> {
-  return communityPriceStore().listContributorCounts(limit);
 }
 
 export async function readProvisionalCommunityPriceVenueIds(

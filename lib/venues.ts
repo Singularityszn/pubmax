@@ -794,13 +794,6 @@ export function formatFreshness(
   return formatAgeLabel(observedAt, "logged", now);
 }
 
-// A listed or sourced price's read → "source read 2h ago". Same boundaries
-// as formatFreshness; only the word differs, so a source read never reads as
-// a drinker's log or as a sighting at the bar.
-export function formatSourceReadAge(iso: string | null | undefined, now: Date = new Date()): string {
-  return formatAgeLabel(iso, "read", now);
-}
-
 // The Pint Drop lane's trust gate — the drop-side twin of the community-price
 // gate (lib/communityPrice.ts `drivesMap`), reusing its predicates and
 // constants so "corroborated" means ONE thing across both price lanes.

@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   readOpeningMapLocation,
   retireMapOpeningLocation,
-  resolveMapOpeningLocation,
   resolveMapOpeningView,
 } from "@/lib/mapOpeningLocation";
 import { CITIES } from "@/lib/cities";
@@ -39,15 +38,6 @@ describe("map opening location", () => {
       center: [-0.09, 51.51],
       zoom: 15,
     });
-  });
-
-  it("uses last-known location before the city default", () => {
-    expect(resolveMapOpeningLocation(
-      { lat: 51.51, lng: -0.09 },
-      { lat: 51.52, lng: -0.12 },
-    )).toEqual({ lat: 51.51, lng: -0.09 });
-    expect(resolveMapOpeningLocation(null, { lat: 51.52, lng: -0.12 }))
-      .toEqual({ lat: 51.52, lng: -0.12 });
   });
 
   it("retires exact coordinates without changing other browser data", () => {
