@@ -351,9 +351,9 @@ each hosted Linux job is its own machine.
 
 ### Install scripts and credentials
 
-- **No dependency runs an install script by default.** `.npmrc` (and
-  `scripts/chatgpt-map/.npmrc`) set `ignore-scripts=true`. The `allowScripts`
-  field of each `package.json` lists every lockfile package that declares one:
+- **No dependency runs an install script by default.** `.npmrc` sets
+  `ignore-scripts=true`. The `allowScripts` field of `package.json` lists
+  every lockfile package that declares one:
   `true` runs it, `false` skips it, and `scripts/ci/install-script-allowlist.mjs`
   records why. Each job that installs dependencies runs
   `npm run deps:install-scripts` straight after `npm ci`. This rebuilds the
