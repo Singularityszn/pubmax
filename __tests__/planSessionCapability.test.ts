@@ -466,7 +466,7 @@ describe("plan session capabilities", () => {
     }
   });
 
-  it("uses the live bearer for Plan, recap, cookie restoration and legacy exchange without storage", async () => {
+  it("separates the live account bearer from Plan authority on reads and writes", async () => {
     legacyWindow("legacy");
     setProviderAuthState("supabase", "authenticated");
     setProviderIdentity("supabase", "current");
@@ -479,18 +479,22 @@ describe("plan session capabilities", () => {
     try {
       await fetchPlanSeat("/api/plans/shared", { cache: "no-store" });
       await fetchPlanSeat("/api/plans/shared/recap", { cache: "no-store" });
+      await fetchPlanSeat("/api/plans/shared/actions", { method: "POST", headers: { authorization: "Bearer member-seat" } });
       await restorePlanCapability("shared");
       await restorePlanCapability("legacy");
-      expect(requests.map(headers => headers.get("authorization"))).toEqual(Array(4).fill("Bearer current-jwt"));
+      expect(requests.map(headers => headers.get("authorization"))).toEqual(Array(5).fill("Bearer current-jwt"));
       expect(requests.map(headers => headers.get("x-plan-seat"))).toEqual([
         "__pubmax_http_only_plan_session__", "__pubmax_http_only_plan_session__",
-        "__pubmax_http_only_plan_session__", "legacy-secret",
+        "member-seat", "__pubmax_http_only_plan_session__", "legacy-secret",
       ]);
       setProviderAuthState("supabase", "signed-out");
       setProviderIdentity("supabase", null);
       await restorePlanCapability("shared");
-      expect(requests).toHaveLength(5);
-      expect(requests[4]?.has("authorization")).toBe(false);
+      expect(requests).toHaveLength(6);
+      expect(requests[5]?.has("authorization")).toBe(false);
+      await fetchPlanSeat("/api/plans/shared/actions", { method: "POST", headers: { authorization: "Bearer unclaimed-seat" } });
+      expect(requests[6]?.get("authorization")).toBe("Bearer unclaimed-seat");
+      expect(requests[6]?.has("x-plan-seat")).toBe(false);
       expect(signedInActionFetch).not.toHaveBeenCalled();
     } finally {
       vi.mocked(getAccessToken).mockResolvedValue(null);

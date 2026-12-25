@@ -6,17 +6,10 @@ import "server-only";
 // needed an account, still acts for whoever holds its capability.
 
 import { publicApiError } from "@/lib/apiError";
-import { authReadCredentialFromHeader, verifyAuthReadCredential } from "@/lib/authReadCredential.server";
 import { verifyCallerAuth } from "@/lib/authServer";
-import { PLAN_HTTP_ONLY_SESSION, PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
-import { planMemberCapability, planMemberCapabilityBesideAccount } from "@/lib/planMemberCapability";
+import { PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
+import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planMemberSeatResult, type PlanMemberIdentity } from "@/lib/planStore";
-
-function planReadCapability(request: Request): string | undefined {
-  const seat = request.headers.get(PLAN_SEAT_HEADER);
-  if (seat === null) return planMemberCapability(request, undefined);
-  return seat === PLAN_HTTP_ONLY_SESSION ? planMemberCapabilityBesideAccount(request, undefined) : seat;
-}
 
 function planSignInRequiredResponse(): Response {
   return publicApiError("Sign in again to use this Plan.", "PLAN_SIGN_IN_REQUIRED", 401);
@@ -30,14 +23,12 @@ function planSeatUnavailableResponse(): Response {
 const REFUSED_SEAT = "refused-plan-seat";
 
 type PlanSeatTokenOptions = {
-  /** A verified account from the route's own bearer. Default: the read credential. */
+  /** A verified account from the route's own bearer. Default: verify account-bound writes here. */
   account?: string | null;
   /** A capability the route read itself. Default: `planMemberCapability`. */
   token?: string;
   /** A read answers a signed-out seat holder as it answers a stranger. */
   read?: boolean | "exchange";
-  /** The request only takes away what the seat shares, so a sign-out may still send it. */
-  leaving?: boolean;
   seatLookup?: typeof planMemberSeatResult;
 };
 
@@ -53,8 +44,7 @@ export async function planSeatToken(
   bodyToken: unknown,
   options: PlanSeatTokenOptions = {},
 ): Promise<{ token: string | undefined; identity: PlanMemberIdentity | null } | { response: Response }> {
-  const token = options.read ? planReadCapability(request)
-    : "token" in options ? options.token : planMemberCapability(request, bodyToken);
+  const token = "token" in options ? options.token : planMemberCapability(request, bodyToken);
   if (!token) return { token, identity: null };
   const lookup = await (options.seatLookup ?? planMemberSeatResult)(planId, token);
   if (!lookup.ok) return { response: planSeatUnavailableResponse() };
@@ -63,13 +53,14 @@ export async function planSeatToken(
   if (!userId) return { token, identity };
 
   let account: string | null;
-  if (options.read) {
-    const auth = request.headers.has(PLAN_SEAT_HEADER) ? await verifyCallerAuth(request) : null;
+  if ("account" in options) {
+    account = options.account ?? null;
+  } else if (options.read && !request.headers.has(PLAN_SEAT_HEADER)) {
+    account = null;
+  } else {
+    const auth = await verifyCallerAuth(request);
     if (auth?.status === "unavailable") return { response: planSeatUnavailableResponse() };
     account = auth?.status === "verified" ? auth.identity.id : null;
-  } else {
-    account = "account" in options ? options.account ?? null
-      : verifyAuthReadCredential(authReadCredentialFromHeader(request.headers.get("cookie"), options.leaving));
   }
   if (!account && options.read !== true) return { response: planSignInRequiredResponse() };
   return account === userId ? { token, identity } : { token: REFUSED_SEAT, identity: null };
