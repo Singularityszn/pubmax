@@ -8,7 +8,7 @@
 // succeeds proves only that some join succeeds, not that 0136 is what changed.
 //
 // Same host contract as the other effective migration proofs
-// (occupancyMigrationEffective, openSocialCrewsMigration): a host with no
+// (foundingMembersMigration): a host with no
 // PostgreSQL binaries skips loudly rather than passing quietly.
 
 import { readdirSync } from "node:fs";

@@ -1369,7 +1369,7 @@ The public GET requires one known area, destination or city and a UK date in the
 
 - **Authority:** Both `GET` and `POST` require `isModerator` and allow 60 requests per hashed IP per minute. The queue includes hidden deals and reports newer than their last review.
 - **Actions:** `hide`, `restore` and `keep` require a deal ID and the reviewed revision. A changed revision returns 409 and requires another review. A decision advances the revision and review timestamp. A later report can reopen review.
-- **Evidence:** `__tests__/dealPriceRoute.test.ts` covers report and moderation requests. `__tests__/dealPricesMigrationEffective.test.ts` covers browser denial, report deduplication, revision matching and rollback on PostgreSQL.
+- **Evidence:** `__tests__/dealPriceRoute.test.ts` covers report and moderation requests. `__tests__/permissionMatrixEffective.test.ts` covers browser denial, report deduplication and revision matching on PostgreSQL.
 
 ### `app/api/admin/community-prices` - community observation moderation (route 71)
 
