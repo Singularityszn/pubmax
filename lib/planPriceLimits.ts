@@ -20,9 +20,10 @@ const VENUE_ITEM_JOIN = String.raw`(?:\b(?:and|plus)\b|[+&])`;
 export const PLAN_VENUE_ITEM_LIMIT_PREFIX = String.raw`\bserves\s+${VENUE_ITEM}\b(?:\s*${VENUE_ITEM_JOIN}\s*${VENUE_ITEM}\b)*\s*${VENUE_ITEM_JOIN}\s*${LIMIT}\s*`;
 const PLAN_DRINK_BEFORE_PRICE = new RegExp(String.raw`\b(${DRINK_SUBJECT})\b\s+(?:(?:priced|cost(?:s|ing)?)\s+)?(?:(?:for|at)\s+)?(?:${LIMIT}\s*)?$`, "i");
 const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:or less|max)\s+(?=(?:a|per)\s+pint\b))?(?:(?:for|per|each)\s+)?(${DRINK_SUBJECT})\b`, "i");
-const SUPPORTED_DRINK_SUBJECT = new RegExp(String.raw`^(?:(?:an?|each|one|1)\s+)?(?:${PLAN_DRINK_ITEM}|pint\s+of\s+(?:the\s+)?beer)$`, "i");
+const SUPPORTED_DRINK_SUBJECT = new RegExp(String.raw`^(?:(?:an?|the|each|one|1)\s+)?(?:${PLAN_DRINK_ITEM}|pint\s+of\s+(?:the\s+)?beer)$`, "i");
 const EXPLICIT_ROUTE_BUDGET = new RegExp(String.raw`\b(?:(?:pubs?(?:\s+route)?|bars?|stops?|crawl|route|total|per[ -]person)\s+budget|(?:pubs?|crawl|route)\s+total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
-const ROUTE_BUDGET_PREFIX = new RegExp(String.raw`\bbudget(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
+const ROUTE_BUDGET_PREFIX = new RegExp(String.raw`\b(?:budget|total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
+const ROUTE_LIMIT_SUFFIX = /^\s*(?:(?:or less|max(?:imum)?)\s+)?(?:per[ -](?:person|head)|each|a head|(?:in )?total|altogether|all in)\b/i;
 const ROUTE_LIMIT_PREFIX = new RegExp(String.raw`\b${LIMIT}\s*$`, "i");
 // "a £20 crawl", "£20 pub crawl": the figure names the whole crawl, so it is the
 // route budget (the planner's "£20 crawl" chip, lib/planBudgetCrawl.ts, says it
@@ -113,13 +114,12 @@ export function planPriceAmounts(query: string): Array<{
       end,
       pence: Math.round(Number((amount[1] ?? amount[2]!).replace(",", ".")) * 100),
       routeBudget: explicitRouteBudget || (!afterDrink && ROUTE_BUDGET_SUFFIX.test(after)) ? "explicit"
-        : ROUTE_BUDGET_PREFIX.test(before) || (!beforeDrink && !afterDrink && (ROUTE_LIMIT_PREFIX.test(before) || /^\s*(?:per\s+person|each)\b/i.test(after))) ? "limit" : null,
+        : ROUTE_BUDGET_PREFIX.test(before) || (!beforeDrink && !afterDrink && (ROUTE_LIMIT_PREFIX.test(before) || ROUTE_LIMIT_SUFFIX.test(after))) ? "limit" : null,
       drink: beforeDrink || afterDrink ? {
         beforeStart: beforeDrink?.index ?? null,
         afterEnd: afterDrink?.[0].length ?? null,
         perServing: /^\s*(?:(?:or less|max)\s+)?(?:per|a|each)\s+/i.test(afterDrink?.[0] ?? ""),
-        supported: (!beforeDrink || SUPPORTED_DRINK_SUBJECT.test(beforeDrink[1]!.replace(/^the\s+/i, "")))
-          && (!afterDrink || SUPPORTED_DRINK_SUBJECT.test(afterDrink[1]!)),
+        supported: [beforeDrink, afterDrink].every((match) => !match || SUPPORTED_DRINK_SUBJECT.test(match[1]!)),
       } : null,
     };
   });
