@@ -9,9 +9,7 @@
 // Operator-fact separation follows
 // docs/rules/lib-venues-areas-listings-and-nights.md.
 //
-// Reads are fail-soft. A hard durable publish failure throws to the caller.
-// A missing production table is refused on the publish path
-// (onMissingDurableWrite). A missing table holds no fact to withdraw.
+// Reads are fail-soft. A hard durable publish or withdraw failure throws to the caller.
 
 import "server-only";
 
@@ -28,13 +26,11 @@ import {
   admin,
   createDualBackendStore,
   createFailSoftGuard,
-  onMissingDurableWrite,
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "operator_facts";
-const MIGRATION_HINT = "apply migration 0217";
 const STORE_TAG = "operator-facts";
 
 /** Bounded reads: never return more than this many rows for one query. */
@@ -109,11 +105,7 @@ export const memoryOperatorFactsStore = {
 } satisfies OperatorFactsStore;
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: [TABLE],
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 function readText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
@@ -178,12 +170,6 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
   async publish(proposal, now = Date.now()) {
     return guard({
       context: "publish",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: async () => memoryOperatorFactsStore.publish(proposal, now),
-        }),
       // Publish failures propagate to the caller.
       run: async () => {
         const fact = operatorFactFromProposal(proposal, {
@@ -207,8 +193,6 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
   async withdraw(proposalId, now = Date.now()) {
     return guard({
       context: "withdraw",
-      // A table that does not exist holds no published fact to take down.
-      onSchemaMiss: async () => memoryOperatorFactsStore.withdraw(proposalId, now),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -225,7 +209,6 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
   async listPublishedForVenue(venueId) {
     return guard<OperatorFactsRead>({
       context: "list-venue",
-      onSchemaMiss: () => memoryOperatorFactsStore.listPublishedForVenue(venueId),
       onError: async () => ({ status: "degraded" as const, facts: [] }),
       message: "venue read failed",
       run: async () => {
@@ -245,7 +228,6 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
   async listPublishedForDay(serviceDay) {
     return guard<OperatorFactsRead>({
       context: "list-day",
-      onSchemaMiss: () => memoryOperatorFactsStore.listPublishedForDay(serviceDay),
       onError: async () => ({ status: "degraded" as const, facts: [] }),
       message: "night read failed",
       run: async () => {
@@ -275,5 +257,4 @@ export const operatorFactsStore = createDualBackendStore<OperatorFactsStore>(
 /** Test-only: clear the in-memory facts and the deduped warnings between cases. */
 export function __resetOperatorFacts(): void {
   byProposalId.clear();
-  resetWarnings();
 }

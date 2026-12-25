@@ -4,15 +4,9 @@
 // last_sent_at is the per-subscription Step Out frequency stamp.
 // cheap_pint_* columns (migration 0111) share the same token row.
 
-import {
-  admin,
-  createDualBackendStore,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-} from "@/lib/storeBackend";
+import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 
 const TABLE = "step_out_nudge_prefs";
-const MIGRATION_HINT = "apply migration 0094 and 0111";
 const STORE_TAG = "step-out-nudge";
 
 const SELECT_COLUMNS =
@@ -291,11 +285,7 @@ export const memoryStepOutNudgeStore: StepOutNudgeStore = {
   },
 };
 
-const { guard } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 async function readRow(ownerActor: string): Promise<StepOutNudgePref | null> {
   const { data, error } = await admin()
@@ -336,7 +326,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async get(ownerActor) {
     return guard({
       context: "get",
-      onSchemaMiss: async () => memoryStepOutNudgeStore.get(ownerActor),
       run: async () => readRow(ownerActor),
     });
   },
@@ -344,12 +333,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async put(ownerActor, input) {
     return guard({
       context: "put",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryStepOutNudgeStore.put(ownerActor, input),
-        }),
       run: async () => {
         const updatedAt = new Date().toISOString();
         if (!input.enabled) {
@@ -401,12 +384,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async markSent(ownerActor, sentAt) {
     return guard({
       context: "markSent",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryStepOutNudgeStore.markSent(ownerActor, sentAt),
-        }),
       run: async () => {
         const { error } = await admin()
           .from(TABLE)
@@ -421,13 +398,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async claimSend(ownerActor, sentAt, resendBefore) {
     return guard({
       context: "claimSend",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () =>
-            memoryStepOutNudgeStore.claimSend(ownerActor, sentAt, resendBefore),
-        }),
       run: async () => {
         // The due check runs in the statement, so of two overlapping runs only one
         // gets the row back. No row back means another run already took it.
@@ -448,13 +418,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async releaseSendClaim(ownerActor, claimedAt, priorSentAt) {
     return guard({
       context: "releaseSendClaim",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () =>
-            memoryStepOutNudgeStore.releaseSendClaim(ownerActor, claimedAt, priorSentAt),
-        }),
       run: async () => {
         const { error } = await admin()
           .from(TABLE)
@@ -469,7 +432,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async listEnabled(after = null, limit = 25) {
     return guard({
       context: "listEnabled",
-      onSchemaMiss: async () => memoryStepOutNudgeStore.listEnabled(after, limit),
       run: async () => {
         let query = admin()
           .from(TABLE)
@@ -489,12 +451,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async qualifyCheapPint(ownerActor) {
     return guard({
       context: "qualifyCheapPint",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryStepOutNudgeStore.qualifyCheapPint(ownerActor),
-        }),
       run: async () => {
         const now = new Date().toISOString();
         const existing = (await readRow(ownerActor)) ?? blankRow(ownerActor, now);
@@ -515,13 +471,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async optInCheapPint(ownerActor, subscriptionToken) {
     return guard({
       context: "optInCheapPint",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () =>
-            memoryStepOutNudgeStore.optInCheapPint(ownerActor, subscriptionToken),
-        }),
       run: async () => {
         // The opt-in owns its consent flags and the token it binds, nothing else,
         // so it needs no read and cannot replay a stale Step Out or send field.
@@ -540,12 +489,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async declineCheapPint(ownerActor) {
     return guard({
       context: "declineCheapPint",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryStepOutNudgeStore.declineCheapPint(ownerActor),
-        }),
       run: async () => {
         const updatedAt = new Date().toISOString();
         const decline = {
@@ -572,12 +515,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async markCheapPintSent(ownerActor, sentAt) {
     return guard({
       context: "markCheapPintSent",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryStepOutNudgeStore.markCheapPintSent(ownerActor, sentAt),
-        }),
       run: async () => {
         const { error } = await admin()
           .from(TABLE)
@@ -592,12 +529,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async claimCheapPintSend(ownerActor, sentAt) {
     return guard({
       context: "claimCheapPintSend",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryStepOutNudgeStore.claimCheapPintSend(ownerActor, sentAt),
-        }),
       run: async () => {
         // The empty-stamp check runs in the statement, so of two overlapping runs
         // only one gets the row back. No row back means another run already took it.
@@ -618,13 +549,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async releaseCheapPintSendClaim(ownerActor, claimedAt) {
     return guard({
       context: "releaseCheapPintSendClaim",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () =>
-            memoryStepOutNudgeStore.releaseCheapPintSendClaim(ownerActor, claimedAt),
-        }),
       run: async () => {
         const { error } = await admin()
           .from(TABLE)
@@ -639,7 +563,6 @@ const supabaseStepOutNudgeStore: StepOutNudgeStore = {
   async listCheapPintSendReady(after = null, limit = 25) {
     return guard({
       context: "listCheapPintSendReady",
-      onSchemaMiss: async () => memoryStepOutNudgeStore.listCheapPintSendReady(after, limit),
       run: async () => {
         let query = admin()
           .from(TABLE)

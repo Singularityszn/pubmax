@@ -272,18 +272,6 @@ describe("createFailSoftGuard", () => {
     ).rejects.toThrow("boom");
   });
 
-  it("exposes a bound schema-miss predicate for manual branching", () => {
-    const guardObj = createFailSoftGuard({
-      tag: "test-store",
-      tables: "widgets",
-      migrationHint: "apply migration 9999",
-    });
-    expect(
-      guardObj.isSchemaMiss(new Error('relation "public.widgets" does not exist')),
-    ).toBe(true);
-    expect(guardObj.isSchemaMiss(new Error("permission denied"))).toBe(false);
-  });
-
   it("recognises only Postgres unique_violation 23505", () => {
     expect(isUniqueViolation({ code: "23505" })).toBe(true);
     expect(isUniqueViolation({ code: "23503" })).toBe(false);
