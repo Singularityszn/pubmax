@@ -36,6 +36,7 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },
   { name: "Social", path: "/social", ready: "h1.screenTitle" },
   { name: "You", path: "/u/you", ready: "#you-title" },
+  { name: "PubMaxx for Business", path: "/business", ready: ".businessWelcome h1" },
   { name: "Unclaimed profile", path: "/u/testdrinker", ready: 'h1:has-text("Nobody has claimed @testdrinker")', status: 404 },
 ];
 
