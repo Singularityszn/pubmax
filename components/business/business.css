@@ -83,6 +83,7 @@ html[data-theme="dark"] [data-look="light"] {
   display: none;
 }
 
+.businessHelp,
 .businessPlans,
 .businessStart,
 .businessStart section {
@@ -91,7 +92,27 @@ html[data-theme="dark"] [data-look="light"] {
   gap: var(--space-4);
 }
 
-:is(.businessPlans, .businessStart) {
+.businessHelp dl {
+  display: grid;
+  gap: var(--space-5) var(--space-8);
+}
+
+.businessHelp dl > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.businessHelp dt {
+  font-weight: 650;
+}
+
+.businessHelp dd {
+  color: var(--color-text-soft);
+  line-height: var(--leading-normal);
+}
+
+:is(.businessHelp, .businessPlans, .businessStart) {
   padding-top: var(--space-10);
 }
 
@@ -134,10 +155,6 @@ html[data-theme="dark"] [data-look="light"] {
   gap: var(--space-2);
   padding-top: var(--space-2);
   line-height: var(--leading-normal);
-}
-
-.businessPlans > p {
-  padding-top: var(--space-4);
 }
 
 .businessStart ol {
@@ -638,6 +655,7 @@ button.businessLink {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .businessHelp dl,
   .businessStart {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

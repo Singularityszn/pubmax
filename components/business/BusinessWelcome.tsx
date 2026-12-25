@@ -6,36 +6,56 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 
+/** Each line is something the product does today. Looks and directions count taps, never separate people. */
+const HELP: readonly { title: string; text: string }[] = [
+  {
+    title: "People find you",
+    text: "Locals and visitors look here for a cheap pint, a deal tonight or a pub near their station. We show them yours.",
+  },
+  {
+    title: "Groups ask for a table",
+    text: "Parties of 6 to 20 send you the day, the time and how many. You say yes or no.",
+  },
+  {
+    title: "Regulars come back",
+    text: "They show a code at your bar each time they visit. You choose what they earn, such as a free snack after 5 visits.",
+  },
+  {
+    title: "You see if it’s working",
+    text: "Your page shows how often people looked at your pub, asked for directions, planned a night with you and came in. You see this week and last week.",
+  },
+];
+
 /** Nobody is charged yet, so every pub we confirm has the whole of Pro. A plan lists only what a pub can use today, or says it is coming. */
 const PLANS: readonly { name: string; monthly: number; note?: string; gets: readonly string[] }[] = [
   {
     name: "Free",
     monthly: 0,
-    gets: ["Your pub on the map", "How many people looked you up and asked the way this week"],
+    gets: ["Your pub on our map", "How often people look at it and ask for directions"],
   },
   {
     name: "Pro",
     monthly: 49,
-    note: "Your first month is free. We ask you before we charge anything.",
+    note: "Your first month is free. We ask before we charge you.",
     gets: [
       "Everything in Free",
-      "Table requests you answer in one tap",
-      "Rewards for regulars, who show a code at your bar",
-      "How many people planned a night with you and came, next to the week before",
+      "Table requests from groups",
+      "Rewards for your regulars",
+      "How many people planned a night with you, and how many came",
     ],
   },
   {
     name: "Max",
     monthly: 99,
     note: "Coming later.",
-    gets: ["Everything in Pro", "How many guests come back", "How you compare with pubs near you", "All your pubs added up"],
+    gets: ["Everything in Pro", "How many people come back", "How you compare with pubs near you", "All your pubs added up"],
   },
 ];
 
 const STEPS = [
   "Find your pub.",
-  "Show us you run it, by email, phone or paperwork.",
-  "We check. Your page opens when we say yes.",
+  "Show us you run it. A work email, a phone number or paperwork will do.",
+  "We check, then your page opens.",
 ] as const;
 
 const CALL_MAILTO = `${CONTACT_MAILTO}?subject=${encodeURIComponent("A call about my pub")}&body=${encodeURIComponent(
@@ -56,8 +76,8 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         <SignInScene />
         <Screen
           as="div"
-          title="See who wants to come to your pub"
-          lede="One page for your table requests, your regulars and your numbers."
+          title="Get more people into your pub"
+          lede="People use PUBMAXX to choose where to drink. We help them find you, then show you how many came."
         >
           <div className="businessWelcomeAction">
             <Button asChild size="large" shape="pill" data-primary-action="">
@@ -76,6 +96,18 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         ))}
         <figcaption>This is an example pub.</figcaption>
       </figure>
+      <section className="businessHelp" aria-labelledby="business-help">
+        <h2 id="business-help">How we help</h2>
+        <dl>
+          {HELP.map(({ title, text }) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>No pub can pay to come up first. When people sort by cheapest, a lower price puts you higher.</p>
+      </section>
       <section className="businessPlans" aria-labelledby="business-plans">
         <h2 id="business-plans">Plans</h2>
         <ul>
@@ -88,7 +120,6 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
             </li>
           ))}
         </ul>
-        <p>Drinkers never pay, and no pub can pay to rank higher.</p>
       </section>
       <div className="businessStart">
         <section aria-labelledby="business-start">
@@ -97,7 +128,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         </section>
         <section aria-labelledby="business-talk">
           <h2 id="business-talk">Talk to us</h2>
-          <p>Tell us your pub and a good time, and we will call you. Or write to {CONTACT_EMAIL}.</p>
+          <p>Email {CONTACT_EMAIL} with your pub’s name and a good time, and we’ll ring you.</p>
           <a className="businessLink" href={CALL_MAILTO}>Ask for a call</a>
         </section>
       </div>
