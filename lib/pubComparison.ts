@@ -1,5 +1,5 @@
 import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
-import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
+import { comparisonBeerName, namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { isRecord } from "@/lib/isRecord";
@@ -130,14 +130,8 @@ function comparisonTextKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-GB");
 }
 
-// Match only the reviewed beer labels. Hart Street prints Dublin after the
-// draught Guinness name. Other place names and product variants stay distinct.
 export function comparisonLabelKey(category: PubComparisonOrderLine["category"], label: string): string {
-  const key = comparisonTextKey(label);
-  if (category !== "beer") return key;
-  if (key === "greene king abbot ale") return "abbot ale";
-  if (key === "beavertown neck oil" || key === "bevertown neck oil") return "neck oil";
-  return key === "guinness, dublin" ? "guinness" : key;
+  return comparisonTextKey(category === "beer" ? comparisonBeerName(label) : label);
 }
 
 export function parseComparisonVenueIds(value: unknown, allowEmpty = false): string[] | null {

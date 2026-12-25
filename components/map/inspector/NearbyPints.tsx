@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import PendingLink from "@/components/nav/PendingLink";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { formatPence } from "@/lib/formatGbp";
-import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
+import { comparisonBeerName, namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import {
   comparisonDrinkKey, comparisonEvidenceEligible, PUB_COMPARISON_MAX_QUANTITY,
   type NearbyPubComparisonResult,
@@ -62,6 +62,7 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
           </option>
         ))}
       </select>
+      <ChevronDown aria-hidden="true" size={16} />
     </label> : null}
     <ul>{pubs.map((venue) => (
       <li key={venue.id}>
@@ -138,8 +139,8 @@ function ListedPints({ venueId, preferred }: PintChoice) {
 function BeerChoices({ venueId, names, preferred }: PintChoice & { names: string[] }) {
   const [quantity, setQuantity] = useState(1);
   const [choice, setChoice] = useState<string | null>(null);
-  const mapKey = preferred ? pintKey(preferred) : null;
-  const name = choice ?? (mapKey && names.find((label) => pintKey(label) === mapKey));
+  const options = new Map(names.map((name) => [pintKey(name), name]));
+  const name = choice ?? (preferred && options.get(pintKey(preferred)));
   const selected = name && names.includes(name) ? name : "";
   return (
     <>
@@ -147,13 +148,15 @@ function BeerChoices({ venueId, names, preferred }: PintChoice & { names: string
         <label>Beer
           <select value={selected} onChange={(event) => setChoice(event.target.value)}>
             <option value="">Choose a beer</option>
-            {names.map((label) => <option key={label} value={label}>{label}</option>)}
+            {Array.from(options, ([key, label]) => <option key={key} value={label}>{comparisonBeerName(label)}</option>)}
           </select>
+          <ChevronDown aria-hidden="true" size={16} />
         </label>
         <label>Pints
           <select value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}>
             {Array.from({ length: PUB_COMPARISON_MAX_QUANTITY }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
           </select>
+          <ChevronDown aria-hidden="true" size={16} />
         </label>
       </div>
       {selected ? <PintResults key={selected} venueId={venueId} name={selected} quantity={quantity} /> : null}

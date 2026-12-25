@@ -20,6 +20,24 @@ describe("pub order comparison", () => {
     expect(result.venues.map((pub) => pub.totalPence)).toEqual([1000, 1000, null]);
   });
 
+  it.each([
+    ["Madrí", "MADRI", "Madrí 0.0"],
+    ["Stella Artois", "STELLA ARTOIS LAGER", "Stella Artois Unfiltered"],
+    ["Guinness", "Guinness Draught", "Guinness Foreign Extra Stout"],
+    ["Camden Hells", "Camden Hells Lager", "Camden Pale Ale"],
+    ["Estrella", "Estrella Damm", "Estrella Galicia"],
+    ["Kronenbourg", "1664 Bière", "1664 Blanc"],
+    ["Peroni", "Peroni Nastro Azzurro", "Peroni GF"],
+  ])("compares only the reviewed pint spelling for %s", (drinkLabel, listed, other) => {
+    const request = { venueIds: ["a", "b", "c"], order: [{ ...order[0]!, drinkLabel }] };
+    const result = comparePubOrders(request, [
+      venue("a", [evidence({ drinkLabel: listed })]),
+      venue("b", [evidence({ drinkLabel: other })]),
+      venue("c", [evidence({ drinkLabel: listed, serving: "half" })]),
+    ]);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([1000, null, null]);
+  });
+
   it("uses a chosen second drink only for missing prices of the same category and size", () => {
     const line = { ...order[0]!, alternativeLabel: "Amstel" };
     const request = { order: [line], venueIds: ["one", "two", "three"] };
