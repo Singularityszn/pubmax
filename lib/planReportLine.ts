@@ -16,10 +16,11 @@
 // the new plan id. Another device, or a plan built before this shipped, has no
 // line and the card prints none.
 
+import { PLAN_REPORT_LINE_PREFIX as STORAGE_PREFIX } from "@/lib/savedPlanKeys";
+
 /** The report codes the card prints, in this order. */
 const PLAN_REPORT_LINE_CODES = ["short_walks", "tube_stations", "exact_area"] as const;
 
-export const PLAN_REPORT_LINE_PREFIX = "pubmax:plan-report-line:";
 const LINE_MAX = 400;
 
 /**
@@ -49,8 +50,8 @@ export function planReportLine(report: unknown): string | null {
 /** Keep a plan's report line on this device, for its card to print. */
 export function rememberPlanReportLine(planId: string, line: string | null): void {
   try {
-    if (line) window.localStorage.setItem(`${PLAN_REPORT_LINE_PREFIX}${planId}`, line.slice(0, LINE_MAX));
-    else window.localStorage.removeItem(`${PLAN_REPORT_LINE_PREFIX}${planId}`);
+    if (line) window.localStorage.setItem(`${STORAGE_PREFIX}${planId}`, line.slice(0, LINE_MAX));
+    else window.localStorage.removeItem(`${STORAGE_PREFIX}${planId}`);
   } catch {
     // Storage blocked or full: the card prints no line, which is the honest default.
   }
@@ -59,7 +60,7 @@ export function rememberPlanReportLine(planId: string, line: string | null): voi
 /** The report line this device kept for a plan, or null. */
 export function readPlanReportLine(planId: string): string | null {
   try {
-    const value = window.localStorage.getItem(`${PLAN_REPORT_LINE_PREFIX}${planId}`);
+    const value = window.localStorage.getItem(`${STORAGE_PREFIX}${planId}`);
     return value && value.trim() ? value.slice(0, LINE_MAX) : null;
   } catch {
     return null;

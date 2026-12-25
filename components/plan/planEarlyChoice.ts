@@ -1,9 +1,7 @@
-import { ACTIVE_PLAN_KEY } from "@/lib/activePlan";
 import { DEVICE_ACCOUNT_OWNER_KEY, deviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { PLAN_CHAT_SENT_KEY } from "@/lib/planChatSent";
 import { PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
-import { PLAN_REPORT_LINE_PREFIX } from "@/lib/planReportLine";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { ACTIVE_PLAN_KEY, PLAN_CHAT_SENT_KEY, PLAN_REPORT_LINE_PREFIX } from "@/lib/savedPlanKeys";
 
 /**
  * Recovery can remount the form, so the probe must block native entry whenever
