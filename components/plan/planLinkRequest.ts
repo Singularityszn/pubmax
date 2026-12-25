@@ -1,4 +1,6 @@
 import { getCity } from "@/lib/cities";
+import { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/planTitles";
+import { palPlanStartInput } from "@/lib/planWhen";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { waitingDraftWords } from "@/lib/palPlanHandoff";
@@ -76,8 +78,20 @@ export function planLinkKept(ask: string | null): boolean {
   return readAnswer(ask)?.answer === "kept";
 }
 
-export function planLinkSent(ask: string): boolean {
-  return readAnswer(ask)?.answer === "sent";
+export function timedPlanLink(ask: string, recoveredStart?: string | null) {
+  const requested = palPlanStartInput(ask);
+  if (!requested) return null;
+  const start = recoveredStart && readAnswer(ask)?.answer === "sent" ? undefined : requested;
+  let prior = DEFAULT_PLAN_COMPOSER_TITLE;
+  return {
+    query: ask.trim(),
+    start,
+    suggest(title: string) {
+      const previous = prior;
+      prior = title;
+      return (current: string) => current === previous ? title : current;
+    },
+  };
 }
 
 export function markPlanLink(ask: string | null, answer: "kept" | "sent"): void {

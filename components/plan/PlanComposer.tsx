@@ -100,8 +100,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { palPlanStartInput } from "@/lib/planWhen";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkSent, planLinkWords, savedPlanOpensRequest, startPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, savedPlanOpensRequest, startPlanLink, timedPlanLink } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -2269,7 +2268,7 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
-  const timedPal = useRef<{ query: string; title: string | null } | null>(null);
+  const timedPal = useRef<ReturnType<typeof timedPlanLink>>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
   // chip tap the route status element only mounts with the same commit that
@@ -2817,12 +2816,11 @@ function PlanComposerForm({
     void Promise.resolve().then(() => {
       const handoffAsk = describeAskFromLocation().handoffAsk ?? liveHandoff;
       if (!handoffAsk?.trim()) return;
-      const requestedStart = palPlanStartInput(handoffAsk);
-      if (requestedStart) timedPal.current = { query: handoffAsk.trim(), title: null };
-      const firstPint = recoveredDraft?.startTime && planLinkSent(handoffAsk) ? null : requestedStart;
+      timedPal.current = timedPlanLink(handoffAsk, recoveredDraft?.startTime);
+      const firstPint = timedPal.current?.start;
       markPlanLink(handoffAsk, "sent");
       if (firstPint) setStartTime(firstPint);
-      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint ?? undefined);
+      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint);
     });
     // submitFromEntry is intentionally excluded: it is recreated on render,
     // while this effect must run only when the URL handoff changes.
@@ -3347,11 +3345,7 @@ function PlanComposerForm({
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
       const timedHandoff = timedPal.current?.query === query ? timedPal.current : null;
       const nightTitle = nightForm || timedHandoff ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
-      if (nightTitle) {
-        const priorSuggestion = timedHandoff?.title;
-        if (timedHandoff) timedHandoff.title = nightTitle;
-        setTitle((previous) => (!timedHandoff || previous === DEFAULT_PLAN_COMPOSER_TITLE || previous === priorSuggestion) ? nightTitle : previous);
-      }
+      if (nightTitle) setTitle(timedHandoff ? timedHandoff.suggest(nightTitle) : nightTitle);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);
