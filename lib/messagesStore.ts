@@ -23,11 +23,7 @@ import {
   type MessageAttachmentWrite,
 } from "@/lib/messageAttachments";
 import {
-  groupPhotoColumnSuffix,
-  messageEventColumns,
   updateDurableGroupDetails,
-  withGroupEventFallback,
-  withGroupPhotoFallback,
   withVisibilityFallback,
   type GroupDetailsOutcome,
 } from "@/lib/messageGroupDetailsPersistence.server";
@@ -62,13 +58,7 @@ import {
   type MessageDTO,
 } from "@/lib/messages";
 import { normalizeHandle } from "@/lib/profiles";
-import {
-  admin,
-  errorMessage,
-  missingTables,
-  onMissingDurableWrite,
-  selectStore,
-} from "@/lib/storeBackend";
+import { admin, errorMessage, missingTables, selectStore } from "@/lib/storeBackend";
 import { requiresSupabaseStore } from "@/lib/supabase";
 
 // Hard caps so one busy handle can't return an unbounded payload.
@@ -294,69 +284,19 @@ const CONVERSATION_MEMBERS = "conversation_members";
 const MESSAGES = "messages";
 const POLL_VOTES = "message_poll_votes";
 const CONVERSATION_DELETIONS = "conversation_deletions";
-const memoryFallbackWarnings = new Set<string>();
 
 // ONE column list behind every message read, so a lane that forgot the
 // attachment columns cannot quietly serve a photo message as a bare line of
 // text — the same reason the public profile has one projection.
-const MESSAGE_COLUMNS_BASE =
+const MESSAGE_COLUMNS =
   "id, conversation_id, sender_handle, body, created_at, read_at, flagged_at, " +
-  "attachment_kind, attachment_object_key, attachment_width, attachment_height, attachment_venue_id";
-
-/** The columns migration 0156 adds. Named once, so the rollout guard below and
- *  the read list cannot name different sets. */
-const WIDE_ATTACHMENT_COLUMNS = [
-  "attachment_contact_handle",
-  "attachment_plan_id",
-  "attachment_poll_question",
-  "attachment_poll_options",
-] as const;
-
-const MESSAGE_COLUMNS_WIDE = `${MESSAGE_COLUMNS_BASE}, ${WIDE_ATTACHMENT_COLUMNS.join(", ")}`;
-
-/**
- * ADDITIVE-ROLLOUT LATCH for migration 0156, in the shape lib/pintDropsStore.ts
- * uses for every other additive column. A deploy that lands ahead of the
- * migration must still serve threads: the first read that 42703s on one of the
- * new columns drops the process to the pre-0156 list, and a message a drinker
- * sent is never lost to a column that is not there.
- *
- * A WRITE of one of the new kinds is REFUSED rather than downgraded. Saving a
- * contact card as a bare line of text is the half-pint defect wearing a
- * different hat: the attachment would be silently gone and nobody told.
- */
-let wideAttachmentColumns = true;
+  "attachment_kind, attachment_object_key, attachment_width, attachment_height, attachment_venue_id, " +
+  "attachment_contact_handle, attachment_plan_id, attachment_poll_question, attachment_poll_options, " +
+  "unsent_at, group_event";
 
 function messageColumns(withSequence = true): string {
-  const columns = wideAttachmentColumns ? MESSAGE_COLUMNS_WIDE : MESSAGE_COLUMNS_BASE;
-  return `${columns}, ${messageEventColumns()}${withSequence ? ", visibility_sequence_text" : ""}`;
+  return `${MESSAGE_COLUMNS}${withSequence ? ", visibility_sequence_text" : ""}`;
 }
-
-function isMissingWideAttachmentColumn(
-  error: { code?: string; message?: string } | null | undefined,
-): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  if (code !== "42703" && code !== "PGRST204") return false;
-  const message = (error.message ?? "").toLowerCase();
-  return WIDE_ATTACHMENT_COLUMNS.some((column) => message.includes(column));
-}
-
-/** Latch the process down to the pre-0156 list. Returns true when it moved. */
-function dropToBaseAttachmentColumns(
-  error: { code?: string; message?: string } | null | undefined,
-): boolean {
-  if (!wideAttachmentColumns || !isMissingWideAttachmentColumn(error)) return false;
-  wideAttachmentColumns = false;
-  console.warn(
-    "[messages] attachment columns missing — serving the pre-0156 attachment set (apply migration 0156)",
-  );
-  return true;
-}
-
-const isMissingGroupSchema = missingTables(CONVERSATION_MEMBERS);
-const isMissingPollSchema = missingTables(POLL_VOTES);
-const isMissingDeletionSchema = missingTables(CONVERSATION_DELETIONS);
 
 function isMissingSeatReadColumn(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
@@ -371,36 +311,7 @@ function isMissingSeatReadColumn(error: { code?: string; message?: string } | nu
 
 /** The columns a conversation row is read through, everywhere. */
 const CONVERSATION_COLUMNS = "id, handle_a, handle_b, last_message_at, kind, title";
-const CONVERSATION_COLUMNS_BASE = "id, handle_a, handle_b, last_message_at";
-
-/** The same latch, for migration 0155's own columns. */
-let groupConversationColumns = true;
-
-function conversationColumns(withPhoto = false): string {
-  if (!groupConversationColumns) return CONVERSATION_COLUMNS_BASE;
-  return withPhoto ? `${CONVERSATION_COLUMNS}${groupPhotoColumnSuffix()}` : CONVERSATION_COLUMNS;
-}
-
-function isMissingGroupColumn(
-  error: { code?: string; message?: string } | null | undefined,
-): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  if (code !== "42703" && code !== "PGRST204") return false;
-  const message = (error.message ?? "").toLowerCase();
-  return message.includes("kind") || message.includes("title");
-}
-
-function dropToBaseConversationColumns(
-  error: { code?: string; message?: string } | null | undefined,
-): boolean {
-  if (!groupConversationColumns || !isMissingGroupColumn(error)) return false;
-  groupConversationColumns = false;
-  console.warn(
-    "[messages] conversation kind missing — every thread reads as direct (apply migration 0155)",
-  );
-  return true;
-}
+const CONVERSATION_COLUMNS_WITH_PHOTO = `${CONVERSATION_COLUMNS}, group_photo_generation`;
 
 /**
  * The inbox preview for one last message. Words when there are words; otherwise
@@ -458,23 +369,6 @@ function attachmentColumns(
         attachment_height: attachment.height,
       };
   }
-}
-
-/**
- * Which kinds need a column migration 0156 added. A write of one of these
- * against a pre-0156 database is refused rather than downgraded (see the latch
- * above), because a contact card saved as a blank line is an attachment nobody
- * was told had gone.
- */
-function needsWideAttachmentColumns(
-  attachment: MessageAttachmentWrite | undefined,
-): boolean {
-  if (!attachment) return false;
-  return (
-    attachment.kind === "contact" ||
-    attachment.kind === "event" ||
-    attachment.kind === "poll"
-  );
 }
 
 /**
@@ -567,37 +461,6 @@ const MEMORY_CONVERSATION_ID = /^c\d+$/;
 
 export function isMemoryConversationId(conversationId: string): boolean {
   return MEMORY_CONVERSATION_ID.test(conversationId);
-}
-
-function warnMemoryFallback(context: string, err: unknown): void {
-  if (memoryFallbackWarnings.has(context)) return;
-  memoryFallbackWarnings.add(context);
-  console.warn(
-    `[messages] ${context} durable table missing — using process-memory fallback (apply migration 0019):`,
-    errorMessage(err),
-  );
-}
-
-/**
- * A WRITE that met a missing table answers from process memory only off
- * production. In production it is refused through the store's own failure
- * value: a message or a report held in one instance's memory is lost on the
- * next cold start while the sender was told it was saved.
- */
-function memoryWriteOffProduction<T>(
-  context: string,
-  refused: T,
-  fallback: () => Promise<T>,
-): Promise<T> {
-  return onMissingDurableWrite({
-    storeTag: "messages",
-    migrationHint: `apply the messages migrations before ${context}`,
-    fallback,
-    onProduction: async (error) => {
-      console.error(error.message);
-      return refused;
-    },
-  });
 }
 
 // A client message id is the browser's own uuid for one send attempt. It is
@@ -755,7 +618,7 @@ async function readInboxUnread(
 
 function inboxLastColumns(withSequence = true): string {
   const columns = "id, conversation_id, sender_handle, body, attachment_kind, created_at";
-  return `${columns}, ${messageEventColumns()}${withSequence ? ", visibility_sequence_text" : ""}`;
+  return `${columns}, unsent_at, group_event${withSequence ? ", visibility_sequence_text" : ""}`;
 }
 
 /** Every chat this viewer deleted, among the inbox's conversations. */
@@ -775,8 +638,6 @@ async function readInboxDeletions(ids: readonly string[], me: string): Promise<I
     }
     return { byConversation, degraded: false };
   } catch (err) {
-    // Before the apply nobody has deleted a chat, which is a whole answer.
-    if (isMissingDeletionSchema(err)) return { byConversation, degraded: false };
     console.error(
       "[messages] inbox deletions read failed:",
       err instanceof Error ? err.message : err,
@@ -839,14 +700,6 @@ export const supabaseMessagesStore: MessagesStore = {
       if (error) throw new Error(error.message);
       return data ? String((data as { id: unknown }).id) : null;
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("openConversation", err);
-        // A memory id would also send every later write down the memory fast
-        // path in `send`, past that method's own guard, so this door refuses too.
-        return memoryWriteOffProduction("openConversation", null, () =>
-          memoryMessagesStore.openConversation(a, b),
-        );
-      }
       console.error(
         "[messages] openConversation failed:",
         err instanceof Error ? err.message : err,
@@ -858,23 +711,15 @@ export const supabaseMessagesStore: MessagesStore = {
   async findConversation(a, b) {
     const pair = normalizePair(a, b);
     if (!pair) return null;
-    try {
-      const { data, error } = await admin()
-        .from(CONVERSATIONS)
-        .select("id")
-        .eq("handle_a", pair.handleA)
-        .eq("handle_b", pair.handleB)
-        .limit(1)
-        .maybeSingle();
-      if (error) throw new Error(error.message);
-      return data ? String((data as { id: unknown }).id) : null;
-    } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("findConversation", err);
-        return memoryMessagesStore.findConversation(a, b);
-      }
-      throw err;
-    }
+    const { data, error } = await admin()
+      .from(CONVERSATIONS)
+      .select("id")
+      .eq("handle_a", pair.handleA)
+      .eq("handle_b", pair.handleB)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? String((data as { id: unknown }).id) : null;
   },
 
   async openGroupConversation(creator, members, title) {
@@ -914,14 +759,6 @@ export const supabaseMessagesStore: MessagesStore = {
       }
       return { status: "opened", conversationId };
     } catch (err) {
-      if (isMissingMessagesSchema(err) || isMissingGroupSchema(err)) {
-        warnMemoryFallback("openGroupConversation", err);
-        return memoryWriteOffProduction<GroupOpenOutcome>(
-          "openGroupConversation",
-          { status: "unavailable" },
-          () => memoryMessagesStore.openGroupConversation(owner, handles, title),
-        );
-      }
       console.error(
         "[messages] openGroupConversation failed:",
         err instanceof Error ? err.message : err,
@@ -962,12 +799,6 @@ export const supabaseMessagesStore: MessagesStore = {
       if (seatError) throw new Error(seatError.message);
       return seat ? "left" : "not-member";
     } catch (err) {
-      if (isMissingMessagesSchema(err) || isMissingGroupSchema(err)) {
-        warnMemoryFallback("leaveGroupConversation", err);
-        return memoryWriteOffProduction<GroupLeaveOutcome>("leaveGroupConversation", "unavailable", () =>
-          memoryMessagesStore.leaveGroupConversation(conversationId, me),
-        );
-      }
       console.error(
         "[messages] leaveGroupConversation failed:",
         err instanceof Error ? err.message : err,
@@ -999,13 +830,13 @@ export const supabaseMessagesStore: MessagesStore = {
     try {
       const membership = await loadMembership(conversationId);
       if (!membership || !isMember(membership, me)) return UNSEND_NOT_FOUND;
-      const read = await withGroupEventFallback(() => admin()
+      const read = await admin()
         .from(MESSAGES)
-        .select(`id, sender_handle, attachment_kind, ${messageEventColumns()}`)
+        .select("id, sender_handle, attachment_kind, unsent_at, group_event")
         .eq("conversation_id", conversationId)
         .eq("id", id)
         .limit(1)
-        .maybeSingle());
+        .maybeSingle();
       if (read.error) throw new Error(read.error.message);
       const row = read.data as Record<string, unknown> | null;
       // ONLY THE SENDER, and the refusal is the one an unknown id gets.
@@ -1021,7 +852,7 @@ export const supabaseMessagesStore: MessagesStore = {
       // a moment earlier cannot be wiped out from under the moderator.
       const wiped = await admin()
         .from(MESSAGES)
-        .update({ unsent_at: unsentAt, body: "", ...emptyAttachmentColumns() })
+        .update({ unsent_at: unsentAt, body: "", ...EMPTY_ATTACHMENT_COLUMNS })
         .eq("conversation_id", conversationId)
         .eq("id", id)
         .eq("sender_handle", String(row.sender_handle))
@@ -1088,9 +919,6 @@ export const supabaseMessagesStore: MessagesStore = {
     if (isMemoryConversationId(conversationId)) {
       return memoryMessagesStore.send(conversationId, senderHandle, clean, attachment, options);
     }
-    // A kind whose column is not there yet is REFUSED rather than downgraded
-    // to a bare line of text, so an attachment is never silently dropped.
-    if (!wideAttachmentColumns && needsWideAttachmentColumns(attachment)) return null;
     const clientMessageId = readClientMessageId(options?.clientMessageId);
     try {
       const membership = await loadMembership(conversationId);
@@ -1111,10 +939,6 @@ export const supabaseMessagesStore: MessagesStore = {
           : admin().from(MESSAGES).insert(row).select(messageColumns(withSequence)).single();
 
       let inserted = await withVisibilityFallback(insertRow);
-
-      while (dropToBaseAttachmentColumns(inserted.error)) {
-        inserted = await withVisibilityFallback(insertRow);
-      }
 
       if (clientMessageId && isMissingClientMessageIdColumn(inserted.error)) {
         // Migration 0149 has not landed yet. A message a drinker sent must not
@@ -1149,12 +973,6 @@ export const supabaseMessagesStore: MessagesStore = {
         membership,
       };
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("send", err);
-        return memoryWriteOffProduction("send", null, () =>
-          memoryMessagesStore.send(conversationId, senderHandle, clean, attachment, options),
-        );
-      }
       console.error("[messages] send failed:", err instanceof Error ? err.message : err);
       return null;
     }
@@ -1172,8 +990,7 @@ export const supabaseMessagesStore: MessagesStore = {
       const read = (withSequence: boolean) => admin().from(MESSAGES)
         .select(messageColumns(withSequence)).eq("conversation_id", conversationId)
         .eq("id", messageId).limit(1).maybeSingle();
-      let selected = await withVisibilityFallback(read);
-      if (dropToBaseAttachmentColumns(selected.error)) selected = await withVisibilityFallback(read);
+      const selected = await withVisibilityFallback(read);
       if (selected.error) throw new Error(selected.error.message);
       if (!selected.data) return null;
       const row = selected.data as unknown as Record<string, unknown>;
@@ -1208,12 +1025,6 @@ export const supabaseMessagesStore: MessagesStore = {
       });
       return reread?.kind === "poll" ? reread.poll : null;
     } catch (err) {
-      if (isMissingMessagesSchema(err) || isMissingPollSchema(err)) {
-        warnMemoryFallback("votePoll", err);
-        return memoryWriteOffProduction("votePoll", null, () =>
-          memoryMessagesStore.votePoll(conversationId, messageId, me, optionIndex),
-        );
-      }
       console.error("[messages] votePoll failed:", err instanceof Error ? err.message : err);
       return null;
     }
@@ -1254,10 +1065,6 @@ export const supabaseMessagesStore: MessagesStore = {
       }
       rows = newestFirst([...byId.values()]).slice(0, MAX_CONVERSATIONS);
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("listConversations", err);
-        return memoryMessagesStore.listConversations(me);
-      }
       console.error(
         "[messages] listConversations failed - inbox unreadable:",
         err instanceof Error ? err.message : err,
@@ -1355,7 +1162,7 @@ export const supabaseMessagesStore: MessagesStore = {
         }
         return options?.messageId ? query.eq("id", options.messageId) : query;
       };
-      const [reader, firstRead, deleteMark] = await Promise.all([
+      const [reader, selected, deleteMark] = await Promise.all([
         loadReaderMembership(conversationId, me),
         withVisibilityFallback(readRows),
         loadDeleteMark(conversationId, me),
@@ -1363,9 +1170,6 @@ export const supabaseMessagesStore: MessagesStore = {
       // COURTESY CHECK: a non-participant (or unknown conversation) gets null →
       // the route turns that into a 404. Never return another thread.
       if (!reader || !isMember(reader.membership, me)) return null;
-      const selected = dropToBaseAttachmentColumns(firstRead.error)
-        ? await withVisibilityFallback(readRows)
-        : firstRead;
       if (selected.error) throw new Error(selected.error.message);
       // What this reader deleted stays deleted for them, and only for them.
       const rows = ((selected.data ?? []) as unknown as Array<Record<string, unknown>>)
@@ -1386,7 +1190,7 @@ export const supabaseMessagesStore: MessagesStore = {
       return rows.map((r) => withSeatMark(rowToMessageDTO(r, polls), me, reader.seatMark));
     } catch (err) {
       if (isMissingMessagesSchema(err) && !requiresSupabaseStore()) {
-        warnMemoryFallback("listMessages", err);
+        console.warn("[messages] listMessages durable table missing, using process memory:", errorMessage(err));
         return memoryMessagesStore.listMessages(conversationId, me, options);
       }
       console.error(
@@ -1422,12 +1226,6 @@ export const supabaseMessagesStore: MessagesStore = {
       if (error) throw new Error(error.message);
       return Array.isArray(data) ? data.length : 0;
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("markRead", err);
-        return memoryWriteOffProduction("markRead", 0, () =>
-          memoryMessagesStore.markRead(conversationId, me),
-        );
-      }
       console.error("[messages] markRead failed:", err instanceof Error ? err.message : err);
       return 0;
     }
@@ -1441,10 +1239,6 @@ export const supabaseMessagesStore: MessagesStore = {
     try {
       return await loadMembership(conversationId);
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("membership", err);
-        return memoryMessagesStore.membership(conversationId);
-      }
       console.error(
         "[messages] membership failed:",
         err instanceof Error ? err.message : err,
@@ -1470,12 +1264,6 @@ export const supabaseMessagesStore: MessagesStore = {
       if (error) throw new Error(error.message);
       return Array.isArray(data) && data.length > 0;
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("report", err);
-        return memoryWriteOffProduction("report", false, () =>
-          memoryMessagesStore.report(conversationId, messageId, reporter),
-        );
-      }
       console.error("[messages] report failed:", err instanceof Error ? err.message : err);
       return false;
     }
@@ -1500,18 +1288,11 @@ export const supabaseMessagesStore: MessagesStore = {
           .eq("id", messageId)
           .limit(1)
           .maybeSingle();
-      const first = await withVisibilityFallback(readRow);
-      const { data, error } = dropToBaseAttachmentColumns(first.error)
-        ? await withVisibilityFallback(readRow)
-        : first;
+      const { data, error } = await withVisibilityFallback(readRow);
       if (error) throw new Error(error.message);
       if (!data) return null;
       return photoKeyFromRow(data as unknown as Record<string, unknown>);
     } catch (err) {
-      if (isMissingMessagesSchema(err)) {
-        warnMemoryFallback("photoObjectKey", err);
-        return memoryMessagesStore.photoObjectKey(conversationId, messageId, me);
-      }
       console.error(
         "[messages] photoObjectKey failed:",
         err instanceof Error ? err.message : err,
@@ -1523,20 +1304,18 @@ export const supabaseMessagesStore: MessagesStore = {
 
 const UNSEND_NOT_FOUND: UnsendOutcome = { status: "not-found" };
 
-/** Every attachment column, emptied, for the columns this database has. */
-function emptyAttachmentColumns(): Record<string, null> {
-  const columns: Record<string, null> = {
-    attachment_kind: null,
-    attachment_object_key: null,
-    attachment_width: null,
-    attachment_height: null,
-    attachment_venue_id: null,
-  };
-  if (wideAttachmentColumns) {
-    for (const column of WIDE_ATTACHMENT_COLUMNS) columns[column] = null;
-  }
-  return columns;
-}
+/** Every attachment column, emptied. */
+const EMPTY_ATTACHMENT_COLUMNS = {
+  attachment_kind: null,
+  attachment_object_key: null,
+  attachment_width: null,
+  attachment_height: null,
+  attachment_venue_id: null,
+  attachment_contact_handle: null,
+  attachment_plan_id: null,
+  attachment_poll_question: null,
+  attachment_poll_options: null,
+};
 
 /** An unsent poll's answers go with its ballot. A failure leaves only counts
  *  nobody can read any more, so it is logged rather than undoing the unsend. */
@@ -1545,7 +1324,6 @@ async function deletePollVotes(messageId: string): Promise<void> {
     const { error } = await admin().from(POLL_VOTES).delete().eq("message_id", messageId);
     if (error) throw new Error(error.message);
   } catch (err) {
-    if (isMissingPollSchema(err)) return;
     console.error(
       "[messages] unsent poll votes delete failed:",
       err instanceof Error ? err.message : err,
@@ -1558,24 +1336,18 @@ async function deletePollVotes(messageId: string): Promise<void> {
  * when no mark exists. Failed reads throw so deleted history stays hidden.
  */
 async function loadDeleteMark(conversationId: string, me: string): Promise<string | null> {
-  try {
-    const { data, error } = await withVisibilityFallback(withSequence => admin()
-      .from(CONVERSATION_DELETIONS)
-      .select(withSequence ? "deleted_sequence_text" : "deleted_at")
-      .eq("conversation_id", conversationId)
-      .eq("handle", me)
-      .limit(1)
-      .maybeSingle());
-    if (error) throw new Error(error.message);
-    const mark = (data as { deleted_sequence_text?: unknown } | null)?.deleted_sequence_text;
-    if (typeof mark === "string" && mark) return mark;
-    const legacy = (data as { deleted_at?: unknown } | null)?.deleted_at;
-    return typeof legacy === "string" && legacy ? `t:${legacy}` : null;
-  } catch (err) {
-    // Before the apply nobody has deleted a chat.
-    if (isMissingDeletionSchema(err)) return null;
-    throw err;
-  }
+  const { data, error } = await withVisibilityFallback(withSequence => admin()
+    .from(CONVERSATION_DELETIONS)
+    .select(withSequence ? "deleted_sequence_text" : "deleted_at")
+    .eq("conversation_id", conversationId)
+    .eq("handle", me)
+    .limit(1)
+    .maybeSingle());
+  if (error) throw new Error(error.message);
+  const mark = (data as { deleted_sequence_text?: unknown } | null)?.deleted_sequence_text;
+  if (typeof mark === "string" && mark) return mark;
+  const legacy = (data as { deleted_at?: unknown } | null)?.deleted_at;
+  return typeof legacy === "string" && legacy ? `t:${legacy}` : null;
 }
 
 // The serving key a row is allowed to hand out, through the SAME attachment
@@ -1624,18 +1396,14 @@ async function loadReaderMembership(
 async function loadConversationRow(
   conversationId: string,
 ): Promise<Record<string, unknown> | null> {
-  const read = () => admin()
+  const { data, error } = await admin()
     .from(CONVERSATIONS)
-    .select(conversationColumns(true))
+    .select(CONVERSATION_COLUMNS_WITH_PHOTO)
     .eq("id", conversationId)
     .limit(1)
     .maybeSingle();
-  let selected = await withGroupPhotoFallback(read);
-  if (dropToBaseConversationColumns(selected.error)) {
-    selected = await read();
-  }
-  if (selected.error) throw new Error(selected.error.message);
-  return (selected.data as unknown as Record<string, unknown> | null) ?? null;
+  if (error) throw new Error(error.message);
+  return (data as unknown as Record<string, unknown> | null) ?? null;
 }
 
 async function membershipForRow(
@@ -1676,16 +1444,13 @@ async function readDirectConversationRows(me: string): Promise<InboxLane> {
   const visible: Array<Record<string, unknown>> = [];
   let degraded = false;
   for (let offset = 0; visible.length < MAX_CONVERSATIONS; offset += MAX_CONVERSATIONS) {
-    const read = () =>
-      admin()
-        .from(CONVERSATIONS)
-        .select(conversationColumns())
-        .or(`handle_a.eq.${me},handle_b.eq.${me}`)
-        .order("last_message_at", { ascending: false })
-        .order("id", { ascending: true })
-        .range(offset, offset + MAX_CONVERSATIONS - 1);
-    const first = await read();
-    const { data, error } = dropToBaseConversationColumns(first.error) ? await read() : first;
+    const { data, error } = await admin()
+      .from(CONVERSATIONS)
+      .select(CONVERSATION_COLUMNS)
+      .or(`handle_a.eq.${me},handle_b.eq.${me}`)
+      .order("last_message_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + MAX_CONVERSATIONS - 1);
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
     const page = await visibleConversationRows(rows.filter((row) => row.kind !== "group"), me);
@@ -1732,12 +1497,10 @@ async function readGroupConversationIds(me: string): Promise<GroupSeatsOfHandle>
       if (rows.length < MAX_CONVERSATIONS) return { ids, seatMarks };
     }
   } catch (err) {
-    if (!isMissingGroupSchema(err)) {
-      console.error(
-        "[messages] inbox group lane failed:",
-        err instanceof Error ? err.message : err,
-      );
-    }
+    console.error(
+      "[messages] inbox group lane failed:",
+      err instanceof Error ? err.message : err,
+    );
     return { ids: [], seatMarks };
   }
 }
@@ -1793,11 +1556,11 @@ async function readGroupConversationRows(
   for (let offset = 0; offset < ids.length; offset += MAX_CONVERSATIONS) {
     let rows: Array<Record<string, unknown>>;
     try {
-      const { data, error } = await withGroupPhotoFallback(() => admin()
+      const { data, error } = await admin()
         .from(CONVERSATIONS)
-        .select(conversationColumns(true))
+        .select(CONVERSATION_COLUMNS_WITH_PHOTO)
         .in("id", ids.slice(offset, offset + MAX_CONVERSATIONS))
-        .order("last_message_at", { ascending: false }));
+        .order("last_message_at", { ascending: false });
       if (error) throw new Error(error.message);
       rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
     } catch (err) {
@@ -1976,12 +1739,10 @@ async function loadPollVotes(
       byMessage.set(messageId, votes);
     }
   } catch (err) {
-    if (!isMissingPollSchema(err)) {
-      console.error(
-        "[messages] poll votes read failed:",
-        err instanceof Error ? err.message : err,
-      );
-    }
+    console.error(
+      "[messages] poll votes read failed:",
+      err instanceof Error ? err.message : err,
+    );
   }
   return byMessage;
 }
@@ -2012,8 +1773,7 @@ async function loadByClientMessageId(
       .eq("client_message_id", clientMessageId)
       .limit(1)
       .maybeSingle();
-  const first = await withVisibilityFallback(read);
-  const { data, error } = dropToBaseAttachmentColumns(first.error) ? await withVisibilityFallback(read) : first;
+  const { data, error } = await withVisibilityFallback(read);
   if (error) throw new Error(error.message);
   return data ? rowToMessageDTO(data as unknown as Record<string, unknown>) : null;
 }
