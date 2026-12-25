@@ -285,6 +285,11 @@ html:has(.appShell) {
   }
 
   .mobileMapSearchRow {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--mobile-map-top) - var(--mobile-map-dock-clearance));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     pointer-events: auto;
     min-width: 0;
     padding: 8px;
