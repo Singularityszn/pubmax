@@ -63,13 +63,22 @@ const ON_THE_WAY_CATEGORIES: ReadonlySet<Poi["category"]> = new Set([
 // route, not a "you could sort of see it from here" stretch.
 export const ON_THE_WAY_KM = 0.25;
 
+/** A stop on a route. A generated plan has already timed the walk into it. */
+export type TimedStop = { walkMinutesFromPrevious?: number };
+
+/** Minutes for the walk into `stop`: the plan's own figure, so the map and the plan card agree. */
+export function walkMinutesInto(stop: TimedStop | undefined, km: number, pace: RoutePace = "walk"): number {
+  const timed = pace === "walk" ? stop?.walkMinutesFromPrevious : undefined;
+  return timed ?? legMinutes(km, pace);
+}
+
 export type RouteLeg = {
   /** Index into the route array of the leg's starting stop. */
   fromIndex: number;
   /** Index into the route array of the leg's ending stop. */
   toIndex: number;
   from: Venue;
-  to: Venue;
+  to: Venue & TimedStop;
   /** Distance in km. Straight-line (haversine) unless upgraded via
    *  withRoutedDistances, in which case it is the real routed length. */
   distanceKm: number;
@@ -106,7 +115,7 @@ export function legMinutes(km: number, pace: RoutePace = "walk"): number {
 // Build the leg-by-leg breakdown for a route (an ordered stop list). Returns
 // one entry per adjacent pair — a route of N stops yields N-1 legs. An empty
 // or single-stop route yields no legs and a zeroed summary, never throws.
-export function buildRouteLegs(route: Venue[], pace: RoutePace = "walk"): RouteLegsSummary {
+export function buildRouteLegs(route: (Venue & TimedStop)[], pace: RoutePace = "walk"): RouteLegsSummary {
   const legs: RouteLeg[] = [];
   for (let i = 0; i < route.length - 1; i += 1) {
     const from = route[i];
@@ -119,7 +128,7 @@ export function buildRouteLegs(route: Venue[], pace: RoutePace = "walk"): RouteL
       from,
       to,
       distanceKm,
-      minutes: legMinutes(distanceKm, pace),
+      minutes: walkMinutesInto(to, distanceKm, pace),
       pace,
     });
   }
@@ -175,7 +184,7 @@ export function withRoutedDistances(
     return {
       ...leg,
       distanceKm: routedKm,
-      minutes: legMinutes(routedKm, leg.pace),
+      minutes: walkMinutesInto(leg.to, routedKm, leg.pace),
       distanceBasis: "routed",
     };
   });

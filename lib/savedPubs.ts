@@ -213,11 +213,14 @@ export function canonicalizeSaved(
   list: readonly SavedPub[],
   canonical: (venueId: string) => string,
 ): SavedPub[] {
-  let next: SavedPub[] = [];
+  const seen = new Set<string>();
+  const next: SavedPub[] = [];
   for (const entry of list) {
     const venueId = canonical(entry.venueId);
-    if (isSaved(next, venueId, entry.listType)) continue;
-    next = [...next, venueId === entry.venueId ? entry : { ...entry, venueId }];
+    const key = savedKey(venueId, entry.listType);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    next.push(venueId === entry.venueId ? entry : { ...entry, venueId });
   }
   return next;
 }

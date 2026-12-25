@@ -5,6 +5,7 @@
 // The subtotal uses the prices selected for the stop cards. A walk measured
 // for a different neighbour stays hidden until the map measures the new leg.
 
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { formatPence } from "@/lib/formatGbp";
 import { londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 import { matchingPlanPintPriceEvidence, type PlanPintPriceFields } from "@/lib/planPintPrice";
@@ -48,6 +49,20 @@ export function measuredLegMinutes(
     // routed leg from the router's duration, so the two can differ by a minute.
     out.set(legKey(from, to), legMinutes(leg.distanceKm));
   }
+  return out;
+}
+
+export type TimedPlanStop = { venueId: string; walkingMinutesFromPrevious?: number | null };
+
+/** The generator's own minutes for each walk, keyed by the pubs it joins, so an edited route keeps only the walks it still has. */
+export function plannedLegMinutes(stops: readonly TimedPlanStop[]): MeasuredLegMinutes {
+  const out = new Map<string, number>();
+  stops.forEach((stop, index) => {
+    const from = stops[index - 1];
+    const minutes = stop.walkingMinutesFromPrevious;
+    if (!from || typeof minutes !== "number" || !(minutes > 0)) return;
+    out.set(legKey(canonicalBundledVenueId(from.venueId), canonicalBundledVenueId(stop.venueId)), minutes);
+  });
   return out;
 }
 

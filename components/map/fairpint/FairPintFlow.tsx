@@ -108,7 +108,7 @@ export default function FairPintFlow({
   bounds: MapBounds;
   center: [number, number];
   onCommit: (pounds: number) => void;
-  onRoute: (area: import("@/lib/nightAreas").NightAreaSlug | null, ids: string[], rows: SlimVenue[]) => void;
+  onRoute: (area: import("@/lib/nightAreas").NightAreaSlug | null, stops: FairPintGenerated["stops"], rows: SlimVenue[]) => void;
 }) {
   const [welcome] = useState(() => !mobile && !hasSeenTour() && !hasDismissedMapFirstVisitArrival());
   const [early] = useState(takeEarlyFairPint);
@@ -141,7 +141,7 @@ export default function FairPintFlow({
   const activateRoute = (generated: FairPintGenerated) =>
     onRoute(
       generated.inferredContext.nightArea,
-      generated.stops.map((stop) => stop.venueId),
+      generated.stops,
       data.rows.filter((row) => generated.stops.some((stop) => stop.venueId === row.id)),
     );
   // The dot counts when the canvas shows it. A coarse fix draws its ring on

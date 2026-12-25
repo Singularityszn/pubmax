@@ -1,5 +1,5 @@
 import { haversineKm } from "@/lib/haversine";
-import { legMinutes, WALK_KMH } from "@/lib/routeLegs";
+import { legMinutes } from "@/lib/routeLegs";
 import { legCacheKey, stopPairs, type LngLat, type WalkRouteSource } from "@/lib/walkRoute";
 import { consumeOrsBudget } from "@/lib/walkRouteBudget";
 import { fetchWalkLegRoute, orsApiKey, type RoutedWalkLeg } from "@/lib/walkRouteProvider";
@@ -72,6 +72,11 @@ function perStopMinutes(stopsCount: number, legs: readonly PlanWalkingLegEstimat
   return minutes;
 }
 
+/** The total is the sum of the walks shown beside it. */
+function totalMinutes(legs: readonly PlanWalkingLegEstimate[]): number {
+  return legs.reduce((total, leg) => total + leg.minutes, 0);
+}
+
 export function estimateStraightLinePlanWalking(
   stops: readonly PlanWalkingStop[],
   streetWalkKm?: StreetWalkKm,
@@ -95,14 +100,11 @@ export function estimateStraightLinePlanWalking(
       source: streetKm === null ? "straight" : "street",
     };
   });
-  const anyStreet = legs.some((leg) => leg.source === "street");
   return {
     legs,
     walkingMinutesFromPrevious: perStopMinutes(stops.length, legs),
     straightLineWalkingKm,
-    estimatedWalkingMinutes: anyStreet
-      ? legs.reduce((total, leg) => total + leg.minutes, 0)
-      : straightLineWalkingKm > 0 ? Math.ceil((straightLineWalkingKm / WALK_KMH) * 60) : 0,
+    estimatedWalkingMinutes: totalMinutes(legs),
     distanceBasis: distanceBasisFor(legs),
   };
 }
@@ -164,14 +166,11 @@ export async function estimatePlanWalking(
     };
   }));
 
-  const hasMeasuredLeg = legs.some((leg) => leg.source !== "straight");
   return {
     ...straight,
     legs,
     walkingMinutesFromPrevious: perStopMinutes(stops.length, legs),
-    estimatedWalkingMinutes: hasMeasuredLeg
-      ? legs.reduce((total, leg) => total + leg.minutes, 0)
-      : straight.estimatedWalkingMinutes,
+    estimatedWalkingMinutes: totalMinutes(legs),
     // Match lib/routeLegs withRoutedDistances: "routed" only when every leg is.
     distanceBasis: distanceBasisFor(legs),
   };
