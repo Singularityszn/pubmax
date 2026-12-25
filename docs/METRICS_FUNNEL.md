@@ -177,7 +177,7 @@ first visible price step in that form.
   person has saved a price, not when the form opens. No handle, account id, birth date, venue or price is
   sent.
 - `pub_price_saved_on_phone` - no properties. A signed-out person logged a
-  price and it is only on their own phone. It is not a submission.
+  price and it is only on their own device. It is not a submission.
 - `pub_price_posted_after_sign_in` - no properties. That price went through the
   signed-in route. It fires once per saved price, beside the ordinary submit
   event.

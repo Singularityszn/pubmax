@@ -79,7 +79,7 @@ type StateOverrides = {
   authConfigured?: boolean;
   signedIn?: boolean;
   identityReady?: boolean;
-  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string; measure: string }>;
+  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string; measure: string; measureLabel: string }>;
   vibeTags?: string[];
   dropMsg?: PintDropsState["dropMsg"];
   submitDrop?: PintDropsState["submitDrop"];
@@ -307,10 +307,10 @@ describe("price-first Pint Drop door", () => {
     expect(container.querySelector('[role="radiogroup"]')).toBeTruthy();
   });
 
-  it("signed out logs the price on this phone first, then offers sign-in once", async () => {
+  it("signed out logs the price on this device first, then offers sign-in once", async () => {
     localStorage.clear();
     const submitDrop = vi.fn();
-    await render(makeState({ authConfigured: true, submitDrop, dropForm: { price: "4.80", drink: "Guinness", measure: "pint" } }));
+    await render(makeState({ authConfigured: true, submitDrop, dropForm: { price: "4.80", drink: "Guinness", measure: "pint", measureLabel: "" } }));
     expect(container.querySelector("a.spillSubmitLink")).toBeNull();
     const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(button.textContent).toContain(SPILL_LOG_ACTION_LABEL);
@@ -318,10 +318,12 @@ describe("price-first Pint Drop door", () => {
     expect(submitDrop).not.toHaveBeenCalled();
     expect(heldPriceFor(VENUE_ID, "beer", null)).toMatchObject({ priceGbp: "4.80", serving: { drink: "Guinness" } });
     const card = container.querySelector(".heldPriceCard")!;
-    expect(card.textContent).toContain("Nobody else can see it yet.");
+    expect(card.textContent).toContain("It isn’t on this pub’s page yet.");
+    expect(document.activeElement?.textContent).toContain("Your price £4.80");
     const press = (name: string) => act(async () => Array.from(container.querySelectorAll("button")).find((item) => item.textContent === name)!.click());
     await press("Not now");
     expect(container.querySelector(".heldPriceCard")?.textContent).not.toContain("Not now");
+    expect(document.activeElement?.className).toBe("heldPriceCardPrice");
     await press("Remove");
     expect(container.querySelector(".heldPriceCard")).toBeNull();
     expect(heldPriceFor(VENUE_ID, "beer", null)).toBeNull();
@@ -337,7 +339,7 @@ describe("price-first Pint Drop door", () => {
 
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
     localStorage.clear();
-    await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness" } }));
+    await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness", measure: "pint", measureLabel: "" } }));
     expect(container.textContent).toContain("Add a bill or photo after you sign in.");
     await act(async () => extrasToggle("Add a story").click());
     expect(container.querySelector('input[type="file"]')).toBeNull();

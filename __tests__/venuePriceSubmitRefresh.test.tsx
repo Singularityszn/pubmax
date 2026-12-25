@@ -34,6 +34,8 @@ vi.mock("@/components/map/PriceContributionImpact", () => ({
 
 import { attachBill } from "./helpers/oneTapBill";
 
+import HeldPriceCard from "@/components/map/HeldPriceCard";
+import { useHeldPrice } from "@/components/map/useHeldPrice";
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 
@@ -72,7 +74,7 @@ afterEach(async () => {
 describe("Pint Drop sheet refresh", () => {
   const next = "/map?sel=venue-1&drink=wine&contribute=price";
   const mine = (owner: string | null = "alice") => heldPriceFor("venue-1", "wine", owner)?.priceGbp ?? null;
-  const save = () => holdPrice({ venueId: "venue-1", category: "wine", priceGbp: "5.20", owner: null })!;
+  const save = () => holdPrice({ venueId: "venue-1", drinkCategory: "wine", priceGbp: 5.2 }, { owner: null })!;
   const signIn = (id: string) => { auth.current = { ...auth.current, user: { id } }; };
   const form = () => createElement(VenuePriceSubmit, { venueId: "venue-1", venueName: "The Test Arms", communityPrices, laneCategory: "wine" });
   const open = async (target = root) => {
@@ -140,11 +142,22 @@ describe("Pint Drop sheet refresh", () => {
     expect(mine()).toBeNull();
   });
 
-  it("neither shows nor posts the price for an account that did not sign in from the guest's tab", async () => {
+  it("gives the price to nobody because a tab showed it, only when the person taps Sign in on its card", async () => {
     save();
     sessionStorage.clear();
     noteGuestTab(sessionStorage, null, null);
+    const Card = () => {
+      const held = useHeldPrice("venue-1", "wine");
+      return held && createElement(HeldPriceCard, { held, returnTo: next, onRemove: vi.fn() });
+    };
+    await act(async () => root.render(createElement(Card)));
+    expect(container.textContent).toContain("Saved here earlier: £5.20");
+    expect(container.textContent).not.toContain("Your price");
     expect(heldPriceTicket()).toBeUndefined();
+    const signInToPost = Array.from(container.querySelectorAll("a")).find((link) => link.textContent === "Sign in to post it")!;
+    signInToPost.addEventListener("click", (event) => event.preventDefault());
+    await act(async () => signInToPost.click());
+    expect(heldPriceTicket()).toBeDefined();
     signIn("bob");
     await open();
     expect(typed()).toBe("");
@@ -188,10 +201,11 @@ describe("Pint Drop sheet refresh", () => {
     save();
     claimHeldPrices(heldPriceTicket(), "alice");
     signIn("alice");
-    submit.mockResolvedValue({ ok: false, error: "No signal.", reason: "offline" });
+    submit.mockResolvedValue({ ok: false, error: "No signal.", reason: "offline", unconfirmed: true });
     await open();
     await act(async () => log().click());
-    expect(container.textContent).toContain("No signal.");
+    expect(container.querySelector(".heldPriceNote")?.textContent).toContain("may already be up");
+    expect(container.querySelector(".heldPriceNote a")?.getAttribute("href")).toBe("/pubs/venue-1");
     expect([typed(), mine()]).toEqual(["5.20", "5.20"]);
     await act(async () => log().click());
     expect(submit).toHaveBeenCalledTimes(2);

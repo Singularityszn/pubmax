@@ -8,9 +8,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import VenueCommunitySignals from "@/components/map/VenueCommunitySignals";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
-import HeldPriceCard from "@/components/map/HeldPriceCard";
-import { heldPricePosted } from "@/components/map/heldPricePost";
-import { useHeldPrice, type HeldPriceHere } from "@/components/map/useHeldPrice";
+import HeldPriceCard, { focusAfterRemove } from "@/components/map/HeldPriceCard";
+import { useHeldPrice } from "@/components/map/useHeldPrice";
 import { trackEvent } from "@/lib/analytics";
 import {
   DEFAULT_SUBMIT_CATEGORY,
@@ -18,7 +17,7 @@ import {
 } from "@/lib/communityPrice";
 import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
-import { pintComposerReturn, priceFormReturn } from "@/lib/heldPriceDoor";
+import { pintComposerReturn, pintDoorPrice, priceFormReturn } from "@/lib/heldPriceDoor";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 
 import type { VenuePriceSubmitMission } from "@/components/map/VenuePriceSubmit";
@@ -69,8 +68,6 @@ type VenuePriceEntryPanelProps = {
   onLogged?: (venueId: string) => void;
 };
 
-const CLOCK_DRIFT_MS = 120_000;
-
 function usePriceEntryImpression({
   venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory,
 }: Required<Pick<
@@ -84,21 +81,6 @@ function usePriceEntryImpression({
   return useVisiblePriceEntry(venueId, open && step !== null, () => {
     if (step) trackEvent("price_submit_opened", { category, source: "pub", step });
   });
-}
-
-/** A post whose answer was lost may still have landed. Read the pub again, and let the saved price go when it is there. */
-function useLostHeldPost(held: HeldPriceHere | null, communityPrices: CommunityPricesState) {
-  const { loadVenue, submitting, byVenueId } = communityPrices;
-  const { id, venueId, category, triedAt } = held ?? {};
-  const priceGbp = Number(held?.priceGbp.replace(",", "."));
-  useEffect(() => {
-    if (venueId && triedAt && !submitting) loadVenue(venueId, true);
-  }, [loadVenue, venueId, triedAt, submitting]);
-  const landed = Boolean(venueId && triedAt && !submitting && byVenueId.get(venueId)?.some((row) =>
-    row.id && !row.pending && row.drinkCategory === category && row.priceGbp === priceGbp && row.submittedAt >= triedAt - CLOCK_DRIFT_MS));
-  useEffect(() => {
-    if (landed && id) heldPricePosted(id);
-  }, [landed, id]);
 }
 
 /**
@@ -132,8 +114,9 @@ export default function VenuePriceEntryPanel({
   const priceHandoff = usePriceEditorHandoff();
   const { user } = useAuth();
   const held = useHeldPrice(venueId, laneCategory);
-  useLostHeldPost(held, communityPrices);
-  const pintComposer = laneCategory === "beer" && !isUkBaseId(venueId);
+  // The composer took the drink and the serving, and only the composer can post them.
+  const fromComposer = Boolean(held?.serving);
+  const pintComposer = laneCategory === "beer" && (fromComposer || !isUkBaseId(venueId));
   // A saved price that can go up opens its form. The pint form is the composer, so that one gets a card with a link.
   const open = opened || Boolean(held?.fromToday && canSubmitPrice && !pintComposer);
   const viewedVenueId = useRef<string | null>(null);
@@ -160,9 +143,9 @@ export default function VenuePriceEntryPanel({
   }, [loadVenue, venueId]);
 
   const here = typeof window === "undefined" ? "/map" : `${window.location.pathname}${window.location.search}`;
-  const returnTo = pintComposer ? pintComposerReturn(venueId, held?.priceGbp ?? "", here) : priceFormReturn(venueId, here);
-  const heldCard = held && (!open || (canSubmitPrice && !held.fromToday))
-    ? <HeldPriceCard held={held} returnTo={returnTo} logHref={canSubmitPrice ? returnTo as Route : undefined} />
+  const returnTo = pintComposer ? pintComposerReturn(venueId, pintDoorPrice(held), here) : priceFormReturn(venueId, here);
+  const heldCard = held && (!open || (canSubmitPrice && (!held.fromToday || fromComposer)))
+    ? <HeldPriceCard held={held} returnTo={returnTo} logHref={canSubmitPrice ? returnTo as Route : undefined} onRemove={focusAfterRemove} />
     : null;
 
   const priceEntry = !open ? null : canSubmitPrice ? (

@@ -234,7 +234,7 @@ describe("installed iPhone email link, relay and App consumer", () => {
   });
 
   it.each(["/u/you", "/map/bristol?sel=venue-1&drink=cocktail&contribute=price"])("returns the email session into the initiating app at %s", async (next) => {
-    holdPrice({ venueId: "venue-1", category: "cocktail", priceGbp: "5.20", owner: null });
+    holdPrice({ venueId: "venue-1", drinkCategory: "cocktail", priceGbp: 5.2 }, { owner: null });
     await act(async () => { expect((await actions.signInWithEmail(" Native@Example.Test ", next)).status).toBe("sent"); });
     expect(h.callbackUrl).not.toContain("5.20");
     const location = await emailCallback();

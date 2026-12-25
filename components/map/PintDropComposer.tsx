@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronDown, RefreshCw, Send } from "lucide-react";
 
@@ -43,9 +43,10 @@ import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
 import { isPintDropRating } from "@/lib/pintDropRating";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM, pintDropDraftForPersistence, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import { safeLocalStorage } from "@/lib/safeStorage";
-import { heldPostRefusal, HELD_POST_REFUSED, HELD_PRICE_BLOCKED_LINE, holdPrice } from "@/lib/heldPrice";
-import { pintComposerReturn } from "@/lib/heldPriceDoor";
+import { heldPostRefusal, heldPriceHasMark, HELD_POST_REFUSED, HELD_PRICE_BLOCKED_LINE, holdPrice, markHeldPriceInTab } from "@/lib/heldPrice";
+import { pintComposerReturn, pintDoorPrice } from "@/lib/heldPriceDoor";
 import { validateCommunityPrice } from "@/lib/communityPrice";
+import { DEFAULT_DRINK_MEASURE } from "@/lib/drinkMeasure";
 import HeldPriceCard, { HeldPriceNote } from "@/components/map/HeldPriceCard";
 import { useHeldPrice } from "@/components/map/useHeldPrice";
 import {
@@ -154,6 +155,7 @@ function AccountPintDropComposer({
     markPubmaxTiming("pubmax:composer-mounted");
   }, []);
 
+  const savedInForm = useRef<string | null>(null);
   const draftRating = isPintDropRating(rating) ? rating : undefined;
   const { draftReady, beerReport } = useVenueDraft({
     venueId,
@@ -169,6 +171,7 @@ function AccountPintDropComposer({
     transientVoiceNoteBaseline,
     priceSeed,
     accountId,
+    savedInForm,
   });
 
   const held = useHeldPrice(venueId, "beer");
@@ -176,17 +179,22 @@ function AccountPintDropComposer({
   // The saved price on this form. It outlives the record, so a tap after another tab posted it is refused.
   const [formSavedId, setFormSavedId] = useState<string | null>(null);
   if (saved?.owner && formSavedId !== saved.id) setFormSavedId(saved.id);
+  // The amount, the drink and the serving come back together and once. After that the form is the person's,
+  // and so is the draft that this tab kept of it.
   useEffect(() => {
-    if (!draftReady || !saved) return;
-    setDropForm((form) => form.price === "" || (form.drink === "" && Number(form.price) === Number(saved.priceGbp))
-      ? { ...form, price: saved.priceGbp, ...saved.serving }
-      : form);
+    if (!draftReady || !saved?.owner || savedInForm.current === saved.id) return;
+    savedInForm.current = saved.id;
+    const takenBefore = heldPriceHasMark(saved.id, "restored");
+    markHeldPriceInTab(saved.id, "restored");
+    const { priceGbp: price, serving = { drink: "", measure: DEFAULT_DRINK_MEASURE, measureLabel: "" } } = saved;
+    setDropForm((form) => takenBefore && form.price !== "" ? form : { ...form, price, ...serving });
   }, [draftReady, saved, setDropForm]);
   // A price from another day must not wait in the form, one tap from going up as today's.
   const stalePrice = held && !saved ? held.priceGbp : null;
   useEffect(() => {
     if (draftReady && stalePrice) setDropForm((form) => Number(form.price) === Number(stalePrice) ? { ...form, price: "" } : form);
   }, [draftReady, stalePrice, setDropForm]);
+  const [justSaved, setJustSaved] = useState(false);
   const clearPrice = () => setDropForm((form) => ({ ...form, price: "" }));
 
   const mobile = useIsMobileComposer();
@@ -215,6 +223,12 @@ function AccountPintDropComposer({
     latestGbp: lastKnownPrice ?? venueSignals.get(venueId)?.provisionalContributorPrice ?? null,
     recordedPintGbp,
   });
+
+  function clearRemovedPrice() {
+    setFormSavedId(null);
+    clearPrice();
+    requestAnimationFrame(() => priceInputRef.current?.focus());
+  }
 
   // The currently-selected destination chip (derived from visibility so the
   // segmented visibility control and the chips can't disagree). When two chips
@@ -308,7 +322,7 @@ function AccountPintDropComposer({
   // Account at the first kept action: the sign-in returns the reader to THIS
   // composer with the figure they set, through the same `log=1&price=` door
   // the landing opens (#1462), rather than to the top of the pub's sheet.
-  const signedOutReturnDoor = pintComposerReturn(venueId, dropForm.price, mapLocation);
+  const signedOutReturnDoor = pintComposerReturn(venueId, saved ? pintDoorPrice(saved) : dropForm.price, mapLocation);
   const needsAccount = signedOutGate || handleGate;
   const signInToPost = `${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`;
   function keepDraftForSignIn() {
@@ -318,16 +332,17 @@ function AccountPintDropComposer({
     }, transientVoiceNoteBaseline), handoffToken);
     if (hasPositivePrice(dropForm.price)) trackEvent("pint_drop_price_sign_in_clicked");
   }
-  // A story with no price has nothing to save on the phone, so it still goes through sign-in first.
+  // A story with no price has nothing to save on the device, so it still goes through sign-in first.
   const storyOnly = hasSubmissionEvidence && !isPricedWrite(dropForm.price);
 
-  function savePriceOnPhone() {
+  function savePriceOnDevice() {
     const { price, drink, measure, measureLabel } = dropForm;
     const typed = validateCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: price });
     if (!typed.ok) return setDropMsg({ ok: false, text: typed.error });
-    const kept = holdPrice({ venueId, category: "beer", priceGbp: price, owner: null, serving: { drink, measure, measureLabel } });
+    const kept = holdPrice(typed.value, { owner: null, serving: { drink, measure, measureLabel } });
     if (!kept) return setDropMsg({ ok: false, text: HELD_PRICE_BLOCKED_LINE, links: [{ href: `/login?mode=signup&from=${encodeURIComponent(signedOutReturnDoor)}`, label: "Sign in" }] });
     setDropMsg(null);
+    setJustSaved(true);
     haptic("contribution-kept");
     trackEvent("pub_price_saved_on_phone");
   }
@@ -336,7 +351,7 @@ function AccountPintDropComposer({
     return (
       <div className="dropComposer spillComposer">
         <div className="spillComposerIntro"><strong>{venueName ?? "This pub"}</strong></div>
-        <HeldPriceCard held={saved} returnTo={signInToPost} onSignIn={keepDraftForSignIn} onRemove={clearPrice} />
+        <HeldPriceCard key={saved.id} held={saved} returnTo={signInToPost} onSignIn={keepDraftForSignIn} onRemove={clearRemovedPrice} focusOnShow={justSaved} />
       </div>
     );
   }
@@ -352,7 +367,7 @@ function AccountPintDropComposer({
         if (holdsSubmit(event)) return;
         if (signedOutGate) {
           event.preventDefault();
-          return savePriceOnPhone();
+          return savePriceOnDevice();
         }
         const refusal = formSavedId && !resendOf(venueId) ? heldPostRefusal(formSavedId, accountId) : null;
         if (refusal) {
@@ -377,8 +392,8 @@ function AccountPintDropComposer({
         ) : null}
       </div>
 
-      {held && !saved ? <HeldPriceCard held={held} returnTo={signedOutReturnDoor} /> : null}
-      {saved?.owner && author.canSubmit ? <HeldPriceNote held={saved} onRemove={() => { setFormSavedId(null); clearPrice(); }} /> : null}
+      {held && !saved ? <HeldPriceCard held={held} returnTo={signedOutReturnDoor} onRemove={clearRemovedPrice} /> : null}
+      {saved?.owner && author.canSubmit ? <HeldPriceNote held={saved} posting={submitting} onRemove={clearRemovedPrice} /> : null}
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
       <ComposerPriceStep

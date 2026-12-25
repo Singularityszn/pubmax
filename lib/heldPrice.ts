@@ -1,12 +1,14 @@
-// A price that a signed-out person logged, kept on this phone until they sign in.
+// A price that a signed-out person logged, kept on this device until they sign in.
 //
-// It is not public and nobody else can read it. Only a sign-in made from a tab that
-// saved or showed the price, or the emailed link that tab asked for, gives it to an
-// account. That account still taps once to post it.
+// It is not public and never leaves the device by itself. Only a sign-in made from the
+// tab that saved it, from a tab where the person tapped Sign in on its card, or from the
+// emailed link that tab asked for, gives it to an account. A tab that only shows it gives
+// it to nobody. That account still taps once to post it.
 // Rules: docs/rules/lib-identity-accounts-and-sessions.md.
 
-import type { DrinkCategory } from "@/lib/drinks";
-import type { DrinkMeasure } from "@/lib/drinkMeasure";
+import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { DRINK_MEASURE_LABEL_MAX, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
+import type { validateCommunityPrice } from "@/lib/communityPrice";
 import { isGuestTab } from "@/lib/guestPlanProof";
 import { londonDayKey } from "@/lib/londonHour";
 import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
@@ -19,6 +21,7 @@ export type HeldPrice = {
   id: string;
   venueId: string;
   category: DrinkCategory;
+  /** Pounds and pence, like "5.20". */
   priceGbp: string;
   typedAt: number;
   /** Null until an account proves that it is the person who typed it. */
@@ -26,42 +29,58 @@ export type HeldPrice = {
   serving?: HeldPriceServing;
   /** The person said "Not now" to the sign-in offer. */
   declined?: boolean;
-  /** When the last post started. It stays after a post whose answer never came. */
+  /** When the last post started. */
   triedAt?: number;
   sending?: boolean;
+  /** A post went out and no answer came back, so the price may already be up. */
+  unsure?: boolean;
 };
 
 const HELD_PRICE_KEY = "pubmax:held-price:v1";
-export const HELD_PRICE_SEEN_KEY = "pubmax:held-price-seen:v1";
+export const HELD_PRICE_TAB_KEY = "pubmax:held-price-tab:v1";
 const HELD_PRICE_EVENT = "pubmax:held-price-change";
 const HELD_PRICE_TTL_MS = 24 * 60 * 60_000;
 const HELD_PRICE_CAP = 20;
+const MAX_DRINK = 500;
 /** A send from a closed page never answers, so its claim ends by itself. */
 const SENDING_MS = 30_000;
 
-export const HELD_PRICE_INVITE_LINE = "Log it now and it’s saved on this phone. A free account puts it on this pub’s page.";
+export const HELD_PRICE_INVITE_LINE = "Log it now and it’s saved on this device. A free account puts it on this pub’s page.";
 export const HELD_PRICE_BLOCKED_LINE = "This browser won’t let us save your price. Sign in to post it now.";
+export const HELD_POST_NO_ANSWER = "No answer came back, so we can’t tell if this price went up.";
 export const HELD_POST_REFUSED = {
   busy: "This price is already going up. Give it a moment.",
   gone: "This price has already gone up, or it was removed. Type it again if you paid again.",
   old: "You typed this price on another day, so it can’t go up as today’s.",
 } as const;
 
+type ValidPrice = Extract<ReturnType<typeof validateCommunityPrice>, { ok: true }>["value"];
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-function isHeldPrice(value: unknown, now: number): value is HeldPrice {
-  if (!value || typeof value !== "object") return false;
-  const row = value as Partial<HeldPrice>;
-  return typeof row.id === "string" && typeof row.venueId === "string" && typeof row.category === "string" &&
-    typeof row.priceGbp === "string" && /^\d{1,3}([.,]\d{1,2})?$/.test(row.priceGbp) &&
-    (row.owner === null || typeof row.owner === "string") &&
-    typeof row.typedAt === "number" && row.typedAt <= now && now - row.typedAt < HELD_PRICE_TTL_MS;
+const flag = (value: unknown): value is boolean | undefined => value === undefined || typeof value === "boolean";
+
+function readServing(value: unknown): HeldPriceServing | null {
+  const { drink, measure: stated, measureLabel } = (value ?? {}) as Record<string, unknown>;
+  const measure = statedDrinkMeasure(stated);
+  return measure && typeof drink === "string" && drink.length <= MAX_DRINK &&
+    typeof measureLabel === "string" && measureLabel.length <= DRINK_MEASURE_LABEL_MAX ? { drink, measure, measureLabel } : null;
+}
+
+/** Only the fields named here leave storage. A row with a wrong one goes whole, so a half never comes back as a pint. */
+function readHeldPrice(value: unknown, now: number): HeldPrice[] {
+  const { id, venueId, category, priceGbp, typedAt, owner, serving: stored, declined, triedAt, sending, unsure } = (value ?? {}) as Record<string, unknown>;
+  const serving = stored === undefined ? undefined : readServing(stored);
+  if (typeof id !== "string" || typeof venueId !== "string" || !isDrinkCategory(category) || serving === null) return [];
+  if (typeof priceGbp !== "string" || !/^\d{1,3}\.\d{2}$/.test(priceGbp) || (owner !== null && typeof owner !== "string")) return [];
+  if (typeof typedAt !== "number" || !(typedAt <= now && now - typedAt < HELD_PRICE_TTL_MS)) return [];
+  if (!flag(declined) || !flag(sending) || !flag(unsure) || (triedAt !== undefined && typeof triedAt !== "number")) return [];
+  return [{ id, venueId, category, priceGbp, typedAt, owner, serving, declined, triedAt, sending, unsure }];
 }
 
 function read(local: Pick<Storage, "getItem"> | null = safeLocalStorage(), now = Date.now()): HeldPrice[] {
   try {
     const rows: unknown = JSON.parse(safeStorageGet(local, HELD_PRICE_KEY) ?? "[]");
-    return Array.isArray(rows) ? rows.filter((row) => isHeldPrice(row, now)) : [];
+    return Array.isArray(rows) ? rows.flatMap((row) => readHeldPrice(row, now)) : [];
   } catch {
     return [];
   }
@@ -96,13 +115,16 @@ export function subscribeHeldPrices(listener: () => void): () => void {
   };
 }
 
-/** Saves a price in place of this person's last one for the drink here. Null when the browser refuses to keep it. */
-export function holdPrice(price: Pick<HeldPrice, "venueId" | "category" | "priceGbp" | "serving" | "owner">): HeldPrice | null {
-  const held: HeldPrice = { ...price, id: crypto.randomUUID(), typedAt: Date.now() };
-  const others = read().filter((row) => row.owner !== price.owner || row.venueId !== price.venueId || row.category !== price.category);
-  if (!write([...others, held])) return null;
-  if (held.owner === null) noteHeldPriceSeen(held.id);
-  return held;
+/**
+ * Saves a price in place of this person's last one for the drink here. Null when the browser refuses to keep it.
+ * `price` is the validator's own answer, so "5." and "£5.20" are kept as the amount that they mean.
+ */
+export function holdPrice(price: ValidPrice, { owner, serving }: Pick<HeldPrice, "owner" | "serving">): HeldPrice | null {
+  const { venueId, drinkCategory: category } = price;
+  const held: HeldPrice = { id: crypto.randomUUID(), venueId, category, priceGbp: price.priceGbp.toFixed(2), typedAt: Date.now(), owner, serving };
+  const others = read().filter((row) => row.owner !== owner || row.venueId !== venueId || row.category !== category);
+  if (owner === null) markHeldPriceInTab(held.id, "saved");
+  return write([...others, held]) ? held : null;
 }
 
 /** The newest saved price that this person may see. `owner` is null for a guest. */
@@ -124,25 +146,29 @@ export function removeHeldPrice(id: string): boolean {
   return kept.length < rows.length && write(kept);
 }
 
-const seenIds = (): string[] => {
+/** `saved`: typed here. `asked`: the person tapped Sign in on its card here. `restored`: the form here took it once. */
+type TabMark = "saved" | "asked" | "restored";
+
+function tabMarks(): [id: string, mark: TabMark][] {
   try {
-    const ids: unknown = JSON.parse(readTabNote(safeSessionStorage(), HELD_PRICE_SEEN_KEY) ?? "[]");
-    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+    const marks: unknown = JSON.parse(readTabNote(safeSessionStorage(), HELD_PRICE_TAB_KEY) ?? "[]");
+    return Array.isArray(marks) ? marks.filter((mark) => Array.isArray(mark) && typeof mark[0] === "string") : [];
   } catch {
     return [];
   }
-};
-
-/** This tab saved or showed the price to a guest, so a sign-in made here may take it. */
-export function noteHeldPriceSeen(id: string): void {
-  const ids = seenIds();
-  if (!ids.includes(id)) writeTabNote(safeSessionStorage(), HELD_PRICE_SEEN_KEY, JSON.stringify([...ids, id].slice(-HELD_PRICE_CAP)));
 }
 
-/** What a sign-in started in this tab carries: the ids of the prices this guest saw, never an amount. */
+export const heldPriceHasMark = (id: string, mark: TabMark): boolean => tabMarks().some(([held, has]) => held === id && has === mark);
+
+export function markHeldPriceInTab(id: string, mark: TabMark): void {
+  if (heldPriceHasMark(id, mark)) return;
+  writeTabNote(safeSessionStorage(), HELD_PRICE_TAB_KEY, JSON.stringify([...tabMarks(), [id, mark]].slice(-3 * HELD_PRICE_CAP)));
+}
+
+/** What a sign-in started in this tab carries: the ids of the prices this guest saved or asked for, never an amount. */
 export function heldPriceTicket(): string | undefined {
-  const ids = isGuestTab(safeSessionStorage()) ? seenIds() : [];
-  return ids.length ? JSON.stringify(ids) : undefined;
+  const ids = isGuestTab(safeSessionStorage()) ? tabMarks().flatMap(([id, mark]) => mark === "restored" ? [] : [id]) : [];
+  return ids.length ? JSON.stringify([...new Set(ids)]) : undefined;
 }
 
 /** Gives the prices on the ticket to the account that completed that sign-in. A removed price does not come back. */
@@ -172,8 +198,8 @@ export function startHeldPost(id: string, owner: string | null, now = Date.now()
   return refusal;
 }
 
-/** The post did not go through, so the price stays for another try. */
-export const endHeldPost = (id: string): void => change(id, { sending: false });
+/** The post did not go through, so the price stays for another try. `unsure` when no answer said so. */
+export const endHeldPost = (id: string, unsure: boolean): void => change(id, { sending: false, ...(unsure ? { unsure } : {}) });
 
 /** An arriving account never keeps what another account left. A guest's price stays hidden from it and expires. */
 export function dropHeldPricesOfOthers(userId: string, local: Store | null): void {

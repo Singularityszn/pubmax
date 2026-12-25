@@ -88,6 +88,7 @@ describe("community price client state", () => {
       ok: false,
       error: "Could not log.",
       reason: "rejected",
+      unconfirmed: true,
     });
     expect(
       rejectedCommunitySubmission(

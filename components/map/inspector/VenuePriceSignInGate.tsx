@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import VenuePriceField from "../VenuePriceField";
-import HeldPriceCard from "../HeldPriceCard";
+import HeldPriceCard, { focusAfterRemove } from "../HeldPriceCard";
 import type { HeldPriceHere } from "../useHeldPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 import { trackEvent } from "@/lib/analytics";
@@ -35,6 +35,7 @@ export default function VenuePriceSignInGate({
 }) {
   const [price, setPrice] = useState("");
   const [blocked, setBlocked] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const selected = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const result = validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: price });
@@ -53,10 +54,11 @@ export default function VenuePriceSignInGate({
 
   function logPrice() {
     if (!result.ok) return;
-    if (!holdPrice({ venueId, category, priceGbp: price, owner })) return setBlocked(true);
+    if (!holdPrice(result.value, { owner })) return setBlocked(true);
     trackEvent("pub_price_saved_on_phone");
     haptic("contribution-kept");
     setPrice("");
+    setJustSaved(true);
   }
 
   const saved = held?.fromToday === true;
@@ -67,11 +69,11 @@ export default function VenuePriceSignInGate({
       aria-labelledby="venuePriceSignInTitle"
     >
       <h3 ref={title} id="venuePriceSignInTitle" tabIndex={-1}>
-        {loading ? "Checking your account" : saved ? "Your price is saved" : "What did you pay?"}
+        {loading ? "Checking your account" : saved ? (held.owner || held.typedHere ? "Your price is saved" : "A price is saved here") : "What did you pay?"}
       </h3>
       {loading ? null : (
         <>
-          {held ? <HeldPriceCard held={held} returnTo={returnTo} /> : null}
+          {held ? <HeldPriceCard key={held.id} held={held} returnTo={returnTo} focusOnShow={justSaved} onRemove={focusAfterRemove} /> : null}
           {saved ? null : (
             <>
               <VenuePriceField

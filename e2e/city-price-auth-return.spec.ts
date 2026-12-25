@@ -71,9 +71,9 @@ for (const { city, drink, newTab } of [
     const price = sheet.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) });
     await price.fill("5.20");
     await sheet.getByRole("button", { name: "Log it" }).click();
-    const savedPrice = sheet.getByRole("region", { name: "Your saved price" });
+    const savedPrice = sheet.getByRole("region", { name: "Saved price" });
     await expect(savedPrice).toContainText("£5.20");
-    await expect(savedPrice).toContainText("Nobody else can see it yet.");
+    await expect(savedPrice).toContainText("It isn’t on this pub’s page yet.");
     await page.reload();
     await expect(savedPrice).toContainText("£5.20", { timeout: 45_000 });
     let emailRedirect = "";

@@ -412,8 +412,8 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
 | `pint_drop_price_opened` | The price step in the full Pint Drop composer became visible. Count separately from the quick form. |
-| `pub_price_saved_on_phone` | A signed-out person logged a price and it is only on their own phone. It is not a submission. Do not add it to price counts. |
-| `pub_price_posted_after_sign_in` | A price saved on the phone went through the signed-in route. It fires beside `price_submitted` or `pint_drop_price_submitted`, once per saved price. |
+| `pub_price_saved_on_phone` | A signed-out person logged a price and it is only on their own device. It is not a submission. Do not add it to price counts. |
+| `pub_price_posted_after_sign_in` | A price saved on the device went through the signed-in route. It fires beside `price_submitted` or `pint_drop_price_submitted`, once per saved price. |
 | `pub_price_sign_in_started` | Someone taps Sign in on their saved price. |
 | `pub_price_selected` | The first valid price edit in a quick pub price form. |
 | `pub_price_attempted` | The quick form passes validation, confirmation and the contribution gate and calls submit. |

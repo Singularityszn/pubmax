@@ -194,13 +194,13 @@ test.describe("price-first Spill composer", () => {
     expect(errors).toEqual([]);
   });
 
-  test("signed out, the same door logs the price on this phone and asks for no account yet", async ({
+  test("signed out, the same door logs the price on this device and asks for no account yet", async ({
     page,
   }) => {
     // The submit round trip needs a keyless build (typed handle) and lives in
     // e2e/spill-composer-keyless.spec.ts. This server is auth-shaped, so the
     // signed-out contract is the one to pin here (report D2): the same
-    // price-first door, and a "Log it" that keeps the price on this phone.
+    // price-first door, and a "Log it" that keeps the price on this device.
     // No typed handle exists on this build at all.
     const errors = watchPageErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });

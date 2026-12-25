@@ -45,7 +45,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { HeldPriceNote } from "@/components/map/HeldPriceCard";
 import { heldPricePosted } from "@/components/map/heldPricePost";
 import { useHeldPrice } from "@/components/map/useHeldPrice";
-import { endHeldPost, HELD_POST_REFUSED, startHeldPost } from "@/lib/heldPrice";
+import { endHeldPost, HELD_POST_NO_ANSWER, HELD_POST_REFUSED, startHeldPost } from "@/lib/heldPrice";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
@@ -236,24 +236,29 @@ export default function VenuePriceSubmit({
   const priceSelected = useRef(false);
   const { user } = useAuth();
   const savedHere = useHeldPrice(venueId, laneCategory);
-  const savedPrice = savedHere?.owner && savedHere.fromToday ? savedHere : null;
+  // A price with a drink and a serving came from the pint composer, and only the composer can post those.
+  const savedPrice = savedHere?.owner && savedHere.fromToday && !savedHere.serving ? savedHere : null;
   const { id: savedId, priceGbp: savedGbp } = savedPrice ?? {};
   // The saved price on this form. It outlives the record, so a tap after another tab posted it is refused.
-  const [formSavedId, setFormSavedId] = useState<string | null>(null);
+  const [formSaved, setFormSaved] = useState<{ id: string; category: DrinkCategory } | null>(null);
+  const restoredId = useRef<string | null>(null);
   useEffect(() => {
-    if (!savedId || !savedGbp) return;
+    if (!savedId || !savedGbp || restoredId.current === savedId) return;
     const frame = requestAnimationFrame(() => {
+      restoredId.current = savedId;
       if (priceInputRef.current?.value !== "") return;
       priceSelected.current = true;
       setHeldCategory(laneCategory);
       setPrice(savedGbp);
-      setFormSavedId(savedId);
+      setMeasure(DEFAULT_DRINK_MEASURE);
+      setMeasureLabel("");
+      setFormSaved({ id: savedId, category: laneCategory });
     });
     return () => cancelAnimationFrame(frame);
   }, [savedId, savedGbp, laneCategory]);
 
   function clearSavedPrice() {
-    setFormSavedId(null);
+    setFormSaved(null);
     setPrice("");
     setHeldCategory(null);
   }
@@ -405,7 +410,8 @@ export default function VenuePriceSubmit({
     // synchronously, so the second tap of the same tick sees the first one's
     // claim. Same idiom as PlanSummary's save.
     if (logInFlight.current) return;
-    const postingSaved = category === laneCategory ? formSavedId : null;
+    const postingSaved = category === formSaved?.category ? formSaved.id : null;
+    let unsure = false;
     const refusal = postingSaved ? startHeldPost(postingSaved, user?.id ?? null) : null;
     if (refusal) {
       if (refusal !== "busy") clearSavedPrice();
@@ -417,6 +423,7 @@ export default function VenuePriceSubmit({
     try {
       await requestContribution(async (auth) => {
         trackEvent("pub_price_attempted");
+        unsure = true;
         const result = await submit({
           venueId,
           drinkCategory: category,
@@ -426,6 +433,7 @@ export default function VenuePriceSubmit({
           pintPhoto,
           receiptPhoto,
         }, auth);
+        unsure = !result.ok && Boolean(result.unconfirmed);
         if (!result.ok) {
           trackEvent("price_submit_failed", { category, reason: result.reason, source: "pub" });
           if (result.status) {
@@ -435,12 +443,12 @@ export default function VenuePriceSubmit({
             };
           }
           haptic("action-refused");
-          setError(result.error);
+          setError(postingSaved && unsure ? HELD_POST_NO_ANSWER : result.error);
           return;
         }
         trackEvent("price_submitted", { category, source: "pub" });
         if (postingSaved) heldPricePosted(postingSaved);
-        setFormSavedId(null);
+        setFormSaved(null);
         // A Pint Drop is the action this whole product is built around, so it
         // gets the one two-beat tap in the vocabulary. Fire-and-forget: the
         // receipt below never waits on a vibrator (lib/nativeHaptics.ts).
@@ -512,7 +520,7 @@ export default function VenuePriceSubmit({
       // Released whatever the outcome: a refused or failed write must leave
       // the drinker able to try again.
       logInFlight.current = false;
-      if (postingSaved) endHeldPost(postingSaved);
+      if (postingSaved) endHeldPost(postingSaved, unsure);
       setRequestPending(false);
     }
   }
@@ -677,8 +685,8 @@ export default function VenuePriceSubmit({
 
       {renderDrinkChooser()}
 
-      {savedPrice && savedPrice.id === formSavedId && category === laneCategory ? (
-        <HeldPriceNote held={savedPrice} onRemove={clearSavedPrice} />
+      {savedPrice && savedPrice.id === formSaved?.id && category === formSaved.category ? (
+        <HeldPriceNote held={savedPrice} posting={submitting} onRemove={() => { clearSavedPrice(); priceInputRef.current?.focus(); }} />
       ) : null}
 
       {asksMeasure ? (

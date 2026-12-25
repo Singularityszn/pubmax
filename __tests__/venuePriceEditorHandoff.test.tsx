@@ -90,7 +90,7 @@ it("keeps the wine price and bill when the layout changes", async () => {
 it("clears a restored beer price and its bill when another account opens the same pub", async () => {
   category = "beer";
   venueId = "venue-uk-n123";
-  holdPrice({ venueId, category, priceGbp: "5.20", owner: "account-a" });
+  holdPrice({ venueId, drinkCategory: category, priceGbp: 5.2 }, { owner: "account-a" });
   const price = () => host.querySelector<HTMLInputElement>(".vpsubInput")?.value;
   await act(async () => root.render(renderLayout()));
   await act(async () => { await new Promise(requestAnimationFrame); });

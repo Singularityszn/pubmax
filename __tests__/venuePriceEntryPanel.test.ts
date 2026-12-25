@@ -65,7 +65,7 @@ function renderEntry({
 }
 
 describe("price contribution auth destination", () => {
-  it("lets a guest log a price on this phone and offers no sign-in yet", () => {
+  it("lets a guest log a price on this device and offers no sign-in yet", () => {
     authState.current = {
       user: null,
       loading: false,
@@ -87,7 +87,7 @@ describe("price contribution auth destination", () => {
     expect(html).toContain("What did you pay?");
     expect(html).toContain('inputMode="decimal"');
     expect(html).toContain("Log it");
-    expect(html).toContain("saved on this phone");
+    expect(html).toContain("saved on this device");
     expect(html).not.toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");
