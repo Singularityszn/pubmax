@@ -42,7 +42,7 @@ const publishedSchedules: PubOffer[] = [
     source: "https://www.3compasses.com/drinks-menu",
     title: "£4.90 selected pints",
     terms: "Lost and Grounded Helles or Wanna Go To The Sun. Also £5.50 for 175ml house wine, £4 single house spirit with mixer or two selected cocktails for £14.",
-    windows: [{days: [1, 2, 3, 4, 5, 6, 0], start: "18:00", end: "19:00"}, {days: [1, 2, 3, 4, 5, 6], start: "22:00", end: "23:00"}, {days: [0], start: "22:00", end: "22:30"}],
+    windows: [{ pintDeal: true, days: [1, 2, 3, 4, 5, 6, 0], start: "18:00", end: "19:00"}, { pintDeal: true, days: [1, 2, 3, 4, 5, 6], start: "22:00", end: "23:00"}, { pintDeal: true, days: [0], start: "22:00", end: "22:30"}],
     exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-27": [], "2026-12-28": [], "2027-01-01": []},
   },
   {
