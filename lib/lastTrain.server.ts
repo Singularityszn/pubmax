@@ -18,28 +18,23 @@ import "server-only";
 //       timetable; when it does we follow the offered direction URIs and merge
 //       their schedules. Hours roll past 24 for after-midnight / Night Tube
 //       services. formatLastJourney handles that.
-//     - Next departures: the normal request uses
-//       `GET /StopPoint/{id}/Arrivals` filtered to the line,
-//       which is genuinely live (vehicles in service right now). When Arrivals
-//       comes back empty for a line (last train of the night has gone, or the
-//       line just isn't running), we fall back to the same timetable's *next*
-//       scheduled entry after "now" so the card still shows something. The
-//       stable scope skips Arrivals and line status, omits the decision, and
-//       returns only timetable-safe data that can be prefetched and cached.
+//     - The live request uses departure predictions from
+//       `GET /StopPoint/{id}/Arrivals` with a timetable fallback per line.
+//       The stable scope skips Arrivals and the decision so the card can
+//       prefetch scheduled times.
 //  3. Pick the LATEST lastJourney across all matching schedules/routes for the line
 //     (a station can host several branches; the drinker cares about the last one).
-//  4. Disruption: `GET /Line/{ids}/Status` for the served lines feeds both the
-//     card's disruption note and the decision's train_risk trigger.
+//  4. Both scopes use `GET /Line/{ids}/Status` to exclude reported closures
+//     and suspensions. `tflTimetableApplies` determines whether the normal
+//     timetable covers the service day.
 //  5. Decision: computeLastPintDecision (lib/tfl.ts, pure + unit tested) combines
 //     the last train, a haversine walk estimate, a fixed buffer and disruption
 //     state into one of the five pub-native states.
 //  6. Nearest pubs: haversine (lib/haversine.ts) against the bundled venue index,
 //     sorted by distance to the station, top 3 with id/name/price.
 //
-// Robustness: every TfL call is wrapped in try/catch with a short per-call
-// AbortController timeout. This route NEVER throws and NEVER 500s the user - if the
-// nearest-station lookup fails or finds nothing, it returns 200 with an `error`
-// string and an empty body the card can show gracefully (user story 24).
+// If the station lookup fails, the route returns HTTP 200 with an `error`
+// and no times. It can still name a station from the local map.
 
 import { clockMinutes } from "@/lib/clock";
 import { publicApiError } from "@/lib/apiError";
@@ -67,9 +62,15 @@ import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
+import { lineStatusesFromBody } from "@/lib/tflDisruption";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
-import { cachedLastTrainValue } from "@/lib/lastTrainStableCache.server";
+import {
+  awaitCachedValueForRequest,
+  cachedLastTrainValue,
+  LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
+  runSharedProducer,
+} from "@/lib/lastTrainStableCache.server";
 import { lastTrainServiceRank } from "@/lib/tonightGetHome";
 
 const STATION_RADIUS_M = 1500;
@@ -110,56 +111,15 @@ type TimetableResponse = {
 
 const STATION_CACHE_TTL_MS = 30 * 60_000;
 const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
+// Long enough for the stable read and the live read of one card to share a call.
+const STATUS_CACHE_TTL_MS = 60_000;
 
 // The card has a useful static station fallback, so a stalled TfL request must
 // not occupy the browser or a serverless function for the platform timeout.
 // This is an upstream-response budget, not an end-to-end SLO: local response
-// work and the rate limiter still sit outside it. A timeout returns only known
-// station context and the unavailable decision, never a guessed departure.
+// work and the rate limiter still sit outside it. Keep completed reads at
+// the deadline. A missing status alone does not invalidate the timetable.
 const LAST_TRAIN_ROUTE_BUDGET_MS = 1_800;
-
-// A shared producer may outlive its first request so a later request can reuse
-// it. Keep that orphan work finite: three seconds gives the latency test's
-// two-second producer time to help a second waiter, while avoiding the default
-// nine-second read plus retry (up to eighteen seconds without a waiter).
-const LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS = 3_000;
-
-function runSharedProducer<T>(
-  load: (signal: AbortSignal) => Promise<T>,
-): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-  );
-  return Promise.resolve()
-    .then(() => load(controller.signal))
-    .finally(() => clearTimeout(timer));
-}
-
-// Stable values are shared across requests, but a request must own only its
-// wait. The producer must not receive one request's deadline, or a timed-out
-// caller would cancel work that a second caller could still use.
-function awaitCachedValueForRequest<T>(
-  producer: Promise<T>,
-  signal: AbortSignal | undefined,
-  fallback: T,
-): Promise<T> {
-  if (!signal) return producer;
-  if (signal.aborted) return Promise.resolve(fallback);
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (value: T) => {
-      if (settled) return;
-      settled = true;
-      signal.removeEventListener("abort", onAbort);
-      resolve(value);
-    };
-    const onAbort = () => finish(fallback);
-    signal.addEventListener("abort", onAbort, { once: true });
-    void producer.then(finish, () => finish(fallback));
-  });
-}
 
 async function nearestStation(
   lat: number,
@@ -196,14 +156,6 @@ type ArrivalPrediction = {
   lineName?: string;
   timeToStation?: number; // seconds from now
   expectedArrival?: string; // ISO
-};
-
-// TfL Line Status: `lineStatuses[].statusSeverityDescription` of "Good Service"
-// means nothing to report; anything else is a disruption worth surfacing.
-type LineStatusEntry = {
-  id?: string;
-  name?: string;
-  lineStatuses?: { statusSeverityDescription?: string; reason?: string }[];
 };
 
 function toInt(value: number | string | undefined): number | null {
@@ -339,11 +291,6 @@ function toLondonClock(d: Date): string {
   }).format(d);
 }
 
-// Live next departures for one line at one station, via TfL Arrivals. These are genuinely
-// real-time (vehicles currently in service), unlike the static timetable. Sorted
-// soonest-first and capped to DEPARTURES_PER_LINE. Returns [] (not null) when
-// Arrivals has nothing for this line right now (service ended, or a quiet gap);
-// the caller decides whether/how to fall back.
 async function nextDeparturesForLine(
   lineId: string,
   stationId: string,
@@ -414,10 +361,7 @@ export function nextFromSchedulesAfter(
   });
 }
 
-// Combined "next departures" for one line: try live Arrivals first (real-time),
-// and only fall back to the timetable when Arrivals comes back empty for this
-// line. `live` on the returned shape tells the card (and the decision) which
-// source won, since a timetable fallback is not a disruption signal on its own.
+// Missing predictions alone do not indicate a disruption.
 async function departuresForLine(
   lineId: string,
   lineName: string,
@@ -461,55 +405,67 @@ async function scheduledDeparturesForLine(
 type LineDisruptions = {
   summary: string | null;
   affectedLineIds: ReadonlySet<string>;
-  /** Lines with no trains at all, so their timetable clocks are wrong. */
+  /** Lines whose normal timetable cannot be used. */
   closedLineIds: ReadonlySet<string>;
 };
-const NO_DISRUPTIONS: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
+const STATUS_UNAVAILABLE: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
 // "Service Closed" is not here: TfL also says it every night after the last train.
 // A suspended line can reopen before its last train, but its clock is no longer safe to rely on.
 const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
 
-/** On a holiday no line's timetable clock holds, whatever its status says. */
+/** A holiday invalidates the normal timetable but does not imply that every line is closed. */
 function holidayDisruptions(status: LineDisruptions, lineIds: string[]): LineDisruptions {
   const all = new Set(lineIds);
   return { summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
 }
 
-// Disruption summary for the served lines (user stories 21, 24): TfL Line
-// Status, one call for all lineIds at once. Returns null when every line is
-// "Good Service" (nothing to say) and a short human line when not. Also
-// returns whether ANY of `neededLineIds` is affected, for the decision's
-// train_risk trigger.
+// A null summary can mean good service or no usable status. The cache must
+// distinguish them so the next request can retry a failed check.
 async function lineDisruptions(
   lineIds: string[],
   signal?: AbortSignal,
 ): Promise<LineDisruptions> {
-  if (lineIds.length === 0) return NO_DISRUPTIONS;
-  const statuses = await tflGet<LineStatusEntry[]>(
-    `/Line/${encodeURIComponent(lineIds.join(","))}/Status`,
-    { signal },
+  if (lineIds.length === 0 || signal?.aborted) return STATUS_UNAVAILABLE;
+  const ids = lineIds.join(",");
+  const producer = cachedLastTrainValue(
+    "statuses",
+    ids,
+    STATUS_CACHE_TTL_MS,
+    () => runSharedProducer((producerSignal) =>
+      tflGet<unknown>(`/Line/${encodeURIComponent(ids)}/Status`, {
+        retries: 0,
+        timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
+        signal: producerSignal,
+      }).then(summarizeLineStatuses),
+    ),
+    (status) => status !== STATUS_UNAVAILABLE,
   );
-  if (!statuses) return NO_DISRUPTIONS;
-
-  return summarizeLineStatuses(statuses);
+  return awaitCachedValueForRequest(producer, signal, STATUS_UNAVAILABLE);
 }
 
-export function summarizeLineStatuses(
-  statuses: LineStatusEntry[],
-): LineDisruptions {
+export function summarizeLineStatuses(body: unknown): LineDisruptions {
   const affectedLineIds = new Set<string>();
   const closedLineIds = new Set<string>();
   const notes: string[] = [];
-  for (const line of statuses) {
-    const worst = (line.lineStatuses ?? []).find(
-      (s) => s.statusSeverityDescription && s.statusSeverityDescription !== "Good Service",
-    );
-    if (worst && line.id) {
-      affectedLineIds.add(line.id);
-      if (line.lineStatuses?.some((s) => CLOSED_LINE.has(s.statusSeverityDescription ?? ""))) closedLineIds.add(line.id);
-      notes.push(`${line.name ?? line.id}: ${worst.statusSeverityDescription}`);
+  const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+  let hasStatus = false;
+  for (const line of lineStatusesFromBody(body) ?? []) {
+    const id = text(line.id);
+    if (!id || !Array.isArray(line.lineStatuses)) continue;
+    let firstDisruption: string | undefined;
+    for (const detail of line.lineStatuses) {
+      const description = text(detail?.statusSeverityDescription);
+      if (!description) continue;
+      hasStatus = true;
+      if (description === "Good Service") continue;
+      firstDisruption ??= description;
+      if (CLOSED_LINE.has(description)) closedLineIds.add(id);
     }
+    if (!firstDisruption) continue;
+    affectedLineIds.add(id);
+    notes.push(`${text(line.name) || id}: ${firstDisruption}`);
   }
+  if (!hasStatus) return STATUS_UNAVAILABLE;
   return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds };
 }
 
@@ -626,8 +582,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // access logs or edge caches.
   const destinationLabel = null;
 
-  // 1) Nearest station. Retried once for transient failures; any failure here is
-  // graceful (200 + error, NOT cached), never a 500. Degrade per user story 24.
+  // 1) Keep station fallbacks out of shared HTTP caches so the next request can retry TfL.
   const nearest = await nearestStation(lat, lng, routeController.signal);
   if (!nearest?.id) {
     const staticStation = nearestStaticStation(lat, lng);
@@ -738,9 +693,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
             ),
       ),
     ),
-    stableOnly
-      ? Promise.resolve(NO_DISRUPTIONS)
-      : lineDisruptions(lineIds, routeController.signal),
+    lineDisruptions(lineIds, routeController.signal),
   ]);
 
   // Venue enrichment is optional and cache-only. A cold dataset read must not
@@ -762,7 +715,10 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     .filter((t): t is LastTrain => t !== null && onTimetable(t.lineId))
     .sort((a, b) => lastTrainServiceRank(a) - lastTrainServiceRank(b));
 
-  const departures: NextDepartures[] = departureResults.filter((d) => d.times.length > 0 && (d.live || onTimetable(d.lineId)));
+  const departures: NextDepartures[] = departureResults.filter(
+    // TfL still predicts empty trains leaving the sidings on a line it has closed.
+    (d) => d.times.length > 0 && (d.live ? !status.closedLineIds.has(d.lineId) : onTimetable(d.lineId)),
+  );
 
   if (stableOnly) {
     return json(
@@ -777,7 +733,6 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
         nearestPubs,
         generatedAt: new Date().toISOString(),
       },
-      // An empty answer (TfL gave no timetable) is never shared-cached.
       { cacheControl: trains.length > 0 ? stableCacheControl(now) : "no-store" },
     );
   }
@@ -809,11 +764,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     disruptionOnNeededLine: lineIds.some((id) => disruption.affectedLineIds.has(id)),
     disruptionSummary: disruption.summary,
     destinationLabel,
-    // `live` here means "TfL was reachable" (drives live_data_unavailable), and
-    // it is. We resolved a station and a last-train time. The card's "Live from
-    // TfL" provenance label is a SEPARATE, honest signal driven by whether any
-    // departures are genuinely live Arrivals, carried on the response's
-    // `departures[].live` and read by the card (H5).
+    // TfL supplied the station. A disruption can still warrant a warning
+    // without a last-train time. Only departures[].live identifies predictions.
     live: true,
     now: nowInstant,
   });

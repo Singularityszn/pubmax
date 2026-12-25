@@ -20,7 +20,7 @@ export type LastRideResult = LastTrainResult & {
   provider?: LastRideProviderId;
   /** Human mode word for copy: "train" | "tram" | "subway". */
   modeLabel?: string;
-  /** Honest source line; card prefers this over TfL-specific defaults. */
+  /** Optional source caption for services outside London. */
   provenance?: string;
 };
 

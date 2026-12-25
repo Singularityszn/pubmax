@@ -178,6 +178,14 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If the map code or library fails to load, **Retry loading map** or **Retry** reloads the page. Your saved fair-pint price stays on this device. If search, **Menu**, or **Prices** cannot load, choose **Try again**. The same control appears if visit notes, train times, bus departures, or the **Log what you paid** form cannot load. Another chunk failure during that retry reloads the page. On phones, search reopens at the same address when browser session storage is available. If the download still fails, you can retry again after reconnecting.
 
+  In a London venue's **Overview**, open **Getting there and home**. Choose **Last train**.
+  From the first result, the card hides scheduled times and live predictions for lines TfL reports as closed or suspended.
+  If TfL cannot provide line status, scheduled times can still appear.
+
+  The card hides scheduled times and the **Leave by** time on 24 to 26 December, 1 January and [listed bank holidays](lib/lastOrders.ts).
+  This includes substitute days. Before 04:00 in London, the previous day's rules apply.
+  You may still see live departures. Check TfL for the last train.
+
   If the map's Tonight listing request fails, the lane says it could not check and offers **Retry**, including after a cached answer. While checking, the lane shows a loading message. An empty result requires a successful read. **Pins** controls remain available when present.
 
   The [area-news guide](docs/AREA_NEWS_REFRESH_RUNBOOK.md) explains dated London pub updates and out-of-date notices on the map and borough pages.
