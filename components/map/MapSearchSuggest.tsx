@@ -54,6 +54,8 @@ import { MapSearchVenueMeta } from "@/components/map/MapSearchPriceResults";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { NO_RESULTS_MESSAGE, UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
+import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
+import { readMapSearchView } from "@/lib/mapSearchView";
 
 import "./mapSearchSuggest.css";
 
@@ -353,9 +355,12 @@ export default function MapSearchSuggest({
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Keep the panel open for a typed miss.
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
+  const namedDrink = querySettled ? readMapSearchView(deferredQuery) : null;
+  const drinkMiss = Boolean(namedDrink?.beer) && priceResults === null;
   const hasResults =
     nearby ||
     priceResults !== null ||
+    drinkMiss ||
     suggestions.hasResults ||
     [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
   const searchBusy = !querySettled || searchIndexLoading;
@@ -635,6 +640,10 @@ export default function MapSearchSuggest({
           <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults}
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {querySettled && priceResults}
+          {querySettled ? <MapSearchDrinkSuggestions query={trimmed} drinkCategory={drinkCategory} cityId={cityId} onPick={onQueryChange} /> : null}
+          {drinkMiss && !priceResults ? (
+            <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">No {namedDrink?.beer?.label} prices on this map yet.</p>
+          ) : null}
           <div className="mapSearchSuggestScroll">
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               {indexedCities.length > 0 ? (
@@ -791,7 +800,7 @@ export default function MapSearchSuggest({
       }}
     >
       {mode === "overlay" ? <DiscoveryIntentChoices surface="explore-search" cityId={cityId} /> : null}
-      <SearchField {...field} id={id} value={query} placeholder={placeholder} autoFocus={mode === "overlay"} />
+      <SearchField {...field} id={id} value={query} placeholder={mapSearchFieldPlaceholder(placeholder)} autoFocus={mode === "overlay"} />
       {results}
       <MapSearchStatus message={liveAnnouncement} />
     </div>

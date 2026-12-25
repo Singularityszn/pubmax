@@ -373,3 +373,21 @@
 .mapSearchPriceResultsEmpty {
   padding: 6px 14px 10px;
 }
+
+.mapSearchDrinkSuggest {
+  min-width: 0;
+}
+
+.mapSearchSuggest--toolbar > .mapSearchDrinkSuggest {
+  margin-top: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
+.mapSearchDrinkSuggestRow {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+}

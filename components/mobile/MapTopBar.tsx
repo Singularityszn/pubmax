@@ -37,9 +37,9 @@ export default function MapTopBar({
       <nav className="mapTopRow" aria-label="Search and account">
         <div className="mapTopSearch">
           <button type="button" className="mapTopSearchTrigger" aria-expanded={searchOpen}
-            aria-label={`${query || "Search pubs or areas"}, search the map`} onClick={onSearch}>
+            aria-label={`${query || "Search pubs, areas or drinks"}, search the map`} onClick={onSearch}>
             <Search size={20} aria-hidden="true" />
-            <span>{query || <>Search<span className="mapTopSearchHint"> pubs or areas</span></>}</span>
+            <span>{query || <>Search<span className="mapTopSearchHint"> pubs, areas or drinks</span></>}</span>
           </button>
           {onClear ? (
             <button type="button" className="mapTopSearchClear" aria-label="Clear pub search" onClick={onClear}>

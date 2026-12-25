@@ -90,9 +90,9 @@ test("a beer search ranks all of London, not only the pubs the map has shown", a
   await page.goto("/map");
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
   await (await mobileMapShellControl(page, "search")).click();
-  await page.getByRole("combobox", { name: "Search pubs" }).fill("Cheapest Guinness");
+  await page.getByRole("combobox", { name: "Search pubs" }).fill("Guinness");
 
-  const rows = page.getByRole("group", { name: "Cheapest Guinness" }).getByRole("button");
+  const rows = page.getByRole("group", { name: "Guinness" }).getByRole("button");
   await expect(rows).toHaveCount(6);
   await expect(rows.first()).toContainText(`£${lowest.toFixed(2)}`);
 });

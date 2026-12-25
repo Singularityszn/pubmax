@@ -26,10 +26,10 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
           className={buttonVariants({ variant: "secondary", shape: "pill", className: "uiButton--start mapOpeningSearchTrigger" })}
           type="button"
           popoverTarget={SEARCH_PANEL}
-          aria-label="Search pubs or areas"
+          aria-label="Search pubs, areas or drinks"
         >
           <Search size={20} aria-hidden="true" />
-          <span>Search<span className="mapOpeningSearchHint"> pubs or areas</span></span>
+          <span>Search<span className="mapOpeningSearchHint"> pubs, areas or drinks</span></span>
         </button>
         <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search pubs">
           {/* Enter pressed before the script arrives opens the map on that search. */}
@@ -42,7 +42,7 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
                 required
                 className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
                 aria-label="Search pubs"
-                placeholder="Pub, area or beer"
+                placeholder="Pub, area or drink"
                 maxLength={80}
                 autoComplete="off"
                 autoFocus
@@ -68,7 +68,7 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
                   ))}
                 </ul>
               </>
-            ) : <p>Search for a pub or area to see listed pint prices on the London map.</p>}
+            ) : <p>Search for a pub, area or drink to see listed prices on the London map.</p>}
             <LondonMapGuides cityId="london" summary={summary} />
           </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />

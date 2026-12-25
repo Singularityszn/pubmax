@@ -42,9 +42,9 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
 }
 
 /**
- * The answer to "guinness" or "under £5": the cheapest pubs for the drink the
- * search shows, each with its price. The evidence that qualifies a row stays
- * internal: the row never names a source or a date. A cap is strict.
+ * The answer to "guinness" or "under £5": pubs that pour the searched drink,
+ * each with its price. The evidence that qualifies a row stays internal: the
+ * row never names a source or a date. A cap is strict.
  */
 export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, banded, onSelectVenue, onCompare }: {
   rows: readonly SearchPriceResult[];
@@ -62,7 +62,12 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
 }) {
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
-  const head = underGbp === null ? `Cheapest ${drink}` : `${label} under ${pintPriceCapFigure(underGbp)}`;
+  const head = underGbp === null ? label : `${label} under ${pintPriceCapFigure(underGbp)}`;
+  const empty = loading
+    ? "Checking prices…"
+    : underGbp === null
+      ? `No ${drink} prices on this map yet.`
+      : `No ${drink} under ${pintPriceCapFigure(underGbp)} yet.`;
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
@@ -70,7 +75,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
       </p>
       {rows.length === 0 ? (
         <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">
-          {loading ? "Checking prices…" : `No ${drink} logged under ${pintPriceCapFigure(underGbp ?? 0)} yet.`}
+          {empty}
         </p>
       ) : (
         rows.map(({ venue, evidence }) => (
@@ -102,7 +107,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         onCompare();
       }}>
-        Compare {drink} on the map
+        Compare {label} across pubs
       </Button>
     ) : null}
   </>);

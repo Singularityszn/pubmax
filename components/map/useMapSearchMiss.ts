@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { trackEvent } from "@/lib/analytics";
 
-export const NO_RESULTS_MESSAGE = "Nothing matching that. Try a pub name or an area.";
+export const NO_RESULTS_MESSAGE = "Nothing matching that. Try a pub, an area or a drink.";
 export const UNREAD_SEARCH_SUBJECT = "every pub";
 const NO_RESULTS_ANNOUNCE_DELAY_MS = 300;
 

@@ -8,6 +8,7 @@ import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import { UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import type { MapSearchSuggestProps, SearchFieldBinding } from "@/components/map/MapSearchSuggest";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
+import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
 import { useMapSearchInput, useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { SearchField } from "@/components/ui/search-field";
 import { trackEvent } from "@/lib/analytics";
@@ -92,7 +93,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     <div className="mapSearchSuggest mapSearchSuggest--overlay">
       <DiscoveryIntentChoices surface="explore-search" cityId={cityId} />
       <SearchField
-        id={id} value={query} placeholder={placeholder} autoFocus role="combobox" aria-autocomplete="list"
+        id={id} value={query} placeholder={mapSearchFieldPlaceholder(placeholder)} autoFocus role="combobox" aria-autocomplete="list"
         aria-expanded={rows.length > 0}
         aria-controls={rows.length ? listId : undefined}
         aria-activedescendant={keys.safeActive >= 0 ? `${listId}-${keys.safeActive}` : undefined}
@@ -106,6 +107,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         {...field?.input}
       />
       {!query.trim() && !props.priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
+      {!query.trim() && !props.priceResults ? <MapSearchDrinkSuggestions query="" drinkCategory={drinkCategory} cityId={cityId} onPick={onQueryChange} /> : null}
       {rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
           <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London pub results"
