@@ -13,7 +13,7 @@ import {
   resetVenueOsmIndexForTests,
 } from "@/lib/venueIndexOsm";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { applyHarvestWebsiteMenu } from "@/lib/harvestFold";
+import { applyHarvestWebsiteMenu, isHttpsUrl } from "@/lib/harvestFold";
 import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
 import { applyOfficialMenu, enrichVenueForDetail } from "@/lib/venueMenuEnrichment";
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
@@ -38,9 +38,10 @@ export {
 // A read refreshes an entry, so the order is least recently used.
 const VENUE_DETAIL_CACHE_MAX_ENTRIES = 1_000;
 let venueDetailCacheMax = VENUE_DETAIL_CACHE_MAX_ENTRIES;
-const cachedDetails = new Map<string, { venue: Venue; overlayVenueIds?: string[]; priceDatasetDigest?: string }>();
+type DetailEntry = { venue: Venue; overlayVenueIds?: string[]; priceDatasetDigest?: string };
+const cachedDetails = new Map<string, DetailEntry>();
 
-function setCachedDetail(id: string, entry: { venue: Venue; overlayVenueIds?: string[]; priceDatasetDigest?: string }): void {
+function setCachedDetail(id: string, entry: DetailEntry): void {
   if (cachedDetails.has(id)) cachedDetails.delete(id);
   cachedDetails.set(id, entry);
   while (cachedDetails.size > venueDetailCacheMax) {
@@ -66,7 +67,7 @@ export function setVenueDetailCacheMaxForTests(max: number | null): void {
  * a retired id as a live pub.
  */
 export type VenueDetailLookupResult =
-  | { status: "found"; venue: Venue; priceDatasetDigest?: string }
+  | { status: "found"; venue: Venue; priceDatasetDigest?: string; withLinks?: Promise<Venue> }
   | { status: "retired"; venue: Venue }
   | { status: "missing" }
   | { status: "unavailable" };
@@ -79,11 +80,9 @@ function isTestRuntime(): boolean {
   );
 }
 
-function foundDetail(venue: Venue, digest?: string): VenueDetailLookupResult {
-  return digest ? { status: "found", venue, priceDatasetDigest: digest } : { status: "found", venue };
-}
+type DetailBase = Exclude<VenueDetailLookupResult, { status: "found" }> | { status: "found"; entry: DetailEntry };
 
-async function lookupVenueDetailBase(requestedId: string): Promise<VenueDetailLookupResult> {
+async function lookupVenueDetailBase(requestedId: string): Promise<DetailBase> {
   const resolved = await resolveVenueDetailId(requestedId);
   if (resolved.status !== "resolved") return resolved;
   const { id } = resolved;
@@ -93,31 +92,8 @@ async function lookupVenueDetailBase(requestedId: string): Promise<VenueDetailLo
     // opening tonight are the last the bound evicts.
     cachedDetails.delete(id);
     cachedDetails.set(id, cached);
-    try {
-      let overlayVenueIds = cached.overlayVenueIds;
-      if (!overlayVenueIds) {
-        const osmLookup = await lookupCanonicalVenueWithOsm(id);
-        if (osmLookup.status === "found") {
-          overlayVenueIds = venueOsmIds(osmLookup.venue);
-          cached.overlayVenueIds = overlayVenueIds;
-        }
-      }
-      if (!overlayVenueIds?.length) return foundDetail(cached.venue, cached.priceDatasetDigest);
-      const reads = await Promise.all(
-        overlayVenueIds.map((osmId) => harvestOverlayStore().getByVenueId(osmId)),
-      );
-      if (reads.some((read) => read.status === "degraded")) {
-        return foundDetail(cached.venue, cached.priceDatasetDigest);
-      }
-      const venue = reads.reduce(
-        (current, read) =>
-          read.status === "ready" ? applyHarvestWebsiteMenu(current, read.overlay) : current,
-        cached.venue,
-      );
-      return foundDetail(venue, cached.priceDatasetDigest);
-    } catch {
-      return foundDetail(cached.venue, cached.priceDatasetDigest);
-    }
+    if (!cached.overlayVenueIds) cached.overlayVenueIds = await lookupOverlayIds(id);
+    return { status: "found", entry: cached };
   }
 
   const venueLookup = await lookupCanonicalVenue(id);
@@ -134,46 +110,62 @@ async function lookupVenueDetailBase(requestedId: string): Promise<VenueDetailLo
 
   try {
     const enriched = await enrichVenueForDetail(venue);
-    let overlayVenueIds: string[] | undefined;
-    try {
-      const osmLookup = await lookupCanonicalVenueWithOsm(id);
-      if (osmLookup.status === "found") {
-        overlayVenueIds = venueOsmIds(osmLookup.venue);
-      }
-    } catch {
-      overlayVenueIds = undefined;
-    }
-    setCachedDetail(id, { venue: enriched, ...(overlayVenueIds ? { overlayVenueIds } : {}), ...(priceDatasetDigest ? { priceDatasetDigest } : {}) });
-    if (!overlayVenueIds?.length) return foundDetail(enriched, priceDatasetDigest);
-    const reads = await Promise.all(
-      overlayVenueIds.map((osmId) => harvestOverlayStore().getByVenueId(osmId)),
-    );
-    if (reads.some((read) => read.status === "degraded")) return foundDetail(enriched, priceDatasetDigest);
-    const mergedVenue = reads.reduce(
-      (current, read) =>
-        read.status === "ready" ? applyHarvestWebsiteMenu(current, read.overlay) : current,
-      enriched,
-    );
-    return foundDetail(mergedVenue, priceDatasetDigest);
+    const overlayVenueIds = await lookupOverlayIds(id);
+    const entry = { venue: enriched, overlayVenueIds, priceDatasetDigest };
+    setCachedDetail(id, entry);
+    return { status: "found", entry };
   } catch {
-    return foundDetail(venue, priceDatasetDigest);
+    return { status: "found", entry: { venue, priceDatasetDigest } };
   }
 }
 
-export async function lookupVenueDetail(requestedId: string): Promise<VenueDetailLookupResult> {
-  const result = await lookupVenueDetailBase(requestedId);
-  if (result.status !== "found") return result;
-  const osmIds = cachedDetails.get(result.venue.id)?.overlayVenueIds ?? [];
+async function lookupOverlayIds(id: string) {
+  try {
+    const lookup = await lookupCanonicalVenueWithOsm(id);
+    return lookup.status === "found" ? venueOsmIds(lookup.venue) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function addHarvestLinks(venue: Venue, osmIds: string[]) {
+  try {
+    const reads = await Promise.all(osmIds.map((id) => harvestOverlayStore().getByVenueId(id)));
+    if (reads.some((read) => read.status === "degraded")) return venue;
+    return reads.reduce((current, read) => applyHarvestWebsiteMenu(current, read.overlay), venue);
+  } catch {
+    return venue;
+  }
+}
+
+/** Only the pub document can stream the website and menu after the rest of the detail. */
+export async function lookupVenueDetail(requestedId: string, { deferLinks = false } = {}): Promise<VenueDetailLookupResult> {
+  const base = await lookupVenueDetailBase(requestedId);
+  if (base.status !== "found") return base;
+  const { venue, overlayVenueIds: osmIds = [], priceDatasetDigest } = base.entry;
+  const result = { status: "found" as const, ...(priceDatasetDigest ? { priceDatasetDigest } : {}) };
+  const complete = venue.website && isHttpsUrl(venue.website) && venue.menuUrl && isHttpsUrl(venue.menuUrl);
+  const links = osmIds.length && !complete ? addHarvestLinks(venue, osmIds) : null;
   const [record, siteFacts, osmFacts] = await Promise.all([
-    placesRecordForVenue(result.venue.id, osmIds),
-    siteFactsForVenue(result.venue.id),
+    placesRecordForVenue(venue.id, osmIds),
+    siteFactsForVenue(venue.id),
     osmFactsForOsmIds(osmIds),
   ]);
-  // Match the editorial menu against the final address, after Places supplies any missing postcode.
-  const located = applyPlacesEnrichment(applyVenueSiteFacts(result.venue, siteFacts), record);
-  const venue = applyOfficialMenu(located);
-  // OSM facts ride beside the other sources and decide no open state.
-  return { ...result, venue: osmFacts ? { ...venue, osmFacts } : venue };
+  // Places has priority over harvested websites. Editorial menus need the final postcode.
+  const now = new Date();
+  const finish = (detail: Venue) => {
+    const located = applyOfficialMenu(applyPlacesEnrichment(applyVenueSiteFacts(detail, siteFacts, now), record, now));
+    return osmFacts ? { ...located, osmFacts } : located;
+  };
+  if (!links) return { ...result, venue: finish(venue) };
+  if (!deferLinks) return { ...result, venue: finish(await links) };
+  const initial = finish(venue);
+  // Never put a temporary destination under a finger. A harvested menu can precede an editorial fallback.
+  if ((initial.menuUrl && (!venue.menuUrl || !isHttpsUrl(venue.menuUrl))) ||
+      (initial.website && !isHttpsUrl(initial.website))) {
+    return { ...result, venue: finish(await links) };
+  }
+  return { ...result, venue: initial, withLinks: links.then(finish) };
 }
 
 /** The address a detail read shows, without the network overlays that never change it. */
