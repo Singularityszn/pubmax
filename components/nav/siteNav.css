@@ -122,12 +122,14 @@
 /* A shell that opens on the bar pays the same offset as padding instead, and
    the bar drops its margin there: a margin on a first child collapses through
    an unpadded parent, which left a 12px band of the body's colour above a page
-   that paints its own background (/plan). Padding cannot collapse. */
-:is(body, main, div, .routeLoadingShell):has(> .siteNavBar:not(.siteNavBarFloating):first-child) {
+   that paints its own background (/plan). Padding cannot collapse. A JSON-LD
+   script before the bar renders nothing, so it does not stop the bar opening
+   the shell. */
+:is(body, main, div, .routeLoadingShell):has(> .siteNavBar:not(.siteNavBarFloating):nth-child(1 of :not(script))) {
   padding-top: var(--topbar-inset, calc(env(safe-area-inset-top, 0px) + 10px));
 }
 
-:is(body, main, div, .routeLoadingShell) > .siteNavBar:not(.siteNavBarFloating):first-child {
+:is(body, main, div, .routeLoadingShell) > .siteNavBar:not(.siteNavBarFloating):nth-child(1 of :not(script)) {
   margin-top: 0;
 }
 

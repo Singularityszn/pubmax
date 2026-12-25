@@ -133,10 +133,11 @@ export function useLiveMapPins(
   // Base narrowing: the existing filter pipeline (story filters, price, query,
   // pint-drops). Favorite-pint re-prices inside PubMapCanvas and never changes
   // membership, so it isn't part of this set.
+  // The named price list proves the pub pours the beer even on a pin with no category tags.
   const effectiveMapFilters = useMemo(
     () =>
       filtersForDrinkPriceLens(
-        filtersForExperienceLens(namedBeer ? { ...filters, drinkBrand: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
+        filtersForExperienceLens(namedBeer ? { ...filters, drinkCategory: "", drinkBrand: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
         mapDrinkLensCategory,
       ),
     [experienceLens, filters, mapDrinkLensCategory, namedBeer],

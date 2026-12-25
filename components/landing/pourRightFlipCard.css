@@ -428,8 +428,10 @@ a.prfcBoroughTile { cursor: pointer; }
 }
 :root[data-theme="dark"] .prfcCard { --prfc-white: #182e29; --prfc-ink: #f4eee8; --prfc-muted: #c2d0c9; --prfc-bottle: #d5eee5; --prfc-emerald: #53c9ac; background: #182e29; }
 :root[data-theme="dark"] .prfcSwitcher,
-:root[data-theme="dark"] .prfcBoroughTile--none { background: #32453f; color: #c2d0c9; }
-:root[data-theme="dark"] .prfcBoroughTile--above { background: #263c36; color: #f4eee8; border-color: #a0b5ab; }
+:root[data-theme="dark"] .prfcBoroughTile--none,
+:root[data-theme="dark"] .prfcLegDot--none { background: #32453f; color: #c2d0c9; }
+:root[data-theme="dark"] .prfcBoroughTile--above,
+:root[data-theme="dark"] .prfcLegDot--above { background: #263c36; color: #f4eee8; border-color: #a0b5ab; }
 :root[data-theme="dark"] .prfcBoroughTile--lit { color: #0b2e28; }
 :root[data-theme="dark"] .prfcSwitchBtn.isActive { color: #0b2e28; }
 

@@ -13,6 +13,18 @@ async function loadSubject(): Promise<Subject> {
 }
 
 describe("creator-list discovery", () => {
+  it("leaves a private account out of the public feed and keeps the page cursor", async () => {
+    const { discoverCreatorLists } = await loadSubject();
+    const listSavedByHandles = vi.fn(async () => new Map());
+    const result = await discoverCreatorLists({ limit: 2 }, {
+      listProfiles: async () => [{ handle: "alice" }, { handle: "bob", isPrivate: true }, { handle: "zoe" }],
+      withdrawnHandles: async () => new Set<string>(),
+      listSavedByHandles,
+    });
+    expect(listSavedByHandles).toHaveBeenCalledWith({ handles: ["alice"] });
+    expect(result.nextCursor).toBe("bob");
+  });
+
   it("groups public saves into creator lists without exposing notes", async () => {
     const { discoverCreatorLists } = await loadSubject();
     const savedForHandle = (handle: string) =>

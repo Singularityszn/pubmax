@@ -284,15 +284,6 @@ html:has(.appShell) {
     pointer-events: none;
   }
 
-  .mobileMapSearchRow {
-    pointer-events: auto;
-    min-width: 0;
-    padding: 8px;
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-sm);
-  }
-
   /* What's On, as a lens at the head of the Filters sheet. A full-width row
      with the 44px floor, because it opens a sheet rather than toggling one. */
   .mobileMapTonightLens {

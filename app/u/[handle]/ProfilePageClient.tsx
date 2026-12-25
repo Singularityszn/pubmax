@@ -1411,7 +1411,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           <CrewsPanel viewerHandle={viewerHandle} resolveAccess />
         ) : null}
 
-        {!youSignedOut ? (
+        {!youSignedOut && projection === "full" ? (
           <div id="saved-pubs">
             {followedListsUnavailable ? readFailure("followed lists") : null}
             <SavedPubList
