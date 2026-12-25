@@ -87,10 +87,13 @@ describe("one stop of a Pal draft", () => {
   });
 
   it("gives a stop no price when a price source could not be read", async () => {
-    const query = "3 pubs with my mates in Holborn";
-    const estimated = (await post({ query })).draft!.stops!.findIndex((stop) => stop.priceKind === "estimate");
+    const query = "3 pubs with my mates in Shoreditch";
+    const stops = (await post({ query })).draft!.stops!;
+    const estimated = stops.findIndex((stop) => stop.priceKind === "estimate");
     expect(estimated).toBeGreaterThanOrEqual(0);
     priceReads.degraded = true;
-    expect((await post({ query })).draft!.stops![estimated]).toMatchObject({ priceGbp: null, priceKind: null });
+    expect((await post({ query })).draft!.stops![estimated]).toMatchObject({
+      venueId: stops[estimated]!.venueId, priceGbp: null, priceKind: null,
+    });
   });
 });

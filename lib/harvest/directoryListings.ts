@@ -9,6 +9,9 @@ import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListi
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "guinness-map-uk", publisher: "The Guinness Map", file: "guinness_map_uk.json" },
+  { sourceId: "getpint-ni", publisher: "GetPint", file: "getpint_ni.json" },
+  { sourceId: "pubscene-uk", publisher: "PubScene", file: "pubscene_uk.json" },
   { sourceId: "pintindex-uk", publisher: "PintIndex", file: "pintindex_uk.json" },
   { sourceId: "london-pint-finder", publisher: "London Pint Finder", file: "london_pint_finder.json" },
   { sourceId: "pint-tracker-ni", publisher: "Pint Tracker", file: "pint_tracker_ni.json" },
@@ -31,6 +34,12 @@ type DirectoryPrice = {
   priceGbp: number;
   observedAt: string;
   checkedAge: string;
+  evidence?: {
+    display: string;
+    price?: number; at?: string; zero?: boolean;
+    currency?: string; status?: string; validFrom?: string;
+    fhrsId?: string; heading?: string; menuDate?: string;
+  };
   currency?: string;
   receiptSha256?: string;
   basis?: string;
@@ -107,6 +116,34 @@ function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
     row.drinkLabel === "Beer" && row.servingSize === "Pint";
 }
 
+// A coordinate match on one public page cannot authorise a similarly named
+// pub. Retain the reviewed OSM reference, menu owner and page digest together.
+const reportPages = new Map(Object.entries(owners["reported-pint-pages"]));
+
+function matchesPintReport(row: DirectoryPrice, sourceId: string) {
+  const branch = reportPages.get(row.sourceUrl);
+  const proof = row.evidence;
+  if (!branch || !proof || row.venueId !== branch.venueId || row.venueName !== branch.venueName ||
+      row.osmId !== branch.osmId || row.receiptSha256 !== branch.receiptSha256 ||
+      row.currency !== "GBP" || row.basis !== "pint" || row.servingSize !== "Pint" ||
+      row.priceGbp !== Number(row.priceGbp.toFixed(2))) return false;
+  const amount = "£" + row.priceGbp.toFixed(2);
+  if (sourceId === "pubscene-uk") {
+    const category = isCiderLabel(row.drinkLabel) ? "other" : row.drinkLabel.includes("alcohol-free") ? "alcohol-free" : "beer";
+    return row.category === category && proof.fhrsId === "219989" && proof.heading === "Cheapest verified pints" &&
+      proof.menuDate === "2026-09-09" && row.observedAt === proof.menuDate && row.checkedAge === "Menu dated " + proof.menuDate &&
+      proof.display === branch.publisherName + row.drinkLabel + "Menu dated 9 Sep 2026Price may be out of date" + amount;
+  }
+  if (row.category !== "beer" || row.checkedAge !== "Reported " + row.observedAt || proof.price !== row.priceGbp) return false;
+  if (sourceId === "getpint-ni") {
+    return row.drinkLabel === "Harp" && proof.currency === "GBP" && proof.status === "approved" &&
+      proof.display === "Pint of Harp at " + branch.publisherName && row.observedAt === proof.validFrom &&
+      Date.parse(proof.at ?? "") === Date.parse(row.observedAt);
+  }
+  return sourceId === "guinness-map-uk" && row.drinkLabel === "Guinness" && proof.zero === false &&
+    proof.display === amount + " a pint" && proof.at === row.observedAt;
+}
+
 /** Keep the reported date or conservative age separate from the page read. */
 export function directoryPriceRows(pack: DirectoryPack, sourceId: string): DirectoryPrice[] {
   const source = harvestSource(sourceId);
@@ -121,6 +158,9 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "guinness-map-uk" || sourceId === "pubscene-uk" || sourceId === "getpint-ni") {
+        return matchesPintReport(row, sourceId);
+      }
       if (sourceId === "pintindex-uk") return pintIndexMatches(row, url.pathname, readAt);
       if (sourceId === "london-pint-finder") return londonMenuMatches(row, url.pathname);
       if (sourceId === "pinpint-uk" || sourceId === "pint-tracker-ni") return ukReportMatches(sourceId, row, url.pathname);
