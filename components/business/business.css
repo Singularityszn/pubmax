@@ -84,11 +84,19 @@ html[data-theme="dark"] [data-look="light"] {
 }
 
 .businessPlans,
-.businessStart {
+.businessStart,
+.businessStart section {
   display: grid;
   align-content: start;
   gap: var(--space-4);
+}
+
+:is(.businessPlans, .businessStart) {
   padding-top: var(--space-10);
+}
+
+.businessStart {
+  gap: var(--space-10);
 }
 
 .businessPlans ul {
@@ -628,6 +636,10 @@ button.businessLink {
 
   .businessPlans > ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .businessStart {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .businessToday {

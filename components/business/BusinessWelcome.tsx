@@ -16,7 +16,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
   {
     name: "Pro",
     monthly: 49,
-    note: "Free for now. We ask you before we charge anything.",
+    note: "Your first month is free. We ask you before we charge anything.",
     gets: [
       "Everything in Free",
       "Table requests you answer in one tap",
@@ -90,15 +90,17 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         </ul>
         <p>Drinkers never pay, and no pub can pay to rank higher.</p>
       </section>
-      <section className="businessStart" aria-labelledby="business-start">
-        <h2 id="business-start">How to start</h2>
-        <ol>{STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
-      </section>
-      <section className="businessStart" aria-labelledby="business-talk">
-        <h2 id="business-talk">Talk to us</h2>
-        <p>Tell us your pub and a good time, and we will call you. Or write to {CONTACT_EMAIL}.</p>
-        <a className="businessLink" href={CALL_MAILTO}>Ask for a call</a>
-      </section>
+      <div className="businessStart">
+        <section aria-labelledby="business-start">
+          <h2 id="business-start">How to start</h2>
+          <ol>{STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
+        </section>
+        <section aria-labelledby="business-talk">
+          <h2 id="business-talk">Talk to us</h2>
+          <p>Tell us your pub and a good time, and we will call you. Or write to {CONTACT_EMAIL}.</p>
+          <a className="businessLink" href={CALL_MAILTO}>Ask for a call</a>
+        </section>
+      </div>
     </>
   );
 }
