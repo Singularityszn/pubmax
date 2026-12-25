@@ -71,11 +71,11 @@ import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
-  everyTflLineClosed,
+  normaliseLineStatuses,
   lineClosures,
   runsHolidayTimetable,
-  type LastTrainLineStatus,
 } from "@/lib/lastTrainService";
+import type { RawLineStatus } from "@/lib/tflDisruption";
 import { cachedLastTrainValue } from "@/lib/lastTrainStableCache.server";
 import { lastTrainServiceRank } from "@/lib/tonightGetHome";
 
@@ -407,8 +407,7 @@ export function nextFromSchedulesAfter(
   }
   const chosen = ranked
     .filter((r) => r >= nowMinutes)
-    .sort((a, b) => a - b)
-    .slice(0, DEPARTURES_PER_LINE);
+    .sort((a, b) => a - b);
   return chosen.map((rank) => {
     const { clock } = formatLastJourney({ hour: Math.floor(rank / 60), minute: rank % 60 });
     return { clock };
@@ -463,7 +462,7 @@ async function scheduledDeparturesForLine(
 async function lineStatuses(
   lineIds: string[],
   signal?: AbortSignal,
-): Promise<LastTrainLineStatus[] | null> {
+): Promise<RawLineStatus[] | null> {
   if (lineIds.length === 0 || signal?.aborted) return null;
   const ids = lineIds.join(",");
   const producer = cachedLastTrainValue(
@@ -471,11 +470,11 @@ async function lineStatuses(
     ids,
     STATUS_CACHE_TTL_MS,
     () => runSharedProducer((signal) =>
-      tflGet<LastTrainLineStatus[]>(`/Line/${encodeURIComponent(ids)}/Status`, {
+      tflGet<unknown>(`/Line/${encodeURIComponent(ids)}/Status`, {
         retries: 0,
         timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
         signal,
-      }),
+      }).then(normaliseLineStatuses),
     ),
     (statuses) => statuses !== null,
   );
@@ -486,7 +485,7 @@ async function lineStatuses(
 // line is "Good Service" (nothing to say) and a short human line when not. Also
 // returns the affected lines, for the decision's train_risk trigger.
 export function summarizeLineStatuses(
-  statuses: LastTrainLineStatus[],
+  statuses: RawLineStatus[],
 ): { summary: string | null; affectedLineIds: Set<string> } {
   const affectedLineIds = new Set<string>();
   const notes: string[] = [];
@@ -746,12 +745,15 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // most urgent "leave now" line is at the top. Ranked in the service-day frame:
   // a string sort puts "00:15" before "23:50".
   const trains: LastTrain[] = lastTrainResults
-    .filter((t): t is LastTrain => t !== null && !holiday && !closures.tonight.has(t.lineId))
+    .filter((t): t is LastTrain => t !== null && !holiday && !closures.cancelled(t.lineId, t.clock))
     .sort((a, b) => lastTrainServiceRank(a) - lastTrainServiceRank(b));
 
-  const departures: NextDepartures[] = departureResults.filter(
-    (d) => d.times.length > 0 && (d.live || (!holiday && !closures.now.has(d.lineId))),
-  );
+  const departures = departureResults.flatMap((d) => {
+    if (d.live) return [d];
+    if (holiday) return [];
+    const times = d.times.filter((clock) => !closures.cancelled(d.lineId, clock)).slice(0, DEPARTURES_PER_LINE);
+    return times.length ? [{ ...d, times }] : [];
+  });
 
   if (stableOnly) {
     return json(
@@ -793,7 +795,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   const disruption = summarizeLineStatuses(
     (statuses ?? []).filter((line) => line.id && lineIds.includes(line.id)),
   );
-  const timetableGap = everyTflLineClosed(stationLineIds, statuses, closures)
+  const timetableGap = !trains.length && !departures.length &&
+    closures.everyTflLineClosed(stationLineIds, lastTrainResults)
     ? "no_trains_tonight"
     : holiday
       ? "holiday_timetable"

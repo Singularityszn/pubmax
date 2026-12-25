@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { getHomeEndingDescription } from "@/lib/nightPresentation";
 import { latestLastTrain, summariseGetHome } from "@/lib/tonightGetHome";
 import type { LastTrainResult } from "@/lib/tfl";
 
@@ -51,6 +52,13 @@ describe("summariseGetHome", () => {
       statusLine: "Holiday timetable tonight.",
       trainLine: "Check TfL for the last train from Oxford Circus.",
     });
+  });
+
+  it("gives Night Mode the known answer without a leave-by time", () => {
+    expect(getHomeEndingDescription("Morden", null, "no_trains_tonight")).toBe("No TfL trains from Morden tonight.");
+    expect(getHomeEndingDescription("Morden", null, "holiday_timetable")).toBe(
+      "Holiday timetable tonight. Check TfL for the last train from Morden.",
+    );
   });
 
   it("summarises good service with the latest last train across lines", () => {

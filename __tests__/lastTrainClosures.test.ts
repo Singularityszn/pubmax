@@ -8,10 +8,11 @@ type Line = {
   name: string;
   modeName?: string;
   last?: [hour: string, minute: string];
+  earlier?: [string, string];
   closed?: [from: string, to: string];
 };
 
-function mockTfl(lines: Line[], scheduleName: string, arrivals: unknown[] = []): void {
+function mockTfl(lines: Line[], scheduleName: string, arrivals: unknown[] = [], status?: unknown): void {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("/StopPoint?")) {
@@ -20,6 +21,7 @@ function mockTfl(lines: Line[], scheduleName: string, arrivals: unknown[] = []):
     }
     if (url.includes("/Arrivals")) return Response.json(arrivals);
     if (url.includes("/Status")) {
+      if (status !== undefined) return Response.json(status);
       return Response.json(
         lines.map(({ id, name, closed, modeName = "tube" }) => ({
           id,
@@ -39,11 +41,17 @@ function mockTfl(lines: Line[], scheduleName: string, arrivals: unknown[] = []):
     }
     const line = lines.find(({ id }) => url.includes(`/Line/${id}/Timetable/`));
     if (!line?.last) return Response.json({});
-    const [hour, minute] = line.last;
+    const schedules = (line.earlier ? [line.earlier, line.last] : [line.last]).map(
+      ([hour, minute]) => ({ name: scheduleName, lastJourney: { hour, minute } }),
+    );
     return Response.json({
-      timetable: { routes: [{ schedules: [{ name: scheduleName, lastJourney: { hour, minute } }] }] },
+      timetable: { routes: [{ schedules }] },
     });
   });
+}
+
+async function read(scope: string) {
+  return (await GET(new Request(`http://localhost/api/last-train?lat=51.5&lng=-0.12${scope}`))).json();
 }
 
 beforeEach(() => __resetLastTrainStableCache());
@@ -61,6 +69,8 @@ describe("GET /api/last-train when TfL's timetable is not what runs", () => {
   const WEEKEND: [string, string] = ["2026-11-14T04:30:00Z", "2026-11-16T01:29:00Z"];
 
   it.each([
+    ["the first 01:20 when clocks go back", "2026-10-24T19:00:00Z", "Saturday", [{ ...elizabeth, last: ["25", "20"], closed: ["2026-10-25T00:10:00Z", "2026-10-25T00:30:00Z"] }], [], "no_trains_tonight"],
+    ["a closure starting after 23:00", "2026-11-14T20:00:00Z", "Saturday", [{ ...elizabeth, closed: ["2026-11-14T23:30:00Z", "2026-11-15T03:00:00Z"] }], [], "no_trains_tonight"],
     ["Christmas afternoon", "2026-12-25T14:20:00Z", "Friday", [{ ...northern, closed: CHRISTMAS }], [], "no_trains_tonight"],
     ["00:30 after Christmas Day, when the closure has ended", "2026-12-26T00:30:00Z", "Friday", [{ ...northern, closed: CHRISTMAS }], [], "no_trains_tonight"],
     ["Boxing Day, on a line TfL calls Good Service", "2026-12-26T20:00:00Z", "Saturday", [northern], [], "holiday_timetable"],
@@ -76,8 +86,6 @@ describe("GET /api/last-train when TfL's timetable is not what runs", () => {
     vi.setSystemTime(new Date(now));
     mockTfl(lines, schedule);
 
-    const read = async (scope: string) =>
-      (await GET(new Request(`http://localhost/api/last-train?lat=51.5&lng=-0.12${scope}`))).json();
     const stable = await read("&scope=stable");
     const live = await read("");
 
@@ -89,14 +97,43 @@ describe("GET /api/last-train when TfL's timetable is not what runs", () => {
     expect(live.decision.leaveByIso === null).toBe(trains.length === 0);
   });
 
+  it("keeps 20:05 but removes 00:20 before a 22:00 closure starts", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-14T20:00:00Z"));
+    mockTfl([{ ...elizabeth, earlier: ["20", "05"], closed: ["2026-11-14T22:00:00Z", "2026-11-15T03:00:00Z"] }], "Saturday");
+    for (const scope of ["&scope=stable", ""]) {
+      const body = await read(scope);
+      expect(body.trains).toEqual([]);
+      expect(body.departures).toMatchObject([{ times: ["20:05"], live: false }]);
+      if (!scope) expect(body.decision.decision).not.toBe("no_trains_tonight");
+    }
+  });
+
+  it.each([
+    { status: { message: "unavailable" } },
+    { status: [{ ...northern, modeName: "tube", lineStatuses: [null, {
+      statusSeverity: 4, statusSeverityDescription: "Planned Closure", validityPeriods: [null],
+    }] }] },
+  ])("keeps the timetable for unusable status $status", async ({ status }) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-14T20:00:00Z"));
+    mockTfl([northern], "Saturday", [], status);
+    for (const scope of ["&scope=stable", ""]) {
+      const body = await read(scope);
+      expect(body.trains).toMatchObject([{ clock: "02:59" }]);
+      expect(body.departures).toMatchObject([{ times: ["02:59"] }]);
+    }
+  });
+
   it("keeps live departures on a holiday, because those trains are really running", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-26T20:00:00Z"));
-    mockTfl([northern], "Saturday", [
+    mockTfl([{ ...northern, closed: ["2026-12-26T04:00:00Z", "2026-12-26T23:59:00Z"] }], "Saturday", [
       { lineId: "northern", timeToStation: 120, expectedArrival: "2026-12-26T20:02:00Z" },
     ]);
-    const body = await (await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"))).json();
+    const body = await read("");
     expect(body.trains).toEqual([]);
+    expect(body.decision.decision).toBe("holiday_timetable");
     expect(body.departures).toEqual([expect.objectContaining({ lineId: "northern", times: ["20:02"], live: true })]);
   });
 });

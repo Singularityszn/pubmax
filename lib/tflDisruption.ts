@@ -70,6 +70,10 @@ const PLANNED_SEVERITY_KIND: Record<number, MaterialKind> = {
   11: "part_closure",
 };
 
+export function isFullPlannedClosure(code: number | undefined): boolean {
+  return code !== undefined && PLANNED_SEVERITY_KIND[code] === "planned_closure";
+}
+
 /** True for a severity code that is a live, night-shaping disruption. */
 function isLiveMaterialSeverity(code: number | undefined | null): boolean {
   return typeof code === "number" && code in LIVE_SEVERITY_KIND;

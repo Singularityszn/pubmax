@@ -3,23 +3,12 @@
 // read from it alone can be a train that never runs. Pure: the caller passes the
 // clock and the Line Status body.
 
+import { clockMinutes } from "@/lib/clock";
 import { isBankHoliday } from "@/lib/lastOrders";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
-import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
+import { londonDepartureInstant, SERVICE_DAY_ROLLBACK_HOUR, type LastTrain } from "@/lib/tfl";
+import { isFullPlannedClosure, lineStatusesFromBody, type RawLineStatus } from "@/lib/tflDisruption";
 
-export type LastTrainLineStatus = {
-  id?: string;
-  name?: string;
-  modeName?: string;
-  lineStatuses?: {
-    statusSeverity?: number;
-    statusSeverityDescription?: string;
-    reason?: string;
-    validityPeriods?: { fromDate?: string; toDate?: string }[];
-  }[];
-};
-
-const PLANNED_CLOSURE = 4;
 // A closure in force at 23:00 takes the last train with it. One that ends in the
 // afternoon does not, and TfL often ends a whole-day closure at 23:59, before
 // the 00:30 train it has cancelled.
@@ -42,49 +31,59 @@ export function runsHolidayTimetable(now: Date): boolean {
   return FIXED_HOLIDAYS.has(ymd.slice(5)) || isBankHoliday(ymd) === true;
 }
 
-export type LineClosures = {
-  /** Lines with no last train tonight. */
-  tonight: Set<string>;
-  /** Lines whose next timetabled trains are not running. */
-  now: Set<string>;
-};
-
-export function lineClosures(
-  statuses: readonly LastTrainLineStatus[] | null,
-  now: Date,
-): LineClosures {
-  const closures: LineClosures = { tonight: new Set(), now: new Set() };
-  const { year, month, day } = serviceDay(now);
-  const lateEvening = londonWallTimeToUtcMs(year, month, day, LATE_EVENING_HOUR);
-  const at = now.getTime();
-  for (const line of statuses ?? []) {
-    if (!line.id) continue;
-    for (const status of line.lineStatuses ?? []) {
-      if (status.statusSeverity !== PLANNED_CLOSURE) continue;
-      for (const period of status.validityPeriods ?? []) {
-        const from = Date.parse(period.fromDate ?? "");
-        const to = Date.parse(period.toDate ?? "");
-        if (!Number.isFinite(from) || !Number.isFinite(to)) continue;
-        const coversLateEvening = from <= lateEvening && to > lateEvening;
-        if (coversLateEvening) closures.tonight.add(line.id);
-        if (from <= at && (to > at || coversLateEvening)) closures.now.add(line.id);
-      }
-    }
-  }
-  return closures;
+export function normaliseLineStatuses(body: unknown): RawLineStatus[] | null {
+  const lines = lineStatusesFromBody(body);
+  if (!lines) return null;
+  return lines.flatMap(({ id, name, modeName, lineStatuses }) => {
+    if (
+      typeof id !== "string" || !id.trim() ||
+      typeof name !== "string" || !name.trim() ||
+      typeof modeName !== "string" || !modeName.trim() ||
+      !Array.isArray(lineStatuses)
+    ) return [];
+    const details = lineStatuses.flatMap((status) => {
+      const { statusSeverity, statusSeverityDescription } = status ?? {};
+      if (typeof statusSeverity !== "number" || typeof statusSeverityDescription !== "string" ||
+          !statusSeverityDescription.trim()) return [];
+      const validityPeriods = Array.isArray(status.validityPeriods)
+        ? status.validityPeriods.filter((period) =>
+            typeof period?.fromDate === "string" && typeof period.toDate === "string" &&
+            Date.parse(period.fromDate) < Date.parse(period.toDate))
+        : [];
+      if (isFullPlannedClosure(statusSeverity) && !validityPeriods.length) return [];
+      return [{ statusSeverity, statusSeverityDescription, validityPeriods }];
+    });
+    return [{ id, name, modeName, lineStatuses: details }];
+  });
 }
 
-/**
- * True when every TfL line at the station is shut tonight. National Rail lines
- * share some stations but are not ours to answer for. A line TfL gave no status
- * for could be running, so it keeps the answer false.
- */
-export function everyTflLineClosed(
-  lineIds: readonly string[],
-  statuses: readonly LastTrainLineStatus[] | null,
-  closures: LineClosures,
-): boolean {
-  const modes = new Map((statuses ?? []).map((line) => [line.id, line.modeName]));
-  const tflLines = lineIds.filter((id) => modes.get(id) !== "national-rail");
-  return tflLines.length > 0 && tflLines.every((id) => closures.tonight.has(id));
+export function lineClosures(statuses: readonly RawLineStatus[] | null, now: Date) {
+  const { year, month, day } = serviceDay(now);
+  const lateEvening = londonWallTimeToUtcMs(year, month, day, LATE_EVENING_HOUR);
+  const lines = new Map((statuses ?? []).map((line) => [line.id, line]));
+
+  function cancelled(id: string, clock?: string): boolean {
+    const line = lines.get(id);
+    if (line?.modeName === "national-rail") return false;
+    const closures = line?.lineStatuses?.filter((s) => isFullPlannedClosure(s.statusSeverity));
+    if (!closures?.length) return false;
+    const minutes = clock ? clockMinutes(clock) : LATE_EVENING_HOUR * 60;
+    const hour = Math.floor(minutes / 60);
+    const afterMidnight = hour < SERVICE_DAY_ROLLBACK_HOUR;
+    const at = londonDepartureInstant(minutes, afterMidnight, now, afterMidnight ? hour + 24 : hour);
+    return closures.some((status) =>
+      status.validityPeriods?.some((period) => {
+        const from = Date.parse(period.fromDate ?? "");
+        const to = Date.parse(period.toDate ?? "");
+        return (from <= at && at < to) || (at > lateEvening && from <= lateEvening && lateEvening < to);
+      }),
+    );
+  }
+
+  function everyTflLineClosed(ids: readonly string[], trains: readonly (LastTrain | null)[]): boolean {
+    const tfl = ids.filter((id) => lines.get(id)?.modeName !== "national-rail");
+    return tfl.length > 0 && tfl.every((id) => cancelled(id, trains.find((train) => train?.lineId === id)?.clock));
+  }
+
+  return { cancelled, everyTflLineClosed };
 }

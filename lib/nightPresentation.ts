@@ -1,3 +1,5 @@
+import type { LastPintDecisionKind } from "@/lib/tfl";
+import { timetableGapSummary } from "@/lib/tonightGetHome";
 import { isNightAreaRouteReady, type NightArea } from "@/lib/nightAreas";
 
 export function nightAreaCoverageDetail(area: NightArea, now: Date): string {
@@ -10,7 +12,10 @@ export function nightAreaCoverageDetail(area: NightArea, now: Date): string {
 export function getHomeEndingDescription(
   stationName: string | null,
   leaveByIso: string | null,
+  decision: LastPintDecisionKind | null,
 ): string {
+  const gap = timetableGapSummary(stationName, decision);
+  if (gap) return decision === "holiday_timetable" ? `${gap.statusLine} ${gap.trainLine}` : gap.trainLine;
   return leaveByIso
     ? `Live leave-by time for ${stationName ?? "the nearest station"}.`
     : `Check ${stationName ?? "the nearest station"} before you confirm.`;

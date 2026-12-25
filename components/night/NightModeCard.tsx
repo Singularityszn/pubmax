@@ -345,14 +345,12 @@ function recommendedEndingForPlan(
 
 function endingOptionsForSignals({
   lateFoodCount,
-  stationName,
-  leaveByIso,
+  homeDescription,
   extensionCount,
 }: {
   /** Null when no read has answered. */
   lateFoodCount: number | null;
-  stationName: string | null;
-  leaveByIso: string | null;
+  homeDescription: string;
   extensionCount: number;
 }): RouteEndingOptions {
   return [
@@ -370,7 +368,7 @@ function endingOptionsForSignals({
     {
       id: "get_home",
       title: "Get home",
-      description: getHomeEndingDescription(stationName, leaveByIso),
+      description: homeDescription,
       actionLabel: "Check the way home",
       recommended: true,
     },
@@ -995,12 +993,13 @@ function NightModeSheet({
   const onPointerCancel = () => resetDrag();
 
   const lastTrainLeaveBy = currentTrain?.decision?.leaveByIso ?? null;
+  const trainDecision = (currentTrain?.decision?.decision as LastPintDecisionKind | undefined) ?? null;
+  const homeDescription = getHomeEndingDescription(currentTrain?.station?.name ?? null, lastTrainLeaveBy, trainDecision);
   const activeEnding = confirmedEndingForPlan(plan, chosenEnding);
   const recommendedEnding = recommendedEndingForPlan(plan, lateFood.terminals?.length ?? 0);
   const endingOptions = endingOptionsForSignals({
     lateFoodCount: lateFood.terminals?.length ?? null,
-    stationName: currentTrain?.station?.name ?? null,
-    leaveByIso: lastTrainLeaveBy,
+    homeDescription,
     extensionCount: keepGoingExtensions.length,
   });
 
@@ -1164,15 +1163,11 @@ function NightModeSheet({
         {chosenEnding === "get_home" && !activeEnding ? (
           <GetHomeEndingConfirmation
             saving={endingSaving}
-            stationName={currentTrain?.station?.name ?? null}
-            leaveByIso={lastTrainLeaveBy}
+            homeDescription={homeDescription}
             venueName={currentStop.venueName}
             venueLatitude={currentCoord?.lat ?? null}
             venueLongitude={currentCoord?.lng ?? null}
-            decision={
-              (currentTrain?.decision?.decision as LastPintDecisionKind | undefined) ??
-              null
-            }
+            decision={trainDecision}
             onConfirm={onConfirmGetHomeEnding}
           />
         ) : null}
@@ -1462,8 +1457,7 @@ function FoodEndingPicker({
 
 function GetHomeEndingConfirmation({
   saving,
-  stationName,
-  leaveByIso,
+  homeDescription,
   venueName,
   venueLatitude,
   venueLongitude,
@@ -1471,8 +1465,7 @@ function GetHomeEndingConfirmation({
   onConfirm,
 }: {
   saving: boolean;
-  stationName: string | null;
-  leaveByIso: string | null;
+  homeDescription: string;
   venueName: string;
   venueLatitude: number | null;
   venueLongitude: number | null;
@@ -1495,7 +1488,7 @@ function GetHomeEndingConfirmation({
   return (
     <div className="nightCard__foodPicker" aria-label="Confirm Get home ending">
       <strong>Getting home</strong>
-      <p>{getHomeEndingDescription(stationName, leaveByIso)}</p>
+      <p>{homeDescription}</p>
       {handoffVenue ? (
         <GetHomeHandoffRow venue={handoffVenue} decision={decision} />
       ) : null}

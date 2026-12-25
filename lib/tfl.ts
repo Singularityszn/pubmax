@@ -262,7 +262,8 @@ export function minutesUntilDeparture(
   serviceHour?: number,
 ): number {
   if (nowDate && !Number.isNaN(nowDate.getTime())) {
-    return minutesUntilLondonDeparture(clockMinutes, pastMidnight, nowDate, serviceHour);
+    const departure = londonDepartureInstant(clockMinutes, pastMidnight, nowDate, serviceHour);
+    return (departure - nowDate.getTime()) / 60_000;
   }
 
   let mins = clockMinutes - nowMinutes;
@@ -325,7 +326,7 @@ function londonOffsetMinutes(date: Date): number {
   return Math.round((wallAsUtc - date.getTime()) / 60_000);
 }
 
-function minutesUntilLondonDeparture(
+export function londonDepartureInstant(
   clockMinutes: number,
   pastMidnight: boolean,
   nowDate: Date,
@@ -359,12 +360,11 @@ function minutesUntilLondonDeparture(
   // subtracting the actual now instant, rather than assuming every day is 24
   // hours long.
   const candidates = londonWallClockCandidates(departureWallAsUtc, expectedParts);
-  const departureInstant = selectLondonDepartureCandidate(
+  return selectLondonDepartureCandidate(
     departureWallAsUtc,
     candidates,
     serviceHour,
   );
-  return (departureInstant - nowDate.getTime()) / 60_000;
 }
 
 function londonWallClockCandidates(

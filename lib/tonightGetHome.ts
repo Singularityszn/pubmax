@@ -9,6 +9,7 @@ import { clockMinutes } from "@/lib/clock";
 import {
   describeLeaveCountdown,
   minutesUntilLeaveBy,
+  type LastPintDecisionKind,
   type LastTrain,
   type LastTrainResult,
 } from "@/lib/tfl";
@@ -66,6 +67,26 @@ function truncate(text: string): string {
   return `${cut.slice(0, lastSpace > 40 ? lastSpace : DISRUPTION_MAX).trimEnd()}…`;
 }
 
+export function timetableGapSummary(
+  stationName: string | null,
+  known: LastPintDecisionKind | null | undefined,
+  disruptionSummary?: string | null,
+): GetHomeSummary | null {
+  if (stationName && known === "no_trains_tonight") {
+    return {
+      statusLine: truncate(disruptionSummary ?? "Lines closed."),
+      trainLine: `No TfL trains from ${stationName} tonight.`,
+    };
+  }
+  if (stationName && known === "holiday_timetable") {
+    return {
+      statusLine: "Holiday timetable tonight.",
+      trainLine: `Check TfL for the last train from ${stationName}.`,
+    };
+  }
+  return null;
+}
+
 /**
  * Reduce a LastTrainResult to the strip's two lines, or null when there is
  * nothing worth saying (no station, or no train times at all) — the strip
@@ -78,19 +99,8 @@ export function summariseGetHome(
   // The route's graceful-failure shape is 200 + `error` + empty body, so both
   // station and trains must be defensively checked, not assumed.
   const stationName = result.station?.name;
-  const known = result.decision?.decision;
-  if (stationName && known === "no_trains_tonight") {
-    return {
-      statusLine: truncate(result.decision?.disruptionSummary ?? "Lines closed."),
-      trainLine: `No TfL trains from ${stationName} tonight.`,
-    };
-  }
-  if (stationName && known === "holiday_timetable") {
-    return {
-      statusLine: "Holiday timetable tonight.",
-      trainLine: `Check TfL for the last train from ${stationName}.`,
-    };
-  }
+  const gap = timetableGapSummary(stationName, result.decision?.decision, result.decision?.disruptionSummary);
+  if (gap) return gap;
   if (
     !stationName ||
     !Array.isArray(result.trains) ||

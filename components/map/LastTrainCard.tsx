@@ -162,12 +162,16 @@ function provenanceCopyForDepartures(
 
 function provenanceCopyForResult(
   data: Partial<LastRideResult> | LastTrainResult,
-): string {
+): string | null {
   const ride = data as Partial<LastRideResult>;
   if (typeof ride.provenance === "string" && ride.provenance.trim()) {
     return ride.provenance;
   }
-  if (!ride.trains?.length && !ride.departures?.length) return "Line status from TfL.";
+  const kind = ride.decision?.decision;
+  if (kind === "holiday_timetable" || kind === "no_trains_tonight") {
+    return ride.departures?.some((d) => d.live) ? "Live departures from TfL." : "Line status from TfL.";
+  }
+  if (!ride.trains?.length && !ride.departures?.length) return null;
   return provenanceCopyForDepartures(ride.departures);
 }
 
@@ -553,7 +557,7 @@ export default function LastTrainCard({
         </div>
       ) : null}
 
-      {readyData ? <p style={styles.provenance}>{provenance}</p> : null}
+      {provenance ? <p style={styles.provenance}>{provenance}</p> : null}
     </section>
   );
 }
