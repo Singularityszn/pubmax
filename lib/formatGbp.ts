@@ -5,9 +5,18 @@ export type PriceCurrency = "GBP" | "EUR";
 
 const CURRENCY_SYMBOL: Readonly<Record<PriceCurrency, string>> = { GBP: "£", EUR: "€" };
 
+export function currencySymbol(currency: PriceCurrency = "GBP"): string {
+  return CURRENCY_SYMBOL[currency];
+}
+
+/** The currency a venue's prices use. Irish base venues are EUR; others GBP. */
+export function currencyForVenueId(venueId: string): PriceCurrency {
+  return venueId.startsWith("venue-ie-") ? "EUR" : "GBP";
+}
+
 /** Money formatter for prices, e.g. 5.4 → "£5.40" or "€5.40". */
 export function formatMoney(value: number, currency: PriceCurrency = "GBP"): string {
-  return `${CURRENCY_SYMBOL[currency]}${value.toFixed(2)}`;
+  return `${currencySymbol(currency)}${value.toFixed(2)}`;
 }
 
 /** GBP formatter for prices, e.g. 5.4 → "£5.40". */

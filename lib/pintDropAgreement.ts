@@ -27,7 +27,7 @@
 
 import { CATEGORY_META } from "@/lib/drinks";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 
 /**
  * The drink texts that NAME NO DRINK. The one-tap composer offers a closed
@@ -166,16 +166,16 @@ export function pintPriceSplitOf(drops: readonly ReportedDrop[]): PintPriceSplit
   return { prices, reporters };
 }
 
-/** "£4.50 and £4.70", or "£4.50, £4.70 and £5.00". */
-export function joinPriceFigures(prices: readonly number[]): string {
-  const figures = prices.map((price) => formatGbp(price));
+/** "£4.50 and £4.70", or "£4.50, £4.70 and €5.00". */
+export function joinPriceFigures(prices: readonly number[], currency: PriceCurrency = "GBP"): string {
+  const figures = prices.map((price) => formatMoney(price, currency));
   if (figures.length <= 1) return figures[0] ?? "";
   return `${figures.slice(0, -1).join(", ")} and ${figures[figures.length - 1]}`;
 }
 
 /** What drinkers logged and nobody has confirmed, in words. It stands below the price that the pub keeps. */
-export function loggedPricesSentence(prices: readonly number[], drinkNoun?: string): string {
-  return `${prices.length > 1 ? "Drinkers" : "A drinker"} logged ${joinPriceFigures(prices)}${drinkNoun ? ` for ${drinkNoun}` : ""}.`;
+export function loggedPricesSentence(prices: readonly number[], drinkNoun?: string, currency: PriceCurrency = "GBP"): string {
+  return `${prices.length > 1 ? "Drinkers" : "A drinker"} logged ${joinPriceFigures(prices, currency)}${drinkNoun ? ` for ${drinkNoun}` : ""}.`;
 }
 
 /** The range a compact chip prints when it has room for one string: "£4.50-£4.70". */
@@ -183,5 +183,5 @@ export function pintPriceSplitRange(split: PintPriceSplit): string {
   const first = split.prices[0];
   const last = split.prices.at(-1);
   if (first === undefined || last === undefined) return "";
-  return `${formatGbp(first)}-${formatGbp(last)}`;
+  return `${formatMoney(first)}-${formatMoney(last)}`;
 }

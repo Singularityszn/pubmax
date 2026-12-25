@@ -68,6 +68,19 @@ describe("validateCommunityPrice", () => {
     expect(result.error).toContain(`£${COMMUNITY_PRICE_MAX_GBP}`);
   });
 
+  it("writes Irish venue validation messages in euros", () => {
+    const irish = { venueId: "venue-ie-r3", drinkCategory: "beer" };
+    const low = validateCommunityPrice({ ...irish, priceGbp: 0.45 });
+    expect(low.ok).toBe(false);
+    if (!low.ok) {
+      expect(low.error).toContain("Under €1");
+      expect(low.error).toContain("€4.50");
+    }
+    const high = validateCommunityPrice({ ...irish, priceGbp: 99 });
+    expect(high.ok).toBe(false);
+    if (!high.ok) expect(high.error).toContain("€30");
+  });
+
   it("holds the boundaries themselves inside the envelope", () => {
     expect(validateCommunityPrice({ ...base, priceGbp: COMMUNITY_PRICE_MIN_GBP }).ok).toBe(true);
     expect(validateCommunityPrice({ ...base, priceGbp: COMMUNITY_PRICE_MAX_GBP }).ok).toBe(true);

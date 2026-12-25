@@ -20,9 +20,7 @@ The export covers the Republic of Ireland only. Northern Ireland stays in
 The named pubs join `public/data/uk_base/` as `venue-ie-*` rows with the `"ie"`
 flag. Ireland price reads are staged under ignored
 `data-harvest/contextdev-price-ie/` and bundled for the app in
-`public/data/ie_prices/rows.json` with `priceEur` rows. The app's base map and
-venue sheet format those prices in euros. The friend-supplied extra venues in
-`data/ie_prices/friend-pubs.json` join as `gp-` rows: EUR ones under
-`venue-ie-gp-*` and GBP ones under `venue-uk-gp-*`. The remaining unpriced
-Ireland bars are not in the base shards yet because the total shard budget is
-fixed.
+`public/data/ie_prices/rows.json` with `priceEur` rows. The app's base map,
+venue sheet and price contribution form use euros for these venues. The
+remaining unpriced Ireland bars are not in the base shards yet because the
+total shard budget is fixed.

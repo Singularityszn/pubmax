@@ -110,7 +110,6 @@ const OUT_DIR = path.join(ROOT, "public", "data", SHARD_DIR_NAME);
 const IE_PUBS_PATH = path.join(ROOT, "data", "osm", "ie", "ie_osm_pubs.json");
 const IE_BARS_PATH = path.join(ROOT, "data", "osm", "ie", "ie_osm_bars.json");
 const IE_BATCH_DIR = path.join(ROOT, "data", "ie_prices", "batches");
-const FRIEND_PUBS_PATH = path.join(ROOT, "data", "ie_prices", "friend-pubs.json");
 const LONDON_SLIM_PATH = path.join(ROOT, "public", "data", "venues_slim.json");
 const LONDON_VENUE_ALIASES_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
 const LONDON_DATASET_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
@@ -447,9 +446,6 @@ async function main() {
   const ieBarsPack = JSON.parse(await readFile(IE_BARS_PATH, "utf8").catch(() => "{}"));
   const iePubs = (Array.isArray(iePubsPack?.pubs) ? iePubsPack.pubs : []).filter(isRenderablePub);
   const iePriceRows = await readIrelandPriceRows();
-  const friendPubsPack = JSON.parse(await readFile(FRIEND_PUBS_PATH, "utf8").catch(() => "{}"));
-  const friendPubs = (Array.isArray(friendPubsPack?.pubs) ? friendPubsPack.pubs : [])
-    .filter((pub) => Number.isFinite(pub?.lat) && Number.isFinite(pub?.lng) && typeof pub?.ref === "string");
   // The total base budget is fixed. Irish pubs all join; only priced Irish
   // bars join beside them so the pack stays under the 5 MB ceiling.
   const ieBars = (Array.isArray(ieBarsPack?.bars) ? ieBarsPack.bars : [])
@@ -534,7 +530,6 @@ async function main() {
   }
   for (const pub of iePubs) addRow(pub, toRow(pub, "", "pub", "ie"));
   for (const bar of ieBars) addRow(bar, toRow(bar, "", "bar", "ie"));
-  for (const pub of friendPubs) addRow(pub, toRow(pub, "", "pub", pub.country === "ie" ? "ie" : "uk"));
 
   const previousRows = await readPublishedRows();
   const nextRows = [...cells.values()].flatMap((cell) => cell.rows);
@@ -581,9 +576,8 @@ async function main() {
       const listedPints = Object.fromEntries(cell.rows.flatMap((row) => {
         const [ref, sourceName, address, lat, lng, curatedVenueId] = row;
         const isIe = rowIsIreland(row);
-        const isExtra = String(ref).startsWith("gp-");
         const id = isIe ? `venue-ie-${ref}` : `venue-uk-${ref}`;
-        const prices = isIe || isExtra
+        const prices = isIe
           ? iePriceRows.get(id) ?? []
           : ukBasePriceRows({ id, sourceName, address, lat, lng, curatedVenueId }, (venueId) => listedRows.get(venueId) ?? []);
         const pint = currentBaseListedPint(prices);
@@ -648,14 +642,13 @@ async function main() {
       generatedFrom: {
         fetchedAt: pack.fetchedAt ?? null,
         barsFetchedAt: drinkPack.fetchedAt ?? null,
-        count: mergedPubRows.length + renderableUnnamed.length + renderableBars.length + iePubs.length + ieBars.length + friendPubs.length,
+        count: mergedPubRows.length + renderableUnnamed.length + renderableBars.length + iePubs.length + ieBars.length,
         pubs: mergedPubRows.length,
         unnamed: renderableUnnamed.length,
         bars: renderableBars.length,
         ireland: {
           pubs: iePubs.length,
           bars: ieBars.length,
-          friendPubs: friendPubs.length,
           exportedAt: iePubsPack.exportedAt ?? null,
         },
       },
@@ -684,7 +677,7 @@ async function main() {
         `  curated owners ...... ${matchedOwners}`,
         `  unusable (dropped) .. ${skipped}`,
         `  osm twins merged .... ${twins.size}`,
-        `  shipped ............. ${mergedPubRows.length} pubs, ${renderableUnnamed.length} unnamed pubs, ${renderableBars.length} bars, ${iePubs.length} Ireland pubs, ${ieBars.length} Ireland bars, ${friendPubs.length} friend pubs`,
+        `  shipped ............. ${mergedPubRows.length} pubs, ${renderableUnnamed.length} unnamed pubs, ${renderableBars.length} bars, ${iePubs.length} Ireland pubs, ${ieBars.length} Ireland bars`,
         `  cells split ......... ${splitCells}`,
         `  manifest ............ ${formatBytes(publication.manifestBytes)} (deferred until the zoom gate)`,
         `  shards total ........ ${formatBytes(totalBytes)}`,

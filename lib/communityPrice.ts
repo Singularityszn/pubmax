@@ -25,7 +25,7 @@ import {
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
 import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import type { Venue } from "@/lib/venues";
@@ -213,20 +213,21 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
   if (parsed === null) {
     return { ok: false, error: "Type tonight's price, like 4.20." };
   }
+  const currency = currencyForVenueId(venueId);
   if (parsed < COMMUNITY_PRICE_MIN_GBP) {
-    // A sub-£1 entry is almost always a dropped digit (£4.50 typed as £0.45),
+    // A sub-unit entry is almost always a dropped digit (4.50 typed as 0.45),
     // so offer the ×10 reading back when it lands inside the envelope.
     const likely = roundToPennies(parsed * 10);
     const hint =
       likely >= COMMUNITY_PRICE_MIN_GBP && likely <= COMMUNITY_PRICE_MAX_GBP
-        ? ` Did you mean ${formatGbp(likely)}?`
+        ? ` Did you mean ${formatMoney(likely, currency)}?`
         : "";
-    return { ok: false, error: `Under £${COMMUNITY_PRICE_MIN_GBP} isn't a pub price.${hint}` };
+    return { ok: false, error: `Under ${formatMoney(COMMUNITY_PRICE_MIN_GBP, currency).replace(".00", "")} isn't a pub price.${hint}` };
   }
   if (parsed > COMMUNITY_PRICE_MAX_GBP) {
     return {
       ok: false,
-      error: `£${COMMUNITY_PRICE_MAX_GBP} is our ceiling for one drink. Double-check that one?`,
+      error: `${formatMoney(COMMUNITY_PRICE_MAX_GBP, currency).replace(".00", "")} is our ceiling for one drink. Double-check that one?`,
     };
   }
 

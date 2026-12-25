@@ -51,7 +51,7 @@ function PubPintHeading({ venueId, place, pint, replaces, logged, currency = "GB
       <div className="pubPage__priceLabels">
         <PubPintLabel pint={pint} />
         {replaces ? <PubPintLabel pint={replaces} room /> : null}
-        {logged?.length ? <small>{loggedPricesSentence(logged)}</small> : null}
+        {logged?.length ? <small>{loggedPricesSentence(logged, undefined, currency)}</small> : null}
       </div>
     </div>
   );
@@ -65,7 +65,7 @@ function ReadPint({ venueId, place, stored, shown, currency = "GBP" }: PubPintPr
   const price = kept ? stored : { ...pint, observedOn: null };
   const figures = shown.answered ? shown.logged : undefined;
   const logged = figures?.length === 1 && figures[0] === price?.priceGbp ? undefined : figures;
-  if (!price) return logged?.length ? <p className="pubPage__note">{loggedPricesSentence(logged)}</p> : null;
+  if (!price) return logged?.length ? <p className="pubPage__note">{loggedPricesSentence(logged, undefined, currency)}</p> : null;
   return <PubPintHeading venueId={venueId} place={place} pint={price} replaces={kept ? null : stored} logged={logged} currency={currency} />;
 }
 

@@ -456,8 +456,8 @@ export default function UnverifiedPubSheet({
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
   const currency: PriceCurrency = pub.currency ?? "GBP";
-  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} />
-    : dropNote ? <small>{loggedPricesSentence(dropNote)}</small> : null;
+  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} currency={currency} />
+    : dropNote ? <small>{loggedPricesSentence(dropNote, undefined, currency)}</small> : null;
   const tag = sheetTag(lead.kind !== "none" || Boolean(loggedNote), hasMenu, readStatus);
 
   const priceEntry = (
@@ -471,6 +471,7 @@ export default function UnverifiedPubSheet({
       showSignInGate
       focusSignIn={priceRequested}
       authLoading={authLoading}
+      currency={currency}
       mapReach="mark"
       laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
     />

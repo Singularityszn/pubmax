@@ -145,10 +145,6 @@ export function isIrelandBaseId(id: string): boolean {
   return id.startsWith(IE_BASE_ID_PREFIX);
 }
 
-/** A friend-supplied or extra base venue with a stable `gp-` reference. */
-export function isExtraBaseId(id: string): boolean {
-  return /^venue-(?:uk|ie)-gp-/.test(id);
-}
 
 /**
  * One shard row is a tuple, not an object: the bodies are machine-generated and

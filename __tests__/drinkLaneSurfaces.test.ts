@@ -265,6 +265,23 @@ describe("VenuePriceSubmit", () => {
     );
   });
 
+  it("shows euros and euro quick-add chips for an Irish venue", () => {
+    const html = renderToStaticMarkup(
+      createElement(VenuePriceSubmit, {
+        venueId: "venue-ie-r3",
+        venueName: "The Crown",
+        communityPrices,
+        currency: "EUR",
+      }),
+    );
+    expect(html).toContain(
+      'aria-label="Price of a beer at The Crown, in euros"',
+    );
+    expect(html).toContain("€5.00");
+    expect(html).toContain("Up to €30 a drink");
+    expect(html).not.toContain("£");
+  });
+
   it("still opens on beer where no lane is passed", () => {
     const html = renderToStaticMarkup(
       createElement(VenuePriceSubmit, {

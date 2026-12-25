@@ -62,7 +62,7 @@ import { priceStandingFor } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
-import { isExtraBaseId, isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
+import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
@@ -189,7 +189,7 @@ function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null,
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
   const londonId = isLondonVenueId(id);
   if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
-  if (!canonicalOsmId(id) && !isExtraBaseId(id)) return { status: "missing" };
+  if (!canonicalOsmId(id)) return { status: "missing" };
   const baseId = londonId ? ukBaseIdFor(id.slice(LONDON_VENUE_ID_PREFIX.length)) : id;
   const alias = await lookupCanonicalVenueId(baseId);
   if (alias.status === "unavailable") return alias;
@@ -383,7 +383,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   };
 }
 
-const basePubPrices = cache((id: string) => isIrelandBaseId(id) || isExtraBaseId(id) ? iePriceBundleRowsFor(id) : ukPriceBundleRowsFor(id));
+const basePubPrices = cache((id: string) => isIrelandBaseId(id) ? iePriceBundleRowsFor(id) : ukPriceBundleRowsFor(id));
 const basePint = cache(shownBasePint);
 
 async function searchPage(id: string) {

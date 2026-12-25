@@ -111,7 +111,6 @@ export const REGENERATED_LANES = [
       /^lib\/(?:ukPriceBundle|ukBasePublishedPrices)\.ts$/,
       /^data\/osm\/ie\/.+$/,
       /^data\/ie_prices\/batches\/.+\.jsonl$/,
-      /^data\/ie_prices\/friend-pubs\.json$/,
     ],
   },
   {

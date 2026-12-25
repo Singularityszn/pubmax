@@ -76,10 +76,3 @@ export async function iePriceBundleRowsFor(venueId: string): Promise<{ status: I
   const read = await iePriceBundleReader();
   return { status: read.status, rows: read.rowsFor(venueId) };
 }
-
-export function resetIePriceBundleForTests(): void {
-  if (process.env.NODE_ENV === "test" || process.env.VITEST || process.env.VITEST_WORKER_ID) {
-    cached = null;
-    pending = null;
-  }
-}

@@ -4,8 +4,7 @@ The map streams UK `amenity=pub` and `amenity=bar` rows one grid cell at a
 time. Republic of Ireland `amenity=pub` rows join the same shards with an `"ie"`
 flag: their ids are `venue-ie-*`, their listed prices are formatted in euros,
 and their overview cells carry counts only because the bubble formatter prints
-pounds. Friend-supplied extra venues join as `venue-ie-gp-*` (EUR) and
-`venue-uk-gp-*` (GBP) rows with the same tuple flags. Published rows retain any matched curated owner so the client can
+pounds. Published rows retain any matched curated owner so the client can
 deduplicate against what is actually loaded.
 
 Shard JSON is generated. This README is hand-written and survives rebuilds.
