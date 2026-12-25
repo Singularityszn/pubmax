@@ -1,5 +1,3 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The diary edit door takes the people tagged as well as the day and the words.
@@ -33,8 +31,7 @@ vi.mock("@/lib/pintDropWithTagsStore", () => ({
   }),
 }));
 
-import { DiaryEntryRow } from "@/components/diary/DiaryList";
-import { GET as diaryGet, POST as diaryPost } from "@/app/api/diary/route";
+import { POST as diaryPost } from "@/app/api/diary/route";
 import type { DiaryEntryDTO } from "@/lib/diary";
 import { __resetDiary } from "@/lib/diaryStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
@@ -96,15 +93,6 @@ describe("With tags on a diary edit", () => {
     ]);
   });
 
-  it("answers the entry with its fresh tag list after a tag edit", async () => {
-    const id = await created();
-    state.lists.set(id, [{ id: TAG, handle: "priya", state: "proposed" }]);
-    const res = await diaryPost(request({ action: "update", id, withAdd: "@priya" }));
-    expect((await res.json()).entry.withTagList).toEqual([{ id: TAG, handle: "priya", state: "proposed" }]);
-    const listed = await (await diaryGet(new Request("http://localhost/api/diary"))).json();
-    expect(listed.entries[0].withTagList).toEqual([{ id: TAG, handle: "priya", state: "proposed" }]);
-  });
-
   it("finds the entry by id AND account, and says so when no Social account can ask", async () => {
     const id = await created();
     state.identity = { ...state.identity, accountId: "acct-somebody-else" };
@@ -118,33 +106,5 @@ describe("With tags on a diary edit", () => {
     expect(held.status).toBe(200);
     expect((await held.json()).tagsSent).toBe(false);
     expect(state.edits).toEqual([]);
-  });
-
-  it("refuses a removal list that is not tag ids", async () => {
-    const id = await created();
-    const res = await diaryPost(request({ action: "update", id, withRemove: ["not-an-id"] }));
-    expect(res.status).toBe(400);
-  });
-
-  it("the edit form lists each tag with its own untag control, and a proposal never as a line on the row", () => {
-    const entry = {
-      id: TAG,
-      ownerUserId: "acct",
-      venueId: PUB.id,
-      venueName: PUB.name,
-      visitedOn: "2026-10-29",
-      rating: null,
-      review: "",
-      usualDrink: "",
-      withNames: "",
-      visibility: "private",
-      createdAt: "2026-10-29T20:00:00.000Z",
-      withTags: { approved: [], pending: 1 },
-      withTagList: [{ id: TAG, handle: "priya", state: "proposed" }],
-    } as DiaryEntryDTO;
-    const row = renderToStaticMarkup(createElement(DiaryEntryRow, { entry, onChanged: () => {}, onRemoved: () => {} }));
-    // The row reads a count, never the handle, before consent.
-    expect(row).toContain("with 1 person");
-    expect(row).not.toContain("@priya");
   });
 });

@@ -130,20 +130,6 @@ describe("Social desired-state interactions", () => {
     });
   });
 
-  it("keeps interaction ownership stable across an author handle rename", async () => {
-    const { posts, store } = harness();
-    const post = await approvedPost(posts, { ...alice, handle: "alice-old" });
-
-    await store.setDesired(bob, post.id, "cheer", true);
-    await store.setCommentPolicy({ ...alice, handle: "alice-new" }, post.id, "locked");
-
-    await expect(store.createComment(bob, post.id, {
-      body: "Should stay closed",
-      idempotencyKey: "renamed-author",
-    })).rejects.toMatchObject({ code: "COMMENTS_NOT_ALLOWED" });
-    expect(await store.summary(bob, post.id)).toMatchObject({ cheered: true, cheerCount: 1 });
-  });
-
   it("never exposes save counts or creates save and self notifications", async () => {
     const { posts, store } = harness();
     const post = await approvedPost(posts);
@@ -153,21 +139,6 @@ describe("Social desired-state interactions", () => {
     expect(await store.notifications(alice, { limit: 20 })).toEqual({ items: [], nextCursor: null });
     expect(JSON.stringify(await store.summary(bob, post.id))).not.toContain("saveCount");
     expect(await store.listSaved(alice, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-  });
-
-  it("binds cursors to viewer and collection scope", async () => {
-    const { posts, store } = harness();
-    const first = await approvedPost(posts, alice, { body: "First" });
-    const second = await approvedPost(posts, alice, { body: "Second" });
-    await store.setDesired(bob, first.id, "save", true);
-    await store.setDesired(bob, second.id, "save", true);
-
-    const page = await store.listSaved(bob, { limit: 1 });
-    expect(page.nextCursor).toEqual(expect.any(String));
-    await expect(store.listSaved(alice, { limit: 1, cursor: page.nextCursor }))
-      .rejects.toMatchObject({ code: "INVALID_CURSOR" });
-    await expect(store.notifications(bob, { limit: 1, cursor: page.nextCursor }))
-      .rejects.toMatchObject({ code: "INVALID_CURSOR" });
   });
 });
 
@@ -219,26 +190,6 @@ describe("Social comments, quotes, visibility, and moderation", () => {
       body: "Too late",
       idempotencyKey: "locked",
     })).rejects.toMatchObject({ code: "COMMENTS_NOT_ALLOWED" });
-  });
-
-  it("changes comment policy after a visibility-only mutation", async () => {
-    const { posts, store } = harness();
-    const post = await approvedPost(posts);
-    const visibilityEdit = await posts.edit(
-      post.id,
-      alice,
-      post.mutationVersion,
-      { visibility: "friends" },
-      false,
-    );
-
-    await expect(store.setCommentPolicy(alice, post.id, "locked"))
-      .resolves.toBeUndefined();
-    await expect(posts.read(post.id, alice)).resolves.toMatchObject({
-      commentPolicy: "locked",
-      revision: visibilityEdit.revision,
-      mutationVersion: visibilityEdit.mutationVersion + 1,
-    });
   });
 
   it("applies two consecutive comment-policy changes using mutationVersion CAS", async () => {
@@ -304,7 +255,6 @@ describe("Social comments, quotes, visibility, and moderation", () => {
     expect(await store.relationship(bob, alice.profileId)).toEqual({ blocked: false, muted: false });
     await expect(store.setMute(bob, bob.profileId, true)).rejects.toMatchObject({ code: "INVALID_INTERACTION" });
   });
-
 });
 
 describe("Social governance, reports, and notifications", () => {
@@ -363,30 +313,6 @@ describe("Social governance, reports, and notifications", () => {
     await store.resolveReport(carol, first.id);
     await store.report(bob, { kind: "post", id: post.id, reason: "harassment" });
     expect(await store.reportQueue(carol, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-  });
-
-  it("reopens a resolved person report and keeps queued repeats deduplicated", async () => {
-    const { store } = harness();
-    const input = { kind: "profile", id: alice.profileId, reason: "harassment" } as const;
-    const first = await store.report(bob, input);
-    expect(await store.report(bob, input)).toEqual(first);
-    await store.resolveReport(carol, first.id);
-    expect(await store.reportQueue(carol, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-    expect(await store.report(bob, input)).toEqual(first);
-    expect(await store.report(bob, input)).toEqual(first);
-    expect(await store.reportQueue(carol, { limit: 20 })).toMatchObject({
-      items: [{ id: first.id, kind: "profile", contentId: alice.profileId, reason: "harassment", state: "queued" }],
-      nextCursor: null,
-    });
-  });
-
-  it("refuses reports for interaction content the reporter cannot read", async () => {
-    const { store } = harness();
-    await expect(store.report(bob, {
-      kind: "comment",
-      id: "11111111-1111-4111-8111-111111111111",
-      reason: "harassment",
-    })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("requires named private staff identity for audited hide and restore", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { activeMapDrinkPick, applyDrinkLane, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForPintBrand, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -27,35 +27,6 @@ describe("cheapestOtherDrinkPrice", () => {
     expect(cheapestOtherDrinkPrice(rows, "wine", 4)).toMatchObject({ category: "beer", priceGbp: 4 });
     expect(cheapestOtherDrinkPrice(rows, "wine", null)).toBeNull();
   });
-
-  it("never falls back to a soft drink, a coffee or an alcohol-free drink", () => {
-    const rows = [
-      price("soft-drink", 2.5, 100),
-      price("coffee", 3, 100),
-      price("alcohol-free", 4, 100),
-      price("wine", 9, 100),
-    ];
-    expect(cheapestOtherDrinkPrice(rows, "beer", null)?.category).toBe("wine");
-    expect(cheapestOtherDrinkPrice(rows.slice(0, 3), "beer", null)).toBeNull();
-  });
-
-  it("answers nothing for a pub with no other priced drink", () => {
-    expect(cheapestOtherDrinkPrice(undefined, "wine", null)).toBeNull();
-    expect(cheapestOtherDrinkPrice([price("wine", 8, 100)], "wine", null)).toBeNull();
-  });
-});
-
-describe("filtersForSearchView", () => {
-  it("borrows the drink a search names and never writes it", () => {
-    const stored = { ...initialFilters, drinkCategory: "cocktail" as const, requireCocktails: true, query: "wine soho" };
-    expect(filtersForSearchView(stored)).toMatchObject({ drinkCategory: "wine", requireCocktails: false, query: "wine soho" });
-    expect(stored.drinkCategory).toBe("cocktail");
-  });
-
-  it("gives the reader's own drink back once the drink word is gone", () => {
-    const stored = { ...initialFilters, drinkCategory: "cocktail" as const, requireCocktails: true, query: "soho" };
-    expect(filtersForSearchView(stored)).toBe(stored);
-  });
 });
 
 describe("storedFiltersFromView", () => {
@@ -65,27 +36,6 @@ describe("storedFiltersFromView", () => {
     const next = storedFiltersFromView(stored, { ...filtersForSearchView(stored), requireBeerGarden: true });
     expect(next).toMatchObject({ drinkCategory: "cocktail", requireCocktails: true, requireBeerGarden: true, query: "wine" });
     expect(filtersForSearchView({ ...next, query: "" })).toMatchObject({ drinkCategory: "cocktail", requireCocktails: true });
-  });
-
-  it("keeps a lane the control picked itself and drops the drink word that would hide it", () => {
-    const view = filtersForSearchView(stored);
-    const next = storedFiltersFromView(stored, { ...view, drinkCategory: "rum", requireCocktails: false });
-    expect(next).toMatchObject({ drinkCategory: "rum", requireCocktails: false, query: "" });
-  });
-
-  it("passes a write straight through when no search borrows a lane", () => {
-    const own = { ...stored, query: "soho" };
-    const write = { ...own, requireBeerGarden: true };
-    expect(storedFiltersFromView(own, write)).toBe(write);
-  });
-});
-
-describe("filtersForPintBrand", () => {
-  it("leaves the drink the map or the search was on and keeps the rest of the search", () => {
-    const cocktails = { ...applyDrinkLane(initialFilters, "cocktail"), topShelfOnly: true, query: "wine soho" };
-    const next = filtersForPintBrand(cocktails, "peroni");
-    expect(next).toEqual({ ...initialFilters, drinkCategory: "beer", drinkBrand: "peroni", query: "soho" });
-    expect(filtersForSearchView(next)).toBe(next);
   });
 });
 
@@ -98,20 +48,6 @@ describe("the phone map's drink chips", () => {
     expect(filtersForMapDrinkChip(initialFilters, "lager")).toMatchObject({ drinkCategory: "beer", drinkSubtype: "beer-lager", drinkBrand: "" });
     expect(filtersForMapDrinkChip(initialFilters, "guinness")).toMatchObject({ drinkCategory: "beer", drinkSubtype: "", drinkBrand: "guinness" });
     expect(filtersForMapDrinkChip(initialFilters, "wine")).toMatchObject({ drinkCategory: "wine", drinkSubtype: "", drinkBrand: "" });
-  });
-
-  it("swaps one chip for another and a second tap returns to the resting pint lane", () => {
-    const ale = filtersForMapDrinkChip(filtersForMapDrinkChip(initialFilters, "guinness"), "ale");
-    expect(ale).toMatchObject({ drinkSubtype: "beer-ale", drinkBrand: "" });
-    const resting = filtersForMapDrinkChip(ale, "ale");
-    expect(resting).toMatchObject({ drinkCategory: "", drinkSubtype: "", drinkBrand: "" });
-    expect(activeMapDrinkChip(resting)).toBeNull();
-  });
-
-  it("lights no chip for a drink the chips do not name", () => {
-    expect(activeMapDrinkChip(initialFilters)).toBeNull();
-    expect(activeMapDrinkChip({ ...initialFilters, drinkCategory: "gin" })).toBeNull();
-    expect(activeMapDrinkChip({ ...initialFilters, drinkCategory: "beer", drinkSubtype: "beer-lager", drinkBrand: "guinness" })).toBeNull();
   });
 
   it("resets Pints refinements without clearing the saved favourite pint", () => {

@@ -41,7 +41,7 @@ const PINT_INDEX_MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/;
  * citable claim about a window the Index never looked at. A genuinely assessed
  * month with no qualifying price still publishes, which is a different thing.
  */
-export const PINT_INDEX_PUBLIC_START_MONTH = "2026-06";
+const PINT_INDEX_PUBLIC_START_MONTH = "2026-06";
 
 type PintIndexCorrection = {
   /** When the correction was published. */
@@ -178,7 +178,7 @@ export function pintIndexMeetsAdmissionFloor(snapshot: PintIndexSnapshot): boole
  * second implementation that drifts by one character accuses a correctly
  * published edition of having been rewritten.
  */
-export function canonicalObservationsPayload(observations: readonly PintIndexObservation[]): string {
+function canonicalObservationsPayload(observations: readonly PintIndexObservation[]): string {
   return canonicalPayload(observations);
 }
 

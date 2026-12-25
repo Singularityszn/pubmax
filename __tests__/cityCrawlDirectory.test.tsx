@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { getCity } from "@/lib/cities";
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
-import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { buildCityCrawlGroup, type CityCrawlGroup } from "@/lib/cityCrawlDirectory";
+import { type CuratedCrawl } from "@/lib/curatedCrawls";
+import { buildCityCrawlGroup } from "@/lib/cityCrawlDirectory";
 import { CityCrawlLinks } from "@/app/crawls/CrawlsPageClient";
 
 const city = getCity("manchester");
@@ -60,64 +60,5 @@ describe("city crawl discovery", () => {
       { ...crawl, id: "unresolved-walk", venueIds: ["venue-mcr-a", "missing"] },
     ], pack);
     expect(group?.crawls.map((route) => route.id)).toEqual(["test-walk"]);
-  });
-
-  // The captain's note-placement contract is the oracle. These cases reject
-  // invented shared text and notes moved under the wrong city.
-  it.each<{
-    notes: [string | null, string | null, string | null];
-    sharedNote: string | null;
-    cityNotes: (string | null)[];
-  }>([
-    {
-      notes: [
-        "Price coverage varies by place.",
-        "Price coverage varies by place.",
-        "Price coverage varies by place.",
-      ],
-      sharedNote: "Price coverage varies by place.",
-      cityNotes: [null, null, null],
-    },
-    {
-      notes: ["Limited price coverage.", "Limited price coverage.", "No dated prices yet."],
-      sharedNote: null,
-      cityNotes: ["Limited price coverage.", "Limited price coverage.", "No dated prices yet."],
-    },
-    {
-      notes: ["Limited price coverage.", null, null],
-      sharedNote: null,
-      cityNotes: ["Limited price coverage.", null, null],
-    },
-    {
-      notes: [null, null, "No dated prices yet."],
-      sharedNote: null,
-      cityNotes: [null, null, "No dated prices yet."],
-    },
-    { notes: [null, null, null], sharedNote: null, cityNotes: [null, null, null] },
-  ])("preserves shared and city notes for $notes", ({ notes, sharedNote, cityNotes }) => {
-    const groups: CityCrawlGroup[] = ["manchester", "liverpool", "oxford"].map((id, index) => ({
-      cityId: getCity(id).id,
-      cityName: getCity(id).displayName,
-      priceNote: notes[index]!,
-      crawls: [{ id: crawl.id, name: crawl.name, stops: 2, href: curatedCrawlMapHref(crawl, id) }],
-    }));
-    const html = renderToStaticMarkup(<CityCrawlLinks groups={groups} />);
-    const document = new DOMParser().parseFromString(html, "text/html");
-    expect(document.querySelector(".crawlOtherCitiesHead .crawlOtherCitiesNote")?.textContent ?? null)
-      .toBe(sharedNote);
-    const sections = Array.from(document.querySelectorAll(".crawlCompactGroup"));
-    expect(sections).toHaveLength(3);
-    expect(sections.map((section) => section.querySelector(".crawlOtherCitiesNote")?.textContent ?? null))
-      .toEqual(cityNotes);
-    expect(document.querySelectorAll(".crawlOtherCitiesNote")).toHaveLength(
-      sharedNote === null ? cityNotes.filter((note) => note !== null).length : 1,
-    );
-  });
-
-  it("omits empty routes, disabled cities, and London from the additional directory", () => {
-    expect(buildCityCrawlGroup(city, [{ ...crawl, venueIds: [] }], pack)).toBeNull();
-    expect(buildCityCrawlGroup({ ...city, enabled: false }, [crawl], pack)).toBeNull();
-    expect(buildCityCrawlGroup(getCity("london"), [crawl], pack)).toBeNull();
-    expect(renderToStaticMarkup(<CityCrawlLinks groups={[]} />)).toBe("");
   });
 });

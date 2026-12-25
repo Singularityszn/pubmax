@@ -37,7 +37,7 @@
  * can never raise a fetch error here. Add a source id to this list ONLY when
  * MapLibre owns its fetch.
  */
-export const APP_DATA_PACK_SOURCE_IDS = ["tube-lines"] as const;
+const APP_DATA_PACK_SOURCE_IDS = ["tube-lines"] as const;
 
 export type AppDataPackSourceId = (typeof APP_DATA_PACK_SOURCE_IDS)[number];
 

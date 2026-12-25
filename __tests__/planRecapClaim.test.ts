@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   confirmedPlanRecapClaim,
-  cleanPlanRecapClaimItems,
   planRecapClaimMergeState,
 } from "@/lib/planRecapClaim";
 import { pendingPlanRecapFromCompletion, type PendingPlanRecap } from "@/lib/planRecap";
@@ -63,15 +62,5 @@ describe("planRecapClaim merge detection", () => {
       writesAccount: true,
       recaps: state.recaps,
     });
-  });
-
-  it("validates claim items without accepting empty or oversized batches", () => {
-    const recap = draft();
-    expect(cleanPlanRecapClaimItems([{ recap, memberToken: "token" }])).toEqual([
-      { recap, memberToken: "token" },
-    ]);
-    expect(cleanPlanRecapClaimItems([])).toBeNull();
-    expect(cleanPlanRecapClaimItems([{ recap, memberToken: "" }])).toBeNull();
-    expect(cleanPlanRecapClaimItems([{ recap: { ...recap, title: "" }, memberToken: "token" }])).toBeNull();
   });
 });

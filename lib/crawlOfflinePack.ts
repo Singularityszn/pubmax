@@ -10,18 +10,18 @@
 
 export const CRAWL_OFFLINE_PACK_MESSAGE = "pubmax:crawl-offline-pack";
 const CRAWL_OFFLINE_PACK_RESULT = "pubmax:crawl-offline-pack-result";
-export const CRAWL_OFFLINE_PACK_MAX_STOPS = 12;
+const CRAWL_OFFLINE_PACK_MAX_STOPS = 12;
 
 const VENUE_ID = /^[a-z0-9][a-z0-9-]{0,119}$/;
 
-export type CrawlOfflinePackMessage = {
+type CrawlOfflinePackMessage = {
   type: typeof CRAWL_OFFLINE_PACK_MESSAGE;
   venueIds: string[];
   planId: string;
 };
 
 /** The message for these stops, or null when no stop has a usable id. */
-export function crawlOfflinePackMessage(
+function crawlOfflinePackMessage(
   venueIds: readonly string[],
   planId: string,
 ): CrawlOfflinePackMessage | null {

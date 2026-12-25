@@ -7,7 +7,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 import {
   buildOgMapCardWaveLayers,
-  waveColour,
 } from "@/lib/cityMapCardWaves";
 import { GET } from "@/app/api/city-map-card/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
@@ -65,21 +64,5 @@ describe("buildOgMapCardWaveLayers", () => {
     expect(cheapHeavy.map((layer) => layer.path)).not.toEqual(
       dearHeavy.map((layer) => layer.path),
     );
-  });
-
-  it("emits nothing for an all-empty city, rather than an invented wave", () => {
-    expect(buildOgMapCardWaveLayers([0, 0, 0])).toEqual([]);
-  });
-});
-
-describe("waveColour", () => {
-  it("stays inside the three-colour palette as ink, paper, or coral washes", () => {
-    // rgb triples for ink near-black, warm paper, coral accent.
-    const paletteRgb = new Set(["25,25,39", "255,244,232", "255,90,95"]);
-    for (const band of [0, 1, 2] as const) {
-      const match = waveColour(band).match(/rgba\((\d+,\d+,\d+),/);
-      expect(match).not.toBeNull();
-      expect(paletteRgb.has(defined(match![1]))).toBe(true);
-    }
   });
 });

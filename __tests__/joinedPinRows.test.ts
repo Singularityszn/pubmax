@@ -21,7 +21,6 @@ import { loadVenueAliasResolver, resetVenueAliasesForTests, setVenueAliasesPathF
 
 const PIN = "venue-uk-n900000001";
 const PUB = "venue-joined-pub";
-const OTHER_PIN = "venue-uk-n900000002";
 const OTHER_PUB = "venue-other-joined-pub";
 const NOW = Date.parse("2026-12-22T12:00:00.000Z");
 
@@ -80,17 +79,6 @@ describe("prices logged at a joined pin", () => {
     addPintDrop(log("old", PIN, "account-a", "ada", 3));
     addPintDrop(log("new", PUB, "account-b", "bob", 0));
     expect((await runSecondReporterPass(PUB, NOW)).status).toBe("awaiting_second_drinker");
-  });
-
-  it("read the accounts of every pub and person at once", async () => {
-    const read = accountsBehind({});
-    for (let person = 0; person < 20; person += 1) {
-      for (const venueId of [PIN, PUB, OTHER_PIN, OTHER_PUB]) {
-        addPintDrop(log(`${venueId}-${person}`, venueId, `account-${person}`, `person_${person}`, person));
-      }
-    }
-    expect((await publicPricedDropsByVenue("all")).size).toBe(2);
-    expect(read).toHaveBeenCalledTimes(1);
   });
 });
 

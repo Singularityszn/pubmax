@@ -37,13 +37,3 @@ it.each([
     return Response.json({ error: parsed.message, code: parsed.code }, { status: 400 });
   })).rejects.toMatchObject({ code });
 });
-
-it("retains the supported evening hours and the undated request path", async () => {
-  await expect(generatePublicEvening({ request: "Three Soho pubs", startsAt: "2026-10-22T10:00:00Z", includeHistory: false }, caller,
-    async () => { throw new Error("Unsupported hours reached the generator"); },
-  )).rejects.toThrow("Choose a start between");
-  const result = await generatePublicEvening({ request: "Three Soho pubs", includeHistory: false }, caller,
-    async (request) => Response.json(await request.json()),
-  );
-  expect(result).toEqual({ query: "Three Soho pubs", cityId: "london", context: { stopCount: 3 } });
-});

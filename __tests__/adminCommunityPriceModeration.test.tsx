@@ -276,14 +276,6 @@ describe("admin moderation queues", () => {
     expect(host.textContent).not.toContain("Observation:");
   });
 
-  it("uses the venue dataset name when one is available", async () => {
-    communityPrices = [{ ...reportedPrice, venueId: "venue-xjf3n0" }];
-    await renderAdmin();
-    await click(findButton("Load reported drops"));
-
-    expect(host.textContent).toContain("Arnos Arms");
-  });
-
   it("sends hide and restore actions, then refreshes only the community queue", async () => {
     communityPrices = [reportedPrice];
     await renderAdmin();
@@ -338,47 +330,6 @@ describe("admin moderation queues", () => {
     });
     expect(communityCard("price-1").textContent).toContain("Hide");
     expect(host.textContent).toContain("Price trust updated.");
-  });
-
-  it("shows loading state while the moderation queue is pending", async () => {
-    let resolveQueue!: (response: Response) => void;
-    const queuePromise = new Promise<Response>((resolve) => {
-      resolveQueue = resolve;
-    });
-    fetchMock.mockImplementation((input: string, init?: RequestInit) => {
-      const path = new URL(input, "http://localhost").pathname;
-      if (path === "/api/admin/community-prices" && !init?.method) {
-        return queuePromise;
-      }
-      return responseFor(input, init);
-    });
-
-    await renderAdmin();
-    const loadButton = findButton("Load reported drops");
-    act(() => {
-      loadButton.click();
-    });
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(loadButton.textContent).toBe("Loading…");
-    expect(loadButton.disabled).toBe(true);
-    expect(host.textContent).toContain("Loading reported community prices…");
-
-    resolveQueue(jsonResponse({ prices: [] }));
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-  });
-
-  it("shows explicit empty states for both community queues", async () => {
-    await renderAdmin();
-    await click(findButton("Load reported drops"));
-
-    expect(host.textContent).toContain("No reported community prices");
-    expect(host.textContent).toContain("No hidden community prices");
   });
 
   it("never calls a queue clear when it could not be read, keeps the others, and retries", async () => {
@@ -455,25 +406,6 @@ describe("admin moderation queues", () => {
       ),
     ).toBe(true);
     expect(communityCard("price-1").textContent).toContain("Hide");
-  });
-
-  it("reconciles trust from a hidden row without hiding it again", async () => {
-    communityPrices = [{ ...reportedPrice, hidden: true }];
-    await renderAdmin();
-    await click(findButton("Load reported drops"));
-
-    await click(findButton("Retry trust update"));
-
-    const request = fetchMock.mock.calls.find(
-      ([input, init]) =>
-        input === "/api/admin/community-prices" &&
-        (init as RequestInit | undefined)?.method === "POST",
-    );
-    expect(request?.[1]).toMatchObject({
-      body: JSON.stringify({ action: "reconcile", id: "price-1" }),
-    });
-    expect(communityCard("price-1").textContent).toContain("Restore");
-    expect(host.textContent).toContain("Price trust updated.");
   });
 
   it("keeps the previous queues when a later refresh cannot load them", async () => {

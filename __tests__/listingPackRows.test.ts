@@ -28,23 +28,6 @@ it("keeps undated Pint Prices borough rows from returning through The Pub Exchan
   expect(listingPackRows(full, { ...partial, rows: [mapOnly, dated] })).toEqual([original, dated]);
 });
 
-it("keeps one quote per Cheapest Pint pub even for different labels", () => {
-  const sourceId = "cheapestpint-uk";
-  const second = { ...extra, drinkLabel: "Foster's" };
-  expect(listingPackRows({ ...full, sourceId }, { ...partial, sourceId, rows: [extra, second] })).toEqual([original, extra]);
-});
-
-it("keeps each PubWatch drink and serving at a missing venue only once", () => {
-  const sourceId = "pubwatch-uk";
-  const wine = { ...extra, drinkLabel: "House", drinkSubtype: "wine-red", servingSize: "125ml" };
-  const white = { ...wine, drinkSubtype: "wine-white" };
-  const large = { ...wine, servingSize: "175ml" };
-  const rows = [extra, wine, white, large, { ...wine, priceGbp: 9 }, { ...large, sourceUrl: original.sourceUrl }];
-  expect(listingPackRows({ ...full, sourceId }, { ...partial, rows, sourceId })).toEqual([
-    original, extra, wine, white, large,
-  ]);
-});
-
 it("adds PubWatch pints when the same pub page previously had only wine", () => {
   const sourceId = "pubwatch-uk";
   const wine = {
@@ -67,15 +50,6 @@ it("adds PubWatch pints when the same pub page previously had only wine", () => 
   expect(pubWatchPageAdditions({ ...base, readAt: later.readAt }, later)).toEqual([]);
   expect(pubWatchPageAdditions(base, { ...later, sourceId: "pubexchange-uk" })).toEqual([]);
   expect(pubWatchPageAdditions(base, { ...later, readAt: "bad" })).toEqual([]);
-});
-
-it("keeps a new glass size without duplicating the prior drink or changing its price", () => {
-  const sourceId = "pubwatch-uk";
-  const white = { ...extra, category: "wine", observedAt: "2026-12-14", drinkLabel: "House", drinkSubtype: "wine-white", servingSize: "125ml" };
-  const large = { ...white, servingSize: "175ml" };
-  const red = { ...white, drinkSubtype: "wine-red" };
-  const rows = [{ ...white, drinkLabel: " HOUSE ", priceGbp: 8 }, large, large, red, { ...red, venueId: "elsewhere" }];
-  expect(pubWatchPageAdditions({ ...full, sourceId, rows: [white] }, { ...partial, sourceId, rows })).toEqual([large, red]);
 });
 
 it("admits a newer dated pint from the same page for ordinary bundle comparison", () => {

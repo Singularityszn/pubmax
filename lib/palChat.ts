@@ -88,7 +88,6 @@ export const PAL_EMPTY_MESSAGE =
 // a stub seam ONLY: there is deliberately no code path in the /pal/chat surface
 // that can reach the network for grounding. Kept as a named constant so the
 // "OFF" posture is explicit and guarded by a test.
-export const PAL_WEB_GROUNDING = false as const;
 
 /**
  * Deterministic Europe/London display of a What's-On start time. Pure: the same

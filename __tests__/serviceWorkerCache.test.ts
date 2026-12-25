@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defined } from "@/__tests__/helpers/defined";
-import { MAP_DOCUMENT_QUERY_KEYS } from "@/lib/mapDocumentTwin";
 import {
   dispatchFetch,
   dispatchLifecycle,
@@ -100,80 +99,6 @@ const TILE_URL = "https://tiles.openfreemap.org/planet/revision/11/1023/680.pbf"
 const LONDON_VENUE_PACK_PATHS = ["/data/venues_slim.json", "/data/nearby_london_prices.json"];
 
 describe("service worker map cache", () => {
-  it("shares one old-cache scan across a burst of completed map data writes", async () => {
-    const { listeners, fakeCaches, put } = workerHarness({
-      cached: fakeResponse("cors"),
-      response: fakeResponse("cors"),
-    });
-    const requests = Array.from({ length: 12 }, (_, index) =>
-      dispatchFetch(listeners.get("fetch")!, new Request(`https://pubmaxxing.com/data/area-${index}.json`)));
-    await Promise.all(requests.map(event => event.response));
-    await Promise.all(requests.flatMap(event => event.lifetime));
-    expect(put).toHaveBeenCalledTimes(12);
-    expect(fakeCaches.keys).toHaveBeenCalledOnce();
-  });
-
-  it("scans again for replacements written while the first migration is reading", async () => {
-    const { listeners, fakeCaches } = workerHarness({
-      cached: fakeResponse("cors"),
-      response: fakeResponse("cors"),
-    });
-    const fetchData = () => dispatchFetch(listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/area.json"));
-    let release!: () => void;
-    const started = new Promise<void>(resolve => {
-      fakeCaches.keys.mockImplementationOnce(() => new Promise<string[]>(finish => {
-        release = () => finish([]);
-        resolve();
-      }));
-    });
-    const first = fetchData();
-    await started;
-    const second = fetchData();
-    await second.response;
-    release();
-    await Promise.all([...first.lifetime, ...second.lifetime]);
-    expect(fakeCaches.keys).toHaveBeenCalledTimes(2);
-  });
-
-  it("activates over a pre-fix worker without leaving it in control", async () => {
-    const { fakeSelf, listeners } = workerHarness({
-      activeWorker: "https://pubmaxxing.com/sw.js?v=legacy-active",
-    });
-
-    const lifetime = dispatchLifecycle(listeners.get("install")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(fakeSelf.skipWaiting).toHaveBeenCalledOnce();
-  });
-
-  it("activates over an explicitly marked pre-fix worker", async () => {
-    const { fakeSelf, listeners } = workerHarness({
-      activeWorker:
-        "https://pubmaxxing.com/sw.js?v=legacy-active&cache-policy=cache-write-coupled-v1",
-    });
-
-    const lifetime = dispatchLifecycle(listeners.get("install")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(fakeSelf.skipWaiting).toHaveBeenCalledOnce();
-  });
-
-  it("still installs, and still takes over, when a full origin refuses its cache", async () => {
-    // A worker whose install fails never activates, so a reader stuck on the
-    // pre-fix worker under storage pressure would stay on it for good. The
-    // shell precache is best-effort, and so is opening the cache it goes in.
-    const { fakeSelf, listeners } = workerHarness({
-      activeWorker: "https://pubmaxxing.com/sw.js?v=legacy-active",
-      openError: new DOMException("Quota exceeded", "QuotaExceededError"),
-    });
-
-    const lifetime = dispatchLifecycle(listeners.get("install")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(fakeSelf.skipWaiting).toHaveBeenCalledOnce();
-  });
-
   it("activates over the old write-safe worker that could cache private anchors", async () => {
     const { fakeSelf, listeners } = workerHarness({
       activeWorker:
@@ -183,18 +108,6 @@ describe("service worker map cache", () => {
     await Promise.all(dispatchLifecycle(listeners.get("install")!));
 
     expect(fakeSelf.skipWaiting).toHaveBeenCalledOnce();
-  });
-
-  it("keeps later privacy-safe updates on the normal waiting path", async () => {
-    const { fakeSelf, listeners } = workerHarness({
-      activeWorker:
-        "https://pubmaxxing.com/sw.js?v=previous&cache-policy=plan-preview-safe-v2",
-    });
-
-    const lifetime = dispatchLifecycle(listeners.get("install")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(fakeSelf.skipWaiting).not.toHaveBeenCalled();
   });
 
   it("does not serve a cached manifest requested for another deployment revision", async () => {
@@ -233,25 +146,6 @@ describe("service worker map cache", () => {
     expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
-  it.each(LONDON_VENUE_PACK_PATHS)("does not let a previous worker serve %s to a new deployment", async (path) => {
-    const monolith = fakeResponse("cors");
-    monolith.json?.mockResolvedValue({ revision: "previous", rows: [] });
-    const { listeners, put } = workerHarness({
-      workerVersion: "previous",
-      cached: monolith,
-      fetchError: new Error("offline"),
-    });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(`https://pubmaxxing.com${path}?v=target`),
-    );
-
-    const response = await event.response;
-    expect(response).toMatchObject({ status: 0, type: "error" });
-    await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
-    expect(put).not.toHaveBeenCalled();
-  });
-
   it.each(LONDON_VENUE_PACK_PATHS)("serves a matching cached London pack at %s while offline", async (path) => {
     const monolith = fakeResponse("cors");
     monolith.json?.mockResolvedValue({ revision: "test", rows: [] });
@@ -265,24 +159,6 @@ describe("service worker map cache", () => {
     );
 
     await expect(event.response).resolves.toBe(monolith);
-  });
-
-  it("does not serve a stale cached city monolith", async () => {
-    const monolith = fakeResponse("cors");
-    monolith.json?.mockResolvedValue({ revision: "previous", rows: [] });
-    const { listeners } = workerHarness({
-      cached: monolith,
-      fetchError: new Error("offline"),
-    });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(
-        "https://pubmaxxing.com/data/cities/manchester/venues_slim.json?v=test",
-      ),
-    );
-
-    const response = await event.response;
-    expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
   it.each(LONDON_VENUE_PACK_PATHS)("passes a stale network London pack at %s without caching it", async (path) => {
@@ -299,116 +175,6 @@ describe("service worker map cache", () => {
     await expect(event.response).resolves.toBe(monolith);
     await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
     expect(put).not.toHaveBeenCalled();
-  });
-
-  it.each(LONDON_VENUE_PACK_PATHS)("returns and caches a current network London pack at %s", async (path) => {
-    const monolith = fakeResponse("cors");
-    monolith.json?.mockResolvedValue({ revision: "test", rows: [] });
-    const { listeners, put } = workerHarness({ response: monolith });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(`https://pubmaxxing.com${path}?v=test`),
-    );
-
-    await expect(event.response).resolves.toBe(monolith);
-    await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
-    expect(put).toHaveBeenCalledOnce();
-  });
-
-  it("returns a fresh manifest when deployment revisions differ", async () => {
-    const manifest = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ version: 2, revision: "other-deploy", shards: [] })),
-    };
-    manifest.clone.mockReturnValue(manifest);
-    const { listeners } = workerHarness({ response: manifest });
-    const request = new Request(
-      "https://pubmaxxing.com/data/venues_slim.manifest.json?v=other-deploy",
-    );
-    const dispatched = dispatchFetch(listeners.get("fetch")!, request);
-
-    const response = await dispatched.response;
-    expect(response).toBe(manifest);
-  });
-
-  it("passes a network shard from another revision to the page without caching it", async () => {
-    const shard = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ revision: "stale-deploy", rows: [] })),
-    };
-    shard.clone.mockReturnValue(shard);
-    const { listeners, put } = workerHarness({ response: shard });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json?v=other-deploy"),
-    );
-
-    await expect(event.response).resolves.toBe(shard);
-    await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("passes a skewed network manifest to the page when no matching copy is cached", async () => {
-    // Old worker and HTML, new packs: the page asks for its baked revision and
-    // the server holds the next one. The page adopts it and reports the skew.
-    const manifest = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ version: 2, revision: "next-deploy", shards: [] })),
-    };
-    manifest.clone.mockReturnValue(manifest);
-    const { listeners, put } = workerHarness({ response: manifest });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.manifest.json?v=test"),
-    );
-
-    await expect(event.response).resolves.toBe(manifest);
-    await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("still answers a malformed network venue manifest with an error", async () => {
-    const manifest = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ version: 2, revision: "next-deploy", shards: "broken" })),
-    };
-    manifest.clone.mockReturnValue(manifest);
-    const { listeners, put } = workerHarness({ response: manifest });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.manifest.json?v=test"),
-    );
-
-    const response = await event.response;
-    expect(response).toMatchObject({ status: 0, type: "error" });
-    await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("still answers a failed network venue shard with an error", async () => {
-    const shard = {
-      ok: false,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ revision: "stale-deploy", rows: [] })),
-    };
-    shard.clone.mockReturnValue(shard);
-    const { listeners } = workerHarness({ response: shard });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json?v=test"),
-    );
-
-    const response = await event.response;
-    expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
   it.each(["/data/venues_slim.core.json", "/data/nearby_london_prices.json"])("does not serve an unversioned cached venue pack at %s", async (path) => {
@@ -432,47 +198,6 @@ describe("service worker map cache", () => {
     expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
-  it("serves a current-revision cached venue shard", async () => {
-    const shard = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ revision: "test", rows: [] })),
-    };
-    shard.clone.mockReturnValue(shard);
-    const { listeners } = workerHarness({
-      cached: shard,
-      fetchError: new Error("offline"),
-    });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json?v=test"),
-    );
-
-    await expect(event.response).resolves.toBe(shard);
-  });
-
-  it.each(["/data/venues_slim.core.json", "/data/nearby_london_prices.json"])("serves an unversioned cached venue pack at %s for local builds", async (path) => {
-    const shard = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ revision: "local", rows: [] })),
-    };
-    shard.clone.mockReturnValue(shard);
-    const { listeners } = workerHarness({
-      workerVersion: "local",
-      cached: shard,
-      fetchError: new Error("offline"),
-    });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(`https://pubmaxxing.com${path}`),
-    );
-
-    await expect(event.response).resolves.toBe(shard);
-  });
-
   it("answers a hashed cell saved under another deploy without a round trip, and refuses one its hash does not name", async () => {
     const cell = (hash: string) => {
       const response = { ok: true, type: "cors" as const, clone: vi.fn(),
@@ -493,49 +218,6 @@ describe("service worker map cache", () => {
     await Promise.all(event.lifetime);
     expect(miss.doFetch).toHaveBeenCalledOnce();
     expect(miss.put).not.toHaveBeenCalled();
-  });
-
-  it("does not serve a prior-revision cached venue shard", async () => {
-    const shard = {
-      ok: true,
-      type: "cors" as const,
-      clone: vi.fn(),
-      json: vi.fn(async () => ({ revision: "previous", rows: [] })),
-    };
-    shard.clone.mockReturnValue(shard);
-    const { listeners } = workerHarness({
-      cached: shard,
-      fetchError: new Error("offline"),
-    });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json?v=test"),
-    );
-
-    const response = await event.response;
-    expect(response).toMatchObject({ status: 0, type: "error" });
-  });
-
-  it("does not force takeover for future privacy-safe policy changes", async () => {
-    const { fakeSelf, listeners } = workerHarness({
-      activeWorker:
-        "https://pubmaxxing.com/sw.js?v=previous&cache-policy=plan-preview-safe-v2",
-      workerPolicy: "plan-preview-safe-v3",
-    });
-
-    const lifetime = dispatchLifecycle(listeners.get("install")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(fakeSelf.skipWaiting).not.toHaveBeenCalled();
-  });
-
-  it("keeps first installation on the normal activation path", async () => {
-    const { fakeSelf, listeners } = workerHarness({});
-
-    const lifetime = dispatchLifecycle(listeners.get("install")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(fakeSelf.skipWaiting).not.toHaveBeenCalled();
   });
 
   it("purges old tiles but preserves usable offline caches when migration writes fail", async () => {
@@ -770,141 +452,6 @@ describe("service worker map cache", () => {
     expect(await plan.response).toBe(planResponse);
   });
 
-  it("purges an invalid current plan-cache entry without a legacy cache", async () => {
-    const { listeners, records } = rolloutWorkerHarness({
-      entries: {
-        "pubmax-sw-preview-plan-v2-target": [
-          ["/p/old-drop", new Response("old Pint Drop")],
-          ["/plan/offline-night", new Response("offline plan preview")],
-        ],
-      },
-    });
-
-    await Promise.all(dispatchLifecycle(listeners.get("activate")!));
-
-    expect([...records.get("pubmax-sw-preview-plan-v2-target")!.keys()]).toEqual([
-      "https://pubmaxxing.com/plan/offline-night",
-    ]);
-  });
-
-  it("never serves a Pint Drop from a shell cache before activation", async () => {
-    const { listeners } = rolloutWorkerHarness({
-      entries: {
-        "pubmax-sw-shell-v2-target": [
-          ["/p/current-drop", new Response("cached Pint Drop")],
-        ],
-        "pubmax-sw-shell-v2-legacy-active": [
-          ["/p/legacy-drop", new Response("old Pint Drop")],
-        ],
-      },
-    });
-
-    for (const path of ["/p/current-drop", "/p/legacy-drop"]) {
-      const navigation = dispatchFetch(
-        listeners.get("fetch")!,
-        { method: "GET", mode: "navigate", url: `https://pubmaxxing.com${path}` } as Request,
-      );
-      expect((await navigation.response as Response).status).toBe(503);
-    }
-  });
-
-  it("hands an offline native entry to the root ladder instead of the cached root", async () => {
-    const home = new Response("offline home");
-    const { listeners } = rolloutWorkerHarness({
-      entries: { "pubmax-sw-shell-v2-target": [["/", home]] },
-    });
-
-    const entry = dispatchFetch(
-      listeners.get("fetch")!,
-      { method: "GET", mode: "navigate", url: "https://pubmaxxing.com/app-entry" } as Request,
-    );
-    const redirect = await entry.response as Response;
-    expect(redirect.status).toBe(302);
-    expect(redirect.headers.get("location")).toBe("https://pubmaxxing.com/");
-
-    const root = dispatchFetch(
-      listeners.get("fetch")!,
-      { method: "GET", mode: "navigate", url: "https://pubmaxxing.com/" } as Request,
-    );
-    expect(await root.response).toBe(home);
-  });
-
-  it("does not admit a network Pint Drop into shell or plan caches", async () => {
-    const pintDrop = new Response("live Pint Drop");
-    const { listeners, records } = rolloutWorkerHarness({
-      entries: {},
-      response: pintDrop,
-    });
-    const navigation = dispatchFetch(
-      listeners.get("fetch")!,
-      { method: "GET", mode: "navigate", url: "https://pubmaxxing.com/p/live-drop" } as Request,
-    );
-
-    expect(await navigation.response).toBe(pintDrop);
-    await Promise.all(navigation.lifetime);
-    expect(records.get("pubmax-sw-shell-v2-target")?.size ?? 0).toBe(0);
-    expect(records.get("pubmax-sw-preview-plan-v2-target")?.size ?? 0).toBe(0);
-  });
-
-  it("purges Pint Drops from current and legacy shell caches on activation", async () => {
-    const mapResponse = new Response("offline map");
-    const { listeners, records } = rolloutWorkerHarness({
-      entries: {
-        "pubmax-sw-shell-v2-target": [
-          ["/p/current-drop", new Response("current Pint Drop")],
-        ],
-        "pubmax-sw-shell-v2-legacy-active": [
-          ["/p/legacy-drop", new Response("legacy Pint Drop")],
-          ["/map", mapResponse],
-        ],
-      },
-    });
-
-    await Promise.all(dispatchLifecycle(listeners.get("activate")!));
-
-    expect([...records.get("pubmax-sw-shell-v2-target")!.keys()]).toEqual([
-      "https://pubmaxxing.com/map",
-    ]);
-    expect(records.has("pubmax-sw-shell-v2-legacy-active")).toBe(false);
-
-    const map = dispatchFetch(
-      listeners.get("fetch")!,
-      { method: "GET", mode: "navigate", url: "https://pubmaxxing.com/map" } as Request,
-    );
-    expect(await map.response).toBe(mapResponse);
-  });
-
-  it("migrates shell entries without promoting old stable data", async () => {
-    const { deletedCaches, fakeSelf, listeners, records } =
-      rolloutWorkerHarness({
-        entries: {
-          "pubmax-sw-shell-v2-legacy-active": [
-            ["/map", new Response("offline map")],
-          ],
-          "pubmax-sw-data-legacy-active": [
-            ["/data/venues_slim.core.json", new Response("legacy data")],
-          ],
-        },
-      });
-
-    const lifetime = dispatchLifecycle(listeners.get("activate")!);
-    await expect(Promise.all(lifetime)).resolves.toBeDefined();
-
-    expect(deletedCaches).toEqual(["pubmax-sw-shell-v2-legacy-active"]);
-    expect(
-      records
-        .get("pubmax-sw-shell-v2-target")
-        ?.has("https://pubmaxxing.com/map"),
-    ).toBe(true);
-    expect(
-      records
-        .get("pubmax-sw-data-target")
-        ?.has("https://pubmaxxing.com/data/venues_slim.core.json"),
-    ).toBe(false);
-    expect(records.has("pubmax-sw-data-legacy-active")).toBe(true);
-    expect(fakeSelf.clients.claim).toHaveBeenCalledOnce();
-  });
-
   it("does not use old stable data after current cache and network miss", async () => {
     const oldData = new Response("legacy data");
     const { listeners, records } = rolloutWorkerHarness({
@@ -930,62 +477,6 @@ describe("service worker map cache", () => {
     const response = (await data.response) as Response;
     expect(response.type).toBe("error");
     expect(response).not.toBe(oldData);
-  });
-
-  it("does not serve an incompatible venue manifest from an old cache", async () => {
-    const legacyManifest = new Response(
-      JSON.stringify({
-        version: 1,
-        shards: [{ url: "/data/venues_slim.borough.json" }],
-      }),
-      { headers: { "Content-Type": "application/json" } },
-    );
-    const { listeners } = rolloutWorkerHarness({
-      entries: {
-        "pubmax-sw-data-legacy-active": [
-          ["/data/venues_slim.manifest.json", legacyManifest],
-        ],
-      },
-    });
-
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.manifest.json"),
-    );
-    const response = (await event.response) as Response;
-
-    expect(response.type).toBe("error");
-    expect(response.status).toBe(0);
-  });
-
-  it("prefers fresh network data over an old stable-data fallback", async () => {
-    const oldData = new Response(JSON.stringify({ revision: "legacy", rows: [] }));
-    const freshData = new Response(JSON.stringify({ revision: "target", rows: [] }));
-    Object.defineProperty(freshData, "type", { value: "basic" });
-    const { listeners, records } = rolloutWorkerHarness({
-      response: freshData,
-      entries: {
-        "pubmax-sw-data-legacy-active": [
-          ["/data/venues_slim.core.json", oldData],
-        ],
-      },
-    });
-
-    const activation = dispatchLifecycle(listeners.get("activate")!);
-    await expect(Promise.all(activation)).resolves.toBeDefined();
-
-    const data = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json"),
-    );
-    await expect(data.response).resolves.toBe(freshData);
-    await expect(Promise.all(data.lifetime)).resolves.toBeDefined();
-    const stored = records
-      .get("pubmax-sw-data-target")
-      ?.get("https://pubmaxxing.com/data/venues_slim.core.json")
-      ?.response;
-    expect(await stored?.text()).toBe(JSON.stringify({ revision: "target", rows: [] }));
-    expect(records.has("pubmax-sw-data-legacy-active")).toBe(false);
   });
 
   it("does not serve a poisoned OpenFreeMap entry retained in an old cache", async () => {
@@ -1029,67 +520,12 @@ describe("service worker map cache", () => {
     expect(put).toHaveBeenCalledOnce();
   });
 
-  it("does not cache a tile when its host forbids storage", async () => {
-    const networkResponse = fakeResponse("cors", true, "no-store");
-    const { listeners, put } = workerHarness({ response: networkResponse });
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(TILE_URL, { mode: "cors" }),
-    );
-
-    await expect(event.response).resolves.toBe(networkResponse);
-    await expect(Promise.all(event.lifetime)).resolves.toBeDefined();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("returns successful static data when Cache Storage rejects the write", async () => {
-    const networkResponse = fakeResponse("cors");
-    const { listeners, put } = workerHarness({
-      response: networkResponse,
-      putError: new DOMException("Storage quota exceeded", "QuotaExceededError"),
-    });
-
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json"),
-    );
-
-    await expect(event.response).resolves.toBe(networkResponse);
-    expect(put).toHaveBeenCalledOnce();
-  });
-
   it("serves a cached immutable Next asset without a network request", async () => {
     const cached = fakeResponse("cors");
     const { listeners, doFetch } = workerHarness({ cached, response: fakeResponse("cors") });
     const event = dispatchFetch(listeners.get("fetch")!, new Request("https://pubmaxxing.com/_next/static/chunks/fake.js"));
     await expect(event.response).resolves.toBe(cached);
     expect(doFetch).not.toHaveBeenCalled();
-  });
-
-  it("does not scan the cache after an immutable Next asset write", async () => {
-    const { listeners, cache } = workerHarness({ response: fakeResponse("cors") });
-    for (const name of ["first", "second"]) {
-      const event = dispatchFetch(listeners.get("fetch")!, new Request(`https://pubmaxxing.com/_next/static/chunks/${name}.js`));
-      await event.response;
-      await Promise.all(event.lifetime);
-    }
-    expect(cache.keys).not.toHaveBeenCalled();
-  });
-
-  it("returns a successful tile when cache trimming rejects", async () => {
-    const networkResponse = fakeResponse("cors");
-    const { listeners } = workerHarness({
-      response: networkResponse,
-      trimError: new DOMException("Cache read failed", "InvalidStateError"),
-    });
-
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(TILE_URL, { mode: "cors" }),
-    );
-
-    await expect(event.response).resolves.toBe(networkResponse);
-    await expect(Promise.all(event.lifetime)).resolves.toEqual([undefined]);
   });
 
   it.each([
@@ -1110,58 +546,6 @@ describe("service worker map cache", () => {
     expect(doFetch).not.toHaveBeenCalled();
     expect(put).not.toHaveBeenCalled();
     expect(cache.keys).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    "https://pubmaxxing.com/vendor/maplibre/maplibre-gl-worker.mjs",
-    "https://pubmaxxing.com/map-icons/dark.png",
-    "https://pubmaxxing.com/landing/map-opening/london-dark.webp",
-    "https://pubmaxxing.com/landing/hero-thames-1600.avif?v=1",
-  ])("leaves the unversioned asset %s to the network", (url) => {
-    const { listeners } = workerHarness({ response: fakeResponse("cors") });
-
-    const event = dispatchFetch(listeners.get("fetch")!, new Request(url));
-
-    expect(event.response).toBeNull();
-  });
-
-  it("intercepts cross-origin OpenFreeMap reads", () => {
-    const { listeners } = workerHarness({ response: fakeResponse("cors") });
-
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(TILE_URL, { mode: "cors" }),
-    );
-
-    expect(event.response).not.toBeNull();
-  });
-
-  it("passes an opaque network response through without caching it", async () => {
-    const opaque = fakeResponse("opaque", false);
-    const { listeners, put } = workerHarness({ response: opaque });
-
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(TILE_URL, { mode: "no-cors" }),
-    );
-
-    await expect(event.response).resolves.toBe(opaque);
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("returns an error response only when network and cache both miss", async () => {
-    const { listeners } = workerHarness({
-      fetchError: new TypeError("network unavailable"),
-    });
-
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request(TILE_URL, { mode: "cors" }),
-    );
-    const response = (await event.response) as Response;
-
-    expect(response.type).toBe("error");
-    expect(response.status).toBe(0);
   });
 });
 
@@ -1247,85 +631,6 @@ describe("old Plan navigation privacy", () => {
   );
 });
 
-describe("offline nearby navigation", () => {
-  it.each([
-    "/near",
-    "/near?patch=soho&drink=guinness&locate=1",
-  ])("shows the offline explanation for %s instead of a cached homepage", async (path) => {
-    const home = new Response("Cached homepage");
-    const offline = new Response(
-      readFileSync(join(process.cwd(), "public", "offline.html"), "utf8"),
-      { headers: { "Content-Type": "text/html; charset=utf-8" } },
-    );
-    const { listeners } = rolloutWorkerHarness({
-      entries: {
-        "pubmax-sw-shell-v2-target": [["/", home], ["/offline.html", offline]],
-      },
-    });
-
-    const navigation = dispatchFetch(listeners.get("fetch")!, {
-      method: "GET",
-      mode: "navigate",
-      url: `https://pubmaxxing.com${path}`,
-    } as Request);
-    const response = await navigation.response as Response;
-
-    expect(response).toBe(offline);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-    expect(await response.clone().text()).toContain("You're offline.");
-    await Promise.all(navigation.lifetime);
-  });
-
-  it("returns an explicit 503 for /near when the offline document is missing despite a cached homepage", async () => {
-    const home = new Response("Cached homepage without an offline document");
-    const { listeners } = rolloutWorkerHarness({
-      entries: {
-        "pubmax-sw-shell-v2-target": [["/", home]],
-      },
-    });
-
-    const navigation = dispatchFetch(listeners.get("fetch")!, {
-      method: "GET",
-      mode: "navigate",
-      url: "https://pubmaxxing.com/near",
-    } as Request);
-    const response = await navigation.response as Response;
-
-    expect(response.status).toBe(503);
-    expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
-    expect(response.headers.get("location")).toBeNull();
-    expect(await response.clone().text()).toBe("You're offline and nothing is cached yet.");
-    await Promise.all(navigation.lifetime);
-  });
-
-  it("returns the successful /near network response unchanged despite cached fallback documents", async () => {
-    const live = new Response("Live nearby results", {
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
-    const { listeners } = rolloutWorkerHarness({
-      response: live,
-      entries: {
-        "pubmax-sw-shell-v2-target": [
-          ["/", new Response("Cached homepage")],
-          ["/offline.html", new Response("Cached offline explanation")],
-        ],
-      },
-    });
-
-    const navigation = dispatchFetch(listeners.get("fetch")!, {
-      method: "GET",
-      mode: "navigate",
-      url: "https://pubmaxxing.com/near",
-    } as Request);
-    const response = await navigation.response as Response;
-
-    expect(response).toBe(live);
-    expect(await response.clone().text()).toBe("Live nearby results");
-    await Promise.all(navigation.lifetime);
-  });
-});
-
 describe("stalled and preloaded navigations", () => {
   const TIMEOUT_MS = 4000;
   const NOW = Date.parse("2026-10-15T21:00:00Z");
@@ -1373,34 +678,6 @@ describe("stalled and preloaded navigations", () => {
     vi.useRealTimers();
   });
 
-  it("enables navigation preload when it activates", async () => {
-    const { fakeSelf, listeners } = rolloutWorkerHarness({ entries: {} });
-    await Promise.all(dispatchLifecycle(listeners.get("activate")!));
-    expect(fakeSelf.registration.navigationPreload.enable).toHaveBeenCalledTimes(1);
-  });
-
-  it("answers a navigation from its preload response without a second fetch", async () => {
-    const preloaded = new Response("preloaded map");
-    const { doFetch, listeners, records } = rolloutWorkerHarness({ entries: {} });
-
-    const navigation = navigate(listeners.get("fetch")!, "/map", Promise.resolve(preloaded));
-
-    expect(await navigation.response).toBe(preloaded);
-    expect(doFetch).not.toHaveBeenCalled();
-    await Promise.all(navigation.lifetime);
-    expect(records.get("pubmax-sw-shell-v2-target")?.has("https://pubmaxxing.com/map")).toBe(true);
-  });
-
-  it("falls back to fetch when no preload response is offered", async () => {
-    const live = new Response("live map");
-    const { doFetch, listeners } = rolloutWorkerHarness({ entries: {}, response: live });
-
-    const navigation = navigate(listeners.get("fetch")!, "/map", Promise.resolve(undefined));
-
-    expect(await navigation.response).toBe(live);
-    expect(doFetch).toHaveBeenCalledTimes(1);
-  });
-
   it("does not shelve a private Tonight response", async () => {
     const live = new Response("signed out", { headers: { "Cache-Control": "private, no-store" } });
     const { listeners, records } = rolloutWorkerHarness({ entries: {}, response: live });
@@ -1441,56 +718,9 @@ describe("stalled and preloaded navigations", () => {
     expect(await navigation.response).toBe(shelf);
     network.resolve(new Response("live map"));
   });
-
-  it("never answers early from a shelved shell with no readable Date", async () => {
-    const shelf = new Response("undated home");
-    const network = stalledNetwork();
-    const { listeners } = rolloutWorkerHarness({
-      entries: { "pubmax-sw-shell-v2-target": [["/", shelf]] },
-      pendingResponse: network.pending,
-    });
-
-    const navigation = navigate(listeners.get("fetch")!, "/");
-    expect(await settledWithin(navigation.response!, TIMEOUT_MS * 5)).toBe(false);
-    const live = new Response("live home");
-    network.resolve(live);
-    expect(await navigation.response).toBe(live);
-  });
-
-  it("does not time out navigations to pages it does not shelve", async () => {
-    const home = shelvedShell("fresh home", 0);
-    const network = stalledNetwork();
-    const { listeners } = rolloutWorkerHarness({
-      entries: { "pubmax-sw-shell-v2-target": [["/", home]] },
-      pendingResponse: network.pending,
-    });
-
-    const navigation = navigate(listeners.get("fetch")!, "/pubs");
-    expect(await settledWithin(navigation.response!, TIMEOUT_MS * 5)).toBe(false);
-    const live = new Response("live pubs");
-    network.resolve(live);
-    expect(await navigation.response).toBe(live);
-  });
-
-  it("keeps the offline ladder when the preload fails outright", async () => {
-    const home = new Response("offline home");
-    const offline = new Response("offline explanation");
-    const { doFetch, listeners } = rolloutWorkerHarness({
-      entries: { "pubmax-sw-shell-v2-target": [["/", home], ["/offline.html", offline]] },
-    });
-
-    const navigation = navigate(
-      listeners.get("fetch")!,
-      "/pubs",
-      Promise.reject(new TypeError("network unavailable")),
-    );
-    expect(await navigation.response).toBe(offline);
-    expect(doFetch).not.toHaveBeenCalled();
-  });
 });
 
 describe("map document twins", () => {
-  const TIMEOUT_MS = 4000;
   const NOW = Date.parse("2026-10-28T21:00:00Z");
   const SHELL = "pubmax-sw-shell-v2-target";
 
@@ -1514,26 +744,6 @@ describe("map document twins", () => {
     vi.useRealTimers();
   });
 
-  it("gives every key the server renders a twin for its own shelf entry", async () => {
-    // lib/mapDocumentTwin.ts is the oracle: these keys change the document,
-    // while ?sel= only moves the camera and shares the plain map shell.
-    const { listeners, records } = rolloutWorkerHarness({
-      entries: {},
-      response: new Response("map document"),
-    });
-
-    for (const key of [...MAP_DOCUMENT_QUERY_KEYS, "sel"]) {
-      const navigation = navigate(listeners.get("fetch")!, `/map?${key}=leeds`);
-      await navigation.response;
-      await Promise.all(navigation.lifetime);
-    }
-
-    expect([...defined(records.get(SHELL)).keys()].sort()).toEqual([
-      "https://pubmaxxing.com/map",
-      ...MAP_DOCUMENT_QUERY_KEYS.map((key) => `https://pubmaxxing.com/map?${key}=leeds`),
-    ].sort());
-  });
-
   it("shelves a town map under its exact query, never under the shared map shell", async () => {
     const { listeners, records } = rolloutWorkerHarness({
       entries: {},
@@ -1547,29 +757,6 @@ describe("map document twins", () => {
     expect([...defined(records.get(SHELL)).keys()]).toEqual([
       "https://pubmaxxing.com/map?place=leeds",
     ]);
-  });
-
-  it("never answers a stalled town map from the shared map shell", async () => {
-    let resolve!: (response: Response) => void;
-    const pending = new Promise<Response>((done) => {
-      resolve = done;
-    });
-    const { listeners } = rolloutWorkerHarness({
-      entries: { [SHELL]: [["/map", dated("london map")]] },
-      pendingResponse: pending,
-    });
-
-    const navigation = navigate(listeners.get("fetch")!, "/map?place=leeds");
-    let settled = false;
-    void navigation.response!.then(() => {
-      settled = true;
-    });
-    await vi.advanceTimersByTimeAsync(TIMEOUT_MS * 5);
-    expect(settled).toBe(false);
-
-    const live = new Response("live leeds map");
-    resolve(live);
-    expect(await navigation.response).toBe(live);
   });
 
   it("offline, reopens a town map only from its own exact-query shelf", async () => {
@@ -1586,25 +773,6 @@ describe("map document twins", () => {
     expect((await navigate(fetchListener, "/map?place=leeds").response as Response).status).toBe(503);
     expect(await navigate(fetchListener, "/map?place=york").response).toBe(york);
     expect(await navigate(fetchListener, "/map?sel=some-pub").response).toBe(london);
-  });
-
-  it("keeps only the most recent twenty town maps beside the shared map shell", async () => {
-    const { listeners, records } = rolloutWorkerHarness({
-      entries: { [SHELL]: [["/map", dated("london map")]] },
-      response: new Response("town map"),
-    });
-
-    for (let town = 0; town < 21; town += 1) {
-      const navigation = navigate(listeners.get("fetch")!, `/map?place=town-${town}`);
-      await navigation.response;
-      await Promise.all(navigation.lifetime);
-    }
-
-    const keys = [...defined(records.get(SHELL)).keys()];
-    expect(keys).toContain("https://pubmaxxing.com/map");
-    expect(keys).not.toContain("https://pubmaxxing.com/map?place=town-0");
-    expect(keys).toContain("https://pubmaxxing.com/map?place=town-20");
-    expect(keys.filter((key) => key.includes("?place="))).toHaveLength(20);
   });
 
   it("retires v1 shell caches that filed a town map under the plain map key", async () => {

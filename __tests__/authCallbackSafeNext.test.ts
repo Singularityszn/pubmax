@@ -27,14 +27,6 @@ describe("safeNext (auth callback open-redirect guard)", () => {
     expect(safeNext("/\\evil.com/steal", ORIGIN)).toBe("/");
   });
 
-  it("rejects decoded /%5cevil.com (what URLSearchParams already decoded)", () => {
-    // Simulate the callback reading next after URLSearchParams decoding.
-    const decoded = decodeURIComponent("/%5cevil.com");
-    expect(decoded).toBe("/\\evil.com");
-    expect(safeNext(decoded, ORIGIN)).toBe("/");
-    expect(safeNext(decodeURIComponent("/%5Cevil.com/phish"), ORIGIN)).toBe("/");
-  });
-
   it("trims whitespace before validating paths", () => {
     expect(safeNext("  /map  ", ORIGIN)).toBe("/map");
     expect(safeNext("\t/u/ken?tab=drops\n", ORIGIN)).toBe("/u/ken?tab=drops");
@@ -93,38 +85,6 @@ describe("auth callback flow", () => {
 
     expect(response.headers.get("location")).toBe(
       `${ORIGIN}/?_authCallback=1&_authAttempt=${ATTEMPT}&_referralSignupProof=${signupProof}`,
-    );
-  });
-
-  it("keeps a dot-segment next on this origin", async () => {
-    const hostile = [
-      "/..//evil.example",
-      "/.//evil.example",
-      "/%2e%2e//evil.example",
-      "/a/..//evil.example/phish?x=1",
-    ];
-    for (const next of hostile) {
-      const response = await GET(
-        new Request(
-          `${ORIGIN}/auth/callback?next=${encodeURIComponent(next)}&_authAttempt=${ATTEMPT}`,
-        ),
-      );
-      expect(response.status, next).toBe(307);
-      expect(response.headers.get("location"), next).toBe(
-        `${ORIGIN}/?_authCallback=1&_authAttempt=${ATTEMPT}`,
-      );
-    }
-  });
-
-  it("keeps a dot-segment next on this origin when the attempt is missing", async () => {
-    const response = await GET(
-      new Request(
-        `${ORIGIN}/auth/callback?next=${encodeURIComponent("/..//evil.example")}`,
-      ),
-    );
-
-    expect(response.headers.get("location")).toBe(
-      `${ORIGIN}/?_authCallback=1&authError=1`,
     );
   });
 

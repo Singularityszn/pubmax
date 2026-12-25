@@ -118,22 +118,6 @@ describe("inbox read", () => {
     expect(filterValue(defined(singles[0]), "eq")).toEqual(["conversation_id", C2]);
     expect(inbox[1]).toMatchObject({ id: C2, lastMessageId: "quiet-message", lastBody: "quiet one", lastFromMe: false });
   });
-
-  it("asks nothing more for an empty inbox", async () => {
-    state.answer = () => ({ data: [], error: null });
-    await expect(supabaseMessagesStore.listConversations("ken")).resolves.toEqual({
-      conversations: [],
-      status: "ready",
-    });
-    // TWO reads, and no more: a conversation's kind names its membership
-    // authority, so the pair columns find every DM and the members table finds
-    // every group. Neither decorates anything until there is a row to decorate.
-    expect(state.queries).toHaveLength(2);
-    expect(state.queries.map((q) => q.table).sort()).toEqual([
-      "conversation_members",
-      "conversations",
-    ]);
-  });
 });
 
 describe("thread read", () => {

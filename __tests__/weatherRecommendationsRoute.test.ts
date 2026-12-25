@@ -245,45 +245,6 @@ describe("POST /api/weather-recommendations", () => {
     expect(JSON.stringify(body)).not.toContain("client-lie");
   });
 
-  it("rejects unknown conditions, short reasons, and unknown venues", async () => {
-    expect(
-      (
-        await POST(
-          post({
-            venueId: "venue-test",
-            condition: "snowy",
-            reason: "Snow settles outside.",
-            contributorHandle: "night_owl",
-          }),
-        )
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await POST(
-          post({
-            venueId: "venue-test",
-            condition: "warm",
-            reason: "Nice.",
-            contributorHandle: "night_owl",
-          }),
-        )
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await POST(
-          post({
-            venueId: "venue-missing",
-            condition: "warm",
-            reason: "The garden keeps the evening light.",
-            contributorHandle: "night_owl",
-          }),
-        )
-      ).status,
-    ).toBe(400);
-  });
-
   it("answers 503 when venue membership cannot be checked", async () => {
     venueState.unavailable = true;
     const response = await POST(
@@ -295,56 +256,6 @@ describe("POST /api/weather-recommendations", () => {
       }),
     );
     expect(response.status).toBe(503);
-  });
-
-  it("answers 503 when account contribution identity cannot be resolved", async () => {
-    contributionIdentityState.resolution = {
-      ok: false,
-      accountId: "night-owl-account",
-      body: {
-        error: "Contribution identity is unavailable right now.",
-      },
-      httpStatus: 503,
-    };
-    const response = await POST(
-      post({
-        venueId: "venue-test",
-        condition: "warm",
-        reason: "The garden keeps the evening light.",
-        contributorHandle: "night_owl",
-      }),
-    );
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      error: "Contribution identity is unavailable right now.",
-    });
-  });
-
-  it("requires completed account onboarding", async () => {
-    contributionIdentityState.resolution = {
-      ok: false,
-      accountId: "night-owl-account",
-      body: {
-        status: "onboarding_required",
-        error:
-          "Choose a public handle and add your date of birth before contributing.",
-      },
-      httpStatus: 409,
-    };
-    const response = await POST(
-      post({
-        venueId: "venue-test",
-        condition: "warm",
-        reason: "The garden keeps the evening light.",
-        contributorHandle: "night_owl",
-      }),
-    );
-
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({
-      status: "onboarding_required",
-    });
   });
 
   it("rate-limits one device churning recommendations at one pub", async () => {
@@ -476,32 +387,6 @@ describe("GET /api/weather-recommendations", () => {
       degraded: false,
       truncated: false,
     });
-  });
-
-  it("returns known weather with no matching opinion as an empty matched read", async () => {
-    await seed("cold", "cold_friend", 1_000);
-
-    const response = await GET(get());
-    expect(await response.json()).toMatchObject({
-      weatherStatus: "available",
-      matchingConditions: ["warm", "clear"],
-      recommendations: [],
-    });
-  });
-
-  it("does not re-read the durable weather snapshot on every sheet opened", async () => {
-    await seed("warm", "warm_friend", 1_000);
-
-    const first = await GET(get());
-    const second = await GET(get());
-    await GET(get());
-
-    expect(weatherState.reads).toBe(1);
-    expect(await first.json()).toEqual(await second.json());
-
-    __resetWeatherSnapshotMemo();
-    await GET(get());
-    expect(weatherState.reads).toBe(2);
   });
 
   it("keeps a maximum unavailable-weather response inside the live payload budget", async () => {

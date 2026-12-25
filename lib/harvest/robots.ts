@@ -54,7 +54,7 @@ import { discardBody } from "../responseBody.ts";
 import { fetchFollowingPermittedRedirects } from "./redirectChain.ts";
 import { isHarvestableOperatorUrl } from "./sourcePolicy.ts";
 
-export const HARVEST_ROBOTS_AGENTS = ["pubmaxxharvest", "pubmaxx-harvest", "cloudflarebrowserrenderingcrawler", "firecrawlagent", "*"] as const;
+const HARVEST_ROBOTS_AGENTS = ["pubmaxxharvest", "pubmaxx-harvest", "cloudflarebrowserrenderingcrawler", "firecrawlagent", "*"] as const;
 
 /** robots.txt is small; anything larger is not a rules file we should trust. */
 const MAX_ROBOTS_BYTES = 512 * 1024;
@@ -126,7 +126,7 @@ type RobotsDecision = {
  * its vendor, so an addition is a reviewed claim about a signature and never a
  * word that happens to appear on a pub's home page.
  */
-export const CHALLENGE_PAGE_SIGNATURES: ReadonlyArray<{ vendor: string; mark: string }> = [
+const CHALLENGE_PAGE_SIGNATURES: ReadonlyArray<{ vendor: string; mark: string }> = [
   { vendor: "cloudflare", mark: "just a moment" },
   { vendor: "cloudflare", mark: "attention required" },
   { vendor: "cloudflare", mark: "cf-browser-verification" },

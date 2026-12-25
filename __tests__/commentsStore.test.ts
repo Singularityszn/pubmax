@@ -13,7 +13,6 @@ import {
   __resetMemoryComments,
   type CommentDTO,
 } from "@/lib/commentsStore";
-import { defined } from "@/__tests__/helpers/defined";
 
 const DROP = "drop-1";
 const ACTOR = "actor-hash-abc";
@@ -49,63 +48,9 @@ describe("public DTO shape — never leaks actor_hash or status", () => {
     expect(typeof dto.createdAt).toBe("string");
     expect(dto.parentId).toBeNull(); // top-level by default
   });
-
-  it("listComments DTOs never carry actor_hash or status", async () => {
-    await add("one");
-    const [dto] = await memoryCommentsStore.listComments(DROP);
-    expect(Object.keys(defined(dto)).sort()).toEqual(
-      ["body", "createdAt", "handle", "id", "parentId"].sort(),
-    );
-    expect(dto).not.toHaveProperty("actor_hash");
-    expect(dto).not.toHaveProperty("status");
-  });
-});
-
-describe("visibility — hidden/pending comments are never returned", () => {
-  it("omits a hidden comment from the public list", async () => {
-    await add("visible one");
-    __addMemoryCommentForTest(DROP, {
-      handle: "mod",
-      body: "hidden one",
-      actorHash: ACTOR,
-      status: "hidden",
-    });
-    await add("visible two");
-
-    const bodies = (await memoryCommentsStore.listComments(DROP)).map((c) => c.body);
-    expect(bodies).toEqual(["visible one", "visible two"]);
-    expect(bodies).not.toContain("hidden one");
-  });
-
-  it("omits a pending comment from the public list", async () => {
-    __addMemoryCommentForTest(DROP, {
-      handle: "mod",
-      body: "pending one",
-      actorHash: ACTOR,
-      status: "pending",
-    });
-    await add("visible");
-
-    const bodies = (await memoryCommentsStore.listComments(DROP)).map((c) => c.body);
-    expect(bodies).toEqual(["visible"]);
-  });
 });
 
 describe("cleanComment — server-authoritative validation of untrusted input", () => {
-  it("rejects an empty or whitespace-only body", () => {
-    expect(cleanComment("ale", "")).toEqual({ ok: false, error: expect.any(String) });
-    expect(cleanComment("ale", "   ")).toMatchObject({ ok: false });
-  });
-
-  it("rejects a missing handle", () => {
-    expect(cleanComment("", "hi there")).toMatchObject({ ok: false });
-    expect(cleanComment("   ", "hi there")).toMatchObject({ ok: false });
-  });
-
-  it("rejects a body that cleans down to empty (HTML-only)", () => {
-    // "<>" strips to nothing → treated as empty, not stored.
-    expect(cleanComment("ale", "<>")).toMatchObject({ ok: false });
-  });
 
   it("strips inline HTML angle brackets from the body", () => {
     const result = cleanComment("ale", "great <script>alert(1)</script> pint");

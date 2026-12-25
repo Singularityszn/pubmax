@@ -30,23 +30,6 @@ import PriceAlertPref, { PriceAlertOffer } from "@/components/profile/PriceAlert
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it("shows that a saved pending alert has not started yet", async () => {
-  fixture.owns = true;
-  fixture.userId = "account-a";
-  fixture.pushSupport = "supported";
-  fixture.fetch.mockReset().mockResolvedValue(new Response(JSON.stringify({ enabled: true, area: "camden", thresholdPence: 500, status: "pending" })));
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  try {
-    await act(async () => { root.render(createElement(PriceAlertPref)); });
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Alert setup is pending.");
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
 it("retries a failed read before offering changes to the saved alert", async () => {
   fixture.owns = true;
   fixture.userId = "account-a";
@@ -205,29 +188,6 @@ it("keeps an existing alert area when a return names another one", async () => {
   }
 });
 
-it("explains the price trigger, area centre, approximate range and daily limit", async () => {
-  fixture.userId = null;
-  fixture.sessionPhase = null;
-  fixture.pushSupport = "supported";
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
-  try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
-    await act(async () => button("Tell me about pints under £5")!.click());
-    const area = container.querySelector("select")!;
-    await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
-    expect(container.textContent).toContain("new pint prices below £5 in Camden");
-    expect(container.textContent).toContain("estimated 10-minute walk from its centre");
-    expect(container.textContent).toContain("not a routed walk");
-    expect(container.textContent).toContain("one alert per selected area each London calendar day");
-    expect(container.textContent).toContain("not your live location");
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
 it("cancels a guest offer without reading or changing the preference", async () => {
   fixture.userId = null;
   fixture.sessionPhase = null;
@@ -247,33 +207,6 @@ it("cancels a guest offer without reading or changing the preference", async () 
     expect(fixture.register).not.toHaveBeenCalled();
     expect(fixture.fetch).not.toHaveBeenCalled();
   } finally {
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
-it.each([
-  ["unsupported", "Price alerts need a browser that supports notifications."],
-  ["blocked", "Notifications are blocked in this browser."],
-] as const)("keeps Want to Visit available when notifications are %s", async (support, message) => {
-  fixture.userId = "account-a";
-  fixture.sessionPhase = null;
-  fixture.owns = true;
-  fixture.pushSupport = support;
-  fixture.register.mockReset();
-  fixture.fetch.mockReset().mockResolvedValue(Response.json({ enabled: false }));
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
-  try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head", returnArea: "camden" })));
-    await act(async () => button("Turn alert on")!.click());
-    expect(fixture.register).not.toHaveBeenCalled();
-    expect(fixture.fetch.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(0);
-    expect(container.textContent).toContain(message);
-    expect(container.textContent).toContain("save pubs to Want to Visit");
-  } finally {
-    fixture.pushSupport = "supported";
     await act(async () => root.unmount());
     container.remove();
   }

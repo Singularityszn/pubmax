@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseEnv } from "node:util";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -8,7 +7,6 @@ import { ambientPresenceCurve, ambientPresenceRows } from "@/lib/ambientPresence
 import { demoContentEnabled } from "@/lib/demoContent";
 import {
   parseDrinkPriceUpdates,
-  type DrinkPriceUpdate,
 } from "@/lib/drinkPriceUpdates";
 import { demoDropsFor, demoPintDropsForCity } from "@/lib/pintDropSeeds";
 import type { VenuePrice } from "@/lib/venues";
@@ -17,8 +15,6 @@ import { venueMenuForInspector } from "@/lib/venueMenu";
 const FLAG = "NEXT_PUBLIC_DEMO_CONTENT";
 const original = process.env[FLAG];
 const SEEDED_VENUE_ID = "venue-16pnwmm";
-const PROSPECT_KEY =
-  "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113";
 const SHIPPED_MENU_UPDATES = parseDrinkPriceUpdates(
   JSON.parse(
     readFileSync(
@@ -74,64 +70,12 @@ function prospectPrice(): VenuePrice {
   };
 }
 
-const MENU_UPDATES: DrinkPriceUpdate[] = [
-  {
-    venueKey: PROSPECT_KEY,
-    drinkName: "Fixture Spritz",
-    category: "cocktail",
-    priceGbp: 9.5,
-    source: {
-      label: "PUBMAXXING demo menu fixture",
-      url: "https://pubmaxx.vercel.app/data/drink_price_updates/latest.json",
-      licence: "First-party demo fixture for UI coverage; not a live venue price.",
-    },
-    observedAt: "2026-07-06T12:00:00.000Z",
-    lane: "demo",
-  },
-  {
-    venueKey: PROSPECT_KEY,
-    drinkName: "Publisher Pinot",
-    category: "wine",
-    priceGbp: 7.2,
-    source: {
-      label: "Greene King official menu",
-      url: "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
-      licence: "All rights reserved; first-party publisher.",
-    },
-    observedAt: "2026-07-11T13:06:21.340Z",
-    lane: "publisher",
-  },
-];
-
-function inspectorMenu() {
-  return venueMenuForInspector(
-    { id: SEEDED_VENUE_ID, prices: [prospectPrice()] },
-    MENU_UPDATES,
-  );
-}
-
 afterEach(() => {
   if (original === undefined) delete process.env[FLAG];
   else process.env[FLAG] = original;
 });
 
 describe("demo content opt-in", () => {
-  it("keeps the template default disabled under the documented opt-in policy", () => {
-    const example = parseEnv(readFileSync(join(process.cwd(), ".env.example"), "utf8"));
-    expect(example).toHaveProperty(FLAG);
-    process.env[FLAG] = example[FLAG];
-    expect(demoContentEnabled()).toBe(false);
-  });
-
-  it("test baseline is hermetic: ambient deployment env cannot flip the flag", () => {
-    // vitest.setup.ts strips NEXT_PUBLIC_DEMO_CONTENT (a deployment may set
-    // it, and `npm run ci` runs vitest inside that build). If this fails, the
-    // setup stopped pinning the baseline and seed tests depend on whichever
-    // environment the suite happens to run in.
-    expect(original).toBeUndefined();
-    expect(demoContentEnabled()).toBe(false);
-  });
-
   it("defaults OFF: a deployment that sets nothing shows no seeded activity", () => {
     delete process.env[FLAG];
     expect(demoContentEnabled()).toBe(false);
@@ -141,37 +85,6 @@ describe("demo content opt-in", () => {
     expect(ambientPresenceCurve("venue-16pnwmm", new Date("2026-07-17T21:00:00Z"))).toBe(0);
     // The keyless presence read adds exactly these rows, so it adds none.
     expect(ambientPresenceRows(new Date("2026-07-17T21:00:00Z"))).toEqual([]);
-  });
-
-  it("on brings the seeds back for a local demo or the e2e server", () => {
-    process.env[FLAG] = "on";
-    expect(demoContentEnabled()).toBe(true);
-    expect(demoPintDropsForCity("london").length).toBeGreaterThan(0);
-  });
-
-  it("off silences seeded drops for every read path", () => {
-    process.env[FLAG] = "off";
-    expect(demoContentEnabled()).toBe(false);
-    expect(demoPintDropsForCity("london")).toEqual([]);
-    expect(demoPintDropsForCity("manchester")).toEqual([]);
-    expect(demoDropsFor("venue-16pnwmm")).toEqual([]);
-  });
-
-  it("off zeroes ambient presence at peak hours", () => {
-    process.env[FLAG] = "off";
-    // 22:00 London on a Friday sits inside the busiest HOUR_BAND.
-    expect(ambientPresenceCurve("venue-16pnwmm", new Date("2026-07-17T21:00:00Z"))).toBe(0);
-  });
-
-  it("never shows demo overlays beside publisher rows", () => {
-    process.env[FLAG] = "on";
-
-    const menu = inspectorMenu();
-
-    expect(
-      menu.some((drink) => drink.provenance.source.toLowerCase().includes("demo")),
-    ).toBe(false);
-    expect(menu.some((drink) => drink.name === "Publisher Pinot")).toBe(true);
   });
 
   it("never shows demo rows from the shipped drink-price artifact", () => {

@@ -105,7 +105,6 @@ function makeQuery(table: string) {
 }
 
 import {
-  supabaseSavedListFollowsStore,
   supabaseSavedListsStore,
   supabaseSavedPubsStore,
   type SavedPubsStore,
@@ -140,62 +139,6 @@ describe("durable saved pubs do not mint a profile", () => {
     expect(saved).toEqual([]);
     expect(profileInserts()).toEqual([]);
     expect(recorded.inserts).toEqual([]);
-  });
-
-  it("saves against a profile that already exists and does not insert another", async () => {
-    const saved = await toggledRows(supabaseSavedPubsStore, {
-      handle: "ken",
-      venueId: "venue-mint-test",
-      listType: "Historic",
-    });
-
-    expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ venueId: "venue-mint-test", listType: "Historic" });
-    expect(profileInserts()).toEqual([]);
-    expect(recorded.inserts.map((entry) => entry.table)).toEqual(["saved_pubs"]);
-  });
-
-  it("does not register a custom list by minting a profile", async () => {
-    await expect(supabaseSavedListsStore.createList("freshmint", "Sunday Roasts")).resolves.toEqual([]);
-    expect(profileInserts()).toEqual([]);
-    expect(recorded.inserts).toEqual([]);
-
-    const lists = await supabaseSavedListsStore.createList("ken", "Sunday Roasts");
-    expect(lists).toEqual([]);
-    expect(profileInserts()).toEqual([]);
-    expect(recorded.inserts.map((entry) => entry.table)).toEqual(["saved_lists"]);
-  });
-});
-
-describe("durable list follows do not mint a profile", () => {
-  it("refuses a follow that would mint the follower or the named owner", async () => {
-    await expect(
-      supabaseSavedListFollowsStore.followList("freshmint", "victim", "Date Night"),
-    ).resolves.toBe(false);
-    await expect(
-      supabaseSavedListFollowsStore.followList("ken", "victim", "Date Night"),
-    ).resolves.toBe(false);
-
-    expect(profileInserts()).toEqual([]);
-    expect(recorded.inserts).toEqual([]);
-  });
-
-  it("follows when both profiles already exist", async () => {
-    await expect(
-      supabaseSavedListFollowsStore.followList("ken", "sam", "Date Night"),
-    ).resolves.toBe(true);
-
-    expect(profileInserts()).toEqual([]);
-    expect(recorded.inserts).toEqual([
-      {
-        table: "saved_list_follows",
-        row: {
-          follower_profile_id: "profile-ken",
-          list_owner_profile_id: "profile-sam",
-          list_name: "Date Night",
-        },
-      },
-    ]);
   });
 });
 

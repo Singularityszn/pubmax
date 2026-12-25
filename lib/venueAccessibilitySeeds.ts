@@ -124,4 +124,3 @@ export function getVenueAccessibility(
 
 // Count of seeded venues — for tests/telemetry that want to assert the seed
 // isn't accidentally emptied or ballooned with unsourced entries.
-export const ACCESSIBILITY_SEED_COUNT = Object.keys(accessibilitySeeds).length;

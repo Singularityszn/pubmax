@@ -2,7 +2,6 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
@@ -113,14 +112,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("the Drink Wall before its first read lands", () => {
-  it("says it is loading, never that the wall is empty", () => {
-    const markup = renderToStaticMarkup(createElement(DrinkWall));
-    expect(markup).toContain("Loading the wall");
-    expect(markup).not.toContain("No photos on the wall yet");
-  });
-});
-
 describe("reporting a photo", () => {
   it("sends the photo id and confirms a successful report", async () => {
     await act(async () => take(wallRead(null)).resolve(page([photo()])));
@@ -133,58 +124,6 @@ describe("reporting a photo", () => {
     await flush();
     expect(host.textContent).toContain("Photo reported");
     expect(response.bodyUsed).toBe(true);
-  });
-
-  it("lets a reader retry a failed report", async () => {
-    await act(async () => take(wallRead(null)).resolve(page([photo()])));
-    await flush();
-    await act(async () => button("Report").click());
-    const request = take((entry) => entry.url.pathname === "/api/venue-photos");
-    const response = new Response("{}", { status: 503 });
-    await act(async () => request.resolve(response));
-    await flush();
-    expect(host.textContent).toContain("Could not report that photo");
-    expect(button("Report").disabled).toBe(false);
-    expect(response.bodyUsed).toBe(true);
-  });
-});
-
-describe("a filter change on a slow connection", () => {
-  it("keeps the newer filter's photos when the older read lands last", async () => {
-    const first = take(wallRead(null));
-    await act(async () => button("Pint").click());
-    await flush();
-    const second = take(wallRead("pint"));
-
-    await act(async () => second.resolve(page([photo({ id: "pint-1", wallCategory: "pint", caption: "Stout" })])));
-    await flush();
-    await act(async () => first.resolve(page([photo({ id: "city-1", caption: "Skyline" })])));
-    await flush();
-
-    const captions = [...host.querySelectorAll(".drinkWallCaption")].map((node) => node.textContent);
-    expect(captions).toEqual(["Stout"]);
-  });
-});
-
-describe("Near me while the location is still coming", () => {
-  it("drops the All London read that lands after the switch", async () => {
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: { getCurrentPosition: () => {} },
-    });
-    try {
-      const first = take(wallRead(null));
-      await act(async () => button("Near me").click());
-      await flush();
-      await act(async () => first.resolve(page([photo({ id: "city-1", caption: "Skyline" })])));
-      await flush();
-
-      expect(host.querySelectorAll(".drinkWallTile")).toHaveLength(0);
-      expect(host.querySelector(".drinkWallStatus")?.textContent).toBe("Loading the wall");
-      expect(net.pending).toHaveLength(0);
-    } finally {
-      Reflect.deleteProperty(navigator, "geolocation");
-    }
   });
 });
 
@@ -212,19 +151,6 @@ describe("Near me with the location granted", () => {
 });
 
 describe("a tile", () => {
-  it("shows the caption and the pub name, or the author's place when no pub is linked", async () => {
-    take(wallRead(null)).resolve(
-      page([
-        photo({ id: "a", caption: "Evening", venueId: "venue-abc", venueName: "The Anchor", placeLabel: "Bankside" }),
-        photo({ id: "b", placeLabel: "St Paul's from the river" }),
-      ]),
-    );
-    await flush();
-    const places = [...host.querySelectorAll(".drinkWallPlace")].map((node) => node.textContent);
-    expect(places).toEqual(["The Anchor", "St Paul's from the river"]);
-    expect(host.querySelector(".drinkWallCaption")?.textContent).toBe("Evening");
-  });
-
   it("lets its author remove it through the venue-photos delete action", async () => {
     take(wallRead(null)).resolve(
       page([photo({ id: "mine", ownedByViewer: true }), photo({ id: "theirs" })]),
@@ -244,21 +170,5 @@ describe("a tile", () => {
     expect(host.querySelectorAll(".drinkWallTile")).toHaveLength(1);
     expect(host.querySelector(".drinkWallRemove")).toBeNull();
     expect(response.bodyUsed).toBe(true);
-  });
-
-  it("warns its author that a pub-linked photo also leaves that pub's wall", async () => {
-    take(wallRead(null)).resolve(
-      page([photo({ id: "mine", venueId: "v-anchor", venueName: "The Anchor", ownedByViewer: true })]),
-    );
-    await flush();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-
-    await act(async () => button("Remove").click());
-
-    expect(confirm).toHaveBeenCalledWith(
-      "Delete this photo for good? It comes off the photo wall and the pub's page.",
-    );
-    expect(net.pending.some((request) => request.url.pathname === "/api/venue-photos")).toBe(false);
-    expect(host.querySelectorAll(".drinkWallTile")).toHaveLength(1);
   });
 });

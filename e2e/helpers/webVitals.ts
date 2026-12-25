@@ -282,7 +282,7 @@ export async function readVitals(page: Page): Promise<VitalsReading> {
  * default keeps the handler, the React work and the paint, which is the part
  * the number is about.
  */
-export type PrimaryInteraction = {
+type PrimaryInteraction = {
   /** Playwright selector for the control. */
   selector: string;
   /** Used instead of `selector` at the desktop viewport. */
@@ -301,7 +301,7 @@ export type PrimaryInteraction = {
 const MARKED_PRIMARY =
   ":is(:is(a, button)[data-primary-action], [data-primary-action] :is(a, button)):not([data-sample-skeleton] *)";
 
-export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
+const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
   "/": {
     selector: MARKED_PRIMARY,
     // From 768px the pour hero paints its own primary. The phone hero keeps its

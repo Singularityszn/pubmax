@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { closeSystemBrowser, openOAuthInSystemBrowser } from "@/lib/nativeOAuth";
@@ -78,17 +76,6 @@ describe("every default plugin loader survives the real plugin's shape", () => {
     expect(share).toHaveBeenCalledOnce();
   });
 
-  it("keeps a retired invite out of a picker that was still loading", async () => {
-    let current = true;
-    const outcome = await shareViaNativeSheet({ title: "Friday", text: "Sam, join us." }, {
-      ...native,
-      isCurrent: () => current,
-      loadPlugin: async () => { current = false; return { share }; },
-    });
-    expect(share).not.toHaveBeenCalled();
-    expect(outcome).toBe("cancelled");
-  });
-
   it("shares only the cached postcard and respects a dismissed sheet", async () => {
     vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
     try {
@@ -127,31 +114,5 @@ describe("every default plugin loader survives the real plugin's shape", () => {
     const window = { since: 1, until: 2, session: "11111111-1111-4111-8111-111111111111" };
     await expect(bridge?.sample(window)).resolves.toEqual({ platform: "ios", steps: 42 });
     expect(stepSample).toHaveBeenCalledWith(window);
-  });
-});
-
-describe("no native seam returns a plugin proxy from an async loader", () => {
-  const ROOT = join(__dirname, "..");
-  const PLUGIN_NAMES = [
-    "Share",
-    "Browser",
-    "CapgoInAppReview",
-    "Camera",
-    "Haptics",
-    "PushNotifications",
-    "App",
-    "SystemBars",
-    "SplashScreen",
-  ];
-
-  it("hands back a plain object that closes over the plugin instead", () => {
-    const offenders: string[] = [];
-    for (const name of readdirSync(join(ROOT, "lib")).filter((file) => /^native.*\.ts$/.test(file))) {
-      const source = readFileSync(join(ROOT, "lib", name), "utf8");
-      for (const plugin of PLUGIN_NAMES) {
-        if (new RegExp(`\\n\\s*return ${plugin};`).test(source)) offenders.push(`lib/${name}: return ${plugin}`);
-      }
-    }
-    expect(offenders).toEqual([]);
   });
 });

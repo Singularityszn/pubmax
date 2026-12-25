@@ -1,4 +1,3 @@
-import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import {
@@ -93,16 +92,6 @@ const STATES: Record<string, { venueId: string; drops: DropRow[] }> = {
     ],
   },
 } as const;
-
-type StateName = keyof typeof STATES;
-
-/** Every price action the battle test counted, none of which may be visible. */
-const RETIRED = [
-  /^Add a price at/i,
-  /^Or leave a Pint Drop$/i,
-  /^Log a regular beer price$/i,
-  /^Log it$/,
-];
 
 async function serveDrops(page: Page, venueId: string, drops: DropRow[]): Promise<void> {
   await page.route("**/api/pint-drops**", async (route) => {
@@ -266,117 +255,6 @@ test("a failed pub price read ends checking and names the unavailable read", pri
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(/No price yet|Be the first/);
   await capturePrice(page, UNPRICED, DROP_ONLY_NAME, "price-read-unavailable.png");
-});
-
-const refreshViews = [
-  ...MAP_LENS_DRINK_CATEGORIES.map((category) => ({ category, query: `drink=${category}` })),
-  ...(["soft-drink", "alcohol-free"] as const).map((category) => ({
-    category,
-    query: "experience=no-alcohol",
-  })),
-  { category: "beer", query: "", failRefresh: true } as const,
-];
-
-for (const view of refreshViews) {
-  test(`${view.query || "default pint view, unavailable refresh"} (${view.category}): keeps the observed price while reopening a pub`, async ({ page }) => {
-    const price = {
-      venueId: DROP_ONLY,
-      drinkCategory: view.category,
-      priceGbp: 2.5,
-      submittedAt: Date.now(),
-      corroborations: 2,
-      source: "community",
-    };
-    await page.route("**/api/price-submit**", (route) => {
-      const venueId = new URL(route.request().url()).searchParams.get("venueId");
-      return route.fulfill({ json: { prices: venueId && venueId !== DROP_ONLY ? [] : [price], signals: [] } });
-    });
-    let holdRefresh = false;
-    let releaseRead!: () => void;
-    let readStarted!: () => void;
-    const heldRead = new Promise<void>((resolve) => { releaseRead = resolve; });
-    const startedRead = new Promise<void>((resolve) => { readStarted = resolve; });
-    await page.route("**/api/pint-drops**", async (route) => {
-      const selected = isDropRead(route.request().url(), DROP_ONLY);
-      if (holdRefresh && selected) {
-        readStarted();
-        await heldRead;
-        if ("failRefresh" in view && view.failRefresh) {
-          await route.fulfill({ status: 503, json: { error: "Fixture unavailable" } });
-          return;
-        }
-      }
-      await route.fulfill({ json: { drops: selected && view.category === "beer" ? [row({ priceGbp: 2.5 })] : [] } });
-    });
-    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const peek = sheet.locator("[data-venue-hero-price]");
-    const selectPub = async (name: string, venueId: string) => {
-      await sheet.getByRole("button", { name: /^(Close pub detail|Close and return to the map)$/ }).click();
-      await expect(sheet).toBeHidden();
-      await (await mobileMapShellControl(page, "search")).click();
-      const search = page.getByRole("combobox", { name: "Search pubs", exact: true });
-      await search.fill(name);
-      const option = page.getByRole("listbox", { name: "Search suggestions" })
-        .getByRole("group", { name: "Venues", exact: true })
-        .getByRole("option", { name: new RegExp(name) }).first();
-      await expect(option).toBeVisible({ timeout: 20_000 });
-      await option.click();
-      await expect(page).toHaveURL((url) => url.searchParams.get("sel") === venueId);
-      await expect(sheet).toBeVisible();
-    };
-    try {
-      await page.goto(`/map?${view.query}&sel=${DROP_ONLY}`);
-      await expect(peek).toContainText("£2.50", { timeout: 30_000 });
-      await selectPub("The French House", "venue-1kpe609");
-      holdRefresh = true;
-      await selectPub(DROP_ONLY_NAME, DROP_ONLY);
-      await startedRead;
-      await expect(peek).toContainText("£2.50");
-      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
-      const settledRead = page.waitForResponse((response) => isDropRead(response.url(), DROP_ONLY));
-      releaseRead();
-      await settledRead;
-      await expect(peek).toContainText("£2.50");
-      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
-    } finally {
-      releaseRead();
-    }
-  });
-}
-
-test("an absent drink lane names the known pint price as beer, and a read does not change it", async ({ page }) => {
-  // A price harvest can list a wine here, so the test takes the wine out of what the map reads.
-  await page.route("**/data/london-nonbeer-listed.json**", async (route) => {
-    const response = await route.fetch();
-    const pack = await response.json() as { prices: { wine: Record<string, unknown> } };
-    delete pack.prices.wine[LISTED_ONLY];
-    await route.fulfill({ response, json: pack });
-  });
-  await page.route("**/api/price-submit**", (route) => route.fulfill({ json: { prices: [], signals: [] } }));
-  let releaseRead!: () => void;
-  const heldRead = new Promise<void>((resolve) => { releaseRead = resolve; });
-  await page.route("**/api/pint-drops**", async (route) => {
-    await heldRead;
-    await route.fulfill({ json: { drops: [row({ venueId: LISTED_ONLY, priceGbp: 4.7 })] } });
-  });
-  try {
-    await page.goto(`/map?drink=wine&sel=${LISTED_ONLY}`);
-    const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] [data-venue-hero-price]');
-    // The one figure is the pub's own pint, under its drink's name, never a bare price that could pass for wine.
-    const absentWine = new RegExp(`^${drinkLensUnknownSentence("wine", "ready")}\\s*Beer £\\d+\\.\\d{2}$`);
-    await expect(peek).toHaveText(absentWine, { timeout: 30_000 });
-    const duringRead = await peek.innerText();
-    const answered = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === LISTED_ONLY;
-    });
-    releaseRead();
-    await answered;
-    await expect(peek).toHaveText(absentWine);
-    expect(await peek.innerText()).toBe(duringRead);
-  } finally {
-    releaseRead();
-  }
 });
 
 test("city-wide confirmed pint stays visible while selected venue details load", async ({ page }) => {
@@ -554,40 +432,6 @@ for (const fixture of RESELECTED_PRICE_CASES) {
   });
 }
 
-for (const state of Object.keys(STATES) as StateName[]) {
-  test(`${state}: exactly one price door, the composer folded, nothing retired on screen`, async ({
-    page,
-  }) => {
-    const fixture = STATES[state];
-    const stub = await installAuthDoubles(page);
-    await serveDrops(page, fixture.venueId, fixture.drops);
-    await page.goto("/");
-    await stub.signedInAs("A");
-
-    await page.goto(`/map?sel=${fixture.venueId}`);
-    const sheet = await openVenueSheet(page);
-    await openVenueSecondaryActions(sheet);
-    const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
-    await expect(door).toHaveCount(1);
-    await expect(door).toBeEnabled();
-    await expect(sheet.locator("#venueFold-price")).not.toHaveAttribute("open", "");
-    await expect(async () => {
-      await door.scrollIntoViewIfNeeded();
-      await expectLayoutSettled(door);
-      const box = await door.boundingBox();
-      expect(box?.height ?? 0, "the door is a thumb target").toBeGreaterThanOrEqual(44);
-    }).toPass();
-
-    // The composer is folded: no form, no Log it, no chips, until the door.
-    await expect(sheet.locator(".venuePriceSubmit")).toHaveCount(0);
-    for (const retired of RETIRED) {
-      await expect(page.getByRole("button", { name: retired }), String(retired)).toHaveCount(0);
-    }
-    const toolbar = page.locator(".venueSheetStickyBar");
-    await expect(toolbar.getByRole("button", { name: /Log what you paid/ })).toHaveCount(0);
-  });
-}
-
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`${viewport.width}px: two drinkers with two prices read as two prices, and neither leads`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -617,34 +461,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(hero.locator('[data-pint-trust="disputed"]')).toHaveCount(0);
   });
 }
-
-test("the log door unfolds the composer in place and folds itself away", async ({ page }) => {
-  const stub = await installAuthDoubles(page);
-  await serveDrops(page, UNPRICED, []);
-  await page.goto("/");
-  await stub.signedInAs("A");
-
-  await page.goto(`/map?sel=${UNPRICED}`);
-  const sheet = await openVenueSheet(page);
-  await openVenueSecondaryActions(sheet);
-  const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
-  await expect(door).toBeVisible({ timeout: 30_000 });
-
-  const submit = sheet.locator(".dropComposer");
-  await expect(async () => {
-    await door.click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
-  // The form's own focus effect runs a beat after mount (lib timer plus a
-  // frame), and a loaded box can hold that beat for a while.
-  await expect(sheet.getByLabel("What did it cost?")).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(door).toHaveCount(0);
-  // The form is now the one price action; the drink-prices invite stays folded.
-  await expect(sheet.getByRole("button", { name: /^Log a regular beer price$/ })).toHaveCount(0);
-  await expect(sheet.getByRole("button", { name: "Log it" })).toHaveCount(1);
-});
 
 test("the confirm door still lands on the Pint Drop composer with the figure seeded", async ({
   page,

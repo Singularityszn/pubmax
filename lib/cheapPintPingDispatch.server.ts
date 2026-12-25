@@ -46,7 +46,7 @@ export type CheapPintPingDispatchDeps = {
   release: (ownerActor: string, claimedAt: string) => Promise<void>;
 };
 
-export function defaultCheapPintPingDispatchDeps(): CheapPintPingDispatchDeps {
+function defaultCheapPintPingDispatchDeps(): CheapPintPingDispatchDeps {
   return {
     listSendReady: (after, limit) => stepOutNudgeStore().listCheapPintSendReady(after, limit),
     checkpoint: isSupabaseConfigured() ? durableNudgeCursor : undefined,

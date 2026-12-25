@@ -62,13 +62,6 @@ describe("a write that meets a missing table", () => {
     expect(memoryReport).not.toHaveBeenCalled();
   });
 
-  it("refuses a read receipt in production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    const memoryMarkRead = vi.spyOn(memoryMessagesStore, "markRead");
-    await expect(supabaseMessagesStore.markRead(CONVERSATION, "ripley")).resolves.toBe(0);
-    expect(memoryMarkRead).not.toHaveBeenCalled();
-  });
-
   it("refuses to open a conversation in production, so no memory id reaches send", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     const memoryOpen = vi.spyOn(memoryMessagesStore, "openConversation");

@@ -49,18 +49,18 @@ function capPhrase(cap: number | null): string {
 }
 
 /** The card's honest framing: random, from how many, within what. */
-export function pintRoulettePoolLine(pick: PintRoulettePick, cap: number | null): string {
+function pintRoulettePoolLine(pick: PintRoulettePick, cap: number | null): string {
   const pubs = pick.poolSize === 1 ? "the only pub" : pick.drawPoolSize === 1 ? "the only other pub" : `one of ${pick.drawPoolSize} pubs`;
   return `Picked at random from ${pubs} with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk.`;
 }
 
-export function pintRouletteEmptyLine(cap: number | null, fromReader: boolean): string {
+function pintRouletteEmptyLine(cap: number | null, fromReader: boolean): string {
   const where = fromReader ? "of you" : `of ${CENTRAL_PATCH.label}`;
   return `The wheel came up empty. No pub with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk ${where}.`;
 }
 
 /** The pick as a card. Exported for the render test. */
-export function PintRouletteCard({
+function PintRouletteCard({
   pick,
   origin,
   cap,

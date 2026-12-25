@@ -78,7 +78,7 @@ function priceAndZeroProof(
 }
 
 /** Soft boost for directory-matched Spoons; never invents a price. */
-export const WETHERSPOONS_DIRECTORY_PREFER_BOOST = 4;
+const WETHERSPOONS_DIRECTORY_PREFER_BOOST = 4;
 
 function wetherspoonsDirectoryPrefer(
   venue: ConciergeVenue,

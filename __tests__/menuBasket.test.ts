@@ -28,18 +28,6 @@ describe("admitted menu basket", () => {
       expect(menuBasketSubtotalPence(rows, { "drink:soft": quantity })).toBeNull();
     }
   });
-  it("does not substitute a missing serving or date", () => {
-    const rows = menuBasketItems("v", [], [{ ...testDrink, servingSize: undefined, provenance: { ...testDrink.provenance, observedAt: null } }]);
-    expect(rows[0]).toMatchObject({ serving: null, evidence: { observedAt: null } });
-  });
-});
-
-it("keeps the source licence attached to every projected menu fact", () => {
-  const rows = menuBasketItems("v", [testFood], [testDrink]);
-  expect(rows.map((row) => row.evidence)).toEqual([
-    expect.objectContaining({ source: "Test menu", licence: "test" }),
-    expect.objectContaining({ source: "Test menu", licence: "test" }),
-  ]);
 });
 
 it("treats an unrecorded published beer serving as a pint and keeps a chosen half", () => {

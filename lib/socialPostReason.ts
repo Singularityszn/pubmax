@@ -13,7 +13,7 @@ import type { SocialPostDTO, SocialPostVisibility } from "@/lib/socialPosts";
 
 export type SocialPostLane = "following" | "nearby" | "discover";
 
-export const SOCIAL_POST_REASONS = [
+const SOCIAL_POST_REASONS = [
   "own_post",
   "you_follow",
   "mutuals_only",

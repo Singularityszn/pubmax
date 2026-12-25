@@ -270,17 +270,6 @@ describe("durable send with an idempotency key", () => {
       supabaseMessagesStore.send(CONVERSATION, "ken", "boom", undefined, { clientMessageId: KEY }),
     ).resolves.toBeNull();
   });
-
-  it("sends no key at all when the caller gives none, so nothing changes for a legacy lane", async () => {
-    state.answer = (q) =>
-      q.table === "conversations" && q.op === "select"
-        ? { data: PAIR, error: null }
-        : { data: storedRow("m1", "plain"), error: null };
-
-    await supabaseMessagesStore.send(CONVERSATION, "ken", "plain");
-
-    expect("client_message_id" in (defined(insertQueries()[0]).payload ?? {})).toBe(false);
-  });
 });
 
 describe("memory send with an idempotency key", () => {

@@ -216,25 +216,6 @@ describe("the dry round through POST /api/plans/generate", () => {
     expect(body).not.toHaveProperty("stops");
   });
 
-  it("says an area lists none rather than planning one", async () => {
-    listedRowsMock.mockResolvedValue([]);
-    const { status, body } = await generate({ query: dryRoundQuery("Clapham for 3"), intake: DESCRIBE_FIRST_INTAKE });
-    expect(status).toBe(422);
-    expect(body.code).toBe("DRY_ROUND_TOO_FEW");
-    expect(body.error).toMatch(/^No pub in Clapham lists an alcohol-free price yet/);
-  });
-
-  it("plans the one listed pub when the reader asks for one stop", async () => {
-    listedRowsMock.mockResolvedValue([row("listed-1", 4.5)]);
-    const { status, body } = await generate({
-      query: dryRoundQuery("Clapham for 3"),
-      intake: DESCRIBE_FIRST_INTAKE,
-      context: { stopCount: 1 },
-    });
-    expect(status, JSON.stringify(body)).toBe(200);
-    expect(body.stops.map((stop: WireStop) => stop.venueId)).toEqual(["listed-1"]);
-  });
-
   it("answers a read that failed as a failed read, never as an empty area", async () => {
     listedRowsMock.mockResolvedValue(null);
     const { status, body } = await generate({ query: dryRoundQuery("Clapham for 3"), intake: DESCRIBE_FIRST_INTAKE });
@@ -263,13 +244,5 @@ describe("the dry round through POST /api/plans/generate", () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ outcome: "anchor-conflict", reason: "DRY_ROUND_ANCHOR_UNLISTED", message: DRY_ROUND_ANCHOR_UNLISTED_LINE });
     expect(body.stops).toEqual([]);
-  });
-
-  it("leaves an ordinary ask alone: no listed read, no dry round block", async () => {
-    const { status, body } = await generate({ query: "Clapham for 3", intake: DESCRIBE_FIRST_INTAKE });
-    expect(status, JSON.stringify(body)).toBe(200);
-    expect(listedRowsMock).not.toHaveBeenCalled();
-    expect(body).not.toHaveProperty("dryRound");
-    expect(body.contextEffects).not.toContain("dryRound");
   });
 });

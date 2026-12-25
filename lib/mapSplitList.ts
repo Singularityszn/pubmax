@@ -54,7 +54,7 @@ export const MAP_SPLIT_LIST_PAGE_SIZE = 40;
 export type MapSplitListSort = "cheapest" | "nearest";
 
 /** The words a row prints when the map holds no price for the venue at all. */
-export const MAP_SPLIT_LIST_NO_PRICE = "No price on the map yet";
+const MAP_SPLIT_LIST_NO_PRICE = "No price on the map yet";
 
 export type MapSplitListPrice = {
   /** The selected anchor details, when the row displays an anchor. */
@@ -292,7 +292,7 @@ function byDistance(left: MapSplitListRow, right: MapSplitListRow): number {
  * distance alone. The distance is from the reader when the map knows where
  * they are, else from the middle of the map, the way List view measures it.
  */
-export function sortMapSplitListRows(
+function sortMapSplitListRows(
   rows: readonly MapSplitListRow[],
   sort: MapSplitListSort,
 ): MapSplitListRow[] {

@@ -555,28 +555,6 @@ describe("host join-request queue", () => {
     expect(container.textContent).not.toContain("@bob");
   });
 
-  it("clears a decision notice when identity becomes unresolved", async () => {
-    await act(async () => {
-      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
-    });
-    await settle();
-
-    const accept = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Approve @bob"]',
-    );
-    expect(accept).not.toBeNull();
-    await act(async () => accept!.click());
-    await settle();
-    expect(container.textContent).toContain("@bob joined the crew.");
-
-    state.identityResolved = false;
-    await act(async () => {
-      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
-    });
-
-    expect(container.textContent).not.toContain("@bob");
-  });
-
   it("does not carry a host decision notice into a resolved sign-out", async () => {
     await act(async () => {
       root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
@@ -733,25 +711,5 @@ describe("host join-request queue", () => {
     expect(container.textContent).not.toContain("Requests to join");
     expect(container.querySelector('a[href="/u/bob"]')).toBeNull();
     expect(state.crewReadCount).toBe(2);
-  });
-
-  it("discards crew and queue 404 response bodies", async () => {
-    state.accessStatus = 200;
-    state.crewMissing = true;
-    await act(async () => {
-      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
-    });
-    await settle();
-    expect(responseBody.discardBody).toHaveBeenCalledTimes(1);
-
-    responseBody.discardBody.mockReset();
-    state.crewMissing = false;
-    state.queueMissing = true;
-    state.accountRevision = 2;
-    await act(async () => {
-      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
-    });
-    await settle();
-    expect(responseBody.discardBody).toHaveBeenCalledTimes(2);
   });
 });

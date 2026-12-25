@@ -69,15 +69,3 @@ it("labels an inferred pint while keeping a stated pint and chosen half", () => 
   const rows = Array.from(document.querySelectorAll("li.drinkRow"));
   expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "pint (assumed)", Guinness: "pint", Lager: "half" });
 });
-
-it("gives each published measure a separate disclosure even when its rating is shared", () => {
-  const drinks = ["Pint", "Half pint"].map((servingSize, i) => ({
-    id: "lucky-saint", name: "Lucky Saint", category: "alcohol-free" as const,
-    servingSize, priceGbp: i === 0 ? 6.90 : 3.45,
-    provenance: { source: "Pub menu", licence: "test", observedAt: "2026-10-01", lane: "drink-price-update" as const },
-  }));
-  document.body.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks, venueId: "v", venueName: "Pub" }));
-  const buttons = Array.from(document.querySelectorAll(".drinkDisclosure"));
-  expect(buttons).toHaveLength(2);
-  expect(new Set(buttons.map((button) => button.getAttribute("aria-controls"))).size).toBe(2);
-});

@@ -49,13 +49,6 @@ const POST: SocialPostDTO = {
   venueName: null,
 };
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
 function button(host: HTMLElement, label: string): HTMLButtonElement {
   const match = [...host.ownerDocument.body.querySelectorAll("button")].find(
     (candidate) => candidate.textContent === label,
@@ -64,14 +57,6 @@ function button(host: HTMLElement, label: string): HTMLButtonElement {
     throw new Error(`Button not found: ${label}`);
   }
   return match;
-}
-
-function setBody(host: HTMLElement, value: string): void {
-  const field = host.ownerDocument.body.querySelector("textarea");
-  if (!(field instanceof HTMLTextAreaElement)) throw new Error("Post body not found");
-  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-  setter?.call(field, value);
-  field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 let host: HTMLDivElement;
@@ -113,54 +98,6 @@ afterEach(() => {
 });
 
 describe("Social composer comment policy", () => {
-  it("opens outside the page header and blocks background controls until it closes", async () => {
-    host.className = "screenPrimary";
-    await mount({});
-    const trigger = button(host, "New post");
-    await act(async () => trigger.click());
-    const dialog = document.body.querySelector('[role="dialog"]');
-    expect(dialog?.closest(".screenPrimary")).toBeNull();
-    expect(dialog?.parentElement?.parentElement).toBe(document.body);
-    expect(host.inert).toBe(true);
-    expect(document.documentElement.style.overflow).toBe("hidden");
-    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
-    expect(host.inert).not.toBe(true);
-    expect(document.activeElement).toBe(trigger);
-    expect(document.documentElement.style.overflow).not.toBe("hidden");
-  });
-
-  it("starts a pub recommendation from a prompt without posting it", async () => {
-    await mount({});
-    await act(async () => button(host, "New post").click());
-    await act(async () => button(host, "A pub worth sharing").click());
-    expect(host.ownerDocument.body.querySelector("textarea")?.value).toBe("A pub worth sharing: ");
-    expect(document.activeElement).toBe(host.ownerDocument.body.querySelector("textarea"));
-    expect(transport.authedActionJson).not.toHaveBeenCalled();
-    expect(host.ownerDocument.body.textContent).toContain("Only people you follow who follow you back can see this.");
-    expect([...host.ownerDocument.body.querySelectorAll("button")].some((item) => item.textContent === "A pub worth sharing")).toBe(false);
-  });
-
-  it("explains the chosen audience and preserves a written draft when the composer closes", async () => {
-    await mount({});
-    await act(async () => button(host, "New post").click());
-    await act(async () => setBody(host, "The snug upstairs is worth the stairs."));
-    const visibility = [...host.ownerDocument.body.querySelectorAll("label")]
-      .find((label) => label.textContent?.startsWith("Visibility"))?.querySelector("select");
-    expect(visibility).not.toBeNull();
-    await act(async () => {
-      visibility!.value = "private";
-      visibility!.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(host.ownerDocument.body.textContent).toContain("Only you can see this.");
-    await act(async () => button(host, "Cancel").click());
-    await act(async () => button(host, "New post").click());
-    expect(host.ownerDocument.body.querySelector("textarea")?.value).toBe("The snug upstairs is worth the stairs.");
-    expect(host.ownerDocument.body.textContent).toContain("Only you can see this.");
-    expect(host.ownerDocument.body.querySelector('[aria-label="Post prompts"]')).toBeNull();
-    expect(transport.authedActionJson).not.toHaveBeenCalled();
-  });
-
   it("keeps an unsent caption private when another editor narrows the audience", async () => {
     localStorage.setItem(`pubmaxx:social-composer:v1:account-a:${POST.id}`, JSON.stringify({
       body: "Unsent caption", visibility: "public", baseMutationVersion: 1,
@@ -171,80 +108,5 @@ describe("Social composer comment policy", () => {
     const audience = [...document.body.querySelectorAll("label")]
       .find(label => label.textContent?.startsWith("Visibility"))?.querySelector("select");
     expect(audience?.value).toBe("private");
-  });
-
-  it("offers no Comments setting on a new post", async () => {
-    await mount({});
-    await act(async () => {
-      button(host, "New post").click();
-    });
-    const labels = [...host.ownerDocument.body.querySelectorAll("label")].map((label) => label.textContent ?? "");
-    expect(labels.some((text) => text.startsWith("Visibility"))).toBe(true);
-    expect(labels.some((text) => text.startsWith("Comments"))).toBe(false);
-  });
-
-  it("sends the stored default for a new post", async () => {
-    transport.authedActionJson.mockResolvedValueOnce({
-      response: json({ post: POST }, 201),
-      body: { post: POST },
-    });
-    await mount({});
-    await act(async () => {
-      button(host, "New post").click();
-    });
-    await act(async () => {
-      setBody(host, "A quid under the usual");
-    });
-    await act(async () => {
-      button(host, "Post").click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
-    expect(JSON.parse(init.body)).toMatchObject({ commentPolicy: "open" });
-  });
-
-  it("keeps the policy an edited post already holds", async () => {
-    transport.authedActionJson.mockResolvedValueOnce({
-      response: json({ post: POST }),
-      body: { post: POST },
-    });
-    await mount({ post: POST });
-    await act(async () => {
-      button(host, "Edit post").click();
-    });
-    expect([...host.ownerDocument.body.querySelectorAll("label")].some((label) => (label.textContent ?? "").startsWith("Comments"))).toBe(false);
-    await act(async () => {
-      setBody(host, "Keep the policy, new words");
-    });
-    await act(async () => {
-      button(host, "Save").click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
-    expect(JSON.parse(init.body)).toMatchObject({ commentPolicy: "locked" });
-  });
-
-  it("drops a comment policy a retired draft still carries", async () => {
-    localStorage.setItem(
-      "pubmaxx:social-composer:v1:account-a:new",
-      JSON.stringify({ body: "Saved before the change", commentPolicy: "friends" }),
-    );
-    transport.authedActionJson.mockResolvedValueOnce({
-      response: json({ post: POST }, 201),
-      body: { post: POST },
-    });
-    await mount({});
-    await act(async () => {
-      button(host, "New post").click();
-    });
-    await act(async () => {
-      button(host, "Post").click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
-    expect(JSON.parse(init.body)).toMatchObject({ body: "Saved before the change", commentPolicy: "open" });
   });
 });

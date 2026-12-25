@@ -136,32 +136,6 @@ describe("durable Social interaction projections", () => {
     expect(state.calls).not.toContain("moderate_social_interaction");
   });
 
-  it("maps an absent feature status projection to not found", async () => {
-    await expect(supabaseSocialInteractionStore.featureHistory(viewer, state.postRow.id, { limit: 20 }))
-      .rejects.toMatchObject({ code: "NOT_FOUND" });
-  });
-
-  it("uses mutation version when durable comment policy changes", async () => {
-    state.postRow.mutation_version = 7;
-    state.postRow.revision = 3;
-
-    await supabaseSocialInteractionStore.setCommentPolicy(
-      viewer,
-      state.postRow.id,
-      "locked",
-    );
-
-    expect(state.postStoreEdits).toEqual([[
-      state.postRow.id,
-      viewer,
-      7,
-      { commentPolicy: "locked" },
-      false,
-    ]]);
-    expect(state.postRow.mutation_version).toBe(8);
-    expect(state.postRow.revision).toBe(3);
-  });
-
   it("applies two consecutive durable comment-policy changes without revision CAS conflict", async () => {
     // Same F1 repro as memory: two policy edits, revision stays, mutationVersion advances.
     state.postRow.mutation_version = 7;

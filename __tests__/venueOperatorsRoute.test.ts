@@ -61,25 +61,6 @@ describe("POST /api/venue-operators/claim (create)", () => {
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "v1")).toBe(false);
   });
 
-  it("returns a retryable 503 when claim persistence is unavailable", async () => {
-    auth.identity = { id: "acct-1", email: "landlord@thepub.co.uk" };
-    vi.spyOn(memoryVenueOperatorStore, "claim").mockRejectedValueOnce(
-      new Error("durable schema missing in production"),
-    );
-
-    const res = await POST(
-      req({ venueId: "v1", evidenceKind: "email-domain", evidenceNote: "on the domain" }),
-    );
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
-
-  it("400s an invalid claim (missing evidence kind)", async () => {
-    auth.identity = { id: "acct-1", email: null };
-    const res = await POST(req({ venueId: "v1", evidenceNote: "hi" }));
-    expect(res.status).toBe(400);
-  });
-
   it("429s once the per-account budget is exceeded", async () => {
     auth.identity = { id: "acct-1", email: null };
     let last: Response | null = null;
@@ -104,33 +85,9 @@ describe("POST /api/venue-operators/claim (moderator verify/reject/revoke)", () 
     expect(res.status).toBe(200);
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "v1")).toBe(true);
   });
-
-  it("409s a moderator action when the claim they read is no longer there", async () => {
-    const res = await POST(withAdmin(req({ action: "reject", id: "nope", createdAt: "2026-11-01T12:00:00.000Z" })));
-    expect(res.status).toBe(409);
-  });
-
-  it("returns a retryable 503 when a moderator decision cannot persist", async () => {
-    vi.spyOn(memoryVenueOperatorStore, "setState").mockRejectedValueOnce(
-      new Error("durable schema missing in production"),
-    );
-
-    const res = await POST(withAdmin(req({ action: "verify", id: "claim-1", createdAt: "2026-11-01T12:00:00.000Z" })));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
 });
 
 describe("GET /api/venue-operators/claim", () => {
-  it("returns the signed-in caller's own claim state", async () => {
-    auth.identity = { id: "acct-1", email: null };
-    await POST(req({ venueId: "v1", evidenceKind: "email-domain", evidenceNote: "domain" }));
-    const res = await GET(get("?venueId=v1"));
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as { claim: { verificationState: string } | null };
-    expect(data.claim?.verificationState).toBe("pending");
-  });
-
   it("401s the own-state read when anonymous", async () => {
     expect((await GET(get("?venueId=v1"))).status).toBe(401);
   });

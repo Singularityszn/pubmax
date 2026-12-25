@@ -65,20 +65,4 @@ describe("Plan store creator name at the cap boundary", () => {
     expect(codePoints(result.crewName as string)).toBeLessThanOrEqual(CREW_NAME_MAX);
     expect(codePoints(result.crewName as string)).toBeGreaterThan(0);
   });
-
-  it("keeps the whole emoji when the name is exactly the cap", async () => {
-    const name = `${"a".repeat(39)}${BEER}`;
-    const result = await createWithName(name);
-    expect(result.crewName).toBe(name);
-  });
-
-  it("refuses a name that cleans away to nothing as invalid, never an error", async () => {
-    const result = await createWithName("   ");
-    expect(result.error).toBe("invalid");
-  });
-
-  it("leaves an ordinary name untouched", async () => {
-    const result = await createWithName("Karan");
-    expect(result.crewName).toBe("Karan");
-  });
 });

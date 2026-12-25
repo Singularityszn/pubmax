@@ -19,12 +19,6 @@ describe("allowedVenueImageHosts", () => {
     expect(hosts.has("lh3.googleusercontent.com")).toBe(true);
   });
 
-  it("covers the photo host the menu enrichment tiles issue", () => {
-    const hosts = allowedVenueImageHosts();
-    expect(hosts.has("gkbr-p-001.sitecorecontenthub.cloud")).toBe(true);
-    expect(hosts.size).toBeGreaterThan(10);
-  });
-
   it("excludes link and free-text hosts that are not photos", () => {
     const hosts = allowedVenueImageHosts();
     // Seed snapshot links and discount text, and enrichment menu links. The

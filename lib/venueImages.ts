@@ -39,7 +39,7 @@ export function proxiedVenueImageUrl(url: string): string {
  * the desktop card ask for 384 and be handed 688: not wrong, but a picture
  * twice the size of the box, and nothing on either side said so.
  */
-export const VENUE_IMAGE_WIDTHS = [384, 640, 1080, 1920] as const;
+const VENUE_IMAGE_WIDTHS = [384, 640, 1080, 1920] as const;
 export type VenueImageWidth = (typeof VENUE_IMAGE_WIDTHS)[number];
 
 export function isVenueImageWidth(value: number): value is VenueImageWidth {
@@ -66,7 +66,7 @@ export function proxiedVenueImageUrlAtWidth(url: string, width: VenueImageWidth)
  * ratio it is willing to pay for: capping a decorative card at 688 is what
  * stops a 3x phone asking for three times the pixels of a washed background.
  */
-export function venueImageWidthFor(
+function venueImageWidthFor(
   proxyUrl: string,
   asked: number,
   maxWidth?: VenueImageWidth,

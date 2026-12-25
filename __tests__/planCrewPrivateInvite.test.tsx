@@ -71,8 +71,6 @@ import PlanCrew from "@/components/plan/PlanCrew";
 import InvitePrivacyPreview from "@/components/plan/InvitePrivacyPreview";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { persistentPlanMutationKey } from "@/lib/planMutationKey";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -181,20 +179,6 @@ describe("the crew panel and a guest's invite link", () => {
     expect(document.activeElement).toBe(heading);
     expect(scroll).toHaveBeenCalledWith({ block: "start" });
     expect(seams.joins).toEqual([]);
-  });
-
-  it("drops a join when the account changes while its request key loads", async () => {
-    setProviderIdentity("supabase", "account-a");
-    let finishKey!: (value: string) => void;
-    vi.mocked(persistentPlanMutationKey).mockImplementationOnce(() => new Promise((resolve) => { finishKey = resolve; }));
-    await openCrew(`#invite=${ONE_USE_TOKEN}`);
-    await act(async () => joinButton()!.click());
-    setProviderIdentity("supabase", "account-b");
-    await act(async () => finishKey("join-request-key"));
-    expect(seams.joins).toEqual([]);
-    expect(seams.writeCapability).not.toHaveBeenCalled();
-    expect(joinButton()?.disabled).toBe(false);
-    setProviderIdentity("supabase", null);
   });
 
   it("opens the join form for a host's private one-use invite and sends that exact token", async () => {

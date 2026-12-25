@@ -74,7 +74,7 @@ import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { VenueKind } from "@/lib/venueKinds";
 import { positiveFeatureObservation, type VenueFeatureObservation } from "@/lib/venueFeatureEvidence";
 
-export { VENUE_KINDS, isVenueKind, type VenueKind } from "@/lib/venueKinds";
+export { isVenueKind, type VenueKind } from "@/lib/venueKinds";
 
 export type CrawlStyle =
   | "balanced"

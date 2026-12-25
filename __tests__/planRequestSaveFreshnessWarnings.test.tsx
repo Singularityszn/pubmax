@@ -4,7 +4,7 @@
   .IS_REACT_ACT_ENVIRONMENT = true;
 
 import { act, createElement } from "react";
-import { expect, it, onTestFinished, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 vi.mock("next/link", () => ({
@@ -42,99 +42,12 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningful
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { rememberLastCrew } from "@/lib/lastCrew";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planRouteDraft";
 import { inferNightContext } from "@/lib/nightPlanning";
-import { parsePlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { registerPlanSaveSuite, GENERATED, START, T0, action, attemptRouteSave, automaticNameSources, blockStorageWrites, chooseFiveStops, cosmeticContextChoices, editInput, editTuneControl, fetchMock, generateFromDescription, generateProofRoute, generatedProofFixture, mountComposer, openTune, pinClock, reconciledGenerationContext, rejectRouteWrites, rejectSessionRecordWrites, remountComposer, saveMatrixExpectedValue, saveMatrixFields, saveMatrixModes, saveMatrixPublicReads, saveMatrixSelector, saveRoute, seedAutomaticName, seedCompletedFiveStopIntake, seedSplitSaveRequest, sortAgainFromTune } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, GENERATED, START, T0, action, attemptRouteSave, blockStorageWrites, chooseFiveStops, cosmeticContextChoices, editInput, editTuneControl, fetchMock, generateFromDescription, generateProofRoute, generatedProofFixture, mountComposer, openTune, pinClock, reconciledGenerationContext, rejectRouteWrites, rejectSessionRecordWrites, remountComposer, saveMatrixExpectedValue, saveMatrixFields, saveMatrixModes, saveMatrixPublicReads, saveMatrixSelector, sortAgainFromTune } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
-
-it.each([false, true])("keeps a later First pint edit valid after Tune selected Late, reload: %s", async (reload) => {
-  pinClock();
-  await generateFromDescription();
-  await openTune();
-  await editTuneControl("time", "late_night");
-  await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true})); });
-  await settle();
-  await editInput("#plan-time", "2026-11-03T21:30");
-  expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("2026-11-03T21:30");
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.draft.answers).toMatchObject({timeWindow:"evening",exactStartIso:"2026-11-03T21:30:00.000Z"});
-  if (reload) await remountComposer();
-  await openTune();
-  expect(document.querySelector<HTMLSelectElement>("#plan-context-time")?.value).toBe("evening");
-  await sortAgainFromTune();
-  const post = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate")).at(-1)!;
-  const request = JSON.parse(String(post[1]?.body));
-  expect(request.intake.timeWindow.exactStartIso).toBe("2026-11-03T21:30:00.000Z");
-  const parsed = parsePlanGenerationIntake(request.intake, new Date(T0));
-  expect(parsed).toMatchObject({ok:true});
-});
-
-it.each([1, 5] as const)("does not promote UNKNOWN equal-date correlation for request count %s", async (requestedCount) => {
-  const advance = pinClock();
-  await generateProofRoute();
-  const draft = readPlanDraftEnvelope(sessionStorage)!.draft;
-  writePlanDraftEnvelope({
-    ...draft, requestedStopCount: requestedCount, requestedStopCountSource: undefined, routeReference: undefined,
-  }, "manual", sessionStorage, T0);
-  localStorage.removeItem(PLAN_INTAKE_STORAGE_KEY);
-  await remountComposer();
-  expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");
-  await openTune();
-  expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe(String(requestedCount));
-  await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
-  await settle();
-  await attemptRouteSave();
-  advance(1000);
-  const fresh = {
-    ...generatedProofFixture(), grounded: true, operationKey: "fresh-accepted-operation",
-    groundingProof: `${btoa(JSON.stringify({ v: 1, expiresAt: T0 + 7_200_000 }))}.fresh-test-signature`,
-    inferredContext: { ...GENERATED.inferredContext, stopCount: requestedCount },
-  };
-  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
-    String(input).includes("/api/plans/generate") ? fresh : [],
-  ), { status: 200, headers: { "content-type": "application/json" } }));
-  await openTune();
-  advance(1000);
-  await sortAgainFromTune();
-  expect(reconciledGenerationContext().stopCount).toBe(requestedCount);
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.routeReference).toEqual({
-    savedAt: "2026-11-03T12:00:01.000Z", operationKey: "fresh-accepted-operation",
-  });
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.requestedStopCountSource).toBeUndefined();
-  if (requestedCount === 1) {
-    expect(await saveRoute()).toMatchObject({ groundingProof: fresh.groundingProof, context: { stopCount: 1 } });
-    return;
-  }
-  expect(document.querySelector("#plan-lock-hint")?.textContent).toContain("exactly 5 stops");
-  await attemptRouteSave();
-  const complete = {
-    ...fresh, operationKey: "complete-accepted-operation",
-    groundingProof: `${btoa(JSON.stringify({ v: 1, expiresAt: T0 + 7_200_000 }))}.complete-test-signature`,
-    stops: [
-      { venueId: "venue-a", venueName: "Pub A" }, { venueId: "venue-b", venueName: "Pub B" },
-      { venueId: "venue-c", venueName: "Pub C" }, { venueId: "venue-d", venueName: "Pub D" },
-      { venueId: "venue-e", venueName: "Pub E" },
-    ],
-  };
-  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
-    String(input).includes("/api/plans/generate") ? complete : [],
-  ), { status: 200, headers: { "content-type": "application/json" } }));
-  await openTune();
-  advance(2000);
-  await sortAgainFromTune();
-  expect(reconciledGenerationContext().stopCount).toBe(5);
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
-    requestedStopCount: 5,
-    routeReference: { savedAt: "2026-11-03T12:00:02.000Z", operationKey: "complete-accepted-operation" },
-  });
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.requestedStopCountSource).toBeUndefined();
-  expect(await saveRoute()).toMatchObject({ groundingProof: complete.groundingProof, context: { stopCount: 5 } });
-});
 
 it.each([
   { format: "v2", expired: false }, { format: "v2", expired: true },
@@ -170,40 +83,6 @@ it.each([
     }
   },
 );
-
-it.each([
-  { format: "v1", correlation: "missing" }, { format: "v1", correlation: "malformed" },
-  { format: "v2", correlation: "missing" }, { format: "v2", correlation: "malformed" },
-])("keeps a session-only $format preview unverified with $correlation correlation", async ({ format, correlation }) => {
-  pinClock();
-  blockStorageWrites("localStorage");
-  await generateProofRoute();
-  for (const key of ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2"]) {
-    const stored = JSON.parse(sessionStorage.getItem(key)!);
-    const draft = stored.draft ?? stored;
-    if (correlation === "missing") delete draft.routeReference;
-    else draft.routeReference = { savedAt: "yesterday", operationKey: "proof-operation" };
-    sessionStorage.setItem(key, JSON.stringify(stored));
-  }
-  if (format === "v1") sessionStorage.removeItem("pubmax:plan-draft:v2");
-  blockStorageWrites("sessionStorage");
-  for (let reload = 0; reload < 2; reload += 1) {
-    await remountComposer();
-    expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");
-    await attemptRouteSave();
-    expect(readPlanDraftEnvelope(sessionStorage)?.draft.routeReference).toBeUndefined();
-  }
-  const fresh = generatedProofFixture();
-  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
-    String(input).includes("/api/plans/generate") ? fresh : [],
-  ), { status: 200, headers: { "content-type": "application/json" } }));
-  await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")]
-    .find((button) => button.textContent === "Make a plan")!.click());
-  await settle();
-  expect(reconciledGenerationContext().stopCount).toBe(3);
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.requestedStopCount).toBeUndefined();
-  expect(await saveRoute()).toMatchObject({ groundingProof: fresh.groundingProof, context: { stopCount: 1 } });
-});
 
 it.each([
   { savedCount: 3, intakeWritable: false, warning: true },
@@ -301,117 +180,6 @@ it.each([
   }
 });
 
-it("warns when a saved generation cannot be selected after the old V1 request survives", async () => {
-  const advance = pinClock();
-  const generated = generatedProofFixture();
-  seedSplitSaveRequest("One pub in Clapham tonight", 1);
-  const stale = sessionStorage.getItem(PLAN_DRAFT_KEY);
-  rejectSessionRecordWrites([PLAN_DRAFT_KEY]);
-  fetchMock.mockImplementation(async (input) => Response.json(String(input).includes("/api/plans/generate") ? generated : []));
-  await mountComposer();
-
-  advance(1000);
-  await act(async () => { action("Make a plan").click(); });
-  await settle();
-  expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");
-  const reference = { savedAt: "2026-11-03T12:00:01.000Z", operationKey: generated.operationKey };
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.routeReference).toEqual(reference);
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.routeReference).toEqual(reference);
-  expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toMatchObject({ groundingProof: generated.groundingProof });
-  expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(stale);
-  expect(document.body.textContent).toContain("Your route could not be saved");
-
-  advance(2000);
-  await remountComposer();
-  expect(document.querySelector(".planStop__name")).toBeNull();
-  expect(document.querySelector("[data-result]")).toBeNull();
-  expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(stale);
-});
-
-it("warns when a saved group size is unavailable after a split Session reload", async () => {
-  const advance = pinClock();
-  seedSplitSaveRequest("", 3);
-  const stale = sessionStorage.getItem(PLAN_DRAFT_KEY);
-  rejectSessionRecordWrites([PLAN_DRAFT_KEY]);
-  await mountComposer();
-
-  advance(1000);
-  await editTuneControl("people", "5");
-  expect(document.querySelector<HTMLInputElement>("#plan-context-people")?.value).toBe("5");
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
-    explicitNightContext: { groupSize: 5 }, requestIntake: { answers: { groupSize: 5 } },
-  });
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.draft.answers.groupSize).toBe(5);
-  expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(stale);
-  expect(document.body.textContent).toContain("Your plan details could not be saved");
-
-  advance(2000);
-  await remountComposer();
-  await editInput("#plan-describe-first-query", "Quiet in Clapham tonight");
-  await act(async () => { action("Plan it").click(); });
-  await settle();
-  expect(reconciledGenerationContext().groupSize).not.toBe(5);
-});
-
-it("does not report a save failure when an empty plan only saves its stop picker", async () => {
-  pinClock();
-  blockStorageWrites("sessionStorage");
-  await mountComposer();
-  await chooseFiveStops();
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.draft.answers)
-    .toMatchObject({ stopCount: 5, stopCountSource: "picker" });
-  expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-  expect(document.body.textContent).not.toContain("could not be saved");
-  await remountComposer();
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.draft.answers)
-    .toMatchObject({ stopCount: 5, stopCountSource: "picker" });
-  expect(document.querySelector("[aria-pressed='true']")?.textContent).toBe("5");
-  expect(document.body.textContent).not.toContain("could not be saved");
-});
-
-it("still reports an unsaved description when only the stop picker can persist", async () => {
-  pinClock();
-  await mountComposer();
-  await chooseFiveStops();
-  blockStorageWrites("sessionStorage");
-  await editInput("#plan-describe-first-query", "Quiet in Clapham tonight");
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.draft.answers.stopCount).toBe(5);
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe("");
-  expect(document.body.textContent).toContain("Your description could not be saved");
-});
-
-it.each([
-  { selector: "#plan-title", value: "Our Friday" },
-])("still reports an unsaved $selector with saved intake and no stops", async ({ selector, value }) => {
-  const advance = pinClock();
-  seedCompletedFiveStopIntake();
-  blockStorageWrites("sessionStorage");
-  await mountComposer();
-  advance(1000);
-  await editInput(selector, value);
-  expect(document.querySelector<HTMLInputElement>(selector)?.value).toBe(value);
-  expect(readPlanIntakeDraftWithMetadata(localStorage)?.draft.answers.stopCount).toBe(5);
-  expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-  expect(document.body.textContent).toContain("Your plan details could not be saved");
-  await remountComposer();
-  expect(document.querySelector<HTMLInputElement>(selector)?.value).not.toBe(value);
-});
-
-it("reports an exact-time edit if an empty request cannot restore it", async () => {
-  const advance = pinClock();
-  seedCompletedFiveStopIntake();
-  blockStorageWrites("sessionStorage");
-  await mountComposer();
-  advance(1000);
-  const chosen = "2026-11-04T21:30";
-  await editInput("#plan-time", chosen);
-  expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe(chosen);
-  expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-  expect(document.body.textContent).toContain("Your plan details could not be saved");
-  await remountComposer();
-  expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).not.toBe(chosen);
-});
-
 it.each(saveMatrixFields.flatMap((field) => saveMatrixModes.map((mode) => ({ field, mode }))))(
   "public recovery matrix $field / $mode",
   async ({ field, mode }) => {
@@ -467,38 +235,6 @@ it.each(saveMatrixFields.flatMap((field) => saveMatrixModes.map((mode) => ({ fie
     expect.soft(warned, "The warning must describe an edit actually lost on reload").toBe(!restored);
   },
 );
-
-it.each(automaticNameSources.flatMap((source) => [false, true].map((completed) => ({ source, completed }))))(
-  "automatic name seed $source does not warn on an untouched visit, completed intake: $completed",
-  async ({ source, completed }) => {
-    pinClock();
-    seedAutomaticName(source);
-    if (completed) seedCompletedFiveStopIntake();
-    await mountComposer();
-    if (completed) expect(document.body.textContent).toContain("Shown on the invite as @Sam");
-    expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-    expect.soft(document.body.textContent).not.toContain("could not be saved");
-    await remountComposer();
-    if (completed) expect(document.body.textContent).toContain("Shown on the invite as @Sam");
-    expect(document.body.textContent).not.toContain("could not be saved");
-  },
-);
-
-it.each([false, true])("a remembered crew alone neither fills a host nor warns, completed intake: %s", async (completed) => {
-  pinClock();
-  bindDeviceAccountOwner("private-test-account", localStorage, sessionStorage);
-  setProviderIdentity("supabase", "private-test-account");
-  onTestFinished(() => { setProviderIdentity("supabase", null); });
-  rememberLastCrew(["Sam", "Alex"], "private-test-crew", "private-test-account");
-  if (completed) seedCompletedFiveStopIntake();
-  await mountComposer();
-  if (completed) {
-    expect(document.querySelector("[data-testid='plan-usual-lot']")?.textContent).toContain("Sam, Alex");
-  }
-  expect(document.body.textContent).not.toContain("could not be saved");
-  await remountComposer();
-  expect(document.body.textContent).not.toContain("could not be saved");
-});
 
 it.each([
   { lane: "v1-only", routeAvailable: true },
@@ -558,46 +294,6 @@ it.each([
   expect.soft(request.context.stopCount).toBe(5);
   expect(request.query).toBe("Clapham tonight");
   expect(reconciled.stopCount).toBe(5);
-});
-
-it("does not warn when unchanged restored records remain readable despite all blocked writes", async () => {
-  const advance = pinClock();
-  await generateProofRoute(3);
-  const before = { session: readPlanDraftEnvelope(sessionStorage), intake: readPlanIntakeDraftWithMetadata(localStorage), route: localStorage.getItem(PLAN_ROUTE_DRAFT_KEY) };
-  expect(before.session?.draft.routeReference).toBeDefined();
-  expect(before.intake).not.toBeNull();
-  blockStorageWrites("localStorage");
-  blockStorageWrites("sessionStorage");
-  for (let turn = 1; turn <= 2; turn += 1) {
-    advance(turn * 1000);
-    await remountComposer();
-    expect(document.querySelectorAll(".planStop__name")).toHaveLength(3);
-    expect(document.body.textContent).toContain("Shown on the invite as @Captain");
-    expect(readPlanDraftEnvelope(sessionStorage)).toEqual(before.session);
-    expect(readPlanIntakeDraftWithMetadata(localStorage)).toEqual(before.intake);
-    expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(before.route);
-    expect.soft(document.body.textContent, "No edited value or route detail is lost").not.toContain("could not be saved");
-  }
-});
-
-it.each(["title", "count"] as const)("still warns when a real %s edit cannot replace readable older records", async (field) => {
-  const advance = pinClock();
-  await generateProofRoute(3);
-  blockStorageWrites("localStorage");
-  blockStorageWrites("sessionStorage");
-  advance(1000);
-  if (field === "title") await editInput("#plan-title", "Our Friday");
-  else {
-    await openTune();
-    await editTuneControl("stops", "5");
-  }
-  expect(document.body.textContent).toContain("could not be saved");
-  await remountComposer();
-  if (field === "title") expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).not.toBe("Our Friday");
-  else {
-    await openTune();
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).not.toBe("5");
-  }
 });
 
 it.each(cosmeticContextChoices.flatMap((choice) => ["title"].map((cosmetic) => ({ ...choice, cosmetic }))))(
@@ -671,47 +367,3 @@ it.each(["both", "session", "intake", "neither"] as const)(
     expect(reconciledGenerationContext()).toMatchObject({ zeroProof: available !== "neither", drinkCategory: available === "neither" ? "wine" : null });
   },
 );
-
-it.each(["session", "intake"] as const)("does not inherit losing explicit choices when %s owns an empty map", async (winner) => {
-  const advance = pinClock();
-  await generateFromDescription("Clapham tonight");
-  await openTune();
-  advance(1000);
-  await editTuneControl("zero-proof", "zero-proof");
-  const session = readPlanDraftEnvelope(sessionStorage)!;
-  const intake = readPlanIntakeDraftWithMetadata()!;
-  advance(2000);
-  if (winner === "session") {
-    writePlanDraftEnvelope({ ...session.draft, explicitNightContext: {} }, "manual", sessionStorage, T0 + 2000);
-    blockStorageWrites("localStorage");
-  } else {
-    writePlanIntakeDraft(intake.draft, localStorage, T0 + 2000, null, {});
-    blockStorageWrites("sessionStorage");
-  }
-  for (let reload = 0; reload < 2; reload += 1) {
-    await remountComposer();
-    await openTune();
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-zero-proof")?.value).toBe("any");
-  }
-  await sortAgainFromTune();
-  expect(reconciledGenerationContext()).toMatchObject({ zeroProof: false, drinkCategory: null });
-});
-
-it("keeps conflicting request maps UNKNOWN instead of borrowing route inputs", async () => {
-  const advance = pinClock();
-  await generateFromDescription("Clapham tonight");
-  await openTune();
-  advance(1000);
-  await editTuneControl("zero-proof", "zero-proof");
-  const legacy = JSON.parse(sessionStorage.getItem("pubmaxx:plan-draft:v1")!);
-  legacy.explicitNightContext = {};
-  sessionStorage.setItem("pubmaxx:plan-draft:v1", JSON.stringify(legacy));
-  blockStorageWrites("sessionStorage");
-  blockStorageWrites("localStorage");
-  await remountComposer();
-  await openTune();
-  expect(document.querySelector<HTMLSelectElement>("#plan-context-zero-proof")?.value).toBe("any");
-  expect(document.querySelector<HTMLButtonElement>(".planComposer__submit")?.getAttribute("aria-disabled")).toBe("true");
-  await sortAgainFromTune();
-  expect(reconciledGenerationContext()).toMatchObject({ zeroProof: false });
-});

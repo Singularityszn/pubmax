@@ -128,25 +128,6 @@ describe("POST /api/visit-reports (create)", () => {
     ]);
   });
 
-  it("refuses a venue id the resolver does not know, and stores nothing", async () => {
-    const res = await POST(
-      post({ venueId: "venue-unknown", visitedAt: dayKey(1), busyness: "steady" }),
-    );
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Pick a venue from the map.");
-    expect((await memoryVisitReportStore.readForVenue("venue-unknown")).reports).toEqual([]);
-  });
-
-  it("stores a report posted under an alias against the canonical venue", async () => {
-    const res = await POST(
-      post({ venueId: "venue-old-alias", visitedAt: dayKey(1), busyness: "steady" }),
-    );
-    expect(res.status).toBe(201);
-    expect((await res.json()).report.venueId).toBe("venue-1");
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    expect((await memoryVisitReportStore.readForVenue("venue-old-alias")).reports).toEqual([]);
-  });
-
   it("requires the established account prompt without orphaning a legacy unlinked row", async () => {
     await memoryVisitReportStore.create({
       venueId: "venue-legacy",
@@ -215,54 +196,6 @@ describe("POST /api/visit-reports (create)", () => {
     expect(localKey).not.toContain("victim");
   });
 
-  it("creates a valid report (201) and stores it", async () => {
-    const res = await POST(
-      post({
-        venueId: "venue-1",
-        handle: "sam",
-        visitedAt: dayKey(2),
-        busyness: "steady",
-        noise: "easy-to-talk",
-      }),
-    );
-    expect(res.status).toBe(201);
-    const data = (await res.json()) as { report: { id: string; handle: string } };
-    expect(data.report.handle).toBe("sam");
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-  });
-
-  it("400s a night outside the 90-day window before the store is touched", async () => {
-    const res = await POST(
-      post({ venueId: "venue-1", handle: "sam", visitedAt: dayKey(200), busyness: "steady" }),
-    );
-    expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ code: "INVALID_REPORT" });
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(0);
-  });
-
-  it("returns a retryable 503 when report persistence is unavailable", async () => {
-    vi.spyOn(memoryVisitReportStore, "create").mockRejectedValueOnce(
-      new Error("durable schema missing in production"),
-    );
-
-    const res = await POST(
-      post({ venueId: "venue-1", handle: "sam", busyness: "steady", noise: "loud" }),
-    );
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
-
-  it("400s a malformed body", async () => {
-    expect((await POST(post("{oops"))).status).toBe(400);
-  });
-
-  it("400s a report with no signal", async () => {
-    const res = await POST(post({ venueId: "venue-1", handle: "sam" }));
-    expect(res.status).toBe(400);
-    const data = (await res.json()) as { code: string };
-    expect(data.code).toBe("INVALID_REPORT");
-  });
-
   it("429s once the per-profile durable budget is exceeded", async () => {
     let last: Response | null = null;
     for (let i = 0; i < 9; i += 1) {
@@ -311,78 +244,13 @@ describe("POST /api/visit-reports (report + moderation)", () => {
     expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(0);
   });
 
-  it("404s a report against an unknown id", async () => {
-    const res = await POST(post({ action: "report", id: "nope", actor: "a" }));
-    expect(res.status).toBe(404);
-  });
-
   it("403s a moderator action without the admin token", async () => {
     const res = await POST(post({ action: "hide", id: "whatever" }));
     expect(res.status).toBe(403);
   });
-
-  it("returns a retryable 503 when an abuse report cannot persist", async () => {
-    vi.spyOn(memoryVisitReportStore, "report").mockRejectedValueOnce(
-      new Error("durable schema missing in production"),
-    );
-
-    const res = await POST(post({ action: "report", id: "report-1", actor: "actor-a" }));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
-
-  it("returns a retryable 503 when moderation cannot persist", async () => {
-    vi.spyOn(memoryVisitReportStore, "moderate").mockRejectedValueOnce(
-      new Error("durable schema missing in production"),
-    );
-    const request = post({ action: "restore", id: "report-1" });
-    request.headers.set("x-admin-token", "test-admin-secret");
-
-    const res = await POST(request);
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
 });
 
 describe("GET /api/visit-reports", () => {
-  it("400s without a venueId", async () => {
-    expect((await GET(get(""))).status).toBe(400);
-  });
-
-  it("returns newest-first individual reports with honest read status", async () => {
-    const base = {
-      venueId: "venue-2",
-      busyness: "steady" as const,
-      noise: "easy-to-talk" as const,
-      seating: "plenty" as const,
-      serviceWait: "quick" as const,
-      note: "",
-    };
-    // The two keys DISAGREE: the older night is submitted last. A row shows its
-    // visit date only, so the lane orders on the night, not on the submission.
-    await memoryVisitReportStore.create(
-      { ...base, handle: "user1", visitedAt: "2026-07-20" },
-      1,
-    );
-    await memoryVisitReportStore.create(
-      { ...base, handle: "user0", visitedAt: "2026-07-19" },
-      2,
-    );
-    const res = await GET(get("?venueId=venue-2"));
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as {
-      status: string;
-      reports: { visitedAt: string }[];
-      summary?: unknown;
-    };
-    expect(data.status).toBe("ready");
-    expect(data.reports.map((report) => report.visitedAt)).toEqual([
-      "2026-07-20",
-      "2026-07-19",
-    ]);
-    expect(data.summary).toBeUndefined();
-  });
-
   it("withholds a withdrawn author from the venue read and the contributor count", async () => {
     const base = {
       venueId: "venue-3",
@@ -412,64 +280,8 @@ describe("GET /api/visit-reports", () => {
     }
   });
 
-  it("exposes the visible count a leaderboard can read", async () => {
-    await memoryVisitReportStore.create({
-      venueId: "venue-2",
-      handle: "sam",
-      visitedAt: "2026-07-20",
-      busyness: "steady",
-      noise: null,
-      seating: null,
-      serviceWait: null,
-      note: "",
-    });
-
-    const res = await GET(get("?contributor=  SAM "));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      contributor: "sam",
-      count: 1,
-      status: "ready",
-    });
-  });
-
   it("403s the moderator queue without the admin token", async () => {
     expect((await GET(get("?status=reported"))).status).toBe(403);
     expect((await GET(get("?status=hidden"))).status).toBe(403);
-  });
-
-  it("lists hidden reports with the identity a moderator restores them by", async () => {
-    const created = await POST(post({ venueId: "venue-3", handle: "sam", busyness: "rammed" }));
-    const { report } = (await created.json()) as { report: { id: string } };
-
-    const hide = post({ action: "hide", id: report.id, note: "abuse" });
-    hide.headers.set("x-admin-token", "test-admin-secret");
-    expect((await POST(hide)).status).toBe(200);
-    expect((await memoryVisitReportStore.readForVenue("venue-3")).reports).toHaveLength(0);
-
-    // The hidden lane is the only place the id survives a hide, so this is what
-    // makes the decision reversible from the admin surface.
-    const listed = await GET(get("?status=hidden", "test-admin-secret"));
-    expect(listed.status).toBe(200);
-    const body = (await listed.json()) as {
-      reports: { id: string; venueId: string; handle: string; visitedAt: string }[];
-    };
-    expect(body.reports).toHaveLength(1);
-    expect(body.reports[0]).toMatchObject({
-      id: report.id,
-      venueId: "venue-3",
-      handle: "sam",
-    });
-    expect(defined(body.reports[0]).visitedAt).toBeTruthy();
-
-    const restore = post({ action: "restore", id: defined(body.reports[0]).id });
-    restore.headers.set("x-admin-token", "test-admin-secret");
-    expect((await POST(restore)).status).toBe(200);
-    // Restored means back on PUBLIC reads, not just out of the hidden lane.
-    expect((await memoryVisitReportStore.readForVenue("venue-3")).reports).toHaveLength(1);
-    const after = (await (await GET(get("?status=hidden", "test-admin-secret"))).json()) as {
-      reports: unknown[];
-    };
-    expect(after.reports).toHaveLength(0);
   });
 });

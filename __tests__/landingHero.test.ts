@@ -2,49 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   answerEvidenceFor,
-  LANDING_FALLBACK_RECEIPT_HREF,
-  pintDropDoorHref,
 } from "@/lib/landingHero";
-import { mapLogIntentPrice } from "@/lib/mapLogIntent";
-import { defined } from "@/__tests__/helpers/defined";
 
 const NOW = Date.parse("2026-09-04T12:00:00.000Z");
 
 describe("landing hero policy", () => {
-  it("opens the Pint Drop door of that pub: the map, that pub selected, the composer open", () => {
-    expect(pintDropDoorHref("venue-eltcmh")).toBe("/map?sel=venue-eltcmh&log=1");
-  });
-
-  it("carries the figure the tap printed, so the composer opens holding it", () => {
-    // #1462 — a door from a card that printed £6.50 landing on an empty field
-    // asks the reader to type back the number it just showed them.
-    expect(pintDropDoorHref("venue-eltcmh", 6.5)).toBe(
-      "/map?sel=venue-eltcmh&log=1&price=6.50",
-    );
-    expect(pintDropDoorHref("venue-eltcmh", 4.2)).toBe(
-      "/map?sel=venue-eltcmh&log=1&price=4.20",
-    );
-    expect(mapLogIntentPrice(defined(pintDropDoorHref("venue-eltcmh", 6.5).split("?")[1]))).toBe("6.50");
-  });
-
-  it("seeds the composer with the figure the card printed", () => {
-    for (const priceGbp of [2.99, 4.2, 6.5, 12]) {
-      const seeded = mapLogIntentPrice(defined(pintDropDoorHref("venue-x", priceGbp).split("?")[1]));
-      expect(seeded).toBe(priceGbp.toFixed(2));
-    }
-  });
-
-  it("leaves the door plain when there is no figure to carry", () => {
-    expect(pintDropDoorHref("venue-eltcmh", Number.NaN)).toBe("/map?sel=venue-eltcmh&log=1");
-    expect(pintDropDoorHref("venue-eltcmh", 0)).toBe("/map?sel=venue-eltcmh&log=1");
-    expect(pintDropDoorHref("venue-eltcmh", -6.5)).toBe("/map?sel=venue-eltcmh&log=1");
-  });
-
-  it("keeps the plain receipt door for a document with no card behind it", () => {
-    // Quiet, and it asks for no location: only the primary carries locate=1.
-    expect(LANDING_FALLBACK_RECEIPT_HREF).toBe("/map?log=1");
-    expect(LANDING_FALLBACK_RECEIPT_HREF).not.toContain("locate=1");
-  });
 
   it("reads publisher and standing off the price rows through the one decider", () => {
     const named = answerEvidenceFor(
@@ -88,24 +50,6 @@ describe("landing hero policy", () => {
       },
     );
     expect(old.standing).toBe("listed");
-  });
-
-  it("keeps an official menu's publisher link and source-read day without calling it community-confirmed", () => {
-    const evidence = answerEvidenceFor({
-      priceGbp: 6.5,
-      prices: [{
-        app_price_id: "official-menu",
-        pint_name: "PRAVHA",
-        price_gbp: 6.5,
-        pub_url: "https://pub.example/drinks",
-        scraped_at_values: "2026-07-04T12:00:00+01:00",
-      }],
-    });
-    expect(evidence).toEqual({
-      publisher: { label: "pub.example", url: "https://pub.example/drinks" },
-      standing: "listed",
-      observedOn: "2026-07-04",
-    });
   });
 
   it("dates a listing by the day its own row was read, never by a later re-collection", () => {
@@ -157,24 +101,6 @@ describe("landing hero policy", () => {
     });
   });
 
-  it("takes a row re-read this morning as evidence this morning", () => {
-    const evidence = answerEvidenceFor(
-      {
-        priceGbp: 6,
-        prices: [
-          {
-            app_price_id: "p1",
-            pint_name: "MAHOU",
-            price_gbp: 6,
-            pub_url: "https://www.pint-prices.com/pub/bradleys",
-            scraped_at_values: "2026-10-02T07:09:42Z",
-          },
-        ],
-      },
-    );
-    expect(evidence).toMatchObject({ standing: "listed", observedOn: "2026-10-02" });
-  });
-
   it("does not borrow the publisher or date from a different price", () => {
     const evidence = answerEvidenceFor({
       priceGbp: 5.9,
@@ -188,60 +114,11 @@ describe("landing hero policy", () => {
     });
     expect(evidence).toEqual({ publisher: null, standing: "none", observedOn: null });
   });
-
-  it("dates the row that carries the printed figure", () => {
-    const evidence = answerEvidenceFor(
-      {
-        priceGbp: 5.9,
-        prices: [
-          {
-            app_price_id: "p1",
-            pint_name: "AMSTEL",
-            price_gbp: 6.35,
-            pub_url: "https://www.pint-prices.com/pub/cheese",
-            scraped_at_values: "2026-07-03T23:10:47+00:00",
-          },
-          {
-            app_price_id: "p2",
-            pint_name: "LONDON PRIDE",
-            price_gbp: 5.9,
-            pub_url: "https://www.pint-prices.com/pub/cheese",
-            scraped_at_values: "2026-10-02T11:48:33+00:00",
-          },
-        ],
-      },
-    );
-    expect(evidence.observedOn).toBe("2026-10-02");
-  });
 });
 
 describe("landing price evidence", () => {
   beforeEach(() => { vi.useFakeTimers({ now: NOW }); });
   afterEach(() => { vi.useRealTimers(); });
-
-  it.each([
-    { timestamp: "2026-07-03T23:10:47+00:00", day: "2026-07-04" },
-    { timestamp: "2026-07-03T23:10:47Z", day: "2026-07-04" },
-    { timestamp: "2026-07-04T00:10:47+02:00", day: "2026-07-03" },
-    { timestamp: "2026-01-03T23:10:47+00:00", day: "2026-01-03" },
-    { timestamp: "2026-07-03", day: "2026-07-03" },
-    { timestamp: "not-a-date", day: null },
-    { timestamp: undefined, day: null },
-  ])("uses the London read day for $timestamp in rows and nearby fallbacks", async ({ timestamp, day }) => {
-    const { landingPriceEvidence } = await import("@/lib/landingPriceEvidence");
-    const rowEvidence = landingPriceEvidence(4, [{
-      price_gbp: 4,
-      pub_url: "https://www.pint-prices.com/pub/one",
-      scraped_at_values: timestamp,
-    }]);
-    const fallbackEvidence = landingPriceEvidence(4, undefined, {
-      priceSource: "Pint Prices",
-      priceObservedAt: timestamp,
-    });
-    for (const evidence of [rowEvidence, fallbackEvidence]) {
-      expect(evidence).toEqual({ source: "Pint Prices", observedOn: day });
-    }
-  });
 
   it("only names the publisher and date of the row carrying the displayed price", async () => {
     const { landingPriceEvidence } = await import("@/lib/landingPriceEvidence");

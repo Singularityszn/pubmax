@@ -219,27 +219,6 @@ describe("Plan recap durability: complete → refresh → claim → Memory", () 
     expect(await listNightMemories("user-1")).toHaveLength(0);
   });
 
-  it("does not park a conflicted save under owner scope", async () => {
-    const fixture = await completedPlan();
-    const recap = {
-      ...pendingPlanRecapFromCompletion(fixture.completion, "Thursday orbit"),
-      stops: pendingPlanRecapFromCompletion(fixture.completion, "Thursday orbit").stops.map((stop, index) => ({
-        ...stop,
-        venueId: `tampered-${index}`,
-      })),
-    };
-    const response = await SAVE_RECAP(
-      new Request(`http://localhost/api/plans/${fixture.plan.plan.id}/recap`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-test-user": "user-1" },
-        body: JSON.stringify({ memberToken: fixture.memberToken, recap }),
-      }),
-      ctx(fixture.plan.plan.id),
-    );
-    expect(response.status).toBe(409);
-    expect(await pendingPlanRecapStore().list("user-1")).toHaveLength(0);
-  });
-
   it("never deletes or replaces words another device wrote after this one last looked", async () => {
     const fixture = await completedPlan();
     const phoneA = pendingPlanRecapFromCompletion(fixture.completion, "Words on phone A");

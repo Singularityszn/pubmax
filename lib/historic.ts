@@ -101,16 +101,6 @@ export async function loadHistoricPubs(): Promise<HistoricPub[]> {
   return (await loadHistoricPubsWithStatus()).pubs;
 }
 
-export function resetHistoricPubsForTests(): void {
-  if (
-    process.env.NODE_ENV === "test" ||
-    Boolean(process.env.VITEST) ||
-    Boolean(process.env.VITEST_WORKER_ID)
-  ) {
-    cached = null;
-  }
-}
-
 const PLACE_LABEL_MAX = 60;
 
 /**

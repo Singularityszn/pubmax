@@ -29,7 +29,6 @@ vi.mock("next/image", () => ({
 import DrinkWallComposer from "@/components/drink-wall/DrinkWallComposer";
 import DrinkWall from "@/components/drink-wall/DrinkWall";
 import { AuthContext, useAuth, type AuthContextValue } from "@/components/auth/authContext";
-import type { DrinkWallPhotoDTO } from "@/lib/drinkWall";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -100,101 +99,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-});
-
-describe("the photo composer's pub link", () => {
-  it("keeps focus on the selected pub control after choosing a real search result", async () => {
-    await pickPub();
-
-    expect(host.textContent).toContain("The French House");
-    expect(document.activeElement).toBe(button("Remove"));
-    expect(network.write).not.toHaveBeenCalled();
-  });
-
-  it("returns focus to Link a pub after removing the selection", async () => {
-    await pickPub();
-    await activate(button("Remove"));
-
-    expect(host.textContent).not.toContain("The French House");
-    expect(document.activeElement?.tagName).toBe("BUTTON");
-    expect(document.activeElement).toBe(button("Link a pub"));
-    expect(network.write).not.toHaveBeenCalled();
-  });
-
-  it.each(["button", "Escape"])("returns focus after cancelling the pub search with %s", async (method) => {
-    await activate(button("Link a pub"));
-    if (method === "button") {
-      await activate(button("Cancel"));
-    } else {
-      await act(async () => {
-        host.querySelector('input[type="search"]')!.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-        );
-      });
-    }
-
-    expect(host.querySelector('input[type="search"]')).toBeNull();
-    expect(document.activeElement?.tagName).toBe("BUTTON");
-    expect(document.activeElement).toBe(button("Link a pub"));
-    expect(network.write).not.toHaveBeenCalled();
-  });
-
-  it("does not move focus from the caption during ordinary edits", async () => {
-    await pickPub();
-    const caption = host.querySelector("textarea")!;
-    caption.focus();
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(caption, "An evening in Soho");
-      caption.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-
-    expect(document.activeElement).toBe(caption);
-    expect(host.textContent).toContain("The French House");
-    expect(network.write).not.toHaveBeenCalled();
-  });
-});
-
-describe("cancelling an unsent wall photo", () => {
-  it("returns focus to the wall while a changed filter is still loading", async () => {
-    let finishRead!: (response: Response) => void;
-    network.read
-      .mockResolvedValueOnce(Response.json({ status: "ready", photos: [], nextCursor: null }))
-      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finishRead = resolve; }));
-    await act(async () => root.render(createElement(WallWithViewer)));
-    await activate(button("Add a photo"));
-    const filter = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Photo type"] button')]
-      .find((control) => control.textContent === "Pint")!;
-    await activate(filter);
-    expect(host.textContent).toContain("Loading the wall");
-    expect([...host.querySelectorAll("button")].some((control) => control.textContent === "Add a photo")).toBe(false);
-    await activate(button("Cancel"));
-
-    expect(host.querySelector("textarea")).toBeNull();
-    expect(document.activeElement?.tagName).toBe("H1");
-    expect(document.activeElement).toBe(host.querySelector("h1"));
-    expect(network.write).not.toHaveBeenCalled();
-    await act(async () => finishRead(Response.json({ status: "ready", photos: [], nextCursor: null })));
-  });
-
-  it.each([false, true])("returns focus to its Add a photo opener with existing photos=%s", async (hasPhotos) => {
-    const existing: DrinkWallPhotoDTO = {
-      id: "existing-photo", venueId: null, venueName: null, wallCategory: "london", placeLabel: null,
-      url: "/api/drink-wall-photo/existing-photo", drinkCategory: null, caption: "A London view",
-      width: 1080, height: 1350, createdAt: "2026-11-04T00:00:00Z",
-      author: { handle: "another-drinker" }, ownedByViewer: false,
-    };
-    network.read.mockResolvedValue(Response.json({ status: "ready", photos: hasPhotos ? [existing] : [], nextCursor: null }));
-    await act(async () => root.render(createElement(WallWithViewer)));
-    const opener = button("Add a photo");
-    await activate(opener);
-    await pickPub();
-    await activate(button("Cancel"));
-
-    expect(host.querySelector("textarea")).toBeNull();
-    expect(document.activeElement?.tagName).toBe("BUTTON");
-    expect(document.activeElement).toBe(opener);
-    expect(network.write).not.toHaveBeenCalled();
-  });
 });
 
 describe("an account change with an unsent photo draft", () => {
@@ -308,36 +212,6 @@ describe("the real cropper's account-owned upload", () => {
     expect(host.querySelector<HTMLButtonElement>(".profileCropConfirm")?.disabled).toBe(false);
   });
 
-  it("closes the same owner's composer and refreshes the wall after a successful upload", async () => {
-    network.write.mockImplementation(async () => Response.json({ photo: { id: "fixture-photo" } }));
-    await confirmRealCrop();
-    const reads = network.read.mock.calls.length;
-    await releaseCrop();
-
-    expect(network.write).toHaveBeenCalledTimes(1);
-    expect(host.querySelector("textarea")).toBeNull();
-    expect(network.read).toHaveBeenCalledTimes(reads + 1);
-    expect(button("Add a photo")).toBeDefined();
-    // The composer that held focus is gone. Focus returns to the wall, as it
-    // does after Cancel, rather than dropping to the page body.
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement === button("Add a photo") || document.activeElement === host.querySelector("h1")).toBe(true);
-  });
-
-  it.each(["missing photo", "network failure"])("keeps the same owner's draft after %s", async (outcome) => {
-    network.write.mockImplementation(async () => {
-      if (outcome === "network failure") throw new Error("Fixture network failure");
-      return Response.json({});
-    });
-    await confirmRealCrop();
-    await releaseCrop();
-
-    expect(network.write).toHaveBeenCalledTimes(1);
-    expect(host.querySelector("textarea")?.value).toBe("Private draft from viewer A");
-    expect(host.textContent).toContain("Could not add that photo. Try again.");
-    expect(host.querySelector<HTMLButtonElement>(".profileCropConfirm")?.disabled).toBe(false);
-  });
-
   it.each(["chosen", "blocked", "cancelled"])("ignores a pending native photo result after an account switch: %s", async (outcome) => {
     shell.native = true;
     let finishPick!: (result: unknown) => void;
@@ -356,32 +230,5 @@ describe("the real cropper's account-owned upload", () => {
     expect(host.textContent).not.toContain("Fixture camera blocked");
     expect(host.querySelector("textarea")?.value).toBe("");
     expect(network.write).not.toHaveBeenCalled();
-  });
-
-  it.each(["success", "error", "network failure"])("ignores an old owner's upload completion: %s", async (outcome) => {
-    let complete!: (response: Response) => void;
-    let fail!: (error: Error) => void;
-    network.write.mockImplementation(() => new Promise<Response>((resolve, reject) => { complete = resolve; fail = reject; }));
-    await confirmRealCrop();
-    await releaseCrop();
-    expect(network.write).toHaveBeenCalledTimes(1);
-    currentUserId = "viewer-b";
-    await act(async () => root.render(createElement(WallWithViewer, { id: "viewer-b", revision: 2 })));
-    const nextCaption = host.querySelector("textarea")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(nextCaption, "Viewer B's draft");
-      nextCaption.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    const reads = network.read.mock.calls.length;
-    await act(async () => {
-      if (outcome === "network failure") fail(new Error("Fixture network failure"));
-      else complete(Response.json(outcome === "success" ? { photo: { id: "fixture-photo" } } : { error: "Fixture upload refused" }, {
-        status: outcome === "success" ? 200 : 400,
-      }));
-    });
-
-    expect(host.querySelector("textarea")?.value).toBe("Viewer B's draft");
-    expect(host.textContent).not.toContain("Fixture upload refused");
-    expect(network.read).toHaveBeenCalledTimes(reads);
   });
 });

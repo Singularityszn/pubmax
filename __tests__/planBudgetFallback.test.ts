@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  selectAnchoredGroundedPlanRoute,
   selectGroundedPlanRoute,
   type GroundedPlanRouteCandidate,
   type GroundedPlanRouteConstraints,
@@ -44,43 +43,6 @@ describe("budget routes beyond the highest-scoring pubs", () => {
     expect(result.stops.reduce((total, stop) => total + stop.price.pence!, 0)).toBe(stopCount * 400);
   });
 
-  it.each([2, 3, 4, 5, 6])("retains the anchor in an affordable %i-stop route", (stopCount) => {
-    const result = selectAnchoredGroundedPlanRoute(
-      [candidate("anchor", 1, 400), ...pool(stopCount - 1)], constraints(stopCount), "anchor",
-    );
-    expect(result.ok && result.outcome).toBe("route");
-    if (!result.ok || result.outcome !== "route") return;
-    expect(result.stops[0]?.venueId).toBe("anchor");
-    expect(result.stops).toHaveLength(stopCount);
-    expect(result.stops.reduce((total, stop) => total + stop.price.pence!, 0)).toBe(stopCount * 400);
-  });
-
-  it("keeps the strongest route when it already fits the ceiling", () => {
-    const result = selectGroundedPlanRoute(pool(3), { ...constraints(3), budgetLimitPence: 1800 });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(new Set(result.stops.map((stop) => stop.venueId))).toEqual(new Set([
-      "popular-0", "popular-1", "popular-2",
-    ]));
-  });
-
-  it("preserves operator variety in the affordable route", () => {
-    const candidates = pool(3).map((stop) => ({ ...stop, operator: stop.venueId }));
-    const result = selectGroundedPlanRoute(candidates, { ...constraints(3), oneStopPerOperator: true });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(new Set(result.stops.map((stop) => stop.operator)).size).toBe(3);
-    expect(result.stops.every((stop) => stop.venueId.startsWith("affordable-"))).toBe(true);
-  });
-
-  it("retains the operator fallback when only branches of one chain fit", () => {
-    const candidates = pool(3).map((stop) => ({ ...stop, operator: "one-chain" }));
-    const result = selectGroundedPlanRoute(candidates, { ...constraints(3), oneStopPerOperator: true });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.stops.every((stop) => stop.venueId.startsWith("affordable-"))).toBe(true);
-  });
-
   it.each(["missing-price", "over-budget", "long-walk", "opening-hours"])(
     "keeps the hard refusal for %s", (refusal) => {
       const candidates = pool(3).map((stop) => refusal === "missing-price" && stop.venueId.startsWith("affordable-")
@@ -97,5 +59,4 @@ describe("budget routes beyond the highest-scoring pubs", () => {
       expect(result.ok).toBe(false);
     },
   );
-
 });

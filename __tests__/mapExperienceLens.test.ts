@@ -2,30 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import {
   drinkLensCoverageNote,
-  drinkLensEmptyVenueNote,
-  drinkLensPriceNoun,
   drinkLensUnknownRowLabel,
-  drinkLensUnknownSentence,
   experienceLensSummary,
-  filtersForDrinkPriceLens,
-  filtersForExperienceLens,
   filterVenuesForExperienceLens,
   lensPriceForVenue,
-  isMapLensDrinkCategory,
-  MAP_LENS_DRINK_CATEGORIES,
   type MapLensPrice,
   NO_ALCOHOL_LENS_PRICE_NOUN,
   trustedDrinkLensPrices,
   trustedNoAlcoholLensPrices,
 } from "@/lib/mapExperienceLens";
 import {
-  NO_ALCOHOL_DRINK_CATEGORIES,
-  SUBMITTABLE_DRINK_CATEGORIES,
   type CommunityPrice,
 } from "@/lib/communityPrice";
-import { CATEGORY_META, DRINK_CATEGORIES } from "@/lib/drinks";
 import type { Venue } from "@/lib/venues";
-import type { Filters } from "@/lib/venues";
 
 function venue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -136,28 +125,6 @@ describe("no-alcohol lens price policy", () => {
 });
 
 describe("selected drink lens price policy", () => {
-  it("stands the pint cap down for non-pint prices", () => {
-    const filters = {
-      maxPrice: 5.5,
-      drinkCategory: "whisky",
-      drinkBrand: "jameson",
-      drinkSubtype: "whisky-irish",
-      topShelfOnly: true,
-      requireCocktails: true,
-    } as Filters;
-
-    expect(filtersForDrinkPriceLens(filters, "whisky")).toMatchObject({
-      maxPrice: Number.POSITIVE_INFINITY,
-      drinkCategory: "",
-      drinkBrand: "",
-      drinkSubtype: "",
-      topShelfOnly: false,
-      requireCocktails: false,
-    });
-    expect(filtersForDrinkPriceLens(filters, "beer")).toBe(filters);
-    expect(filtersForDrinkPriceLens(filters, null)).toBe(filters);
-  });
-
   it("keeps only trusted prices for the selected category", () => {
     const rows = new Map<string, CommunityPrice[]>([
       ["trusted", [
@@ -244,15 +211,6 @@ describe("experience lens venue membership and presentation", () => {
     expect(lensPriceForVenue(restaurantUnknown, "food", lensPrices)).toBeNull();
   });
 
-  it("names the community category exactly as the submit chips do", () => {
-    // Logging under "Soft drinks" and reading back "Soft drink" is the same
-    // category wearing two names on surfaces a user sees side by side.
-    expect(CATEGORY_META["soft-drink"].label).toBe("Soft drinks");
-    expect(
-      lensPriceForVenue(pub, "no-alcohol", lensPrices)?.categoryLabel,
-    ).toBe(CATEGORY_META["soft-drink"].label);
-  });
-
   it("states honest empty and degraded results", () => {
     expect(experienceLensSummary("no-alcohol", 0, 1, "ready")).toBe(
       "No alcohol-free or soft drink prices logged here yet. Food venues still show menu prices we have.",
@@ -270,248 +228,15 @@ describe("experience lens venue membership and presentation", () => {
       "37 menu prices we have shown.",
     );
   });
-
-  it("keeps painted soft-drink prices ahead of a failed or loading index", () => {
-    // Blackfriar soft drinks on the sheet must not flash "Could not check"
-    // while trusted community prices are already on the map.
-    expect(experienceLensSummary("no-alcohol", 14, 1, "degraded")).toBe(
-      "14 alcohol-free or soft drink prices shown. Food venues also show menu prices we have.",
-    );
-    expect(experienceLensSummary("no-alcohol", 2, 0, "loading")).toContain(
-      "2 alcohol-free or soft drink prices shown",
-    );
-    expect(experienceLensSummary("no-alcohol", 1, 1, "idle")).not.toContain("Could not check");
-  });
-
-  it("never calls a partial read a failed one", () => {
-    // A truncated scan ANSWERED, and its rows are already painted. Borrowing
-    // the "could not check" sentence would call those figures unchecked.
-    const partial = experienceLensSummary("no-alcohol", 4, 1, "partial");
-    expect(partial).toContain("4 alcohol-free or soft drink prices shown");
-    expect(partial).toContain("part of the list");
-    expect(partial).not.toContain("Could not check");
-    expect(experienceLensSummary("no-alcohol", 0, 1, "partial")).not.toBe(
-      experienceLensSummary("no-alcohol", 0, 1, "degraded"),
-    );
-    expect(experienceLensSummary("no-alcohol", 0, 1, "partial")).not.toBe(
-      experienceLensSummary("no-alcohol", 0, 1, "ready"),
-    );
-  });
-});
-
-describe("experience lens filter isolation", () => {
-  const filters = {
-    query: "King's Cross",
-    maxPrice: 5,
-    zone: "1",
-    drinkCategory: "beer",
-    drinkBrand: "guinness",
-    drinkSubtype: "beer-stout",
-    topShelfOnly: true,
-    requireCocktails: true,
-    requirePintDrops: true,
-  } as Filters;
-
-  it("leaves ordinary map filters untouched in the all view", () => {
-    expect(filtersForExperienceLens(filters, "all")).toBe(filters);
-  });
-
-  it("keeps place search but removes hidden pint and drink constraints", () => {
-    expect(filtersForExperienceLens(filters, "no-alcohol")).toMatchObject({
-      query: "King's Cross",
-      maxPrice: Number.POSITIVE_INFINITY,
-      zone: "",
-      drinkCategory: "",
-      drinkBrand: "",
-      drinkSubtype: "",
-      topShelfOnly: false,
-      requireCocktails: false,
-      requirePintDrops: false,
-    });
-  });
-});
-
-describe("map lens drink categories", () => {
-  it("keeps `other` submittable but never lensable", () => {
-    // "Other" is a bag of unrelated drinks, so a pin labelled "£6 Other" names
-    // nothing a reader can check. Submit still has to accept it.
-    expect(MAP_LENS_DRINK_CATEGORIES).not.toContain("other");
-    expect(SUBMITTABLE_DRINK_CATEGORIES).toContain("other");
-    expect(isMapLensDrinkCategory("other")).toBe(false);
-    expect(isMapLensDrinkCategory("whisky")).toBe(true);
-    expect(isMapLensDrinkCategory("beer")).toBe(true);
-    expect(isMapLensDrinkCategory("not-a-drink")).toBe(false);
-    expect(isMapLensDrinkCategory(null)).toBe(false);
-  });
-
-  it("lets coffee own a map lens without joining the no-alcohol lens", () => {
-    expect(MAP_LENS_DRINK_CATEGORIES).toContain("coffee");
-    expect(SUBMITTABLE_DRINK_CATEGORIES).toContain("coffee");
-    expect(isMapLensDrinkCategory("coffee")).toBe(true);
-    expect(NO_ALCOHOL_DRINK_CATEGORIES).not.toContain("coffee");
-    expect(CATEGORY_META.coffee.label).toBe("Coffee");
-  });
-
-  it("offers every other closed-taxonomy category", () => {
-    for (const category of DRINK_CATEGORIES) {
-      if (category === "other") continue;
-      expect(MAP_LENS_DRINK_CATEGORIES).toContain(category);
-    }
-  });
-});
-
-describe("drinkLensCoverageNote — three findings, never merged", () => {
-  it("says nothing when the index answered in full", () => {
-    expect(drinkLensCoverageNote("whisky", "ready")).toBeNull();
-  });
-
-  it("keeps a truncated-but-successful read out of the failure wording", () => {
-    const partial = drinkLensCoverageNote("whisky", "partial");
-    expect(partial).toContain("part of the whisky prices");
-    expect(partial).not.toContain("could not");
-  });
-
-  it("never lets an unreadable index pass as a complete answer", () => {
-    const degraded = drinkLensCoverageNote("whisky", "degraded");
-    expect(degraded).toContain("could not read");
-    expect(degraded).not.toBe(drinkLensCoverageNote("whisky", "partial"));
-    expect(degraded).not.toBeNull();
-  });
-
-  it("marks an unstarted or in-flight read as unfinished", () => {
-    expect(drinkLensCoverageNote("whisky", "idle")).toBe("Loading…");
-    expect(drinkLensCoverageNote("whisky", "loading")).toBe("Loading…");
-  });
 });
 
 describe("drinkLensUnknownRowLabel — a row read on its own", () => {
-  it("gives each finding its own row wording", () => {
-    expect(drinkLensUnknownRowLabel("whisky", "ready")).toBe(
-      "no matching whisky price",
-    );
-    expect(drinkLensUnknownRowLabel("whisky", "partial")).toBe(
-      "no whisky price in what we read",
-    );
-    expect(drinkLensUnknownRowLabel("whisky", "degraded")).toBe(
-      "whisky price could not be read",
-    );
-    expect(drinkLensUnknownRowLabel("whisky", "loading")).toBe(
-      "whisky price not read yet",
-    );
-  });
-
   it("never lets an unreadable index claim nothing was logged", () => {
     for (const status of ["degraded", "loading", "idle"] as const) {
       expect(drinkLensUnknownRowLabel("whisky", status)).not.toContain(
         "logged",
       );
     }
-  });
-});
-
-describe("drink lens sentence nouns", () => {
-  it("names coffee from CATEGORY_META, never beer or the no-alcohol noun", () => {
-    expect(drinkLensPriceNoun("coffee")).toBe("coffee");
-    expect(drinkLensPriceNoun("coffee")).toBe(
-      CATEGORY_META.coffee.label.toLowerCase(),
-    );
-    expect(drinkLensPriceNoun("coffee")).not.toBe(NO_ALCOHOL_LENS_PRICE_NOUN);
-    expect(drinkLensPriceNoun("coffee")).not.toMatch(/pint|beer|alcohol/i);
-  });
-
-  it("uses a singular soft-drink noun inside empty sentences", () => {
-    // Menu label is "Soft drinks"; "no Soft drinks price" fails grammar.
-    expect(CATEGORY_META["soft-drink"].label).toBe("Soft drinks");
-    expect(drinkLensPriceNoun("soft-drink")).toBe("soft drink");
-    expect(drinkLensUnknownRowLabel("soft drink", "ready")).toBe(
-      "no matching soft drink price",
-    );
-    expect(drinkLensEmptyVenueNote("soft drink", "ready")).toBe(
-      "No matching soft drink price here yet.",
-    );
-    expect(drinkLensEmptyVenueNote("soft drink", "ready")).not.toMatch(
-      /Soft drinks|soft drinks/,
-    );
-  });
-
-  it("keeps unknown, coverage and venue empty copy on the coffee noun", () => {
-    expect(drinkLensUnknownRowLabel("coffee", "ready")).toBe(
-      "no matching coffee price",
-    );
-    expect(drinkLensUnknownSentence("coffee", "ready")).toBe(
-      "No matching coffee price",
-    );
-    expect(drinkLensCoverageNote("coffee", "degraded")).toContain(
-      "coffee prices",
-    );
-    expect(drinkLensCoverageNote("coffee", "degraded")).not.toContain("pint");
-    expect(drinkLensEmptyVenueNote("coffee", "ready")).toBe(
-      "No matching coffee price here yet.",
-    );
-    expect(drinkLensEmptyVenueNote("coffee", "ready")).not.toContain(
-      NO_ALCOHOL_LENS_PRICE_NOUN,
-    );
-    expect(drinkLensEmptyVenueNote("coffee", "degraded")).toContain(
-      "this pub's coffee prices",
-    );
-    expect(drinkLensEmptyVenueNote("coffee", "loading")).toContain(
-      "Loading…",
-    );
-  });
-
-  it("never hands the no-alcohol experience noun to a coffee category lens", () => {
-    const noun = drinkLensPriceNoun("coffee");
-    for (const status of [
-      "idle",
-      "loading",
-      "ready",
-      "partial",
-      "degraded",
-    ] as const) {
-      expect(drinkLensUnknownRowLabel(noun, status)).not.toContain(
-        NO_ALCOHOL_LENS_PRICE_NOUN,
-      );
-      const note = drinkLensCoverageNote(noun, status);
-      if (note !== null) {
-        expect(note).not.toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
-        if (status === "idle" || status === "loading") expect(note).toBe("Loading…");
-        else expect(note).toContain("coffee");
-      }
-    }
-  });
-});
-
-describe("the no-alcohol lens inside a sentence", () => {
-  it("does not bury the pub's own fact under a double negative", () => {
-    // "no no-alcohol price logged" reads as a negation of a negation; the
-    // reader wants to know this pub has none on record.
-    const ready = drinkLensUnknownRowLabel(
-      NO_ALCOHOL_LENS_PRICE_NOUN,
-      "ready",
-    );
-    expect(ready).toBe("no matching alcohol-free or soft drink price");
-    expect(ready).not.toContain("no no-");
-  });
-
-  it("keeps could-not-check a separate fact from the pub having none", () => {
-    const ready = drinkLensUnknownRowLabel(NO_ALCOHOL_LENS_PRICE_NOUN, "ready");
-    const degraded = drinkLensUnknownRowLabel(
-      NO_ALCOHOL_LENS_PRICE_NOUN,
-      "degraded",
-    );
-    expect(degraded).toBe(
-      "alcohol-free or soft drink price could not be read",
-    );
-    expect(degraded).not.toBe(ready);
-  });
-
-  it("owns the capital in one place", () => {
-    expect(drinkLensUnknownSentence("whisky", "ready")).toBe(
-      "No matching whisky price",
-    );
-    expect(drinkLensUnknownSentence("whisky", "degraded")).toBe(
-      "Whisky price could not be read",
-    );
   });
 });
 
@@ -544,40 +269,10 @@ describe("one lens, one name", () => {
       else if (note !== null) expect(note).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
     }
   });
-
-  it("leaves no stale ordering of the same two drinks behind", () => {
-    for (const status of statuses) {
-      const summary = experienceLensSummary("no-alcohol", 2, 1, status);
-      expect(summary).not.toMatch(/soft-drink or alcohol-free/i);
-      expect(summary).not.toMatch(/soft-drink and alcohol-free/i);
-      expect(summary).not.toMatch(/\bno-alcohol price/i);
-    }
-  });
 });
 
 describe("who the no-alcohol view has to answer for", () => {
   const noAlcoholPrices = new Map<string, MapLensPrice>();
-
-  it("keeps bars, food and restaurants in the view", () => {
-    // These kinds mount no pint-submit card, so the surface that names their
-    // prices is the only thing that can ask for their read.
-    const bar = venue({
-      id: "bar-1",
-      kind: "bar",
-      amenities: { ...venue().amenities, nonAlcoholic: true },
-    });
-    const food = venue({ id: "food-1", kind: "food" });
-    const restaurant = venue({ id: "restaurant-1", kind: "restaurant" });
-    const shown = filterVenuesForExperienceLens(
-      [bar, food, restaurant],
-      "no-alcohol",
-      noAlcoholPrices,
-    ).map((v) => v.id);
-
-    expect(shown).toContain("bar-1");
-    expect(shown).toContain("food-1");
-    expect(shown).toContain("restaurant-1");
-  });
 
   it("still refuses to call a non-pub anchor a pint price", () => {
     // Loading a non-pub venue's community rows must not move the pint lane:

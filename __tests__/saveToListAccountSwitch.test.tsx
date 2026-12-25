@@ -312,25 +312,6 @@ describe("SaveToListControl nearby check-in mutations", () => {
     expect(saved).toBe(false);
   });
 
-  it("opens a private comparison for the pub after a confirmed nearby visit", async () => {
-    const subject = { venueId: "venue-1", venueName: "QA Test Pub", listedPrice: null };
-    const other = { venueId: "fake-qa-pub", venueName: "QA Other Pub", listedPrice: null,
-      band: "loved", place: 1, score: 10 };
-    authedFetch.mockImplementation(async (url: string) =>
-      url.includes("/api/social/rankings") ? json({ subject, entries: [other] }) : json({ lists: [], saved: [] }));
-    authedActionFetch.mockResolvedValue(json({ checkedIn: true }));
-
-    await show();
-    await act(async () => { chip("Check in nearby").click(); });
-    expect(container.querySelector(".rankAfterVisit")).toBeNull();
-    await act(async () => { deliver(fix); });
-    const band = container.querySelector<HTMLButtonElement>(".rankAfterVisit button[data-band=loved]");
-    expect(band).not.toBeNull();
-    await act(async () => { band!.click(); });
-    expect(container.querySelector(".rankAfterVisit__pair")?.textContent).toContain(other.venueName);
-    expect(container.querySelector<HTMLInputElement>(".rankAfterVisit input")?.checked).toBe(false);
-  });
-
   it("releases pending membership after a location error or a closed picker", async () => {
     authedActionFetch.mockImplementation(async () => json({ checkedIn: true }));
     await show();

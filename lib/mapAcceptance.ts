@@ -30,7 +30,7 @@ import { browseSelectionUrl, refreshSelectionUrl } from "@/lib/mapSelectionHisto
 import type { VenueAcceptedTelemetry } from "@/lib/venueAcceptance";
 
 /** Valid PlanningIntent sources that a Map acceptance can legitimately carry. */
-export function isPlanningIntentSource(
+function isPlanningIntentSource(
   value: string | null | undefined,
 ): value is PlanningIntentSource {
   return (
@@ -45,7 +45,7 @@ export function isPlanningIntentSource(
  * unknown, or accept-less arrival yields null (a later Map-search selection sets
  * "map-search" instead). Never guesses a source from the current UI.
  */
-export function initialAcceptanceSource(search: string): PlanningIntentSource | null {
+function initialAcceptanceSource(search: string): PlanningIntentSource | null {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   if (params.get("accept") !== "1") return null;
   const src = params.get("src");
@@ -58,7 +58,7 @@ export function initialAcceptanceSource(search: string): PlanningIntentSource | 
  * the undated map directory listing — the server re-derives the canonical area,
  * price, and freshness from the Venue id.
  */
-export function buildMapAcceptanceIntentInput(input: {
+function buildMapAcceptanceIntentInput(input: {
   source: PlanningIntentSource;
   cityId: CityId;
   acceptedVenueId: string;

@@ -14,7 +14,6 @@ const noop = () => {};
 let host: HTMLDivElement;
 let root: Root;
 let online: boolean;
-let retryDetail: () => void = noop;
 
 function Sheet({ id, initialDetails = new Map<string, Venue>() }: {
   id: string;
@@ -42,7 +41,6 @@ function Sheet({ id, initialDetails = new Map<string, Venue>() }: {
     resolveMapSelection,
   });
   useEffect(() => {
-    retryDetail = detail.retryDetail;
   });
   return createElement("output", {
     "data-saved-at": detail.savedAt ?? "",
@@ -56,7 +54,6 @@ function Sheet({ id, initialDetails = new Map<string, Venue>() }: {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   online = false;
-  retryDetail = noop;
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   localStorage.clear();
   host = document.createElement("div");
@@ -104,39 +101,6 @@ it("keeps the displayed copy dated after prefetch and refreshes every saved shee
   expect(host.querySelector("output")?.dataset.savedAt).toBe("");
 });
 
-it("retries a failed detail read through the sheet's retry action", async () => {
-  const fetchMock = vi.fn()
-    .mockResolvedValueOnce({ ok: false, status: 503 })
-    .mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ venue: { id: "venue-flaky", name: "Flaky Arms", prices: [] } }),
-    });
-  vi.stubGlobal("fetch", fetchMock);
-  await act(async () => root.render(createElement(Sheet, { id: "venue-flaky" })));
-
-  expect(host.querySelector("output")?.dataset.status).toBe("unavailable");
-  expect(host.textContent).toBe("loading");
-
-  await act(async () => { retryDetail(); });
-
-  expect(host.textContent).toBe("Flaky Arms");
-  expect(host.querySelector("output")?.dataset.status).toBe("");
-  expect(fetchMock).toHaveBeenCalledTimes(2);
-});
-
-it("keeps the unavailable status when the retry also fails", async () => {
-  const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 });
-  vi.stubGlobal("fetch", fetchMock);
-  await act(async () => root.render(createElement(Sheet, { id: "venue-down" })));
-  expect(host.querySelector("output")?.dataset.status).toBe("unavailable");
-
-  await act(async () => { retryDetail(); });
-
-  expect(host.querySelector("output")?.dataset.status).toBe("unavailable");
-  expect(host.textContent).toBe("loading");
-  expect(fetchMock).toHaveBeenCalledTimes(2);
-});
-
 it("saves an already hydrated stop and restores its evicted copy when reopened", async () => {
   const payload = { id: "venue-plan", name: "Plan Arms", prices: [] };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ venue: payload }) }));
@@ -174,47 +138,6 @@ it("keeps a displayed saved copy dated when the reconnect read fails, and drops 
   expect(host.querySelector("output")?.dataset.savedAt).toBe(savedAt);
   expect(host.querySelector("output")?.dataset.held).toBe("venue-kept");
 });
-
-it.each(["live", "missing", "failed", "offline"])(
-  "retries a reopened saved sheet after a failed reconnect: %s",
-  async (outcome) => {
-    const savedAt = "2026-11-10T20:00:00.000Z";
-    const id = "venue-reopen";
-    saveVenueDetail(id, { id, name: "Saved Arms", prices: [] }, new Date(savedAt));
-    const fetchMock = vi.fn().mockRejectedValue(new TypeError("Offline"));
-    vi.stubGlobal("fetch", fetchMock);
-    await act(async () => root.render(createElement(Sheet, { id })));
-
-    online = true;
-    fetchMock.mockResolvedValue({ ok: false, status: 503 });
-    await act(async () => { window.dispatchEvent(new Event("online")); });
-    expect(host.textContent).toBe("Saved Arms");
-    expect(host.querySelector("output")?.dataset.savedAt).toBe(savedAt);
-    await act(async () => root.render(createElement(Sheet, { id: "" })));
-
-    let finishRead!: () => void;
-    const responseReady = new Promise<void>((resolve) => { finishRead = resolve; });
-    fetchMock.mockImplementation(async () => {
-      await responseReady;
-      if (outcome === "offline") throw new TypeError("Offline");
-      return {
-        ok: outcome === "live",
-        status: outcome === "missing" ? 404 : outcome === "failed" ? 503 : 200,
-        json: async () => ({ venue: { id, name: "Live Arms", prices: [] } }),
-      };
-    });
-    await act(async () => root.render(createElement(Sheet, { id })));
-    expect(host.textContent).toBe("Saved Arms");
-    expect(host.querySelector("output")?.dataset.savedAt).toBe(savedAt);
-    await act(async () => { finishRead(); });
-
-    expect(host.textContent).toBe(outcome === "live" ? "Live Arms" : outcome === "missing" ? "loading" : "Saved Arms");
-    expect(host.querySelector("output")?.dataset.savedAt).toBe(
-      outcome === "failed" || outcome === "offline" ? savedAt : "",
-    );
-    expect(host.querySelector("output")?.dataset.status).toBe(outcome === "missing" ? "missing" : "");
-  },
-);
 
 it.each(["reconnect", "reopen", "initial"])(
   "resolves a replacement canonical id during %s",

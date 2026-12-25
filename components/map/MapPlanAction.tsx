@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,11 @@ type Props = {
   linkedId?: string;
   onPlan?: () => boolean;
   pin?: boolean;
+  /** Set where the plan is built beside the map: whether this pub is in it. */
+  inPlan?: boolean;
 };
 
-export default function MapPlanAction({ linkedId, onPlan, pin }: Props) {
+export default function MapPlanAction({ linkedId, onPlan, pin, inPlan }: Props) {
   const [confirmedId, setConfirmedId] = useState<string>();
   const [failed, setFailed] = useState(false);
   const seen = useRef(false);
@@ -47,8 +50,9 @@ export default function MapPlanAction({ linkedId, onPlan, pin }: Props) {
   };
   return (
     <>
-      <Button type="button" variant="secondary" shape={pin ? "pill" : undefined} onClick={start}>
-        Plan a night
+      <Button type="button" variant="secondary" shape={pin ? "pill" : undefined} aria-pressed={inPlan} onClick={start}>
+        {inPlan ? <Check size={18} aria-hidden="true" /> : null}
+        {inPlan === undefined ? "Plan a night" : inPlan ? "In plan" : "Add to plan"}
       </Button>
       {failed ? <span role="alert">{VENUE_ACCEPTANCE_STORAGE_ERROR}</span> : null}
     </>

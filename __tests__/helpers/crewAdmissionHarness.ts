@@ -2,7 +2,7 @@
 // own module instance, so its own cluster and its own counters. A person's auth
 // user, profile and Social account IDs come from separate ranges.
 
-import { execFile, execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
@@ -13,17 +13,13 @@ const name = "20261117130000_0245_crew_admission_safety_locks.sql";
 /** The migrations under test, in apply order. Rollback runs them in reverse. */
 const FORWARD = [name, "20261117140000_0246_crew_departure_release.sql"];
 const ROLLBACK = FORWARD.map((file) => `rollback/${file.replace(/\.sql$/, "_rollback.sql")}`).reverse();
-/** The 0245 rollback alone, which the runbook forbids while 0246 is applied. */
-export const ROLLBACK_0245_ONLY = ROLLBACK.slice(-1);
 
 export const DIGEST = "a".repeat(64);
-export const NOT_FOUND = { ok: false, code: "not_found" };
-export const NO_CREW = "a2439999-0000-4000-8000-000000000099";
 export const STAFF_ROLE = "a2438888-0000-4000-8000-000000000041";
 
 let session: PostgresSession | null = null;
 export function db() { if (!session) throw new Error("The test database is not running."); return session; }
-export const json = (value: string) => JSON.parse(value) as Record<string, unknown>;
+const json = (value: string) => JSON.parse(value) as Record<string, unknown>;
 
 export type Stage = "before" | "after";
 let stage: Stage = "before";
@@ -72,7 +68,7 @@ function applyAsMigrator(files: readonly string[]) {
 }
 
 /** Moves the one database to a stage: the forward file applies 0245, the rollback file removes it. */
-export function stageTo(next: Stage) {
+function stageTo(next: Stage) {
   if (stage === next) return;
   applyAsMigrator(next === "after" ? FORWARD : ROLLBACK);
   stage = next;
@@ -98,74 +94,25 @@ export function person({ account = true } = {}): Person {
   }
   return who;
 }
-/** The account bound to this person's auth user, whatever created it. */
-export const accountOf = (who: Person) =>
-  db().sql(`select coalesce((select id::text||'|'||ownership_state||'|'||(supabase_user_id is null)
-    from public.private_social_accounts where profile_id='${who.profile}'),'none')`);
-export const makeCohost = (crew: string, who: Person) =>
-  db().sql(`update public.social_crew_members set role='cohost' where crew_id='${crew}' and social_account_id='${who.account}'`);
-export const receipts = (who: Person) =>
-  db().sql(`select count(*) from public.private_social_crew_write_receipts where actor_account_id='${who.account}'`);
-export const leaveCall = (crew: string, who: Person) =>
-  `leave_social_crew_atomic('${who.account}','${crew}','${key()}','${DIGEST}')`;
-export const corrections = (crew: string) =>
-  db().sql(`select count(*) from public.social_crew_removal_corrections where crew_id='${crew}'`);
-/** The forward file as the migration role, answering whether the database took it and what it said. */
-export function forwardOutcome() {
-  try {
-    applyAsMigrator(FORWARD);
-    stage = "after";
-    return { ok: true, said: "" };
-  } catch (error) {
-    return { ok: false, said: String((error as { stderr?: unknown }).stderr ?? error) };
-  }
-}
-export const releaseCall = (limit = 20) => `release_departed_social_crew_places(${limit})`;
-export const revision = (crew: string) => db().sql(`select authority_revision from public.social_crews where id='${crew}'`);
-export const mutual = (a: Person, b: Person) => db().sql(`insert into public.follows(follower_id,followee_id)
-  values ('${a.profile}','${b.profile}'),('${b.profile}','${a.profile}') on conflict do nothing`);
 
-export const requestCall = (who: Person, crew: string, action = "pending") =>
+const requestCall = (who: Person, crew: string, action = "pending") =>
   `request_social_crew_join_atomic('${who.account}','${crew}','${action}','${key()}','${DIGEST}')`;
-export const decideCall = (host: Person, crew: string, request: string, idempotencyKey = key()) =>
+const decideCall = (host: Person, crew: string, request: string, idempotencyKey = key()) =>
   `decide_social_crew_join_request_atomic('${host.account}','${crew}','${request}','accepted','${idempotencyKey}','${DIGEST}')`;
 export const blockCall = (blocker: Person, blocked: Person) => `set_social_block('${blocker.profile}','${blocked.profile}',true)`;
 export const suspendCall = (who: Person) =>
   `set_social_account_suspension_admin('${STAFF_ROLE}','${who.profile}','suspend','Safety review',null)`;
-export const inviteCall = (host: Person, crew: string, who: Person) =>
-  `invite_social_crew_member_atomic('${host.account}','${crew}','${who.profile}','${key()}','${DIGEST}')`;
-export const queueCall = (host: Person, crew: string) =>
-  `read_social_crew_join_requests('${host.account}','${host.profile}','${crew}')`;
 export const deleteAccount = (who: Person) => `delete from auth.users where id='${who.user}'`;
 
-export const request = (who: Person, crew: string) => call(requestCall(who, crew));
-export const cancel = (who: Person, crew: string) => call(requestCall(who, crew, "cancelled"));
-export const decide = (host: Person, crew: string, request: string, idempotencyKey?: string) =>
+const request = (who: Person, crew: string) => call(requestCall(who, crew));
+const decide = (host: Person, crew: string, request: string, idempotencyKey?: string) =>
   call(decideCall(host, crew, request, idempotencyKey));
-export const block = (blocker: Person, blocked: Person) => call(blockCall(blocker, blocked));
-export const invite = (host: Person, crew: string, who: Person) => call(inviteCall(host, crew, who));
-export const answerInvitation = (who: Person, crew: string, invitation: string, action: "accepted" | "declined") =>
-  call(`accept_social_crew_invitation_atomic('${who.account}','${crew}','${invitation}','${action}','${key()}','${DIGEST}')`);
 export const memberId = (crew: string, who: Person) =>
   db().sql(`select id from public.social_crew_members where crew_id='${crew}' and social_account_id='${who.account}'`);
-export const remove = (host: Person, crew: string, who: Person) =>
-  call(`remove_social_crew_member_atomic('${host.account}','${crew}','${memberId(crew, who)}','${key()}','${DIGEST}')`);
-export const leave = (crew: string, who: Person) => call(`leave_social_crew_atomic('${who.account}','${crew}','${key()}','${DIGEST}')`);
 export const state = (crew: string, who: Person) =>
   db().sql(`select coalesce((select state from public.social_crew_members where crew_id='${crew}' and social_account_id='${who.account}'),'none')`);
-export const requestState = (request: string) => db().sql(`select state from public.social_crew_join_requests where id='${request}'`);
-export const ownership = (who: Person) => db().sql(`select ownership_state from public.private_social_accounts where id='${who.account}'`);
-export const seats = (crew: string, who: Person) => db().sql(`select
-  (select count(*) from public.social_crew_members where crew_id='${crew}' and social_account_id='${who.account}')||'|'||
-  (select count(*) from public.plan_crew_members seat join public.social_crews crew on crew.plan_id=seat.plan_id
-    where crew.id='${crew}' and seat.social_account_id='${who.account}')`);
-export const correctCall = (crew: string, member: string, staffRole = STAFF_ROLE, reason = "Removed by mistake") =>
-  `correct_social_crew_removal_admin('${staffRole}','${crew}','${member}','${reason}')`;
-export const correct = (crew: string, member: string, staffRole?: string, reason?: string) => call(correctCall(crew, member, staffRole, reason));
-export const queued = (host: Person, crew: string) =>
-  (call(queueCall(host, crew)).items as { requesterHandle: string }[]).map((item) => item.requesterHandle);
 
-export function admit(host: Person, crew: string, who: Person) {
+function admit(host: Person, crew: string, who: Person) {
   const asked = request(who, crew);
   expect(asked).toMatchObject({ ok: true, code: "requested" });
   expect(decide(host, crew, asked.request_id as string)).toMatchObject({ ok: true, code: "accepted" });
@@ -221,10 +168,6 @@ export async function hold(statement: string, role: "service_role" | "postgres" 
   };
   return { said, finish };
 }
-export const holdRpc = async (statement: string) => {
-  const held = await hold(rpc(statement));
-  return { ...held, result: json(held.said) };
-};
 
 /** A statement on its own connection that answers its output or the database's refusal. */
 export function outcome(application: string, statement: string, role: "service_role" | "postgres" = "service_role") {
@@ -235,63 +178,10 @@ export function outcome(application: string, statement: string, role: "service_r
   );
 }
 
-/** Session startup must finish before a test spends its lock-observation window. */
-export function startedOutcome(application: string, statement: string, role: "service_role" | "postgres" = "service_role") {
-  const asRole = role === "service_role" ? "set role service_role; " : "";
-  const child = spawn(db().psql, [...db().databaseArgs, "-X", "-qAt"], { stdio: ["pipe", "pipe", "pipe"] });
-  let output = "", errors = "";
-  let markStarted!: () => void;
-  let rejectStarted!: (error: Error) => void;
-  const started = new Promise<void>((resolve, reject) => { markStarted = resolve; rejectStarted = reject; });
-  void started.catch(() => {});
-  child.stdout.on("data", (chunk) => {
-    output += String(chunk);
-    if (output.split(/\r?\n/).includes("STARTED")) markStarted();
-  });
-  child.stderr.on("data", (chunk) => { errors += String(chunk); });
-  const result = new Promise<{ ok: boolean; said: string }>((resolve) => {
-    child.once("error", (error) => { rejectStarted(error); resolve({ ok: false, said: String(error) }); });
-    child.once("close", (code) => {
-      rejectStarted(new Error(`The statement ended before its session barrier: ${errors}`));
-      resolve({ ok: code === 0, said: code === 0 ? output.split(/\r?\n/).filter((line) => line !== "STARTED").join("\n").trim() : errors });
-    });
-  });
-  child.stdin.end(`begin; set application_name='${application}'; ${asRole}\n\\echo STARTED\n${statement};\ncommit;\n`);
-  return Object.assign(result, { started });
-}
-export const REFUSED_BY_LOCKS = /40P01|deadlock|23503|foreign key/;
-
-/** A statement on its own connection, named so a probe can see what it waits on. */
-export function waiting(application: string, statement: string, role: "service_role" | "postgres" = "service_role") {
-  const asRole = role === "service_role" ? "set role service_role; " : "";
-  const pending = db().attempt(`set application_name='${application}'; ${asRole}${statement}`);
-  void pending.catch(() => {});
-  return pending;
-}
-export const waitingRpc = (application: string, statement: string) =>
-  waiting(application, rpc(statement)).then((answer) => {
-    if (!answer.ok) throw new Error(answer.said);
-    return answer;
-  });
-export function waitingRpcResult(application: string, statement: string) {
-  const asRole = "set role service_role; ";
-  const pending = db().sqlAsync(`set application_name='${application}'; ${asRole}${rpc(statement)}`).then(json);
-  void pending.catch(() => {});
-  return pending;
-}
-
-/** True only while that connection waits on a participant-account advisory lock. */
-export const waitsOnAccountLock = (application: string) => db().sqlAsync(`select exists(select 1 from pg_stat_activity
-  where application_name='${application}' and wait_event_type='Lock' and wait_event='advisory'
-    and cardinality(pg_blocking_pids(pid)) > 0)`);
 /** True while that connection waits on any heavyweight lock held by another session. */
 export const waitsOnAnyLock = (application: string) => db().sqlAsync(`select exists(select 1 from pg_stat_activity
   where application_name='${application}' and wait_event_type='Lock'
     and cardinality(pg_blocking_pids(pid)) > 0)`);
-/** True while that connection waits on a heavyweight lock that the named connection holds. */
-export const waitsOnLockHeldBy = (application: string, holder: string) => db().sqlAsync(`select exists(
-  select 1 from pg_stat_activity waiter join pg_stat_activity blocker on blocker.pid = any(pg_blocking_pids(waiter.pid))
-  where waiter.application_name='${application}' and waiter.wait_event_type='Lock' and blocker.application_name='${holder}')`);
 
 /** Boots one cluster with every migration before 0245, the session fixture and one moderator. */
 export async function bootCrewAdmissionDatabase(label: string, start: Stage) {
@@ -311,30 +201,4 @@ export async function bootCrewAdmissionDatabase(label: string, start: Stage) {
   } catch (error) { await session.stop(); session = null; throw error; }
 }
 export async function stopCrewAdmissionDatabase() { await session?.stop(); session = null; }
-export const running = () => session !== null;
 
-export function correctionLedgerExport() {
-  return json(db().sql(asServiceRole(`set local time zone 'UTC';
-    with exported as (select coalesce(jsonb_agg(to_jsonb(correction) order by id), '[]'::jsonb) as records
-      from public.social_crew_removal_corrections correction)
-    select jsonb_build_object('records', records, 'acknowledgement', jsonb_array_length(records)::text || ':' ||
-      encode(sha256(convert_to(records::text, 'UTF8')), 'hex'))::text from exported;`))) as {
-    records: unknown[]; acknowledgement: string;
-  };
-}
-
-/**
- * The rollback file on its own named connection, with the ledger export acknowledgement set
- * first when one is given. It answers whether the database took it and what it said.
- */
-export function rollbackOutcome(application: string, acknowledgement?: string, files: readonly string[] = ROLLBACK) {
-  const args = [...db().databaseArgs, "-X", "-q", "-c", `set application_name = '${application}'`, "-c", `set role ${MIGRATOR}`];
-  if (acknowledgement !== undefined) args.push("-c", `set pubmax.crew_removal_corrections_exported = '${acknowledgement}'`);
-  args.push(...files.flatMap((file) => ["-f", join(directory, file)]));
-  return new Promise<{ ok: boolean; said: string }>((resolve) => {
-    execFile(db().psql, args, { encoding: "utf8" }, (error, _stdout, stderr) => {
-      if (!error && files === ROLLBACK) stage = "before";
-      resolve({ ok: !error, said: String(stderr ?? "") });
-    });
-  });
-}

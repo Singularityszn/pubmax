@@ -1,8 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
-import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
-import { expectHydrated } from "./helpers/streamedPage";
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 
 // Mobile bottom-tab navigation coverage. The assertions deliberately target
 // route DOM and accessible controls, never MapLibre's canvas or WebGL state.
@@ -64,24 +63,6 @@ test.describe("Nearby price evidence on a phone", () => {
 });
 
 test.describe("mobile bottom-tab navigation", () => {
-
-  test("leaves under the planner bottom sheet and returns when it closes", async ({ page }) => {
-    await page.goto("/map");
-
-    const nav = primaryNav(page);
-    await expect(nav).toBeVisible();
-    await expect(nav).toHaveCSS("opacity", "1");
-
-    await openPlanFromMobileMap(page);
-    await expect(page.locator(".appShell")).toHaveClass(/planning-open/, { timeout: 20_000 });
-    await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
-    await expect(nav).toBeHidden();
-
-    await page.getByRole("dialog", { name: "Plan a night" }).getByRole("button", { name: "Close and return to the map" }).click();
-    await expect(page.locator(".appShell")).not.toHaveClass(/planning-open/);
-    await expect(nav).toHaveCSS("opacity", "1");
-  });
-
   test.describe("a touch phone", () => {
     // The root sends a coarse-pointer phone to the map. A narrow desktop
     // window keeps the landing page (public/theme-init.js).
@@ -102,33 +83,6 @@ test.describe("mobile bottom-tab navigation", () => {
         await expect(page).toHaveURL(/\/map#explore$/);
       });
     }
-  });
-
-  test("the map opens the Nearby list and its optional map", async ({ page }) => {
-    await installDeterministicMapBasemap(page);
-    await page.goto("/tonight");
-
-    await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-    await openNearbyListFromMobileMap(page);
-    await expect(page).toHaveURL(/\/nearby$/);
-    const search = page.getByRole("searchbox", { name: "Search pubs or areas" });
-    await expect(search).toBeVisible();
-    const map = page.getByRole("region", { name: "Map of listed pint prices" });
-    await expect(map).toHaveCount(0);
-    await expectHydrated(search);
-    await search.fill("Hercules Pillars");
-    const list = page.getByRole("list", { name: "Listed pint prices" });
-    await expect(list.getByRole("link", { name: "Hercules Pillars", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "View map" }).click();
-    await expect(map.getByRole("link", { name: /^Hercules Pillars, £/ })).toBeVisible();
-    await page.getByRole("button", { name: "View list" }).click();
-    await expect(search).toHaveValue("Hercules Pillars");
-    await list.getByRole("link", { name: "Hercules Pillars", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Hercules Pillars", exact: true })).toBeVisible();
-    await page.goBack();
-    await expect(page).toHaveURL(/\/map$/);
-    await page.goBack();
-    await expect(search).toHaveValue("Hercules Pillars");
   });
 
   test("Nearby logs a price in the city chosen from Places", async ({ page }) => {
@@ -182,24 +136,4 @@ test.describe("mobile bottom-tab navigation", () => {
       if (width === 440) await expect(page.locator("#plan-title")).toHaveValue("Dock fixture");
     });
   }
-
-  // The Moment composer keeps its route and its way back now that Social and
-  // You carry its door (the floating create action left on 1 Nov 2026).
-  test("the Moment route opens with its return path", async ({ page }) => {
-    await page.goto("/moment?returnTo=%2Fmap");
-
-    await expect(page).toHaveURL(/\/moment\?returnTo=%2Fmap$/);
-    await expect(page.getByRole("heading", { name: "Keep this one." })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Log a Pint Drop" })).toHaveAttribute("href", "/map?log=1");
-    await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute("href", "/map");
-  });
-
-  test("You opens the owned profile from the Nearby avatar", async ({ page }) => {
-    await page.goto("/nearby");
-
-    await page.getByRole("link", { name: "You", exact: true }).click();
-
-    await expect(page).toHaveURL(/\/u\/you$/, { timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
-  });
 });

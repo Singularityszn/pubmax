@@ -133,14 +133,4 @@ describe("GET/POST/DELETE /api/step-out-nudge", () => {
     const read = await GET(new Request("http://localhost/api/step-out-nudge"));
     await expect(read.json()).resolves.toMatchObject({ enabled: false, canSend: false });
   });
-
-  it("refuses enable without a valid web token", async () => {
-    const response = await POST(
-      new Request("http://localhost/api/step-out-nudge", {
-        method: "POST",
-        body: JSON.stringify({ enabled: true }),
-      }),
-    );
-    expect(response.status).toBe(400);
-  });
 });

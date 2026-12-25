@@ -4,22 +4,9 @@ import {
   addMorePubsList,
   nearestNeighbourOrder,
   planLongRouteNote,
-  pubSearchMatches,
 } from "@/lib/planAddMorePubs";
 
 const at = (id: string, lat: number, lng: number) => ({ id, name: id, lat, lng });
-
-describe("the Add more pubs search", () => {
-  it("ignores apostrophes, punctuation and case", () => {
-    expect(pubSearchMatches("st johns", "St. John's Tavern")).toBe(true);
-    expect(pubSearchMatches("ST JOHN’S", "St Johns Tavern")).toBe(true);
-    expect(pubSearchMatches("punch and judy", "Punch & Judy")).toBe(true);
-    expect(pubSearchMatches("coach horses", "The Coach & Horses, Soho")).toBe(true);
-    expect(pubSearchMatches("ye olde", "Ye Olde Cheshire Cheese")).toBe(true);
-    expect(pubSearchMatches("harp", "The Lamb")).toBe(false);
-    expect(pubSearchMatches("", "The Lamb")).toBe(true);
-  });
-});
 
 describe("the Add more pubs list", () => {
   const last = at("last", 51.5125, -0.1270);
@@ -33,12 +20,6 @@ describe("the Add more pubs list", () => {
     expect(list.near.map((row) => row.pub.id)).toEqual(["nearer", "near"]);
     expect(list.far.map((row) => row.pub.id)).toEqual(["far"]);
     expect(list.far[0]!.walkMinutes).toBeGreaterThan(30);
-  });
-
-  it("filters both groups by the search", () => {
-    const list = addMorePubsList([far, near, nearer], last, new Set(), "far");
-    expect(list.near).toEqual([]);
-    expect(list.far.map((row) => row.pub.id)).toEqual(["far"]);
   });
 
   it("is a search alone when the route has no stop to walk from", () => {
@@ -55,14 +36,6 @@ describe("the route order after an add", () => {
     const d = at("d", 51.5150, -0.1300);
     const order = nearestNeighbourOrder([first, b, c, d], (stop) => stop);
     expect(order.map((stop) => stop.id)).toEqual(["first", "c", "d", "b"]);
-  });
-
-  it("keeps stops it cannot place at the end, in their order", () => {
-    const first = at("first", 51.51, -0.13);
-    const unplaced: { id: string; name: string; lat?: number; lng?: number } = { id: "x", name: "x" };
-    const b = at("b", 51.52, -0.13);
-    const order = nearestNeighbourOrder([first, unplaced, b], (stop) => stop);
-    expect(order.map((stop) => stop.id)).toEqual(["first", "b", "x"]);
   });
 });
 

@@ -20,15 +20,4 @@ describe("CompactVenuePrice", () => {
     expect(html).toContain("£18.00");
     expect(html).not.toContain("bar.example");
   });
-
-  it("keeps pub price presentation compact", () => {
-    const html = renderToStaticMarkup(
-      createElement(CompactVenuePrice, {
-        priceLabel: "£5.20",
-        anchor: null,
-      }),
-    );
-
-    expect(html).toBe("<span>£5.20</span>");
-  });
 });

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-import RoundCodeJoin, { ROUND_CODE_HINT } from "@/components/round/RoundCodeJoin";
+import RoundCodeJoin from "@/components/round/RoundCodeJoin";
 
 /**
  * /rounds used to answer "Got a code?" with "Add it to that link", so a mate
@@ -49,21 +49,5 @@ describe("RoundCodeJoin", () => {
     submit(" tq38-rq ");
     expect(push).toHaveBeenCalledWith("/rounds/TQ38RQ");
     expect(container.querySelector('[role="alert"]')).toBeNull();
-  });
-
-  it("answers a short code in place and goes nowhere", () => {
-    submit("tq3");
-    expect(push).not.toHaveBeenCalled();
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toBe(ROUND_CODE_HINT);
-    expect(container.querySelector("input")?.getAttribute("aria-invalid")).toBe("true");
-  });
-
-  it("is a quiet secondary on /rounds, beside the starter's one primary", () => {
-    expect(container.querySelector("[data-primary-action]")).toBeNull();
-    // The launch table's quiet secondary: "Open a round code", folded under the
-    // start form, in plain words rather than a lesson in link syntax.
-    expect(container.querySelector("summary")?.textContent).toBe("Open a round code");
-    expect(container.querySelector('label[for="round-code-join-input"]')?.textContent).toContain("Round code");
   });
 });

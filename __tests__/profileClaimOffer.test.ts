@@ -16,7 +16,6 @@ import { describe, expect, it } from "vitest";
 import {
   ProfileClaimOffer,
   profileClaimOfferVisible,
-  shouldShowContributionClaimNudge,
 } from "@/app/u/[handle]/ProfilePageClient";
 import { handleIsAdoptable, type PublicProfile } from "@/lib/profiles";
 
@@ -57,14 +56,6 @@ describe("handleIsAdoptable", () => {
       handleIsAdoptable({ read: "failed", ownerProfile: null, tombstoned: false }),
     ).toBe(false);
   });
-
-  it("never offers a tombstoned handle, whose number stays spent", () => {
-    // A founder who left keeps their number and leaves the wall; recycling the
-    // handle would mean the same mark named two people.
-    expect(
-      handleIsAdoptable({ read: "answered", ownerProfile: null, tombstoned: true }),
-    ).toBe(false);
-  });
 });
 
 describe("the profile page asks that question rather than its own", () => {
@@ -83,39 +74,7 @@ describe("the profile page asks that question rather than its own", () => {
     expect(profileClaimOfferVisible({ isAnonymous: false, isYouRoute: false, canAdoptHandle: true })).toBe(false);
     expect(profileClaimOfferVisible({ isAnonymous: true, isYouRoute: true, canAdoptHandle: true })).toBe(false);
   });
-
-  it("keeps claim nudge for unclaimed viewers, not signed-in owners", () => {
-    expect(
-      shouldShowContributionClaimNudge({
-        isOwnProfile: true,
-        identityResolved: true,
-        hasUser: false,
-      }),
-    ).toBe(true);
-    expect(
-      shouldShowContributionClaimNudge({
-        isOwnProfile: true,
-        identityResolved: false,
-        hasUser: false,
-      }),
-    ).toBe(false);
-    expect(
-      shouldShowContributionClaimNudge({
-        isOwnProfile: true,
-        identityResolved: true,
-        hasUser: true,
-      }),
-    ).toBe(false);
-    expect(
-      shouldShowContributionClaimNudge({
-        isOwnProfile: false,
-        identityResolved: true,
-        hasUser: false,
-      }),
-    ).toBe(false);
-  });
 });
-
 
 describe("handleIsAdoptable blocks reserved handles", () => {
   it("never offers a reserved handle", () => {

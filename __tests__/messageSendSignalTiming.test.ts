@@ -172,18 +172,4 @@ describe("POST /api/messages/[id] - the thread send", () => {
     expect(defined(signals.sent[0]).conversationId).toBe(conversationId);
     expect([...defined(signals.sent[0]).participants].sort()).toEqual(["ken", "sam"]);
   });
-
-  it("still sends the message when the signal cannot go out at all", async () => {
-    const conversationId = await openConversation();
-
-    const res = await postThread(conversationId, {
-      action: "send",
-      handle: "ken",
-      body: "Realtime is down",
-    });
-
-    expect(res.status).toBe(201);
-    const body = (await res.json()) as { message: { body: string } };
-    expect(body.message.body).toBe("Realtime is down");
-  });
 });

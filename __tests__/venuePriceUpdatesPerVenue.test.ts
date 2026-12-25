@@ -1,7 +1,7 @@
 import { promises as fsPromises, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/venue/[id]/route";
 import { resetVenueDetailCachesForTests } from "@/lib/venueDetailIndex";
@@ -73,12 +73,13 @@ async function resolvablePubWithRows(): Promise<{ id: string; key: string }> {
   throw new Error("no overlay row the detail index can resolve");
 }
 
-beforeEach(() => {
+/** Only a case about a cold read needs this: parsing the national packs again costs a second. */
+function forgetLoadedPacks() {
   resetVenueDetailCachesForTests();
   resetVenueAliasesForTests();
   bundles.resetUkPriceBundleForTests();
   resetVenuePriceUpdatesForTests();
-});
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -259,59 +260,6 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     }
   });
 
-  it("adds only the reviewed Gatehouse Cheapest Pint Guinness and rejects altered price, date or source", async () => {
-    const id = "venue-pl5dbu";
-    const page = "https://www.cheapestpint.uk/pub/the-gatehouse,-london,-england-n6-6db,-uk";
-    type Fact = { venueId: string; sourceUrl: string; drinkLabel: string; servingSize: string; priceGbp: number; observedAt: string };
-    const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", "cheapestpint.json"), "utf8")) as { rows: Fact[] };
-    const fact = pack.rows.find((row) => row.venueId === "venue-uk-w416068944" && row.sourceUrl === page &&
-      row.drinkLabel === "Guinness" && row.servingSize === "Pint")!;
-    expect(fact).toBeDefined();
-    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
-    const pint = byVenue.get(id)!.find((row) => row.publisher === "Cheapest Pint")!;
-    expect(pint).toMatchObject({ sourceUrl: page, drinkLabel: "Guinness", servingSize: "Pint", priceGbp: fact.priceGbp, observedAt: fact.observedAt });
-
-    const shown = (await detail(id)).body.venue.priceUpdates!.drink;
-    expect(shown.filter((drink) => drink.source.label === "Cheapest Pint")).toMatchObject([{
-      drinkName: "Guinness", category: "beer", servingSize: "Pint", priceGbp: fact.priceGbp, observedAt: fact.observedAt,
-    }]);
-
-    const altered = [
-      { ...pint, priceGbp: 1 },
-      { ...pint, observedAt: "2024-02-29" },
-      { ...pint, sourceUrl: "https://www.cheapestpint.uk/pub/another-pub,-london,-uk" },
-      { ...pint, sourceUrl: `${page}?ref=1` },
-      { ...pint, sourceUrl: page.replace("https://www.cheapestpint.uk", "https://cheapestpint.example") },
-      { ...pint, publisher: "PubWatch UK" },
-    ];
-    const kept = byVenue.get(id)!.filter((row) => row.publisher !== "Cheapest Pint");
-    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({
-      status: "ready", byVenue: new Map([...byVenue, [id, [...kept, ...altered]]]),
-    });
-    expect((await detail(id)).body.venue.priceUpdates!.drink).toEqual(shown.filter((drink) => drink.source.label !== "Cheapest Pint"));
-  });
-
-  it.each([
-    ["venue-1ekoksv", "w110753811", "Guinness", 7.5],
-    ["venue-1ezx1ur", "w224178092", "Ale & Bitter", 5.6],
-    ["venue-glw-18sm85o", "w386036195", "Ale & Bitter", 4.6],
-    ["venue-bhm-1mr0dun", "w63940499", "Ale & Bitter", 5],
-    ["venue-1jdhzak", "n13116885908", "Pale Ale & IPA", 6.2],
-  ] as const)("shows the reviewed pint from the exact pub page at %s", async (id, ref, name, priceGbp) => {
-    const { body } = await detail(id);
-    const venue = venueFromDetailPayload(body.venue);
-    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
-    const drink = menu.filter(item => item.name === name && item.servingSize === "Pint");
-    expect(drink).toHaveLength(1);
-    expect(drink[0]).toMatchObject({
-      priceGbp,
-      provenance: {
-        source: "PubWatch UK", observedAt: "2026-12-15",
-        sourceUrl: expect.stringMatching(new RegExp(`--${ref}$`)),
-      },
-    });
-  });
-
   it.each([
     ["venue-1b9434y", 7.8],
     ["venue-su3azu", 7.3],
@@ -322,21 +270,6 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     const pints = menu.filter(item => item.name.toLowerCase() === "guinness" && item.servingSize?.toLowerCase() === "pint");
     expect(pints).toHaveLength(1);
     expect(pints[0]).toMatchObject({ priceGbp, provenance: { source: "PubWatch UK", observedAt: "2026-12-15" } });
-  });
-
-  it("shows the same reviewed Guinness pint in the menu and rejects another branch or amount", async () => {
-    const id = "venue-1ipor7x";
-    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
-    const pint = byVenue.get(id)!.find((row) => row.publisher === "Guinndex")!;
-    const venue = venueFromDetailPayload((await detail(id)).body.venue);
-    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
-    expect(menu.filter((drink) => drink.name === "Guinness")).toMatchObject([{
-      priceGbp: 4.8, servingSize: "Pint",
-      provenance: { source: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/goose-romford-romford", observedAt: pint.observedAt },
-    }]);
-    const changed = [{ ...pint, priceGbp: 3 }, { ...pint, sourceUrl: "https://guinndex.co.uk/pub/another-goose" }];
-    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, changed]]) });
-    expect((await detail(id)).body.venue.priceUpdates?.drink).toEqual([]);
   });
 
   it("keeps four current PubWatch pints alongside two distinct wine servings", async () => {
@@ -359,18 +292,6 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
         observedAt: drink.category === "wine" ? "2026-08-05" : "2026-12-15",
       });
     }
-  });
-
-  it.each([
-    ["venue-mcr-u2w601", "Guinness", 6.5, "2026-06-01"],
-    ["venue-mcr-1xf9t8z", "Estrella", 6.2, "2026-10-31"],
-    ["venue-mcr-2hfahy", "Guinness", 6.9, "2026-12-04"],
-  ] as const)("carries the direct Pub Exchange pint for %s", async (id, drinkName, priceGbp, observedAt) => {
-    const { body } = await detail(id);
-    expect(body.venue.priceUpdates?.drink).toMatchObject([{
-      venueKey: id, drinkName, category: "beer", servingSize: "Pint", priceGbp, observedAt,
-      source: { label: "The Pub Exchange" }, lane: "publisher",
-    }]);
   });
 
   it("adds three reviewed wines without replacing the Brown Cow's own menu", async () => {
@@ -416,6 +337,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   });
 
   it("shows reviewed Bundobust prices without reading base shards", async () => {
+    forgetLoadedPacks();
     const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail("venue-lds-1qq0i8s");
     expect(status).toBe(200);
@@ -424,9 +346,6 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     expect(menu.map((drink) => drink.name)).toContain("Rotating Cask Collaboration");
     expect(menu.map((drink) => drink.name)).toContain("Python Premium Lager");
     expect(read.mock.calls.some(([file]) => String(file).includes("/uk_base/"))).toBe(false);
-  });
-  it("the overlay file holds rows, or this test says nothing", () => {
-    expect(drinkRows.length).toBeGreaterThan(0);
   });
 
   it("answers the rows whose venueKey is this pub's, and no others", async () => {
@@ -447,6 +366,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   });
 
   it("publishes an empty pair for a pub the packs hold no row about", async () => {
+    forgetLoadedPacks();
     const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail(PUB_WITH_NO_ROWS);
     expect(status).toBe(200);

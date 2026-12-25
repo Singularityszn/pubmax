@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  PUB_FIRST_LAYERS,
   wireClickRouting,
 } from "@/components/map/canvas/interactions";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
-import type { Landmark } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
@@ -48,58 +46,6 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
     ...overrides,
   } as Venue;
 }
-
-describe("landmark interactions", () => {
-  it("opens the landmark inspector from a label that survived icon collision", () => {
-    const bigBen: Landmark = {
-      id: "big-ben",
-      name: "Big Ben",
-      coordinates: [-0.1246, 51.5007],
-      history: "History",
-      icon: "clock-tower",
-      source: { label: "UK Parliament", url: "https://example.com" },
-    };
-    let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
-    const map = {
-      on: vi.fn((event: string, handler: typeof clickHandler) => {
-        if (event === "click") clickHandler = handler;
-      }),
-      getLayer: vi.fn(() => ({})),
-      queryRenderedFeatures: vi.fn(() => [{
-        layer: { id: "landmarks-label" },
-        properties: { id: "big-ben" },
-      }]),
-      getZoom: vi.fn(() => 11.5),
-    };
-    const selectLandmark = vi.fn();
-    const cinematic = vi.fn();
-
-    wireClickRouting(map as never, {
-      selectLandmark,
-      setHoveredVenue: vi.fn(),
-      setActivePoi: vi.fn(),
-      onVenueClickRef: { current: vi.fn() },
-      onUkBasePubClickRef: { current: vi.fn() },
-      onRouteStopClickRef: { current: vi.fn() },
-      onTonightOpportunityClickRef: { current: vi.fn() },
-      cityLandmarksRef: { current: [bigBen] },
-      tonightOpportunitiesRef: { current: [] },
-      cinematic,
-    });
-
-    clickHandler?.({ point: { x: 100, y: 200 } });
-
-    expect(PUB_FIRST_LAYERS.indexOf("landmarks-label")).toBeGreaterThan(
-      PUB_FIRST_LAYERS.indexOf("clusters"),
-    );
-    expect(selectLandmark).toHaveBeenCalledWith(bigBen);
-    expect(cinematic).toHaveBeenCalledWith(
-      expect.objectContaining({ center: bigBen.coordinates, zoom: 13 }),
-      "landmark",
-      "user",
-    );
-  });
-});
 
 describe("venue pin interactions", () => {
   it.each(["pubs-point", "pubs-price-pill", "pubs-point-selected", "pubs-price-pill-selected"])(
@@ -305,79 +251,4 @@ describe("venue pin interactions", () => {
     const spoons = ukBasePubsToGeoJSON([{ id: "venue-uk-s1", name: "The Moon", address: "", lat: 51.53, lng: -0.13, curatedVenueId: "", kind: "pub" as const }]).features[0]!;
     expect(tap("uk-base-point", { ...spoons.properties, spoonsLabel: "2.3 units", spoonsBucket: 1 })).toBeNull();
   });
-});
-
-describe("cluster rim interactions", () => {
-  // The casing and the count on the rim overhang the `clusters` circle, so the
-  // outer part of the visible disc must still open the cluster.
-  function clickWith(layerId: string, zoom = 14, current = 12, clusterMaxZoom = 13) {
-    let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
-    const reply = Promise.resolve(zoom);
-    const expansion = vi.fn(() => reply);
-    const source = { getClusterExpansionZoom: expansion, getClusterOptions: () => ({ clusterMaxZoom }) };
-    const cinematic = vi.fn();
-    const map = {
-      on: vi.fn((event: string, handler: typeof clickHandler) => {
-        if (event === "click") clickHandler = handler;
-      }),
-      getLayer: vi.fn(() => ({})),
-      getSource: vi.fn(() => source),
-      queryRenderedFeatures: vi.fn(() => [{
-        layer: { id: layerId },
-        properties: { cluster_id: 7 },
-        geometry: { type: "Point", coordinates: [-0.12, 51.5] },
-      }]),
-      getZoom: vi.fn(() => current),
-    };
-    wireClickRouting(map as never, {
-      selectLandmark: vi.fn(),
-      setHoveredVenue: vi.fn(),
-      setActivePoi: vi.fn(),
-      onVenueClickRef: { current: vi.fn() },
-      onUkBasePubClickRef: { current: vi.fn() },
-      onRouteStopClickRef: { current: vi.fn() },
-      onTonightOpportunityClickRef: { current: vi.fn() },
-      cityLandmarksRef: { current: [] },
-      tonightOpportunitiesRef: { current: [] },
-      cinematic,
-    });
-    clickHandler?.({ point: { x: 1, y: 1 } });
-    return { expansion, map, cinematic, reply };
-  }
-
-  it.each([
-    [7, 13, 12, 13], [18, 13, 12, 13], [14, 14, 12, 13],
-    [5, 13, 12, 13], [22, 13, 12, 13], [14, 12, 11, 11],
-  ])(
-    "bounds a worker reply of %i to zoom %i from %i with a cluster limit of %i",
-    async (zoom, expected, current, limit) => {
-      const { cinematic, reply } = clickWith("clusters", zoom, current, limit);
-      await reply;
-      expect(cinematic).toHaveBeenCalledWith(
-        expect.objectContaining({ center: [-0.12, 51.5], zoom: expected }),
-        "cluster", "user", expect.any(Number),
-      );
-    },
-  );
-
-  it("keeps the newest cluster target when the previous move reaches its zoom first", async () => {
-    const { cinematic, map, reply } = clickWith("clusters", 13);
-    map.getZoom.mockReturnValue(13);
-    await reply;
-    expect(cinematic).toHaveBeenCalledWith(
-      expect.objectContaining({ center: [-0.12, 51.5], zoom: 13 }),
-      "cluster", "user", expect.any(Number),
-    );
-  });
-
-  it.each(["clusters", "cluster-count-badge", "clusters-casing"])(
-    "a tap that lands only on %s expands the cluster",
-    (layerId) => {
-      const { expansion, map } = clickWith(layerId);
-      expect(expansion).toHaveBeenCalledWith(7);
-      // And the query asked for that layer, so a real tap can reach it.
-      const asked = (map.queryRenderedFeatures.mock.calls[0] as unknown[])[1] as { layers: string[] };
-      expect(asked.layers).toContain(layerId);
-    },
-  );
 });

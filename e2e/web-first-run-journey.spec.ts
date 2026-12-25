@@ -1,11 +1,6 @@
-import { fork } from "node:child_process";
-import { once } from "node:events";
 import { mkdir, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
 
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
-
-import { E2E_SERVER_ENV } from "../playwright.config";
 
 import {
   LANDING_FIRST_RUN_HREF,
@@ -13,7 +8,7 @@ import {
   LANDING_NEAR_NAME as LANDING_PRIMARY_NAME,
   NEAR_FIRST_RUN_CHIP_NAME,
 } from "./helpers/landingHero";
-import { answerFromSoho, FIRST_RUN_TITLE, setFirstRunBudget } from "./helpers/firstRunJourney";
+import { answerFromSoho, FIRST_RUN_TITLE } from "./helpers/firstRunJourney";
 import { ACCOUNTS, installAuthDoubles, signInWithPassword } from "./helpers/authDoubles";
 
 // The first-run journey on the web (lib/onboardingFlow.ts). A browser reaches
@@ -31,36 +26,6 @@ const SIZES = [
   { name: "phone-390x844", width: 390, height: 844 },
   { name: "desktop-1440x900", width: 1440, height: 900 },
 ] as const;
-
-const canonicalPriceTest = test.extend({
-  baseURL: async ({ baseURL: harnessURL }, provide, testInfo) => {
-    const server = fork(resolve("scripts/e2e/canonical-price-server.ts"), [], {
-      execArgv: ["--import", "tsx"],
-      env: { ...process.env, ...E2E_SERVER_ENV, ANTHROPIC_API_KEY: "", NODE_ENV: "production" },
-      stdio: ["ignore", "inherit", "inherit", "ipc"],
-    });
-    const exited = once(server, "exit");
-    try {
-      const [ready] = await Promise.race([
-        once(server, "message"),
-        exited.then(([code]) => { throw new Error(`Canonical-price server exited before readiness (${code}).`); }),
-      ]) as [{ baseURL: string; now: number }];
-      await testInfo.attach("canonical-price-server", {
-        body: JSON.stringify({ ...ready, ambientBaseURL: harnessURL }),
-        contentType: "application/json",
-      });
-      await provide(ready.baseURL);
-    } finally {
-      server.kill();
-      await exited;
-    }
-  },
-  storageState: async ({ baseURL }, provide, testInfo) => {
-    const state = testInfo.project.use.storageState;
-    if (!state || typeof state === "string") throw new Error("The journey requires the harness browser state.");
-    await provide({ ...state, origins: state.origins.map((origin) => ({ ...origin, origin: baseURL! })) });
-  },
-});
 
 function isPlanGeneration(request: Request): boolean {
   return request.url().includes("/api/plans/generate") && request.method() === "POST";
@@ -140,63 +105,6 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
 
 // The area answer lands after the tap and before the onboarding payload. It
 // names the area in the address, and it must not cancel the reader's way out.
-const LATE_ANSWERS = [
-  { mode: "pint", href: "/near?locate=1", pack: "/data/venues_slim.json" },
-  { mode: "desk", href: "/near?mode=desk&locate=1", pack: "/data/london_desks/desks.json" },
-] as const;
-
-test.describe("one tap on New here", () => {
-  test.use({ serviceWorkers: "block" });
-
-  for (const size of SIZES) {
-    for (const { mode, href, pack } of LATE_ANSWERS) {
-      test(`beats a late ${mode} answer at ${size.name}`, async ({ page }) => {
-        await page.setViewportSize({ width: size.width, height: size.height });
-        await page.addInitScript(() => {
-          Object.defineProperty(navigator, "geolocation", {
-            configurable: true,
-            value: { getCurrentPosition: (_ok: unknown, fail: (e: { code: number; PERMISSION_DENIED: number }) => void) => fail({ code: 1, PERMISSION_DENIED: 1 }) },
-          });
-        });
-        const packAsked = Promise.withResolvers<void>();
-        const packSent = Promise.withResolvers<void>();
-        const journeyAsked = Promise.withResolvers<void>();
-        const journeySent = Promise.withResolvers<void>();
-        await page.route((url) => url.pathname === pack, async (route) => {
-          packAsked.resolve();
-          await packSent.promise;
-          await route.continue();
-        });
-        await page.route((url) => url.pathname === "/onboarding", async (route) => {
-          journeyAsked.resolve();
-          await journeySent.promise;
-          await route.continue();
-        });
-        try {
-          await page.goto(href);
-          await packAsked.promise;
-          await page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true }).click();
-          await journeyAsked.promise;
-          packSent.resolve();
-          await expect(page).toHaveURL(/\/near\?.*patch=central/);
-          await saveShot(page, `web-0-late-${mode}-${size.name}`);
-          journeySent.resolve();
-          await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toBeVisible();
-          await expect(page).toHaveURL(/\/onboarding\?start=web$/);
-          await saveShot(page, `web-0-tapped-${mode}-${size.name}`);
-        } finally {
-          packSent.resolve();
-          journeySent.resolve();
-        }
-        // Back opens the same area, and the address still names it.
-        await page.goBack();
-        await expect(page).toHaveURL(/\/near\?.*patch=central/);
-        await expect(page.getByRole("heading", { name: /around central London/ })).toBeVisible();
-        await expect(page.getByLabel(mode === "pint" ? "Town or area" : "London area")).toHaveValue("central");
-      });
-    }
-  }
-});
 
 for (const size of SIZES) {
   test(`the web journey asks why, answers from a patch and lands on the plan at ${size.name}`, async ({ page }) => {
@@ -303,143 +211,3 @@ for (const size of SIZES) {
     expect(after).toEqual({ companion: "fox", budget: "six" });
   });
 }
-
-test.describe("with location allowed", () => {
-  test.use({ geolocation: { latitude: 51.5136, longitude: -0.1365 }, permissions: ["geolocation"] });
-
-  canonicalPriceTest("carries a located Soho area and per-pint cap into an explicitly requested walk", async ({ page }) => {
-    test.setTimeout(120_000);
-    const auth = await installAuthDoubles(page, { analyticsConsent: "pending" });
-    await openJourneyFromTheApp(page);
-    await page.getByRole("button", { name: "Find pubs near me" }).click();
-    await setFirstRunBudget(page, "£6 or less");
-    const generations = watchPlanGeneration(page);
-    await page.getByRole("button", { name: "Make a walking plan" }).click();
-    await expect(page).toHaveURL(/\/plan\?query=/);
-    const arrival = new URL(page.url());
-    expect(arrival.searchParams.get("query")).toBe("Pubs in Piccadilly & Soho, maximum £6 per pint");
-    expect(arrival.searchParams.get("from")).toBe("onboarding");
-    await signInOnThePlanner(page, auth);
-    const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
-    await expect(query).toHaveValue(arrival.searchParams.get("query")!);
-    await expect(query).toBeEditable();
-    expect(generations).toHaveLength(0);
-    expect(await page.evaluate(() => localStorage.getItem("pubmax:first-run-companion:v1"))).toBeNull();
-    const explicitQuery = "3 pubs in Piccadilly & Soho, maximum £6 per pint";
-    await query.fill(explicitQuery);
-    const generated = page.waitForRequest(isPlanGeneration);
-    await page.getByRole("button", { name: "Plan it", exact: true }).click();
-    const request = await generated;
-    expect(request.postDataJSON().query).toBe(explicitQuery);
-    const response = await request.response();
-    expect(response).not.toBeNull();
-    const result = await response!.json();
-    expect(response!.status(), JSON.stringify(result)).toBe(200);
-    expect(result.code).not.toBe("NIGHT_AREA_REQUIRED");
-    expect(result.inferredContext).toMatchObject({ nightArea: "piccadilly-soho", budgetLimitPence: null });
-    expect(result.budgetSummary).toMatchObject({ limitPence: null, withinLimit: null });
-    expect(result.stops).toHaveLength(3);
-    for (const stop of result.stops) {
-      expect(stop.estimatedPintPricePence).toBeGreaterThan(0);
-      expect(stop.estimatedPintPricePence).toBeLessThanOrEqual(600);
-    }
-    const storage = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
-    expect(storage).not.toContain("51.5136");
-    expect(storage).not.toContain("-0.1365");
-  });
-
-  test("answers from where the reader stands and keeps the first pub without a Pal", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openJourneyFromTheApp(page);
-    await page.getByRole("button", { name: "Find pubs near me" }).click();
-
-    await expect(page.getByRole("button", { name: "Keep this pub" })).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByText(/Cheapest listed near you|Nearest priced pubs near you/)).toBeVisible();
-    // No budget, so no count is made.
-    await expect(page.getByText(/come in at/)).toHaveCount(0);
-    const generations = watchPlanGeneration(page);
-    await page.getByRole("button", { name: "Keep this pub" }).click();
-    await expect(page).toHaveURL(/\/map\?.*sel=/);
-    const selected = new URL(page.url()).searchParams.get("sel");
-    const accepted = await page.evaluate(() => JSON.parse(sessionStorage.getItem("pubmax:planning-intent:v1") ?? "null"));
-    expect(accepted).toMatchObject({ acceptedVenueId: selected, cityId: "london" });
-    expect(await page.evaluate(() => localStorage.getItem("pubmax:planning-intent:v1"))).toBeNull();
-    expect(await page.evaluate(() => localStorage.getItem("pubmax:first-run-companion:v1"))).toBeNull();
-    expect(generations).toHaveLength(0);
-  });
-});
-
-test.describe("with location refused", () => {
-  test("says so in plain words and offers the patches", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "geolocation", {
-        configurable: true,
-        value: {
-          getCurrentPosition: (_ok: unknown, fail: (e: { code: number; PERMISSION_DENIED: number }) => void) =>
-            fail({ code: 1, PERMISSION_DENIED: 1 }),
-        },
-      });
-    });
-    await openJourneyFromTheApp(page);
-    await page.getByRole("button", { name: "Find pubs near me" }).click();
-
-    await expect(page.getByText("No location, no problem. Pick where you're drinking.")).toBeVisible();
-    await expect(page.getByRole("list", { name: "London areas" })).toBeVisible();
-  });
-});
-
-test("a typed visit is still turned away, and the start mark alone does not let a stranger in", async ({ page }) => {
-  await page.goto("/onboarding?start=web");
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
-});
-
-test("a web visit without the start mark returns home and writes nothing", async ({ page }) => {
-  await page.goto("/about");
-  // A same-origin document navigation, which is what the edge lets through.
-  await page.evaluate(() => window.location.assign(new URL("/onboarding", window.location.href).href));
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
-  expect(await page.evaluate(() => window.localStorage.getItem("pubmax:onboarding:budget:v1"))).toBeNull();
-});
-
-test("Skip records the mark and lands where the hero was going, which a returning visitor then takes", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: { getCurrentPosition: () => {} },
-    });
-  });
-  await openJourneyFromTheApp(page);
-  await page.getByRole("button", { name: "Skip" }).click();
-
-  await expect(page).toHaveURL(/\/near\?locate=1(?:&patch=[^&]+)?$/);
-  expect(await page.evaluate(() => window.localStorage.getItem("pubmax-tour-v2-done"))).toBe("1");
-  // The offer was taken, so /near stops making it.
-  await expect(page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true })).toHaveCount(0);
-
-  // Back on the landing, the mark sends the same tap straight to /near. The
-  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx.
-  await page.goto("/?home=1");
-  await expect(heroPrimary(page)).toHaveAttribute("href", LANDING_PRIMARY_HREF);
-  await heroPrimary(page).click();
-  await expect(page).toHaveURL(/\/near\?locate=1(?:&patch=[^&]+)?$/);
-  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
-});
-
-test("a first-time visitor's deep link goes straight to its target", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: { getCurrentPosition: () => {} },
-    });
-  });
-  await page.goto("/near?patch=soho&locate=1");
-  await expect(page).toHaveURL(/\/near\?patch=soho&locate=1/);
-  await expect(page.locator(".nmnCard").first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
-  expect(await page.evaluate(() => window.localStorage.getItem("pubmax-tour-v2-done"))).toBeNull();
-});

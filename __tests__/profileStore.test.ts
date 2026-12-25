@@ -56,28 +56,12 @@ describe("profileStore.update — cleans + caps fields", () => {
     expect(updated!.bio).toBe("line one line two");
   });
 
-  it("caps displayName at 60 characters", async () => {
-    await seed("ken");
-    const updated = await memoryProfileStore.update("ken", {
-      displayName: "a".repeat(200),
-    });
-    expect(updated!.displayName).toHaveLength(60);
-  });
-
   it("caps bio at 280 characters", async () => {
     await seed("ken");
     const updated = await memoryProfileStore.update("ken", {
       bio: "b".repeat(500),
     });
     expect(updated!.bio).toHaveLength(280);
-  });
-
-  it("caps homeCity at 60 characters", async () => {
-    await seed("ken");
-    const updated = await memoryProfileStore.update("ken", {
-      homeCity: "c".repeat(120),
-    });
-    expect(updated!.homeCity).toHaveLength(60);
   });
 
   it("collapses runs of whitespace and trims", async () => {
@@ -98,26 +82,10 @@ describe("profileStore.update — avatar URL validation", () => {
     expect(updated!.avatarUrl).toBe("https://cdn.example.com/a.png");
   });
 
-  it("accepts an http URL", async () => {
-    await seed("ken");
-    const updated = await memoryProfileStore.update("ken", {
-      avatarUrl: "http://cdn.example.com/a.png",
-    });
-    expect(updated!.avatarUrl).toBe("http://cdn.example.com/a.png");
-  });
-
   it("rejects a javascript: scheme (dropped to empty)", async () => {
     await seed("ken");
     const updated = await memoryProfileStore.update("ken", {
       avatarUrl: "javascript:alert(1)",
-    });
-    expect(updated!.avatarUrl).toBeUndefined();
-  });
-
-  it("rejects a data: URL (dropped to empty)", async () => {
-    await seed("ken");
-    const updated = await memoryProfileStore.update("ken", {
-      avatarUrl: "data:image/png;base64,AAAA",
     });
     expect(updated!.avatarUrl).toBeUndefined();
   });

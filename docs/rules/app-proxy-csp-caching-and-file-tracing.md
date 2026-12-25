@@ -31,7 +31,7 @@ A head that cannot reach the held range waits for an explicit refresh. Automatic
 The [feature guide](../../README.md#features) owns the meaning of the visible preparation time.
 `PreparedBriefStamp` reads Today's serialized `nowIso`. Tonight does not show the stamp.
 The stamp does not change source evidence dates.
-Regression coverage is `__tests__/preparedBriefStamp.test.tsx`, `__tests__/tonightInitialOutAnswer.test.tsx` and `e2e/seo-audit-discovery.spec.ts`.
+Regression coverage is `e2e/seo-audit-discovery.spec.ts`.
 
 <a id="the-five-cdn-documents-run-no-function-and-their-policy-is-one-policy"></a>
 

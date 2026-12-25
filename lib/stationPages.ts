@@ -55,6 +55,14 @@ export function nearbyStationPubs(station: Station, venues: readonly Venue[], wi
   }).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.venue.name.localeCompare(b.venue.name) || a.venue.id.localeCompare(b.venue.id));
 }
 
+/** One key for "The Tap Room", "Tap Room" and "TapRoom". */
+export function pubNameKey(name: string) {
+  return name.toLowerCase().replace(/^the /, "").replace(/[^a-z0-9]+/g, "");
+}
+
+// Different pubs share a name from about 600 m apart, so a repeat must stand closer than that.
+const REPEATED_PUB_METRES = 500;
+
 /** Most pubs mapped at an airport are past security. */
 export function isAirportStation(station: Station) {
   return station.name.startsWith("Heathrow");
@@ -67,6 +75,7 @@ export function nearbyStationPlaces(
   venues: Iterable<VenueRef>,
   selectable: ReadonlySet<string> | null,
   pubs: readonly { venue: { id: string; name: string } }[],
+  further: readonly { venue: Venue | { name: string; lat: number; lng: number } }[] = [],
 ) {
   if (!selectable) return [];
   const ranked = new Set(pubs.map(({ venue }) => venue.id));
@@ -80,10 +89,16 @@ export function nearbyStationPlaces(
   }
   // These short suggestions show no street address. Keep the nearest match
   // for each display name without merging map records or changing the ranking.
-  const names = new Set(pubs.map(({ venue }) => venue.name));
+  const names = new Set(pubs.map(({ venue }) => pubNameKey(venue.name)));
+  const listedFurther = (place: VenueRef) => further.some(({ venue }) => {
+    const [lat, lng] = "lat" in venue ? [venue.lat, venue.lng] : [venue.latitude, venue.longitude];
+    return pubNameKey(venue.name) === pubNameKey(place.name)
+      && haversineMeters(place.lat, place.lng, lat, lng) <= REPEATED_PUB_METRES;
+  });
   return places.sort((a, b) => a.distanceMetres - b.distanceMetres).filter(({ venue }) => {
-    if (names.has(venue.name)) return false;
-    names.add(venue.name);
+    const name = pubNameKey(venue.name);
+    if (names.has(name) || listedFurther(venue)) return false;
+    names.add(name);
     return true;
   }).slice(0, quiet ? MORE_PLACES : 3);
 }

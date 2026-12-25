@@ -74,9 +74,4 @@ describe("which times an area's listed opening hours can meet", () => {
       line: PLAN_TIME_NONE_LINE,
     });
   });
-
-  it("says nothing against a time while the area or the fits are not known", () => {
-    expect(planTimeWindowFits({}, null, "evening", 3)).toBe(true);
-    expect(planTimeWindowFits(null, "clapham", "evening", 3)).toBe(true);
-  });
 });

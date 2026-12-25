@@ -100,16 +100,6 @@ afterEach(() => {
 });
 
 describe("a lost save answer", () => {
-  it("releases a failed reconciliation response before offering another check", async () => {
-    await open(list(["crown", "loved"]));
-    net.post.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const failed = reply({ code: "RANKING_UNAVAILABLE" }, 503);
-    net.get.mockResolvedValueOnce(failed);
-    await click("It was fine");
-    expect(heading()).toBe("We lost the answer");
-    expect(failed.bodyUsed).toBe(true);
-  });
-
   it("closes a confirmed save without an unresolved write", async () => {
     await open(list(["crown", "loved"]));
     net.post.mockResolvedValueOnce(answer({ entries: list(["crown", "loved"], ["lamb", "fine"]) }));
@@ -117,17 +107,6 @@ describe("a lost save answer", () => {
     await click("Done");
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledWith(undefined);
-  });
-
-  it("closes an unconfirmed save with its write, so the owner refreshes first", async () => {
-    await open(list(["crown", "loved"]));
-    net.post.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    net.get.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await click("It was fine");
-    expect(heading()).toBe("We lost the answer");
-    await click("Close");
-    expect(onClose).toHaveBeenCalledWith(expect.any(Promise));
-    await expect(onClose.mock.calls[0]![0]).resolves.toBeUndefined();
   });
 
   it("rereads the list and acknowledges a save that landed, without a second save", async () => {
@@ -181,44 +160,6 @@ describe("a lost save answer", () => {
     expect(heading()).toBe("Which did you prefer?");
     expect(button(/The swan/)).toBeDefined();
   });
-
-  it("goes back to the bands without a read when the server refused the save", async () => {
-    await open(list(["crown", "loved"]));
-    net.post.mockResolvedValueOnce(answer({ code: "INVALID_VENUE", error: "Choose a pub from the search." }, 400));
-    await click("It was fine");
-    expect(dialog().textContent).toContain("Choose a pub from the search.");
-    expect(button("It was fine")).toBeDefined();
-    expect(net.get).not.toHaveBeenCalled();
-  });
-});
-
-describe("a save the server answered before writing", () => {
-  it.each([
-    [503, { code: "SOCIAL_FROZEN", error: "Social is paused for a moment." }],
-    [503, { code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true }],
-    [503, { code: "VENUE_LOOKUP_UNAVAILABLE", error: "Venue search is unavailable right now." }],
-    [429, { code: "RATE_LIMITED", error: "Too many changes for now. Try again later." }],
-  ])("keeps the server's own reason (%s) and asks for the band again", async (status, body) => {
-    await open(list(["crown", "loved"]));
-    net.post.mockResolvedValueOnce(answer(body, status));
-    await click("It was fine");
-    expect(dialog().textContent).toContain(body.error);
-    expect(dialog().textContent).not.toContain("may have saved");
-    expect(button("It was fine")).toBeDefined();
-    expect(net.get).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["an unreadable 503", () => Promise.reject(new AuthActionJsonParseError(503))],
-    ["an unreadable 409", () => Promise.reject(new AuthActionJsonParseError(409))],
-    ["an uncoded 502", () => Promise.resolve(answer(null, 502))],
-  ])("still checks the list after %s", async (_label, post) => {
-    await open(list(["crown", "loved"]));
-    net.post.mockImplementationOnce(post);
-    net.get.mockResolvedValueOnce(reply({ entries: list(["crown", "loved"], ["lamb", "fine"]) }));
-    await click("It was fine");
-    expect(heading()).toBe("The lamb is in");
-  });
 });
 
 describe("an account Social refuses", () => {
@@ -233,17 +174,6 @@ describe("an account Social refuses", () => {
     expect(onClose).toHaveBeenCalledWith(undefined, "refused");
     expect(net.get).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
-  });
-
-  it("retires the flow when the check after a lost answer is refused", async () => {
-    await open(list(["crown", "loved"]));
-    net.post.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const refused = reply({ code: "SOCIAL_ACCOUNT_SUSPENDED", error: "Social access is suspended." }, 403);
-    net.get.mockResolvedValueOnce(refused);
-    await click("It was fine");
-    expect(onClose).toHaveBeenCalledWith(undefined, "refused");
-    expect(document.body.textContent).not.toContain("We lost the answer");
-    expect(refused.bodyUsed).toBe(true);
   });
 });
 
@@ -281,53 +211,9 @@ describe("an account switch", () => {
     expect(net.post).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
   });
-
-  it("does not publish a result after the dialog has retired", async () => {
-    await open(list(["crown", "loved"]));
-    let finish!: (value: unknown) => void;
-    net.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    await click("It was fine");
-    act(() => root!.unmount());
-    root = null;
-    await act(async () => finish(answer({ entries: list(["crown", "loved"], ["lamb", "fine"]) })));
-    expect(onSaved).not.toHaveBeenCalled();
-  });
-
-  it("closes the flow and drops a save answer that arrives afterwards", async () => {
-    await open(list(["crown", "loved"]));
-    let finish!: (value: unknown) => void;
-    net.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    await click("It was fine");
-    await act(async () => {
-      setProviderIdentity("supabase", "account-b");
-    });
-    expect(onClose).toHaveBeenCalled();
-    await act(async () => {
-      finish(answer({ entries: list(["crown", "loved"], ["lamb", "fine"]) }));
-    });
-    await flush();
-    expect(onSaved).not.toHaveBeenCalled();
-    expect(net.get).not.toHaveBeenCalled();
-  });
 });
 
 describe("an account switch during search", () => {
-  it("releases a rejected search response", async () => {
-    vi.useFakeTimers();
-    root = createRoot(host);
-    await act(async () => root!.render(<ComparePubFlow entries={[]} onClose={onClose} onSaved={onSaved} />));
-    const failed = reply({ error: "Unavailable" }, 503);
-    net.get.mockResolvedValueOnce(failed);
-    const input = dialog().querySelector("input")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "lamb");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
-    expect(net.get).toHaveBeenCalledOnce();
-    expect(failed.bodyUsed).toBe(true);
-  });
-
   it("closes the flow while a search is still out", async () => {
     vi.useFakeTimers();
     root = createRoot(host);

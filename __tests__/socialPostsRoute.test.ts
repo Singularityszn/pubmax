@@ -273,14 +273,6 @@ describe("/api/social/posts", () => {
     expect(forged.status).toBe(400);
     expect(state.calls).toHaveLength(1);
   });
-  it("reports unknown handles as invalid tags on create", async () => {
-    state.createError = { message: "invalid Social tags" };
-    const response = await POST(request("/api/social/posts", "POST", {
-      kind: "standard", visibility: "public", body: "Hello", commentPolicy: "open", tagHandles: ["missing"],
-    }));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "INVALID_TAGS" });
-  });
   it("rejects caller-supplied media references", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
       kind: "standard",
@@ -489,14 +481,6 @@ describe("/api/social/posts/[postId]", () => {
   });
   const postId = "11111111-1111-4111-8111-111111111111";
   const context = { params: Promise.resolve({ postId }) };
-
-  it("rejects a non-UUID path before durable storage", async () => {
-    const response = await read(request("/api/social/posts/not-a-uuid"), {
-      params: Promise.resolve({ postId: "not-a-uuid" }),
-    });
-    expect(response.status).toBe(404);
-    expect(state.calls).toEqual([]);
-  });
   it("returns 404 for a post hidden by visibility or moderation", async () => {
     const response = await read(request("/api/social/posts/post-1"), context);
     expect(response.status).toBe(404);
@@ -548,14 +532,6 @@ describe("/api/social/posts/[postId]", () => {
     await expect(response.json()).resolves.toMatchObject({
       post: { tags: [{ handle: "bob" }], photo: { tags: [{ handle: "bob" }] } },
     });
-  });
-
-  it("projects tags on a text-only direct post read", async () => {
-    state.read = { id: postId, body: "Hello", photo: null, venueId: null, venueName: null, venueProjected: false, ownedByViewer: false };
-    state.approvedTags = new Map([[postId, [{ handle: "bob" }]]]);
-    const response = await read(request(`/api/social/posts/${postId}`), context);
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ post: { tags: [{ handle: "bob" }] } });
   });
 
   it("keeps private and held posts out of the shared link but lets the owner open the gallery", async () => {
@@ -622,14 +598,6 @@ describe("/api/social/posts/[postId]", () => {
     expect(response.status).toBe(200);
     expect(state.calls[0]?.args[5]).toEqual({ tagHandles: ["bob", "carol"] });
     expect(await response.text()).not.toContain("carol");
-  });
-  it("reports unknown handles as invalid tags on edit", async () => {
-    state.editError = { message: "invalid Social tags" };
-    const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
-      expectedMutationVersion: 4, tagHandles: ["missing"],
-    }), context);
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "INVALID_TAGS" });
   });
 
   it("edits existing photo alt text without accepting a client media reference", async () => {

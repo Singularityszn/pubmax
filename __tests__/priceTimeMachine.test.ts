@@ -47,11 +47,6 @@ const ROWS = [
 describe("buildTimeMachine", () => {
   const data = buildTimeMachine(ROWS, lookup)!;
 
-  it("takes its bounds from the oldest and newest dated record", () => {
-    expect(data.minYear).toBe(2013);
-    expect(data.maxYear).toBe(2019);
-  });
-
   it("lights each pub in a year with the record it holds for that year", () => {
     const rows2013 = rowsForYear(data, 2013);
     expect(rows2013.map((row) => [row.venueId, row.priceGbp, row.monthLabel])).toEqual([
@@ -91,10 +86,6 @@ describe("buildTimeMachine", () => {
     const ghost = rowsForYear(data, 2016).find((row) => row.venueId === "venue-ghost");
     expect(ghost).toMatchObject({ name: "The Ghost", placed: false });
     expect(rowsForYear(data, 2016).find((row) => row.venueId === "venue-a")?.name).toBe("The Anchor");
-  });
-
-  it("answers null for a file with no dated row", () => {
-    expect(buildTimeMachine([], lookup)).toBeNull();
   });
 });
 

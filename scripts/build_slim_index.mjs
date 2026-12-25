@@ -50,6 +50,7 @@ import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 import { normaliseVenueKeyPart, stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
+const { isNonAlcoholicDrink } = await tsImport("../lib/nonAlcoholicDrinks.ts", import.meta.url);
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
@@ -252,8 +253,6 @@ function famousVenueClock(rows, now) {
   return new Date(Math.max(0, ...boundaries));
 }
 
-// --- mirror of lib/venues.ts grouping + id logic (keep in lockstep) ----------
-
 // --- filter hint helpers ------------------------------------------------------
 
 function truthyFlag(value) {
@@ -262,40 +261,6 @@ function truthyFlag(value) {
       .trim()
       .toLowerCase(),
   );
-}
-
-const NA_BRANDS = [
-  "lucky saint",
-  "nanny state",
-  "big drop",
-  "mash gang",
-  "days brewing",
-  "beck's blue",
-  "becks blue",
-  "free damm",
-  "erdinger alkoholfrei",
-  "infinite session",
-  "impossibrew",
-  "st peter's without",
-];
-
-const NA_PATTERNS = [
-  /alcohol[\s-]?free/i,
-  /non[\s-]?alcoholic/i,
-  /\balcohol[\s-]?free\b/i,
-  /\b0[.,]0\b/,
-  /\b0[.,]5\s*%/,
-  /\b0\s*%/,
-  /\bAF\b/,
-  /(guinness|heineken|peroni|san miguel|corona|stella|birra moretti|estrella|madri|asahi)\s*0/i,
-];
-
-function isNonAlcoholicDrinkName(name) {
-  const raw = String(name ?? "");
-  const lower = raw.toLowerCase();
-  if (!lower.trim()) return false;
-  if (NA_BRANDS.some((brand) => lower.includes(brand))) return true;
-  return NA_PATTERNS.some((pattern) => pattern.test(raw));
 }
 
 const WATER_TERMS = [
@@ -704,7 +669,7 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
       ...(prices.some((price) => truthyFlag(price.darts)) ? { darts: true } : {}),
       ...(prices.some((price) => truthyFlag(price.pool)) ? { pool: true } : {}),
       nonAlcoholic:
-        prices.some((price) => isNonAlcoholicDrinkName(price.pint_name)) ||
+        prices.some((price) => isNonAlcoholicDrink(price.pint_name)) ||
         prices.some((price) => truthyFlag(price.non_alcoholic)),
     },
     curation,

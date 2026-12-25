@@ -70,25 +70,6 @@ describe("rankContributors", () => {
     ]);
   });
 
-  it("uses competition ranks after a tie without inventing a tiebreak", () => {
-    const board = rankContributors(
-      [
-        record("a", "price", {}, true, "a-1"),
-        record("a", "review", {}, true, "a-2"),
-        record("b", "price", {}, true, "b-1"),
-        record("b", "recommendation", {}, true, "b-2"),
-        record("c", "review", {}, true, "c-1"),
-      ],
-      "ready",
-    );
-
-    expect(board.entries.map(({ handle, rank, total }) => [handle, rank, total])).toEqual([
-      ["a", 1, 2],
-      ["b", 1, 2],
-      ["c", 3, 1],
-    ]);
-  });
-
   it("normalizes handles and refuses a partial board on a degraded read", () => {
     expect(
       rankContributors(

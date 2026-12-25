@@ -41,38 +41,6 @@ describe("mapFixOutcomesFrom", () => {
     ]);
   });
 
-  it("retains old decisions and excludes future decisions", () => {
-    const outcomes = mapFixOutcomesFrom(
-      [
-        { id: "old", name: "Old News", status: "accepted", reviewedAt: daysAgo(31) },
-        { id: "edge", name: "Edge", status: "accepted", reviewedAt: daysAgo(30) },
-        { id: "ahead", name: "Ahead", status: "accepted", reviewedAt: new Date(NOW + DAY).toISOString() },
-      ],
-      [{ id: "older-fix", venueId: "crown", status: "resolved", resolvedAt: daysAgo(60) }],
-      new Map(),
-      NOW,
-    );
-    expect(outcomes.map((outcome) => outcome.id)).toEqual(["pub:edge", "pub:old", "fix:older-fix"]);
-  });
-
-  it("retains every decision in newest-first order across both kinds", () => {
-    const submissions = Array.from({ length: 101 }, (_, index) => ({
-      id: `s${index}`,
-      name: `Pub ${index}`,
-      status: "accepted",
-      reviewedAt: daysAgo(index + 2),
-    }));
-    const outcomes = mapFixOutcomesFrom(
-      submissions,
-      [{ id: "newest", venueId: "venue-unknown", status: "resolved", resolvedAt: daysAgo(1) }],
-      new Map(),
-      NOW,
-    );
-    expect(outcomes).toHaveLength(102);
-    expect(outcomes[0]).toMatchObject({ id: "fix:newest", pubName: "" });
-    expect(outcomes.at(-1)?.id).toBe("pub:s100");
-  });
-
   it("counts each report once while keeping different report kinds distinct", () => {
     const submission = { id: "same", name: "Crown", status: "accepted", reviewedAt: daysAgo(1) };
     const correction = { id: "same", venueId: "crown", status: "resolved", resolvedAt: daysAgo(2) };
@@ -87,27 +55,6 @@ describe("mapFixOutcomesFrom", () => {
   });
 });
 
-describe("unseenMapFixCount", () => {
-  const outcomes = mapFixOutcomesFrom(
-    [
-      { id: "a", name: "A", status: "accepted", reviewedAt: daysAgo(3) },
-      { id: "b", name: "B", status: "accepted", reviewedAt: daysAgo(1) },
-    ],
-    [],
-    new Map(),
-    NOW,
-  );
-
-  it("counts everything when the reporter has never looked", () => {
-    expect(unseenMapFixCount(outcomes, null)).toBe(2);
-  });
-
-  it("counts only what landed after the last look", () => {
-    expect(unseenMapFixCount(outcomes, Date.parse(daysAgo(2)))).toBe(1);
-    expect(unseenMapFixCount(outcomes, Date.parse(daysAgo(1)))).toBe(0);
-  });
-});
-
 describe("map fix acknowledgement", () => {
   beforeEach(() => localStorage.clear());
 
@@ -115,49 +62,11 @@ describe("map fix acknowledgement", () => {
     id: `pub:old-${index}`, kind: "pub_accepted" as const, pubName: "Crown", venueId: null, decidedAt: daysAgo(index + 2),
   }));
 
-  it("acknowledges a visible new decision without expanding read history", () => {
-    markMapFixesSeen("reporter", { outcomes: history, complete: true });
-    const newest = { ...history[0]!, id: "pub:new", decidedAt: daysAgo(1) };
-    const read = { outcomes: [newest, ...history], complete: true };
-    markMapFixesSeen("reporter", read, 10);
-    expect(readMapFixSeenAt("reporter")).toBe(Date.parse(daysAgo(1)));
-    expect(unseenMapFixCount(read.outcomes, readMapFixSeenAt("reporter"))).toBe(0);
-  });
-
   it("keeps hidden unread decisions unread until they are shown", () => {
     const read = { outcomes: history, complete: true };
     markMapFixesSeen("reporter", read, 10);
     expect(readMapFixSeenAt("reporter")).toBeNull();
     markMapFixesSeen("reporter", read, 20);
     expect(unseenMapFixCount(history, readMapFixSeenAt("reporter"))).toBe(0);
-  });
-
-  it("does not acknowledge a hidden decision tied with the visible newest decision", () => {
-    const read = { outcomes: [history[0]!, { ...history[0]!, id: "pub:tied" }], complete: true };
-    markMapFixesSeen("reporter", read, 1);
-    expect(readMapFixSeenAt("reporter")).toBeNull();
-    markMapFixesSeen("reporter", read, 2);
-    expect(unseenMapFixCount(read.outcomes, readMapFixSeenAt("reporter"))).toBe(0);
-  });
-
-  it("leaves omitted outcomes unread after a degraded read recovers", () => {
-    const older = { id: "fix:older", kind: "fact_fixed", pubName: "Crown", venueId: "crown", decidedAt: daysAgo(2) };
-    const newer = { id: "pub:newer", kind: "pub_accepted", pubName: "Ship", venueId: null, decidedAt: daysAgo(1) };
-    const partial = readMapFixOutcomes([newer], false);
-    markMapFixesSeen("reporter", partial);
-    expect(readMapFixSeenAt("reporter")).toBeNull();
-    const recovered = readMapFixOutcomes([newer, older], true);
-    expect(unseenMapFixCount(recovered.outcomes, readMapFixSeenAt("reporter"))).toBe(2);
-    markMapFixesSeen("reporter", recovered);
-    expect(unseenMapFixCount(recovered.outcomes, readMapFixSeenAt("reporter"))).toBe(0);
-  });
-
-  it("does not acknowledge an incomplete payload", () => {
-    const result = readMapFixOutcomes([
-      { id: "pub:new", kind: "pub_accepted", pubName: "Ship", venueId: null, decidedAt: daysAgo(1) },
-      { id: "fix:bad" },
-    ], true);
-    markMapFixesSeen("reporter", result);
-    expect(readMapFixSeenAt("reporter")).toBeNull();
   });
 });

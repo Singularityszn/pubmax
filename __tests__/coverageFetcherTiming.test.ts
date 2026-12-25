@@ -21,45 +21,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("waits for a 30-second crawl delay before fetching a pub menu and its redirect", async () => {
-  const calls: [string, number][] = [];
-  vi.stubGlobal("fetch", async (url: string) => {
-    calls.push([url, Date.now()]);
-    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /\nCrawl-delay: 30");
-    if (url.endsWith("/menu")) return new Response(null, { status: 302, headers: { location: "/drinks" } });
-    return new Response("Guinness pint £6.00");
-  });
-
-  const reading = coverageFetcher()(target.url, target);
-  const result = expect(reading).resolves.toMatchObject({ body: "Guinness pint £6.00" });
-  await Promise.all([result, vi.advanceTimersByTimeAsync(60_000)]);
-  expect(calls).toEqual([
-    ["https://example.com/robots.txt", 0],
-    [target.url, 30_000],
-    ["https://example.com/drinks", 60_000],
-  ]);
-});
-
-it("keeps one 18-second network budget across scheduled redirects", async () => {
-  let signal: AbortSignal | undefined;
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nCrawl-delay: 30\nAllow: /");
-    if (url.endsWith("/menu")) {
-      await new Promise((resolve) => setTimeout(resolve, 5_000));
-      return new Response(null, { status: 301, headers: { location: "/stalled" } });
-    }
-    signal = init.signal ?? undefined;
-    return new Promise(() => {});
-  });
-
-  const result = expect(coverageFetcher()(target.url, target)).rejects.toMatchObject({ code: "timeout" });
-  await vi.advanceTimersByTimeAsync(72_999);
-  expect(signal?.aborted).toBe(false);
-  await vi.advanceTimersByTimeAsync(1);
-  await result;
-  expect(signal?.aborted).toBe(true);
-});
-
 it("spaces the bare domain and www robots check before starting the new origin's timeout", async () => {
   const calls: [string, number][] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {

@@ -5,7 +5,7 @@ const CITY_SUGGEST_DISMISS_KEY = "pubmax:citySuggestDismiss:v1";
 const CITY_SUGGEST_DISMISS_EVENT = "pubmax:city-suggest-dismiss";
 const DESKTOP_MAP_MEDIA_QUERY = "(min-width: 641px)";
 
-export type CitySuggestClientFlags = {
+type CitySuggestClientFlags = {
   geoAvailable: boolean;
   saveData: boolean;
 };
@@ -29,7 +29,7 @@ export function saveDataPreferred(): boolean {
   return Boolean(conn?.saveData);
 }
 
-export function readCitySuggestClientFlags(): CitySuggestClientFlags {
+function readCitySuggestClientFlags(): CitySuggestClientFlags {
   if (cachedClientFlags) return cachedClientFlags;
   if (typeof navigator === "undefined") {
     cachedClientFlags = CITY_SUGGEST_SERVER_FLAGS;

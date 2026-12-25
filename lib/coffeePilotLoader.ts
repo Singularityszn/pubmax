@@ -15,7 +15,7 @@ import {
   type LondonVenue,
 } from "@/lib/londonVenueShards";
 
-export const LONDON_VENUE_MANIFEST_PATH = "/data/london_venues/manifest.json";
+const LONDON_VENUE_MANIFEST_PATH = "/data/london_venues/manifest.json";
 
 async function fetchJson(fetchImpl: typeof fetch, url: string): Promise<unknown> {
   const response = await fetchImpl(url);

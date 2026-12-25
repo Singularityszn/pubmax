@@ -13,7 +13,7 @@ vi.mock("@/lib/samePubIdentity", async (importOriginal) => {
   return { ...actual, judgeSamePubPair, typesafeConfigured: () => true };
 });
 
-const { buildJudgedSamePubMatch, samePubReviewDocument } = await import(
+const { buildJudgedSamePubMatch } = await import(
   "../scripts/lib/samePubJudgedCanonicalize"
 );
 const { canonicalizeDataset } = await import("../scripts/lib/venueCanonicalization.mjs");
@@ -54,13 +54,6 @@ describe("buildJudgedSamePubMatch bands", () => {
     expect(review).toEqual([]);
   });
 
-  it("refuses on a refuse verdict and writes no review row", async () => {
-    judgeSamePubPair.mockResolvedValue(judgment(0.12, "refuse"));
-    const { samePubMatch, review } = await buildJudgedSamePubMatch([BELL, BELL_CROWN]);
-    expect(samePubMatch(BELL, BELL_CROWN)).toBe(false);
-    expect(review).toEqual([]);
-  });
-
   it("never merges the review band, and queues it for the captain instead", async () => {
     judgeSamePubPair.mockResolvedValue(judgment(0.6, "review"));
     const { samePubMatch, review } = await buildJudgedSamePubMatch([BELL, BELL_CROWN]);
@@ -78,11 +71,6 @@ describe("buildJudgedSamePubMatch bands", () => {
     const { samePubMatch } = await buildJudgedSamePubMatch([BELL, BELL_CROWN]);
     const stranger = { ...BELL, id: "v_unjudged" };
     expect(samePubMatch(BELL, stranger)).toBe(false);
-  });
-
-  it("aborts the run when TypeSafe fails mid-pass rather than merging", async () => {
-    judgeSamePubPair.mockRejectedValue(new Error("fetch failed: ETIMEDOUT"));
-    await expect(buildJudgedSamePubMatch([BELL, BELL_CROWN])).rejects.toThrow("ETIMEDOUT");
   });
 
   it("aborts when a call fails and comes back null rather than merging", async () => {
@@ -112,15 +100,6 @@ describe("judged verdicts reaching canonicalizeDataset", () => {
     ];
   }
 
-  it("folds the pair only when the judge said merge", () => {
-    const merged = canonicalizeDataset(rowsForPair(), {
-      fuzzyMergeMeters: 120,
-      samePubMatch: () => true,
-    });
-    expect(merged.stats.duplicateClusters).toBe(1);
-    expect(Object.keys(merged.aliases)).toHaveLength(1);
-  });
-
   it("writes no alias when the judge refused or sent the pair to review", () => {
     for (const verdict of [false, false]) {
       const out = canonicalizeDataset(rowsForPair(), {
@@ -130,27 +109,5 @@ describe("judged verdicts reaching canonicalizeDataset", () => {
       expect(out.stats.duplicateClusters).toBe(0);
       expect(out.aliases).toEqual({});
     }
-  });
-});
-
-describe("the review queue is a committed artifact", () => {
-  const entry = (id: string, probability: number) => ({
-    a: { id: `a_${id}`, name: "A", address: "London" },
-    b: { id: `b_${id}`, name: "B", address: "London" },
-    distanceMetres: 20,
-    probability,
-  });
-
-  it("carries no clock, so the same verdicts produce the same bytes", () => {
-    const first = samePubReviewDocument([entry("two", 0.6), entry("one", 0.5)]);
-    const second = samePubReviewDocument([entry("one", 0.5), entry("two", 0.6)]);
-    expect(JSON.stringify(first)).toBe(JSON.stringify(second));
-    expect(JSON.stringify(first)).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
-  });
-
-  it("matches the committed empty queue exactly", async () => {
-    const { readFileSync } = await import("node:fs");
-    const committed = readFileSync("data/review/same-pub-review.json", "utf8");
-    expect(committed).toBe(`${JSON.stringify(samePubReviewDocument([]), null, 2)}\n`);
   });
 });

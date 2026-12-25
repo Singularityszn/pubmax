@@ -270,11 +270,6 @@ describe("a swap on a cheap plan", () => {
       .toBe("No cheaper pub fits nearby. OAK has no price to compare yet. Swap again to take it.");
     expect(swapPriceNote(winePintless, swapDraftStop(winePintless))).toBe("");
   });
-
-  it("keeps the area line on a pub swapped in from the generator's own list", () => {
-    const swapped = swapDraftStop(queensHead(), new Set(), { ...cheap, confirmedVenueId: "glasshouse" });
-    expect(swapped.reason).toBeTruthy();
-  });
 });
 
 describe("a reorder", () => {

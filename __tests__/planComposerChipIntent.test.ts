@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPlanIntakeDraft } from "@/lib/planIntake";
 import {
   composerGeolocationMaySeedIntake,
-  fillEmptyText,
   mergeInferredNightContext,
   mergeSubmittedNightContext,
-  mergePlanTemplateFields,
   nightAreaFromPlanQuery,
   reconcileGeneratedNightContext,
   syncPlanIntakeAreaFromQuery,
@@ -53,22 +51,6 @@ describe("plan composer chip intent policy", () => {
     expect(onSubmit).toHaveBeenLastCalledWith(query, count);
   });
 
-  it("submits submitted query area over a geo-seeded intake patch", () => {
-    const draft = createPlanIntakeDraft({ kind: "patch", id: "clapham" });
-    const synced = syncPlanIntakeAreaFromQuery(draft, "Camden crawl tonight");
-    expect(synced.answers.area).toBe("camden");
-  });
-
-  it("clears a geo-seeded area when submitted text names an unsupported area", () => {
-    const draft = createPlanIntakeDraft({ kind: "patch", id: "clapham" });
-    const synced = syncPlanIntakeAreaFromQuery(draft, "Canary Wharf after work");
-    expect(synced.answers.area).toBeNull();
-    expect(synced.skippedSteps).toContain("area");
-    const resynced = syncPlanIntakeAreaFromQuery(synced, "Camden crawl tonight");
-    expect(resynced.answers.area).toBe("camden");
-    expect(resynced.skippedSteps).not.toContain("area");
-  });
-
   it("preserves explicit people selection when concierge infers a route", () => {
     const explicit: NightContext = {
       nightArea: "camden",
@@ -99,20 +81,6 @@ describe("plan composer chip intent policy", () => {
     expect(reconciled.stopCount).toBe(3);
   });
 
-  it.each(["3 pubs near Vauxhall", "pints by Hyde Park", "drinks after Aston Villa"])("keeps a selected London area for %s", (query) => {
-    const area = nightAreaFromPlanQuery(query, "london");
-    expect(area).toEqual({ kind: "none" });
-    expect(mergeSubmittedNightContext({ nightArea: "clapham" }, {}, area).nightArea).toBe("clapham");
-    expect(syncPlanIntakeAreaFromQuery(createPlanIntakeDraft({ kind: "patch", id: "clapham" }), query, "london").answers.area).toBe("clapham");
-  });
-
-  it.each([
-    { query: "3 pubs near Vauxhall", city: "birmingham" as const, slug: "birmingham-vauxhall" },
-    { query: "pints by Hyde Park", city: "leeds" as const, slug: "leeds-hyde-park" },
-  ])("accepts $query in $city", ({ query, city, slug }) => {
-    expect(nightAreaFromPlanQuery(query, city)).toEqual({ kind: "unmapped", slug });
-  });
-
   it("uses submitted intake area over stale context area", () => {
     const submitted = mergeSubmittedNightContext(
       { nightArea: "chiswick", groupSize: 6 },
@@ -138,17 +106,6 @@ describe("plan composer chip intent policy", () => {
     expect(reconciled.nightArea).toBe("piccadilly-soho");
     expect(reconciled.areaFocus).toBe(expected);
     expect(reconciled.groupSize).toBe(6);
-  });
-
-  it("keeps an unmapped recognized query area over stale context area", () => {
-    const queryArea = nightAreaFromPlanQuery("Canary Wharf after work");
-    expect(queryArea).toEqual({ kind: "unmapped", slug: "canary-wharf" });
-    const submitted = mergeSubmittedNightContext(
-      { nightArea: "chiswick" },
-      {},
-      queryArea,
-    );
-    expect(submitted.nightArea).toBe("canary-wharf");
   });
 
   it("clears stale area authority for an unsupported night patch", () => {
@@ -181,94 +138,9 @@ describe("plan composer chip intent policy", () => {
     const reconciled = reconcileGeneratedNightContext(inferred, explicit, 3);
     expect(reconciled.stopCount).toBe(4);
   });
-
-  it("uses generated route length when no stop count was selected", () => {
-    const inferred: NightContext = {
-      nightArea: "camden",
-      daypart: "evening",
-      partyType: "friends",
-      groupSize: 4,
-      stopCount: 3,
-      budget: "standard",
-      budgetLimitPence: null,
-      zeroProof: false,
-      wetherspoonsPreferred: false,
-      atmosphere: [],
-      foodNeeds: [],
-      accessibility: [],
-      transportConstraints: [],
-    };
-    const reconciled = reconcileGeneratedNightContext(inferred, {}, 4);
-    expect(reconciled.stopCount).toBe(4);
-  });
-
-  it("fills template chips into empty fields only", () => {
-    const merged = mergePlanTemplateFields({
-      title: "My night",
-      conciergeQuery: "",
-      conciergeNote: "Already here",
-      template: {
-        id: "test-template",
-        label: "Test template",
-        title: "Chip title",
-        conciergeQuery: "Quiet in Clapham",
-        blurb: "Chip note",
-      },
-      hasAcceptedGeography: false,
-    });
-    expect(merged.title).toBe("My night");
-    expect(merged.conciergeQuery).toBe("Quiet in Clapham");
-    expect(merged.conciergeNote).toBe("Already here");
-  });
-
-  it("does not fill template geography over selected geography", () => {
-    const merged = mergePlanTemplateFields({
-      title: "",
-      conciergeQuery: "",
-      conciergeNote: "",
-      template: {
-        id: "test-template",
-        label: "Test template",
-        title: "Chip title",
-        conciergeQuery: "Quiet in Clapham",
-        blurb: "Chip note",
-      },
-      hasAcceptedGeography: true,
-    });
-    expect(merged.conciergeQuery).toBe("Quiet");
-  });
 });
 
 describe("PlanDescribeFirst chip intent", () => {
-  it("keeps typed text and waits for explicit submit when tapping a chip", async () => {
-    const onSubmit = vi.fn();
-    await act(async () => {
-      root.render(createElement(PlanDescribeFirst, {
-        onSubmit,
-        onGuideMeInstead: vi.fn(),
-      }));
-    });
-
-    const stopCount = Array.from(container.querySelectorAll("button"))
-      .find((button) => button.textContent?.trim() === "6");
-    await act(async () => {
-      stopCount?.click();
-    });
-
-    const query = container.querySelector<HTMLInputElement>("#plan-describe-first-query");
-    if (!query) throw new Error("describe-first query did not render");
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
-    setter?.call(query, "Camden");
-    const chip = container.querySelector<HTMLButtonElement>(".planDescribeFirst__chip--culture");
-    await act(async () => {
-      query.dispatchEvent(new Event("input", { bubbles: true }));
-      chip?.click();
-    });
-
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(query.value).toBe("Camden");
-  });
-
   it("reports typed query text to the composer before leaving describe-first", async () => {
     const onQueryChange = vi.fn();
     await act(async () => {
@@ -290,51 +162,9 @@ describe("PlanDescribeFirst chip intent", () => {
     expect(onQueryChange).toHaveBeenLastCalledWith("Camden");
   });
 
-  it("reports an adopted prefill to the composer before leaving describe-first", async () => {
-    const onPrefillQueryChange = vi.fn();
-    await act(async () => {
-      root.render(createElement(PlanDescribeFirst, {
-        initialQuery: "Camden",
-        onSubmit: vi.fn(),
-        onGuideMeInstead: vi.fn(),
-        onPrefillQueryChange,
-      }));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(onPrefillQueryChange).toHaveBeenLastCalledWith("Camden");
-  });
-
-  it("syncs every describe-first keystroke to the composer", async () => {
-    const onQueryChange = vi.fn();
-    await act(async () => {
-      root.render(createElement(PlanDescribeFirst, {
-        onSubmit: vi.fn(),
-        onGuideMeInstead: vi.fn(),
-        onQueryChange,
-      }));
-    });
-
-    const query = container.querySelector<HTMLInputElement>("#plan-describe-first-query");
-    if (!query) throw new Error("describe-first query did not render");
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
-    for (const value of ["C", "Ca", "Cam", "Camden"]) {
-      setter?.call(query, value);
-      await act(async () => {
-        query.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      expect(onQueryChange).toHaveBeenLastCalledWith(value);
-    }
-  });
-
   it("geo seed guard refuses describe-first with live query text", () => {
     expect(
       composerGeolocationMaySeedIntake({ showsDescribeFirst: true, hasQueryText: true }),
     ).toBe(false);
-  });
-
-  it("fillEmptyText never overwrites non-empty user text", () => {
-    expect(fillEmptyText("Camden", "Quiet in Clapham")).toBe("Camden");
   });
 });

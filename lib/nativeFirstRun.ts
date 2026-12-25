@@ -79,7 +79,7 @@ function hasRoutedNativeFirstRun(): boolean {
 }
 
 /** Record explicit completion or Skip. No-op on SSR/storage failure. */
-export function markNativeFirstRunRouted(): void {
+function markNativeFirstRunRouted(): void {
   if (!hasStorage()) return;
   try {
     window.localStorage.setItem(NATIVE_FIRST_RUN_DONE_KEY, "1");

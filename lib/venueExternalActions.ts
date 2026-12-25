@@ -101,7 +101,7 @@ export function resolveBookingAction(input: BookingCandidateInput): BookingResol
 }
 
 /** Venue-shaped convenience wrapper over {@link resolveBookingAction}. */
-export function venueBookingAction(venue: Venue): BookingResolution {
+function venueBookingAction(venue: Venue): BookingResolution {
   return resolveBookingAction({
     name: venue.name,
     bookingUrl: venue.bookingLink,

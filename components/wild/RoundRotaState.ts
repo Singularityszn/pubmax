@@ -1,4 +1,4 @@
-export const ROUND_ROTA_SESSION_KEY = "pubmax:wild-round-rota:v1";
+const ROUND_ROTA_SESSION_KEY = "pubmax:wild-round-rota:v1";
 export const ROUND_ROTA_MAX_NAMES = 12;
 export const ROUND_ROTA_NAME_LIMIT = 40;
 

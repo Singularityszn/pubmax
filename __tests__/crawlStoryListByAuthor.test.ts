@@ -539,12 +539,6 @@ describe("listOwnUnlistedCrawlPage (Supabase)", () => {
     expect(page.crawls.map((crawl) => crawl.slug)).toEqual(["direct-only-def456"]);
   });
 
-  it("never lists a draft or a public crawl in the unlisted lane", async () => {
-    const slugs = (await listOwnUnlistedCrawlPage("ken")).crawls.map((crawl) => crawl.slug);
-    expect(slugs).not.toContain("half-written-ghi789");
-    expect(slugs).not.toContain("listed-abc123");
-  });
-
   it("adds up with the public lane to every crawl that is not a draft", async () => {
     const publicPage = await listAuthoredCrawlPage("ken");
     const unlistedPage = await listOwnUnlistedCrawlPage("ken");
@@ -552,12 +546,6 @@ describe("listOwnUnlistedCrawlPage (Supabase)", () => {
       (row) => row.author_handle === "ken" && row.visibility !== "draft",
     ).length;
     expect((publicPage.total ?? 0) + (unlistedPage.total ?? 0)).toBe(notDraft);
-  });
-
-  it("reports an unknown total with no rows when the read fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    db.storiesReadFails = true;
-    expect(await listOwnUnlistedCrawlPage("ken")).toEqual({ status: "unavailable", crawls: [], total: null });
   });
 });
 

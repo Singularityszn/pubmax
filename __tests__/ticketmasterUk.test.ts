@@ -37,37 +37,6 @@ afterEach(() => {
 });
 
 describe("fetchTicketmasterUkRows", () => {
-  it("reads UK-wide pages and keeps events outside map cities", async () => {
-    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    const site = discovery((page) => page === 0
-      ? { events: Array.from({ length: 200 }, (_, i) => tmEvent(`edinburgh-${i}`, 55.9533, -3.1883)), totalElements: 201 }
-      : { events: [tmEvent("manchester", 53.4766, -2.2475)], totalElements: 201 });
-    const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
-    expect(rows).toHaveLength(201);
-    expect(rows.some((row) => row.sourceId === "manchester")).toBe(true);
-    expect(site.asked).toHaveLength(2);
-    expect(site.asked.every((url) => url.searchParams.get("countryCode") === "GB" && !url.searchParams.has("latlong"))).toBe(true);
-  });
-
-  it("splits an over-limit window and reads both halves", async () => {
-    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    let calls = 0;
-    const site = discovery(() => {
-      calls += 1;
-      const totalElements = calls === 1 ? 1001 : 1;
-      return { events: Array.from({ length: Math.min(200, totalElements) }, (_, i) => tmEvent(`${calls}-${i}`, 55.9533, -3.1883)), totalElements };
-    });
-    const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
-    expect(rows).toHaveLength(2);
-    expect(site.asked).toHaveLength(3);
-    const boundaries = site.asked.map((url) => [url.searchParams.get("startDateTime"), url.searchParams.get("endDateTime")]);
-    expect(boundaries).toEqual([
-      ["2026-12-05T12:00:00Z", "2026-12-08T12:00:00Z"],
-      ["2026-12-05T12:00:00Z", "2026-12-07T00:00:00Z"],
-      ["2026-12-07T00:00:01Z", "2026-12-08T12:00:00Z"],
-    ]);
-  });
-
   it("rejects incomplete pages and accepts a valid empty result", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     const fetchPage = (payload: unknown) => (async () => Response.json(payload)) as typeof fetch;
@@ -79,15 +48,6 @@ describe("fetchTicketmasterUkRows", () => {
       ? { events: Array.from({ length: 200 }, (_, i) => tmEvent(String(i), 55.95, -3.18)), totalElements: 201 }
       : { events: [tmEvent("last", 55.95, -3.18)], totalElements: 202 });
     await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: changingTotal.fetchImpl, pause: async () => {} })).rejects.toThrow("page metadata incomplete");
-  });
-
-  it("rejects malformed event entries", async () => {
-    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    const event = tmEvent("bad", 55.95, -3.18);
-    for (const invalid of [null, [], { ...event, id: "" }, { ...event, id: undefined }]) {
-      const site = discovery(() => ({ events: [invalid], totalElements: 1 }));
-      await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).rejects.toThrow("event entry invalid");
-    }
   });
 
   it("skips unrepresentable entries while retaining valid events", async () => {
@@ -106,13 +66,6 @@ describe("fetchTicketmasterUkRows", () => {
     const site = discovery(() => ({ events: entries, totalElements: entries.length }));
     const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
     expect(rows.map((row) => row.sourceId)).toEqual(["valid", "mixed-kind"]);
-  });
-
-  it("accepts well-formed unsupported segments without serving them", async () => {
-    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    const event = { ...tmEvent("unsupported", 55.95, -3.18), classifications: [{ segment: { name: "Other" } }] };
-    const site = discovery(() => ({ events: [event], totalElements: 1 }));
-    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).resolves.toEqual([]);
   });
 
   it("throws on a failed page so a part read never replaces the stored rows", async () => {

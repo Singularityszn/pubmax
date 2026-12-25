@@ -28,27 +28,27 @@ export const PIN_PAINT_RETRY_NOTICE = {
   message: "Pub pins are still drawing. Try again.",
 } as const;
 
-export const VENUE_DATA_RETRY_NOTICE = {
+const VENUE_DATA_RETRY_NOTICE = {
   kind: "venues",
   message: "The pub list hasn't loaded. Try again.",
 } as const;
 
-export const PIN_PAINT_RETRY_PENDING_NOTICE = {
+const PIN_PAINT_RETRY_PENDING_NOTICE = {
   kind: "pins",
   message: "Loading the pub pins…",
 } as const;
 
-export const VENUE_DATA_RETRY_PENDING_NOTICE = {
+const VENUE_DATA_RETRY_PENDING_NOTICE = {
   kind: "venues",
   message: "Fetching the pub list…",
 } as const;
 
-export const PIN_PAINT_RETRY_SPENT_NOTICE = {
+const PIN_PAINT_RETRY_SPENT_NOTICE = {
   kind: "pins",
   message: "The pub pins still aren't drawing. Try once more.",
 } as const;
 
-export const VENUE_DATA_RETRY_SPENT_NOTICE = {
+const VENUE_DATA_RETRY_SPENT_NOTICE = {
   kind: "venues",
   message: "The pub list still hasn't loaded. Try once more.",
 } as const;

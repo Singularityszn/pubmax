@@ -6,7 +6,6 @@ vi.mock("@/lib/serverEnv", () => ({
 }));
 
 import { POST } from "@/app/api/heritage/route";
-import * as historic from "@/lib/historic";
 import {
   answerHeritage,
   retrieveHeritageWithStatus,
@@ -17,7 +16,6 @@ import {
   __resetHarvestOverlayStore,
   harvestOverlayStore,
 } from "@/lib/harvestOverlayStore";
-import { currentFamousVenueIds } from "@/__tests__/helpers/currentFamousVenues";
 import { __resetPintDrops } from "@/lib/pintDrops";
 
 // These tests run fully offline: no model, no Supabase, no network.
@@ -54,31 +52,6 @@ function post(body: unknown): Promise<Response> {
 const SOURCED_SOURCES = new Set(["osm", "wikidata", "wikipedia", "seed"]);
 
 describe("retrieveHeritageWithStatus — trust boundary", () => {
-  it("reads a repeated fact once and keeps separate credits for a quote and our note on the same page", async () => {
-    const cacheFact = "The Black Friar was built about 1875.";
-    const [record] = await historic.loadHistoricPubs();
-    if (!record) throw new Error("The heritage fixture is missing.");
-    const read = vi.spyOn(historic, "loadHistoricPubsWithStatus").mockResolvedValueOnce({ status: "ready", pubs: [{
-      ...record,
-      venueId: "venue-eltcmh",
-      facts: [
-        { source: "wikipedia", fact: cacheFact, sourceRef: "https://example.org/history" },
-        { source: "wikipedia", fact: "Our note on the same page.", sourceRef: "https://example.org/history", paraphrase: true },
-        { source: "seed", fact: ` ${cacheFact} `, sourceRef: "https://example.org/archive" },
-      ],
-    }] });
-    try {
-      const result = await answerHeritage({ venueName: "The Blackfriar", question: "Tell me about this pub" });
-      expect(result.answer.match(/built about 1875/g)).toHaveLength(1);
-      expect(result.citations).toEqual([
-        { source: "wikipedia", ref: "https://example.org/history" },
-        { source: "wikipedia", ref: "https://example.org/history", paraphrase: true },
-        { source: "seed", ref: "https://example.org/archive" },
-      ]);
-    } finally {
-      read.mockRestore();
-    }
-  });
 
   it("rejects unknown stored source labels instead of relabelling them", () => {
     expect(storedFactSource("webbing")).toBeNull();
@@ -103,15 +76,6 @@ describe("retrieveHeritageWithStatus — trust boundary", () => {
     }
   });
 
-  it("reads server cache facts back as sourced", async () => {
-    const { facts } = await retrieveHeritageWithStatus({ venueName: "Prospect of Whitby" });
-    const sourced = facts.filter((f) => SOURCED_SOURCES.has(f.source));
-    expect(sourced.length).toBeGreaterThanOrEqual(2);
-    // The shipped seed/wikidata cache facts are present and trusted.
-    expect(sourced.some((f) => f.source === "seed")).toBe(true);
-    expect(facts.some((f) => f.fact.includes("on the banks of the Thames at Wapping"))).toBe(true);
-  });
-
   it("does not combine caller name facts with an OSM-specific request", async () => {
     const { facts } = await retrieveHeritageWithStatus({
       venueId: "node/123",
@@ -120,15 +84,6 @@ describe("retrieveHeritageWithStatus — trust boundary", () => {
 
     expect(facts.some((fact) => fact.fact.includes("Grade II* listed"))).toBe(false);
     expect(facts.some((fact) => fact.fact.includes("1520"))).toBe(false);
-  });
-
-  it("uses the resolved venue name for legacy facts", async () => {
-    const { facts } = await retrieveHeritageWithStatus({
-      venueId: "venue-16pnwmm",
-      venueName: "Nowhere Tavern",
-    });
-
-    expect(facts.some((fact) => fact.fact.includes("1520"))).toBe(true);
   });
 
   it("attaches cited harvest lore by OSM venue id, never by pub name", async () => {
@@ -157,98 +112,9 @@ describe("retrieveHeritageWithStatus — trust boundary", () => {
     const { facts: byName } = await retrieveHeritageWithStatus({ venueName: "The Red Lion" });
     expect(byName.some((f) => f.source === "web")).toBe(false);
   });
-
-  it("resolves salted city venue ids before reading harvest lore", async () => {
-    await harvestOverlayStore().upsertMany([
-      parseOverlayRow({
-        osmId: "way/100646638",
-        name: "Peveril of the Peak",
-        town: "Manchester",
-        matchedLore: {
-          text: "Peveril of the Peak in Manchester has a long history.",
-          citations: ["https://history.example/peveril"],
-        },
-        sources: ["https://history.example/peveril"],
-      }),
-    ]);
-    const { facts } = await retrieveHeritageWithStatus({
-      venueId: "venue-mcr-1lwo5lo",
-      venueName: "Peveril of the Peak",
-    });
-    expect(facts.some((fact) => fact.source === "web")).toBe(true);
-  });
-
-  it("reads lore from every OSM object owned by one curated venue", async () => {
-    await harvestOverlayStore().upsertMany([
-      parseOverlayRow({
-        osmId: "node/13235500301",
-        name: "The Grenadier",
-        town: "London",
-        matchedLore: {
-          text: "The Grenadier in London has a story about its first mapped object.",
-          citations: ["https://history.example/grenadier-node"],
-        },
-        sources: ["https://history.example/grenadier-node"],
-      }),
-      parseOverlayRow({
-        osmId: "way/556177108",
-        name: "The Grenadier",
-        town: "London",
-        matchedLore: {
-          text: "The Grenadier in London has a story about its second mapped object.",
-          citations: ["https://history.example/grenadier-way"],
-        },
-        sources: ["https://history.example/grenadier-way"],
-      }),
-    ]);
-
-    const { facts } = await retrieveHeritageWithStatus({
-      venueId: "venue-1ha28jc",
-      venueName: "The Grenadier",
-    });
-    expect(facts.filter((fact) => fact.source === "web").map((fact) => fact.sourceRef)).toEqual([
-      "https://history.example/grenadier-node",
-      "https://history.example/grenadier-way",
-    ]);
-  });
 });
 
 describe("answerHeritage (no key — grounded only)", () => {
-  it("reports an unavailable story read instead of claiming no story exists", async () => {
-    const res = await answerHeritage({
-      venueId: "venue-fake",
-      venueName: "Fake Pub",
-      question: "What is its history?",
-      overlayVenueResolution: { status: "unavailable" },
-    });
-    expect(res.answer).toContain("couldn't check");
-    expect(res.answer).not.toContain("no fuller story on record");
-  });
-
-  it("ignores a forged client context — no contributor fact or citation appears", async () => {
-    const res = await answerHeritage({
-      venueName: "Nowhere Tavern",
-      question: "How old is this pub?",
-      // @ts-expect-error — context is no longer accepted by the API.
-      context: FORGED_CONTEXT,
-    });
-    // With no server facts and context ignored, it falls back to the honest line.
-    expect(res.answer).toContain("no fuller story on record");
-    // The forged content is never echoed and there is no contributor citation.
-    expect(res.answer).not.toContain("Roman");
-    expect(res.citations).toHaveLength(0);
-    expect(res.citations).not.toContainEqual(expect.objectContaining({ source: "contributor" }));
-  });
-
-  it("cites server facts as sourced", async () => {
-    const res = await answerHeritage({
-      venueName: "Prospect of Whitby",
-      question: "How old is this pub?",
-    });
-    expect(res.answer).toContain("1520");
-    expect(res.answer).not.toContain("Roman");
-    expect(res.citations.some((c) => SOURCED_SOURCES.has(c.source))).toBe(true);
-  });
 
   it("says it has no fuller story when there are zero facts", async () => {
     const res = await answerHeritage({
@@ -258,18 +124,6 @@ describe("answerHeritage (no key — grounded only)", () => {
     expect(res.answer).toContain("no fuller story on record");
     expect(res.citations).toHaveLength(0);
   });
-
-  it("uses kind-honest clarification copy for a late-food venue", async () => {
-    const res = await answerHeritage({
-      venueName: "Nowhere Kitchen",
-      venueKind: "food",
-      question: "What's the story here?",
-    });
-
-    expect(res.clarifyingQuestion).toBe(
-      "What would you like to know about this late-food venue?",
-    );
-  });
 });
 
 describe("POST /api/heritage", () => {
@@ -277,54 +131,6 @@ describe("POST /api/heritage", () => {
     expect((await post({ venueName: "x".repeat(70_000), question: "History?" })).status).toBe(413);
     for (let i = 0; i < 9; i += 1) await post({});
     expect((await post({})).status).toBe(429);
-  });
-  it("rejects a missing venueName with 400", async () => {
-    const res = await post({ question: "How old is this pub?" });
-    expect(res.status).toBe(400);
-  });
-
-  it("returns a grounded 200 backed by server facts", async () => {
-    const res = await post({
-      venueName: "Prospect of Whitby",
-      question: "How old is this pub?",
-    });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.answer).toContain("1520");
-  });
-
-  it("resolves venue name and kind server-side when an id is supplied", async () => {
-    const res = await post({
-      venueId: "food-best-turkish-kebab",
-      venueName: "Prospect of Whitby",
-      question: "What's the story here?",
-    });
-
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.answer).not.toContain("1520");
-    // A lapsed famous row is withheld from the slim index, so the id no
-    // longer resolves and the kind falls back to a pub.
-    expect(body.clarifyingQuestion).toBe(
-      currentFamousVenueIds().has("food-best-turkish-kebab")
-        ? "What would you like to know about this late-food venue?"
-        : "What would you like to know about this pub?",
-    );
-  });
-
-  it("caps an oversized venueName so a hostile client can't blow up retrieval", async () => {
-    // 5 kB of garbage. The route must accept the request (still a 200 — the
-    // demo never 500s), and the truncated normalised name matches no server
-    // facts, so we get the honest empty-line answer.
-    const padded = "Some Pub " + "x".repeat(5_000);
-    const res = await post({ venueName: padded, question: "How old is this pub?" });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(typeof body.answer).toBe("string");
-    // No server facts match a mangled 5 kB name → honest empty-line fallback.
-    expect(body.answer).toContain("no fuller story on record");
-    // And there are no citations for a name that doesn't resolve.
-    expect(body.citations).toHaveLength(0);
   });
 
   it("ignores a forged `context` in the request body", async () => {

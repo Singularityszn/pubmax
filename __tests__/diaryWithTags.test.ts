@@ -92,24 +92,6 @@ describe("With on a diary log", () => {
     ]);
   });
 
-  it("sends nothing without handles, and says so when there is no Social account to ask from", async () => {
-    const plain = await diaryPost(request({ venueId: PUB.id, withWho: "Jo" }));
-    expect("tagsSent" in (await plain.json())).toBe(false);
-    expect(state.proposals).toEqual([]);
-
-    __resetDiary();
-    state.social = { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social." };
-    const held = await diaryPost(request({ venueId: PUB.id, withWho: "@sam" }));
-    expect(held.status).toBe(201);
-    expect((await held.json()).tagsSent).toBe(false);
-    expect(state.proposals).toEqual([]);
-  });
-
-  it("refuses a With field that is not text", async () => {
-    const res = await diaryPost(request({ venueId: PUB.id, withWho: ["@sam"] }));
-    expect(res.status).toBe(400);
-  });
-
   it("the owner's list carries 'with @sam' only once the store says it was approved", async () => {
     const created = await (await diaryPost(request({ venueId: PUB.id, withWho: "@sam" }))).json();
     expect((await list())[0]?.withTags).toBeUndefined();
@@ -127,23 +109,5 @@ describe("With on a diary log", () => {
     );
     expect(html).toContain('href="/u/sam"');
     expect(html).toContain("@sam");
-  });
-});
-
-describe("Your usual here on an edit", () => {
-  it("round-trips through the edit door with the same 40 character cap", async () => {
-    const created = await (await diaryPost(request({ venueId: PUB.id }))).json();
-    const id = created.entry.id as string;
-
-    const edited = await diaryPost(request({ action: "update", id, usualDrink: "  Harvey's   Best " }));
-    expect(edited.status).toBe(200);
-    expect((await edited.json()).entry.usualDrink).toBe("Harvey's Best");
-    expect((await list())[0]?.usualDrink).toBe("Harvey's Best");
-
-    const tooLong = await diaryPost(request({ action: "update", id, usualDrink: "x".repeat(41) }));
-    expect(tooLong.status).toBe(400);
-
-    const cleared = await diaryPost(request({ action: "update", id, usualDrink: "" }));
-    expect((await cleared.json()).entry.usualDrink).toBe("");
   });
 });

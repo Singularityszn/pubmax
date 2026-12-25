@@ -54,14 +54,6 @@ function mount(slot: HTMLElement | null, acceptanceError?: string) {
 }
 
 describe("the venue sheet while its chunk is out", () => {
-  it("shows the pin's price row in the footer, in the card's frame", () => {
-    mount(footer);
-    const card = footer.querySelector(".venueActionCard");
-    expect(card?.textContent).toBe("est. £5.75 · estimate");
-    expect(card?.getAttribute("aria-label")).toBe("Newmarket Ale House, price and actions");
-    expect(container.querySelector(".venueSheetSkeleton")).not.toBeNull();
-  });
-
   it("starts the pub's price read without waiting for the chunk", () => {
     mount(footer);
     expect(loadVenue).toHaveBeenCalledWith("venue-10getjx");

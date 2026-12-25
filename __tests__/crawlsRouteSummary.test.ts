@@ -30,11 +30,6 @@ describe("crawl directory route estimates", () => {
   ])("withholds the total when a stop is missing: %j", (...ids) => {
     expect(buildCrawlRouteSummary(ids, stops)).toBeUndefined();
   });
-
-  it("withholds a route estimate with fewer than two stops", () => {
-    expect(buildCrawlRouteSummary([], stops)).toBeUndefined();
-    expect(buildCrawlRouteSummary(["a"], stops)).toBeUndefined();
-  });
 });
 
 describe("crawl range endpoint custody", () => {

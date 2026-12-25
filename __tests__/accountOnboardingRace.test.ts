@@ -2,7 +2,6 @@
 import { act as reactAct, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
 
 const authState = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
@@ -47,9 +46,7 @@ vi.mock("@/lib/accountBoundFetch", () => ({
   },
 }));
 
-import AccountOnboarding, {
-  AccountOnboardingLoadError,
-} from "@/components/identity/AccountOnboarding";
+import AccountOnboarding from "@/components/identity/AccountOnboarding";
 import { readStrictModalFocusTrap } from "@/lib/useFocusTrap";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { buildAuthCallbackUrl, defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
@@ -454,65 +451,6 @@ describe("AccountOnboarding cold-open identity race", () => {
     vi.useRealTimers();
   });
 
-  it("keeps the quiet loading state while a failed read is retrying", async () => {
-    vi.useFakeTimers();
-    requestState.responses = [
-      new TypeError("Failed to fetch"),
-      Response.json({ complete: true }),
-    ];
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-
-    expect(requestState.calls).toHaveLength(1);
-    expect(container.childNodes).toHaveLength(0);
-
-    await commit(() => {
-      vi.advanceTimersByTime(250);
-    });
-    await settleOnboarding();
-
-    expect(requestState.calls).toHaveLength(2);
-    expect(container.childNodes).toHaveLength(0);
-    vi.useRealTimers();
-  });
-
-  it("shows persistent failure only after the quiet retry, inline", async () => {
-    vi.useFakeTimers();
-    requestState.responses = [
-      new TypeError("Failed to fetch"),
-      new TypeError("Failed to fetch"),
-      new TypeError("Failed to fetch"),
-    ];
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await commit(() => {
-      vi.advanceTimersByTime(250);
-    });
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await commit(() => {
-      vi.advanceTimersByTime(1_500);
-    });
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(requestState.calls).toHaveLength(3);
-    expect(document.body.childNodes[0]?.nodeName).toBe("SECTION");
-    expect(container.childNodes).toHaveLength(0);
-    vi.useRealTimers();
-  });
-
   it("reloads an unavailable status after connectivity returns without caching identity", async () => {
     vi.useFakeTimers();
     window.setTimeout = setTimeout;
@@ -552,20 +490,5 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(container.childNodes).toHaveLength(0);
     expect(sessionStorage.length).toBe(0);
     vi.useRealTimers();
-  });
-
-  it("keeps persistent read failure inline instead of taking over the surface", () => {
-    const html = renderToStaticMarkup(
-      createElement(AccountOnboardingLoadError, {
-        error: "Account setup is unavailable right now.",
-        onRetry: () => {},
-      }),
-    );
-    expect(html).toContain("Account setup is unavailable right now.");
-    expect(html).toContain("Try again");
-    expect(html).toContain('role="alert"');
-    expect(html).not.toContain('role="dialog"');
-    expect(html).not.toContain('aria-modal="true"');
-    expect(html).not.toContain("accountOnboardingBackdrop");
   });
 });

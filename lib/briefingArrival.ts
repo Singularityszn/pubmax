@@ -13,10 +13,10 @@
 // all (see docs/analytics/TRACKING_PLAN.md section 7).
 
 /** Query key the daily-brief notification lands with. */
-export const BRIEFING_ARRIVAL_PARAM = "from";
+const BRIEFING_ARRIVAL_PARAM = "from";
 
 /** Its one permitted value. Anything else is an ordinary arrival. */
-export const BRIEFING_ARRIVAL_VALUE = "brief";
+const BRIEFING_ARRIVAL_VALUE = "brief";
 
 /** The surface a daily brief opens. */
 const BRIEFING_ARRIVAL_PATH = "/today";

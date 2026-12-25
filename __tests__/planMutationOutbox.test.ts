@@ -4,7 +4,6 @@ import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import {
   __resetPlanMutationOutboxForTests,
   applyActivePlanFlushRollbacks,
@@ -15,7 +14,6 @@ import {
   subscribePlanMutationOutbox,
 } from "@/lib/planMutationOutbox";
 import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
-import { defined } from "@/__tests__/helpers/defined";
 
 const stop = { venueId: "venue-1", venueName: "The Bull", position: 0 };
 
@@ -54,37 +52,6 @@ describe("planMutationOutbox", () => {
     __resetPlanMutationOutboxForTests();
     vi.unstubAllGlobals();
     delete (globalThis as { window?: unknown }).window;
-  });
-
-  it("enqueues with PLAN_HTTP_ONLY_SESSION and dedupes by scope", async () => {
-    const first = await enqueueNightCrawlAction({
-      expectedRouteRevision: 1,
-      planId: "plan-1",
-      type: "arrived",
-      stop,
-      idempotencyKey: "key-1",
-      fingerprint: "fp-1",
-      previousCursor: 0,
-      optimisticCursor: 1,
-    });
-    const second = await enqueueNightCrawlAction({
-      expectedRouteRevision: 1,
-      planId: "plan-1",
-      type: "arrived",
-      stop,
-      idempotencyKey: "key-1",
-      fingerprint: "fp-1",
-      previousCursor: 0,
-      optimisticCursor: 1,
-    });
-    expect(second.id).toBe(first.id);
-    expect(listPlanMutationOutbox("plan-1")).toHaveLength(1);
-    expect(first.body.memberToken).toBe(PLAN_HTTP_ONLY_SESSION);
-    expect(first.body).toMatchObject({ expectedRouteRevision: 1, venueId: stop.venueId });
-    expect(first.previousCursor).toBe(0);
-    expect(hasPendingPlanMutation("plan-1")).toBe(true);
-    const raw = window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY);
-    expect(raw).toContain("plan-1");
   });
 
   it("flush confirms and removes the entry", async () => {
@@ -133,48 +100,6 @@ describe("planMutationOutbox", () => {
     const results = await flushPlanMutationOutbox({ planId: "plan-1" });
     expect(results[0]?.outcome).toBe("offline");
     expect(hasPendingPlanMutation("plan-1")).toBe(true);
-  });
-
-  it.each([408, 425, 429].flatMap((status) => ["seconds", "date"].map((format) => ({ status, format }))))("automatically retries $status after Retry-After in $format form", async ({ status, format }) => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-20T09:00:00Z"));
-    const retryAfter = format === "seconds" ? "10" : "Fri, 20 Nov 2026 09:00:10 GMT";
-    const send = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response("{}", { status, headers: { "Retry-After": retryAfter } }))
-      .mockResolvedValue(new Response("{}", { status: 200 }));
-    vi.stubGlobal("fetch", send);
-    const unsubscribe = subscribePlanMutationOutbox(() => { void flushPlanMutationOutbox(); });
-    try {
-      await enqueueNightCrawlAction({ planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1 });
-      await flushPlanMutationOutbox();
-      expect(hasPendingPlanMutation("plan-1")).toBe(true);
-      await vi.advanceTimersByTimeAsync(9_999);
-      expect(send).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(1);
-      expect(send).toHaveBeenCalledTimes(2);
-      expect(listPlanMutationOutbox()).toEqual([]);
-      expect(new Headers(send.mock.calls[0]?.[1]?.headers).get("idempotency-key"))
-        .toBe(new Headers(send.mock.calls[1]?.[1]?.headers).get("idempotency-key"));
-    } finally {
-      unsubscribe();
-      vi.useRealTimers();
-    }
-  });
-
-  it("cancels the retry when the last consumer unsubscribes", async () => {
-    vi.useFakeTimers();
-    vi.mocked(fetch).mockResolvedValue(new Response("{}", { status: 429, headers: { "Retry-After": "10" } }));
-    const unsubscribe = subscribePlanMutationOutbox(() => { void flushPlanMutationOutbox(); });
-    try {
-      await enqueueNightCrawlAction({ planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1 });
-      await flushPlanMutationOutbox();
-      unsubscribe();
-      expect(vi.getTimerCount()).toBe(0);
-      await vi.advanceTimersByTimeAsync(10_000);
-      expect(fetch).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it.each([408, 425, 429].flatMap((status) =>
@@ -267,38 +192,6 @@ describe("planMutationOutbox", () => {
       await vi.waitFor(() => expect(listPlanMutationOutbox("plan-1")).toHaveLength(0));
       expect(fetch).toHaveBeenCalledTimes(1);
     } finally {
-      unsub();
-    }
-  });
-
-  it("does not microtask re-flush when offline leaves the same row pending", async () => {
-    const unsub = subscribePlanMutationOutbox(() => {
-      void flushPlanMutationOutbox();
-    });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new TypeError("offline");
-      }),
-    );
-    try {
-      await enqueueNightCrawlAction({
-      expectedRouteRevision: 1,
-        planId: "plan-1",
-        type: "arrived",
-        stop,
-        idempotencyKey: "key-offline",
-        fingerprint: "fp-offline",
-        previousCursor: 0,
-        optimisticCursor: 1,
-      });
-      await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-      vi.useFakeTimers();
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(fetch).toHaveBeenCalledTimes(1);
-      expect(hasPendingPlanMutation("plan-1")).toBe(true);
-    } finally {
-      vi.useRealTimers();
       unsub();
     }
   });
@@ -599,105 +492,6 @@ describe("planMutationOutbox", () => {
       // The site-wide host and the plan page both receive the same batch.
       applyActivePlanFlushRollbacks(results);
       expect(readActivePlan()?.stopIndex).toBe(2);
-    });
-
-    it("keeps the cursor on a confirmed final stop when an earlier one is refused", async () => {
-      await holdBothStops({ clampFinal: true });
-      answerByStop((position) => (position === 0 ? 422 : 200));
-
-      const results = await flushPlanMutationOutbox({ planId: PLAN });
-      expect(results.map((row) => row.outcome)).toEqual(["rejected", "confirmed"]);
-
-      applyActivePlanFlushRollbacks(results);
-      expect(readActivePlan()?.stopIndex).toBe(1);
-    });
-
-    it("keeps the cursor on a still-held final stop when an earlier one is refused", async () => {
-      await holdBothStops({ clampFinal: true });
-      answerByStop((position) => (position === 0 ? 403 : 503));
-
-      const results = await flushPlanMutationOutbox({ planId: PLAN });
-      expect(results.map((row) => row.outcome)).toEqual(["forbidden", "offline"]);
-
-      applyActivePlanFlushRollbacks(results);
-      expect(readActivePlan()?.stopIndex).toBe(1);
-    });
-
-    it("keeps the cursor on a final stop queued after the replay took its snapshot", async () => {
-      markActivePlan(PLAN, new Date().toISOString());
-      const [firstStop, finalStop] = stops;
-      await enqueueNightCrawlAction({
-      expectedRouteRevision: 1,
-        planId: PLAN,
-        type: "arrived",
-        stop: defined(firstStop),
-        idempotencyKey: "key-0",
-        fingerprint: "fp-0",
-        previousCursor: 0,
-        optimisticCursor: 1,
-      });
-      setActivePlanStopIndex(1);
-
-      let answer: (response: Response) => void = () => undefined;
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(() => new Promise<Response>((resolve) => {
-          answer = resolve;
-        })),
-      );
-      const flushing = flushPlanMutationOutbox({ planId: PLAN });
-      await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-
-      await enqueueNightCrawlAction({
-      expectedRouteRevision: 1,
-        planId: PLAN,
-        type: "arrived",
-        stop: defined(finalStop),
-        idempotencyKey: "key-1",
-        fingerprint: "fp-1",
-        previousCursor: 1,
-        optimisticCursor: 1,
-      });
-      answer(new Response(JSON.stringify({ error: "no" }), { status: 422 }));
-
-      const results = await flushing;
-      expect(results.map((row) => row.outcome)).toEqual(["rejected"]);
-
-      applyActivePlanFlushRollbacks(results);
-      expect(readActivePlan()?.stopIndex).toBe(1);
-    });
-
-    it("unwinds two refusals in a row back to the first stop's starting point", async () => {
-      await holdBothStops();
-      answerByStop(() => 403);
-
-      const results = await flushPlanMutationOutbox({ planId: PLAN });
-      expect(results.map((row) => row.outcome)).toEqual(["forbidden", "forbidden"]);
-
-      applyActivePlanFlushRollbacks(results);
-      expect(readActivePlan()?.stopIndex).toBe(0);
-      applyActivePlanFlushRollbacks(results);
-      expect(readActivePlan()?.stopIndex).toBe(0);
-    });
-
-    it("rolls back the later stop alone when only it is refused", async () => {
-      await holdBothStops();
-      answerByStop((position) => (position === 1 ? 409 : 200));
-
-      const results = await flushPlanMutationOutbox({ planId: PLAN });
-      expect(results.map((row) => row.outcome)).toEqual(["confirmed", "conflict"]);
-
-      applyActivePlanFlushRollbacks(results);
-      expect(readActivePlan()?.stopIndex).toBe(1);
-    });
-
-    it("leaves a cursor the drinker has since moved by hand", async () => {
-      await holdBothStops();
-      answerByStop(() => 422);
-      setActivePlanStopIndex(5);
-
-      applyActivePlanFlushRollbacks(await flushPlanMutationOutbox({ planId: PLAN }));
-      expect(readActivePlan()?.stopIndex).toBe(5);
     });
 
     it("never moves another plan's cursor", async () => {

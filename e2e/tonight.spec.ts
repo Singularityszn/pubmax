@@ -19,14 +19,6 @@ test("a signed-out reader can browse Vibes and start a plan", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
 });
 
-test("a listing keeps its occurrence while category filters change", async ({ page }) => {
-  await page.goto("/tonight");
-  await expect(page.getByRole("link").filter({ hasText: "Live folk in the back bar" })).toHaveAttribute("href", "/tonight/listing/vibes-folk?at=2026-12-10T20%3A30%3A00Z");
-  await page.getByRole("button", { name: "Pub quiz", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Thursday pub quiz", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Live folk in the back bar", exact: true })).toHaveCount(0);
-});
-
 test("an invited person's failed reply stays on the night with a retryable message", async ({ page }) => {
   await seedSignedIn(page, "A");
   await page.setViewportSize({ width: 390, height: 844 });

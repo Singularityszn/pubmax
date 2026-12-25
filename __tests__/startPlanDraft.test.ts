@@ -3,8 +3,10 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { createPlanIntakeDraft, writePlanIntakeDraft } from "@/lib/planIntake";
 import { readPlanOwnerHold, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { startPlanDraft } from "@/lib/startPlanDraft";
+import { writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { carryMapPlan, startPlanDraft } from "@/lib/startPlanDraft";
 
 const savePlan = (venueName: string) => writePlanDraftEnvelope({
   title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
@@ -25,4 +27,44 @@ it("never writes over a signed-out owner's plan that a full browser could not mo
   expect(confirmReplace).not.toHaveBeenCalled();
   expect({ ...sessionStorage }).toEqual(before);
   expect(savedStops()).toEqual(["Owner's pub"]);
+});
+
+it("keeps an unfinished plan's name and time, and asks before it drops a pub", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  writePlanDraftEnvelope({
+    cityId: "london", title: "Friday", creatorName: "", startTime: "2027-01-08T19:00", conciergeQuery: "", entryMode: "manual",
+    stops: [{ key: 1, venueId: "venue-held", venueName: "Held pub" }],
+  }, "manual", sessionStorage);
+  const picked = [{ id: "venue-11iolkd", name: "The Lemon Tree" }];
+
+  expect(carryMapPlan(picked, { cityId: "london" })).toEqual({ status: "asks", others: [{ id: "venue-held", name: "Held pub" }], canAdd: true });
+  expect(savedStops()).toEqual(["Held pub"]);
+
+  expect(carryMapPlan(picked, { cityId: "london", answer: "add" }).status).toBe("started");
+  expect(savedStops()).toEqual(["Held pub", "The Lemon Tree"]);
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({ title: "Friday", startTime: "2027-01-08T19:00" });
+
+  expect(carryMapPlan(picked, { cityId: "london", answer: "replace" }).status).toBe("started");
+  expect(savedStops()).toEqual(["The Lemon Tree"]);
+});
+
+it("in a new tab, keeps the device's plan answers and never mixes two cities", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  const intake = createPlanIntakeDraft();
+  writePlanIntakeDraft({ ...intake, answers: { ...intake.answers, area: "soho", groupSize: 8 } }, localStorage);
+  expect(writePlanRouteDraftEnvelope({
+    anchorVenueId: null, anchorSource: null, outcome: "unanchored", alternatives: [], nightContext: null, routeTotals: null, transportBasis: null,
+    planningConfidence: null, warnings: [], groundingProof: null, operationKey: null, routeRevision: null, routeStale: false,
+    stops: [{ key: 1, venueId: "venue-11iolkd", venueName: "The Lemon Tree", alternatives: [] }],
+  }, "manual", localStorage).v2).toBe(true);
+  const london = [{ id: "venue-12ino21", name: "The Dolphin Tavern" }];
+  const manchester = [{ id: "venue-man-1", name: "Manchester pub" }];
+
+  expect(carryMapPlan(london, { cityId: "london" })).toMatchObject({ status: "asks", canAdd: true });
+  expect(carryMapPlan(manchester, { cityId: "manchester" })).toMatchObject({ status: "asks", canAdd: false });
+
+  expect(carryMapPlan(manchester, { cityId: "manchester", answer: "replace" }).status).toBe("started");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+    cityId: "manchester", stops: [{ venueName: "Manchester pub" }], requestIntake: { answers: { area: null, groupSize: 8 } },
+  });
 });

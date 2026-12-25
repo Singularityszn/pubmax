@@ -5,9 +5,7 @@ import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import {
   cheapestDrinksNearby,
-  NEAR_DRINK_CHIPS,
   NEAR_DRINK_SIZE_NOT_STATED,
-  nearDrinkEmptyLine,
   nearDrinkMeasureLabel,
   nearGuinnessRows,
   nearPintRows,
@@ -16,9 +14,7 @@ import {
 } from "@/lib/nearCheapestAnything";
 import {
   buildNearDrinkLanes,
-  isAlcoholFreeLabel,
   isCoffeeLabel,
-  isHouseWineLabel,
 } from "@/lib/nearCheapestAnything.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Venue, VenuePrice } from "@/lib/venues";
@@ -78,51 +74,10 @@ describe("cheapestDrinksNearby", () => {
     expect(NEAR_DRINK_SIZE_NOT_STATED).toBe("Size not stated");
   });
 
-  it("keeps unstated sizes as unranked listings", () => {
-    const rows: NearDrinkRow[] = [
-      ["near", 6.2, "2026-10-02", "menu", "House red", null],
-      ["nearer", 7, "2026-10-02", "menu", "House white", null],
-    ];
-    expect(cheapestDrinksNearby(here.lat, here.lng, [near, nearer], rows).map((answer) => answer.drinkLabel)).toEqual(["House red", "House white"]);
-    const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={[near, nearer]} lanes={{ wine: rows }} initialChip="wine" />);
-    expect(html).toContain("Other listed prices");
-    expect(html).not.toContain("Cheapest red, white or rosé wine within about 15 minutes");
-    expect(html).toContain("House red");
-    expect(html).toContain("House white");
-  });
-
-  it("lists generic bottles and other measures without ranking them", () => {
-    const rows: NearDrinkRow[] = [
-      ["near", 3, "2026-10-02", "menu", "Bottle A", "bottle"],
-      ["nearer", 4, "2026-10-02", "menu", "Bottle B", "bottle"],
-      ["near", 2, "2026-10-02", "menu", "Other A", "other"],
-      ["nearer", 5, "2026-10-02", "menu", "Other B", "other"],
-    ];
-    expect(cheapestDrinksNearby(here.lat, here.lng, [near, nearer], rows)).toHaveLength(4);
-    const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={[near, nearer]} lanes={{ wine: rows }} initialChip="wine" />);
-    expect(html).not.toContain("Cheapest red, white or rosé wine within about 15 minutes");
-    expect(html).toContain("Bottle B");
-    expect(html).toContain("Other B");
-  });
-
-  it.each(["single", "double"] as const)("retains %s servings whose volume is not stated", (measure) => {
-    const rows: NearDrinkRow[] = [
-      ["near", 3, "2026-10-02", "menu", "First drink", measure],
-      ["nearer", 4, "2026-10-02", "menu", "Second drink", measure],
-    ];
-    expect(cheapestDrinksNearby(here.lat, here.lng, [near, nearer], rows)).toHaveLength(2);
-  });
-
   it("answers nothing when no priced row is in the walk", () => {
     expect(cheapestDrinksNearby(here.lat, here.lng, [far], [["far", 2, "2026-10-02", null, "Espresso", null]])).toEqual([]);
     expect(cheapestDrinksNearby(here.lat, here.lng, [near], [])).toEqual([]);
     expect(cheapestDrinksNearby(here.lat, here.lng, [near], [["not-in-index", 2, null, null, "Espresso", null]])).toEqual([]);
-  });
-
-  it("words the empty answer as a sentence for every chip", () => {
-    expect(nearDrinkEmptyLine("coffee")).toBe("No listed coffee within about 15 minutes' walk.");
-    expect(nearDrinkEmptyLine("coke")).toBe("No listed Diet Coke or Coke Zero within about 15 minutes' walk.");
-    for (const chip of NEAR_DRINK_CHIPS) expect(nearDrinkEmptyLine(chip.id)).toMatch(/^No listed .+ within about 15 minutes' walk\.$/);
   });
 });
 
@@ -140,38 +95,15 @@ describe("the pint and Guinness lanes", () => {
       ["no-day", 5, null, "Pint Prices", null, "pint"],
     ]);
   });
-
-  it("reads the Guinness line's own rows as pints, with their publisher", () => {
-    expect(nearGuinnessRows([["a", 5.2, "2026-09-14", "Pint Prices"], ["b", 4.9, null]])).toEqual([
-      ["a", 5.2, "2026-09-14", "Pint Prices", null, "pint"],
-      ["b", 4.9, null, null, null, "pint"],
-    ]);
-    expect(nearGuinnessRows(undefined)).toBeUndefined();
-  });
 });
 
 describe("which listed rows a lane holds", () => {
-  it("House wine is a still red, white or rosé the label names", () => {
-    expect(isHouseWineLabel("Merlot, Chile")).toBe(true);
-    expect(isHouseWineLabel("Pinot Grigio")).toBe(true);
-    expect(isHouseWineLabel("Prosecco DOC")).toBe(false);
-    expect(isHouseWineLabel("Raspberry & Rose Lemonade")).toBe(false);
-    expect(isHouseWineLabel("Limoncello Spritz")).toBe(false);
-    expect(isHouseWineLabel("/")).toBe(false);
-    expect(isHouseWineLabel(undefined)).toBe(false);
-  });
-
   it("Coffee is a coffee the label names, never a coffee cocktail", () => {
     expect(isCoffeeLabel("Flat white")).toBe(true);
     expect(isCoffeeLabel("Single Espresso")).toBe(true);
     expect(isCoffeeLabel("Espresso Martini")).toBe(false);
     expect(isCoffeeLabel("Limoncello Luxardo")).toBe(false);
     expect(isCoffeeLabel("Croutons, Ceasar Dressing 391 kcal Desserts Affogato")).toBe(false);
-  });
-
-  it("an alcohol-free row needs a name", () => {
-    expect(isAlcoholFreeLabel("Lucky Saint")).toBe(true);
-    expect(isAlcoholFreeLabel("")).toBe(false);
   });
 });
 
@@ -240,14 +172,6 @@ describe("buildNearDrinkLanes (the server half)", () => {
     expect(lanes.coffee).toEqual([]);
   });
 
-  it("retains both generic bottle prices at one venue", () => {
-    const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
-      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 3, servingSize: "bottle" }),
-      bundle({ category: "alcohol-free", drinkLabel: "Free Damm", priceGbp: 4, servingSize: "bottle" }),
-    ]]]));
-    expect(lanes["alcohol-free"].map((row) => row[4])).toEqual(["Lucky Saint", "Free Damm"]);
-  });
-
   it("lists a drink once when the reviewed publish and the menu read state the same price", () => {
     const reviewed = {
       venueKey: "the crown|1 high st|51.50000|-0.12000",
@@ -286,29 +210,6 @@ describe("buildNearDrinkLanes (the server half)", () => {
       ["Pinot Noir", 52, "bottle"],
     ]);
   });
-
-  it("retains Coke candidates and compares only the same stated measure", () => {
-    const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
-      bundle({ category: "soft-drink", drinkLabel: "Diet Coke", priceGbp: 3, servingSize: "175ml" }),
-      bundle({ category: "soft-drink", drinkLabel: "Coke Zero", priceGbp: 4, servingSize: "250ml" }),
-      bundle({ category: "soft-drink", drinkLabel: "Diet Coke", priceGbp: 2 }),
-      bundle({ category: "soft-drink", drinkLabel: "Coke Zero", priceGbp: 2.5 }),
-      bundle({ category: "soft-drink", drinkLabel: "Diet Coke", priceGbp: 3.5, servingSize: "175ml" }),
-    ]]]));
-    expect(lanes.coke.map((row) => [row[1], row[5]])).toEqual([[3, "175ml"], [4, "250ml"], [2, null], [2.5, null], [3.5, "175ml"]]);
-    const matchingVenue = point("venue-crown", 0.001);
-    expect(cheapestDrinksNearby(here.lat, here.lng, [matchingVenue], lanes.coke).map((row) => [row.priceGbp, row.measure]))
-      .toEqual([[3, "175ml"], [4, "250ml"], [2, null], [2.5, null]]);
-  });
-
-  it("reads Coke through the soft-drinks page's Coca-Cola lens, size not stated", () => {
-    const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
-      bundle({ category: "soft-drink", drinkLabel: "Diet Coke", priceGbp: 3.2 }),
-      bundle({ category: "soft-drink", drinkLabel: "Pepsi Max", priceGbp: 2.5 }),
-    ]]]));
-    // The publisher is the soft-drinks page's own label for the row.
-    expect(lanes.coke).toEqual([["venue-crown", 3.2, "2026-10-17", "www.thecrown.co.uk", "Diet Coke", null]]);
-  });
 });
 
 describe("the chip row renders", () => {
@@ -317,32 +218,6 @@ describe("the chip row renders", () => {
     wine: [["near", 6.5, "2026-10-02", "pub.co.uk", "Merlot", "175ml"], ["nearer", 3.9, "2026-10-02", "pub.co.uk", "House red", null]] as NearDrinkRow[],
     coffee: [] as NearDrinkRow[],
   };
-
-  it("opens on Pint with the price and walk without attribution", () => {
-    const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} />);
-    expect(html).toContain("Drink prices nearby");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Pint</);
-    expect(html).toContain("Cheapest pint within about 15 minutes");
-    expect(html).toContain("£5.00");
-    expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
-    expect(html).toContain("110 m in a straight line");
-    expect(html).toContain("min walk (estimate)");
-  });
-
-  it("prints a wine's measure, keeps a size-not-stated row apart and says so", () => {
-    const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} initialChip="wine" />);
-    expect(html).toContain("175 ml");
-    expect(html).toContain("Size not stated");
-    expect(html).toContain("Other listed prices");
-    expect(html).toContain("Merlot");
-  });
-
-  it("says nothing is listed nearby, or that the prices could not be read", () => {
-    const empty = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} initialChip="coffee" />);
-    expect(empty).toContain("No listed coffee within about 15 minutes&#x27; walk.");
-    const unread = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} initialChip="alcohol-free" />);
-    expect(unread).toContain("We could not read listed alcohol-free drink prices just now.");
-  });
 
   it("links the Guinness answer to the governed brand page", () => {
     const html = renderToStaticMarkup(

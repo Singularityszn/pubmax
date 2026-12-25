@@ -148,7 +148,7 @@ function PalTasteToggle({
  * still wait for that flag, because they name the Pal or the viewer. The
  * written ask stays with the heading at every width.
  */
-export function PalMeetingScreen({
+function PalMeetingScreen({
   appearance,
   onMeet,
   pending = false,

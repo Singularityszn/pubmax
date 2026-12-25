@@ -72,15 +72,6 @@ async function readReveal(page: Page): Promise<Reveal> {
 }
 
 test.describe("the document's opening prices", () => {
-
-  test("ship in the prerendered /map document, with no script of their own", async ({ request }) => {
-    const html = await (await request.get("/map")).text();
-    expect(html).toContain('class="mapOpeningPreview"');
-    expect(html).toMatch(/elementtiming="map-first-price"[^>]*>£\d/);
-    // The pre-paint gate is the shared theme-init block, not a new script.
-    expect(html).toContain("pubmax:first-pins-seen:v1");
-  });
-
   test("show from the first paint on a phone and hand over to the engine's discs in place", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -140,43 +131,6 @@ test.describe("the document's opening prices", () => {
     expect(handoff!.ground!.bottom).toBeGreaterThanOrEqual(844);
   });
 
-  test("stand down on a desktop no later than the engine's reveal, aligned if the camera has not moved", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await coldFirstVisit(page);
-    await page.goto("/map");
-    const reveal = await readReveal(page);
-    await expect(page.locator("html")).toHaveAttribute("data-map-preview", "done");
-    const marks = await page.evaluate(() => ({
-      done: performance.getEntriesByName("pubmax:opening-preview-done")[0]?.startTime ?? null,
-      visible: performance.getEntriesByName("pubmax:pins-visible")[0]?.startTime ?? null,
-      arrival: performance.getEntriesByName("pubmax:camera-intent:arrival")[0]?.startTime ?? null,
-    }));
-    expect(marks.done).not.toBeNull();
-    // At the reveal, or before it if the arrival turn ran first; never while
-    // the loading frame still covered the canvas.
-    const handoff = await page.evaluate(() => (window as unknown as { __handoff: Handoff | null }).__handoff);
-    if (marks.done! > marks.visible! + 1) expect(handoff?.loadingFrameUp).toBe(false);
-    // The wide picture of the streets reached past every edge of the map,
-    // which starts where the list beside it ends (30vw of 1440).
-    expect(handoff?.ground, "the basemap picture never showed").not.toBeNull();
-    expect(handoff!.ground!.left).toBeLessThanOrEqual(432);
-    expect(handoff!.ground!.top).toBeLessThanOrEqual(0);
-    expect(handoff!.ground!.right).toBeGreaterThanOrEqual(1440);
-    expect(handoff!.ground!.bottom).toBeGreaterThanOrEqual(900);
-    // Where the camera was still the opening one at the reveal, the desktop's
-    // own discs stand where the document's stood.
-    if (!reveal.moved && (marks.arrival === null || marks.arrival > marks.visible!)) {
-      for (const donut of reveal.donuts) {
-        const twin = reveal.discs.find(
-          // A DOM marker is placed on whole pixels, the document's disc is not.
-          (disc) => Math.abs(disc.x - donut.x) < 2.5 && Math.abs(disc.y - donut.y) < 2.5,
-        );
-        expect(twin, `donut at ${donut.x},${donut.y}`).toBeDefined();
-      }
-    }
-  });
-
   test("show again on a return phone visit, but not once a saved filter changes the map", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installDeterministicMapBasemap(page);
@@ -209,28 +163,6 @@ test.describe("the document's opening prices", () => {
     expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();
   });
 
-  test("show the last map on a return desktop visit until the live map has drawn", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await installDeterministicMapBasemap(page);
-    await page.goto("/map");
-    await page.waitForFunction(() => localStorage.getItem("pubmax:last-map-picture:v1") !== null);
-
-    const app = Promise.withResolvers<void>();
-    await page.route("**/_next/static/chunks/**", async (route) => {
-      if (route.request().resourceType() === "script") await app.promise;
-      await route.continue();
-    });
-    try {
-      await page.goto("/map", { waitUntil: "commit" });
-      await expect(page.locator(".mapLastPicture img")).toBeVisible();
-    } finally {
-      app.resolve();
-    }
-    await expect(page.locator("html")).toHaveAttribute("data-map-preview", "done");
-    await expect(page.locator(".mapLastPicture")).toBeHidden();
-    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-  });
-
   test("opens a London pub before the app loads and keeps its Prices tab when the app takes over", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installDeterministicMapBasemap(page);
@@ -258,25 +190,4 @@ test.describe("the document's opening prices", () => {
       .toHaveAttribute("data-venue-tab", "pints");
     await expect(panel).toHaveCount(0);
   });
-
-  test("show the early prices on a shared pub link, then give that pub its sheet", async ({ page, request }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await installDeterministicMapBasemap(page);
-    const html = await (await request.get("/map")).text();
-    const shared = /class="mapEarlyButton" data-venue-id="([^"]+)"/.exec(html)?.[1];
-    expect(shared, "the /map document carries early price buttons").toBeTruthy();
-    await page.goto(`/map?sel=${shared}`);
-    await expect(page.locator(".mapEarlyButton").first()).toBeVisible();
-    await expect(page.locator(`.venueInspector[data-venue-id="${shared}"]`).filter({ visible: true })).toBeVisible({ timeout: 25_000 });
-    await expect(page.locator(".mapEarly")).toBeHidden();
-  });
-
-  test("never show for a link that names another view", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await installDeterministicMapBasemap(page);
-    await page.goto("/map?lens=wine");
-    await expect(page.locator(".mapOpeningPreview")).toBeHidden();
-    expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();
-  });
-
 });

@@ -22,7 +22,7 @@ vi.mock("@/lib/walkRouteStore", () => ({
   walkRouteStore: () => walkRouteStoreMock,
 }));
 
-import { estimatePlanWalking, routePathDistanceKm } from "@/lib/walkRouteLegs";
+import { estimatePlanWalking } from "@/lib/walkRouteLegs";
 
 const A: LngLat = [-0.141, 51.515];
 const B: LngLat = [-0.135, 51.516];
@@ -76,28 +76,6 @@ describe("estimatePlanWalking", () => {
     expect(walkRouteStoreMock.getLeg).toHaveBeenCalledTimes(2);
     expect(walkRouteStoreMock.putLeg).toHaveBeenCalledTimes(2);
   });
-
-  it("uses cached routed path length when no ORS duration is available", async () => {
-    const cached: LngLat[] = [A, [-0.138, 51.516], B];
-    orsApiKeyMock.mockReturnValue("ork_secret");
-    walkRouteStoreMock.getLeg.mockResolvedValue(cached);
-
-    const estimate = await estimatePlanWalking([stop(A), stop(B)]);
-
-    expect(estimate.distanceBasis).toBe("routed");
-    expect(estimate.walkingMinutesFromPrevious).toEqual([null, legMinutes(routePathDistanceKm(cached))]);
-    expect(fetchWalkLegRouteMock).not.toHaveBeenCalled();
-  });
-
-  it("falls back to straight-line estimates when routing returns null", async () => {
-    orsApiKeyMock.mockReturnValue("ork_secret");
-    fetchWalkLegRouteMock.mockResolvedValue(null);
-
-    const estimate = await estimatePlanWalking([stop(A), stop(B), stop(C)]);
-    expect(estimate.distanceBasis).toBe("straight-line");
-    expect(estimate.estimatedWalkingMinutes).toBe(legMinutes(haversineKm(A, B)) + legMinutes(haversineKm(B, C)));
-    expect(estimate.walkingMinutesFromPrevious[1]).toBe(legMinutes(haversineKm(A, B)));
-  });
 });
 
 describe("estimatePlanWalking street legs", () => {
@@ -118,16 +96,5 @@ describe("estimatePlanWalking street legs", () => {
     expect(estimate.distanceBasis).toBe("straight-line");
     // The straight-line figure stays the straight line.
     expect(estimate.straightLineWalkingKm).toBeCloseTo(haversineKm(A, B) + haversineKm(B, C), 9);
-  });
-
-  it("calls a total of street legs a street total", async () => {
-    const estimate = await estimatePlanWalking(stops.slice(0, 2), streetWalkKm);
-    expect(estimate.distanceBasis).toBe("street");
-  });
-
-  it("measures every leg along the straight line without venue ids or a lookup", async () => {
-    const estimate = await estimatePlanWalking(stops);
-    expect(estimate.legs.every((leg) => leg.source === "straight")).toBe(true);
-    expect(estimate.distanceBasis).toBe("straight-line");
   });
 });

@@ -10,7 +10,7 @@ import {
 } from "@/lib/pintDropShared";
 import { cleanText } from "@/lib/textClean";
 
-export { VISIBILITIES, DEFAULT_VISIBILITY, cleanVisibility } from "@/lib/pintDropShared";
+export { VISIBILITIES, DEFAULT_VISIBILITY,  } from "@/lib/pintDropShared";
 export type { Visibility } from "@/lib/pintDropShared";
 
 // ── Price stepper ───────────────────────────────────────────────────────────
@@ -18,9 +18,9 @@ export type { Visibility } from "@/lib/pintDropShared";
 // pint can't be £0 or negative) and the high end (£20) so the stepper can
 // never walk the field somewhere the server would reject anyway. The step is
 // 10p, matching real pint pricing granularity.
-export const PRICE_STEP_GBP = 0.1;
+const PRICE_STEP_GBP = 0.1;
 export const MIN_PRICE_GBP = 0.1;
-export const MAX_PRICE_GBP = 20;
+const MAX_PRICE_GBP = 20;
 
 // Quick-add chips: the common price points a pint actually lands on. Every
 // entry is a price a reader may tap and log, so it sits beside real figures and
@@ -85,7 +85,7 @@ export const SPILL_LOG_ACTION_BUSY_LABEL = "Logging…";
 /** Signed-out line above the price step: the door stays open, the gate is the
  *  sign-in link where submit would be. Names the account rule plainly. */
 export const SPILL_SIGNED_OUT_DOOR_LINE =
-  "Set the price now. Sign in to post it.";
+  "Log your price now. Sign in later to post it.";
 
 /**
  * Whether the optional half starts open. A recovered draft that already
@@ -135,7 +135,7 @@ const MAX_WITH_ENTRY_LEN = 30;
 /** Split a free-text "with" input into individual entries (comma and/or
  *  whitespace separated), trimmed, capped in count and per-entry length.
  *  A bare word is kept as free text; an `@handle`-shaped token keeps its `@`. */
-export function parseWithEntries(value: string): string[] {
+function parseWithEntries(value: string): string[] {
   if (typeof value !== "string") return [];
   const parts = value
     .split(WITH_SEPARATOR_RE)

@@ -77,7 +77,7 @@ function isHttpsUrl(value: unknown): value is string {
 }
 
 /** A real calendar day, `YYYY-MM-DD`, that has already happened. */
-export function isPublishedDay(value: unknown, now: number = Date.now()): value is string {
+function isPublishedDay(value: unknown, now: number = Date.now()): value is string {
   if (!isNonEmptyString(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const ms = Date.parse(`${value}T00:00:00.000Z`);
   if (!Number.isFinite(ms)) return false;

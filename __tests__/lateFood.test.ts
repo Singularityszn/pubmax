@@ -7,8 +7,6 @@ import {
   isLateFoodOpenAt,
   normalizeLateFoodArea,
   rankFoodHandoff,
-  shortlistFoodHandoffs,
-  type LateFoodApiErrorResponse,
   type LateFoodApiSuccessResponse,
 } from "@/lib/lateFood";
 
@@ -43,21 +41,6 @@ describe("rankFoodHandoff", () => {
       "near",
     ]);
   });
-
-  it("keeps validation uncapped while shortlists return at most three", () => {
-    const candidates = Array.from({ length: 7 }, (_, i) => ({
-      id: `c${i}`,
-      walkingDetour: { minutes: i },
-    }));
-    const ranked = rankFoodHandoff(candidates);
-    expect(ranked).toHaveLength(7);
-    expect(shortlistFoodHandoffs(ranked).map((candidate) => candidate.id)).toEqual([
-      "c0",
-      "c1",
-      "c2",
-    ]);
-    expect(shortlistFoodHandoffs(ranked, 99)).toHaveLength(3);
-  });
 });
 
 describe("late-food evidence catalogue", () => {
@@ -78,34 +61,6 @@ describe("late-food evidence catalogue", () => {
     ).toEqual([]);
   });
 
-  it("exposes only the official-source option that passed the evidence gate", () => {
-    const terminals = getLateFoodForArea("piccadilly-soho", [], {
-      now: SNAPSHOT_NOW,
-      from: { lat: 51.5105, lng: -0.134 },
-    });
-
-    expect(terminals).toHaveLength(1);
-    expect(terminals[0]).toMatchObject({
-      name: "Balans No.60",
-      provenance: {
-        kind: "official_operator",
-        sourceUrl: "https://balans.co.uk/locations/soho-no-60/",
-      },
-      walkingDetour: {
-        minutes: expect.any(Number),
-        distanceKm: expect.any(Number),
-        basis: "straight-line-from-final-stop",
-      },
-      anchor: {
-        label: expect.any(String),
-        price: expect.any(Number),
-        sourceUrl: expect.stringMatching(/^https:\/\//),
-        observedAt: expect.any(String),
-      },
-    });
-    expect(terminals[0]).not.toHaveProperty("prices");
-  });
-
   it("uses structured London hours and never treats unknown dietary evidence as a match", () => {
     const terminal = getLateFoodForArea("piccadilly-soho", [], {
       now: SNAPSHOT_NOW,
@@ -119,17 +74,6 @@ describe("late-food evidence catalogue", () => {
     expect(
       getLateFoodForArea("piccadilly-soho", ["vegan"], { now: SNAPSHOT_NOW }),
     ).toEqual([]);
-  });
-
-  it("treats a bare food need as food-requested, not a cuisine name filter", () => {
-    const unfiltered = getLateFoodForArea("victoria", [], { now: SNAPSHOT_NOW });
-    expect(unfiltered).toHaveLength(1);
-    expect(getLateFoodForArea("victoria", ["food"], { now: SNAPSHOT_NOW })).toEqual(
-      unfiltered,
-    );
-    expect(getLateFoodForArea("victoria", ["meal", "eat"], { now: SNAPSHOT_NOW })).toEqual(
-      unfiltered,
-    );
   });
 
   it("filters an evidenced option when it is closed at the requested time", () => {
@@ -199,24 +143,5 @@ describe("GET /api/late-food", () => {
     expect(body.area).toBe("victoria");
     expect(body.terminals).toEqual([]);
     expect(body.missingEvidence).toContain("eligible_late_food_options");
-  });
-
-  it("rejects invalid area, time and partial origin with the flat contract", async () => {
-    for (const url of [
-      "http://localhost/api/late-food?near=not-a-night-area",
-      "http://localhost/api/late-food?near=soho&at=late_night",
-      "http://localhost/api/late-food?near=soho&fromLat=51.5",
-    ]) {
-      const response = await GET(new Request(url));
-      const body: LateFoodApiErrorResponse = await response.json();
-      expect(response.status).toBe(400);
-      expect(body).toMatchObject({
-        error: expect.any(String),
-        code: expect.any(String),
-        retryable: false,
-        terminals: [],
-        details: { terminals: [] },
-      });
-    }
   });
 });

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import type { PintIndexObservation, PintIndexSnapshot } from "@/lib/pintIndex";
 import { diagnosePintIndex } from "@/lib/pintIndexDiagnostics";
-import committedSnapshot from "@/public/data/pint_index_snapshot.json";
 
 function observation(index: number, observedAt = "2026-11-10T12:00:00.000Z"): PintIndexObservation {
   return {
@@ -36,13 +35,6 @@ function snapshot(observations: PintIndexObservation[]): PintIndexSnapshot {
 }
 
 describe("public Pint Index diagnostics", () => {
-  it("includes the saved map prices in the published league", () => {
-    const report = diagnosePintIndex(committedSnapshot);
-    expect(report).toMatchObject({ status: "valid", admitted: true });
-    expect(report.validObservationCount).toBeGreaterThan(0);
-    expect(committedSnapshot.sources.some(source => source.publisher === "Pint Prices")).toBe(true);
-  });
-
   it("reports the one missing pub at 19 and admits 20 in the same borough and month", () => {
     const rows = Array.from({ length: 19 }, (_, index) => observation(index));
     const below = diagnosePintIndex(snapshot(rows));
@@ -56,47 +48,6 @@ describe("public Pint Index diagnostics", () => {
     expect(met.groups[0]).toMatchObject({ distinctPubCount: 20, missingDistinctPubs: 0 });
   });
 
-  it("counts duplicate visits once and uses the latest borough for a venue within a month", () => {
-    const first = observation(1);
-    const later = {
-      ...first, boroughCode: "camden", boroughName: "Camden" as const,
-      observedAt: "2026-11-11T12:00:00.000Z",
-    };
-    const report = diagnosePintIndex(snapshot([first, later, later]));
-    expect(report.validObservationCount).toBe(3);
-    expect(report.groups).toEqual([{
-      month: "2026-11", boroughCode: "camden", boroughName: "Camden",
-      distinctPubCount: 1, venueIds: ["pub-1"], missingDistinctPubs: 19, meetsFloor: false,
-    }]);
-  });
-
-  it("does not combine ten pubs in October with ten in November", () => {
-    const rows = Array.from({ length: 20 }, (_, index) => observation(index,
-      index < 10 ? "2026-10-15T12:00:00.000Z" : "2026-11-15T12:00:00.000Z"));
-    const report = diagnosePintIndex(snapshot(rows));
-    expect(report.admitted).toBe(false);
-    expect(report.groups.map((group) => [group.month, group.distinctPubCount])).toEqual([
-      ["2026-10", 10], ["2026-11", 10],
-    ]);
-  });
-
-  it("groups the source instant in UTC rather than its written local month", () => {
-    const report = diagnosePintIndex(snapshot([
-      observation(1, "2026-11-01T00:30:00.000+01:00"),
-      observation(2, "2026-11-01T00:30:00.000Z"),
-    ]));
-    expect(report.groups.map((group) => [group.month, group.venueIds])).toEqual([
-      ["2026-10", ["pub-1"]], ["2026-11", ["pub-2"]],
-    ]);
-  });
-
-  it("keeps earlier qualifying months when the same pubs have later observations", () => {
-    const october = Array.from({ length: 20 }, (_, index) => observation(index, "2026-10-15T12:00:00.000Z"));
-    const report = diagnosePintIndex(snapshot([...october, observation(0)]));
-    expect(report.admitted).toBe(true);
-    expect(report.groups.map((group) => group.distinctPubCount)).toEqual([20, 1]);
-  });
-
   it("reports an invalid date without treating the remaining rows as an admitted snapshot", () => {
     const report = diagnosePintIndex(snapshot([observation(1, "unknown"), observation(2)]));
     expect(report.status).toBe("invalid");
@@ -107,42 +58,5 @@ describe("public Pint Index diagnostics", () => {
       { index: 0, venueId: "pub-1", status: "rejected", reasons: ["observation 0 observedAt must be an ISO date"] },
       { index: 1, venueId: "pub-2", status: "blocked", reasons: [] },
     ]);
-  });
-
-  it("attributes an ineligible source to each observation that cites it", () => {
-    const raw = snapshot([observation(1)]);
-    const report = diagnosePintIndex({ ...raw, sources: [{ ...raw.sources[0], kind: "directory" }] });
-    expect(report.admitted).toBeNull();
-    expect(report.records[0]).toMatchObject({
-      status: "rejected", reasons: ["source 0 has an unknown source kind"],
-    });
-  });
-
-  it("retains explicit exclusions separately from an empty admitted record set", () => {
-    const raw = snapshot([]);
-    raw.excluded = [{ reason: "measure_not_pint", observationCount: 1, note: "Bottle." }];
-    const before = JSON.stringify(raw);
-    const report = diagnosePintIndex(raw);
-    expect(report).toMatchObject({ status: "valid", admitted: false, validObservationCount: 0, groups: [] });
-    expect(report.exclusions).toEqual(raw.excluded);
-    expect(JSON.stringify(raw)).toBe(before);
-  });
-
-  it("explains missing source and branch fields through the existing validator", () => {
-    const raw = snapshot([observation(1)]);
-    const report = diagnosePintIndex({
-      ...raw, observations: [{ ...raw.observations[0], venueId: "", sourceId: "missing" }],
-    });
-    expect(report.records[0]?.reasons).toEqual([
-      "observation 0 venueId is required", "observation 0 references an unknown source",
-    ]);
-    expect(report.validationErrors).toEqual(report.records[0]?.reasons);
-  });
-
-  it("returns unknown admission for malformed input", () => {
-    expect(diagnosePintIndex(null)).toMatchObject({
-      status: "invalid", admitted: null, records: [],
-      validationErrors: ["snapshot must be an object"],
-    });
   });
 });

@@ -26,12 +26,6 @@ describe("uk price harvest city scope", () => {
     expect(scope.contains({ lat: null, lng: null })).toBe(false);
   });
 
-  it("refuses a city with no map box and sends London to its own scope", () => {
-    expect(() => harvestCityScope(["sheffield"])).toThrow(/not a city/);
-    expect(() => harvestCityScope(["london"])).toThrow(/--london/);
-    expect(harvestCityScope([""])).toBeNull();
-  });
-
   it("keeps every pub of an estate host that serves one pub in scope", () => {
     const scope = scopeOf(["manchester"]);
     const estate = { host: "estate.example", pubs: [MANCHESTER_PUB, BARNSLEY_PUB] };

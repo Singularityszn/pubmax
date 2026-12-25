@@ -12,7 +12,7 @@ import { normalizePlanStopCount } from "@/lib/planStopCount";
 import type { PlanTemplate } from "@/lib/planTemplates";
 
 /** Keep non-empty user text; only empty fields accept a chip or template suggestion. */
-export function fillEmptyText(current: string, suggestion: string): string {
+function fillEmptyText(current: string, suggestion: string): string {
   return current.trim() ? current : suggestion;
 }
 

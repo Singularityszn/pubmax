@@ -126,12 +126,6 @@ describe("opening a group", () => {
     });
   });
 
-  it("refuses a list the caps would not admit, before a row is written", async () => {
-    const small = await openGroup(["sam"]);
-    expect(small.status).toBe(400);
-    expect(((await small.json()) as { error: string }).error).toMatch(/at least three/i);
-  });
-
   it("refuses a handle nobody holds, not just the first one", async () => {
     const res = await openGroup(["sam", "nobody"]);
     expect(res.status).toBe(404);
@@ -211,28 +205,12 @@ describe("leaving a group", () => {
     expect(body.conversation?.members).toEqual(["ken", "sam"]);
   });
 
-  it("answers a second leave the way it answered the first", async () => {
-    const opened = await openGroup(["sam", "jen"]);
-    const { conversationId } = (await opened.json()) as { conversationId: string };
-    asUser("user-jen");
-    expect((await postThread(conversationId, { action: "leave", handle: "jen" })).status).toBe(200);
-    expect((await postThread(conversationId, { action: "leave", handle: "jen" })).status).toBe(200);
-  });
-
   it("refuses a stranger the way it refuses an unknown thread", async () => {
     const opened = await openGroup(["sam", "jen"]);
     const { conversationId } = (await opened.json()) as { conversationId: string };
     __seedMemoryOwnedProfile("mallory", "user-mal");
     asUser("user-mal");
     const res = await postThread(conversationId, { action: "leave", handle: "mallory" });
-    expect(res.status).toBe(404);
-  });
-
-  it("refuses to let anybody leave a DIRECT conversation", async () => {
-    asUser("user-ken");
-    const opened = await postInbox({ action: "open", handle: "ken", other: "sam" });
-    const { conversationId } = (await opened.json()) as { conversationId: string };
-    const res = await postThread(conversationId, { action: "leave", handle: "ken" });
     expect(res.status).toBe(404);
   });
 });

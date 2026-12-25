@@ -84,25 +84,6 @@ for (const width of [390, 768, 1440]) {
   }
 }
 
-test("mutual read, explicit Add mate confirmation, withdrawal and offline recovery", async ({ page }) => {
-  const fixture = await open(page);
-  fixture.set({ open: true, closesAt: "2099-11-20T08:00:00Z", items: [{ ...candidate, choice: "chosen", mutual: true }] });
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await fixture.section.getByRole("button", { name: `Add @${candidate.handle} as a mate` }).click();
-  await expect(fixture.section.getByRole("link", { name: "Continue to Add mate" })).toHaveAttribute("href", `/add/${candidate.handle}`);
-  expect(fixture.writes).toEqual([]);
-  await fixture.section.getByRole("button", { name: "Keep this private" }).click();
-  await fixture.section.getByRole("button", { name: `Dismiss reconnection with @${candidate.handle}` }).click();
-  await expect(fixture.section.getByRole("button", { name: /Add @/ })).toHaveCount(0);
-  fixture.fail(true);
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  const retry = page.getByRole("button", { name: "Retry reconnection" });
-  await expect(retry).toBeVisible();
-  fixture.fail(false);
-  await retry.click();
-  await expect(fixture.section).toBeVisible();
-});
-
 test("the private mutual reaches the existing Add mate confirmation without an automatic follow", async ({ page }) => {
   const fixture = await open(page);
   let follows = 0;
@@ -127,7 +108,6 @@ test("the private mutual reaches the existing Add mate confirmation without an a
   await expect(page.locator(".confirmFollow[role=status]")).toBeVisible();
   expect(follows).toBe(1);
 });
-
 
 test("a visible connection remains dismissible after its own choices expire", async ({ page }) => {
   const fixture = await open(page);

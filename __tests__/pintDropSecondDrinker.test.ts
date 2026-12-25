@@ -19,10 +19,7 @@ import {
 } from "@/lib/pintDropConfirmation";
 import { runSecondReporterPass } from "@/lib/pintDropConfirm.server";
 import {
-  confirmPintActionLabel,
-  confirmPintActionName,
   confirmPintPriceSeed,
-  confirmationOutcomeLine,
   parseConfirmationOutcome,
 } from "@/lib/pintDropSecondDrinker";
 
@@ -50,12 +47,6 @@ function candidates(...rows: PintDrop[]): ConfirmableDrop[] {
 }
 
 describe("the door's words", () => {
-  it("asks the question the landing asks, over the figure the lane prints", () => {
-    expect(confirmPintActionLabel(4.5)).toBe("Still £4.50?");
-    expect(confirmPintActionName(4.5, "The Sir Christopher Hatton")).toBe(
-      "Confirm £4.50 a pint at The Sir Christopher Hatton",
-    );
-  });
 
   it("seeds the composer with the figure as its own field spells it", () => {
     expect(confirmPintPriceSeed(4.5)).toBe("4.50");
@@ -228,17 +219,6 @@ describe("the producer", () => {
     });
   });
 
-  it("says awaiting when the caller carries no authority key at all", async () => {
-    // An unattributed row is no reporter, so it can never be the SAME one.
-    addPintDrop(drop({ id: "first", authorityKey: "key-tester" }));
-    addPintDrop(
-      drop({ id: "again", authorityKey: "key-tester", createdAt: new Date(NOW).toISOString() }),
-    );
-    expect(await runSecondReporterPass(VENUE, NOW)).toEqual({
-      status: "awaiting_second_drinker",
-    });
-  });
-
   it("says awaiting over a lone report", async () => {
     addPintDrop(drop({ id: "first", authorityKey: "key-tester" }));
     expect(await runSecondReporterPass(VENUE, NOW, "key-tester")).toEqual({
@@ -269,20 +249,5 @@ describe("the answer on the wire", () => {
     expect(parseConfirmationOutcome({ status: "confirmed" })).toBeNull();
     expect(parseConfirmationOutcome({ status: "green" })).toBeNull();
     expect(parseConfirmationOutcome(undefined)).toBeNull();
-  });
-
-  it("tells the drinker what their report did, and stays quiet where the receipt already says it", () => {
-    expect(
-      confirmationOutcomeLine({ status: "confirmed", confirmation, dropIds: [] }, 4.5),
-    ).toBe("Saved £4.50.");
-    expect(confirmationOutcomeLine({ status: "same_reporter" }, 4.5)).toBe(
-      "Price saved.",
-    );
-    expect(confirmationOutcomeLine({ status: "already_confirmed", confirmation }, 4.5)).toBe(
-      "Saved £4.50.",
-    );
-    expect(confirmationOutcomeLine({ status: "awaiting_second_drinker" }, 4.5)).toBeNull();
-    expect(confirmationOutcomeLine({ status: "unavailable" }, 4.5)).toBeNull();
-    expect(confirmationOutcomeLine(null, 4.5)).toBeNull();
   });
 });

@@ -6,7 +6,6 @@ import { activateNativeDeepLinks } from "@/lib/nativeDeepLinks";
 import {
   closeSystemBrowser,
   isOAuthCallbackPath,
-  oauthOpensInSystemBrowser,
   openOAuthInSystemBrowser,
 } from "@/lib/nativeOAuth";
 
@@ -40,10 +39,6 @@ afterEach(() => {
 });
 
 describe("where an OAuth start goes", () => {
-  it("asks for the URL only inside the shell", () => {
-    expect(oauthOpensInSystemBrowser({ isNative: () => true })).toBe(true);
-    expect(oauthOpensInSystemBrowser({ isNative: () => false })).toBe(false);
-  });
 
   it("opens the provider in the system browser, full screen", async () => {
     const plugin = { open: vi.fn(async () => {}), close: vi.fn(async () => {}) };

@@ -35,15 +35,15 @@ export const HOST_ON_DATE_DEFAULT_TIME = "19:00";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const OPEN_CRAWL_CAPACITY_LINE =
+const OPEN_CRAWL_CAPACITY_LINE =
   `Pick a crew size between ${OPEN_CRAWL_CAPACITY_MIN} and ${OPEN_CRAWL_CAPACITY_MAX}.`;
-export const OPEN_CRAWL_MEETING_LINE = "Meet at one of the plan's own pubs.";
+const OPEN_CRAWL_MEETING_LINE = "Meet at one of the plan's own pubs.";
 const OPEN_CRAWL_DESCRIPTION_EMPTY_LINE = "Add one line so people know what the night is.";
-export const OPEN_CRAWL_DESCRIPTION_LONG_LINE =
+const OPEN_CRAWL_DESCRIPTION_LONG_LINE =
   `Keep it to one line, ${OPEN_CRAWL_DESCRIPTION_MAX} characters at most.`;
 export const OPEN_CRAWL_DESCRIPTION_CONTACT_LINE =
   "Leave out links, numbers and email addresses. People ask to join here.";
-export const OPEN_CRAWL_DESCRIPTION_WORD_LINE =
+const OPEN_CRAWL_DESCRIPTION_WORD_LINE =
   "Say what the night is, not how much gets drunk.";
 export const OPEN_CRAWL_EMPTY_LINE =
   "No open crawls this week yet. Host one from a route below and it shows up here.";
@@ -367,7 +367,7 @@ export function hostOnDatePlanBody(input: HostOnDateInput): Record<string, unkno
 // A one-pub night on the open-crawl page. The counts are
 // rows: people who joined or were accepted, and seats marked here.
 
-export const STILL_TRUE_EMPTY_LINE = "Nobody has said yes yet.";
+const STILL_TRUE_EMPTY_LINE = "Nobody has said yes yet.";
 
 const STILL_TRUE_READ_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const STILL_TRUE_COUNT_MAX = 10000;

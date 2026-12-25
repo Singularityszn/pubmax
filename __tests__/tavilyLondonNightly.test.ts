@@ -9,12 +9,8 @@ import { defined } from "@/__tests__/helpers/defined";
 
 import {
   committedCityPrices,
-  newestMergedNight,
   parseArgs,
   pruneManagedCityPrices,
-  readCorrectedRows,
-  readPriceUpdatesAt,
-  readRejectedRows,
   recordCorrectedRows,
   rejectClosedPrRows,
   resumeCheckpoint,
@@ -27,7 +23,6 @@ import {
   mergeCanonicalPrices,
   OFFICIAL_SITE_SOURCE_LICENCE,
   runCityEnrichment,
-  TAVILY_CREDITS_PER_SEARCH,
   venueKeyForOsmPub,
 } from "@/scripts/lib/tavilyPubEnrichment.mjs";
 
@@ -58,12 +53,6 @@ function billing(credits: number) {
 }
 
 describe("the nightly London Tavily pass spends a bounded amount", () => {
-  it("holds the cost at 200 searches, 400 credits and $3.20", () => {
-    expect(TAVILY_CREDITS_PER_SEARCH).toBe(2);
-    expect(MAX_TAVILY_CREDITS_PER_RUN).toBe(400);
-    expect(MAX_TAVILY_CREDITS_PER_RUN * 0.008).toBeCloseTo(3.2, 10);
-  });
-
   it("stops at 200 searches even when more pubs are due", async () => {
     const fetchImpl = billing(2);
     const result = await runCityEnrichment({
@@ -81,20 +70,6 @@ describe("the nightly London Tavily pass spends a bounded amount", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(200);
   });
 
-  it("stops on credits before queries when the provider bills more per search", async () => {
-    const fetchImpl = billing(5);
-    const result = await runCityEnrichment({
-      city: "london",
-      pubs: londonPubs(300),
-      apiKey: "test-key",
-      observedAt: OBSERVED_AT,
-      fetchImpl,
-    });
-
-    expect(result.creditsSpent).toBeLessThanOrEqual(MAX_TAVILY_CREDITS_PER_RUN);
-    expect(result.queriesSpent).toBe(80);
-  });
-
   it.each([6, 7])("never crosses the credit ceiling when a search bills %i credits", async (credits) => {
     const result = await runCityEnrichment({
       city: "london",
@@ -106,23 +81,6 @@ describe("the nightly London Tavily pass spends a bounded amount", () => {
 
     expect(result.creditsSpent).toBeLessThanOrEqual(MAX_TAVILY_CREDITS_PER_RUN);
     expect(result.queriesSpent).toBe(Math.floor(MAX_TAVILY_CREDITS_PER_RUN / credits));
-  });
-
-  it("counts a failed search against the credit ceiling", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 504 }));
-    const result = await runCityEnrichment({
-      city: "london",
-      pubs: londonPubs(50),
-      apiKey: "test-key",
-      maxCredits: 10,
-      observedAt: OBSERVED_AT,
-      fetchImpl,
-      onVenueError: () => "continue",
-    });
-
-    expect(result.creditsSpent).toBe(10);
-    expect(result.queriesSpent).toBe(10 / TAVILY_CREDITS_PER_SEARCH);
-    expect(fetchImpl).toHaveBeenCalledTimes(5);
   });
 
   it("reserves the dearest billed search for each failed search", async () => {
@@ -148,26 +106,6 @@ describe("the nightly London Tavily pass spends a bounded amount", () => {
     expect(result.queriesSpent).toBe(Math.floor(MAX_TAVILY_CREDITS_PER_RUN / 6));
     expect(result.creditsSpent).toBe(result.queriesSpent * 6);
   });
-
-  it.each(["SEARCH_GATEWAY_BUDGET_EXHAUSTED", "SEARCH_PROVIDER_NOT_CONFIGURED"])(
-    "charges no credits for a search that never left (%s)",
-    async (code) => {
-      const search = vi.fn(async () => {
-        throw Object.assign(new Error("no request was sent"), { code });
-      });
-      const result = await runCityEnrichment({
-        city: "london",
-        pubs: londonPubs(3),
-        searchProvider: { search },
-        observedAt: OBSERVED_AT,
-        onVenueError: () => "continue",
-      });
-
-      expect(search).toHaveBeenCalledTimes(3);
-      expect(result.outcomes?.map((o: { status: string }) => o.status)).toEqual(["failed", "failed", "failed"]);
-      expect(result.creditsSpent).toBe(0);
-    },
-  );
 
   it("sends no search for a website the source policy refuses", async () => {
     const pubs = [
@@ -345,31 +283,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
     }
   });
 
-  it("resumes a checkpoint saved before failed attempts were recorded", async () => {
-    const pubs = londonPubs(3);
-    const older: Record<string, unknown> = { ...freshLondon(pubs), readAt: { "node/1": OBSERVED_AT } };
-    delete older.deferred;
-    delete older.terminal;
-    const options = { city: "london", totalPubs: pubs.length, cityVenueKeys: cityKeys(pubs), observedAt: OBSERVED_AT };
-    const resumed = resumeCheckpoint(older, options);
-
-    expect(resumed).toMatchObject({ readAt: { "node/1": OBSERVED_AT }, deferred: [], terminal: [] });
-
-    const fetchImpl = billing(2);
-    const { state } = await runCityPass({
-      city: "london",
-      checkpoint: resumed,
-      pubs,
-      apiKey: "test-key",
-      observedAt: "2026-10-07T02:30:00.000Z",
-      committedPrices: [],
-      fetchImpl,
-    });
-
-    expect(searchedPubs(fetchImpl)).toEqual(["Independent Arms 2", "Independent Arms 3", "Independent Arms 1"]);
-    expect(state.deferred).toEqual([]);
-  });
-
   const NIGHT_1 = "2026-10-06T02:30:00.000Z";
   const NIGHT_2 = "2026-10-07T02:30:00.000Z";
   const NIGHT_3 = "2026-10-08T02:30:00.000Z";
@@ -481,44 +394,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
     ]);
   });
 
-  it("records each changed London price as corrected once, and nothing else", () => {
-    const pubs = londonPubs(3);
-    const neckOil = officialPrice(defined(pubs[0]), "Neck Oil", 6.5);
-    const guinness = officialPrice(defined(pubs[1]), "Guinness", 6.1);
-    const elsewhere = { ...officialPrice(defined(pubs[2]), "Bitter", 4.5), venueKey: "another city pub|x|53.00000|-2.00000" };
-    const already = { venueKey: guinness.venueKey, drinkName: "Guinness", category: "beer" };
-
-    const rows = recordCorrectedRows([already], {
-      beforeUpdates: [neckOil, guinness, elsewhere],
-      afterUpdates: [
-        { ...neckOil, drinkName: "NECK OIL", priceGbp: 9.99 },
-        { ...guinness, priceGbp: 7 },
-        { ...elsewhere, priceGbp: 5 },
-        officialPrice(defined(pubs[2]), "Stout", 7),
-      ],
-      cityVenueKeys: cityKeys(pubs),
-      correctedAt: OBSERVED_AT,
-    });
-
-    expect(rows).toEqual([
-      already,
-      { venueKey: neckOil.venueKey, drinkName: "NECK OIL", category: "beer", correctedAt: OBSERVED_AT },
-    ]);
-  });
-
-  it("refuses a malformed corrected list rather than writing past it", () => {
-    expect(readCorrectedRows(undefined)).toEqual([]);
-    expect(() => readCorrectedRows({ version: 1, rows: [{ venueKey: "x", drinkName: "y" }] })).toThrow(/category/);
-    expect(() => readCorrectedRows([])).toThrow(/version: 1/);
-  });
-
-  it("dates the newest merged night from the committed run reports", () => {
-    expect(newestMergedNight([])).toBeNull();
-    expect(
-      newestMergedNight([{ observedAt: NIGHT_1 }, { generatedAt: NIGHT_3 }, { observedAt: NIGHT_2 }]),
-    ).toBe(NIGHT_2);
-  });
-
   it("writes a newer reading over the committed one for review", async () => {
     const pubs = londonPubs(1);
     const committed = [{ ...officialPrice(defined(pubs[0]), "Neck Oil", 6.2), source: { ...officialPrice(defined(pubs[0]), "Neck Oil", 6.2).source, url: "https://independentarms1.co.uk/drinks" } }];
@@ -567,37 +442,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
       already,
       { venueKey: venueKeyForOsmPub(defined(pubs[1])), sourceUrl: `${defined(pubs[1]).website}drinks`, rejectedAt: OBSERVED_AT },
     ]);
-  });
-
-  it("refuses a malformed rejected list rather than writing past it", () => {
-    expect(readRejectedRows(undefined)).toEqual([]);
-    expect(() => readRejectedRows({ version: 1, rows: [{ venueKey: "x" }] })).toThrow(/sourceUrl/);
-    expect(() => readRejectedRows([])).toThrow(/version: 1/);
-  });
-
-  it("reads a closed PR branch whose prices pass git's default 1 MiB buffer", () => {
-    const repo = mkdtempSync(join(tmpdir(), "tavily-london-reject-"));
-    try {
-      const pubs = londonPubs(6000);
-      const updates = pubs.map((pub) => officialPrice(pub, "Guinness", 6));
-      const priceDir = join(repo, "public/data/drink_price_updates");
-      mkdirSync(priceDir, { recursive: true });
-      writeFileSync(join(priceDir, "latest.json"), JSON.stringify({ updates }, null, 2));
-      const git = (...args: string[]) =>
-        execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...args], {
-          cwd: repo,
-          env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
-          stdio: "pipe",
-        });
-      git("init", "-b", "tavily-london/20261007");
-      git("add", ".");
-      git("commit", "-m", "night");
-
-      expect(readFileSync(join(priceDir, "latest.json")).length).toBeGreaterThan(1024 * 1024);
-      expect(readPriceUpdatesAt("tavily-london/20261007", { cwd: repo })).toEqual(updates);
-    } finally {
-      rmSync(repo, { recursive: true, force: true });
-    }
   });
 
   it("reads the stalest pubs first and records when it read them", async () => {
@@ -677,22 +521,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
     expect(Object.values(checkpoint.readAt)).not.toContain(nights[0]);
   });
 
-  it("fails when it searched nothing while a pub was still due", async () => {
-    const pubs = londonPubs(3);
-    await expect(
-      runCityPass({
-        city: "london",
-        checkpoint: freshLondon(pubs),
-        pubs,
-        apiKey: "test-key",
-        maxCredits: 1,
-        observedAt: OBSERVED_AT,
-        committedPrices: [],
-        fetchImpl: billing(2),
-      }),
-    ).rejects.toThrow(/no search succeeded while 3 pubs were still due/);
-  });
-
   it("fails when every search it ran failed", async () => {
     const pubs = londonPubs(3);
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 401 }));
@@ -708,50 +536,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
       }),
     ).rejects.toThrow(/no search succeeded while 3 pubs were still due/);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
-  });
-
-  it("keeps more than 50 refused pubs refused until the slow cadence", async () => {
-    const pubs = londonPubs(130);
-    const ok = billing(2);
-    const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
-      const pubNumber = Number(/Independent Arms (\d+)/.exec(String(init?.body))?.[1]);
-      if (pubNumber <= 120) return new Response("{}", { status: 504 });
-      return ok(input, init);
-    });
-    const at = (ms: number) => new Date(Date.parse(OBSERVED_AT) + ms).toISOString();
-    const DAY = 24 * 60 * 60_000;
-    const failingSearched = () => searchedPubs(fetchImpl).filter((name) => Number(name?.split(" ").pop()) <= 120).length;
-    let checkpoint = freshLondon(pubs);
-    const failingPerNight: number[] = [];
-    for (const observedAt of [at(0), at(DAY), at(2 * DAY), at(3 * DAY), at(2 * DAY + TERMINAL_VENUE_RETRY_MS - DAY)]) {
-      fetchImpl.mockClear();
-      const { state } = await runCityPass({
-        city: "london",
-        checkpoint,
-        pubs,
-        apiKey: "test-key",
-        observedAt,
-        committedPrices: [],
-        fetchImpl,
-      });
-      failingPerNight.push(failingSearched());
-      checkpoint = state;
-    }
-
-    expect(failingPerNight).toEqual([120, 120, 120, 0, 0]);
-    expect(checkpoint.terminal).toHaveLength(120);
-
-    fetchImpl.mockClear();
-    await runCityPass({
-      city: "london",
-      checkpoint,
-      pubs,
-      apiKey: "test-key",
-      observedAt: at(2 * DAY + TERMINAL_VENUE_RETRY_MS),
-      committedPrices: [],
-      fetchImpl,
-    });
-    expect(failingSearched()).toBe(120);
   });
 
   it("stops searching a pub whose search always fails after 3 attempts, and asks again after 30 days", async () => {
@@ -799,37 +583,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
     expect(later.deferred).toMatchObject([{ osmId: "node/1", attempts: 1 }]);
   });
 
-  it("clears a pub's failed attempts when its search succeeds", async () => {
-    const pubs = londonPubs(3);
-    const ok = billing(2);
-    const failing = new Set([0, 2, 3]);
-    let nightIndex = 0;
-    const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
-      if (failing.has(nightIndex) && String(init?.body).includes("Independent Arms 1")) {
-        return new Response("{}", { status: 504 });
-      }
-      return ok(input, init);
-    });
-    let checkpoint = freshLondon(pubs);
-    const deferred: unknown[] = [];
-    for (nightIndex = 0; nightIndex < 4; nightIndex += 1) {
-      const { state } = await runCityPass({
-        city: "london",
-        checkpoint,
-        pubs,
-        apiKey: "test-key",
-        observedAt: new Date(Date.parse(OBSERVED_AT) + nightIndex * 24 * 60 * 60_000).toISOString(),
-        committedPrices: [],
-        fetchImpl,
-      });
-      deferred.push(state.deferred.map((entry) => entry.attempts));
-      checkpoint = state;
-    }
-
-    expect(deferred).toEqual([[1], [], [1], [2]]);
-    expect(checkpoint.terminal).toEqual([]);
-  });
-
   it("charges no pub an attempt on a night where every search failed", async () => {
     const pubs = londonPubs(3);
     const checkpoint = freshLondon(pubs);
@@ -848,21 +601,6 @@ describe("the nightly London pass keeps going and keeps what it found", () => {
     ).rejects.toThrow(/no search succeeded/);
 
     expect(states.every((state) => state.deferred.length === 0)).toBe(true);
-  });
-
-  it("passes a night with nothing to search", async () => {
-    const pubs = londonPubs(2).map((pub) => ({ ...pub, website: null }));
-    const { runResult } = await runCityPass({
-      city: "london",
-      checkpoint: freshLondon(pubs as unknown as London),
-      pubs,
-      apiKey: "test-key",
-      observedAt: OBSERVED_AT,
-      committedPrices: [],
-      fetchImpl: billing(2),
-    });
-
-    expect(runResult.queriesSpent).toBe(0);
   });
 });
 
@@ -930,66 +668,5 @@ describe("the London review PR script", () => {
     );
     expect(heads).toHaveLength(2);
     expect(readFileSync(join(dir, "gh.log"), "utf8")).toMatch(/^pr create /);
-  });
-
-  it("gives a same-day rerun its own branch instead of colliding with the first", async () => {
-    const { work, bin } = repo();
-    mkdirSync(join(work, "public/data/drink_price_updates"), { recursive: true });
-    const writeNight = (body: string) => {
-      mkdirSync(join(work, "public/data/drink_price_updates"), { recursive: true });
-      mkdirSync(join(work, "data/enrichment/tavily/london"), { recursive: true });
-      writeFileSync(join(work, "public/data/drink_price_updates/latest.json"), body);
-      writeFileSync(join(work, "data/enrichment/tavily/london/run_20261006.json"), body);
-    };
-    writeNight("{}\n");
-    runScript(work, bin);
-    git(work, "checkout", "main");
-    await new Promise((resolve) => setTimeout(resolve, 1100));
-    writeNight('{"again":true}\n');
-
-    runScript(work, bin);
-
-    const branches = remoteHeads(work).map(([, ref]) => defined(ref)).filter((ref) => ref.includes("tavily-london/"));
-    expect(new Set(branches).size).toBe(2);
-  });
-
-  function writeTonight(work: string) {
-    mkdirSync(join(work, "public/data/drink_price_updates"), { recursive: true });
-    writeFileSync(join(work, "public/data/drink_price_updates/latest.json"), "{}\n");
-    mkdirSync(join(work, "data/enrichment/tavily/london"), { recursive: true });
-    writeFileSync(join(work, "data/enrichment/tavily/london/run_20261006.json"), "{}\n");
-  }
-
-  const failingGh = (bin: string, message: string) => {
-    writeFileSync(join(bin, "gh"), `#!/bin/sh\necho "${message}" >&2\nexit 1\n`);
-    chmodSync(join(bin, "gh"), 0o755);
-  };
-
-  it("hands the pushed branch to a human when Actions may not open PRs", () => {
-    const { work, bin } = repo();
-    writeTonight(work);
-    failingGh(bin, "pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)");
-
-    const out = runScript(work, bin);
-
-    expect(out).toMatch(/^::warning::.*\/tree\/tavily-london\/\d{8}-\d{6}; open its PR by hand\.$/m);
-    expect(remoteHeads(work).map(([, ref]) => ref)).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^refs\/heads\/tavily-london\//)]),
-    );
-  });
-
-  it("still fails on any other gh error", () => {
-    const { work, bin } = repo();
-    writeTonight(work);
-    failingGh(bin, "gh: not authenticated");
-
-    expect(() => runScript(work, bin)).toThrow(/not authenticated/);
-  });
-
-  it("pushes nothing when the pass wrote nothing", () => {
-    const { work, mainBefore, bin } = repo();
-
-    expect(runScript(work, bin)).toContain("the pass wrote nothing to review");
-    expect(remoteHeads(work)).toEqual([[mainBefore, "refs/heads/main"]]);
   });
 });

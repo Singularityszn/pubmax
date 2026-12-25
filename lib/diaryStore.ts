@@ -61,7 +61,7 @@ function toDTO(row: DiaryEntry): DiaryEntryDTO {
 // ── Memory ───────────────────────────────────────────────────────────────────
 const byId = new Map<string, DiaryEntry>();
 
-export const memoryDiaryStore: DiaryStore = {
+const memoryDiaryStore: DiaryStore = {
   async create(fields, now = Date.now()) {
     for (const row of byId.values()) {
       if (

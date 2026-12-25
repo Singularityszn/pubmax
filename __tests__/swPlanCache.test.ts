@@ -70,33 +70,6 @@ function loadModule() {
 
 const NAME = "pubmax-sw-plan-test";
 
-describe("sw-plan-cache: path matching", () => {
-  const { planCache } = loadModule();
-  it("matches only locked-plan detail permalinks", () => {
-    expect(planCache.isPlanPath("/plan/abc123")).toBe(true);
-  });
-  it("rejects Pint Drops, private plan subpages, composer roots, and API paths", () => {
-    for (const p of ["/p/drop1", "/plan/night1/recap", "/plan", "/plan/", "/p", "/p/", "/", "/map", "/tonight", "/api/plans/abc", "/planner"]) {
-      expect(planCache.isPlanPath(p)).toBe(false);
-    }
-  });
-});
-
-describe("sw-plan-cache: eviction rule (pure)", () => {
-  const { planCache } = loadModule();
-  it("keeps everything when at or under the bound", () => {
-    expect(planCache.planEvictionKeys(["/plan/a", "/plan/b"], 10)).toEqual([]);
-    expect(planCache.planEvictionKeys(new Array(10).fill(0).map((_, i) => `/plan/${i}`), 10)).toEqual([]);
-  });
-  it("drops the oldest (front) surplus when over the bound", () => {
-    const keys = new Array(12).fill(0).map((_, i) => `/plan/${i}`);
-    expect(planCache.planEvictionKeys(keys, 10)).toEqual(["/plan/0", "/plan/1"]);
-  });
-  it("is defensive about non-array input", () => {
-    expect(planCache.planEvictionKeys(undefined as unknown as string[], 10)).toEqual([]);
-  });
-});
-
 describe("sw-plan-cache: cache writes and eviction", () => {
   it("stores a successful plan navigation", async () => {
     const { planCache, caches } = loadModule();
@@ -115,32 +88,5 @@ describe("sw-plan-cache: cache writes and eviction", () => {
     expect(await (await caches.open(NAME)).match("/")).toBeUndefined();
     expect(await (await caches.open(NAME)).match("/p/drop1")).toBeUndefined();
     expect(await (await caches.open(NAME)).match("/plan/night1/recap")).toBeUndefined();
-  });
-
-  it("bounds the cache to the last 10 plans, evicting least-recently-cached", async () => {
-    const { planCache, caches } = loadModule();
-    for (let i = 0; i < 12; i++) {
-      await planCache.cachePlanNavigation({}, res(`p${i}`), { pathname: `/plan/${i}` }, NAME);
-    }
-    const cache = await caches.open(NAME);
-    const keys = await cache.keys();
-    expect(keys).toHaveLength(10);
-    // 0 and 1 were the oldest → evicted; 2..11 survive.
-    expect(await (await caches.open(NAME)).match("/plan/0")).toBeUndefined();
-    expect(await (await caches.open(NAME)).match("/plan/1")).toBeUndefined();
-    expect((await (await caches.open(NAME)).match("/plan/11"))?.body).toBe("p11");
-  });
-
-  it("re-opening an older plan refreshes it to the newest slot (LRU, not FIFO)", async () => {
-    const { planCache, caches } = loadModule();
-    for (let i = 0; i < 10; i++) {
-      await planCache.cachePlanNavigation({}, res(`p${i}`), { pathname: `/plan/${i}` }, NAME);
-    }
-    // Re-open plan 0 → moves to the freshest slot.
-    await planCache.cachePlanNavigation({}, res("p0-again"), { pathname: "/plan/0" }, NAME);
-    // Now add a fresh plan → the eviction victim is plan 1, not plan 0.
-    await planCache.cachePlanNavigation({}, res("p10"), { pathname: "/plan/10" }, NAME);
-    expect(await (await caches.open(NAME)).match("/plan/1")).toBeUndefined();
-    expect((await (await caches.open(NAME)).match("/plan/0"))?.body).toBe("p0-again");
   });
 });

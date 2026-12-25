@@ -26,7 +26,7 @@ import { parseTableRequestPartySize, TABLE_REQUEST_MIN_PARTY, TABLE_REQUEST_MAX_
 export { parseTableRequestPartySize, TABLE_REQUEST_MIN_PARTY, TABLE_REQUEST_MAX_PARTY } from "@/lib/tableRequestPartySize";
 
 /** How far ahead a request may ask, in days. A pub does not plan a table further out from an app. */
-export const TABLE_REQUEST_MAX_DAYS_AHEAD = 120;
+const TABLE_REQUEST_MAX_DAYS_AHEAD = 120;
 
 const MAX_NAME = 60;
 const MAX_NOTE = 300;

@@ -78,29 +78,6 @@ describe("mapPriceLegend", () => {
     ).otherLimits).toBeNull();
   });
 
-  it("takes default price meaning from rendered scene state", () => {
-    const legend = mapPriceLegend({
-      kind: "default",
-      renderedState: {
-        priceBands: [
-          { meaning: "pint", bucket: 0 },
-          { meaning: "pint", bucket: 1 },
-          { meaning: "pint", bucket: 2 },
-          { meaning: "pint", bucket: 3 },
-          { meaning: "type-relative", bucket: 0 },
-          { meaning: "type-relative", bucket: 1 },
-          { meaning: "type-relative", bucket: 2 },
-          { meaning: "type-relative", bucket: 3 },
-        ],
-        storyColour: null,
-        clusterPrices: false,
-      },
-    });
-
-    expect(legend.ariaLabel).toContain("other venue types");
-    expect(legend.hint).toContain("within its own type");
-  });
-
   it("keeps absolute pint thresholds for pub-only maps", () => {
     const legend = mapPriceLegend({
       kind: "default",

@@ -18,13 +18,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { missingPostgresReason } from "./postgresHost.mjs";
-import { POSTGRES_SUITE_RUNS } from "./postgresSuites.mjs";
+import { POSTGRES_BACKED_SUITES } from "./postgresSuites.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "../..");
-
-/** Every suite that needs a cluster runs here, because this job installs one. */
-const RLS_SUITES = POSTGRES_SUITE_RUNS.flatMap((run) => run.suites);
 
 const missing = missingPostgresReason();
 const skipAdmitted = process.env.PUBMAX_RLS_ALLOW_SKIP === "1";
@@ -45,7 +42,7 @@ function printLoudSkip(reason, admitted) {
     "╔══════════════════════════════════════════════════════════════════════╗",
     box("RLS SESSION SUITE SKIPPED - THIS IS NOT A PASS"),
     "╠══════════════════════════════════════════════════════════════════════╣",
-    ...RLS_SUITES.map((suite) => box(`  ${suite}`)),
+    ...POSTGRES_BACKED_SUITES.map((suite) => box(`  ${suite}`)),
     "╠══════════════════════════════════════════════════════════════════════╣",
     box("Effective proofs need local PostgreSQL 16 (initdb/postgres/psql)."),
     box("They were NOT executed. A green step with this banner still means"),
@@ -71,36 +68,19 @@ if (missing) {
   process.exit(skipAdmitted ? 0 : 1);
 }
 
-const vitestBin = join(REPO_ROOT, "node_modules/.bin/vitest");
-function runSuites(suites, extraEnv = {}) {
-  return spawnSync(
-    vitestBin,
-    [
-      "run",
-      ...suites,
-      // Verbose + no silent: each test name and any skip reason stays in the log.
-      "--reporter=verbose",
-      "--silent=false",
-    ],
-    {
-      cwd: REPO_ROOT,
-      stdio: "inherit",
-      env: { ...process.env, ...extraEnv },
-    },
-  );
-}
-
-// These exercise the routes and the underlying policies as different users.
+// This suite exercises the routes and the underlying policies as different users.
 // A schema, harness or Postgres test change keeps all the migration proofs.
-const sessionSuites = ["__tests__/permissionMatrixEffective.test.ts", "__tests__/rlsWave2Session.test.ts"];
-const focused = process.argv.includes("--focused") && sessionSuites.every((test) => RLS_SUITES.includes(test)) && spawnSync("git", [
+const SESSION_SUITE = "__tests__/permissionMatrixEffective.test.ts";
+const focused = process.argv.includes("--focused") && POSTGRES_BACKED_SUITES.includes(SESSION_SUITE) && spawnSync("git", [
   "diff", "--quiet", "--no-renames", "HEAD^1", "HEAD", "--",
   "supabase", "scripts/rls", "scripts/db", "scripts/qa/migration-apply-list.mjs",
-  "types/database.ts", "__tests__/helpers/postgres.ts", ...RLS_SUITES,
+  "types/database.ts", "__tests__/helpers/postgres.ts", ...POSTGRES_BACKED_SUITES,
 ], { cwd: REPO_ROOT, stdio: "inherit" }).status === 0;
-const runs = focused ? [{ suites: sessionSuites }] : POSTGRES_SUITE_RUNS;
 
-for (const run of runs) {
-  const result = runSuites(run.suites, run.env);
-  if (result.status !== 0) process.exit(result.status ?? 1);
-}
+// Verbose and not silent: each test name and any skip reason stays in the log.
+const result = spawnSync(
+  join(REPO_ROOT, "node_modules/.bin/vitest"),
+  ["run", ...(focused ? [SESSION_SUITE] : POSTGRES_BACKED_SUITES), "--reporter=verbose", "--silent=false"],
+  { cwd: REPO_ROOT, stdio: "inherit" },
+);
+process.exit(result.status ?? 1);

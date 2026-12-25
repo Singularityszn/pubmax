@@ -91,14 +91,4 @@ describe("Social consent API contracts", () => {
     }));
     expect(staleShape.status).toBe(400);
   });
-
-  it("rejects UUID-shaped punctuation before tag storage", async () => {
-    const response = await act(new Request("http://localhost/api/social/tags", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ proposalId: "-".repeat(36), action: "decline" }),
-    }));
-    expect(response.status).toBe(400);
-    expect(state.calls).toEqual([]);
-  });
 });

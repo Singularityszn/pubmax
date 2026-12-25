@@ -41,7 +41,7 @@ While the source table refuses Keenable, nobody can. After that, anyone who can 
    node -e 'const a=require("./data/area_news.json");const c=new Date(Date.now()-21*864e5).toISOString().slice(0,10);console.log(a.entries.filter(e=>e.observedAt>=c).length)'
    ```
 
-   Then run `npm run check:freshness`, `npm run validate-data` and `npx vitest run __tests__/areaNews.test.ts __tests__/areaNewsLoader.test.ts __tests__/refreshAreaNews.test.ts __tests__/checkFreshnessAreaNewsAdvisory.test.ts`.
+   Then run `npm run check:freshness`, `npm run validate-data` and `npx vitest run __tests__/areaNews.test.ts __tests__/areaNewsLoader.test.ts __tests__/refreshAreaNews.test.ts`.
 
 Vercel cannot publish this committed file. The [cron runbook](./CRON_PLANE_RUNBOOK.md) describes the scheduled jobs that use durable stores instead.
 

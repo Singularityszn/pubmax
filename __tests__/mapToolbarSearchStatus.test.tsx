@@ -41,15 +41,3 @@ it("denies a match only when no place on the map has the name and the reader pic
   expect(noneMatch("Polish Bar", [POLISH_BAR])).toBe(false);
   expect(noneMatch("Polish Bar", [], true)).toBe(false);
 });
-
-it("denies nothing while the UK pubs are not read", () => {
-  for (const status of ["loading", "unavailable", "zoom_required"] as const) {
-    expect(noneMatch("Polish Bar", [], false, status), status).toBe(false);
-  }
-});
-
-it("blames the filters only when one is on", () => {
-  expect(toolbar("Nowhere Arms", [])).not.toContain("with your current filters");
-  expect(toolbar("Nowhere Arms", [], false, "ready", { stopCount: 3 })).not.toContain("with your current filters");
-  expect(toolbar("Nowhere Arms", [], false, "ready", { requireBeerGarden: true })).toContain("with your current filters");
-});

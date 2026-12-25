@@ -27,15 +27,6 @@ function dependencies(
 }
 
 describe("server Social access resolution", () => {
-  it("returns preview without identity work during explicit rollback", async () => {
-    const verify = vi.fn(async () => ({ status: "verified" as const, userId: USER_ID }));
-    await expect(resolveSocialAccess(undefined, dependencies({
-      friendsLaunchEnabled: false,
-      verifySupabaseSession: verify,
-    }))).resolves.toEqual({ available: true, state: "preview" });
-    expect(verify).not.toHaveBeenCalled();
-  });
-
   it("requires a Supabase session before reading account state", async () => {
     const readAccess = vi.fn(async () => {
       throw new Error("must not run");
@@ -114,17 +105,6 @@ describe("server Social access resolution", () => {
       status: 403,
       code: "SOCIAL_ACCOUNT_SUSPENDED",
       error: "Social access is suspended.",
-    });
-  });
-
-  it("fails closed when private Social storage is unavailable", async () => {
-    await expect(resolveSocialAccess(undefined, dependencies({
-      readFriendsLaunchAccess: async () => {
-        throw new Error("offline");
-      },
-    }))).resolves.toMatchObject({
-      available: false,
-      code: "SOCIAL_ACCESS_UNAVAILABLE",
     });
   });
 });

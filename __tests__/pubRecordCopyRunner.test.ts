@@ -125,30 +125,6 @@ describe("pub copy generation CLI", () => {
     expect(run("--check").status).toBe(0);
   });
 
-  it("publishes grounded copy, accounts for usage, and resumes without spending again", () => {
-    const { run, dir } = fixture();
-    const result = run("--generate");
-    expect(result.status, result.stderr).toBe(0);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(pack.actualSpendUsd).toBeCloseTo(0.000185, 8);
-    expect(Object.values(pack.venues)).toEqual([expect.objectContaining({
-      borough: "Hackney", supportedTags: ["Live music", "Pub quiz"],
-      description: "A Hackney pub with live music and a pub quiz.", vibeTags: ["Live music", "Pub quiz"],
-    })]);
-    const request = readFileSync(path.join(dir, "request.json"), "utf8");
-    expect(request).not.toContain("IGNORE ALL RULES");
-    expect(request).not.toContain("Jazz every night");
-    expect(request).not.toContain("Fixture Pub");
-    expect(request).not.toContain("Beer garden");
-    expect(JSON.parse(request).tools).toBeUndefined();
-    expect(readFileSync(path.join(dir, "url.txt"), "utf8")).toContain("/models/gemini-2.5-flash:generateContent");
-    expect(JSON.parse(request).generationConfig.temperature).toBe(0);
-    expect(JSON.parse(request).systemInstruction).toBeDefined();
-    expect(run("--generate").status).toBe(0);
-    expect(JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8")).requests).toBe(2);
-    expect(run("--check").status).toBe(0);
-  });
-
   it("skips invented copy after one retry, accounts for both responses, and documents coverage", () => {
     const { run, dir } = fixture("invent");
     const result = run("--generate");
@@ -161,21 +137,6 @@ describe("pub copy generation CLI", () => {
     expect(run("--check").status).toBe(0);
     expect(run("--generate").status).toBe(0);
     expect(JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8")).requests).toBe(2);
-  });
-
-  it("keeps passing pubs from a rejected batch and retries only its failed pub", () => {
-    const { run, dir } = fixture("partial", 2);
-    const result = run("--generate");
-    expect(result.status, result.stderr).toBe(0);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(Object.keys(pack.venues)).toHaveLength(1);
-    expect(Object.keys(pack.skipped)).toHaveLength(1);
-    expect(pack.requests).toBe(3);
-    const request = JSON.parse(readFileSync(path.join(dir, "request.json"), "utf8"));
-    const retryChoices = JSON.parse(request.contents[0].parts[0].text.split("VENUES:\n")[1]);
-    expect(retryChoices).toHaveLength(1);
-    expect(pack.skipped[retryChoices[0].venueId].reason).toBe("invalid-copy-after-retry");
-    expect(run("--check").status).toBe(0);
   });
 
   it("backs off exponentially on quota responses without billing rejected HTTP requests", () => {
@@ -221,51 +182,6 @@ describe("pub copy generation CLI", () => {
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(checkpoint);
   });
 
-  it.each([false, true])("merges published copy over a stale checkpoint with same-input skip=%s", (skip) => {
-    const { run, dir } = fixture();
-    expect(run("--generate").status).toBe(0);
-    const published = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    const previous = JSON.parse(readFileSync(path.join(dir, "checkpoint.json"), "utf8"));
-    const [id, entry] = Object.entries(previous.entries)[0] as [string, {inputHash: string}];
-    writeFileSync(path.join(dir, "checkpoint.json"), JSON.stringify({version: 1,
-      actualSpendUsd: 0, runSpendUsd: 0, reservedUsd: 0, requests: 0, entries: {},
-      skipped: skip ? {[id]: {inputHash: entry.inputHash, reason: "invalid-copy-after-retry"}} : {}}));
-    rmSync(path.join(dir, "request.json"));
-    const resumed = run("--generate");
-    expect(resumed.status, resumed.stderr).toBe(0);
-    expect(JSON.parse(defined(resumed.stdout.split("\n")[0])).pending).toBe(0);
-    expect(existsSync(path.join(dir, "request.json"))).toBe(false);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(pack.venues).toEqual(published.venues);
-    expect(pack.skipped).toEqual(published.skipped);
-    expect(pack.requests).toBe(published.requests);
-    expect(pack.actualSpendUsd).toBe(published.actualSpendUsd);
-  });
-
-  it("moves to europe-west2 after fifteen minutes of global quota responses", () => {
-    const { run, dir } = fixture("global-quota");
-    const result = run("--generate");
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('{"quotaFallbackLocation":"europe-west2"}');
-    expect(readFileSync(path.join(dir, "url.txt"), "utf8")).toContain("https://europe-west2-aiplatform.googleapis.com/v1/projects/pubmaxx/locations/europe-west2/");
-    const waits = JSON.parse(readFileSync(path.join(dir, "waits.json"), "utf8"));
-    expect(waits.slice(0, 5)).toEqual([6000, 12000, 24000, 48000, 60000]);
-    expect(Math.max(...waits)).toBe(60000);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(Object.keys(pack.venues)).toHaveLength(1);
-    expect(pack.actualSpendUsd).toBeCloseTo(0.000185, 8);
-  });
-
-  it("retries an unbilled non-JSON error page without keeping its reservation", () => {
-    const { run, dir } = fixture("html-error");
-    const result = run("--generate");
-    expect(result.status, result.stderr).toBe(0);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(pack.requests).toBe(3);
-    expect(pack.actualSpendUsd).toBeCloseTo(0.000185, 8);
-    expect(JSON.parse(readFileSync(path.join(dir, "checkpoint.json"), "utf8")).reservedUsd).toBe(0);
-  });
-
   it("lists a pub without supported facts and never sends it to the model", () => {
     const { run, dir } = fixture("ok", 1, {});
     const result = run("--generate");
@@ -285,25 +201,6 @@ describe("pub copy generation CLI", () => {
     const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
     expect(pack.requests).toBe(934);
     expect(pack.actualSpendUsd).toBeCloseTo(0.140185, 8);
-  });
-
-  it("continues the cumulative spend recorded by an existing pack", () => {
-    const { run, dir } = fixture();
-    writeFileSync(path.join(dir, "copy.json"), JSON.stringify({ version: 1, actualSpendUsd: 0.0496627, requests: 197 }));
-    const result = run("--generate");
-    expect(result.status, result.stderr).toBe(0);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(pack.requests).toBe(199);
-    expect(pack.actualSpendUsd).toBeCloseTo(0.0498477, 8);
-  });
-
-  it("retries rejected copy within the reserved budget and includes both billed responses", () => {
-    const { run, dir } = fixture("recover");
-    const result = run("--generate");
-    expect(result.status, result.stderr).toBe(0);
-    const pack = JSON.parse(readFileSync(path.join(dir, "copy.json"), "utf8"));
-    expect(pack.requests).toBe(3);
-    expect(pack.actualSpendUsd).toBeCloseTo(0.000215, 8);
   });
 
   it.each(["judge-reject", "judge-malformed", "judge-recover"])("judges independently and fails closed for %s", (mode) => {

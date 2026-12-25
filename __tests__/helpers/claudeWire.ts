@@ -24,14 +24,3 @@ export function claudeJsonResponse(
   );
 }
 
-/** The URL the lane sent one fetch call to. */
-export function sentClaudeUrl(call: unknown): string {
-  return String((call as [unknown])[0]);
-}
-
-/** The request body the lane sent on one fetch call. */
-export function sentClaudeBody(call: unknown) {
-  const [, init] = call as [string, RequestInit];
-  // Left untyped on purpose: the tests read deep into the request they sent.
-  return JSON.parse(String(init.body));
-}

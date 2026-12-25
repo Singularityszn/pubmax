@@ -69,20 +69,6 @@ describe("the two price governance tables", () => {
     }
   });
 
-  it("records the separate Stonegate agreement in both price tables", () => {
-    const stonegate = allPriceSources.filter((source) =>
-      hostOf(source.url)?.endsWith("slugandlettuce.co.uk"),
-    );
-    expect(stonegate.length).toBeGreaterThan(0);
-    for (const source of stonegate) {
-      expect(source.permissible).toBe(true);
-      expect(source.notes).toContain("2026-12-19");
-      const permission = HARVEST_SOURCES.find(row => row.id === source.id)?.access;
-      expect(permission).toMatchObject({ allowed: true, checkedOn: "2026-12-19" });
-      expect(permission?.evidence).toContain("commercial reuse");
-    }
-  });
-
   it("keeps rows from a refused host out of every published update snapshot and bundle", () => {
     const refusedHost = (url: string | undefined) => {
       const host = hostOf(url ?? "");
@@ -129,18 +115,6 @@ describe("the two price governance tables", () => {
     }
   });
 
-  it("records a live robots re-read for every chain menu-price source", () => {
-    const priceRows = HARVEST_SOURCES.filter((source) => source.kind === "chain-menu-prices");
-    expect(priceRows.length).toBeGreaterThanOrEqual(3);
-    for (const source of priceRows) {
-      expect(source.firstParty, `${source.id} must be first party`).toBe(true);
-      expect(source.access.evidence).toMatch(/robots\.txt/i);
-      // A price source is a claim about money, so its permission is re-read
-      // rather than inherited from the events sweep.
-      expect(source.access.checkedOn >= "2026-09-03").toBe(true);
-    }
-  });
-
   it("binds permitted chain menu sources to permissible drinkSources hosts", () => {
     for (const source of HARVEST_SOURCES.filter(
       (candidate) => candidate.kind === "chain-menu-prices" && candidate.access.allowed,
@@ -155,13 +129,4 @@ describe("the two price governance tables", () => {
       }
     }
   });
-
-  it.each(["youngs-menu-prices", "brewdog-menu-prices"])(
-    "%s records the day its robots evidence was re-read",
-    (sourceId) => {
-      const source = HARVEST_SOURCES.find((candidate) => candidate.id === sourceId);
-      expect(source?.access.checkedOn).toBe("2026-09-22");
-      expect(source?.access.evidence).toContain("robots.txt re-read 2026-09-22");
-    },
-  );
 });

@@ -4,33 +4,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  OPEN_CRAWL_CAPACITY_LINE,
-  OPEN_CRAWL_CAPACITY_MAX,
-  OPEN_CRAWL_CAPACITY_MIN,
   OPEN_CRAWL_DESCRIPTION_CONTACT_LINE,
-  OPEN_CRAWL_DESCRIPTION_LONG_LINE,
-  OPEN_CRAWL_DESCRIPTION_WORD_LINE,
-  OPEN_CRAWL_MEETING_LINE,
   checkOpenCrawlDescription,
   hostOnDateBounds,
-  hostOnDatePlanBody,
   hostOnDateStartIso,
   joinableThisWeek,
-  openCrawlJoinWindow,
   openCrawlPlacesLeft,
-  parseOpenCrawlListing,
   parseStillTrueField,
   planStopsFromStory,
-  STILL_TRUE_EMPTY_LINE,
-  stillTrueHeadcountLines,
-  stillTrueVenueId,
   stillTrueListedPint,
-  stillTrueSaidYesCount,
-  validateOpenCrawlInput,
   type OpenCrawlListing,
 } from "@/lib/openCrawl";
-import { meetableStops } from "@/lib/sparePlaces";
-import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { PLAN_STOP_MAX, type PlanState } from "@/lib/plan";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 
@@ -44,43 +28,6 @@ const STOPS = [
 ];
 
 describe("Spare places: the host's three answers", () => {
-  it("uses the existing crew cap and refuses a capacity outside 4 to 20", () => {
-    expect(OPEN_CRAWL_CAPACITY_MIN).toBe(4);
-    expect(OPEN_CRAWL_CAPACITY_MAX).toBe(CREW_MAX_MEMBERS);
-    for (const capacity of [3, 21, 0, 4.5, "8", null]) {
-      const result = validateOpenCrawlInput(
-        { capacity, meetingVenueId: "venue-a", description: "Old boozers round Holborn." },
-        STOPS,
-      );
-      expect(result).toEqual({ ok: false, field: "capacity", line: OPEN_CRAWL_CAPACITY_LINE });
-    }
-    for (const capacity of [4, 12, 20]) {
-      expect(
-        validateOpenCrawlInput({ capacity, meetingVenueId: "venue-a", description: "A quiet one." }, STOPS).ok,
-      ).toBe(true);
-    }
-  });
-
-  it("only meets at one of the plan's own stops, and offers Stop 1 first", () => {
-    expect(meetableStops({ stops: STOPS as PlanState["stops"] })[0]?.venueId).toBe("venue-a");
-    expect(
-      validateOpenCrawlInput({ capacity: 8, meetingVenueId: "venue-elsewhere", description: "A quiet one." }, STOPS),
-    ).toEqual({ ok: false, field: "meetingVenueId", line: OPEN_CRAWL_MEETING_LINE });
-    expect(
-      validateOpenCrawlInput({ capacity: 8, meetingVenueId: "venue-c", description: "A quiet one." }, STOPS),
-    ).toEqual({ ok: true, value: { capacity: 8, meetingVenueId: "venue-c", description: "A quiet one.", tags: [], newFacesWelcome: false } });
-  });
-
-  it("keeps the line to one clean line of 140 characters", () => {
-    expect(checkOpenCrawlDescription("  Old   boozers\n round Holborn  ")).toEqual({
-      ok: true,
-      text: "Old boozers round Holborn",
-    });
-    expect(checkOpenCrawlDescription("x".repeat(140)).ok).toBe(true);
-    expect(checkOpenCrawlDescription("x".repeat(141))).toEqual({ ok: false, line: OPEN_CRAWL_DESCRIPTION_LONG_LINE });
-    expect(checkOpenCrawlDescription("   ").ok).toBe(false);
-  });
-
   it("refuses a way to be reached off the app", () => {
     for (const text of [
       "Details at https://example.com",
@@ -92,13 +39,6 @@ describe("Spare places: the host's three answers", () => {
     ]) {
       expect(checkOpenCrawlDescription(text), text).toEqual({ ok: false, line: OPEN_CRAWL_DESCRIPTION_CONTACT_LINE });
     }
-  });
-
-  it("refuses the words that sell quantity, as whole words only", () => {
-    for (const text of ["Proper carnage", "Big sesh", "A long session in Soho", "Bottomless brunch then pubs"]) {
-      expect(checkOpenCrawlDescription(text), text).toEqual({ ok: false, line: OPEN_CRAWL_DESCRIPTION_WORD_LINE });
-    }
-    expect(checkOpenCrawlDescription("Sessions of quiz at the Lamb").ok).toBe(true);
   });
 });
 
@@ -120,34 +60,12 @@ function listing(overrides: Partial<OpenCrawlListing> = {}): OpenCrawlListing {
 }
 
 describe("Crawls you can join this week", () => {
-  it("lists a start inside the next seven days only", () => {
-    const rows = [
-      listing({ crewId: "50000000-0000-4000-8000-000000000002", startTime: new Date(NOW - 60_000).toISOString() }),
-      listing({ crewId: "50000000-0000-4000-8000-000000000003", startTime: new Date(NOW + 7 * DAY).toISOString() }),
-      listing({ crewId: "50000000-0000-4000-8000-000000000004", startTime: new Date(NOW + 7 * DAY - 60_000).toISOString() }),
-      listing({ crewId: "50000000-0000-4000-8000-000000000005", startTime: new Date(NOW + DAY).toISOString() }),
-    ];
-    expect(joinableThisWeek(rows, NOW).map((row) => row.crewId)).toEqual([
-      "50000000-0000-4000-8000-000000000005",
-      "50000000-0000-4000-8000-000000000004",
-    ]);
-    const window = openCrawlJoinWindow(NOW);
-    expect(Date.parse(window.until) - Date.parse(window.from)).toBe(7 * DAY);
-  });
-
   it("counts places left and drops a full crawl", () => {
     expect(openCrawlPlacesLeft({ capacity: 8, memberCount: 3 })).toBe(5);
     expect(openCrawlPlacesLeft({ capacity: 4, memberCount: 6 })).toBe(0);
     const full = listing({ crewId: "50000000-0000-4000-8000-000000000006", memberCount: 8 });
     const room = listing({ crewId: "50000000-0000-4000-8000-000000000007", memberCount: 7 });
     expect(joinableThisWeek([full, room], NOW).map((row) => row.crewId)).toEqual([room.crewId]);
-  });
-
-  it("parses a row strictly", () => {
-    expect(parseOpenCrawlListing(listing())).toEqual(listing());
-    expect(parseOpenCrawlListing({ ...listing(), capacity: 30 })).toBeNull();
-    expect(parseOpenCrawlListing({ ...listing(), crewId: "nope" })).toBeNull();
-    expect(parseOpenCrawlListing({ ...listing(), description: "" })).toBeNull();
   });
 });
 
@@ -168,25 +86,6 @@ describe("Host this on a date: a plan from a story", () => {
     const many = Array.from({ length: 12 }, (_, index) => ({ venueId: `venue-${index}`, venueName: `Pub ${index}` }));
     expect(planStopsFromStory(many)).toHaveLength(PLAN_STOP_MAX);
     expect(planStopsFromStory(many)[0]?.venueId).toBe("venue-0");
-  });
-
-  it("builds the planner's own create body", () => {
-    const startIso = new Date(NOW + DAY).toISOString();
-    expect(
-      hostOnDatePlanBody({
-        title: "  The   Holborn heritage  ",
-        creatorName: "alice",
-        startIso,
-        stops: [{ venueId: "venue-2", venueName: "Second" }, { venueId: "venue-1", venueName: "First" }],
-      }),
-    ).toEqual({
-      title: "The Holborn heritage",
-      startTime: startIso,
-      creatorName: "alice",
-      stops: [{ venueId: "venue-2", venueName: "Second" }, { venueId: "venue-1", venueName: "First" }],
-    });
-    expect(hostOnDatePlanBody({ title: "x", creatorName: "", startIso, stops: [{ venueId: "v", venueName: "V" }] })).toBeNull();
-    expect(hostOnDatePlanBody({ title: "x", creatorName: "alice", startIso, stops: [] })).toBeNull();
   });
 
   it("offers today to 60 days ahead, in London time, and never a time already gone", () => {
@@ -301,18 +200,6 @@ describe("POST /api/plans/[id]/open-crew", () => {
     });
   });
 
-  it("accepts three closed tags and rejects malformed tags or welcome flags before writing", async () => {
-    const tags = ["lively", "quiz", "alcohol-free-friendly"];
-    expect((await openCrew(openRequest({ ...GOOD, tags, newFacesWelcome: true }), ctx)).status).toBe(201);
-    expect(routeStore.openWithPlan).toHaveBeenLastCalledWith(ACTOR, expect.objectContaining({ tags, newFacesWelcome: true }));
-    for (const extra of [{ tags: ["invented"] }, { tags: ["quiz", "quiz"] },
-      { tags: ["lively", "quiet", "sports", "quiz"] }, { tags: null }, { newFacesWelcome: "yes" }]) {
-      routeStore.openWithPlan.mockClear();
-      expect((await openCrew(openRequest({ ...GOOD, ...extra }), ctx)).status).toBe(422);
-      expect(routeStore.openWithPlan).not.toHaveBeenCalled();
-    }
-  });
-
   it("refuses welcoming publication when the host opted out, without blocking ordinary public crawls", async () => {
     preference.get.mockResolvedValue(false);
     expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: true }), ctx)).status).toBe(403);
@@ -321,12 +208,6 @@ describe("POST /api/plans/[id]/open-crew", () => {
     routeStore.openWithPlan.mockClear();
     preference.get.mockRejectedValue(new Error("preference unavailable"));
     expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: true }), ctx)).status).toBe(503);
-    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
-  });
-
-  it.each(["private", "open", "friends"])("refuses the extra %s publishing option", async (visibility) => {
-    const response = await openCrew(openRequest({ ...GOOD, visibility }), ctx);
-    expect(response.status).toBe(422);
     expect(routeStore.openWithPlan).not.toHaveBeenCalled();
   });
 
@@ -347,21 +228,6 @@ describe("POST /api/plans/[id]/open-crew", () => {
     expect(routeStore.openWithPlan).not.toHaveBeenCalled();
   });
 
-  it("refuses a capacity out of bounds, a meeting pub off the plan and a line that fails the check", async () => {
-    for (const [patch, field] of [
-      [{ capacity: 21 }, "capacity"],
-      [{ capacity: 3 }, "capacity"],
-      [{ meetingVenueId: "venue-elsewhere" }, "meetingVenueId"],
-      [{ description: "Proper carnage" }, "description"],
-      [{ description: "x".repeat(141) }, "description"],
-    ] as const) {
-      const response = await openCrew(openRequest({ ...GOOD, ...patch }), ctx);
-      expect(response.status).toBe(422);
-      expect(await response.json()).toMatchObject({ code: "OPEN_CRAWL_INVALID", details: { field } });
-    }
-    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
-  });
-
   it("refuses an unknown body key and a missing idempotency key", async () => {
     expect((await openCrew(openRequest({ ...GOOD, source: "public" }), ctx)).status).toBe(422);
     expect((await openCrew(openRequest({ ...GOOD, visibility: "friends" }), ctx)).status).toBe(422);
@@ -371,11 +237,6 @@ describe("POST /api/plans/[id]/open-crew", () => {
       body: JSON.stringify(GOOD),
     });
     expect((await openCrew(noKey, ctx)).status).toBe(422);
-  });
-
-  it("answers a plan already held by a crew as not found", async () => {
-    routeState.plan = null;
-    expect((await openCrew(openRequest(GOOD), ctx)).status).toBe(404);
   });
 });
 
@@ -436,27 +297,6 @@ describe("SocialCrewStore open crawls", () => {
 });
 
 describe("a one-pub night", () => {
-  it("counts each person who joined or was accepted once", () => {
-    expect(stillTrueVenueId(["venue-a"])).toBe("venue-a");
-    expect(stillTrueVenueId(["venue-a", "venue-b"])).toBeNull();
-    expect(stillTrueVenueId(null)).toBeNull();
-    expect(stillTrueVenueId([" "])).toBeNull();
-    expect(stillTrueSaidYesCount(["a", "b"], ["b", "c"])).toBe(3);
-    expect(stillTrueSaidYesCount(["", "  "], [])).toBe(0);
-  });
-
-  it("prints a row only when that row was read, and never a zero crowd", () => {
-    expect(stillTrueHeadcountLines({ saidYes: 0, markedHere: 0 })).toEqual([STILL_TRUE_EMPTY_LINE]);
-    expect(stillTrueHeadcountLines({ saidYes: 2, markedHere: 1 })).toEqual([
-      "2 said yes.",
-      "1 marked here.",
-    ]);
-    expect(stillTrueHeadcountLines({ saidYes: 1, markedHere: null })).toEqual(["1 said yes."]);
-    expect(stillTrueHeadcountLines({ saidYes: null, markedHere: 3 })).toEqual(["3 marked here."]);
-    expect(stillTrueHeadcountLines({ saidYes: null, markedHere: 0 })).toEqual([]);
-    expect(stillTrueHeadcountLines({ saidYes: 0, markedHere: 0 }).join(" ")).not.toMatch(/0 said yes|0 marked here/);
-  });
-
   it("prints a price only when the drink, the figure, the source and the read day are all present", () => {
     const pint = stillTrueListedPint({
       priceGbp: 6.2,

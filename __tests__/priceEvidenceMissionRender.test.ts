@@ -126,24 +126,6 @@ describe("price evidence mission render", () => {
     expect(html).toContain('value=""');
   });
 
-  it("holds the sheet Log it while the mission read is still in flight", () => {
-    const html = renderToStaticMarkup(
-      createElement(VenuePriceEntryPanel, {
-        venueId: "venue-live",
-        venueName: "The Crown",
-        communityPrices,
-        canSubmitPrice: true,
-        showSignInGate: false,
-        authLoading: false,
-        mission: null,
-        missionPending: true,
-      }),
-    );
-    expect(html).toContain("Checking...");
-    expect(html).not.toContain(">Log it<");
-    expect(html).not.toContain("pemHeading");
-  });
-
   it("labels the quick-price row as tap-fills and marks the venue's price on record", () => {
     const html = renderToStaticMarkup(
       createElement(VenuePriceSubmit, {

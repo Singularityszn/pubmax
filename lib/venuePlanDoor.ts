@@ -25,8 +25,9 @@ export function crawlInProgress(input: { mode: CrawlMode; builtCount: number }):
 }
 
 /**
- * The one plan door a phone pub sheet shows, or null when the sheet shows none
- * (not a pub, or no crawl to add to and no Stop 1 acceptance on offer).
+ * The one plan door a pub sheet shows, or null when the sheet shows none (not a
+ * pub, or no crawl to add to and no Stop 1 acceptance on offer). `staysOnMap`
+ * is the wide screen, which builds the plan beside the map.
  */
 export function phoneVenuePlanDoor(input: {
   isPub: boolean;
@@ -34,9 +35,11 @@ export function phoneVenuePlanDoor(input: {
   builtIds: readonly string[];
   venueId: string;
   canAcceptStop1: boolean;
+  staysOnMap?: boolean;
 }): VenuePlanDoor | null {
   if (!input.isPub) return null;
-  if (crawlInProgress({ mode: input.mode, builtCount: input.builtIds.length })) {
+  if ((input.staysOnMap && input.canAcceptStop1)
+    || crawlInProgress({ mode: input.mode, builtCount: input.builtIds.length })) {
     const inCrawl = input.builtIds.includes(input.venueId);
     return { kind: "crawl", label: inCrawl ? IN_PLAN_LABEL : ADD_TO_PLAN_LABEL, inCrawl };
   }

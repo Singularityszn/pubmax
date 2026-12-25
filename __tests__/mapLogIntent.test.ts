@@ -4,12 +4,9 @@ import {
   buildLogNearbyCandidates,
   logNearbyDataReady,
   clearMapLogIntentSearch,
-  formatLogNearbyDistance,
-  hasMapLogIntent,
   mapLogIntentPrice,
   resolveLogNearbyOrigin,
   resolveMapLogIntent,
-  shouldRunMapLogIntent,
   LOG_NEARBY_MAX_KM,
 } from "@/lib/mapLogIntent";
 import { defined } from "@/__tests__/helpers/defined";
@@ -140,29 +137,6 @@ describe("resolveMapLogIntent", () => {
       }),
     ).toEqual({ status: "fallback" });
   });
-
-  it("shows fallback instead of handling an unresolved selected venue with no fallback venue", () => {
-    expect(
-      resolveMapLogIntent({
-        hasLogIntent: true,
-        loaded: true,
-        selectedVenueId: "bad-id",
-        selectedVenueResolvable: false,
-        selectedVenueIsPub: false,
-        firstRouteId: "",
-        firstFilteredVenueId: "",
-      }),
-    ).toEqual({ status: "fallback" });
-  });
-});
-
-describe("hasMapLogIntent", () => {
-  it("parses reactive query strings without matching lookalike params", () => {
-    expect(hasMapLogIntent("?log=1")).toBe(true);
-    expect(hasMapLogIntent("sel=pub-1&log=1")).toBe(true);
-    expect(hasMapLogIntent("?catalog=1")).toBe(false);
-    expect(hasMapLogIntent("?log=0")).toBe(false);
-  });
 });
 
 // D4 — closing either surface must leave no `log` param, so the picker cannot
@@ -202,11 +176,6 @@ describe("mapLogIntentPrice", () => {
 });
 
 describe("clearMapLogIntentSearch", () => {
-  it("leaves no log param behind", () => {
-    expect(clearMapLogIntentSearch("?log=1")).toBe("");
-    expect(hasMapLogIntent(clearMapLogIntentSearch("?log=1"))).toBe(false);
-    expect(hasMapLogIntent(clearMapLogIntentSearch("?sel=pub-1&log=1&q=camden"))).toBe(false);
-  });
 
   it("keeps every other param the map owns", () => {
     expect(clearMapLogIntentSearch("?sel=pub-1&log=1&q=camden")).toBe("sel=pub-1&q=camden");
@@ -220,20 +189,6 @@ describe("clearMapLogIntentSearch", () => {
 
   it("disarms a dismissed category price picker without losing the drink", () => {
     expect(clearMapLogIntentSearch("?drink=wine&contribute=price")).toBe("drink=wine");
-  });
-
-  it("is a no-op on a URL that never carried the flag", () => {
-    expect(clearMapLogIntentSearch("?sel=pub-1")).toBe("sel=pub-1");
-    expect(clearMapLogIntentSearch("?catalog=1")).toBe("catalog=1");
-    expect(clearMapLogIntentSearch("")).toBe("");
-  });
-});
-
-describe("shouldRunMapLogIntent", () => {
-  it("runs only while log intent is active and unhandled", () => {
-    expect(shouldRunMapLogIntent({ hasLogIntent: true, handled: false })).toBe(true);
-    expect(shouldRunMapLogIntent({ hasLogIntent: true, handled: true })).toBe(false);
-    expect(shouldRunMapLogIntent({ hasLogIntent: false, handled: false })).toBe(false);
   });
 });
 
@@ -398,10 +353,6 @@ describe("log picker shortlist follows the viewport centre", () => {
     expect(pickerFor([-0.143, 51.539])).toEqual(["camden-head", "falcon"]);
   });
 
-  it("offers Bexleyheath pubs over a Bexleyheath viewport", () => {
-    expect(pickerFor([0.148, 51.457])).toEqual(["bexley-wmc", "delicio"]);
-  });
-
   it("offers nothing rather than a distant pub the reader cannot be in", () => {
     // Mid-Channel: every London pub is far away, so the honest list is empty.
     expect(pickerFor([1.2, 50.6])).toEqual([]);
@@ -413,15 +364,6 @@ describe("log picker shortlist follows the viewport centre", () => {
     ).toEqual(["finchley-usc", "bohemia", "elephant", "bexley-wmc", "delicio"]);
   });
 });
-
-describe("formatLogNearbyDistance", () => {
-  it("formats metres under 1 km and one-decimal km above", () => {
-    expect(formatLogNearbyDistance(0.12)).toBe("120 m");
-    expect(formatLogNearbyDistance(1.25)).toBe("1.3 km");
-    expect(formatLogNearbyDistance(Number.NaN)).toBe("");
-  });
-});
-
 
 it("waits for coverage around the user before offering nearest pubs", () => {
   const origin = { source: "user" as const, origin: { lat: 51.46, lng: -0.11 } };

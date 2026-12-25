@@ -47,13 +47,6 @@ export type MapChosenAreaSelection = Pick<
   "cityId" | "kind" | "label" | "slug" | "center"
 >;
 
-/** The two named-place kinds produced by Choose Area rows. */
-export function mapChosenAreaPickerKind(
-  slug: string,
-): "night-area" | "locality" {
-  return slug.startsWith("locality:") ? "locality" : "night-area";
-}
-
 /**
  * Translate a remembered place into the camera contract used on first select
  * and later restore. The caller supplies the search module's locality zoom so

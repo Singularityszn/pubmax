@@ -36,7 +36,7 @@ const FIRECRAWL_API_BASE = "https://api.firecrawl.dev/v2";
 const HARVEST_REQUEST_TIMEOUT_MS = 60_000;
 
 /** Total attempts per URL: one try plus at most two retries. */
-export const HARVEST_MAX_ATTEMPTS = 3;
+const HARVEST_MAX_ATTEMPTS = 3;
 
 /**
  * Backoff between retries, multiplied by the attempt number (so 2s then 4s).
@@ -149,13 +149,9 @@ export type CreateFirecrawlClientOptions = {
   apiBase?: string;
 };
 
-export function firecrawlApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
+function firecrawlApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
   const key = env.FIRECRAWL_API_KEY?.trim();
   return key ? key : null;
-}
-
-export function isFirecrawlConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return firecrawlApiKey(env) !== null;
 }
 
 function defaultSleep(ms: number): Promise<void> {

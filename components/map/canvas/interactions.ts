@@ -33,7 +33,7 @@ function clusterHitOf<T>(byLayer: ReadonlyMap<string, T>): T | undefined {
   return undefined;
 }
 
-export { PUB_FIRST_LAYERS };
+
 
 type ClickDeps = {
   selectLandmark: (landmark: Landmark | null) => void;

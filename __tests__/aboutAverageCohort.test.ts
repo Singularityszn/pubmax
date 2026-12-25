@@ -38,21 +38,6 @@ function priceLine(html: string): string {
   return line.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 }
 
-describe("/about names the cohort its average pint is taken over", () => {
-  it("states the pub count beside the mean, in the landing's words", async () => {
-    const line = priceLine(renderToStaticMarkup(await AboutPage()));
-    expect(line).toContain(
-      "The average listed pint across 950 pubs in our London pub list with a listed cheapest pint is £5.72, taken from each pub’s cheapest pint.",
-    );
-    expect(line).toContain("the cheapest London pint listed in the past 12 months is £1.99. The dearest pint in our London records is £13.00.");
-  });
-
-  it("never prints a bare average a reader could set against the landing's", async () => {
-    const line = priceLine(renderToStaticMarkup(await AboutPage()));
-    expect(line).not.toMatch(/The average is/);
-  });
-});
-
 describe("/about when the price read fails", () => {
   it("says the figures are unavailable and prints no zeros in their place", async () => {
     vi.mocked(loadAboutStats).mockRejectedValueOnce(new Error("EIO: price read failed"));

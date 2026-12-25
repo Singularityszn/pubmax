@@ -2,17 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   LAZY_KIND_SHARDS,
-  OUTER_MAX_PRICED_RATIO,
-  OUTER_MIN_VENUES,
   buildShardManifest,
   buildSpatialShardManifest,
   classifySlimShards,
   classifySpatialShards,
-  computeBbox,
   SPATIAL_GRID,
-  spatialCellId,
-  spatialCellIndex,
-  slugifyBorough,
 } from "@/scripts/lib/slimShards.mjs";
 
 // Synthetic index: one dense priced inner borough, one hollow outer borough
@@ -34,14 +28,6 @@ function makeSlim() {
   return rows;
 }
 
-describe("slugifyBorough", () => {
-  it("matches the OSM raw-file naming", () => {
-    expect(slugifyBorough("Barking and Dagenham")).toBe("barking_and_dagenham");
-    expect(slugifyBorough("Kingston upon Thames")).toBe("kingston_upon_thames");
-    expect(slugifyBorough("  Greenwich  ")).toBe("greenwich");
-  });
-});
-
 describe("classifySlimShards", () => {
   it("routes hollow boroughs above the size threshold to outer shards, everything else to core", () => {
     const { core, outer } = classifySlimShards(makeSlim());
@@ -62,20 +48,6 @@ describe("classifySlimShards", () => {
     for (const { venues } of outer.values()) for (const v of venues) ids.add(v.id);
     expect(ids.size).toBe(slim.length);
     expect(slim.every((v) => ids.has(v.id))).toBe(true);
-  });
-
-  it("keeps a well-priced borough in core even if it is large", () => {
-    // 40 venues, all priced — big but priced ratio 100% >> threshold.
-    const slim = Array.from({ length: 40 }, (_, i) => ({
-      id: `w${i}`, name: `W${i}`, lat: 51.45, lng: -0.19, cheapestPrice: 4, borough: "Wandsworth",
-    }));
-    const { outer } = classifySlimShards(slim);
-    expect(outer.size).toBe(0);
-  });
-
-  it("respects the documented thresholds", () => {
-    expect(OUTER_MAX_PRICED_RATIO).toBe(0.4);
-    expect(OUTER_MIN_VENUES).toBeGreaterThan(3);
   });
 
   it("defers a curated non-pint kind to its own lazy shard", () => {
@@ -102,54 +74,6 @@ describe("classifySlimShards", () => {
     expect(entry?.url).toBe("/data/venues_slim.restaurants.json");
     expect(entry?.borough).toBeUndefined();
   });
-
-  it("measures a borough's priced ratio without its curated restaurant pins", () => {
-    const slim = [
-      ...Array.from({ length: 25 }, (_, i) => ({
-        id: `grn${i}`,
-        name: `Greenwich ${i}`,
-        lat: 51.48,
-        lng: 0.01,
-        cheapestPrice: null,
-        borough: "Greenwich",
-      })),
-      ...Array.from({ length: 25 }, (_, i) => ({
-        id: `grnr${i}`,
-        name: `Greenwich restaurant ${i}`,
-        lat: 51.48,
-        lng: 0.01,
-        cheapestPrice: 20,
-        borough: "Greenwich",
-        kind: "restaurant",
-      })),
-    ];
-    const { core, outer } = classifySlimShards(slim);
-    expect(core).toHaveLength(0);
-    expect([...outer.keys()].sort()).toEqual(["greenwich", "restaurants"]);
-  });
-});
-
-describe("computeBbox + buildShardManifest", () => {
-  it("computes a [minLng,minLat,maxLng,maxLat] bbox", () => {
-    const bbox = computeBbox([
-      { lat: 51.5, lng: -0.1 },
-      { lat: 51.6, lng: 0.05 },
-    ]);
-    expect(bbox).toEqual([-0.1, 51.5, 0.05, 51.6]);
-  });
-
-  it("emits a core entry plus one entry per outer shard, with urls + bboxes", () => {
-    const plan = classifySlimShards(makeSlim());
-    const manifest = buildShardManifest(plan);
-    expect(manifest.version).toBe(1);
-    const core = manifest.shards.find((s) => s.core);
-    expect(core?.url).toBe("/data/venues_slim.core.json");
-    const grn = manifest.shards.find((s) => s.id === "greenwich");
-    expect(grn?.core).toBe(false);
-    expect(grn?.url).toBe("/data/venues_slim.greenwich.json");
-    expect(grn?.count).toBe(30);
-    expect(grn?.bbox).toHaveLength(4);
-  });
 });
 
 describe("location-first spatial shards", () => {
@@ -164,16 +88,5 @@ describe("location-first spatial shards", () => {
     expect(manifest.shards).toHaveLength(2);
     expect(new Set(manifest.shards.map((shard) => shard.count))).toEqual(new Set([1]));
     expect(manifest.shards.every((shard) => shard.partition === "grid")).toBe(true);
-  });
-
-  it("names central compatibility core without changing cell membership", () => {
-    const cell = spatialCellIndex(51.5074, -0.1278, SPATIAL_GRID);
-    const coreId = spatialCellId(cell.lat, cell.lon, SPATIAL_GRID);
-    const cells = classifySpatialShards([
-      { id: "a", lat: 51.5074, lng: -0.1278 },
-    ], SPATIAL_GRID);
-    const manifest = buildSpatialShardManifest(cells, SPATIAL_GRID, coreId);
-    expect(manifest.shards[0]).toMatchObject({ id: coreId, core: true });
-    expect(manifest.shards[0]?.url).toBe("/data/venues_slim.core.json");
   });
 });

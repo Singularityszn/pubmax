@@ -92,7 +92,7 @@ const ENDING_LABEL: Record<CrawlEnding, string> = {
   keep_going: "Kept going",
 };
 
-export function endingLabel(ending: CrawlEnding): string {
+function endingLabel(ending: CrawlEnding): string {
   return ENDING_LABEL[ending] ?? "Called it";
 }
 
@@ -112,7 +112,7 @@ function safeCount(value: number | null | undefined, max = 99): number | null {
 }
 
 // Format an ISO night date as a compact en-GB London date, or null.
-export function formatNightDate(iso: string | null | undefined): string | null {
+function formatNightDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const ts = Date.parse(iso);
   if (!Number.isFinite(ts)) return null;

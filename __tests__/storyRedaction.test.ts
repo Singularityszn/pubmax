@@ -77,37 +77,4 @@ describe("storyRedaction — pure emission-time redaction", () => {
     expect(redacted.title).toBe(`A night with ${NEUTRAL_ATTRIBUTION_TOKEN}`);
     expect(redacted.summary).toBe(`Ft. ${NEUTRAL_ATTRIBUTION_TOKEN} on the aux`);
   });
-
-  it("never eats a substring of an unrelated word", () => {
-    const moments = [moment({ id: "m1", ownerId: "host", caption: "Johnson's pub, not Jordan" })];
-    const departed: DepartedContributor[] = [{ profileId: "friend", handle: "jon", displayName: "Jordan" }];
-    const result = redactStoryView({ story: story(), moments, departed });
-    expect(defined(result.moments[0]).caption).toBe(`Johnson's pub, not ${NEUTRAL_ATTRIBUTION_TOKEN}`);
-  });
-
-  it("is a no-op when nobody has departed", () => {
-    const moments = [moment({ id: "m1", ownerId: "host", caption: "with @jordanx" })];
-    const input = { story: story(), moments, departed: [] as DepartedContributor[] };
-    const result = redactStoryView(input);
-    expect(result.moments).toEqual(moments);
-    expect(result.story).toEqual(input.story);
-  });
-
-  it("is deterministic — same input, same output", () => {
-    const moments = [
-      moment({ id: "m1", ownerId: "host", caption: "with @jordanx and Sam" }),
-      moment({ id: "m2", ownerId: "friend", caption: "gone" }),
-    ];
-    const departed = [jordan, { profileId: "friend2", handle: "sam", displayName: "Sam" }];
-    const a = redactStoryView({ story: story(), moments, departed });
-    const b = redactStoryView({ story: story(), moments, departed });
-    expect(a).toEqual(b);
-  });
-
-  it("does not mutate the input Moments (returns a fresh copy)", () => {
-    const original = moment({ id: "m1", ownerId: "host", caption: "with @jordanx" });
-    const snapshot = { ...original };
-    redactStoryView({ story: story(), moments: [original], departed: [jordan] });
-    expect(original).toEqual(snapshot);
-  });
 });

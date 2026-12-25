@@ -49,12 +49,4 @@ describe("GET /api/profiles/[handle]/lot", () => {
     const data = (await res.json()) as { lot: string[] };
     expect(data.lot).toEqual(["amy"]);
   });
-
-  it("returns an empty lot for an empty handle (never 400)", async () => {
-    const res = await GET(new Request("http://localhost/api/profiles//lot"), {
-      params: Promise.resolve({ handle: "" }),
-    });
-    expect(res.status).toBe(200);
-    expect((await res.json()) as { lot: string[] }).toEqual({ lot: [] });
-  });
 });

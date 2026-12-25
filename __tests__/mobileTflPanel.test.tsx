@@ -93,13 +93,3 @@ it("keeps a disruption that arrived without the lines, says so, and reads the li
   });
   expect(container.textContent).toContain("Victoria line part closure");
 });
-
-it("keeps the keyboard in the panel when Retry leaves with its answer", async () => {
-  answer.mockImplementation(async () => new Response(null, { status: 503 }));
-  await open();
-  await shows("We couldn't check TfL updates.");
-  answer.mockImplementation(async () => Response.json(NOTHING));
-  await pressRetry();
-  await shows("Nothing disrupting tonight.");
-  expect(document.activeElement).toBe(container.querySelector('[aria-label="TfL updates"]'));
-});

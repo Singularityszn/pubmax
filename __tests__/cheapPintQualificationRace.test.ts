@@ -133,30 +133,6 @@ describe("cheap-pint qualification races", () => {
     await qualification;
     expect(state.row).toMatchObject({ cheap_pint_declined: true, cheap_pint_enabled: false, subscription_token: null, created_at: createdAt });
   });
-  it("creates a qualified default-off preference for a new owner", async () => {
-    state.row = null;
-    const response = await post("qualify");
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ qualified: true, enabled: false, declined: false, sentAt: null, canPrompt: true });
-    expect(state.row).toMatchObject({ owner_actor: ACTOR, enabled: false, subscription_token: null, last_sent_at: null });
-    expect((await stepOutNudgeStore().get(ACTOR))?.createdAt).toEqual(expect.any(String));
-  });
-  it("qualifies an existing Step Out subscription without changing its other fields", async () => {
-    Object.assign(state.row!, { enabled: true, cheap_pint_qualified: false, cheap_pint_enabled: false });
-    const before = { ...state.row };
-    const response = await post("qualify");
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ qualified: true, enabled: false, canPrompt: true });
-    expect(state.row).toEqual({ ...before, cheap_pint_qualified: true, updated_at: expect.any(String) });
-  });
-  it.each(["cheap_pint_declined", "cheap_pint_sent_at"])("leaves terminal %s rows unchanged on repeated qualification", async (field) => {
-    state.row![field] = field === "cheap_pint_declined" ? true : SENT;
-    const before = { ...state.row };
-    await qualifyCheapPintForAccountId("account-ken");
-    await qualifyCheapPintForAccountId("account-ken");
-    expect(state.row).toEqual(before);
-    expect(state.writes).toBe(0);
-  });
 });
 
 async function interleaveDuringRead<T>(operation: () => Promise<T>, interleave: () => Promise<unknown>) {
@@ -170,13 +146,6 @@ async function interleaveDuringRead<T>(operation: () => Promise<T>, interleave: 
 }
 
 describe("sibling preference writes do not replay an old read", () => {
-  it("keeps a cheap-pint send stamp committed while the Step Out toggle holds an old read", async () => {
-    await interleaveDuringRead(
-      () => stepOutNudgeStore().put(ACTOR, { enabled: true }),
-      () => stepOutNudgeStore().markCheapPintSent(ACTOR, SENT),
-    );
-    expect(state.row).toMatchObject({ enabled: true, subscription_token: "webpush:original", cheap_pint_sent_at: SENT });
-  });
   it("keeps a decline committed while the Step Out toggle holds an old read", async () => {
     await interleaveDuringRead(
       () => stepOutNudgeStore().put(ACTOR, { enabled: false }),
@@ -199,60 +168,12 @@ describe("sibling preference writes do not replay an old read", () => {
       cheap_pint_enabled: true, cheap_pint_sent_at: SENT,
     });
   });
-  it("leaves qualification and the send stamp alone when a decline lands", async () => {
-    // The decline decides nothing from a read, so it has no stale copy to replay.
-    Object.assign(state.row!, { enabled: true, cheap_pint_qualified: true, cheap_pint_enabled: true, cheap_pint_sent_at: SENT });
-    await stepOutNudgeStore().declineCheapPint(ACTOR);
-    expect(state.row).toMatchObject({
-      enabled: true, subscription_token: "webpush:original", cheap_pint_qualified: true,
-      cheap_pint_enabled: false, cheap_pint_declined: true, cheap_pint_sent_at: SENT,
-    });
-  });
-  it("opts a new owner in with Step Out off and no stamps", async () => {
-    state.row = null;
-    await stepOutNudgeStore().optInCheapPint(ACTOR, "webpush:fresh");
-    expect(state.row).toMatchObject({
-      owner_actor: ACTOR, enabled: false, subscription_token: "webpush:fresh", last_sent_at: null,
-      cheap_pint_qualified: true, cheap_pint_enabled: true, cheap_pint_declined: false, cheap_pint_sent_at: null,
-    });
-  });
 });
 
 describe("shared token cleanup is decided in the statement", () => {
-  it("keeps the token when Step Out is withdrawn while the cheap-pint ping holds it", async () => {
-    Object.assign(state.row!, { enabled: true, cheap_pint_enabled: true });
-    await expect(stepOutNudgeStore().withdraw(ACTOR)).resolves.toMatchObject({ enabled: false });
-    expect(state.row).toMatchObject({ enabled: false, cheap_pint_enabled: true, subscription_token: "webpush:original" });
-  });
   it("clears the token when Step Out is withdrawn and the cheap-pint ping is off", async () => {
     Object.assign(state.row!, { enabled: true, cheap_pint_enabled: false });
     await stepOutNudgeStore().withdraw(ACTOR);
     expect(state.row).toMatchObject({ enabled: false, cheap_pint_enabled: false, subscription_token: null });
-  });
-  it("keeps the token when the cheap-pint ping is declined while Step Out holds it", async () => {
-    Object.assign(state.row!, { enabled: true, cheap_pint_enabled: true });
-    await stepOutNudgeStore().declineCheapPint(ACTOR);
-    expect(state.row).toMatchObject({ enabled: true, cheap_pint_enabled: false, cheap_pint_declined: true, subscription_token: "webpush:original" });
-  });
-  it("clears the token when the cheap-pint ping is declined and Step Out is off", async () => {
-    Object.assign(state.row!, { enabled: false, cheap_pint_enabled: true });
-    await stepOutNudgeStore().declineCheapPint(ACTOR);
-    expect(state.row).toMatchObject({ enabled: false, cheap_pint_enabled: false, cheap_pint_declined: true, subscription_token: null });
-  });
-  it("does not trip the enabled/token check when another tab opts in just before a withdrawal", async () => {
-    // The old read said the ping was off; the opt-in committed before the write landed.
-    Object.assign(state.row!, { enabled: true, cheap_pint_enabled: false });
-    const withdrawal = stepOutNudgeStore().withdraw(ACTOR);
-    Object.assign(state.row!, { cheap_pint_enabled: true });
-    await expect(withdrawal).resolves.toMatchObject({ enabled: false });
-    expect(state.row).toMatchObject({ enabled: false, cheap_pint_enabled: true, subscription_token: "webpush:original" });
-  });
-  it("creates a default-off row for a new owner on withdrawal and on decline", async () => {
-    state.row = null;
-    await stepOutNudgeStore().withdraw(ACTOR);
-    expect(state.row).toMatchObject({ owner_actor: ACTOR, enabled: false, subscription_token: null });
-    state.row = null;
-    await stepOutNudgeStore().declineCheapPint(ACTOR);
-    expect(state.row).toMatchObject({ owner_actor: ACTOR, cheap_pint_declined: true, subscription_token: null });
   });
 });

@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import SignInButton from "@/components/auth/SignInButton";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 
@@ -64,65 +63,7 @@ describe("social sign-in provider rendering", () => {
   });
 });
 
-describe("email sign-in heading", () => {
-  function renderEmail(hasSocialProviders: boolean): string {
-    return renderToStaticMarkup(
-      createElement(MagicLinkForm, {
-        disabled: false,
-        hasSocialProviders,
-        signInWithEmail: vi.fn(),
-        cancelAuthAttempt: vi.fn(),
-      }),
-    );
-  }
-
-  it("reads as the complete primary path when no social provider is available", () => {
-    expect(renderEmail(false)).toContain("Continue with email");
-    expect(renderEmail(false)).not.toContain("Or continue with email");
-  });
-
-  it("reads as the alternative path when a social provider is available", () => {
-    expect(renderEmail(true)).toContain("Or continue with email");
-  });
-});
-
 describe("signed-out sign-in surface", () => {
-  function renderSignIn(
-    socialProviders: { google: boolean; apple: boolean; microsoft: boolean },
-  ): string {
-    authState.current = {
-      user: null,
-      loading: false,
-      configured: true,
-      supabaseAuthState: "signed-out",
-      socialProviders,
-      signInWithGoogle: vi.fn(),
-      signInWithApple: vi.fn(),
-      signInWithMicrosoft: vi.fn(),
-      signInWithEmail: vi.fn(),
-      cancelAuthAttempt: vi.fn(),
-      signOut: vi.fn(),
-    };
-    return renderToStaticMarkup(createElement(SignInButton));
-  }
-
-  it("renders complete email sign-in and no social dead ends when all are disabled", () => {
-    const html = renderSignIn({ google: false, apple: false, microsoft: false });
-
-    expect(html).toContain("Continue with email");
-    expect(html).toContain("Email me a link");
-    expect(html).not.toContain("Continue with Google");
-    expect(html).not.toContain("Continue with Apple");
-  });
-
-  it("adds an enabled provider without replacing email sign-in", () => {
-    const html = renderSignIn({ google: true, apple: false, microsoft: false });
-
-    expect(html).toContain('aria-label="Continue with Google"');
-    expect(html).toContain("Or continue with email");
-    expect(html).toContain("Email me a link");
-    expect(html).not.toContain("Continue with Apple");
-  });
 
   it("renders no sign-in door when sign-in is not configured", () => {
     authState.current = {

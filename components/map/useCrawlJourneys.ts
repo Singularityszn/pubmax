@@ -48,7 +48,7 @@ function routeKey(route: readonly Venue[]): string {
  * readers mapping the same pubs share one CDN key, and the legs ride one
  * request so a crawl pays one function invocation rather than one per leg.
  */
-export function crawlJourneysUrl(route: readonly Venue[]): string {
+function crawlJourneysUrl(route: readonly Venue[]): string {
   const params = new URLSearchParams({
     stops: route.map(stopPoint).join(";"),
     limit: "1",
@@ -99,7 +99,7 @@ export function crawlLegsFromResponse(
  * Split a route into request-sized runs of stops. Runs overlap by one stop so
  * the leg between them is still asked; a mapped route (12 stops) is one run.
  */
-export function crawlJourneyChunks(route: readonly Venue[]): Venue[][] {
+function crawlJourneyChunks(route: readonly Venue[]): Venue[][] {
   const chunks: Venue[][] = [];
   for (let start = 0; start < route.length - 1; start += MAX_STOPS_PER_REQUEST - 1) {
     chunks.push(route.slice(start, start + MAX_STOPS_PER_REQUEST));

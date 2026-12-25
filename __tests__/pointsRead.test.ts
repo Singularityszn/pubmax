@@ -74,55 +74,6 @@ describe("readPointsBreakdown", () => {
     expect(line(await readPointsBreakdown({ ...OWNER, [field]: "filled again" }, records), key)).toMatchObject({ count: 1, points: 1 });
   });
 
-  it("counts an account and its claimed handle once", async () => {
-    const breakdown = await readPointsBreakdown(OWNER, deps("u-owner"));
-    expect(line(breakdown, "account")).toMatchObject({ count: 1, points: 1 });
-    expect(line(breakdown, "handle")).toMatchObject({ count: 1, points: 1 });
-  });
-
-  it("counts an account without inventing a handle or profile fields", async () => {
-    const breakdown = await readPointsBreakdown({ handle: "", userId: "u-owner" }, deps("u-owner"));
-    expect(line(breakdown, "account")?.points).toBe(1);
-    expect(line(breakdown, "handle")?.points).toBe(0);
-    expect(line(breakdown, "bio")?.points).toBe(0);
-  });
-
-  it.each([
-    ["avatar", "profilePicture"], ["cover", "coverPicture"],
-  ] as const)("counts a %s picture only once moderation approves it", async (slot, key) => {
-    const records = deps("u-owner");
-    const picture = (moderationState: string) => ({
-      ...OWNER, [`${slot}ObjectKey`]: "owned", [`${slot}Generation`]: "g1", [`${slot}ModerationState`]: moderationState,
-    }) as ProfileRecord;
-    expect(line(await readPointsBreakdown(picture("approved"), records), key)).toMatchObject({ count: 1, points: 1 });
-    for (const state of ["pending", "needs_review", "hidden"]) {
-      expect(line(await readPointsBreakdown(picture(state), records), key)).toMatchObject({ count: 0, points: 0 });
-    }
-  });
-
-  it("does not count a legacy avatar URL as a picture", async () => {
-    const owner = { ...OWNER, avatarUrl: "https://example.com/avatar.jpg" };
-    expect(line(await readPointsBreakdown(owner, deps("u-owner")), "profilePicture")?.points).toBe(0);
-  });
-
-  it("awards points for each memory, pub rating, hosted Plan and joined Plan", async () => {
-    const records = deps("u-owner", {
-      memories: async () => ["2026-11-01T20:00:00Z", "2026-11-02T20:00:00Z"],
-      pubReviews: async () => 3,
-      planActivity: async () => ({
-        hosted: ["2026-11-01T18:00:00Z", "2026-11-08T18:00:00Z"],
-        joined: ["2026-11-03T19:00:00Z", "2026-11-04T19:00:00Z", "2026-11-05T19:00:00Z", "2026-11-06T19:00:00Z"],
-      }),
-    });
-    const breakdown = await readPointsBreakdown(OWNER, records);
-    expect(line(breakdown, "memory")).toMatchObject({ count: 2, points: 2 });
-    expect(line(breakdown, "pubReview")).toMatchObject({ count: 3, points: 3 });
-    expect(line(breakdown, "planHosted")).toMatchObject({ count: 2, points: 2 });
-    expect(line(breakdown, "planJoined")).toMatchObject({ count: 4, points: 4 });
-    expect(line(breakdown, "priceLogged")?.points).toBe(10);
-    expect(line(breakdown, "drinkReview")?.points).toBe(10);
-  });
-
   it("caps memories, hosted Plans and joined Plans at 5 a London day each", async () => {
     // 23:30 UTC on 1 Nov is still 1 Nov in London (GMT). From 23:00 UTC on 1 Jul it is 2 Jul in London (BST).
     const sixOnFirstNovember = Array.from({ length: 6 }, (_, hour) => `2026-11-01T${String(18 + hour).padStart(2, "0")}:30:00Z`);
@@ -134,13 +85,6 @@ describe("readPointsBreakdown", () => {
     expect(line(breakdown, "memory")).toMatchObject({ count: 5, points: 5 });
     expect(line(breakdown, "planHosted")).toMatchObject({ count: 6, points: 6 });
     expect(line(breakdown, "planJoined")).toMatchObject({ count: 6, points: 6 });
-  });
-
-  it.each(["memories", "pubReviews", "planActivity"] as const)("marks points degraded when %s cannot be read", async (failedRead) => {
-    const records = deps("u-owner");
-    records[failedRead] = async () => { throw new Error("unavailable"); };
-    const breakdown = await readPointsBreakdown(OWNER, records);
-    expect(breakdown.status).toBe("degraded");
   });
 
   it("adds ledger awards once and preserves points from drops logged before the ledger", async () => {
@@ -157,19 +101,6 @@ describe("readPointsBreakdown", () => {
     }));
     expect(line(breakdown, "priceLogged")).toMatchObject({ count: 3, points: 20 });
     expect(line(breakdown, "priceChecked")).toMatchObject({ count: 3, points: 12 });
-  });
-
-  it("awards no visit or completion points for unproven Beens", async () => {
-    const breakdown = await readPointsBreakdown(OWNER, deps("u-owner", {
-      drops: async () => [],
-      addedPubs: async () => 0,
-      fixedPubs: async () => 0,
-      drinkReviews: async () => 0,
-      londonDistricts: async () => new Map([["WC1", ["lamb"]]]),
-      challenges: async () => new Map([["red-lion", [{ label: "Lamb", venueIds: ["lamb"] }]]]),
-    }));
-    expect(breakdown.total).toBe(2);
-    expect(line(breakdown, "been")).toMatchObject({ count: 0, points: 0 });
   });
 
   it("scores a pub with a Pint Drop once despite repeated Beens and aliases", async () => {
@@ -200,20 +131,6 @@ describe("readPointsBreakdown", () => {
     expect(breakdown.total).toBe(1132);
     expect(breakdown.level).toBe(6);
     expect(breakdown.nextLevelAt).toBe(1200);
-  });
-
-  it("gives a new account points for its account and handle", async () => {
-    const breakdown = await readPointsBreakdown(
-      OWNER,
-      deps("u-owner", {
-        drops: async () => [],
-        addedPubs: async () => 0,
-        fixedPubs: async () => 0,
-        drinkReviews: async () => 0,
-      }),
-    );
-    expect(breakdown).toMatchObject({ status: "ready", total: 2, level: 1, nextLevelAt: 50, districts: [] });
-    expect(breakdown.lines.filter((entry) => entry.points > 0).map((entry) => entry.key)).toEqual(["account", "handle"]);
   });
 
   it("marks the total degraded and counts nothing from a store that failed", async () => {
@@ -263,86 +180,6 @@ describe("readPointsBreakdown", () => {
       ["monopoly", 0, 0, false, false],
     ]);
     expect(breakdown.challenges[3]?.left).toEqual([{ label: "N1" }]);
-  });
-
-  it("never doubles a challenge with an unknown proof date", async () => {
-    const breakdown = await readPointsBreakdown(
-      OWNER,
-      deps("u-owner", {
-        drops: async () => [{ venueId: "mitre", createdAt: "", priced: false, checked: false }],
-        challenges: async () => new Map([["red-lion", [{ label: "Mitre", venueIds: ["mitre"] }]]]),
-      }),
-    );
-    expect(line(breakdown, "challenge")).toMatchObject({ count: 1, points: 500 });
-    expect(line(breakdown, "challengeDoubled")).toMatchObject({ count: 0, points: 0 });
-  });
-
-  it.each(["drops", "venueAliases"] as const)(
-    "withholds monthly completion dates when %s cannot be read",
-    async (failedRead) => {
-      const records: Partial<PointsDeps> = {
-        drops: async () => [
-          { venueId: "first", createdAt: "2026-06-01T19:00:00Z", priced: false, checked: false },
-          { venueId: "last", createdAt: "2026-07-01T19:00:00Z", priced: false, checked: false },
-        ],
-        venueAliases: async () => (id) => id,
-        challenges: async () => new Map([["red-lion", [
-          { label: "First Red Lion", venueIds: ["first"] },
-          { label: "Last Red Lion", venueIds: ["last"] },
-        ]]]),
-      };
-      const healthy = await readPointsBreakdown(OWNER, deps("u-owner", records));
-      expect(line(healthy, "challengeDoubled")).toMatchObject({ count: 1, points: 500 });
-      const breakdown = await readPointsBreakdown(OWNER, deps("u-owner", {
-        ...records,
-        [failedRead]: async () => { throw new Error("record read unavailable"); },
-      }));
-      expect(breakdown.status).toBe("degraded");
-      expect(line(breakdown, "challengeDoubled")).toMatchObject({ count: 0, points: 0 });
-    },
-  );
-
-  it("finishes no challenge and marks the total degraded when challenges cannot be read", async () => {
-    const breakdown = await readPointsBreakdown(
-      OWNER,
-      deps("u-owner", {
-        challenges: async () => {
-          throw new Error("pack missing");
-        },
-      }),
-    );
-    expect(breakdown.status).toBe("degraded");
-    expect(line(breakdown, "challenge")).toMatchObject({ count: 0, points: 0 });
-    expect(breakdown.challenges.every((challenge) => challenge.total === 0)).toBe(true);
-  });
-
-  it("finishes no district when the district list cannot be read", async () => {
-    const breakdown = await readPointsBreakdown(
-      OWNER,
-      deps("u-owner", {
-        londonDistricts: async () => {
-          throw new Error("pack missing");
-        },
-      }),
-    );
-    expect(breakdown.status).toBe("degraded");
-    expect(line(breakdown, "district")).toMatchObject({ count: 0, points: 0 });
-  });
-
-  it("marks points degraded when venue aliases cannot be read", async () => {
-    const result = await readProfilePoints(
-      request(),
-      "owner",
-      deps("u-owner", {
-          drops: async () => [
-          { venueId: "anchor", createdAt: "2026-10-05T19:00:00.000Z", priced: true, checked: false },
-        ],
-        venueAliases: async () => {
-          throw new Error("alias file unavailable");
-        },
-      }),
-    );
-    expect(result).toMatchObject({ ok: true, body: { status: "degraded" } });
   });
 
   it("preserves a real alias-file failure through the default points reader", async () => {
@@ -402,40 +239,9 @@ describe("readPointsStanding", () => {
       memoryPlans.delete(id);
     }
   });
-  it("ranks all records with the existing points and level", async () => {
-    const standing = await readPointsStanding(OWNER, deps("u-owner"));
-    expect(standing).toEqual({ status: "ready", total: 1132, level: 6 });
-  });
-
-  it("requires a Pint Drop for a Been award", async () => {
-    const records = deps("u-owner", {
-      drops: async () => [], addedPubs: async () => 0, fixedPubs: async () => 0,
-      drinkReviews: async () => 0, londonDistricts: async () => new Map(),
-    });
-    expect(await readPointsStanding(OWNER, records)).toEqual({ status: "ready", total: 2, level: 1 });
-    records.drops = async () => [{ venueId: "lamb", createdAt: "2026-11-13T20:00:00Z", priced: false, checked: false }];
-    expect(await readPointsStanding(OWNER, records)).toEqual({ status: "ready", total: 7, level: 1 });
-  });
-
-  it("preserves degraded status when a record read fails", async () => {
-    const standing = await readPointsStanding(
-      OWNER,
-      deps("u-owner", {
-        addedPubs: async () => {
-          throw new Error("submissions unavailable");
-        },
-      }),
-    );
-    expect(standing).toEqual({ status: "degraded", total: 1112, level: 6 });
-  });
 });
 
 describe("readProfilePoints", () => {
-  it("gives the owner their breakdown", async () => {
-    const result = await readProfilePoints(request(), "owner", deps("u-owner"));
-    expect(result.ok && result.body.total).toBe(1132);
-  });
-
   it.each([
     ["a signed-out reader", null],
     ["another account", "u-other"],

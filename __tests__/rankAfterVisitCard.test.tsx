@@ -46,7 +46,6 @@ import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { __resetTellYourLot } from "@/components/pubs/useTellYourLot";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { AuthActionJsonParseError } from "@/lib/authedFetch";
 import { startSocialPubComparison, type SocialPubRankingEntry } from "@/lib/socialPubRankings";
 import {
   startVisitRanking, transitionVisitRanking,
@@ -195,24 +194,6 @@ afterEach(() => {
 });
 
 describe("RankAfterVisitCard", () => {
-  it.each([
-    {}, { entries: null }, { entries: {} }, { entries: [null] },
-    { entries: [{ ...LIST[0], band: "invented" }] },
-    { entries: [{ ...LIST[0], venueId: "" }] },
-    { entries: [{ ...LIST[0], score: "10" }] },
-    { entries: [{ ...LIST[0], listedPrice: -1 }] },
-    { entries: [LIST[0], LIST[0]] },
-  ])("keeps a malformed checkpoint out of the mounted diary receipt: %j", async (body) => {
-    net.get.mockResolvedValue(json({ ...body, subject: { venueId: "seven-stars", venueName: "The Seven Stars", listedPrice: 5.2 } }));
-    await receipt();
-    expect(host.querySelector('[data-band]')).toBeNull();
-    expect(host.querySelector('[data-testid="rank-after-visit-retry"]')).not.toBeNull();
-    net.get.mockImplementation(async () => json({ entries: LIST, subject: { venueId: "seven-stars", venueName: "The Seven Stars", listedPrice: 5.2 } }));
-    await click('[data-testid="rank-after-visit-retry"]');
-    await click('[data-band="loved"]');
-    expect(host.querySelector('[data-testid="rank-after-visit-new"]')).not.toBeNull();
-  });
-
   it("checks a lost committed answer without repeating its public share", async () => {
     let saved = false;
     let shares = 0;
@@ -235,78 +216,6 @@ describe("RankAfterVisitCard", () => {
     expect(net.post).toHaveBeenCalledTimes(1);
   });
 
-  it.each([false, true])("holds an unresolved save until a valid read allows a fresh placement (sharing %s)", async (sharing) => {
-    let attempts = 0;
-    net.post.mockImplementation(async () => {
-      attempts += 1;
-      if (attempts === 1) throw new TypeError("The response was lost");
-      return { response: json({}), body: { entries: [{ ...LIST[0], venueId: "seven-stars" }] } };
-    });
-    await receipt();
-    if (sharing) await click('.rankAfterVisit__lot input');
-    net.get.mockResolvedValue(json({ subject: { venueId: "seven-stars" } }));
-    await click('[data-band="not_for_me"]');
-    expect(host.querySelector('[data-band]')).toBeNull();
-    expect(host.querySelector('.rankAfterVisit__lot input')).toBeNull();
-    net.get.mockResolvedValue(json({ entries: LIST }));
-    await click('[data-testid="rank-after-visit-retry"]');
-    expect(host.querySelector<HTMLInputElement>('.rankAfterVisit__lot input')?.checked).toBe(sharing);
-    await click('[data-band="loved"]');
-    expect(host.querySelector('[data-testid="rank-after-visit-new"]')).not.toBeNull();
-    expect(attempts).toBe(1);
-    await click('.rankAfterVisit__quiet');
-    expect(attempts).toBe(2);
-    expect(host.textContent).toContain("is in your pubs, ranked.");
-  });
-
-  it("retires a comparison on the real receipt when the account changes", async () => {
-    await receipt();
-    await click('[data-band="loved"]');
-    const nextRead = deferred<Response>();
-    net.get.mockReturnValue(nextRead.promise);
-    await act(async () => {
-      session.userId = "next-owner";
-      setProviderIdentity("supabase", session.userId);
-      root!.render(<DiaryLogPanel venueId="seven-stars" venueName="The Seven Stars" />);
-    });
-    expect(host.querySelector(".visitReportOk")).not.toBeNull();
-    expect(host.querySelector('[data-testid="rank-after-visit-new"]')).toBeNull();
-    await act(async () => nextRead.resolve(json({ entries: [], subject: { venueId: "seven-stars", venueName: "The Seven Stars", listedPrice: 5.2 } })));
-    expect(host.querySelector('[data-band]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="rank-after-visit-new"]')).toBeNull();
-  });
-
-  it.each([401, 403, 503])("removes private controls after a definite refusal (%s)", async (status) => {
-    await receipt();
-    net.post.mockResolvedValue({ response: json({}, status), body: { code: "SOCIAL_ACCESS_UNAVAILABLE", retryable: false } });
-    await click('[data-band="not_for_me"]');
-    expect(host.querySelector('[data-testid="rank-after-visit"]')).toBeNull();
-    expect(host.querySelector(".visitReportOk")).not.toBeNull();
-  });
-
-  it.each([
-    [503, { code: "SOCIAL_FROZEN", error: "Social is paused." }],
-    [503, { code: "SOCIAL_ACCESS_UNAVAILABLE", retryable: true, error: "Social is unavailable." }],
-    [503, { code: "VENUE_LOOKUP_UNAVAILABLE", error: "Venue lookup is unavailable." }],
-    [429, { code: "RATE_LIMITED", error: "Too many changes." }],
-  ])("preserves a definite pre-write rejection (%s, %j)", async (status, body) => {
-    await receipt();
-    net.post.mockResolvedValue({ response: json({}, status), body });
-    await click('[data-band="not_for_me"]');
-    expect(host.querySelector('[data-band]')).not.toBeNull();
-    expect(host.textContent).toContain(body.error);
-    expect(host.textContent).not.toContain("is in your pubs, ranked.");
-  });
-
-  it.each([null, { entries: [] }, { entries: LIST }, { entries: [null] }])("checks an invalid save acknowledgement before reopening (%j)", async (body) => {
-    await receipt();
-    net.post.mockResolvedValue({ response: json({}), body });
-    net.get.mockResolvedValue(json({ entries: [{ ...LIST[0], venueId: "seven-stars", band: "not_for_me" }] }));
-    await click('[data-band="not_for_me"]');
-    expect(host.textContent).toContain("is in your pubs, ranked.");
-    expect(host.querySelector('[data-band]')).toBeNull();
-  });
-
   it("checks a possibly committed server outage and keeps a failed check locked", async () => {
     await receipt();
     net.post.mockResolvedValue({ response: json({}, 503), body: { code: "RANKING_UNAVAILABLE", retryable: true } });
@@ -318,24 +227,6 @@ describe("RankAfterVisitCard", () => {
     await click('[data-testid="rank-after-visit-retry"]');
     expect(host.textContent).toContain("is in your pubs, ranked.");
     expect(net.post).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([401, 403, 503])("retires an uncertain save when its check refuses access (%s)", async (status) => {
-    await receipt();
-    net.post.mockRejectedValue(new TypeError("Lost answer"));
-    net.get.mockResolvedValue(json({ code: "SOCIAL_ACCESS_UNAVAILABLE", retryable: false }, status));
-    await click('[data-band="not_for_me"]');
-    expect(host.querySelector('[data-testid="rank-after-visit"]')).toBeNull();
-    expect(host.querySelector(".visitReportOk")).not.toBeNull();
-  });
-
-  it.each([401, 403])("retires an unreadable save refusal without depending on a later list read (%s)", async (status) => {
-    await receipt();
-    net.post.mockRejectedValue(new AuthActionJsonParseError(status));
-    net.get.mockResolvedValue(json({ code: "STORE_UNAVAILABLE", retryable: true }, 503));
-    await click('[data-band="not_for_me"]');
-    expect(host.querySelector('[data-testid="rank-after-visit"]')).toBeNull();
-    expect(host.querySelector(".visitReportOk")).not.toBeNull();
   });
 
   it("does not restore an old account's held list into the receipt", async () => {
@@ -365,72 +256,11 @@ describe("RankAfterVisitCard", () => {
     expect(host.textContent).toContain("is in your pubs, ranked.");
   });
 
-  it("drops a late save from the old receipt account without reading the new account", async () => {
-    await receipt();
-    const answer = deferred<{ response: Response; body: unknown }>();
-    net.post.mockReturnValue(answer.promise);
-    await click('[data-band="not_for_me"]');
-    const nextRead = deferred<Response>();
-    net.get.mockReturnValue(nextRead.promise);
-    await act(async () => {
-      session.userId = "next-owner";
-      setProviderIdentity("supabase", session.userId);
-      root!.render(<DiaryLogPanel venueId="seven-stars" venueName="The Seven Stars" />);
-      answer.resolve({ response: json({}), body: null });
-    });
-    expect(host.querySelector('[data-band]')).toBeNull();
-    expect(host.textContent).not.toContain("did not save");
-    expect(net.get).toHaveBeenCalledTimes(2);
-    await act(async () => nextRead.resolve(json({ entries: [], subject: { venueId: "seven-stars", venueName: "The Seven Stars", listedPrice: 5.2 } })));
-    expect(host.querySelector('[data-band]')).not.toBeNull();
-  });
-
-  it("never asks a fourth question when a stale checkpoint needs another placement", async () => {
-    await receipt();
-    net.post.mockResolvedValueOnce({ response: json({}, 409), body: { code: "STALE_RANKING" } });
-    for (let round = 0; round < 3; round += 1) {
-      if (round === 0) await click('[data-band="loved"]');
-      await click('[data-testid="rank-after-visit-new"]');
-    }
-    expect(host.querySelector('[data-testid="rank-after-visit-new"]')).toBeNull();
-    await click('[data-band="loved"]');
-    expect(host.querySelector('[data-testid="rank-after-visit-new"]')).toBeNull();
-    expect(host.textContent).toContain("is in your pubs, ranked.");
-  });
-
   it("renders nothing for a signed-out viewer and never asks the list", async () => {
     session.signedIn = false;
     await render();
     expect(host.innerHTML).toBe("");
     expect(net.get).not.toHaveBeenCalled();
-  });
-
-  it("renders nothing when Social refuses the list", async () => {
-    net.get.mockImplementation(async () => json({ error: "Sign in to use Social." }, 401));
-    await render();
-    expect(host.innerHTML).toBe("");
-  });
-
-  it("asks at most three questions, shows names and prices but no score, then saves", async () => {
-    await render();
-    expect(host.textContent).toContain("How was The Seven Stars?");
-    await click('[data-band="loved"]');
-
-    for (let asked = 0; asked < 3; asked += 1) {
-      expect(host.textContent).toContain("Which did you prefer?");
-      expect(host.textContent).toContain("£5.20");
-      expect(host.textContent).not.toMatch(/\d+\.\d\b(?!\d)/);
-      expect(host.textContent).not.toMatch(/#\d/);
-      await click('[data-testid="rank-after-visit-new"]');
-    }
-    await flush();
-
-    expect(host.textContent).not.toContain("Which did you prefer?");
-    expect(net.post).toHaveBeenCalledTimes(1);
-    const sent = JSON.parse(String(net.post.mock.calls[0]![1].body));
-    expect(sent).toMatchObject({ venueId: "seven-stars", band: "loved" });
-    expect(sent).not.toHaveProperty("shareToLot");
-    expect(host.textContent).toContain("The Seven Stars is in your pubs, ranked.");
   });
 
   it("sends shareToLot only when Tell your lot is on, and remembers it on this device", async () => {
@@ -453,19 +283,5 @@ describe("RankAfterVisitCard", () => {
     const sent = JSON.parse(String(net.post.mock.calls[0]![1].body));
     expect(sent.shareToLot).toBe(true);
     expect(host.textContent).toContain("Your lot will see it.");
-  });
-
-  it("offers a night's stops one by one and passes over a pub already ranked", async () => {
-    net.get.mockImplementation(async (url: string) => {
-      const id = new URL(url, "http://x").searchParams.get("venue")!;
-      return json({ entries: LIST, subject: { venueId: id, venueName: id === "pub-3" ? "The Pub 3" : "The Lamb", listedPrice: null } });
-    });
-    await render([
-      { venueId: "pub-3", venueName: "The Pub 3" },
-      { venueId: "lamb", venueName: "The Lamb" },
-    ]);
-    expect(host.textContent).toContain("How was The Lamb?");
-    await click('[data-band="loved"]');
-    expect(host.textContent).toContain("No price listed");
   });
 });

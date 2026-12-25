@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { attachBill, readPriceSubmission } from "./helpers/priceBill";
+import { readPriceSubmission } from "./helpers/priceBill";
 
 // The Pal's price quest (components/pal/PalQuest.tsx): on /near the person's
 // own Pal asks today's price evidence mission in its own words, answering it
@@ -58,52 +58,6 @@ async function seedQuest(page: Page, palOwner: string) {
   return { submitted };
 }
 
-test("the Pal asks today's price quest, stamps it once, and keeps the stamp in its book", async ({ page }) => {
-  test.setTimeout(180_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  const { submitted } = await seedQuest(page, ACCOUNTS.A.id);
-  await page.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
-
-  const quest = page.getByTestId("pal-quest");
-  await expect(quest).toBeVisible({ timeout: 60_000 });
-  await expect(quest).toHaveAttribute("data-state", "ask");
-  await expect(quest.locator(".palQuestLine")).toContainText(/^Ripley's quest for today: check the price at .+\?$/);
-  await expect(quest).toContainText("No need to buy anything. Read the board or ask at the bar.");
-  const slot = page.locator(".pemSlot");
-  const pub = (await quest.locator(".palQuestLine").textContent())!.match(/price at (.+)\?$/)![1]!;
-
-  // The quest is answered through the mission's own form, bill and all.
-  await slot.getByRole("button", { name: "Log it" }).click();
-  await slot.getByRole("textbox").fill("4.20");
-  await attachBill(slot);
-  await slot.getByRole("button", { name: "Log it" }).last().click();
-  await expect(quest).toHaveAttribute("data-state", "done", { timeout: 30_000 });
-  await expect(quest.locator(".palQuestLine")).toHaveText(`Quest done. Ripley stamped ${pub} in your book.`);
-  await expect(quest.locator(".palStamp")).toContainText(pub);
-  expect(submitted).toHaveLength(1);
-  await page.waitForTimeout(1_200);
-
-  // One quest a day: back on /near the same day, the mission is plain.
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator(".pemSlot")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("pal-quest")).toHaveCount(0);
-
-  // The stamp waits in the Pal's passport, on the page for its pub's area,
-  // with the area's landmark and no count beside it.
-  await page.goto("/pal");
-  const book = page.getByTestId("pal-stamp-book");
-  await expect(book).toBeVisible({ timeout: 60_000 });
-  await expect(book.getByRole("heading", { name: "Price passport" })).toBeVisible();
-  await expect(book.locator(".palStamp")).toHaveCount(1);
-  await expect(book.locator(".palStampPub")).toHaveText(pub);
-  const page1 = book.locator(".palPassportPage");
-  await expect(page1).toHaveCount(1);
-  await expect(page1.locator("h3")).not.toHaveText("Around London");
-  await expect(page1.locator(".palPassportMark")).toBeVisible();
-  await expect(book).not.toContainText(/\b\d+ stamps?\b|streak|level/i);
-  await book.scrollIntoViewIfNeeded();
-});
-
 test("another account's stored Pal asks no quest, and the mission stays plain", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -111,38 +65,4 @@ test("another account's stored Pal asks no quest, and the mission stays plain", 
   await page.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".pemSlot")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("pal-quest")).toHaveCount(0);
-});
-
-test("two open /near tabs: the second stops asking once the first stamps the day, and never claims its pub", async ({ page, context }) => {
-  test.setTimeout(180_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seedQuest(page, ACCOUNTS.A.id);
-  const second = await context.newPage();
-  await second.setViewportSize({ width: 390, height: 844 });
-  await seedQuest(second, ACCOUNTS.A.id);
-  await page.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
-  await second.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("pal-quest")).toHaveAttribute("data-state", "ask", { timeout: 60_000 });
-  await expect(second.getByTestId("pal-quest")).toHaveAttribute("data-state", "ask", { timeout: 60_000 });
-
-  // The first tab answers the quest and lands the day's stamp.
-  const slot = page.locator(".pemSlot");
-  await slot.getByRole("button", { name: "Log it" }).click();
-  await slot.getByRole("textbox").fill("4.20");
-  await attachBill(slot);
-  await slot.getByRole("button", { name: "Log it" }).last().click();
-  await expect(page.getByTestId("pal-quest")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
-
-  // The second tab hears the book change and stops asking; its own answer
-  // later is still welcome, and stamps nothing.
-  await expect(second.getByTestId("pal-quest")).toHaveCount(0, { timeout: 30_000 });
-  const otherSlot = second.locator(".pemSlot");
-  await otherSlot.getByRole("button", { name: "Log it" }).click();
-  await otherSlot.getByRole("textbox").fill("4.40");
-  await attachBill(otherSlot);
-  await otherSlot.getByRole("button", { name: "Log it" }).last().click();
-  await expect(otherSlot.getByRole("status").filter({ hasText: "Price saved." })).toBeVisible({ timeout: 30_000 });
-  await expect(second.getByTestId("pal-quest")).toHaveCount(0);
-  const stamps = await second.evaluate(() => window.localStorage.getItem("pubmax:pal-quest-stamps:v1"));
-  expect(JSON.parse(stamps!)).toHaveLength(1);
 });

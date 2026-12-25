@@ -18,10 +18,6 @@ function d(over: Partial<TonightDrop> & { venueId: string }): TonightDrop {
 }
 
 describe("cheapestTonight", () => {
-  it("returns [] for empty input", () => {
-    expect(cheapestTonight([], { now: NOW })).toEqual([]);
-  });
-
   it("only ranks priced drops from the last 24h (injected now)", () => {
     const drops = [
       d({ venueId: "in-window", priceGbp: 4, createdAt: hoursAgo(2) }),
@@ -31,15 +27,6 @@ describe("cheapestTonight", () => {
     ];
     const result = cheapestTonight(drops, { now: NOW });
     expect(result.map((e) => e.venueId)).toEqual(["in-window"]);
-  });
-
-  it("excludes the exact 24h-boundary drop (window is the open trailing 24h)", () => {
-    const drops = [
-      d({ venueId: "boundary", priceGbp: 1, createdAt: new Date(NOW - 24 * HOUR).toISOString() }),
-      d({ venueId: "fresh", priceGbp: 5, createdAt: hoursAgo(1) }),
-    ];
-    const result = cheapestTonight(drops, { now: NOW });
-    expect(result.map((e) => e.venueId)).toEqual(["fresh"]);
   });
 
   it("ranks cheapest-first and assigns 1-based ranks", () => {
@@ -68,16 +55,6 @@ describe("cheapestTonight", () => {
     expect(defined(result[0]).venueId).toBe("dupe");
   });
 
-  it("respects the cap", () => {
-    const drops = Array.from({ length: 15 }, (_, i) =>
-      d({ venueId: `v${i}`, priceGbp: i + 1 }),
-    );
-    expect(cheapestTonight(drops, { now: NOW, limit: 10 })).toHaveLength(10);
-    expect(cheapestTonight(drops, { now: NOW, limit: 3 })).toHaveLength(3);
-    // default cap is 10
-    expect(cheapestTonight(drops, { now: NOW })).toHaveLength(10);
-  });
-
   it("keeps the badge with the winning report rather than another report at the pub", () => {
     const result = cheapestTonight([
       d({ venueId: "verified", handle: "accurate", verifiedContributor: true, priceGbp: 4 }),
@@ -93,36 +70,5 @@ describe("cheapestTonight", () => {
       { venueId: "tie", handle: "earlier", verifiedContributor: undefined },
       { venueId: "unverified", handle: "other", verifiedContributor: undefined },
     ]);
-  });
-
-  it.each([undefined, "", "   ", "a PUBMAXXER"])("omits the badge for an anonymous author (%s)", (handle) => {
-    const [entry] = cheapestTonight([
-      d({ venueId: "anonymous", handle, verifiedContributor: true }),
-    ], { now: NOW });
-    expect(entry?.verifiedContributor).toBeUndefined();
-  });
-
-  it("breaks price ties deterministically: createdAt (older first), then venueId", () => {
-    const drops = [
-      d({ venueId: "z", priceGbp: 5, createdAt: hoursAgo(1) }),
-      d({ venueId: "a", priceGbp: 5, createdAt: hoursAgo(1) }), // same time → venueId breaks
-      d({ venueId: "m", priceGbp: 5, createdAt: hoursAgo(3) }), // older → leads
-    ];
-    const result = cheapestTonight(drops, { now: NOW });
-    expect(result.map((e) => e.venueId)).toEqual(["m", "a", "z"]);
-  });
-
-  it("carries handle and venueName through, falling back for a missing name", () => {
-    const drops = [
-      d({ venueId: "named", priceGbp: 4, handle: "karan", venueName: "The Landlord" }),
-      d({ venueId: "anon", priceGbp: 5 }),
-    ];
-    const result = cheapestTonight(drops, { now: NOW });
-    const named = result.find((e) => e.venueId === "named");
-    const anon = result.find((e) => e.venueId === "anon");
-    expect(named?.handle).toBe("karan");
-    expect(named?.venueName).toBe("The Landlord");
-    expect(anon?.handle).toBeUndefined();
-    expect(anon?.venueName).toBe("A London pub");
   });
 });

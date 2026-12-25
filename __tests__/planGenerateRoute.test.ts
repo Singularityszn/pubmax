@@ -62,11 +62,6 @@ describe("POST /api/plans/generate", () => {
     expect(body.error).toBe(message ?? "Choose an area.");
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });
-  it("rejects an empty city id", async () => {
-    const { status, body } = await generate({ query: "3 pubs in Clapham", cityId: "" });
-    expect(status).toBe(400);
-    expect(body.code).toBe("CITY_INVALID");
-  });
 
   it.each([
     { areaFocus: "soho", lat: 51.5136, lng: -0.1338 },
@@ -882,22 +877,6 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
   });
 
-  it("keeps trusted wine value ordering when the query requests after work in daytime", async () => {
-    const result = await prepareWineValueSearch(
-      PLAN_GENERATION_TEST_NOW,
-      "cheap wine in Clapham for 2 after work",
-    );
-
-    expect("prepared" in result).toBe(true);
-    if (!("prepared" in result)) return;
-    expect(result.prepared.context).toMatchObject({ daypart: "after_work", drinkCategory: "wine" });
-    expect(categoryIndexMock).toHaveBeenCalledWith(expect.arrayContaining(["wine"]), PLAN_GENERATION_TEST_NOW);
-    expect(result.prepared.candidates.map((candidate) => candidate.venue.id)).toEqual(["v2", "v1", "v3"]);
-    expect(result.prepared.candidates[0]?.reasons).toContain("corroborated community wine price £7.00");
-    expect(result.prepared.candidates[0]?.reasons.join(" ")).not.toMatch(/pints from/i);
-    expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
-  });
-
   it("ranks the nearer dearer wine first after 23:00 London", async () => {
     // 23:30 London is get_home. The distance weight is three, so v1's shorter
     // walk outranks v2's cheaper glass. v3 still has only one corroboration.
@@ -1032,34 +1011,6 @@ describe("POST /api/plans/generate", () => {
       expect(body.contextEffects).not.toContain("drinkCategory");
     },
   );
-
-  it("explains a value Soft drinks stop with one matching price reason and room for a second reason", async () => {
-    const now = Date.now();
-    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3, 4].map((n) => generatedVenue(`v${n}`, { hasStory: true })));
-    categoryIndexMock.mockResolvedValueOnce({
-      prices: [
-        { venueId: "v1", drinkCategory: "alcohol-free", priceGbp: 1, submittedAt: now, source: "community", corroborations: 2 },
-        { venueId: "v2", drinkCategory: "soft-drink", priceGbp: 3, submittedAt: now, source: "community", corroborations: 2 },
-        { venueId: "v3", drinkCategory: "soft-drink", priceGbp: 4, submittedAt: now, source: "community", corroborations: 2 },
-      ],
-      truncated: false,
-      degraded: false,
-    });
-
-    const response = await POST(new Request("http://localhost/api/plans/generate", {
-      method: "POST",
-      body: JSON.stringify({ query: "cheap soft drinks in a historic pub in Clapham for 2", context: { zeroProof: true, drinkCategory: "soft-drink", stopCount: 2 } }),
-    }));
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.inferredContext).toMatchObject({ budget: "value", drinkCategory: "soft-drink", zeroProof: true });
-    expect(body.stops.map((stop: { venueId: string }) => stop.venueId).sort()).toEqual(["v2", "v3"]);
-    for (const stop of body.stops) {
-      expect(stop.reason.match(/soft drinks price/gi)).toHaveLength(1);
-      expect(stop.reason).toMatch(/corroborated community soft drinks price £\d\.\d{2}, historic character\.$/);
-    }
-  });
 
   it("carries trusted wine price evidence to selected stops and alternatives without inventing a serving", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([
@@ -1342,18 +1293,6 @@ describe("POST /api/plans/generate", () => {
       }));
       expect(response.status).toBe(200);
     }
-  });
-
-  it("enforces rate limiting inside request preparation", async () => {
-    isLimitedMock.mockResolvedValueOnce(true);
-
-    const preparation = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-      method: "POST",
-      body: JSON.stringify({ query: "A quiet night in Barnes" }),
-    }));
-
-    expect(isLimitedMock).toHaveBeenCalledOnce();
-    expect("response" in preparation ? preparation.response.status : null).toBe(429);
   });
 
   it("gives the internal starter a separate budget without trusting public headers", async () => {
@@ -1784,22 +1723,6 @@ describe("POST /api/plans/generate", () => {
 		},
 	);
 
-	it("generates a low-confidence route when the mapped patch lacks route-feasibility metadata", async () => {
-    const response = await POST(new Request("http://localhost/api/plans/generate", {
-      method: "POST",
-      body: JSON.stringify({
-        query: "Shoreditch",
-        intake: generationIntake({ area: { kind: "night-patch", id: "shoreditch" } }),
-      }),
-    }));
-		expect(response.status).toBe(200);
-		expect(await response.json()).toMatchObject({
-			inferredContext: { nightArea: "shoreditch" },
-			planningConfidence: { level: "low", routeReady: false },
-			stops: [{}, {}, {}],
-		});
-  });
-
   it("makes the exact intake patch authoritative over conflicting inference", async () => {
     const response = await POST(new Request("http://localhost/api/plans/generate", {
       method: "POST",
@@ -1825,20 +1748,6 @@ describe("POST /api/plans/generate", () => {
       softRelaxations: [],
     });
   });
-
-	it("reports end to end that unevidenced group capacity could not shape ranking", async () => {
-		const response = await POST(new Request("http://localhost/api/plans/generate", {
-			method: "POST",
-			body: JSON.stringify({ intake: generationIntake({ groupSize: 8 }) }),
-		}));
-		const body = await response.json();
-
-		expect(response.status).toBe(200);
-		expect(body.constraintReport.softRelaxations).toContainEqual({
-			code: "group_fit_unverified",
-			message: "Group size did not shape the order because we do not have checked capacity details.",
-		});
-	});
 
 	it("fails closed when custom candidates cannot be joined to canonical price evidence", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([

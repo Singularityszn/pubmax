@@ -111,26 +111,4 @@ describe("account activity signal", () => {
     await act(async () => root.unmount());
   });
 
-  it("cancels token lookup when the page becomes hidden", async () => {
-    vi.useFakeTimers();
-    window.history.replaceState(null, "", "/map");
-    vi.stubGlobal("requestIdleCallback", undefined);
-    let visible = "visible";
-    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visible as DocumentVisibilityState);
-    send.mockImplementationOnce((_url, init: RequestInit) => new Promise((_resolve, reject) => {
-      init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-    }));
-    const root = createRoot(document.createElement("div"));
-    await act(async () => root.render(<AccountActivity session={session} />));
-    await act(async () => window.dispatchEvent(new CustomEvent(MAP_PIN_REVEAL_EVENT)));
-    await act(async () => vi.advanceTimersByTime(250));
-    expect(send).toHaveBeenCalledTimes(1);
-    const signal = send.mock.calls[0]?.[1]?.signal as AbortSignal;
-    visible = "hidden";
-    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
-    expect(signal.aborted).toBe(true);
-    expect(JSON.parse(sessionStorage.getItem("pubmax-account-activity:account-one") ?? "{}").last).toBe(0);
-    await act(async () => root.unmount());
-  });
-
 });

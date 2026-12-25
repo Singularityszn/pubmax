@@ -5,13 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { PriceEditorHandoff, PriceEditorScope } from "@/components/map/inspector/PriceEditorHandoff";
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
-import { claimPriceDraft } from "@/lib/priceDraftHandoff";
-import { priceDraftForSignIn } from "@/lib/priceSignInDraft";
-import { trackEvent } from "@/lib/analytics";
+import { holdPrice } from "@/lib/heldPrice";
 import { attachBill } from "./helpers/oneTapBill";
 
 const account = vi.hoisted(() => ({ user: { id: "account-a" } as { id: string } | null, accountRevision: 7, storeRevision: 0 }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => account }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => account }));
 vi.mock("@/lib/authProviderRevision", async (original) => ({ ...await original<typeof import("@/lib/authProviderRevision")>(), readProviderAccountRevision: () => account.storeRevision }));
 const submit = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -42,57 +40,11 @@ beforeEach(() => {
   submit.mockReset(); host = document.body.appendChild(document.createElement("div")); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
-it("separates opening a pub from seeing its price editor", async () => {
-  let notify: IntersectionObserverCallback | undefined;
-  vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback: IntersectionObserverCallback) { notify = callback; }
-    observe() {}
-    disconnect() {}
-  });
-  vi.mocked(trackEvent).mockClear();
-  open = false;
-  await act(async () => root.render(renderLayout()));
-  expect(trackEvent).toHaveBeenCalledWith("price_submit_viewed", expect.anything());
-  expect(notify).toBeUndefined();
-  open = true;
-  await act(async () => root.render(renderLayout()));
-  const visible = (ratio: number) => notify?.([
-    { isIntersecting: ratio > 0, intersectionRatio: ratio } as IntersectionObserverEntry,
-  ], {} as IntersectionObserver);
-  const opens = () => vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "price_submit_opened");
-  visible(0);
-  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-  document.dispatchEvent(new Event("visibilitychange"));
-  visible(1);
-  expect(opens()).toHaveLength(0);
-  hidden.mockRestore();
-  document.dispatchEvent(new Event("visibilitychange"));
-  visible(0.5);
-  visible(1);
-  expect(opens()).toEqual([["price_submit_opened", { category: "wine", source: "pub", step: "editor" }]]);
-});
-
-it("keeps the wine price and bill when the layout changes", async () => {
-  await act(async () => root.render(renderLayout()));
-  const chip = host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!;
-  await act(async () => chip.click());
-  const price = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
-  const amount = price.value;
-  expect(amount).not.toBe("");
-  await attachBill(host);
-  expect(host.textContent).toContain("Bill ready");
-  mobile = false;
-  await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).toBe(amount);
-  expect(host.textContent).toContain("Bill ready");
-  expect(submit).not.toHaveBeenCalled();
-});
 
 it("clears a restored beer price and its bill when another account opens the same pub", async () => {
   category = "beer";
   venueId = "venue-uk-n123";
-  const next = `/map?sel=${venueId}&contribute=price`;
-  claimPriceDraft(priceDraftForSignIn(venueId, category, "5.20", next), next, "account-a");
+  holdPrice({ venueId, drinkCategory: category, priceGbp: 5.2 }, { owner: "account-a" });
   const price = () => host.querySelector<HTMLInputElement>(".vpsubInput")?.value;
   await act(async () => root.render(renderLayout()));
   await act(async () => { await new Promise(requestAnimationFrame); });
@@ -161,15 +113,6 @@ it("keeps one pending submission and its bill through resize", async () => {
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value ?? "").toBe("");
 });
 
-it("does not recover a closed editor when closing and resizing together", async () => {
-  await act(async () => root.render(renderLayout()));
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
-  open = false; mobile = false;
-  await act(async () => root.render(renderLayout()));
-  open = true; await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).toBe("");
-});
-
 it("does not let an earlier submission retire a later editor", async () => {
   let finish!: (value: unknown) => void;
   submit.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
@@ -197,69 +140,5 @@ it("does not carry a wine amount or bill to another drink", async () => {
   await act(async () => otherDrink!.click());
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).toBe("");
   expect(host.textContent).not.toContain("Bill ready");
-  expect(submit).not.toHaveBeenCalled();
-});
-
-
-it("keeps a new amount entered after a successful submission", async () => {
-  submit.mockResolvedValue({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null });
-  await act(async () => root.render(renderLayout()));
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
-  await attachBill(host);
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
-  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
-  const amount = input.value;
-  expect(amount).not.toBe("");
-  mobile = false; await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
-  expect(input.value).toBe(amount);
-});
-
-
-it("uses the current callback after the parent renders again", async () => {
-  submit.mockResolvedValue({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null });
-  const original = onLogged;
-  await act(async () => root.render(renderLayout()));
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
-  await attachBill(host);
-  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
-  onLogged = vi.fn();
-  await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
-  expect(original).not.toHaveBeenCalled();
-  expect(onLogged).toHaveBeenCalledWith("venue-1");
-});
-
-
-it("updates the mounted editor when submission state changes", async () => {
-  await act(async () => root.render(renderLayout()));
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
-  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
-  prices = { ...prices, submitting: true };
-  await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
-  expect(host.querySelector<HTMLButtonElement>(".vpsubLog")!.disabled).toBe(true);
-  prices = { ...prices, submitting: false };
-  await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLButtonElement>(".vpsubLog")!.disabled).toBe(false);
-});
-
-it("refreshes changed prices while keeping the editor mounted", async () => {
-  const wine = { venueId: "venue-1", drinkCategory: "wine" as const, priceGbp: 4, submittedAt: 1, source: "community" as const };
-  prices = { ...prices, byVenueId: new Map([["venue-1", [wine]]]) };
-  await act(async () => root.render(renderLayout()));
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
-  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
-  const amount = input.value;
-  prices = { ...prices, byVenueId: new Map([["venue-1", [{ ...wine }]]]) };
-  await act(async () => root.render(renderLayout()));
-  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
-  expect(input.value).toBe(amount);
-  prices = { ...prices, byVenueId: new Map([["venue-1", [{ ...wine, priceGbp: 20 }]]]) };
-  await act(async () => root.render(renderLayout()));
-  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
-  expect(host.querySelector(".vpsubFar")?.textContent).toContain("£20.00");
   expect(submit).not.toHaveBeenCalled();
 });

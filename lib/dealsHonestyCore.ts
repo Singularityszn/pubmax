@@ -42,7 +42,7 @@ export type DealProximityAnchor = { lat: number; lng: number };
 const DEAL_PROXIMITY_RING_KM = 1;
 
 /** A deal ending within this long is the set a surface may call ending soon. */
-export const DEAL_ENDING_SOON_MS = 2 * 60 * 60 * 1000;
+const DEAL_ENDING_SOON_MS = 2 * 60 * 60 * 1000;
 
 /** Ring index from the anchor. A row without coordinates sorts to the last ring. */
 function proximityRing(row: WhatsOnRow, anchor: DealProximityAnchor | null): number {

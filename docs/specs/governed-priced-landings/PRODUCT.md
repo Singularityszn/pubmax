@@ -26,7 +26,7 @@ not a borough: Soho is part of Westminster, and Shoreditch spans four boroughs.
 - Its map arrival is `mapAreaHref` (`/map?area={slug}`), never `?q=`.
 - A name or alias of a published area redirects to that area's page. A known
   area below the floor still redirects to its map area. Unknown or ambiguous
-  names return 404. Regression cases: `__tests__/areaRedirect.test.ts`.
+  names return 404.
 - The page is prerendered and held by the CDN (`proxy.ts`
   `CDN_CACHED_DOCUMENT_ROUTES`), with an hour's ISR window. Every name the
   page answers is a static param, so each redirect is prerendered too and an

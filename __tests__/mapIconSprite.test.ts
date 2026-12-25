@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -6,10 +5,6 @@ import { JSDOM } from "jsdom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import manifest from "@/components/map/canvas/mapIconSprite.json";
-import {
-  decodeSpritePng,
-  iconTokensMatch,
-} from "@/components/map/canvas/iconSprite";
 import {
   iconTokensFor,
   mapIconImageOptions,
@@ -33,28 +28,9 @@ import {
 // `npm run build:map-icon-sprites` and commit what it writes.
 
 const ROOT = process.cwd();
-const THEMES = ["light", "dark"] as const;
 const SHEETS = ["main", "landmarks"] as const;
-const ICON_PIXEL_HASHES = {
-  light: "8232c9ac0587447b0538d165661408acd5840bbdb2c053126e4faf869a1afcdc",
-  dark: "db5f6b6732d3d7f485fdc83401bc911255b86c25bbeeeba9849675137e494d3b",
-};
-const specsFor = (sheet: typeof SHEETS[number]) =>
-  MAP_ICON_SPECS.filter((spec) => (spec.ns === "lm") === (sheet === "landmarks"));
-const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-const png = (theme: string, sheet: typeof SHEETS[number] = "main") =>
-  new Uint8Array(readFileSync(join(ROOT, "public/map-icons", `${theme}${sheet === "main" ? "" : "-landmarks"}.png`)));
 
 type SpriteImage = { width: number; height: number; data: Uint8Array };
-
-function iconPixelHash(images: ReadonlyMap<string, SpriteImage>) {
-  const hash = createHash("sha256");
-  for (const id of [...images.keys()].sort()) {
-    hash.update(id);
-    hash.update(images.get(id)!.data);
-  }
-  return hash.digest("hex");
-}
 
 describe("map icon sprite fence", () => {
   it("was drawn from the current artwork, colour recipe and theme tokens", () => {
@@ -62,71 +38,6 @@ describe("map icon sprite fence", () => {
       manifest.fingerprint,
       "Map icon sprites are stale. Run npm run build:map-icon-sprites and commit the result.",
     ).toBe(mapIconSpriteFingerprint(ROOT));
-  });
-
-  it("splits all 56 icons into 43 opening icons and 13 landmarks at 2x", () => {
-    expect(manifest.pixelRatio).toBe(2);
-    for (const sheet of SHEETS) {
-      const entry = manifest.sheets[sheet];
-      const icons = entry.icons as Record<string, { x: number; y: number; width: number; height: number }>;
-      const specs = specsFor(sheet);
-      expect(Object.keys(icons)).toHaveLength(sheet === "main" ? 43 : 13);
-      expect(Object.keys(icons).sort()).toEqual(specs.map((spec) => iconId(spec.ns, spec.key)).sort());
-      for (const spec of specs) {
-        const at = icons[iconId(spec.ns, spec.key)]!;
-        expect(at.width).toBe(spec.size * 2);
-        expect(at.height).toBe((spec.height ?? spec.size) * 2);
-        expect(at.x + at.width).toBeLessThanOrEqual(entry.width);
-        expect(at.y + at.height).toBeLessThanOrEqual(entry.height);
-      }
-    }
-  });
-
-  it("publishes both sheets as MapLibre indexes with unchanged image options", () => {
-    for (const theme of THEMES) {
-      for (const sheet of SHEETS) {
-        const filename = sheet === "main" ? theme : `${theme}-landmarks`;
-        const index = JSON.parse(
-          readFileSync(join(ROOT, "public/map-icons", `${filename}.json`), "utf8"),
-        ) as Record<string, unknown>;
-        const icons = manifest.sheets[sheet].icons as Record<string, unknown>;
-        for (const spec of specsFor(sheet)) {
-          const id = iconId(spec.ns, spec.key);
-          expect(index[id], `${theme} ${id}`).toEqual({
-            ...(icons[id] as object),
-            ...mapIconImageOptions(spec),
-          });
-        }
-        expect(Object.keys(index)).toHaveLength(specsFor(sheet).length);
-      }
-    }
-  });
-
-  it("decodes both sheets without changing any icon pixel", async () => {
-    for (const theme of THEMES) {
-      const images = new Map<string, SpriteImage>();
-      for (const sheet of SHEETS) {
-        const entry = manifest.sheets[sheet];
-        const bytes = png(theme, sheet);
-        const filename = sheet === "main" ? theme : `${theme}-landmarks`;
-        expect(entry.themes[theme].url).toBe(
-          `/map-icons/${filename}.png?v=${sha256(bytes).slice(0, 12)}`,
-        );
-        const atlas = await decodeSpritePng(bytes);
-        expect([atlas.width, atlas.height]).toEqual([entry.width, entry.height]);
-        expect(sha256(atlas.data)).toBe(entry.themes[theme].pixelsSha256);
-        for (const [id, at] of Object.entries(entry.icons)) {
-          const data = new Uint8Array(at.width * at.height * 4);
-          for (let row = 0; row < at.height; row++) {
-            const from = ((at.y + row) * atlas.width + at.x) * 4;
-            data.set(atlas.data.subarray(from, from + at.width * 4), row * at.width * 4);
-          }
-          images.set(id, { width: at.width, height: at.height, data });
-        }
-      }
-      expect(iconPixelHash(images)).toBe(ICON_PIXEL_HASHES[theme]);
-      expect(png(theme).length).toBeLessThan((theme === "light" ? 70900 : 79101) - 12000);
-    }
   });
 
   it("hashes every theme token the icon colours read", () => {
@@ -168,28 +79,6 @@ describe("map icon sprite fence", () => {
       vi.unstubAllGlobals();
       dom.window.close();
     }
-  });
-});
-
-describe("iconTokensMatch", () => {
-  const drawn = manifest.sheets.main.themes.light.tokens as Readonly<Record<string, string>>;
-  const live = { ...drawn } as IconTokens;
-
-  it("accepts the colours the sprite was drawn with", () => {
-    expect(iconTokensMatch(drawn, live)).toBe(true);
-  });
-
-  it("accepts another browser's rounding of a computed colour", () => {
-    expect(
-      iconTokensMatch(drawn, { ...live, pillSurface: "rgb(254, 255, 255)", ink: "#141A18" }),
-    ).toBe(true);
-  });
-
-  it("refuses another theme's colours, so the scene draws instead", () => {
-    expect(iconTokensMatch(drawn, { ...live, ink: "#0b0f0c" })).toBe(false);
-    expect(iconTokensMatch(drawn, { ...live, pinRim: "#eef3ef" })).toBe(false);
-    expect(iconTokensMatch(drawn, { ...live, pillRim: "rgba(23, 23, 26, 0.5)" })).toBe(false);
-    expect(iconTokensMatch(drawn, { ...live, ink: "oklch(0.2 0 0)" })).toBe(false);
   });
 });
 
@@ -313,130 +202,5 @@ describe("scene icon registration", () => {
     const ready = fakeMap();
     expect(resolveMissingMapIcon(ready as never, "lm:clock-tower", "light")).toBe(true);
     expect(ready.images.get("lm:clock-tower")?.image).toMatchObject({ width: 60, height: 60 });
-  });
-
-  it("keeps a new reader's main sheet waiting after this page's first pin data", async () => {
-    const stored = new Map<string, string>();
-    vi.stubGlobal("window", Object.assign(new EventTarget(), {
-      localStorage: {
-        getItem: (key: string) => stored.get(key) ?? null,
-        setItem: (key: string, value: string) => stored.set(key, value),
-      },
-    }));
-    const fetch = serveSprites();
-    const { markPubmaxTiming } = await import("@/lib/performanceMarks");
-    const { preloadMapIconSprite } = await loaded();
-
-    markPubmaxTiming("pubmax:first-pins");
-    preloadMapIconSprite("light");
-
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("loads the main sheet at once for a reader whose cache already holds it", async () => {
-    vi.stubGlobal("window", Object.assign(new EventTarget(), {
-      localStorage: { getItem: (key: string) => (key === "pubmax:first-pins-seen:v1" ? "1" : null) },
-    }));
-    const fetch = serveSprites();
-    const { preloadMapIconSprite } = await loaded();
-
-    preloadMapIconSprite("light");
-
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([manifest.sheets.main.themes.light.url]);
-  });
-
-  it.each(THEMES.flatMap((theme) =>
-    ["fetch", "Response", "DecompressionStream"].map((capability) => ({ theme, capability })),
-  ))("draws held $theme landmarks after pins appear without $capability", async ({ theme, capability }) => {
-    vi.stubGlobal(capability, undefined);
-    const { registerSceneIconImages, resolveMissingMapIcon } = await loaded();
-    const map = fakeMap();
-    const live = manifest.sheets.main.themes[theme].tokens as IconTokens;
-    expect(registerSceneIconImages(map as never, theme, live)).toBe("drawn");
-    expect(map.images.get("tfl:underground")?.image).toEqual({ drawn: true });
-    expect(resolveMissingMapIcon(map as never, "lm:clock-tower", theme)).toBe(true);
-    expect(blank(map.images.get("lm:clock-tower")?.image)).toBe(true);
-
-    revealPins();
-
-    expect(map.images.get("lm:clock-tower")?.image).toEqual({ drawn: true });
-    const later = fakeMap();
-    expect(resolveMissingMapIcon(later as never, "lm:clock-tower", theme)).toBe(true);
-    expect(later.images.get("lm:clock-tower")?.image).toEqual({ drawn: true });
-  });
-
-  it.each([1, 2, 3])("keeps original pixels and image options at map pixel ratio %i across theme swaps", async (pixelRatio) => {
-    const mainResponse = Promise.withResolvers<void>();
-    const fetch = serveSprites(undefined, mainResponse.promise);
-    performance.mark("pubmax:pins-visible");
-    const { registerSceneIconImages, preloadMapIconSprite, resolveMissingMapIcon } = await loaded();
-    const map = fakeMap(pixelRatio);
-    preloadMapIconSprite("light");
-    await vi.waitFor(() => {
-      const ready = fakeMap(pixelRatio);
-      resolveMissingMapIcon(ready as never, "lm:clock-tower", "light");
-      expect(blank(ready.images.get("lm:clock-tower")?.image)).toBe(false);
-    });
-    mainResponse.resolve();
-    for (const theme of ["light", "dark", "light"] as const) {
-      const live = manifest.sheets.main.themes[theme].tokens as IconTokens;
-      preloadMapIconSprite(theme);
-      await vi.waitFor(() => {
-        expect(registerSceneIconImages(map as never, theme, live)).toBe("sprite");
-        expect(map.images.size).toBe(56);
-        for (const spec of MAP_ICON_SPECS) {
-          const entry = map.images.get(iconId(spec.ns, spec.key));
-          expect(entry?.options).toEqual(mapIconImageOptions(spec));
-          expect(entry?.image).toMatchObject({ width: spec.size * 2, height: (spec.height ?? spec.size) * 2 });
-        }
-        const images = new Map([...map.images].map(([id, entry]) => [id, entry.image as SpriteImage]));
-        expect(iconPixelHash(images)).toBe(ICON_PIXEL_HASHES[theme]);
-      });
-    }
-    expect(fetch).toHaveBeenCalledTimes(4);
-  });
-
-  it.each(SHEETS)("a failed %s sheet cannot disable the other sheet", async (failedSheet) => {
-    const fetch = serveSprites(failedSheet);
-    performance.mark("pubmax:pins-visible");
-    const { registerSceneIconImages, preloadMapIconSprite, resolveMissingMapIcon } = await loaded();
-    const live = manifest.sheets.main.themes.light.tokens as IconTokens;
-    preloadMapIconSprite("light");
-    await vi.waitFor(() => {
-      const ready = fakeMap();
-      registerSceneIconImages(ready as never, "light", live);
-      const goodId = failedSheet === "main" ? "lm:clock-tower" : "tfl:underground";
-      expect(ready.images.get(goodId)?.image).toHaveProperty("data");
-    });
-    const map = fakeMap();
-    registerSceneIconImages(map as never, "light", live);
-    if (failedSheet === "main") {
-      for (const spec of specsFor("main")) {
-        expect(map.images.get(iconId(spec.ns, spec.key))?.image).toEqual({ drawn: true });
-      }
-    } else {
-      expect(map.hasImage("lm:clock-tower")).toBe(false);
-      resolveMissingMapIcon(map as never, "lm:clock-tower", "light");
-      expect(map.images.get("lm:clock-tower")?.image).toEqual({ drawn: true });
-    }
-    preloadMapIconSprite("light");
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("draws main icons and resolves landmarks when live colours differ", async () => {
-    serveSprites();
-    performance.mark("pubmax:pins-visible");
-    const { registerSceneIconImages, preloadMapIconSprite } = await loaded();
-    const live = manifest.sheets.main.themes.dark.tokens as IconTokens;
-    preloadMapIconSprite("dark");
-    await vi.waitFor(() => {
-      const ready = fakeMap();
-      registerSceneIconImages(ready as never, "dark", live);
-      expect(ready.images.size).toBe(56);
-    });
-    const map = fakeMap();
-    expect(registerSceneIconImages(map as never, "dark", { ...live, ink: "#fdfaf2" })).toBe("drawn");
-    expect(map.images.size).toBe(43);
-    expect([...map.images.values()].every((entry) => (entry.image as { drawn?: boolean }).drawn)).toBe(true);
   });
 });

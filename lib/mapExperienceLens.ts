@@ -30,7 +30,6 @@ type NoAlcoholDrinkCategory = Extract<
 // so the URL and session guards can share it without importing the map.
 export {
   isMapLensDrinkCategory,
-  MAP_LENS_DRINK_CATEGORIES,
 } from "@/lib/drinks";
 
 export type MapLensPrice = {

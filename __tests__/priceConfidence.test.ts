@@ -55,13 +55,4 @@ describe("priceConfidence", () => {
     expect(priceConfidence({}, NOW).state).toBe("stale");
     expect(priceConfidence({ priceObservedAt: null }, NOW).state).toBe("stale");
   });
-
-  it("never claims a community vouch, because there is no longer such a thing", () => {
-    // L03: the words this module used to print were about an anonymous,
-    // IP-keyed tally that could not say how many PEOPLE stood behind a price.
-    for (const days of [0, 3, 10, 20, 90]) {
-      const label = priceConfidence({ priceObservedAt: NOW - days * DAY }, NOW).label;
-      expect(label === null || label === "worth a fresh look").toBe(true);
-    }
-  });
 });

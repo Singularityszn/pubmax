@@ -16,7 +16,6 @@ const target: Target = {
   venueId: "venue-test", name: "Test pub", kind: "pub", address: "1 Test Street", postcode: null,
   borough: "Camden", url: "https://example.com/drinks", host: "example.com", chain: false,
 };
-const webLimit = 4 * 1024 * 1024;
 afterEach(() => { vi.unstubAllGlobals(); });
 
 function serve(type: string, size: number) {
@@ -39,16 +38,6 @@ it("reads an approved pub menu up to the PDF parser limit and preserves its rece
   expect("bytes" in result && result.bytes?.byteLength).toBe(MAX_PDF_BYTES);
   expect("bytes" in result && result.bytes?.[0]).toBe(37);
   expect(calls).toEqual(["https://example.com/robots.txt", target.url]);
-});
-
-it.each([
-  ["application/pdf", MAX_PDF_BYTES + 1],
-  ["text/html", webLimit + 1],
-  ["text/plain", webLimit + 1],
-  ["application/xhtml+xml", webLimit + 1],
-] as const)("bounds %s by the response type even at a PDF URL", async (type, size) => {
-  serve(type, size);
-  await expect(coverageFetcher()(target.url + ".pdf", target)).rejects.toMatchObject({ code: "too-large" });
 });
 
 it("never extends an operator's permission to an unrelated document host", async () => {

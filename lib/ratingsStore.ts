@@ -35,7 +35,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { requireVenueAliasResolver } from "@/lib/venueAliases";
 import { admin, selectStore } from "@/lib/storeBackend";
 
-export { isRatingKind } from "@/lib/ratings";
+
 
 type RateInput = {
   kind: RatingKind;

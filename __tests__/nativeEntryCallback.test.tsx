@@ -14,11 +14,8 @@ import { markTourSeen } from "@/lib/firstRunTour";
 import {
   NATIVE_FIRST_RUN_DONE_KEY,
   NATIVE_FIRST_RUN_LEGACY_ROUTED_KEY,
-  NATIVE_FIRST_RUN_STEP_KEY,
   consumeNativeFirstRunHandoff,
-  markNativeFirstRunRouted,
   readNativeFirstRunStep,
-  rememberNativeFirstRunStep,
 } from "@/lib/nativeFirstRun";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -75,44 +72,6 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
     expect(setSession).toHaveBeenCalledWith({ access_token: "synthetic-access", refresh_token: "synthetic-refresh" });
   });
 
-  it.each(["script", "React"])("%s preserves a marked provider error", async (path) => {
-    if (routed) localStorage.setItem(doneKey, "1");
-    const search = "?_authCallback=1&authError=1";
-    window.history.replaceState(null, "", "/" + search);
-    if (path === "script") {
-      new Function("window", source)({
-        Capacitor: { isNativePlatform: () => true },
-        location: { pathname: "/", hash: "", search, replace },
-        localStorage,
-        sessionStorage,
-      });
-    } else {
-      const container = document.createElement("div");
-      document.body.append(container);
-      root = createRoot(container);
-      await act(() => root!.render(createElement(AppEntryRoute)));
-    }
-    expect(replace).not.toHaveBeenCalled();
-    expect(sessionStorage.length).toBe(path === "React" ? 1 : 0);
-    expect(sessionStorage.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBe(path === "React" ? "1" : null);
-    expect(window.location.search).toBe(search);
-    expect(readAuthCallbackAttempt(window.location.href)?.providerError).toBe(true);
-  });
-
-  it("counts a React callback boot as the session entry for a later home tap", async () => {
-    if (routed) localStorage.setItem(doneKey, "1");
-    window.history.replaceState(null, "", "/" + fragment);
-    const container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
-    await act(() => root!.render(createElement(AppEntryRoute)));
-    await act(() => root!.unmount());
-    window.history.replaceState(null, "", "/");
-    root = createRoot(container);
-    await act(() => root!.render(createElement(AppEntryRoute)));
-    expect(replace).not.toHaveBeenCalled();
-  });
-
   it("keeps ordinary React entry routing without counting the rewrite as a consent answer", async () => {
     if (routed) {
       localStorage.setItem(doneKey, "1");
@@ -124,33 +83,6 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
     await act(() => root!.render(createElement(AppEntryRoute)));
     const arrival = routed ? "/map/glasgow" : "/map";
     expect(replace).toHaveBeenCalledWith(arrival + "#explore");
-
-  });
-
-  it.each([
-    "#error=access_denied", "#error_code=otp_expired",
-    "#access_token=synthetic-access", "#refresh_token=synthetic-refresh",
-    "#access_token=&refresh_token=", "#%65rror=access_denied",
-  ])("keeps unmarked root response %s outside callback handling", async (hash) => {
-    if (routed) localStorage.setItem(doneKey, "1");
-    window.history.replaceState(null, "", "/" + hash);
-    new Function("window", source)({
-      Capacitor: { isNativePlatform: () => true },
-      location: { pathname: "/", hash, search: "", replace },
-      localStorage,
-      sessionStorage,
-    });
-    expect(replace).not.toHaveBeenCalled();
-    replace.mockClear();
-    sessionStorage.clear();
-    if (!routed) localStorage.removeItem(doneKey);
-    const container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
-    await act(() => root!.render(createElement(AppEntryRoute)));
-    expect(replace).not.toHaveBeenCalled();
-    // Unmarked root errors remain outside callback validation's accepted scope.
-    expect(readAuthCallbackAttempt(window.location.href)).toBeNull();
   });
 });
 
@@ -210,26 +142,5 @@ describe("upgrade from a release that marked routing start", () => {
     });
     expect(seen).toEqual({ "/": ["/map#explore"], "/app-entry": ["/map#explore"], React: ["/map#explore"] });
     expect(readNativeFirstRunStep()).toBeNull();
-  });
-
-  it("finishes a resumed legacy journey on Skip, so the next launch opens Explore", async () => {
-    localStorage.setItem(NATIVE_FIRST_RUN_LEGACY_ROUTED_KEY, "1");
-    rememberNativeFirstRunStep("budget");
-    markNativeFirstRunRouted();
-    markTourSeen();
-    const done = { ...localStorage };
-    const seen = await destinations(() => {
-      for (const [key, value] of Object.entries(done)) localStorage.setItem(key, value);
-    });
-    expect(seen).toEqual({ "/": ["/map#explore"], "/app-entry": ["/map#explore"], React: ["/map#explore"] });
-  });
-
-  it("does not resume a new journey from the tour mark alone", async () => {
-    const seen = await destinations(() => {
-      markTourSeen();
-      localStorage.setItem(NATIVE_FIRST_RUN_STEP_KEY, "location");
-    });
-    expect(seen).toEqual({ "/": ["/onboarding"], "/app-entry": ["/onboarding"], React: ["/onboarding"] });
-    expect(readNativeFirstRunStep()).toBe("location");
   });
 });

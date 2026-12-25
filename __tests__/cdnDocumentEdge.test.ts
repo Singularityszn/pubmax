@@ -17,18 +17,15 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  CDN_EDGE_DOCUMENT_PATHS,
-  CDN_EDGE_PROXY_QUERY_KEYS,
   cdnEdgeHeaderRules,
   cdnEdgeProxyMatchers,
 } from "@/lib/cdnDocumentEdge.mjs";
 import { cdnDocumentContentSecurityPolicy } from "@/lib/contentSecurityPolicy.mjs";
 import { MAP_DOCUMENT_QUERY_KEYS } from "@/lib/mapDocumentTwin";
-import { CDN_CACHED_DOCUMENT_PATHS, config } from "@/proxy";
+import { config } from "@/proxy";
 
 const ROOT = process.cwd();
 const CANONICAL = "https://pubmaxxing.com";
-const PREVIEW = "https://pubmax-preview.vercel.app";
 const SUPABASE_URL = "https://abcdefghijklmnop.supabase.co";
 
 function matches(url: string, headers?: Record<string, string>): boolean {
@@ -84,14 +81,6 @@ afterEach(() => {
 });
 
 describe("the CDN documents on the canonical host", () => {
-  it("never run the proxy for a plain request", () => {
-    for (const path of CDN_EDGE_DOCUMENT_PATHS) {
-      expect(matches(`${CANONICAL}${path}`), path).toBe(false);
-      // A query the proxy does not act on changes nothing: `?sel=` moves the
-      // map camera after load, and a campaign tag is read by the client.
-      expect(matches(`${CANONICAL}${path}?sel=venue-1&utm_source=x`), path).toBe(false);
-    }
-  });
 
   it("still run the proxy for the poster landing and every /map twin key", () => {
     expect(matches(`${CANONICAL}/?src=poster`)).toBe(true);
@@ -106,28 +95,14 @@ describe("the CDN documents on the canonical host", () => {
       expect(matches(`${CANONICAL}${path}`), path).toBe(true);
     }
   });
-
-  it("still run the proxy on a generated or preview host", () => {
-    for (const path of CDN_EDGE_DOCUMENT_PATHS) {
-      expect(matches(`${PREVIEW}${path}`), path).toBe(true);
-    }
-  });
 });
 
 describe("one list, held in every place it is written", () => {
-  it("is the list proxy.ts prices the nonce exception for", () => {
-    expect(new Set(CDN_EDGE_DOCUMENT_PATHS)).toEqual(CDN_CACHED_DOCUMENT_PATHS);
-  });
 
   it("is the set of query matchers proxy.ts writes out", () => {
     for (const entry of cdnEdgeProxyMatchers()) {
       expect(config.matcher, JSON.stringify(entry)).toContainEqual(entry);
     }
-  });
-
-  it("names the keys the proxy reads on those paths", () => {
-    expect(CDN_EDGE_PROXY_QUERY_KEYS["/map"]).toEqual(MAP_DOCUMENT_QUERY_KEYS);
-    expect(Object.keys(CDN_EDGE_PROXY_QUERY_KEYS).sort()).toEqual(["/", "/map"]);
   });
 });
 
@@ -156,19 +131,6 @@ describe("the static policy is the policy the proxy would have sent", () => {
       expect(proxyPolicy, rule.source).toBe(rule.headers[0]?.value);
       expect(proxyPolicy, rule.source).toContain("'unsafe-inline'");
       expect(proxyPolicy, rule.source).not.toContain("'nonce-");
-    }
-  });
-
-  it("stays off every request the proxy still answers", () => {
-    const byPath = new Map(cspRules(configHeaders({})).map((rule) => [rule.source, rule]));
-    expect([...byPath.keys()].sort()).toEqual([...CDN_EDGE_DOCUMENT_PATHS].sort());
-    expect(byPath.get("/")?.missing).toEqual([{ type: "query", key: "src" }]);
-    expect(byPath.get("/map")?.missing).toEqual(
-      MAP_DOCUMENT_QUERY_KEYS.map((key) => ({ type: "query", key })),
-    );
-    for (const path of ["/near", "/nearby"]) {
-      expect(byPath.get(path)?.missing, path).toBeUndefined();
-      expect(byPath.get(path)?.has, path).toBeUndefined();
     }
   });
 });

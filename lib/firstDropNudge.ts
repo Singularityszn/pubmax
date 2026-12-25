@@ -8,45 +8,7 @@
 // This module is the pure gate + copy layer so the render component stays a
 // thin presentational shell and the logic is unit-testable without a DOM.
 
-import type { Venue } from "@/lib/venues";
-import {
-  venuePriceLane,
-  venueSourcedPrice,
-  type ProvisionalPriceInput,
-  type VenueBundlePrices,
-} from "@/lib/venuePriceLane";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
-
-/**
- * A venue is "unpriced" - and so a first-drop candidate - when the overview
- * price area has no lane to render: no live community contributor price, no
- * sourced first-party price, no listed bundle price, no pint report,
- * no baseline dataset price, no modelled estimate and no anchor claim. One
- * drinker's report is a price, so a pub holding one is never invited to log its
- * first.
- *
- * The ordering itself lives in `lib/venuePriceLane.ts`, which the overview tab
- * renders from, so the gate cannot drift away from the branch it is meant to
- * fill (#1413). It has no dependency on the unpriced-pin work (#315): it gates
- * purely on the venue's own price fields, so it works wherever an unpriced
- * venue renders.
- */
-export function isVenueUnpriced(
-  venue: Venue,
-  latestContributorPrice: number | null | undefined,
-  bundle: VenueBundlePrices = {},
-  provisional?: ProvisionalPriceInput | null,
-): boolean {
-  return (
-    venuePriceLane(
-      venue,
-      latestContributorPrice,
-      venueSourcedPrice(venue),
-      bundle,
-      provisional,
-    ) === null
-  );
-}
 
 export type FirstDropCopy = {
   /** The single dry line shown in the price area. One line — never a banner. */

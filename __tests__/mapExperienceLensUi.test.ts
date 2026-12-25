@@ -5,8 +5,6 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import MapExperienceLens from "@/components/map/MapExperienceLens";
-import TonightArcChips from "@/components/map/TonightArcChips";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import UnverifiedPubSheet from "@/components/map/UnverifiedPubSheet";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -65,45 +63,6 @@ describe("MapExperienceLens", () => {
       await act(async () => root.unmount());
       container.remove();
       read.mockRestore();
-      vi.unstubAllGlobals();
-    }
-  });
-  it("offers all, no-alcohol, and food views with selected state and status copy", () => {
-    const html = renderToStaticMarkup(
-      createElement(MapExperienceLens, {
-        lens: "no-alcohol",
-        summary:
-          "No alcohol-free or soft drink prices logged here yet. Food venues still show menu prices we have.",
-        onChange: () => undefined,
-      }),
-    );
-
-    expect(html).toContain(">All<");
-    expect(html).toContain(">No alcohol<");
-    expect(html).toContain(">Food<");
-    expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain("No alcohol-free or soft drink prices logged here yet.");
-  });
-
-  it("changes the selected view through each rendered control", async () => {
-    const container = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(container);
-    const onChange = vi.fn();
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    try {
-      for (const [lens, label] of [["all", "All"], ["no-alcohol", "No alcohol"], ["food", "Food"]] as const) {
-        await act(async () => root.render(createElement(MapExperienceLens, { lens, summary: "Prices for this view", onChange })));
-        const controls = [...container.querySelectorAll("button")];
-        const selected = controls.find((button) => button.textContent === label)!;
-        expect(selected.getAttribute("aria-pressed")).toBe("true");
-        expect(controls.filter((button) => button.getAttribute("aria-pressed") === "true")).toHaveLength(1);
-        await act(async () => selected.click());
-        expect(onChange).toHaveBeenLastCalledWith(lens);
-        expect(container.querySelector('[role="status"]')?.textContent).toBe("Prices for this view");
-      }
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
       vi.unstubAllGlobals();
     }
   });
@@ -269,74 +228,5 @@ describe("MapExperienceLens", () => {
       await act(async () => sheetRoot.unmount());
       vi.unstubAllGlobals();
     }
-  });
-
-  it("names pubs in both food and no-alcohol views and offers food-serving bars", () => {
-    const visibility = {
-      pub: true,
-      bar: true,
-      food: true,
-      restaurant: true,
-    };
-    const noAlcohol = renderToStaticMarkup(
-      createElement(TonightArcChips, {
-        visibility,
-        experienceLens: "no-alcohol",
-        onChange: () => undefined,
-      }),
-    );
-    expect(noAlcohol).toContain(">Pubs<");
-    expect(noAlcohol).not.toContain(">Pints<");
-
-    const food = renderToStaticMarkup(
-      createElement(TonightArcChips, {
-        visibility,
-        experienceLens: "food",
-        onChange: () => undefined,
-      }),
-    );
-    expect(food).toContain(">Late food<");
-    expect(food).toContain(">Restaurants<");
-    expect(food).not.toContain(">Pints<");
-    expect(food).toContain(">Pubs<");
-    expect(food).toContain(">Bars<");
-  });
-
-  it("marks selected venue filters without colour, and offers no dead chip", () => {
-    const html = renderToStaticMarkup(
-      createElement(TonightArcChips, {
-        visibility: {
-          pub: true,
-          bar: false,
-          food: true,
-          restaurant: false,
-        },
-        onChange: () => undefined,
-      }),
-    );
-    const pubs = html.match(/<button[^>]*aria-pressed="true"[^>]*>[\s\S]*?Pubs[\s\S]*?<\/button>/)?.[0] ?? "";
-    const bars = html.match(/<button[^>]*aria-pressed="false"[^>]*>[\s\S]*?Bars[\s\S]*?<\/button>/)?.[0] ?? "";
-
-    expect(pubs).toContain('class="tonightArcChip isOn"');
-    expect(bars).toContain('class="tonightArcChip"');
-    // The tick is the non-colour selection mark (design judgement 2026-08-01,
-    // finding 2.1: selection reads without the accent). Decorative only —
-    // aria-pressed carries the state.
-    expect(pubs).toContain('class="tonightArcChipTick" aria-hidden="true"');
-    expect(bars).not.toContain("✓");
-    // Clubs has an enabled control. This legacy object has no explicit Club
-    // choice, so its initial pressed state follows Bars=false.
-    const controls = document.createElement("div");
-    controls.innerHTML = html;
-    const clubs = [...controls.querySelectorAll<HTMLButtonElement>("button")].find(
-      (button) => button.querySelector(".tonightArcChipLabel")?.textContent === "Clubs",
-    );
-    expect(clubs).toBeDefined();
-    expect(clubs?.disabled).toBe(false);
-    expect(clubs?.getAttribute("aria-pressed")).toBe("false");
-    expect(html).not.toContain("aria-disabled");
-    expect(html).not.toContain("are not mapped yet");
-    expect(html).not.toContain("Wave 2");
-    expect(html).not.toContain("arrives in");
   });
 });

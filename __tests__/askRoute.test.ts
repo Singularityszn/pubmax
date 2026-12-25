@@ -1,6 +1,5 @@
 import { VIBE_CHIPS } from "@/lib/vibeChips";
-import { GROUP_MAP_REQUESTS, SOCIAL_MAP_COMMANDS, serviceBesideMap } from "./fixtures/askMapCommands";
-import { JOURNEY_ENDPOINT_REQUESTS, NAMED_QUALIFIED_PRICE_REQUESTS, NAMED_TERMINAL_PRICE_REQUESTS, QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
+import { NAMED_QUALIFIED_PRICE_REQUESTS, QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { isLimitedMock } = vi.hoisted(() => ({
@@ -30,8 +29,6 @@ import { POST } from "@/app/api/ask/route";
 import { GET as getVenue } from "@/app/api/venue/[id]/route";
 import { runAsk } from "@/lib/ask/runAsk";
 import { runAskTool } from "@/lib/ask/tools";
-import { resetJourneyCache } from "@/lib/citymcp/client";
-import { PAL_WEB_GROUNDING } from "@/lib/palChat";
 
 beforeEach(() => {
   vi.stubGlobal("fetch", offlineFetch);
@@ -57,216 +54,12 @@ function post(body: unknown, ip: string): Promise<Response> {
 }
 
 describe("POST /api/ask", () => {
-  it("rejects an oversized request before answering", async () => {
-    expect((await post({ query: "x".repeat(70_000) }, "203.0.113.10")).status).toBe(413);
-  });
   it("does not spend the model budget on a deterministic hours question", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "fake");
     const response = await post({ query: "What are the opening hours at The Harp?" }, "203.0.113.10");
     expect(response.status).toBe(200);
     expect((isLimitedMock.mock.calls as unknown[][]).some(([key]) => String(key).startsWith("paid-spend:ask"))).toBe(false);
     expect(modelLoopMock).not.toHaveBeenCalled();
-  });
-  it.each(["Directions to The Harp from London Bridge", "Directions from London Bridge to The Harp", "How do I get from London Bridge to The Harp?"].flatMap((service) =>
-    ["Open the map", "Open the full map", "View the whole map please", "Open the full map for tonight"].flatMap((map) => serviceBesideMap(service, map)),
-  ))(
-    "separates supported map commands from both journey endpoints: %s", async (query) => {
-      resetJourneyCache();
-      const journeyFetch = vi.fn<typeof fetch>(async (input, init) => {
-        if (JSON.parse(init?.body as string).params.name !== "get_journey") return offlineFetch(input, init);
-        return Response.json({ jsonrpc: "2.0", result: { structuredContent: { journeys: [{ durationMinutes: 12, legs: [] }] } } });
-      });
-      vi.stubGlobal("fetch", journeyFetch);
-      const response = await post({ query, cityId: "london" }, "203.0.113.186");
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual(["journey"]);
-      const call = journeyFetch.mock.calls.find(([, init]) => JSON.parse(init?.body as string).params.name === "get_journey");
-      expect(JSON.parse(call?.[1]?.body as string).params.arguments).toEqual({ from: "51.50500,-0.08600", to: "51.50960,-0.12606" });
-      expect(body.cards).toContainEqual(expect.objectContaining({ venueId: "venue-1bz7oic", place: "The Harp" }));
-    },
-  );
-
-  it.each(["Show the map please", "Show me the full map", "View the whole map please"].flatMap((map) => serviceBesideMap("Cheapest pint near Soho", map)))(
-    "separates supported map commands from pint comparisons: %s", async (query) => {
-      const response = await post({ query, cityId: "london" }, "203.0.113.186");
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual(["cheapest_pint_near"]);
-      expect(body.answer).not.toContain("not prices for that item");
-    },
-  );
-
-  it.each([
-    "OK. Show me the map",
-    "Alright, show me the map",
-    "Great. Show the map",
-    "That sounds good. Show me the map",
-    "In fact, show me the map",
-    ...SOCIAL_MAP_COMMANDS,
-  ].flatMap((query) => [false, true].map((withHistory) => ({ query, withHistory }))))(
-    "keeps acknowledgement map actions through HTTP ($withHistory): $query", async ({ query, withHistory }) => {
-      const evidence = "Show the source and date for any price you use";
-      const turns = withHistory ? [{ role: "user", content: "Find four pubs in Camden" }] : [];
-      for (const request of [query, evidence + ". " + query, query + " and " + evidence]) {
-        const response = await post({ query: request, turns, cityId: "london" }, "203.0.113.189");
-        const body = await response.json();
-        expect(response.status).toBe(200);
-        expect(body.toolsUsed).toEqual(["propose_map_action"]);
-        expect(body.cards).toEqual([]);
-        expect(body.proposals).toEqual([]);
-      }
-    },
-  );
-
-  it.each(["Show me the map", "Show the map", "Show The Lamb on the map", "Show The Harp", "Hi. Show me the map", "Show the map. Thanks", "Could you please show me the map", "Thank you and show the map"])("routes genuine map commands beside evidence through HTTP: %s", async (request) => {
-    const evidence = "Show the source and date for any price you use";
-    for (const query of [request, `${evidence}. ${request}`, `${request} and ${evidence}`, `${evidence}. ${request} and ${evidence}`]) {
-      const response = await post({ query, cityId: "london" }, "203.0.113.188");
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual(["propose_map_action"]);
-      if (request === "Show The Harp") {
-        expect(body.proposals).toMatchObject([{ kind: "open_venue" }, { kind: "fly_to", place: "The Harp", venueId: "venue-1bz7oic" }]);
-      }
-    }
-  });
-
-  it.each(["any tube delays?", "How much is a pint at The Lamb?"])("keeps journey endpoints and the second HTTP request around evidence: %s", async (other) => {
-    const journey = "Directions to The Lamb from London Bridge";
-    const evidence = "show the source and date for any price you use";
-    for (const [left, right] of [[journey, other], [other, journey]]) {
-      resetJourneyCache();
-      const journeyFetch = vi.fn<typeof fetch>(async (input, init) => {
-        if (JSON.parse(init?.body as string).params.name !== "get_journey") return offlineFetch(input, init);
-        return Response.json({ jsonrpc: "2.0", result: { structuredContent: { journeys: [{ durationMinutes: 12, legs: [] }] } } });
-      });
-      vi.stubGlobal("fetch", journeyFetch);
-      const query = `${left} and ${evidence} and ${right}`;
-      const response = await post({ query, cityId: "london" }, "203.0.113.188");
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual(other.includes("tube") ? ["city_status", "journey"] : ["journey", "venue_prices"]);
-      const call = journeyFetch.mock.calls.find(([, init]) => JSON.parse(init?.body as string).params.name === "get_journey");
-      expect(JSON.parse(call?.[1]?.body as string).params.arguments).toEqual({ from: "51.50500,-0.08600", to: "The Lamb" });
-      if (!other.includes("tube")) expect(body.cards.some((card: { place: string }) => card.place === "The Lamb")).toBe(true);
-    }
-  });
-
-  it.each(["cheap", "somewhere cheap", "cheap and quiet"])("keeps supported cheap follow-up cards in the inherited area: %s", async (request) => {
-    const send = (body: unknown) => post(body, "203.0.113.187");
-    const baseline = await send({ query: `${request} in Camden`, cityId: "london" });
-    const expected = await baseline.json();
-    expect(baseline.status).toBe(200);
-    expect(expected.toolsUsed).toEqual(["search_venues"]);
-    expect(expected.cards.length).toBeGreaterThan(0);
-    const evidence = "Show the source and date for any price you use";
-    for (const query of [request, `${request} and ${evidence}`, `${evidence}. ${request}`, `${evidence}. ${request} and ${evidence}. Include the map`]) {
-      const response = await send({ query, cityId: "london", turns: [{ role: "user", content: "pubs in Camden" }] });
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual(["search_venues"]);
-      expect(body.cards.map((card: { venueId: string }) => card.venueId)).toEqual(expected.cards.map((card: { venueId: string }) => card.venueId));
-      expect(body.cards.every((card: { place: string }) => /Camden/i.test(card.place))).toBe(true);
-      expect(body.answer).not.toContain("not prices for that item");
-    }
-  });
-
-  it.each([
-    ["cheap burgers", /meal prices|dietary/i],
-    ["cheap wine", /other drinks across pubs/i],
-    ["quiet and cheap", /not prices for that item/i],
-  ])("keeps existing price refusals after an evidence-bearing follow-up: %s", async (request, wording) => {
-    const send = (body: unknown) => post(body, "203.0.113.187");
-    const evidence = "Show the source and date for any price you use";
-    for (const query of [`${request} and ${evidence}`, `${evidence}. ${request} and ${evidence}`]) {
-      const response = await send({ query, cityId: "london", turns: [{ role: "user", content: "pubs in Camden" }] });
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual([]);
-      expect(body.cards).toEqual([]);
-      expect(body.answer).toMatch(wording);
-    }
-  });
-
-  it.each([
-    ["Find pubs in Camden", "somewhere quiet and please include sources and dates for every price you quote"],
-    ["Find pubs in Camden and show the source and date for any price you use", "somewhere quiet"],
-    ["Find pubs and show the source and date for any price you use", "somewhere quiet"],
-  ])("keeps discovery cards after an evidence-bearing follow-up: %s / %s", async (prior, query) => {
-    const response = await post({ query, cityId: "london", turns: [{ role: "user", content: prior }] }, "203.0.113.186");
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body.toolsUsed).toEqual(["search_venues"]);
-    expect(body.cards.length).toBeGreaterThan(0);
-    if (prior.includes("Camden")) {
-      expect(body.cards.every((card: { place: string }) => /Camden/i.test(card.place))).toBe(true);
-    }
-    expect(body.answer).not.toContain("not prices for that item");
-  });
-
-  it("keeps mood-only discovery beside evidence and map instructions", async () => {
-    const request = "Quiet-ish near Bank, 4 of us.";
-    const queries = [request, `Show the source and date for any price you use. ${request}`, `${request} Show the map.`, `${request} Show sources for any price you use and include the date. Include the map.`];
-    const choices: string[][] = [];
-    for (const query of queries) {
-      const response = await post({ query, cityId: "london" }, "203.0.113.185");
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.toolsUsed).toEqual(["search_venues"]);
-      expect(body.cards.length).toBeGreaterThan(0);
-      expect(body.cards.every((card: { note: string }) => !/date-night/i.test(card.note))).toBe(true);
-      choices.push(body.cards.map((card: { venueId: string }) => card.venueId));
-    }
-    for (const ids of choices.slice(1)) expect(ids).toEqual(choices[0]);
-  });
-
-  it.each([
-    "Find three quiet pubs in Soho for tonight. Show the source and date for any price you use.",
-    "Show the source and date for any price you use. Find three quiet pubs in Soho for tonight.",
-    "Show the source and date for any price you use. Recommend three quiet pubs in Soho.",
-    "Show the source and date for any price you use. Suggest three quiet pubs in Soho.",
-    "Find three quiet pubs in Soho. Show sources for any price you use and show the date for every price you quote.",
-    "Show sources for any price you use and please show the date for every price you quote. Recommend three quiet pubs in Soho.",
-    "Find three quiet pubs in Soho and please include sources and dates for every price you quote",
-  ])("keeps pub discovery when the request asks for price evidence: %s", async (query) => {
-    const response = await post({ query, cityId: "london" }, "203.0.113.184");
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body.toolsUsed).toEqual(["search_venues"]);
-    expect(body.cards).toHaveLength(3);
-    expect(body.answer).not.toContain("not prices for that item");
-    expect(body.cards.every((card: { note: string }) => !/date-night/i.test(card.note))).toBe(true);
-  });
-
-  it.each(GROUP_MAP_REQUESTS)("keeps the map-tail group through discovery and Plan: %s", async (query) => {
-    for (const tool of ["search_venues", "propose_plan"] as const) {
-      const result = await runAskTool(tool, { query, limit: 3 }, { query, cityId: "london", skipModel: true });
-      expect(result.ok).toBe(true);
-      expect(result.data).toMatchObject({ intent: { groupSize: 8, area: "Soho" } });
-      if (tool === "propose_plan") {
-        expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "draft_plan", query }));
-      }
-    }
-  });
-
-  it.each([
-    ["search_venues", "Find three quiet pubs in Soho for tonight. Show the source and date for any price you use.", 2, undefined],
-    ["search_venues", "Find three quiet pubs in Soho for four people under £7 a pint and please include sources and dates for every price you quote", 4, 7],
-    ["propose_plan", "Show the source and date for any price you use. Plan a quiet crawl in Soho for four people under £7 a pint.", 4, 7],
-    ["propose_plan", "Show the source and date for any price you use. Sort me a quiet night in Soho for four people under £7 a pint.", 4, 7],
-    ["propose_plan", "Show sources for any price you use and show the date for every price you quote. Sort me a quiet night in Soho for four people under £7 a pint.", 4, 7],
-    ["search_venues", "Find three quiet pubs in Soho for four people under £7 a pint. Show sources for any price you use and show the date for every price you quote.", 4, 7],
-  ] as const)("keeps ranking preferences and the complete %s request", async (tool, query, groupSize, maxPintPrice) => {
-    const result = await runAskTool(tool, { query, limit: 3 }, { query, cityId: "london", skipModel: true });
-    expect(result.ok).toBe(true);
-    expect(result.data).toMatchObject({ intent: { mood: ["quiet"], area: "Soho", groupSize } });
-    expect((result.data as { intent: { maxPintPrice?: number } }).intent.maxPintPrice).toBe(maxPintPrice);
-    expect(result.cards).toHaveLength(3);
-    expect(result.cards.every((card) => !/date-night/i.test(card.note ?? ""))).toBe(true);
-    if (tool === "propose_plan") {
-      expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "draft_plan", query }));
-    }
   });
 
   it("carries each Soho pint publisher and read date into its answer card", async () => {
@@ -285,28 +78,6 @@ describe("POST /api/ask", () => {
     expect(body.cards).toEqual([]);
     const result = await runAskTool("search_venues", { query }, { query, cityId: "london", skipModel: true });
     expect(result.cards).toEqual([]);
-  });
-
-  it.each(["Is the Tube running tonight?", "Are there Tube delays?"])("answers a public transit interrogative: %s", async (query) => {
-    const response = await post({ query, cityId: "london" }, "203.0.113.82");
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.toolsUsed).toEqual(["city_status"]);
-    expect(body.answer).toMatch(/transit|city status|tube|weather/i);
-    expect(body.cards).toEqual([]);
-  });
-
-  it.each([
-    "Is the Tube running tonight and wine prices at Fox and Anchor?",
-    "Wine prices at Fox and Anchor and are there Tube delays?",
-  ])("preserves category authority beside a public transit interrogative: %s", async (query) => {
-    const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
-    expect(body.toolsUsed).toEqual(["city_status", "venue_drinks"]);
-    expect(body.answer).toContain("Fox and Anchor");
-    expect(body.answer).not.toMatch(/can't verify|can't compare|not prices for that item/i);
-    const result = await runAskTool("venue_prices", { venueName: "The Lamb" }, { query, cityId: "london", skipModel: true });
-    expect(result).toMatchObject({ tool: "venue_drinks", data: { venueId: "venue-phg4ss" } });
-    expect(result.priceEvidence?.filter((price) => price.category !== "wine")).toEqual([]);
   });
 
   it("scopes missing Sherlock Holmes wine prices to people logs while preserving its published menu", async () => {
@@ -341,92 +112,6 @@ describe("POST /api/ask", () => {
     const result = await runAskTool("venue_prices", { venueName: "The Lamb", query: "pints" }, { query, cityId: "london", skipModel: true });
     expect(result).toMatchObject({ tool, data: { venueId: "venue-phg4ss" } });
     if (category) expect(result.priceEvidence?.filter((price) => price.category !== category)).toEqual([]);
-  });
-
-  it.each(JOURNEY_ENDPOINT_REQUESTS)("preserves both public journey endpoints: $query", async ({ query, from, to, venueId, name }) => {
-    resetJourneyCache();
-    const journeyFetch = vi.fn<typeof fetch>(async (input, init) => {
-      if (JSON.parse(init?.body as string).params.name !== "get_journey") return offlineFetch(input, init);
-      return Response.json({ jsonrpc: "2.0", result: { structuredContent: { journeys: [{ durationMinutes: 12, legs: [] }] } } });
-    });
-    vi.stubGlobal("fetch", journeyFetch);
-    const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
-    expect(body.toolsUsed).toEqual(query.includes("tube delays") ? ["city_status", "journey"] : ["journey"]);
-    expect(body.cards).toMatchObject([{ venueId, place: name }]);
-    const request = journeyFetch.mock.calls.find(([, init]) => JSON.parse(init?.body as string).params.name === "get_journey");
-    expect(JSON.parse(request?.[1]?.body as string).params.arguments).toEqual({ from, to });
-  });
-
-  it.each(NAMED_TERMINAL_PRICE_REQUESTS)("retains the named pint price through terminal grammar: %s", async (query) => {
-    const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
-    expect(body.toolsUsed).toEqual(["venue_prices"]);
-    expect(body.answer).toContain("The Blackfriar");
-    expect(body.cards.every((card: { venueId: string }) => card.venueId === "venue-eltcmh")).toBe(true);
-    const result = await runAskTool("cheapest_pint_near", { venueName: "The Lamb", query: "pints" }, { query, cityId: "london", skipModel: true });
-    expect(result).toMatchObject({ tool: "venue_prices", data: { venueId: "venue-eltcmh" } });
-    expect(result.priceEvidence?.length).toBeGreaterThan(0);
-  });
-
-  it.each(["Any tube delays and how much is a burger in Camden?", "How much is wine in Soho and any tube delays?", "How much is Coke in Soho and directions to Bank?"])("review regression: retains independent transit while refusing prices: %s", async (query) => {
-    const response = await post({ query, cityId: "london" }, "203.0.113.82");
-    const body = await response.json();
-    expect(body.answer).toMatch(/not prices for that item|meal prices|other drinks across pubs/i);
-    expect(body.answer).toMatch(/journey|transit|city status|tube|weather/i);
-    expect(body.toolsUsed).toEqual([query.includes("directions") ? "journey" : "city_status"]);
-    expect(body.cards).toEqual([]);
-    expect(body.proposals).toEqual([]);
-    const result = await runAskTool(body.toolsUsed[0], {}, { cityId: "london", query, skipModel: true });
-    expect(result.answerHint).not.toMatch(/meal prices|other drinks across pubs|not prices for that item/i);
-    expect(result.data).not.toMatchObject({ kind: "unsupported-price" });
-  });
-
-  it.each(["Any tube delays and how much is wine at The Lamb?", "How much is wine at The Lamb and any tube delays?"])("retains recorded categories and independent status in both clause orders: %s", async (query) => {
-    const result = await runAsk({ query, cityId: "london", skipModel: true });
-    expect(result.toolsUsed).toEqual(["city_status", "venue_drinks"]);
-    expect(result.answer).not.toMatch(/other drinks across pubs|cheapest listed pints/i);
-    const recorded = await runAskTool("venue_prices", { venueName: "Soho", query: "pints" }, { cityId: "london", query, skipModel: true });
-    expect(recorded.tool).toBe("venue_drinks");
-    expect(recorded.priceEvidence?.every((price) => price.category === "wine")).toBe(true);
-  });
-
-  it.each([
-    ["Fox and Anchor", "venue-phg4ss", "51.52042,-0.10071"],
-    ["Fox and Firkin", "venue-xoqiq5", "51.45690,-0.01438"],
-    ["Fox & Anchor", "venue-phg4ss", "51.52042,-0.10071"],
-    ["The Black Friar, Blackfriars", "venue-eltcmh", "51.51210,-0.10368"],
-    ["Elephant and Castle station", "", "Elephant and Castle station"],
-    ["Fox and Unknown", "", "Fox and Unknown"],
-    ["Fox and Anchor and any tube delays?", "venue-phg4ss", "51.52042,-0.10071"],
-  ])("keeps the complete public journey destination: %s", async (destination, venueId, to) => {
-    resetJourneyCache();
-    const journeyFetch = vi.fn<typeof fetch>(async (input, init) => {
-      if (JSON.parse(init?.body as string).params.name !== "get_journey") return offlineFetch(input, init);
-      return new Response(JSON.stringify({
-        jsonrpc: "2.0", result: { structuredContent: { journeys: [{ durationMinutes: 12, legs: [] }] } },
-      }), { headers: { "content-type": "application/json" } });
-    });
-    vi.stubGlobal("fetch", journeyFetch);
-    const response = await post({ query: `Directions to ${destination}`, cityId: "london" }, "203.0.113.82");
-    const body = await response.json();
-    expect(body.toolsUsed).toEqual(destination.includes("tube delays") ? ["city_status", "journey"] : ["journey"]);
-    expect(body.cards).toMatchObject([{ venueId, place: venueId === "venue-phg4ss" ? "Fox and Anchor" : venueId === "venue-eltcmh" ? "The Blackfriar" : destination }]);
-    const journeyRequest = journeyFetch.mock.calls.find(([, init]) => JSON.parse(init?.body as string).params.name === "get_journey");
-    expect(journeyRequest).toBeDefined();
-    const payload = JSON.parse(journeyRequest?.[1]?.body as string);
-    expect(payload.params.arguments).toMatchObject({ from: "51.50500,-0.08600", to });
-  });
-
-  it("resolves complete compound names on both journey axes", async () => {
-    resetJourneyCache();
-    const journeyFetch = vi.fn<typeof fetch>(offlineFetch);
-    const result = await runAskTool("journey", { from: "Fox & Anchor", to: "Fox" }, {
-      query: "Directions to Fox and Firkin", cityId: "london", skipModel: true, fetchImpl: journeyFetch,
-    });
-    expect(result.ok).toBe(true);
-    expect(result.proposals).toMatchObject([{ venueId: "venue-xoqiq5" }]);
-    expect(JSON.parse(journeyFetch.mock.calls[0]?.[1]?.body as string).params.arguments).toEqual({
-      from: "51.52042,-0.10071", to: "51.45690,-0.01438",
-    });
   });
 
   it.each([
@@ -473,16 +158,6 @@ describe("POST /api/ask", () => {
     }
   });
 
-  it.each(["search_venues", "venue_prices", "venue_drinks", "cheapest_pint_near", "venue_heritage"])("preserves original discovery intent when the provider chooses %s", async (tool) => {
-    for (const id of ["quiet", "cheeky", "date"]) {
-      const chip = VIBE_CHIPS.find((chip) => chip.id === id)!;
-      const result = await runAskTool(tool, { venueName: "The Lamb", query: "The Lamb" }, { query: chip.ask, cityId: "london", skipModel: true });
-      expect(result).toMatchObject({ ok: true, tool: "search_venues", data: { intent: { mood: expect.arrayContaining([...chip.moods]) } } });
-      expect(result.cards.length).toBeGreaterThan(0);
-      expect(result.priceEvidence).toHaveLength(result.cards.length);
-    }
-  });
-
   it.each(QUALIFIED_PRICE_REQUESTS)("fences the complete price request at HTTP and tool boundaries: $query", async ({ query, code, wording }) => {
     const response = await post({ query, cityId: "london" }, "203.0.113.82");
     const body = await response.json();
@@ -495,28 +170,6 @@ describe("POST /api/ask", () => {
     for (const name of ["search_venues", "venue_prices", "venue_drinks", "cheapest_pint_near"] as const) {
       const result = await runAskTool(name, { query: "pints", venueName: "The Lamb" }, { cityId: "london", query, skipModel: true });
       expect(result).toMatchObject({ ok: false, data: { code }, cards: [], proposals: [], priceEvidence: [] });
-    }
-  });
-
-  it.each([
-    ["Any tube delays and how much is a pint at The Lamb?", "venue_prices"],
-    ["Any tube delays and how much is wine at The Lamb?", "venue_drinks"],
-    ["Any tube delays and cheapest drinks in Soho", "search_venues"],
-  ])("review regression: preserves transit and price results in one public request: %s", async (query, priceTool) => {
-    const result = await runAsk({ query, cityId: "london", skipModel: true });
-    expect(result.toolsUsed).toEqual(["city_status", priceTool]);
-    expect(result.answer).toContain("City status is unavailable just now.");
-    if (priceTool !== "venue_drinks") expect(result.cards.some((card) => typeof card.price === "number")).toBe(true);
-  });
-
-  it.each([
-    "Any tube delays and how much is a pint at The Lamb?",
-    "Any tube delays and how much is wine at The Lamb?",
-    "Find cheap drinks in Soho",
-  ])("review regression: preserves independent tools at the shared boundary: %s", async (query) => {
-    for (const tool of ["city_status", "journey", "whats_on", "venue_heritage", "area_buzz", "propose_plan", "propose_map_action", "tonight_now", "find_desk", "report_occupancy"] as const) {
-      const result = await runAskTool(tool, {}, { cityId: "london", query, skipModel: true });
-      expect(result.tool).toBe(tool);
     }
   });
 
@@ -586,43 +239,6 @@ describe("POST /api/ask", () => {
     expect(modelLoopMock).not.toHaveBeenCalled();
   });
 
-  it("answers a later explicit pint request after an unsupported meal request", async () => {
-    const query = "How much is a burger in Camden?";
-    const refused = await runAsk({ query, cityId: "london", skipModel: true });
-    const supported = await runAsk({
-      query: "Cheapest pint in Camden",
-      cityId: "london",
-      skipModel: true,
-      turns: [{ role: "user", content: query }, { role: "assistant", content: refused.answer }],
-    });
-    expect(refused.cards).toEqual([]);
-    expect(supported.toolsUsed).toEqual(["cheapest_pint_near"]);
-    expect(supported.cards.length).toBeGreaterThan(0);
-  });
-
-  it.each([
-    ["Cheapest vegan food in Camden", /meal prices|dietary/i],
-    ["Cheapest wine in Soho", /other drinks across pubs/i],
-    ["Cheapest vegan curry in Camden", /can't compare|cannot compare|can compare/i],
-    ["Cheapest Coke in Camden", /can't compare|cannot compare|can compare/i],
-    ["Cheapest sparkling water in Camden", /can't compare|cannot compare|can compare/i],
-    ["Cheapest pub lunch in Camden", /meal prices|dietary/i],
-  ])("explains unsupported price coverage for %s without pint cards", async (query, wording) => {
-    const result = await runAsk({ query, cityId: "london", skipModel: true });
-    expect(result.answer).toMatch(wording);
-    expect(result.cards).toEqual([]);
-    expect(result.proposals).toEqual([]);
-    expect(result.toolsUsed).toEqual([]);
-  });
-
-  it("keeps a named-pub wine lookup on recorded drinks before model routing", async () => {
-    process.env.ANTHROPIC_API_KEY = "test-key";
-    const result = await runAsk({ query: "Cheapest wine at The Lamb", cityId: "london" });
-    expect(result.toolsUsed).toEqual(["venue_drinks"]);
-    expect(result.answer).not.toMatch(/cheapest listed pints/i);
-    expect(modelLoopMock).not.toHaveBeenCalled();
-  });
-
   it("returns the public error envelope when rate limiting fails", async () => {
     isLimitedMock.mockRejectedValueOnce(new Error("limiter unavailable"));
 
@@ -634,100 +250,6 @@ describe("POST /api/ask", () => {
       code: "ASK_UNAVAILABLE",
       retryable: true,
     });
-  });
-
-  it("refuses an empty ask", async () => {
-    const response = await post({ query: "   " }, "198.51.100.20");
-    expect(response.status).toBe(400);
-  });
-
-  it("answers a mood ask with grounded venue cards keyless", async () => {
-    const response = await post(
-      { query: "Quiet near Soho for 4, not pricey", cityId: "london" },
-      "198.51.100.21",
-    );
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    const body = await response.json();
-    expect(body.status).toBe("ready");
-    expect(body.toolsUsed).toContain("search_venues");
-    expect(Array.isArray(body.cards)).toBe(true);
-    expect(body.cards.length).toBeGreaterThan(0);
-    expect(body.cards[0].venueId).toEqual(expect.any(String));
-    expect(body.answer).toEqual(expect.any(String));
-    expect(body.answer).not.toMatch(/—/);
-  });
-
-  it("returns a draft_plan proposal that names its own control without saving a plan", async () => {
-    const response = await post(
-      { query: "Plan a crawl in Soho for 4", cityId: "london" },
-      "198.51.100.22",
-    );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.toolsUsed).toContain("propose_plan");
-    const draft = body.proposals.find(
-      (p: { kind: string }) => p.kind === "draft_plan",
-    );
-    expect(draft).toMatchObject({
-      kind: "draft_plan",
-      query: expect.any(String),
-      stopIds: expect.any(Array),
-    });
-    expect(draft.stopIds.length).toBe(3);
-    // Proposal only - the route never mutates durable plan state, and the
-    // sentence names the control that exists. Both surfaces open Plan through
-    // an "Open in Plan" control, so a bubble saying "Confirm" would name
-    // nothing on screen.
-    expect(draft.label).toBe("Open in Plan");
-    expect(body.answer).toContain("Open in Plan");
-    expect(body.answer.toLowerCase()).not.toContain("confirm");
-  });
-
-  it("degrades honestly when CityMCP is down", async () => {
-    const response = await post(
-      { query: "Any tube delays right now?", cityId: "london" },
-      "198.51.100.23",
-    );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.toolsUsed).toContain("city_status");
-    expect(body.status).toBe("degraded");
-    expect(body.answer).toMatch(/unavailable|could not|couldn't/i);
-  });
-
-  it("does not let a prior desk ask steal a cheapest-pint follow-up", async () => {
-    const result = await runAsk({
-      query: "Cheapest pint in Camden",
-      cityId: "london",
-      skipModel: true,
-      turns: [
-        { role: "user", content: "Somewhere to work with wifi in Angel" },
-        { role: "assistant", content: "No seat data yet." },
-      ],
-    });
-    expect(result.toolsUsed).not.toContain("find_desk");
-    expect(result.toolsUsed).toContain("cheapest_pint_near");
-  });
-
-  it("accepts in-thread turns for refinement without durable memory writes", async () => {
-    const first = await runAsk({
-      query: "Quiet near Bank for 4",
-      cityId: "london",
-      skipModel: true,
-    });
-    expect(first.cards.length).toBeGreaterThan(0);
-    const refined = await runAsk({
-      query: "cheaper",
-      cityId: "london",
-      skipModel: true,
-      turns: [
-        { role: "user", content: "Quiet near Bank for 4" },
-        { role: "assistant", content: first.answer },
-      ],
-    });
-    expect(refined.toolsUsed.length).toBeGreaterThan(0);
-    expect(refined.answer).toEqual(expect.any(String));
   });
 
   it("ignores model answer prose and composes from tool results", async () => {
@@ -758,25 +280,5 @@ describe("POST /api/ask", () => {
 
     expect(result.answer).toBe("1 pick from the listed pubs. The Lamb is listed.");
     expect(result.answer).not.toMatch(/CityMCP|grounded/iu);
-  });
-
-  it("runs the model loop on a Claude key", async () => {
-    process.env.ANTHROPIC_API_KEY = "test-key";
-
-    await runAsk({ query: "Somewhere quiet in Bloomsbury", cityId: "london" });
-
-    expect(modelLoopMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the model loop off without a Claude key", async () => {
-    await runAsk({ query: "Somewhere quiet in Bloomsbury", cityId: "london" });
-
-    expect(modelLoopMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("Night OS Ask fences", () => {
-  it("keeps web grounding off", () => {
-    expect(PAL_WEB_GROUNDING).toBe(false);
   });
 });

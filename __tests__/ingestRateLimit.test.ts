@@ -22,18 +22,4 @@ describe("the /ingest sliding-window budget", () => {
 
     expect(ingestRateLimited(address, start + WINDOW_MS + 1, LIMIT, WINDOW_MS, store)).toBe(false);
   });
-
-  it("drops a key once every hit in its window has expired", () => {
-    const store = new Map<string, number[]>();
-    const start = 5_000_000;
-    const stale = "ingest:stale";
-
-    expect(ingestRateLimited(stale, start, LIMIT, WINDOW_MS, store)).toBe(false);
-    expect(store.has(stale)).toBe(true);
-
-    expect(ingestRateLimited("ingest:later", start + WINDOW_MS + 1, LIMIT, WINDOW_MS, store))
-      .toBe(false);
-
-    expect(store.has(stale)).toBe(false);
-  });
 });

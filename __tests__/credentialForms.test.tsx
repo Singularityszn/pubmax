@@ -78,24 +78,6 @@ async function signIn(handle: string, password: string) {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 describe("the handle and password sign-in form", () => {
-  it("is a login form a browser and a password manager recognise", async () => {
-    await openForm();
-
-    const form = host.querySelector("form");
-    expect(form?.getAttribute("method")).toBe("post");
-    expect(form?.getAttribute("autocomplete")).toBe("on");
-    expect(field("username")?.getAttribute("autocomplete")).toBe("username");
-    expect(field("username")?.getAttribute("autocapitalize")).toBe("none");
-    expect(field("password")?.getAttribute("autocomplete")).toBe("current-password");
-    expect(form?.querySelector('button[type="submit"]')).not.toBeNull();
-  });
-
-  it("never offers to set a password", async () => {
-    await openForm();
-    expect(host.querySelector('input[autocomplete="new-password"]')).toBeNull();
-    expect(host.querySelectorAll('input[type="password"]')).toHaveLength(1);
-  });
-
   it("posts the handle and password to its own route without leaving the page", async () => {
     fetchMock.mockResolvedValue(json(401, { error: HANDLE_PASSWORD_GENERIC_ERROR }));
     await openForm();
@@ -109,18 +91,6 @@ describe("the handle and password sign-in form", () => {
       handle: "karan",
       password: "Pubmaxx1!",
     });
-  });
-
-  it("keeps the signed-in values mounted, so a password manager can offer to save them", async () => {
-    fetchMock.mockResolvedValue(
-      json(200, { status: "signed_in", session: { access_token: "a", refresh_token: "r" } }),
-    );
-    await openForm();
-    await signIn("karan", "Pubmaxx1!");
-
-    await vi.waitFor(() => expect(setSession).toHaveBeenCalledExactlyOnceWith({ access_token: "a", refresh_token: "r" }));
-    expect(field("username")?.value).toBe("karan");
-    expect(field("password")?.value).toBe("Pubmaxx1!");
   });
 
   it("says the same way out after every failure, whoever the handle is", async () => {

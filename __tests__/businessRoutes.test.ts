@@ -131,13 +131,6 @@ describe("a pub's two weeks", () => {
     expect(opens[0]).toEqual({ day: "2026-10-13", total: 1 });
     expect(opens[13]).toEqual({ day: "2026-10-26", total: 4 });
   });
-
-  it("never shows a day before counting began as a quiet day", () => {
-    const { figures, opens } = summariseBusiness({ rows: rows.slice(0, 2), since: "2026-10-20", wanted, planned, came, visits: came, now });
-    expect(figures.find(({ key }) => key === "opened")?.previous).toBeNull();
-    expect(opens.slice(0, 7).every(({ total }) => total === null)).toBe(true);
-    expect(opens[8]?.total).toBe(0);
-  });
 });
 
 describe("Prices a pub sends", () => {

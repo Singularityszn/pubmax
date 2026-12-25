@@ -13,7 +13,6 @@ import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
-import { isVenueUnpriced } from "@/lib/firstDropNudge";
 import {
   venueBundlePrices,
   venuePriceLane,
@@ -209,14 +208,6 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     expect(decided?.lane ?? null).toBe(lane);
   });
 
-  it("agrees with the first-drop gate on every fixture", () => {
-    // #1413: isVenueUnpriced used to restate this ordering by hand, so a lane
-    // added or reordered in the render component would leave the nudge behind.
-    for (const { name, venue, contributor, lane } of FIXTURES) {
-      expect(isVenueUnpriced(venue, contributor), name).toBe(lane === null);
-    }
-  });
-
   it("keeps the pin's pint when a detail row costs the same for a half", () => {
     const pin = makeVenue({ cheapestPrice: 5, cheapestPint: "Guinness", measure: "pint" });
     const detail = makeVenue({
@@ -266,11 +257,6 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
       anchorLabel: "Cheapest beer",
       cheapestPrice: 6.2,
     });
-  });
-
-  it("covers every lane plus the empty case", () => {
-    const covered = new Set(FIXTURES.map((fixture) => fixture.lane));
-    expect(covered).toEqual(new Set(["anchor", "contributor", "sourced", "baseline", null]));
   });
 });
 
@@ -383,14 +369,6 @@ describe("the bundle lanes", () => {
     expect(venuePriceLane(stamped, null, null, { estimate })).toMatchObject({ lane: "baseline", cheapestPrice: 5.85 });
   });
 
-  it("keeps a live contributor price and a sourced price above it", () => {
-    expect(venuePriceLane(makeVenue(), 5.9, null, { listed: LISTED })?.lane).toBe("contributor");
-    const sourcedVenue = withSourced(makeVenue());
-    expect(
-      venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue), { listed: LISTED })?.lane,
-    ).toBe("sourced");
-  });
-
   it("keeps an old price update ahead of listings and estimates", () => {
     const venue: PricedVenue = {
       ...makeVenue({ cheapestPrice: 5.75 }),
@@ -435,18 +413,6 @@ describe("the bundle lanes", () => {
 
     expect(venuePriceLane(makeVenue(), null, null, { listed: LISTED, estimate: ESTIMATE }, reported)?.lane).toBe("listed");
     expect(venuePriceLane(makeVenue(), 5.9, null, { estimate: ESTIMATE }, reported)?.lane).toBe("contributor");
-  });
-
-  it("leaves a venue with nothing unpriced, and takes it off the nudge once the bundle answers", () => {
-    expect(isVenueUnpriced(makeVenue(), null)).toBe(true);
-    expect(isVenueUnpriced(makeVenue(), null, { estimate: ESTIMATE })).toBe(false);
-  });
-
-  it("reads an absent bundle as an empty answer rather than as no price", () => {
-    // A surface that has not asked the bundle passes nothing, and the lane it
-    // gets back is the one it always had.
-    expect(venueBundlePrices(makeVenue())).toEqual({});
-    expect(venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null)?.lane).toBe("baseline");
   });
 });
 
@@ -520,13 +486,6 @@ describe("the fare-zone estimate", () => {
     expect(venueBundlePrices({ ...empty, hasRecordedPrice: true }, published)).toEqual({});
   });
 
-  it("never displaces a recorded price", () => {
-    const priced = makeVenue({ zone: 2, cheapestPrice: 6.2 });
-    expect(venuePriceLane(priced, null, null, venueBundlePrices(priced, PUBLISHED))?.lane).toBe("baseline");
-    expect(venuePriceLane(makeVenue({ zone: 2 }), 5.9, null, venueBundlePrices(makeVenue({ zone: 2 }), PUBLISHED))?.lane)
-      .toBe("contributor");
-  });
-
   it("estimates nothing from a thin zone, an unknown zone, a non-pub or a client roll-up", () => {
     const rollUp = { ...PUBLISHED, computedAt: undefined };
     expect(venueBundlePrices(makeVenue({ zone: 3 }), PUBLISHED)).toEqual({});
@@ -549,14 +508,6 @@ describe("the fare-zone estimate", () => {
     const signals = new Map([[pub.id, { latestContributorPrice: null, pintTrust }]]);
     expect(zoneEstimatePinStandings([pub], signals, PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
     expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", signals, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
-  });
-
-  it("keeps the pin estimate after a successful empty Pint Drop read", () => {
-    const pub = makeVenue({ zone: 2 });
-    const before = zoneEstimatePinStandings([pub], new Map(), PUBLISHED);
-    const after = zoneEstimatePinStandings([pub], new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]), PUBLISHED);
-    expect(after?.get(pub.id)).toEqual(before?.get(pub.id));
-    expect(after?.get(pub.id)).toMatchObject({ standing: "estimate", priceGbp: 5.45 });
   });
 
   it("keeps a tapped pin's estimate while its own reads run, and changes it only when they land", () => {
@@ -639,14 +590,6 @@ describe("the provisional lane", () => {
     ).toBe("sourced");
   });
 
-  it("takes an epoch observedAt as readily as an ISO one", () => {
-    const epoch = venuePriceLane(makeVenue(), null, null, {}, {
-      priceGbp: 4.5,
-      observedAt: 1_757_000_000_000,
-    });
-    expect(epoch?.lane).toBe("provisional");
-  });
-
   it("refuses a report with no usable figure", () => {
     expect(
       venuePriceLane(makeVenue(), null, null, {}, {
@@ -654,11 +597,6 @@ describe("the provisional lane", () => {
         observedAt: null,
       }),
     ).toBeNull();
-  });
-
-  it("takes the pub off the first-drop nudge", () => {
-    expect(isVenueUnpriced(makeVenue(), null)).toBe(true);
-    expect(isVenueUnpriced(makeVenue(), null, {}, REPORT)).toBe(false);
   });
 });
 

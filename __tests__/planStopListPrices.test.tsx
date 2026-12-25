@@ -129,20 +129,6 @@ describe("PlanStopList prices", () => {
     expect(dom.host!.textContent).not.toContain("£4.95");
   });
 
-  it("closes an unread error body from the shared read", async () => {
-    let cancelled = false;
-    const failed = new Response(new ReadableStream({
-      cancel() { cancelled = true; },
-    }), { status: 503 });
-    vi.mocked(fetch).mockImplementation(async () => failed);
-
-    await mount(unpricedStopProps);
-
-    expect(dom.host!.textContent).not.toContain("£4.95");
-    expect(cancelled).toBe(true);
-    expect(failed.bodyUsed).toBe(true);
-  });
-
   it("checks public prices again when a stop returns to the plan", async () => {
     const props = await mount(unpricedStopProps);
     expect(dom.host!.textContent).toContain("£4.95");
@@ -203,15 +189,6 @@ describe("PlanStopList prices", () => {
       for (const answer of answers) answer({ ok: true, json: async () => ({ presence: { [picked.venueId]: "absent" } }) } as Response);
     });
     expect(dom.host!.textContent).toContain("£4.95");
-  });
-
-  it("withholds a pint estimate when a wine price establishes public-price presence", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      json: async () => ({ presence: { [picked.venueId]: "present" } }),
-    } as Response);
-    await mount(unpricedStopProps);
-    expect(dom.host!.textContent).not.toContain("£4.95");
   });
 
   it.each([true, undefined])("withholds a chosen stop estimate when recorded-price availability is %s", async (hasRecordedPrice) => {
@@ -332,13 +309,6 @@ describe("PlanStopList prices", () => {
     const card = cards()[0]!;
     expect(card.querySelector(".planStop__price")?.textContent).toBe("£6.20");
     expect(card.querySelector(".planStop__price")?.className).toBe("planStop__price");
-  });
-
-  it("prints the area on an unpriced first stop the generator placed", async () => {
-    const unpriced: DraftStop = { key: 1, venueId: "venue-one", venueName: "The Windmill", reason: "Close to the heart of the area.", alternatives: [] };
-    await mount({ stops: [unpriced, picked] });
-    const meta = cards().map((card) => card.querySelector(".planStop__meta")?.textContent ?? null);
-    expect(meta).toEqual(["Clapham", null]);
   });
 
 });

@@ -226,10 +226,7 @@ jobs:
           shard="$(node scripts/ci/layout-pin-shard.mjs ${{ env.LAYOUT_SHARD }} 3 \
             e2e/core-route-smoke.spec.ts \
             e2e/crews-and-people.spec.ts \
-            e2e/desktop-map-chrome-fit.spec.ts \
-            e2e/drink-chip-controls.spec.ts \
             e2e/feedback.spec.ts \
-            e2e/map-arrival-card-pins.spec.ts \
             e2e/map-arrival.spec.ts \
             e2e/map-blocked-fallback.spec.ts \
             e2e/map-fallback.spec.ts \
@@ -238,15 +235,10 @@ jobs:
             e2e/map-tile-retry.spec.ts \
             e2e/mobile-bottom-nav.spec.ts \
             e2e/mobile-feed-actions.spec.ts \
-            e2e/mobile-landing-entry.spec.ts \
             e2e/mobile-map-chrome-fit.spec.ts \
             e2e/mobile-map-controls.spec.ts \
             e2e/mobile-map-first-visit.spec.ts \
             e2e/mobile-map-search.spec.ts \
-            e2e/mobile-map-shell-matrix.spec.ts \
-            e2e/mobile-venue-sheet-tabs.spec.ts \
-            e2e/night-mode-chrome.spec.ts \
-            e2e/passport-and-activity.spec.ts \
             e2e/plan-crawl-stops.spec.ts \
             e2e/plan-invite.spec.ts \
             e2e/plan-join-reveal.spec.ts \

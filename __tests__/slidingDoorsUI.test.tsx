@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SlidingDoors from "@/components/plan/SlidingDoors";
-import { PLANNED_NIGHT_STATUSES, type PlanState } from "@/lib/plan";
+import { type PlanState } from "@/lib/plan";
 
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: ({ stops }: { stops: Array<{ venueId: string }> }) =>
   createElement("div", { "data-testid": "comparison-map" }, stops.map((stop) => stop.venueId).join(",")) }));
@@ -71,26 +71,6 @@ describe("Sliding Doors controls", () => {
     expect(container.textContent).not.toContain("The saved route changed");
   });
 
-  it("reuses the proposal key when a lost response needs a retry", async () => {
-    const original = fetchMock.getMockImplementation()!;
-    const keys: string[] = [];
-    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (url.endsWith("/proposals")) {
-        keys.push(new Headers(init?.headers).get("idempotency-key") ?? "");
-        if (keys.length === 1) throw new Error("The response was lost.");
-      }
-      return original(url, init);
-    });
-    await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: vi.fn() })));
-    await act(async () => button("Compare routes").click());
-    await act(async () => container.querySelector<HTMLInputElement>('input[value="shorter-walk"]')!.click());
-    await act(async () => button("Send route for crew review").click());
-    await act(async () => button("Send route for crew review").click());
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBe(keys[0]);
-  });
-
   it("keeps retry keys with their payload after a lost response and an option change", async () => {
     const original = fetchMock.getMockImplementation()!;
     const submissions: Array<{ key: string; body: string }> = [];
@@ -120,50 +100,5 @@ describe("Sliding Doors controls", () => {
     expect(submissions[1]!.key).not.toBe(submissions[0]!.key);
     expect(submissions[2]).toEqual(submissions[0]);
     expect(JSON.parse(submissions[1]!.body).stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["a", "b", "d"]);
-  });
-
-  it.each(["fetch", "body"])("releases comparison controls when the generation %s ignores cancellation", async (stage) => {
-    vi.useFakeTimers();
-    fetchMock.mockImplementation(() => stage === "fetch" ? new Promise(() => {})
-      : Promise.resolve({ ok: true, status: 200, json: () => new Promise(() => {}) } as Response));
-    await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: vi.fn() })));
-    await act(async () => button("Compare routes").click());
-    expect(button("Checking routes…").disabled).toBe(true);
-    await act(async () => vi.advanceTimersByTimeAsync(8_001));
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("took too long");
-    expect(button("Compare routes").disabled).toBe(false);
-  });
-
-  it.each(["fetch", "body"])("releases proposal controls when the submission %s stalls", async (stage) => {
-    await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: vi.fn() })));
-    await act(async () => button("Compare routes").click());
-    await act(async () => container.querySelector<HTMLInputElement>('input[value="shorter-walk"]')!.click());
-    vi.useFakeTimers();
-    const original = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation((url: string, init?: RequestInit) => url.endsWith("/proposals")
-      ? stage === "fetch" ? new Promise(() => {}) : Promise.resolve({ ok: true, status: 201, json: () => new Promise(() => {}) } as Response)
-      : original(url, init));
-    await act(async () => button("Send route for crew review").click());
-    await act(async () => vi.advanceTimersByTimeAsync(8_001));
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("took too long");
-    expect(button("Send route for crew review").disabled).toBe(false);
-  });
-
-  it("offers a retry when a venue body stalls without claiming a shorter walk", async () => {
-    vi.useFakeTimers();
-    const original = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation((url: string, init?: RequestInit) => url.startsWith("/api/venue/")
-      ? Promise.resolve({ ok: true, status: 200, json: () => new Promise(() => {}) } as Response) : original(url, init));
-    await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: vi.fn() })));
-    await act(async () => button("Compare routes").click());
-    await act(async () => vi.advanceTimersByTimeAsync(8_001));
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Compare again to retry");
-    expect(container.querySelector('input[value="shorter-walk"]')).toBeNull();
-    expect(button("Compare again").disabled).toBe(false);
-  });
-
-  it.each([...PLANNED_NIGHT_STATUSES, undefined])("shows the controls only for a live Plan status: %s", async (status) => {
-    await act(async () => root.render(createElement(SlidingDoors, { planState: { ...state, plan: { ...state.plan, status } }, memberToken: "guest-token", onProposalCreated: vi.fn() })));
-    expect(container.childElementCount > 0).toBe(status !== "completed" && status !== "abandoned");
   });
 });

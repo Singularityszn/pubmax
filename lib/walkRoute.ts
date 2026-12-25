@@ -42,9 +42,9 @@ export const WALK_ROUTE_MAX_STOPS = 12;
 // Round coordinates to ~1m (5dp is ~1.1m at the equator) for a stable cache key.
 // The same ordered stop pair keys to the same leg across reversed/edited routes,
 // so a crawl's N-1 legs share the cache and router calls stay far under quota.
-export const CACHE_COORD_DP = 5;
+const CACHE_COORD_DP = 5;
 
-export function roundCoord(n: number): number {
+function roundCoord(n: number): number {
   const factor = 10 ** CACHE_COORD_DP;
   return Math.round(n * factor) / factor;
 }
@@ -128,7 +128,7 @@ export function straightLegs(stops: LngLat[]): WalkLeg[] {
 // Join per-leg coordinate runs into one continuous path, dropping the duplicated
 // shared vertex where a leg's end meets the next leg's start (otherwise the
 // route carries a doubled point at every stop).
-export function stitchLegCoordinates(legs: LngLat[][]): LngLat[] {
+function stitchLegCoordinates(legs: LngLat[][]): LngLat[] {
   const out: LngLat[] = [];
   for (const leg of legs) {
     for (const coord of leg) {

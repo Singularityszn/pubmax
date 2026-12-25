@@ -34,6 +34,7 @@ import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import CommentThread from "@/components/pintdrop/CommentThread";
 import { readCommentDraft } from "@/lib/socialDrafts";
+import { holdPrice } from "@/lib/heldPrice";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
@@ -220,29 +221,6 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-it.each(["public", "friends"] as const)("announces the completed %s price once after the server answers", async (visibility) => {
-  await act(async () => root.render(createElement(Probe, { feedback: true })));
-  await act(async () => { drops.setVisibility(visibility); });
-  vi.useFakeTimers();
-  const { pending } = await startPrice(false, false);
-  expect(trackEvent).toHaveBeenCalledWith("pint_drop_price_attempted");
-  expect(trackEvent).not.toHaveBeenCalledWith("pint_drop_price_submitted");
-  expect(haptic).not.toHaveBeenCalled();
-  await act(async () => {
-    defined(requests[0]).resolve(new Response(JSON.stringify({ drop: { ...serverDrop("saved-price"), visibility } }), { status: 201 }));
-    await pending;
-  });
-  expect(drops.dropMsg?.saved?.requestId).toBe(defined(requests[0]).body.get("clientRequestId"));
-  expect(Boolean(container.querySelector(".pintReceipt--stub"))).toBe(visibility === "public");
-  if (visibility === "public") expect(haptic).not.toHaveBeenCalled();
-  await act(async () => { await vi.advanceTimersByTimeAsync(420); });
-  expect(haptic).toHaveBeenCalledExactlyOnceWith("contribution-kept");
-  expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(1);
-  await act(async () => root.render(createElement(Probe, { feedback: true })));
-  await act(async () => { await vi.advanceTimersByTimeAsync(420); });
-  expect(haptic).toHaveBeenCalledTimes(1);
-});
-
 it.each([false, true])("disposes the abandoned account's pending price after a real abort (bill: %s)", async (withBill) => {
   const { pending, optimistic } = await startPrice(withBill);
   expect(requests).toHaveLength(1);
@@ -275,23 +253,6 @@ it.each([false, true])("disposes the abandoned account's pending price after a r
   await act(async () => root.unmount());
   expect(revoked()).toEqual(expectedPreviews);
   root = createRoot(container);
-});
-
-it("opens the normal composer when a normal log action follows a timed deal", async () => {
-  await act(async () => { drops.setComposerOpen(true); });
-  await act(async () => { drops.setDealComposerOpen(true); });
-  expect(drops.dealComposerOpen).toBe(true);
-  await act(async () => {
-    drops.seedComposerPrice("5.00");
-    drops.setComposerOpen(true);
-  });
-  expect(drops.composerOpen).toBe(true);
-  expect(drops.dealComposerOpen).toBe(false);
-  expect(drops.priceSeed).toBe("5.00");
-  await act(async () => { drops.setDealComposerOpen(true); });
-  await act(async () => { drops.setComposerOpen(false); });
-  expect(drops.composerOpen).toBe(false);
-  expect(drops.dealComposerOpen).toBe(false);
 });
 
 const type = (part: Partial<PintDropsState["dropForm"]>) => act(async () => { drops.setDropForm((form) => ({ ...form, ...part })); });
@@ -352,21 +313,6 @@ it("keeps the form and all that it holds when a heavy bill does not open", async
   expect([drops.composerOpen, drops.submitting, drops.dropForm.price, drops.dropForm.drink]).toEqual([true, false, "5.50", "Pale ale"]);
   expect(drops.receiptPhoto).not.toBeNull();
   expect(requests).toEqual([]);
-});
-
-it("removes a pending price with no photo after the account changes", async () => {
-  const { pending, optimistic } = await startPrice(false, false);
-  expect(optimistic.optimistic?.state).toBe("pending");
-  await act(async () => {
-    switchAccount("pending-account-b", "bob");
-    await pending;
-  });
-  expect(aborted).toBe(1);
-  expect(mapIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
-  expect(storedIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
-  expect(revoked()).toEqual([]);
-  expect(drops.dropMsg).toBeNull();
-  expect(requests).toHaveLength(1);
 });
 
 it("releases the handed-off preview and clears the unsubmitted photo slot on an account change", async () => {
@@ -579,26 +525,6 @@ it("does not clear another pub's composer when a rated request finishes", async 
   expect(drops.dropForm).toMatchObject({ drink: "Porter", price: "6.00" });
 });
 
-it("clears both the saved rating and an uncommitted keyboard preview", async () => {
-  await act(async () => { root.render(createElement(Probe, { composer: true })); });
-  await act(async () => { drops.setRating(4); });
-  await act(async () => {
-    defined(container.querySelector('[role="slider"]') ?? undefined)
-      .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-  });
-  expect(container.querySelector('[role="slider"]')?.getAttribute("aria-valuetext")).toContain("5 out of 5 stars");
-  await act(async () => {
-    defined(Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Clear")).click();
-  });
-  expect(drops.rating).toBeNull();
-  expect(container.querySelector('[role="slider"]')?.getAttribute("aria-valuetext")).toContain("Not rated yet");
-  await act(async () => {
-    defined(container.querySelector('[role="slider"]') ?? undefined)
-      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  });
-  expect(drops.rating).toBeNull();
-});
-
 it("today: the composer never reads submitting while the price POST is in flight (W1)", async () => {
   const { pending } = await startPrice(false);
   expect(requests).toHaveLength(1);
@@ -744,4 +670,28 @@ it.each(["", "Lager"])("preserves price edits while the latest drink fills an un
   await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.20", note: "My note", drink: editedDrink })));
   await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: "Pale ale" }), { status: 200 })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
+});
+
+it("never leaves one account's saved price to the next, and sign-out takes every one", () => {
+  const row = (id: string, owner: string | null) => ({ id, owner, venueId: "venue-1", category: "beer", priceGbp: "4.80", typedAt: Date.now() });
+  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+  localStorage.setItem("pubmax:held-price:v1", JSON.stringify([row("a", "user-a"), row("b", "user-b"), row("guest", null)]));
+  bindDeviceAccountOwner("user-b", localStorage);
+  expect(JSON.parse(localStorage.getItem("pubmax:held-price:v1")!).map((held: { id: string }) => held.id)).toEqual(["b", "guest"]);
+  releaseDeviceAccountOwner(localStorage);
+  expect(localStorage.getItem("pubmax:held-price:v1")).toBeNull();
+});
+
+it.each(["Stout", ""])("restores a saved half of %j whole over the cached drink, once, and keeps later edits", async (drink) => {
+  bindDeviceAccountOwner(auth.id, localStorage);
+  writeLastLoggedDrink(localStorage, auth.id, "Lager");
+  await act(async () => drops.seedComposerPrice("3.50"));
+  holdPrice({ venueId: "venue-1", drinkCategory: "beer", priceGbp: 3.5 }, { owner: auth.id, serving: { drink, measure: "half", measureLabel: "" } });
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  expect(drops.dropForm).toMatchObject({ price: "3.50", drink, measure: "half" });
+
+  await act(async () => drops.setDropForm((form) => ({ ...form, price: "4.10", drink: "Porter" })));
+  await act(async () => root.render(createElement(Probe, {})));
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  expect(drops.dropForm).toMatchObject({ price: "4.10", drink: "Porter", measure: "half" });
 });

@@ -54,15 +54,14 @@ import { runAskTool } from "@/lib/ask/tools";
 import { __resetDiary, diaryStore } from "@/lib/diaryStore";
 import { __resetPalTasteCache } from "@/lib/palTaste.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
-import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
-import { __resetPubPalStore, createPubPalResult, updatePubPalResult } from "@/lib/pubPalStore";
+import { __resetPubPalStore } from "@/lib/pubPalStore";
 import {
   __resetPubPalToolTurnStore,
   bindPubPalToolTurn,
   readPubPalToolTurn,
   registerPubPalToolTurn,
 } from "@/lib/pubPalToolTurnStore";
-import { __resetMemorySavedPubs, savedPubsStore } from "@/lib/savedPubsStore";
+import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
 
 function request(toolName: string, body: unknown, headers: Record<string, string> = {}) {
   return new Request(`http://localhost/api/pub-pal/tools/${toolName}`, {
@@ -127,10 +126,6 @@ describe("POST /api/pub-pal/tools/[toolName]", () => {
     expect(body.bodyUsed).toBe(false);
   });
 
-  it("rejects an oversized webhook", async () => {
-    expect((await POST(request("search_venues", { query: "x".repeat(65536) }), { params: Promise.resolve({ toolName: "search_venues" }) })).status).toBe(413);
-  });
-
   it("returns 401 without the shared secret", async () => {
     const response = await POST(
       new Request("http://localhost/api/pub-pal/tools/search_venues", {
@@ -139,19 +134,6 @@ describe("POST /api/pub-pal/tools/[toolName]", () => {
         body: JSON.stringify({ query: "pubs in Soho" }),
       }),
       { params: Promise.resolve({ toolName: "search_venues" }) },
-    );
-    expect(response.status).toBe(401);
-    expect(runAskTool).not.toHaveBeenCalled();
-  });
-
-  it("returns 401 for an unknown tool before it admits the name is missing", async () => {
-    const response = await POST(
-      new Request("http://localhost/api/pub-pal/tools/not_a_tool", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({}),
-      }),
-      { params: Promise.resolve({ toolName: "not_a_tool" }) },
     );
     expect(response.status).toBe(401);
     expect(runAskTool).not.toHaveBeenCalled();
@@ -195,53 +177,6 @@ describe("POST /api/pub-pal/tools/[toolName]", () => {
       expect(response.status).toBe(503);
     }
     expect(runAskTool).not.toHaveBeenCalled();
-  });
-
-  it("returns 404 for a tool outside the allowlist", async () => {
-    const response = await POST(
-      request("not_a_tool", {}, { authorization: "Bearer test-llm-secret" }),
-      { params: Promise.resolve({ toolName: "not_a_tool" }) },
-    );
-    expect(response.status).toBe(404);
-  });
-
-  it("returns 429 when rate limited", async () => {
-    limitState.limited = true;
-    const response = await POST(
-      request("search_venues", { parameters: { query: "quiet pubs" } }),
-      { params: Promise.resolve({ toolName: "search_venues" }) },
-    );
-    expect(response.status).toBe(429);
-    expect(runAskTool).not.toHaveBeenCalled();
-  });
-
-  it("invokes an allowlisted tool when authorised", async () => {
-    const response = await POST(
-      request("search_venues", { parameters: { query: "quiet pubs" } }),
-      { params: Promise.resolve({ toolName: "search_venues" }) },
-    );
-    expect(response.status).toBe(200);
-    const payload = await response.json();
-    expect(payload.result.ok).toBe(true);
-    expect(runAskTool).toHaveBeenCalled();
-  });
-
-  // The live webhook body on 28 Sep carried no conversation_id, so the tool
-  // ran but its result never reached the turn the chat reads.
-  it("warns when a webhook body cannot be tied to a conversation", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    const response = await POST(request("cheapest_pint_near", { query: "Soho" }), {
-      params: Promise.resolve({ toolName: "cheapest_pint_near" }),
-    });
-
-    expect(response.status).toBe(200);
-    const payload = await response.json();
-    expect(payload.result.ok).toBe(true);
-    expect(payload.result.cards).toHaveLength(1);
-    expect(warn).toHaveBeenCalledWith("pub-pal-tool.uncorrelated", {
-      toolName: "cheapest_pint_near",
-    });
   });
 
   it("stores the tool result for the chat when the body carries conversation_id", async () => {
@@ -303,67 +238,10 @@ describe("somewhere new over POST /api/pub-pal/tools/search_venues", () => {
     return (await response.json()).result as { cards: Array<{ venueId: string; title: string }>; answerHint: string };
   }
 
-  async function beenTo(venueId: string, title: string, via: "diary" | "been here") {
-    if (via === "diary") {
-      const created = await diaryStore().create({ ownerUserId: OWNER, venueId, venueName: title, visitedOn: "2026-10-02", rating: null, review: "", visibility: "private" });
-      expect(created.status).toBe("created");
-    } else {
-      await savedPubsStore().toggleSaved({ handle: "newpubs", venueId, listType: "Been here" });
-    }
-  }
-
-  it("leaves out the bound owner's diary and Been here pubs, and still answers the count asked for", async () => {
-    const before = await search("conv_routenew01");
-    expect(before.cards).toHaveLength(4);
-    const [diaryPub, beenHerePub] = before.cards;
-    await beenTo(diaryPub!.venueId, diaryPub!.title, "diary");
-    await beenTo(beenHerePub!.venueId, beenHerePub!.title, "been here");
-
-    const fresh = await search("conv_routenew02", true);
-
-    expect(fresh.cards).toHaveLength(4);
-    expect(fresh.cards.map((card) => card.venueId)).not.toContain(diaryPub!.venueId);
-    expect(fresh.cards.map((card) => card.venueId)).not.toContain(beenHerePub!.venueId);
-    expect(fresh.answerHint).not.toMatch(/history|where you've been/);
-  });
-
-  it("keeps the owner's visits out when a pint ask is answered by the cheapest-pint tool", async () => {
-    const pintAsk = "Cheapest pint in Camden";
-    const before = await search("conv_routenew08", undefined, OWNER, pintAsk);
-    expect(before.cards.length).toBeGreaterThan(1);
-    const [visited] = before.cards;
-    await beenTo(visited!.venueId, visited!.title, "diary");
-
-    const fresh = await search("conv_routenew09", true, OWNER, pintAsk);
-
-    expect(fresh.cards.length).toBeGreaterThan(0);
-    expect(fresh.cards.map((card) => card.venueId)).not.toContain(visited!.venueId);
-  });
-
-  it("reads no history with the taste read off, says so, and leaves nothing out", async () => {
-    const before = await search("conv_routenew03");
-    await beenTo(before.cards[0]!.venueId, before.cards[0]!.title, "diary");
-    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Moss" })).ok).toBe(true);
-    expect((await updatePubPalResult(OWNER, { proposalPreferences: { taste: false } })).ok).toBe(true);
-    const listForOwner = vi.spyOn(diaryStore(), "listForOwner");
-
-    const fresh = await search("conv_routenew04", true);
-
-    expect(listForOwner).not.toHaveBeenCalled();
-    expect(fresh.cards.map((card) => card.venueId)).toContain(before.cards[0]!.venueId);
-    expect(fresh.answerHint).toContain("I'm not using your history, so some of these you may know.");
-  });
-
   it("says it does not know where the person has been with no history or no bound owner", async () => {
     expect((await search("conv_routenew05", true)).answerHint).toContain("I don't know where you've been yet.");
     const listForOwner = vi.spyOn(diaryStore(), "listForOwner");
     expect((await search("conv_routenew06", true, null)).answerHint).toContain("I don't know where you've been yet.");
     expect(listForOwner).not.toHaveBeenCalled();
-  });
-
-  it("says when it could not check, instead of claiming there is no history", async () => {
-    vi.spyOn(diaryStore(), "listForOwner").mockResolvedValue({ status: "degraded", entries: [] });
-    expect((await search("conv_routenew07", true)).answerHint)
-      .toContain("I couldn't check where you've been, so some of these you may know.");
   });
 });

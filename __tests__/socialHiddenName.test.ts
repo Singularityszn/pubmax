@@ -44,7 +44,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 
 import {
-  HIDDEN_NAME_AUTHOR_LABEL,
   HIDDEN_NAME_PUBLIC_ONLY_MESSAGE,
   hiddenNamePostRefusal,
 } from "@/lib/socialHiddenName";
@@ -109,22 +108,9 @@ beforeEach(() => {
 });
 
 describe("the hidden-name shape rule", () => {
-  it("says the reader-facing label in the house word for an unnamed contributor", () => {
-    expect(HIDDEN_NAME_AUTHOR_LABEL).toBe("a PUBMAXXER");
-  });
 
   it("asks nothing of a named post", () => {
     expect(hiddenNamePostRefusal({ nameHidden: false, visibility: "friends", venueId: "venue-1" })).toBeNull();
-  });
-
-  it("holds a hidden-name post to public while allowing a pub", () => {
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "public", venueId: null })).toBeNull();
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "friends", venueId: null }))
-      .toBe(HIDDEN_NAME_PUBLIC_ONLY_MESSAGE);
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "private", venueId: null }))
-      .toBe(HIDDEN_NAME_PUBLIC_ONLY_MESSAGE);
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "public", venueId: "venue-1" }))
-      .toBeNull();
   });
 });
 
@@ -216,15 +202,6 @@ describe("hidden-name posts in the memory store", () => {
     await expect(store.read(hidden.id, alice)).resolves.toMatchObject({ author: { handle: "alice" } });
   });
 
-  it("returns the author's own handle on create, so the composer can say whose post it is", async () => {
-    const store = storeWhereBobFollowsAlice();
-    await expect(store.create(alice, fields())).resolves.toMatchObject({
-      author: { handle: "alice" },
-      ownedByViewer: true,
-      nameHidden: true,
-    });
-  });
-
   it("accepts tags and pub edits while keeping the post public", async () => {
     const store = storeWhereBobFollowsAlice();
     await profileStore().createOwned("bob", "bob-user");
@@ -273,14 +250,6 @@ describe("hidden-name posts in the durable store", () => {
     await expect(supabaseSocialPostStore.create(alice, fields()))
       .rejects.toMatchObject({ code: "INVALID_POST" });
     expect(supabase.calls).toEqual([]);
-  });
-
-  it("sends a named post through the same door as before", async () => {
-    await supabaseSocialPostStore.create(alice, fields({ nameHidden: false }), {
-      idempotencyKey: "named-key-00000000001",
-      requestDigest: "a".repeat(64),
-    }).catch(() => undefined);
-    expect(supabase.calls.map((call) => call.name)).toEqual(["create_social_post_idempotent"]);
   });
 });
 

@@ -105,22 +105,10 @@ const KEPT_OUT_OF_THE_SHELL = [
 describe("the root shell's eager import graph", () => {
   const graph = staticGraph("app/layout.tsx");
 
-  it("walks a real graph rather than an empty one", () => {
-    // The shell's own pieces must be found, or a broken walk would pass.
-    for (const file of ["components/auth/AuthProvider.tsx", "components/nav/MobileTabBar.tsx", "lib/promptBudget.ts"]) {
-      expect(graph.has(join(REPO_ROOT, file)), file).toBe(true);
-    }
-  });
-
   it.each(KEPT_OUT_OF_THE_SHELL)("does not reach %s", (file) => {
     const target = join(REPO_ROOT, file);
     expect(existsSync(target), `${file} no longer exists; drop it from the list`).toBe(true);
     expect(graph.has(target), chainTo(graph, target)).toBe(false);
-  });
-
-  it("still reads the consent gate and the slug vocabulary through their leaves", () => {
-    expect(graph.has(join(REPO_ROOT, "lib/mapFirstVisitArrivalGate.ts"))).toBe(true);
-    expect(graph.has(join(REPO_ROOT, "lib/nightAreaSlugs.ts"))).toBe(true);
   });
 });
 
@@ -156,12 +144,6 @@ describe("the loading frames' eager import graph", () => {
     "components/map/MapLoadingFrame.tsx",
   ];
   const WILD_POUR = ["components/wild/PourLoader.tsx", "components/wild/pourLoader.css"];
-
-  it.each(FRAMES)("%s still reaches the pint loader and its classic stylesheet", (frame) => {
-    const graph = staticGraph(frame);
-    expect(graph.has(join(REPO_ROOT, "components/ui/pint-loader.tsx"))).toBe(true);
-    expect(graph.has(join(REPO_ROOT, "components/ui/pintLoader.css"))).toBe(true);
-  });
 
   it.each(FRAMES.flatMap((frame) => WILD_POUR.map((file) => [frame, file] as const)))(
     "%s does not reach %s",

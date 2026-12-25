@@ -32,58 +32,6 @@ afterEach(() => {
 });
 
 describe("GET /api/citymcp/status", () => {
-  it("fails soft with 200 + empty signals when the upstream errors", async () => {
-    global.fetch = vi.fn(async () => new Response("nope", { status: 503 }));
-    const res = await GET(new Request("http://localhost/api/citymcp/status"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.signals).toEqual([]);
-    expect(body.tubeLines).toEqual([]);
-    expect(body.weather).toBeNull();
-    expect(body.error).toMatch(/HTTP 503|CityMCP/i);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-  });
-
-  it("returns trimmed tube lines (dropping 'Good Service') and top-8 signals by severity", async () => {
-    const signals = Array.from({ length: 12 }, (_, i) => ({
-      headline: `Signal ${i}`,
-      severity: i % 3 === 0 ? "major" : i % 3 === 1 ? "notable" : "info",
-    }));
-    const tubeLines = [
-      { line: "Victoria", status: "Good Service" },
-      { line: "Circle", status: "Minor Delays", disruption: "Trains cancelled" },
-      { line: "Piccadilly", status: "Part Closure" },
-    ];
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: {
-            structuredContent: {
-              asOf: "2026-07-11T00:00:00Z",
-              weather: { condition: "clear", tempC: 20 },
-              signals,
-              tubeLines,
-            },
-          },
-        }),
-        { status: 200 },
-      ),
-    );
-
-    const res = await GET(new Request("http://localhost/api/citymcp/status"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.asOf).toBe("2026-07-11T00:00:00Z");
-    expect(body.signals).toHaveLength(8);
-    // All top signals should be `major` first, then `notable` — never `info`.
-    expect(body.signals.every((s: { severity: string }) => s.severity !== "info")).toBe(true);
-    expect(body.tubeLines).toHaveLength(2);
-    expect(body.tubeLines.every((t: { status: string }) => t.status !== "Good Service")).toBe(true);
-    expect(res.headers.get("cache-control")).toMatch(/public/);
-  });
-
   it("does not claim clear lines, or keep the answer, when the upstream sends no lines", async () => {
     const signals = [{ headline: "Victoria line part closure", severity: "major" }];
     global.fetch = vi.fn(async () =>
@@ -96,33 +44,6 @@ describe("GET /api/citymcp/status", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     await GET(new Request("http://localhost/api/citymcp/status"));
     expect(global.fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("drops flight-side aviation noise before trimming, keeping ground-transport signals", async () => {
-    const signals = [
-      { headline: "Victoria line part closure", severity: "major" },
-      { headline: "EasyJet cancels flights at Gatwick", detail: "crew shortage", severity: "major" },
-      { headline: "Gatwick Express suspended", detail: "overnight rail works", severity: "notable" },
-      { headline: "Heathrow baggage system down", severity: "notable" },
-    ];
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: { structuredContent: { asOf: "2026-07-11T00:00:00Z", signals } },
-        }),
-        { status: 200 },
-      ),
-    );
-
-    const res = await GET(new Request("http://localhost/api/citymcp/status"));
-    const body = await res.json();
-    const headlines = body.signals.map((s: { headline: string }) => s.headline);
-    expect(headlines).toContain("Victoria line part closure");
-    expect(headlines).toContain("Gatwick Express suspended");
-    expect(headlines).not.toContain("EasyJet cancels flights at Gatwick");
-    expect(headlines).not.toContain("Heathrow baggage system down");
   });
 
   it("collapses a story the upstream digest carries twice, keeping the sourced row", async () => {

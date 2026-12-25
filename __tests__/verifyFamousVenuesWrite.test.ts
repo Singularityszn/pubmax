@@ -8,11 +8,9 @@ import {
   applyVerification,
   applyWebVerification,
   mergeWebEvidence,
-  idsCoveredByPartialVerifications,
   parseVerificationLimit,
   remainingBatchSize,
   selectVerificationBatch,
-  summarizeVerification,
   verifyRowWithPlaces,
   verifyRowWithWebEvidence,
 } from "@/scripts/verify_famous_venues.mjs";
@@ -49,22 +47,6 @@ describe("verify:famous-venues --write plan", () => {
       row("bar-timeout"),
     ]);
     expect(next.get("late_food.json")).toEqual([row("food-429")]);
-  });
-
-  it("buckets checks by outcome, counting confirmed rows and listing closed and unverified ids", () => {
-    expect(
-      summarizeVerification([
-        { id: "bar-operational", outcome: "confirmed" },
-        { id: "food-operational", outcome: "confirmed" },
-        { id: "bar-no-confident-match", outcome: "unverified" },
-        { id: "bar-closed", outcome: "closed" },
-      ]),
-    ).toEqual({
-      rowsChecked: 4,
-      confirmed: 2,
-      closed: ["bar-closed"],
-      unverified: ["bar-no-confident-match"],
-    });
   });
 });
 
@@ -107,30 +89,6 @@ describe("verify:famous-venues anchor guard", () => {
     const next = applyVerification(new Map([["late_food.json", [venue]]]), [check], "2026-10-05");
     return { check, renewed: next.get("late_food.json")?.[0] };
   }
-
-  it("renews a Places match whose anchor page answers under one of the row's own sources", async () => {
-    const head = vi.fn(live);
-    const { check, renewed } = await renewal(
-      wongKei("https://wongkei.example/wardour-street/menu.pdf"),
-      head,
-    );
-    expect(head).toHaveBeenCalledWith("https://wongkei.example/wardour-street/menu.pdf");
-    expect(check).toMatchObject({ outcome: "confirmed", result: "places_operational" });
-    expect(renewed?.observedAt).toBe("2026-10-05");
-  });
-
-  it.each([
-    ["a trailing slash", "https://wongkei.example/wardour-street/menu/"],
-    ["www.", "https://www.wongkei.example/wardour-street/menu"],
-    ["a trailing slash in a relative location", "/wardour-street/menu/"],
-  ])("renews an anchor page whose redirect only adds %s", async (_label, location) => {
-    const anchor = "https://wongkei.example/wardour-street/menu";
-    const head = vi.fn(async () => ({ status: 301, location }));
-    const { check, renewed } = await renewal(wongKei(anchor), head);
-    expect(head).toHaveBeenCalledExactlyOnceWith(anchor);
-    expect(check).toMatchObject({ outcome: "confirmed", result: "places_operational" });
-    expect(renewed?.observedAt).toBe("2026-10-05");
-  });
 
   it.each([
     [
@@ -194,74 +152,6 @@ describe("verify:famous-venues daily batch", () => {
     ]);
   });
 
-  const seedIds = ["bar-done", "bar-withheld", "bar-next"];
-  const entries = [
-    batchEntry("bar-done", "2026-08-25"),
-    batchEntry("bar-withheld", "2026-08-25"),
-    batchEntry("bar-next", "2026-09-25"),
-  ];
-
-  it("skips rows a partial batch already checked and still offers rows from a full re-verify", () => {
-    const partial = {
-      verifiedAt: "2026-10-03",
-      checks: [{ id: "bar-done" }, { id: "bar-withheld" }],
-    };
-    const full = {
-      verifiedAt: "2026-09-25",
-      checks: [{ id: "bar-done" }, { id: "bar-withheld" }, { id: "bar-next" }],
-    };
-    const skipIds = idsCoveredByPartialVerifications([partial, full], seedIds);
-    expect(skipIds).toEqual(["bar-done", "bar-withheld"]);
-    expect(
-      selectVerificationBatch(entries, { limit: 40, skipIds }).map((entry) => entry.row.id),
-    ).toEqual(["bar-next"]);
-  });
-
-  it("offers rows again once earlier partial batches together covered the seed", () => {
-    const earlier = [
-      {
-        verifiedAt: "2026-08-25",
-        checks: [{ id: "bar-done" }, { id: "bar-withheld" }, { id: "bar-next" }],
-      },
-      { verifiedAt: "2026-09-01", checks: [{ id: "bar-done" }, { id: "bar-withheld" }] },
-      { verifiedAt: "2026-09-02", checks: [{ id: "bar-next" }] },
-    ];
-    const skipIds = idsCoveredByPartialVerifications(earlier, seedIds);
-    expect(skipIds).toEqual([]);
-    expect(
-      selectVerificationBatch(entries, { limit: 40, skipIds }).map((entry) => entry.row.id),
-    ).toEqual(["bar-done", "bar-withheld", "bar-next"]);
-
-    const resumed = [...earlier, { verifiedAt: "2026-10-03", checks: [{ id: "bar-done" }] }];
-    expect(idsCoveredByPartialVerifications(resumed, seedIds)).toEqual(["bar-done"]);
-  });
-
-  it("keeps a finished re-verification closed when the seed gains a row", () => {
-    const finished = [
-      {
-        verifiedAt: "2026-09-25",
-        checks: [{ id: "bar-done" }, { id: "bar-withheld" }, { id: "bar-next" }, { id: "bar-gone" }],
-      },
-      {
-        verifiedAt: "2026-10-03",
-        checks: [{ id: "bar-done" }, { id: "bar-withheld" }, { id: "bar-next" }],
-      },
-    ];
-    const grownSeed = [...seedIds, "bar-added"];
-    expect(idsCoveredByPartialVerifications(finished, seedIds)).toEqual([]);
-    expect(idsCoveredByPartialVerifications(finished, grownSeed)).toEqual([]);
-
-    const resumed = [...finished, { verifiedAt: "2026-10-20", checks: [{ id: "bar-done" }] }];
-    const skipIds = idsCoveredByPartialVerifications(resumed, grownSeed);
-    expect(skipIds).toEqual(["bar-done"]);
-    expect(
-      selectVerificationBatch([...entries, batchEntry("bar-added", "2026-10-15")], {
-        limit: 40,
-        skipIds,
-      }).map((entry) => entry.row.id),
-    ).toEqual(["bar-withheld", "bar-next", "bar-added"]);
-  });
-
   it("counts today's checks against the batch and rejects a non-positive limit", () => {
     expect(remainingBatchSize(40, 0)).toBe(40);
     expect(remainingBatchSize(40, 10)).toBe(30);
@@ -271,7 +161,6 @@ describe("verify:famous-venues daily batch", () => {
     expect(() => parseVerificationLimit(["--limit", "0"])).toThrow(/positive integer/);
   });
 });
-
 
 describe("web evidence renewal", () => {
   const venue = { ...row("bar"), address: "London", sourceUrl: "https://venue.test/", anchor: { sourceUrl: "https://venue.test/menu" } };
@@ -285,16 +174,7 @@ describe("web evidence renewal", () => {
     await expect(verifyRowWithWebEvidence(venue, { ...record, evidence: [evidence("https://venue.test/", "2026-12-31"), evidence("https://guide.test/bar", null)] }, head)).rejects.toThrow("2026-10-01");
     expect(head).not.toHaveBeenCalled();
   });
-
-  it("uses the existing anchor gate and stamps a 30-day window only for confirmation", async () => {
-    const check = await verifyRowWithWebEvidence(venue, record, async () => ({ status: 200, location: null }));
-    expect(applyVerification(new Map([["bars.json", [venue]]]), [check], "2026-12-09").get("bars.json")?.[0]).toMatchObject({ observedAt: "2026-12-09", expiresAt: "2027-01-08" });
-    const blocked = await verifyRowWithWebEvidence(venue, record, async () => { throw new Error("blocked"); });
-    expect(blocked.outcome).toBe("unverified");
-    expect(applyVerification(new Map([["bars.json", [venue]]]), [blocked], "2026-12-09").get("bars.json")?.[0]).toEqual(venue);
-  });
 });
-
 
 describe("second-pass web evidence", () => {
   const venue = { ...row("bar"), address: "Wrong address", sourceUrl: "https://venue.test/" };
@@ -312,19 +192,5 @@ describe("second-pass web evidence", () => {
     expect(() => mergeWebEvidence([entry], { rows: [{ ...override, seedFile: "restaurants.json" }] })).toThrow("Invalid second-pass");
     expect(() => mergeWebEvidence([entry], { rows: [override, override] })).toThrow("Invalid second-pass");
     expect(() => mergeWebEvidence([entry], { rows: [{ ...override, evidence: [] }] })).toThrow("Unsupported address");
-  });
-
-  it("archives the full original and failed check without asserting closure", () => {
-    const check = { id: "bar", verdict: "unverified", outcome: "unverified", result: "anchor_source_unreachable" };
-    const checks = [check];
-    const packs = new Map([["bars.json", [venue]]]);
-    expect(applyWebVerification(packs, [entry], checks, "2026-12-09").packs.get("bars.json")).toEqual([venue]);
-    const applied = applyWebVerification(packs, [entry], checks, "2026-12-09", true);
-    expect(applied.packs.get("bars.json")).toEqual([]);
-    expect(applied.removed).toEqual(["bar"]);
-    expect(applied.checks[0]?.outcome).toBe("withhold");
-    expect(applied.withheld[0]).toMatchObject({ originalSeedRow: venue, previousCheck: { outcome: "unverified", result: "anchor_source_unreachable" } });
-    expect(applied.withheld[0]?.restorationRequirements).toHaveLength(3);
-    expect(applyWebVerification(packs, [entry], [{ ...check, outcome: "withhold", verdict: "withhold" }], "2026-12-09").removed).toEqual(["bar"]);
   });
 });

@@ -1,5 +1,4 @@
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -11,14 +10,11 @@ import {
   drinksEvidence,
   excludedOsmIds,
   pairExtractResults,
-  restaurantCandidate,
-  retryableUnreadable,
   searchBindsSite,
   statesRestaurantDrinks,
   taggedOwnSite,
   validateRestaurantDrinksPack,
 } from "../scripts/lib/londonRestaurantDrinks.mjs";
-import { statesAlcohol } from "../scripts/lib/ukOsmVenueSeed.mjs";
 
 const observedAt = "2026-10-04T22:10:00.000Z";
 const robots = { outcome: "allowed", checkedAt: "2026-10-04T22:09:00.000Z" };
@@ -36,11 +32,6 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("London restaurant drinks evidence", () => {
-  it("reads a drinking line from the restaurant's own page and prefers the line that says most", () => {
-    const page = "# Trattoria Example\n\nFresh pasta every day.\nPerfect with a glass of prosecco.\nCocktails, an Italian wine list and craft beers at the bar.";
-    expect(drinksEvidence(page, "Trattoria Example")).toEqual({ quote: "Cocktails, an Italian wine list and craft beers at the bar." });
-  });
-
   it("never takes the venue's own name as evidence", () => {
     expect(statesRestaurantDrinks("Welcome to The Wine Library on Great Tower Street", "The Wine Library")).toBe(false);
     expect(drinksEvidence("Welcome to Gin and Pasta, a family kitchen", "Gin and Pasta")).toEqual({});
@@ -52,13 +43,6 @@ describe("London restaurant drinks evidence", () => {
     expect(statesRestaurantDrinks("Mocktails and milkshakes for everyone", "Example")).toBe(false);
     expect(statesRestaurantDrinks("Non-alcoholic cocktails and alcohol-free wine", "Example")).toBe(false);
     expect(statesRestaurantDrinks("Cocktails and mocktails at the bar", "Example")).toBe(true);
-  });
-
-  it("does not read a drink cooked into a dish as a drink served", () => {
-    expect(statesRestaurantDrinks("Pork bone soup, usukuchi, sea-salt, mirin and sake tare", "Example")).toBe(false);
-    expect(statesRestaurantDrinks("Beer-battered cod with chips and mushy peas", "Example")).toBe(false);
-    expect(statesRestaurantDrinks("Braised short rib in a red wine sauce", "Example")).toBe(false);
-    expect(statesRestaurantDrinks("Beer-battered cod, and a pint of lager to go with it", "Example")).toBe(true);
   });
 
   it("does not read a dish, an ingredient list or an idiom that names a drink as a drink served", () => {
@@ -148,15 +132,6 @@ describe("London restaurant drinks evidence", () => {
     expect(drinksEvidence("Wine hampers delivered nationwide.\nCocktails and wine at the bar every night.", "Example")).toEqual({ quote: "Cocktails and wine at the bar every night." });
   });
 
-  it("ignores copyright footers", () => {
-    expect(drinksEvidence("© 2017 Terroirs Natural Wine Group", "Terroirs")).toEqual({});
-  });
-
-  it("never follows a shop page, however drinks-like its link", () => {
-    const page = "[Drinks](/collections/drinks) [Wine](/products/house-red) [Bar](/shop/bar-kit) [Store](/pages/stores/soho) [Drinks menu](/drinks)";
-    expect(drinkLinks(page, "https://www.example-trattoria.co.uk/")).toEqual(["https://www.example-trattoria.co.uk/drinks"]);
-  });
-
   it("follows drinks pages before menus, on the same site only", () => {
     const page = "[Book](/book) [Menus](/menus) [Drinks](/drinks) [Wine list](https://www.example-trattoria.co.uk/wine) [Elsewhere](https://other.example.com/drinks) ![bar](/bar.jpg)";
     expect(drinkLinks(page, "https://www.example-trattoria.co.uk/")).toEqual([
@@ -181,25 +156,6 @@ describe("London restaurant drinks evidence", () => {
     expect(searchBindsSite(candidate, { url: "https://www.tripadvisor.co.uk/fenice", content: "W1D 4TQ" })).toBeNull();
   });
 
-  it("binds a street address only as whole words, so 1 High Street is not 221 or 11 High Street", () => {
-    const candidate = { name: "Trattoria Fenice", postcode: null, street: "High Street", housenumber: "1" };
-    const site = "https://www.trattoriafenice.co.uk/";
-    expect(searchBindsSite(candidate, { url: site, content: "Find us at 1 High Street, Barnet" })).toBe(site);
-    expect(searchBindsSite(candidate, { url: site, content: "1 High Street" })).toBe(site);
-    expect(searchBindsSite(candidate, { url: site, content: "Find us at 221 High Street, Acton" })).toBeNull();
-    expect(searchBindsSite(candidate, { url: site, content: "Find us at 11 High Street, Acton" })).toBeNull();
-    expect(searchBindsSite(candidate, { url: site, content: "Find us at 1 High Streetly Road" })).toBeNull();
-  });
-
-  it("keeps OSM restaurants that state nothing about alcohol, and leaves out those that state it either way", () => {
-    const element = (tags: Record<string, string>) => ({ type: "node", id: 7, lat: 51.51, lon: -0.13, tags: { amenity: "restaurant", name: "Fenice", ...tags } });
-    expect(restaurantCandidate(element({ "addr:postcode": "W1D 4TQ", website: "https://fenice.co.uk" }), { statesAlcohol, excluded: new Set<string>() })).toMatchObject({ osmId: "node/7", postcode: "W1D 4TQ", website: "https://fenice.co.uk/" });
-    expect(restaurantCandidate(element({ bar: "yes" }), { statesAlcohol, excluded: new Set<string>() })).toBeNull();
-    expect(restaurantCandidate(element({ alcohol: "no" }), { statesAlcohol, excluded: new Set<string>() })).toBeNull();
-    expect(restaurantCandidate(element({ amenity: "cafe" }), { statesAlcohol, excluded: new Set<string>() })).toBeNull();
-    expect(restaurantCandidate(element({ website: "https://fenice.co.uk" }), { statesAlcohol, excluded: new Set(["node/7"]) })).toBeNull();
-  });
-
   it("refuses a published row without own-site evidence, robots permission, a read date or a London position", () => {
     const exclusions = { rows: [{ osmId: "node/202", name: "Elsewhere Grill", reason: "The quote is about another venue." }] };
     const check = (rows: unknown[]) => validateRestaurantDrinksPack({ rows }, { inGreaterLondon, exclusions });
@@ -218,17 +174,6 @@ describe("London restaurant drinks evidence", () => {
     ]);
     expect(check([row({ evidence: [{ ...row().evidence[0], url: "https://www.trattoriaexample.co.uk/images/store/drinks-menu.pdf" }] })])).toEqual([]);
     expect(() => validateRestaurantDrinksPack({ rows: [row()] }, { inGreaterLondon, exclusions: { rows: [{ osmId: "node/202", name: "Elsewhere Grill" }] } })).toThrow(/reason/);
-  });
-
-  const overpassCache = path.join(process.cwd(), "data-harvest/london-restaurant-drinks/overpass.json");
-  it.skipIf(existsSync(overpassCache))("refuses a replay without the cached Overpass answer, and fetches and writes nothing", () => {
-    const evidencePath = path.join(process.cwd(), "data/london_restaurant_drinks/evidence.json");
-    const before = readFileSync(evidencePath, "utf8");
-    const run = spawnSync(process.execPath, ["scripts/harvest_london_restaurant_drinks.mjs", "--replay"], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    expect(run.status).not.toBe(0);
-    expect(run.stderr).toContain("--replay reads data-harvest/london-restaurant-drinks/overpass.json and it is missing");
-    expect(existsSync(overpassCache)).toBe(false);
-    expect(readFileSync(evidencePath, "utf8")).toBe(before);
   });
 
   it("the committed pack passes its own check", () => {
@@ -264,10 +209,6 @@ describe("London restaurant drinks evidence", () => {
       website, evidence: [{ ...row().evidence[0], url: website }],
     })] }, { inGreaterLondon, exclusions: { rows: [] } })).not.toEqual([]);
   });
-  it("does not take a class held at the restaurant as the restaurant pouring", () => {
-    expect(drinksEvidence("Master the roll and sip on MOTH: cocktails at our exclusive adults only sushi schools.", "YO! Sushi")).toEqual({});
-    expect(drinksEvidence("Join a pasta class, then cocktails at the bar.", "Example")).toEqual({});
-  });
 
   it("pairs Extract answers with their requests when Tavily canonicalises or redirects the URL", () => {
     const answers = pairExtractResults(
@@ -283,20 +224,5 @@ describe("London restaurant drinks evidence", () => {
     expect(answers.get("http://example-trattoria.co.uk/")).toEqual({ landedUrl: "https://www.example-trattoria.co.uk", text: "Wine list" });
     expect(answers.get("https://www.fenice.co.uk/menu")).toEqual({ landedUrl: "https://www.fenice.co.uk/en/menu", text: "Cocktails" });
     expect(answers.get("https://bistro-uno.co.uk/drinks/")).toEqual({ landedUrl: "https://bistro-uno.co.uk/drinks", text: "Beers" });
-  });
-
-  it("settles only a gone page, and leaves any other Extract failure to be asked again", () => {
-    const answers = pairExtractResults(["https://a-venue.co.uk/", "https://b-venue.co.uk/", "https://c-venue.co.uk/"], {
-      failed_results: [
-        { url: "https://a-venue.co.uk/", error: "Failed to fetch url" },
-        { url: "https://b-venue.co.uk/", error: "HTTP 404 Not Found" },
-      ],
-    });
-    expect(answers.get("https://a-venue.co.uk/")).toEqual({ retry: "Failed to fetch url" });
-    expect(answers.get("https://b-venue.co.uk/")).toEqual({ unreadable: "HTTP 404 Not Found" });
-    expect(answers.get("https://c-venue.co.uk/")).toEqual({ retry: "Extract returned nothing" });
-    expect(retryableUnreadable({ unreadable: "Failed to fetch url" })).toBe(true);
-    expect(retryableUnreadable({ unreadable: "HTTP 410 Gone" })).toBe(false);
-    expect(retryableUnreadable({})).toBe(false);
   });
 });

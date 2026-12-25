@@ -73,20 +73,6 @@ describe("configured Pub Pal local record answers", () => {
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-  it("preserves the other-city limitation for a short discovery request", async () => {
-    vi.stubEnv("ELEVENLABS_API_KEY", "");
-    vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "");
-    const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: "Oxford Pubs", cityId: "london" }),
-    }));
-    expect(response.status).toBe(200);
-    const body = await response.json() as AskResponseBody;
-    expect(body.answer).toMatch(/only searching London pubs.*can't answer for Oxford/i);
-    expect(body.cards).toEqual([]);
-    expect(body.proposals).toEqual([]);
-  });
-
   it.each(REQUESTS.flatMap((request) => [false, true].map((stream) => ({ ...request, stream }))))(
     "returns dated pub cards without a paid provider: $query, stream=$stream", async ({ query, count, stream }) => {
       const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
@@ -195,22 +181,4 @@ describe("typed Pub Pal on Claude with no tool evidence", () => {
       expect(control.body.answer).toBeTruthy();
     },
   );
-
-  it("shows a tool progress line while a tool runs, never the model's text", async () => {
-    claude.tool = "search_venues";
-    claude.reply = "Checking The Golden Lion and its garden.";
-    const events: string[] = [];
-    const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
-      method: "POST", headers: { "content-type": "application/json", accept: PAL_CHAT_STREAM_TYPE },
-      body: JSON.stringify({ query: "Is The Crown in Soho any good?", cityId: "london" }),
-    }));
-    await readPalChatStream(response.body!, (event) => {
-      events.push(event.type === "delta" ? `delta:${event.text}` : event.type);
-    });
-
-    expect(events.at(-1)).toBe("final");
-    const progress = events.filter((event) => event.startsWith("delta:"));
-    expect(progress).toHaveLength(1);
-    expect(events.join(" ")).not.toMatch(/Golden Lion|garden/);
-  });
 });

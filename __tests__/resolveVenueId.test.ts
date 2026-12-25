@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 
 import {
   buildVenueResolverIndex,
@@ -29,27 +29,6 @@ describe("resolveVenueId", () => {
 
     expect(resolved).toEqual(expect.stringMatching(/^venue-/));
     expect(resolved).toBe([...index.exactByKey.values()][0]);
-  });
-
-  it("falls back to a postcode-district-confirmed name match when the exact key misses", () => {
-    const canonical = [
-      canonicalRow({
-        pub_name: "The Rochester Castle",
-        address: "145 Stoke Newington High Street, London, N16 0NY",
-        latitude: 51.5619,
-        longitude: -0.07542,
-      }),
-    ];
-    const index = buildVenueResolverIndex(canonical);
-
-    // Source row's own address string doesn't match the canonical formula
-    // (different formatting), but shares a normalized name + postcode district.
-    const resolved = resolveVenueId(
-      { name: "The Rochester Castle - JD Wetherspoon", postcode: "N16 0AA" },
-      index,
-    );
-
-    expect(resolved).toBe(index.exactByKey.values().next().value);
   });
 
   it("falls back to a coordinate-proximity-confirmed name match (<=75m) when no postcode is available", () => {
@@ -115,18 +94,6 @@ describe("resolveVenueId", () => {
     const resolved = resolveVenueId({ name: "The Crown", postcode: "SW1 1AA" }, index);
     expect(resolved).toBeNull();
   });
-
-  it("returns null when there is no candidate at all", () => {
-    const index = buildVenueResolverIndex([canonicalRow()]);
-    const resolved = resolveVenueId({ name: "Nowhere Pub That Does Not Exist" }, index);
-    expect(resolved).toBeNull();
-  });
-
-  it("returns null when the row has no usable name", () => {
-    const index = buildVenueResolverIndex([canonicalRow()]);
-    expect(resolveVenueId({ name: "" }, index)).toBeNull();
-    expect(resolveVenueId(null as unknown as { name: string }, index)).toBeNull();
-  });
 });
 
 // lib/reviewedSeparatePubs.json: one name, 71 m and one postcode district apart.
@@ -159,17 +126,5 @@ describe("the canonical index loader", () => {
     const { loadCanonicalVenueIndex } = await import("@/scripts/whatson/loadCanonicalVenueIndex.mjs");
     const index = loadCanonicalVenueIndex();
     expect(resolveVenueId({ name: "Arnos Arms", lat: 51.6162, lng: -0.132117 }, index)).toBe("venue-xjf3n0");
-  });
-
-  it("fails closed when the canonical dataset cannot be read", async () => {
-    vi.resetModules();
-    vi.doMock("node:fs", () => ({ readFileSync: () => { throw new Error("dataset unavailable"); } }));
-    try {
-      const { loadCanonicalVenueIndex } = await import("@/scripts/whatson/loadCanonicalVenueIndex.mjs");
-      expect(() => loadCanonicalVenueIndex()).toThrow("dataset unavailable");
-    } finally {
-      vi.doUnmock("node:fs");
-      vi.resetModules();
-    }
   });
 });

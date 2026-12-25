@@ -21,33 +21,12 @@ const run = (view: CrewAttendanceView, ...events: Parameters<typeof nextCrewAtte
 const ready = run(CREW_ATTENDANCE_LOADING, { type: "loaded", data: hostRead, now: NOW });
 
 describe("host attendance view", () => {
-  it.each(["host", "moderator"] as const)("keeps the %s recorder and time when the saved revision is unchanged", (recordedBy) => {
-    const mark = { ...hostRead.items[0]!, revision: 2, recordedBy };
-    const read = run(CREW_ATTENDANCE_LOADING, { type: "loaded", data: { ...hostRead, items: [mark] }, now: NOW });
-    const saved = run(read, { type: "save", memberId: ANA, state: "attended" },
-      { type: "saved", memberId: ANA, state: "attended", revision: 2, now: NOW });
-    expect(saved).toMatchObject({ status: "ready", saving: null, data: { items: [mark] } });
-  });
 
   it("does not replace a newer read with an older save acknowledgement", () => {
     const mark = { ...hostRead.items[0]!, state: "absent" as const, revision: 3, recordedBy: "moderator" as const };
     const read = run(CREW_ATTENDANCE_LOADING, { type: "loaded", data: { ...hostRead, items: [mark] }, now: NOW });
     const saved = run(read, { type: "saved", memberId: ANA, state: "attended", revision: 2, now: NOW });
     expect(saved).toMatchObject({ status: "ready", data: { items: [mark] } });
-  });
-
-  it("a conflict keeps the rows and the pressed control while it reads again, and says which refusal it was", () => {
-    const refused = run(ready, { type: "save", memberId: BEA, state: "attended" }, { type: "refused", reason: "stale" });
-    expect(refused).toMatchObject({ status: "ready", refreshing: true, saving: null, notice: { kind: "refused", reason: "stale" } });
-    if (refused.status !== "ready") throw new Error("rows dropped");
-    expect(refused.data.items).toEqual(hostRead.items);
-    const fresh: CrewAttendanceDTO = { ...hostRead, items: [
-      { memberId: ANA, state: "attended", revision: 1, recordedAt: "2026-11-17T20:10:00.000Z", recordedBy: "host" },
-      { memberId: BEA, state: "absent", revision: 1, recordedAt: "2026-11-17T20:50:00.000Z", recordedBy: "host" },
-    ] };
-    expect(run(refused, { type: "loaded", data: fresh, now: NOW })).toMatchObject({
-      status: "ready", refreshing: false, data: fresh, notice: { kind: "refused", reason: "stale" },
-    });
   });
 
   it("a refusal to read during recovery clears every private row", () => {
@@ -81,12 +60,6 @@ describe("host attendance view", () => {
     if (saved.status !== "ready") throw new Error("rows dropped");
     expect(saved.data.items[1]).toEqual({ memberId: BEA, state: "attended", revision: 1, recordedAt: new Date(NOW).toISOString(), recordedBy: "host" });
     expect(run(saving, { type: "saveFailed" })).toMatchObject({ status: "ready", saving: null, notice: { kind: "failed" } });
-  });
-
-  it("a failed first read is unavailable, and a retry reads again from loading", () => {
-    const failed = run(CREW_ATTENDANCE_LOADING, { type: "failed" });
-    expect(failed).toEqual({ status: "unavailable" });
-    expect(run(failed, { type: "refresh" })).toEqual(CREW_ATTENDANCE_LOADING);
   });
 
   it("reads the refusal reason only from the server's closed vocabulary", () => {

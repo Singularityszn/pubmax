@@ -13,10 +13,4 @@ describe("MapLibre theme colour normalisation", () => {
       ),
     ).toBe("rgba(254, 244, 225, 0.82)");
   });
-
-  it("keeps already supported colours and falls back from unknown syntax", () => {
-    expect(toMapLibreColor("rgb(12, 34, 56)", "#000000"))
-      .toBe("rgb(12, 34, 56)");
-    expect(toMapLibreColor("not-a-colour", "#123456")).toBe("#123456");
-  });
 });

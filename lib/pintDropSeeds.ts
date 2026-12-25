@@ -14,8 +14,8 @@ import type { LastPintDecisionKind } from "@/lib/tfl";
 //   there is exactly one Pint-Drop render path and no writes to live storage.
 //
 // venueId values are the content-hashed stable ids for the dataset rows
-// (stableVenueIdFromKey(venueGroupingKey(row))). __tests__/pintDropSeeds.test.ts
-// pins each London id against public/data/pint_prices_app_dataset.json.
+// (stableVenueIdFromKey(venueGroupingKey(row))), from
+// public/data/pint_prices_app_dataset.json.
 // Manchester seeds live in lib/cities/manchester/pintDropSeeds.ts and are
 // pinned against public/data/cities/manchester/venues_slim.json.
 
@@ -206,7 +206,7 @@ export const londonDemoPintDrops: PintDrop[] = seeds.map((seed) => ({
   ...(seed.lastTrainDecision ? { lastTrainDecision: seed.lastTrainDecision } : {}),
 }));
 
-export { manchesterDemoPintDrops };
+
 
 /**
  * All city demo seeds — used for per-venue lookups (`demoDropsFor`) and

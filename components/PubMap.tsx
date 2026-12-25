@@ -846,6 +846,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // or the mounted map adopts a walking-route link.
   const [activeCrawl, setActiveCrawl] = useActiveCuratedCrawl<CuratedCrawl>(seed.activeCrawl, walkRequest);
   const curatedWalk = activeCrawl?.walk;
+  const desktopSplitListVisible = splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable);
+  // The reader's own plan takes the list's place, as an open pub does. A walk or a suggestion opens beside it.
+  const planColumnOpen = desktopSplitListVisible && planningOpen && mode === "build" && !curatedWalk;
   const applyCuratedCrawlHydration = useCallback((hydration: CuratedCrawlHydration) => {
     setMode("build");
     setBuiltIds(hydration.crawl.venueIds);
@@ -1625,7 +1628,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
   const storyOpen = activeLandmark !== null;
   const mapSurface = mapSurfaceStateOf({
-    splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
+    splitList: desktopSplitListVisible,
     logIntentFallbackVisible,
     detailOpen: mapSelection.detailOpen,
     planningOpen,
@@ -2271,6 +2274,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     dismissLogIntent: clearLogIntent,
   });
 
+  // Beside the list the reader is still choosing pubs, so a new stop is drawn and the view stays theirs.
+  const drawBuiltStops = useCallback(() => {
+    if (railViewport) setRouteMapped(true); else mapRoute();
+  }, [railViewport, mapRoute, setRouteMapped]);
   const toggleBuiltStop = useCallback((id: string) => {
     const venue = venueById.get(id);
     const pickable = !venue || isPubVenue(venue);
@@ -2283,9 +2290,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     // A picked pub is a stop in the crawl the reader is BUILDING, and the built
     // route is only read in build mode.
     setMode("build");
-    mapRoute();
+    drawBuiltStops();
     setActiveCrawl(null); // a manual stop change is no longer "the curated crawl"
-  }, [builtIds, setActiveCrawl, setBuiltIds, setMode, mapRoute, venueById]);
+  }, [builtIds, setActiveCrawl, setBuiltIds, setMode, drawBuiltStops, venueById]);
 
   // Reverse the hand-built route: start from the opposite end. Event handler, so
   // setState is fine; URL-sync picks up the new builtIds order automatically.
@@ -2294,6 +2301,13 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     mapRoute();
     setActiveCrawl(null);
   }, [setActiveCrawl, setBuiltIds, mapRoute]);
+
+  const restoreBuiltStops = useCallback((ids: readonly string[], crawl: CuratedCrawl | null) => {
+    setBuiltIds(() => [...ids]);
+    setMode("build");
+    drawBuiltStops();
+    setActiveCrawl(crawl);
+  }, [drawBuiltStops, setActiveCrawl, setBuiltIds, setMode]);
 
   const clearBuilt = useCallback(() => {
     setBuiltIds([]);
@@ -2940,7 +2954,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectionHint,
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
-    listViewport: mapViewport, listMap: liveMap, splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
+    listViewport: mapViewport, listMap: liveMap, splitList: desktopSplitListVisible,
     mappedRouteActive: routeForMap.length > 0,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
@@ -3384,6 +3398,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         poisPath: city.poisPath,
         onRoundStarted: setActiveRoundStartedCode,
       }}
+      column={planColumnOpen ? {
+        drinkCategory: activeMapDrinkLane, onRestoreStops: restoreBuiltStops,
+        onAddPub: mapSurfaceTrail.home, onShowRoutes: () => setMode("suggest"),
+      } : undefined}
     >
       {renderPlannerEmptyState()}
     </MapPlannerPanel>
@@ -3399,6 +3417,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     const planDoor = phoneVenuePlanDoor({
       venueId: selectedVenue.id, isPub: selectedVenueIsPub, mode, builtIds,
       canAcceptStop1: selectedVenueIsPub && isPublicRankablePub(selectedVenue),
+      staysOnMap: desktopSplitListVisible && acceptedArrivalSource === null,
     });
     const peekLane = venuePriceLane(
       selectedVenue,
@@ -3447,9 +3466,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   function renderVenuePanel() {
     if (basePubOpen && selectedBasePub) {
+      const linkedId = linkedPlanPubId(selectedBasePub);
       return (
         <UnverifiedPubSheet
-          pub={selectedBasePub} priceRequested={hasCategoryPriceIntent} onPlan={linkedPlan(linkedPlanPubId(selectedBasePub))}
+          pub={selectedBasePub} priceRequested={hasCategoryPriceIntent} onPlan={linkedId && desktopSplitListVisible ? () => { toggleBuiltStop(linkedId); return true; } : linkedPlan(linkedId)} inPlan={desktopSplitListVisible ? builtIds.includes(linkedId ?? "") : undefined}
           dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
@@ -4035,8 +4055,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     ) : null;
   }
 
-  const desktopSplitListVisible = splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable);
-
   function renderDesktopSplitList() {
     return (
       <DesktopMapSplitShell
@@ -4195,7 +4213,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         detailOpen={detailOpen}
         storyOpen={storyDrawerOpen}
         desktopLaneActive={railViewport}
-        drawerBesideMap={drawerSideLaneViewport} detailInListColumn={desktopSplitListVisible}
+        drawerBesideMap={drawerSideLaneViewport} detailInListColumn={desktopSplitListVisible} planInListColumn={planColumnOpen}
         onTogglePlanning={togglePlanning}
         filters={filters}
         onFiltersChange={setViewFilters}
@@ -4285,7 +4303,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         />
       ) : null}
       {!mobileViewport ? <ActiveRoundChip refreshKey={activeRoundStartedCode} /> : null}
-      {!routeIncomplete && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, crawl: activeCrawl, planningOpen }) ? (
+      {!routeIncomplete && !planColumnOpen && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, crawl: activeCrawl, planningOpen }) ? (
         <MappedRouteChip
           stopCount={routeMappedActive ? routeForMap.length : route.length} walk={curatedWalk}
           totalKm={routeForMapLegs.totalKm}
@@ -4469,6 +4487,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           fade
           className={
             "mapDrawer left" +
+            (planColumnOpen ? " planColumnDrawer" : "") +
             (plannerSheetDragY !== null ? " sheet-dragging" : "")
           }
           aria-hidden={!planningOpen}
@@ -4479,7 +4498,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           <PlannerDrawerHeader
             title={curatedWalk ? activeCrawl?.name : undefined}
             kicker={curatedWalk?.kicker}
-            navigation={{ backLabel: mapSurfaceTrail.backLabel, onBack: mapSurfaceTrail.back,
+            navigation={{ backLabel: mapSurfaceTrail.backLabel, rootListBackLabel: planColumnOpen ? "Back to pubs in this view" : undefined, onBack: mapSurfaceTrail.back,
               homeLabel: homeActionLabel(`the ${mapDisplayName} map`), onHome: mapSurfaceTrail.home }}
             drag={{ onPointerDown: onPlannerSheetDragStart, onPointerMove: onPlannerSheetDragMove,
               onPointerUp: onPlannerSheetDragEnd, onPointerCancel: onPlannerSheetDragEnd }}
@@ -4526,7 +4545,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           >
             <SurfaceNav
               backLabel={mapSurfaceTrail.backLabel}
-              rootListBackLabel={splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable) ? "Back to pubs in this view" : undefined}
+              rootListBackLabel={desktopSplitListVisible ? "Back to pubs in this view" : undefined}
               onBack={mapSurfaceTrail.back}
               homeLabel={
                 mapSurfaceTrail.backLabel
@@ -4547,7 +4566,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       <LiveMapFrame model={model} app={{
         selectedBasePub: basePubOpen ? selectedBasePub : null,
         className: mapShellClassName({
-          planningOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
+          planningOpen, planColumnOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
           routeMappedActive, mobileViewport, showOnboarding,
         }),
         walkOpen: Boolean(curatedWalk && planningOpen),

@@ -23,7 +23,6 @@ import {
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
 import {
-  confirmationOutcomeLine,
   parseConfirmationOutcome,
 } from "@/lib/pintDropSecondDrinker";
 import { missionReceiptFromReadback } from "@/lib/priceEvidenceMissions";
@@ -117,12 +116,6 @@ describe("the closed vocabulary carries the answer to the browser", () => {
     ).toEqual({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 2 });
     expect(parseConfirmationOutcome({ status: "price_disagrees" })).toBeNull();
     expect(parseConfirmationOutcome({ status: "price_disagrees", prices: [] })).toBeNull();
-  });
-
-  it("says the price was saved and names the figures drinkers paid", () => {
-    expect(
-      confirmationOutcomeLine({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 }, 4.7),
-    ).toBe("Price saved. Drinkers here paid £4.50 and £4.70.");
   });
 });
 

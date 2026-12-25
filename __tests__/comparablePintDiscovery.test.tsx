@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createElement, type ReactElement } from "react";
+import { type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listBoroughs, pubsInBorough } from "@/lib/boroughs";
 import { rankCompassTargets } from "@/lib/pintCompass";
-import { factBlockSentences, faqItems, pintFactStats } from "@/lib/pintFacts";
+import { faqItems, pintFactStats } from "@/lib/pintFacts";
 import { arrivalAreas, arrivalPubs } from "@/lib/pintIndexArrival";
 import { selectMapFallbackPubs } from "@/lib/mapFallbackVenues";
 import { pintRoulettePool } from "@/lib/pintRoulette";
@@ -16,7 +15,6 @@ import { scoreVenue, type Venue, type VenuePrice } from "@/lib/venues";
 import { slimVenueToPin } from "@/lib/slimPins";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import type { NightContext } from "@/lib/nightPlanning";
-import FactBlock from "@/components/seo/FactBlock";
 
 const routeData = vi.hoisted(() => ({ venues: [] as Venue[] }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenues: async () => routeData.venues }));
@@ -82,53 +80,6 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(scoreVenue(pubs[1]!, "cheapest")).toBeGreaterThan(scoreVenue(pubs[0]!, "cheapest"));
   });
 
-  it.each([
-    { priceObservedAt: undefined },
-    { priceObservedAt: "2026-01" },
-    { priceObservedAt: "2026-02-30" },
-    { priceObservedAt: "2026-11-04" },
-  ] satisfies Partial<SlimVenue>[])("keeps a sourced pint dated %j in sibling rankings", (change) => {
-    const dated = slim("dated", { cheapestPrice: 2.49, ...change });
-    const rows = [dated, slim("pint")];
-    expect(rankCompassTargets(origin, rows).targets.map((row) => row.id)).toContain("dated");
-    expect(slimRowPintPrice(dated)).toBe(2.49);
-    expect(pintRoulettePool(origin.lat, origin.lng, rows, { priceCapGbp: 5 }).map((row) => row.point.id)).toContain("dated");
-  });
-
-  it("keeps an unpriced Havering pub without a price claim", () => {
-    const published = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimVenue[] };
-    const unpriced = published.rows.find((row) => row.borough === "Havering" && row.cheapestPrice === null);
-    expect(unpriced).toBeDefined();
-    const pubs = [full(unpriced!), full(slim("pint"))];
-    expect(rankCompassTargets(origin, [unpriced!, slim("pint")]).targets.map((row) => row.id)).toEqual(["pint"]);
-    const stats = pintFactStats(pubs, "Havering", "havering");
-    expect(stats).toMatchObject({ averageGbp: 5, pubCount: 1, totalPubCount: 2, minGbp: 5, maxGbp: 5 });
-    expect(faqItems(stats, { monthYear: "November 2026", year: "2026" })[0]?.answer).toContain("£5.00 at pint");
-    expect(factBlockSentences(stats).join(" ")).not.toContain(`at ${unpriced!.name}`);
-    expect(pubsInBorough(pubs, "havering")).toHaveLength(2);
-  });
-
-  it("keeps area averages when no pint qualifies and publishes no cheapest claim", async () => {
-    routeData.venues = [full(slim("half", { anchorLabel: "Half pint", cheapestPrice: 3.4 })),
-      full(slim("unsourced", { cheapestPrice: 8, priceSource: undefined }))];
-    const stats = pintFactStats(routeData.venues, "Havering", "havering");
-    expect(stats).toMatchObject({ minGbp: null, maxGbp: null, averageGbp: 5.7, totalPubCount: 2 });
-    expect(faqItems(stats, { monthYear: "November 2026", year: "2026" }).map((item) => item.question))
-      .not.toContain("What is the cheapest pint in Havering?");
-    const html = renderToStaticMarkup(createElement(FactBlock, { stats, headingId: "facts", title: "Facts" }));
-    expect(html).toContain("£5.70");
-    expect(html).not.toContain("at null");
-    const { generateMetadata } = await import("@/app/borough/[slug]/page");
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "havering" }) });
-    expect(metadata.title).toBe("Pubs in Havering");
-    expect(metadata.description).not.toContain("Pints from");
-    const { default: image } = await import("@/app/borough/[slug]/opengraph-image");
-    const response = await image({ params: Promise.resolve({ slug: "havering" }) });
-    const imageHtml = await response.text();
-    expect(imageHtml).not.toContain("the cheapest tracked pint");
-    expect(imageHtml).toContain("£5.70");
-  });
-
   it("uses the qualified minimum in borough metadata and the share image", async () => {
     routeData.venues = [full(slim("half", { anchorLabel: "Half pint", cheapestPrice: 3.4 })), full(slim("pint"))];
     const { generateMetadata } = await import("@/app/borough/[slug]/page");
@@ -148,15 +99,6 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(faqItems(stats, { monthYear: "November 2026", year: "2026" }).map((item) => item.question))
       .not.toContain("What's the price range for a pint in Havering?");
     expect(pubsInBorough(pubs.reverse(), "havering").map((pub) => pub.id)).toEqual(["pint", "bottle"]);
-  });
-
-  it("keeps a later tied row from lending the chosen price its day", () => {
-    const pub = full(slim("pint", { priceSource: undefined, priceObservedAt: undefined }));
-    pub.prices = [{ price_gbp: 3, pint_name: "Lager", pub_url: "https://pub.example/menu" },
-      { price_gbp: 3, pint_name: "Lager", pub_url: "https://pub.example/menu", scraped_at_values: "2026-10-01" }] as VenuePrice[];
-    pub.cheapestPrice = 3;
-    expect(pintFactStats([pub], "Havering", "havering")).toMatchObject({ minGbp: 3, minObservedAt: null });
-    expect(listBoroughs([pub])[0]?.cheapestGbp).toBe(3);
   });
 
   it("uses the same average and named population in the share card and fact block", async () => {

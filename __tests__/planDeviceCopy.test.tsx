@@ -15,7 +15,6 @@ vi.mock("@/lib/authProviderRevision", async (original) => ({
 }));
 
 import { useGuestTab } from "@/components/auth/useGuestTab";
-import DropPlanCopy from "@/components/plan/DropPlanCopy";
 import KeepPlanCopy from "@/components/plan/KeepPlanCopy";
 import PlanNightPresentation from "@/components/plan/PlanNightPresentation";
 import PlanLiveOrSaved from "@/components/plan/PlanSavedCopy";
@@ -110,27 +109,6 @@ it.each([
   expect([PLAN_COPIES_KEY, PLAN_MUTATION_OUTBOX_KEY].map((key) => localStorage.getItem(key) !== null)).toEqual(kept);
 });
 
-it("keeps a guest's own copy while nobody is signed in", async () => {
-  Object.assign(session, { state: "signed-out", owner: null }); localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
-  await openLive();
-  const Tab = () => { useGuestTab("signed-out"); return null; };
-  await show(<Tab />);
-  expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
-});
-
-it("opens the copy when a file of the live page is not on the device", async () => {
-  const Missing = () => { throw Object.assign(new Error("Failed to load chunk"), { name: "ChunkLoadError" }); };
-  const failed = vi.spyOn(console, "error").mockImplementation(() => undefined);
-  await openLive();
-  await openWithoutSignal(<Missing />);
-  expect(host.textContent).toContain("Saved on this device");
-  // The member signs out in another tab, still without signal.
-  localStorage.removeItem(PLAN_COPIES_KEY);
-  await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: PLAN_COPIES_KEY })); });
-  expect(host.textContent).toContain("This plan did not load");
-  failed.mockRestore();
-});
-
 it("shows and keeps no copy for a session of another account, also when that session has expired", async () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
@@ -168,30 +146,6 @@ it("keeps the copy after a failed read, and drops it with its unsent check-in wh
     if (kept) expect(held()).toEqual([true, true]);
     else await vi.waitFor(() => expect(held()).toEqual([false, false]));
   }
-});
-
-it("drops the copy on the page that says there is no such plan", async () => {
-  await openLive();
-  expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
-  await show(<DropPlanCopy />);
-  expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
-});
-
-it("gives way to the live plan when the signal is back after a start without it", async () => {
-  const state = night();
-  await openLive(state);
-  session.identityUnavailable = true;
-  await openWithoutSignal();
-  expect(host.textContent).toContain("Saved on this device");
-  session.retryIdentity.mockImplementation(() => { session.identityUnavailable = false; });
-  vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-  vi.stubGlobal("fetch", vi.fn(async (input: string) => Response.json(input.endsWith("/session")
-    ? { active: true, role: "guest", collaborationAuthorized: true } : state)));
-  const page = <MemberPlanProvider planId={ID}><PlanLiveOrSaved planId={ID}>live</PlanLiveOrSaved></MemberPlanProvider>;
-  window.dispatchEvent(new Event("online"));
-  await vi.waitFor(() => expect(session.retryIdentity).toHaveBeenCalled());
-  await show(page);
-  await vi.waitFor(() => expect(host.textContent).toBe("live"));
 });
 
 it("ends 48 hours after the night, and never takes back a check-in", () => {

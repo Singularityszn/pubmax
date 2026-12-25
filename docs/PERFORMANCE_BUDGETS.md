@@ -421,8 +421,7 @@ expected status, readiness selector and four ceilings. Measurements of a live
 landing and a 404 page are not comparable, even when the ceilings are unchanged.
 Declared redirects retain the separate measurement method above.
 
-Implementation: `e2e/helpers/perfMeasurement.ts`. Regression coverage:
-`__tests__/perfMeasurement.test.ts`, "route navigation status".
+Implementation: `e2e/helpers/perfMeasurement.ts`.
 
 ### Where counting stops, and whose clock stops it
 

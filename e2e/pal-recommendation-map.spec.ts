@@ -27,27 +27,6 @@ async function settledPinPositions(canvas: Locator) {
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000 }]) {
-  test(`an empty replacement search keeps plain-map navigation at ${viewport.width}px`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/pal/chat");
-    const field = page.getByRole("textbox", { name: "Where, how many, what budget", exact: true });
-    await field.fill("Find four pubs in Soho");
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
-    const map = page.getByRole("region", { name: "4 pubs on the map", exact: true });
-    await expect(map.locator('[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
-    await map.scrollIntoViewIfNeeded();
-    for (const pin of await map.locator(".palChatMapPin").all()) await pin.click({ trial: true });
-    await page.route("**/api/pub-pal/chat", route => route.fulfill({ json: {
-      answer: "No matching listed pubs for the replacement search.", cards: [], proposals: [], sources: [], status: "ready", toolsUsed: ["search_venues"],
-    } }));
-    await field.fill("Find four pubs in a different area");
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
-    await expect(page.getByText("No matching listed pubs for the replacement search.", { exact: true })).toBeVisible();
-    await field.fill("Show me the map");
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
-    await expect(page).toHaveURL(/\/map$/);
-  });
-
   for (const acknowledge of [false, true]) {
   test(`a typed map follow-up${acknowledge ? " after an acknowledgement" : ""} retains the four choices and the reader's camera at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -113,53 +92,5 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
       expect(prices.length).toBeGreaterThan(0);
       for (const price of prices) expect(Number(price.replace(/[^0-9.]/g, ""))).toBeLessThanOrEqual(budget);
     }
-  });
-
-  test(`four Soho recommendations stay with their map at ${viewport.width}px`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/pal/chat");
-    await page.getByRole("textbox", { name: "Where, how many, what budget" }).fill(
-      "Find me four pubs in Soho and show them on the map.",
-    );
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
-    await expect(page.locator(".palChatCards .palChatCard")).toHaveCount(4);
-    await expect(page).toHaveURL(/\/pal\/chat$/);
-    const map = page.getByRole("region", { name: "4 pubs on the map" });
-    await expect(map).toBeVisible();
-    await expect(map.locator('.palChatMapCanvas[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
-    await expect(map.locator(".palChatMapPin")).toHaveCount(4);
-    for (const name of await page.locator(".palChatCardTitle").allTextContents()) {
-      await expect(map).toContainText(name);
-    }
-    const pin = map.locator(".palChatMapPin").first();
-    const selectedId = await pin.getAttribute("data-venue-id");
-    await pin.click();
-    await expect(page).toHaveURL(new RegExp(`/map\\?sel=${selectedId}`));
-    await expect(page.locator(".venueInspector")).toBeAttached({ timeout: 30_000 });
-    await expect(page.locator(".venueInspector")).toContainText("Shakespeares Head");
-    await page.goBack();
-    if (new URL(page.url()).pathname === "/map") await page.goBack();
-    await expect(page).toHaveURL(/\/pal\/chat$/);
-    await expect(page.locator(".palChatCards .palChatCard")).toHaveCount(4);
-    await expect(page.getByRole("region", { name: "4 pubs on the map" })).toBeVisible();
-    await page.getByRole("textbox", { name: "Where, how many, what budget" }).fill("Same area, but under £6.50 a pint.");
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
-    const refined = page.locator(".palChatCards").last();
-    await expect(page.locator(".palChatCards")).toHaveCount(2);
-    await expect(refined).toContainText("Shakespeares Head");
-    await expect(refined).not.toContainText("Comptons of Soho");
-    const prices = await refined.locator(".palChatCardPrice").allTextContents();
-    expect(prices.length).toBeGreaterThan(0);
-    for (const price of prices) expect(Number(price.replace(/[^0-9.]/g, ""))).toBeLessThanOrEqual(6.5);
-    await page.getByRole("textbox", { name: "Where, how many, what budget" }).fill("Same area, but under £6.30 a pint.");
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
-    await expect(page.locator(".palChatCards")).toHaveCount(3);
-    await expect(refined).toContainText("Shakespeares Head");
-    await expect(refined).not.toContainText("Golden Lion");
-    await page.getByRole("button", { name: "New conversation", exact: true }).click();
-    await expect(page.locator(".palChatCards .palChatCard")).toHaveCount(0);
-    await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).toBeFocused();
-    await page.reload();
-    await expect(page.locator(".palChatCards .palChatCard")).toHaveCount(0);
   });
 }

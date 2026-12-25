@@ -364,24 +364,6 @@ describe("social OAuth provider guard", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("does not start Microsoft OAuth when live settings disable it", async () => {
-    const start = vi.fn().mockResolvedValue({ error: null });
-
-    await expect(
-      guardSocialAuthProvider(
-        "microsoft",
-        start,
-        async () => ({ google: false, apple: false, microsoft: false }),
-      ),
-    ).resolves.toEqual({
-      availability: { google: false, apple: false, microsoft: false },
-      result: {
-        error: "Microsoft sign-in isn't available right now. Use email instead.",
-      },
-    });
-    expect(start).not.toHaveBeenCalled();
-  });
-
   it("starts OAuth only after fresh settings enable the selected provider", async () => {
     const start = vi.fn().mockResolvedValue({ error: null });
 

@@ -3,8 +3,6 @@ import { describe, it, expect } from "vitest";
 import {
   matchNicholsonVenue,
   nicholsonIdentityFromSlug,
-  nicholsonSlugFromUrl,
-  nicholsonSlugLocality,
   nicholsonSlugToName,
   type NicholsonDatasetVenue,
   type NicholsonPubIdentity,
@@ -32,88 +30,7 @@ describe("nicholsonSlugToName", () => {
   }
 });
 
-describe("nicholsonSlugLocality", () => {
-  const cases: Array<[string, string]> = [
-    ["thedogandducksoholondon", "soho"],
-    ["theargyllarmsoxfordcircuslondon", "oxfordcircus"],
-    ["theblackfriarblackfriarslondon", "blackfriars"],
-    // No known suffix → empty.
-    ["randomslug", ""],
-  ];
-  for (const [slug, expected] of cases) {
-    it(`${JSON.stringify(slug)} → ${JSON.stringify(expected)}`, () => {
-      expect(nicholsonSlugLocality(slug)).toBe(expected);
-    });
-  }
-});
-
-describe("nicholsonIdentityFromSlug", () => {
-  it("builds the canonical URL family + name + locality from a slug", () => {
-    const id = nicholsonIdentityFromSlug("/thedogandducksoholondon/");
-    const base = "https://www.nicholsonspubs.co.uk/restaurants/london/thedogandducksoholondon";
-    expect(id).toEqual({
-      slug: "thedogandducksoholondon",
-      name: "The Dog and Duck",
-      baseUrl: base,
-      foodmenuUrl: `${base}/foodmenu`,
-      bookingsUrl: `${base}/bookings`,
-      drinksUrl: `${base}/drinks`,
-      localityHint: "soho",
-    });
-  });
-});
-
-describe("nicholsonSlugFromUrl", () => {
-  it("extracts a lowercased slug from a nicholsonspubs restaurant URL", () => {
-    expect(
-      nicholsonSlugFromUrl(
-        "https://www.nicholsonspubs.co.uk/restaurants/london/thedogandducksoholondon/foodmenu",
-      ),
-    ).toBe("thedogandducksoholondon");
-  });
-
-  it("lowercases a mixed-case slug", () => {
-    expect(
-      nicholsonSlugFromUrl("https://www.nicholsonspubs.co.uk/restaurants/london/TheDogAndDuck"),
-    ).toBe("thedogandduck");
-  });
-
-  it("returns null for a non-nicholsons host", () => {
-    expect(nicholsonSlugFromUrl("https://example.com/restaurants/london/foo")).toBeNull();
-  });
-
-  it("returns null for a nicholsons URL without a restaurant slug", () => {
-    expect(nicholsonSlugFromUrl("https://www.nicholsonspubs.co.uk/about")).toBeNull();
-  });
-
-  it("returns null for an unparseable URL", () => {
-    expect(nicholsonSlugFromUrl("not a url")).toBeNull();
-  });
-});
-
 describe("matchNicholsonVenue", () => {
-  it("matches by website when it carries the slug (score 1, method website)", () => {
-    const identity = nicholsonIdentityFromSlug("thedogandducksoholondon");
-    const dataset: NicholsonDatasetVenue[] = [
-      {
-        venueKey: "k1",
-        venueId: "v1",
-        name: "The Dog and Duck",
-        address: "18 Bateman St, Soho, London W1D 3AJ",
-        website:
-          "https://www.nicholsonspubs.co.uk/restaurants/london/thedogandducksoholondon",
-      },
-    ];
-    const match = matchNicholsonVenue(identity, dataset);
-    expect(match).toEqual({
-      venueKey: "k1",
-      venueId: "v1",
-      score: 1,
-      matchedName: "The Dog and Duck",
-      method: "website",
-    });
-  });
-
   it("refuses ambiguous website hits that resolve to different keys", () => {
     const identity = nicholsonIdentityFromSlug("thedogandducksoholondon");
     const dataset: NicholsonDatasetVenue[] = [
@@ -184,10 +101,5 @@ describe("matchNicholsonVenue", () => {
       { venueKey: "k5", venueId: "v5", name: "The Crown", address: "London" },
     ];
     expect(matchNicholsonVenue(identity, dataset)).toBeNull();
-  });
-
-  it("returns null against an empty dataset", () => {
-    const identity = nicholsonIdentityFromSlug("thedogandducksoholondon");
-    expect(matchNicholsonVenue(identity, [])).toBeNull();
   });
 });

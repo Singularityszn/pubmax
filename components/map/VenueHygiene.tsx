@@ -68,7 +68,7 @@ function formatDay(iso: string): string | null {
 }
 
 /** One badge from either lane. Exported for the tests. */
-export function hygieneBadge(body: { rating?: HygieneRating | null; fact?: HygieneFact | null }): HygieneBadge | null {
+function hygieneBadge(body: { rating?: HygieneRating | null; fact?: HygieneFact | null }): HygieneBadge | null {
   const fact = body.fact;
   if (fact) {
     const numeric = /^[0-5]$/.test(fact.rating);

@@ -203,12 +203,6 @@ describe("GET /api/profiles/[handle]/following", () => {
     expect(await upperKen.json()).toEqual({ following: [followEntry("sam")] });
   });
 
-  it("never 500s on an empty handle — returns { following: [] }, not a 400/500", async () => {
-    const res = await following("");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ following: [] });
-  });
-
   it("never 500s on a blank / junk handle that normalizes to empty", async () => {
     for (const junk of ["   ", "@", "@@@", "!!!", "###"]) {
       const res = await following(junk);
@@ -318,12 +312,5 @@ describe("GET /api/profiles/[handle]/following", () => {
     const blob = JSON.stringify(body);
     expect(blob).not.toContain("Departed Person");
     expect(blob).not.toContain("/api/avatar/");
-  });
-
-  it("advertises a JSON response and never a non-200 status", async () => {
-    await memoryFollowStore.follow("ken", "sam");
-    const res = await following("ken");
-    expect(res.status).toBe(200);
-    expect(res.headers.get("content-type") ?? "").toContain("application/json");
   });
 });

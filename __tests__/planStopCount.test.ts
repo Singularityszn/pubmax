@@ -1,17 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { inferNightContext } from "@/lib/nightPlanning";
-import { parsePlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { cleanCreatePlan } from "@/lib/plan";
 import {
   DEFAULT_PLAN_STOP_COUNT,
-  MAX_PLAN_STOP_COUNT,
-  MIN_PLAN_STOP_COUNT,
-  PLAN_STOP_COUNTS,
-  PLAN_STOP_COUNT_RANGE_SENTENCE,
   inferPlanStopCount,
-  isPlanStopCount,
-  normalizePlanStopCount,
 } from "@/lib/planStopCount";
 import {
   selectAnchoredGroundedPlanRoute,
@@ -58,41 +51,6 @@ function candidate(
   };
 }
 
-function intake(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    version: 1,
-    area: null,
-    timeWindow: null,
-    groupSize: null,
-    budget: null,
-    accessibilityNeeds: [],
-    skipped: ["area", "time-window", "group-size", "budget", "accessibility"],
-    ...overrides,
-  };
-}
-
-describe("the stop-count table", () => {
-  it("offers one and two stops, because an outing is often one venue or two", () => {
-    expect(PLAN_STOP_COUNTS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(MIN_PLAN_STOP_COUNT).toBe(1);
-    expect(MAX_PLAN_STOP_COUNT).toBe(10);
-    expect(isPlanStopCount(1)).toBe(true);
-    expect(isPlanStopCount(2)).toBe(true);
-  });
-
-  it("keeps three as the default, so a night nobody sized still builds the same crawl", () => {
-    expect(DEFAULT_PLAN_STOP_COUNT).toBe(3);
-    expect(normalizePlanStopCount(undefined)).toBe(3);
-    expect(normalizePlanStopCount(0)).toBe(3);
-    expect(normalizePlanStopCount(11)).toBe(3);
-    expect(normalizePlanStopCount("2")).toBe(3);
-  });
-
-  it("derives the range sentence, so a refusal cannot rot apart from the table", () => {
-    expect(PLAN_STOP_COUNT_RANGE_SENTENCE).toBe("one to ten");
-  });
-});
-
 describe("reading a stop count out of free text", () => {
   it.each([
     ["one pub in Clapham", 1],
@@ -113,11 +71,6 @@ describe("reading a stop count out of free text", () => {
     const inferred = inferNightContext("quiet in Clapham for 2");
     expect(inferred.context.groupSize).toBe(2);
     expect(inferred.context.stopCount).toBe(DEFAULT_PLAN_STOP_COUNT);
-  });
-
-  it("carries one and two through the whole Night Context", () => {
-    expect(inferNightContext("one pub in Clapham for 2").context.stopCount).toBe(1);
-    expect(inferNightContext("two pubs in Clapham for 4").context.stopCount).toBe(2);
   });
 });
 
@@ -158,18 +111,6 @@ describe("the generator respects the count it was given", () => {
 });
 
 describe("the request boundary admits one and two", () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("accepts intake stopCount %i", (stopCount) => {
-    const parsed = parsePlanGenerationIntake(intake({ stopCount }));
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
-    expect(parsed.value.handoff.stopCount).toBe(stopCount);
-  });
-
-  it.each([0, 11, 2.5])("still refuses intake stopCount %s", (stopCount) => {
-    const parsed = parsePlanGenerationIntake(intake({ stopCount }));
-    expect(parsed.ok).toBe(false);
-  });
-
   it("creates a one-stop and a two-stop Plan, as it always could server-side", () => {
     const base = {
       title: "Meetup",

@@ -62,15 +62,6 @@ export const MAX_VISIT_AGE_DAYS = 90;
 
 const MAX_VENUE_ID = 64;
 
-/**
- * The visit-report id in the shared interruptive-prompt vocabulary
- * (lib/promptBudget.ts), reserved so an unprompted ASK could never stack on top
- * of the A2HS / first-run / identity-nudge surfaces in one sitting. The shipped
- * panel is inline and reader-first (the accounts always render, the composer
- * opens only on a tap), so it interrupts nobody and claims no budget.
- */
-export const VISIT_REPORT_PROMPT_SURFACE = "visit-report";
-
 export type VisitReportStatus = "visible" | "hidden";
 export type VisitReportReadStatus = "ready" | "degraded";
 
@@ -228,7 +219,7 @@ export function resolveVisitedAt(value: unknown, now: Date = new Date()): string
 /** True when the fields carry at least one real signal — a report of nothing is
  *  meaningless and never stored (the "all optional except one" rule: at least
  *  one structured field or a note must be present). */
-export function hasSignal(
+function hasSignal(
   fields: Pick<VisitReportFields, "busyness" | "noise" | "seating" | "serviceWait" | "note">,
 ): boolean {
   return Boolean(

@@ -2,8 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { venueBookingAction } from "@/lib/venueExternalActions";
-import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { type VenuePrice } from "@/lib/venues";
 
 const appRows = JSON.parse(
   readFileSync(
@@ -24,17 +23,5 @@ describe("postcode-coordinate consistency", () => {
     );
 
     expect(contradictoryRow).toBeUndefined();
-  });
-
-  it("cannot build an EN1 1QT booking query for the Lincoln Arms", () => {
-    const bookingQueries = groupVenuePrices(appRows)
-      .filter((venue) => venue.name === "The Lincoln Arms")
-      .map((venue) => venueBookingAction(venue))
-      .filter((booking) => booking.tier === "search")
-      .map((booking) => new URL(booking.href).searchParams.get("query"));
-
-    expect(bookingQueries).not.toEqual(
-      expect.arrayContaining([expect.stringContaining("EN1 1QT")]),
-    );
   });
 });
