@@ -61,6 +61,28 @@
     container: desktop-venue-card / inline-size;
   }
 
+  /* The card follows the pub's name and price, above the tabs, so the way to
+     plan shows without a scroll. The DOM order stays (venueActionCard.css does
+     the same on a short screen). */
+  .appShell:has(> .mapSplitList).detail-open .venueInspector {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .appShell:has(> .mapSplitList).detail-open .venueInspector > :is(.venueSheetGrabZone, .venueHero, .venueHeroHead) {
+    order: -2;
+  }
+
+  .appShell:has(> .mapSplitList).detail-open .venueInspector > .venueActionCard {
+    order: -1;
+    border-bottom: 0;
+    background: var(--sheet-material-solid);
+  }
+
+  .appShell:has(> .mapSplitList).detail-open .venueActionCard .mobileVenuePeekSummary > span:has(> .isUnlocated) {
+    display: none;
+  }
+
   .appShell:has(> .mapSplitList).detail-open .venueInspector .venueTabs {
     gap: calc(var(--space-1) / 2);
   }
