@@ -164,7 +164,7 @@ import {
   composerLockErrorFromResponse,
   lockRefusal,
   ROUTE_NEEDS_REFRESH_STATUS,
-  releaseAcceptedPlanContext, releasedAcceptanceStatus, replaceConflictingComposerRecords,
+  recordsBehindRequest, releaseAcceptedPlanContext, releasedAcceptanceStatus, replaceConflictingComposerRecords,
   resolveComposerHydration,
   seedProvisionalStop1,
   UNRESOLVED_ACCEPTED_STOP_LABEL,
@@ -4271,13 +4271,14 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
       return {
         ...recovery,
         previewToCopy: recoveredPreviewForStorage(recovery, routeRecovery),
+        unseen: recordsBehindRequest(routeRecovery.route?.stops, recovery.route.route?.stops, recovery.intakeDraft !== null),
       };
     } catch { return null; }
   }, [records, discarded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- read with the records, so a city picked in the open form never judges the plan again
   const destinationCity = useMemo(() => hydrated && accountGeneration === 0 ? explicitPlanCity(window.location.search) : null, [records, addressLanded]);
   const conflict = planRecoveryConflicts(destinationCity, { cities: [recovery?.recoveredDraft?.cityId, recovery?.handoff?.acceptedAnchor?.cityId], areas: [recovery?.intent.explicitNightContext?.nightArea, recovery?.route.route?.nightContext?.nightArea], intake: recovery?.requestIntake, venueIds: recovery?.route.route?.stops.map((stop) => stop.venueId).filter(Boolean) ?? [], hasWork: Boolean(recovery?.recoveredDraft || recovery?.route.route || recovery?.hasStoredIntake || recovery?.handoff?.heldVenueId) });
-  const acceptedOwner = useMemo(() => records ? { ...records, hidden: conflict,
+  const acceptedOwner = useMemo(() => records ? { ...records, hidden: conflict, unseen: recovery?.unseen,
     identity: recovery?.routeWins && !recovery.route.route?.groundingProof ? null : recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery, conflict]);
   const recoveredDraft = conflict ? null : recovery?.recoveredDraft ?? null;
   const recoveredRouteDraft = conflict ? null : recovery?.route.route ?? null;
@@ -4374,7 +4375,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
   const screen = ownerHold.withheld ? "full" : (hydrated && !addressLanded) || holdsLinkCity ? "blank"
     : waitsForOwner || (hydrated && !identityResolved && waitsForAccount) ? "checking" : alternative?.phase === "pending" ? "interrupted"
     : choosing && !askBesideForm ? "question" : "plan";
-  useShownPlan(records, screen === "plan" && !discarded && !conflict);
+  useShownPlan(acceptedOwner, screen === "plan" && !discarded && !conflict);
   if (screen === "full" || screen === "blank" || screen === "checking") return <PlanNotReady screen={screen} />;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);

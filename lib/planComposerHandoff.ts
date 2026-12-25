@@ -444,7 +444,16 @@ export type ComposerRequestOwner = {
   pendingMapIntent?: string;
   /** The page hides these records, for example a route in another city. They are not the reader's until a save here replaces them. */
   hidden?: boolean;
+  /** The local records behind a request that the page shows instead of them. A save here takes its record off the list. */
+  unseen?: readonly string[];
 };
+
+/** A request in this tab can show in place of the route on the device, which another guest can have made. */
+export function recordsBehindRequest(stored: readonly SeedStop[] | undefined, shown: readonly SeedStop[] | undefined, showsAnswers: boolean): string[] {
+  const identity = (stops: readonly SeedStop[] = []) => JSON.stringify(stops.map(({ venueId, venueName }) => venueId || venueName));
+  if (!stored?.length || identity(stored) === identity(shown)) return [];
+  return [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, ...(showsAnswers ? [] : [PLAN_INTAKE_STORAGE_KEY])];
+}
 
 export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
   function read(storage: Storage | null, keys: string[]): Record<string, string | null | undefined> | null {
@@ -495,8 +504,11 @@ export function composerAcceptanceStorage(
     else storage!.setItem(key, value);
     const expected = owner![scope];
     if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
-    if (scope === "local") noteTabWrote(safeSessionStorage(), key, value);
-    if (!owner!.hidden) showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed);
+    if (scope === "local") {
+      noteTabWrote(safeSessionStorage(), key, value);
+      owner!.unseen = owner!.unseen?.filter((item) => item !== key);
+    }
+    if (!owner!.hidden) showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed, owner!.unseen);
   }
   return {
     getItem: (key) => storage.getItem(key),

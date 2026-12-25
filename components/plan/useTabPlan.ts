@@ -7,7 +7,7 @@ import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGenera
 import { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
 import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanClearedFor, noteOpenPlan, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 import { readGuestPlanCheck, subscribeGuestPlanCheck } from "@/lib/guestPlanCheck";
-import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
+import { readComposerAcceptanceRecords, type ComposerRequestOwner } from "@/lib/planComposerHandoff";
 import { ownerIsAway } from "@/lib/planOwnerHold";
 import { showTabPlan } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -44,10 +44,11 @@ export function usePlanRecords(ready: boolean, revision: string) {
 
 /**
  * What the page shows of the saved Plan is the only thing a sign-in here may take. A Plan for another city, or one
- * that still waits for its owner, was only read. The question about a new request names one pub, which is not the Plan.
+ * that still waits for its owner, was only read. So was a route on the device that a request in this tab stands in
+ * front of. The question about a new request names one pub, which is not the Plan.
  */
-export function useShownPlan(records: ReturnType<typeof usePlanRecords>, shown: boolean) {
+export function useShownPlan(records: Pick<ComposerRequestOwner, "local" | "unseen"> | null, shown: boolean) {
   useLayoutEffect(() => {
-    if (records && shown) showTabPlan(safeLocalStorage(), safeSessionStorage(), records.local);
+    if (records && shown) showTabPlan(safeLocalStorage(), safeSessionStorage(), records.local, false, records.unseen);
   }, [records, shown]);
 }

@@ -46,6 +46,7 @@ import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { createPlanIntakeDraft } from "@/lib/planIntake";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
@@ -500,4 +501,21 @@ it.each([["city=manchester", false], [`query=${encodeURIComponent(NEW_REQUEST)}`
   await mountComposer();
   await accountArrives(true);
   expect(JSON.stringify({ ...localStorage }).includes("Pub A")).toBe(shown);
+});
+
+it.each(["another guest", "this guest"])("keeps a route that a request in this tab hides only for the guest who made it (%s)", async (maker) => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  if (maker === "this guest") for (const key of PLAN_LOCAL_KEYS) noteTabWrote(sessionStorage, key, localStorage.getItem(key));
+  writePlanDraftEnvelope({ title: "", creatorName: "", startTime: START, conciergeQuery: NEW_REQUEST, stops: [], requestIntake: createPlanIntakeDraft() }, "manual", sessionStorage, T0 + 60_000);
+  openLink("");
+  await mountComposer();
+  expect(firstStop()).toBeUndefined();
+  await accountArrives(true);
+  expect(describedNight()).toBe(NEW_REQUEST);
+  expect(PLAN_LOCAL_KEYS.map((key) => localStorage.getItem(key) !== null)).toEqual([maker === "this guest", maker === "this guest", false]);
 });
