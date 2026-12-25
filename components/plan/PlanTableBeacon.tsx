@@ -93,7 +93,27 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   const generation = useRef(0);
   const inputId = useId();
   const endpoint = `/api/plans/${encodeURIComponent(planId)}/beacon`;
-  const view = clock - receivedAt <= 35_000 ? snapshot : null;
+
+  // The last read is still fresh at exactly 35 seconds.
+  const staleAt = receivedAt + 35_000 + 1;
+  const expiresAt = snapshot?.beacon ? Date.parse(snapshot.beacon.expiresAt) : 0;
+  const view = clock < staleAt ? snapshot : null;
+  const beacon = view?.beacon && clock < expiresAt ? view.beacon : null;
+
+  useEffect(() => {
+    if (!snapshot) return;
+    const wakeAt = (deadline: number) => window.setTimeout(
+      () => setClock(Math.max(deadline, Date.now())),
+      Math.max(0, deadline - Date.now()),
+    );
+    // A background tab can cross both deadlines before React commits again.
+    const staleTimer = wakeAt(staleAt);
+    const signTimer = expiresAt > receivedAt && expiresAt < staleAt ? wakeAt(expiresAt) : undefined;
+    return () => {
+      window.clearTimeout(staleTimer);
+      window.clearTimeout(signTimer);
+    };
+  }, [snapshot, receivedAt, staleAt, expiresAt]);
 
   const read = useCallback(async () => {
     if (working.current) return;
@@ -150,7 +170,6 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       void read();
     };
     const poll = window.setInterval(() => { if (document.visibilityState !== "hidden") void read(); }, 30_000);
-    const clockTimer = window.setInterval(() => setClock(Date.now()), 1000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -158,7 +177,6 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       alive.current = false;
       controller.current?.abort();
       window.clearInterval(poll);
-      window.clearInterval(clockTimer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -211,7 +229,6 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     }
   }
 
-  const beacon = view?.beacon && Date.parse(view.beacon.expiresAt) > clock ? view.beacon : null;
   const chosen = PLAN_BEACON_SYMBOLS.find((candidate) => candidate.id === beacon?.symbol);
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void mutate("PUT"); }
   const closeSign = useCallback(() => setFullscreen(false), []);
