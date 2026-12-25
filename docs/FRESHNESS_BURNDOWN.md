@@ -95,7 +95,6 @@ below.
 | whats_on_sport_fixtures | UNTRACKED | 469.1h / no budget | (a) operational (issue #408) | low-medium | code |
 | pint_index_snapshot | UNTRACKED | 540h / no budget | (c) episodic, light-touch ceiling | low | code |
 | late_food_evidence | UNTRACKED | 264h / no budget | (c) episodic, needs ceiling | low | code |
-| pubmaxxing_seed | UNTRACKED | 756h / no budget | (c) episodic, needs ceiling | low | code |
 | wetherspoons_directory | UNTRACKED | 648.1h / no budget | (c) episodic, needs ceiling | low | code |
 | tfl_last_train | LIVE | n/a | n/a | none | n/a |
 | tfl_nearby_buses | LIVE | n/a | n/a | none | n/a |
@@ -158,8 +157,6 @@ real neglect.
   correctly user-cadence. An optional light-touch ceiling is included below.
 - **late_food_evidence** (264h, hand-curated per Night Area): needs a
   neglect ceiling.
-- **pubmaxxing_seed** (756h, one-time-ish import from the sibling repo):
-  needs a long neglect ceiling, since this data rarely changes by design.
 - **wetherspoons_directory** (648.1h, OSM/directory harvest): needs a
   neglect ceiling, since directory accuracy still benefits from a periodic
   refresh even though there is no fixed schedule.
@@ -188,9 +185,9 @@ Add a `stalenessBudgetHours` value to each entry in
    }
 ```
 
-Proposed ceilings for all five: night_signals 4320h (180 days),
+Proposed ceilings for all four: night_signals 4320h (180 days),
 pint_index_snapshot 2160h (90 days), late_food_evidence 2160h (90 days),
-pubmaxxing_seed 8760h (365 days), wetherspoons_directory 4320h (180 days).
+wetherspoons_directory 4320h (180 days).
 A follow-up task should confirm these numbers with the feed's actual
 owner before applying them.
 

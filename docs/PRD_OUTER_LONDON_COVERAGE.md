@@ -54,9 +54,8 @@ Pipeline: `refresh_pint_price_observations.mjs` (re-collect) records each read i
   - quality flags (no anomaly dump).
 - Raise per-borough floor toward N=15 where source allows.
 
-### P2 — Seed merge + allowlisted refresh
+### P2 — Allowlisted refresh
 
-- Normalize/merge `data/pubmaxxing/` seed into live venue IDs (today IDs do not match).
 - Implement allowlisted parsers in `scripts/refresh_prices.mjs` (first-party / open data only — no competitor scraping).
 
 ### P3 — Community suggest-a-pub

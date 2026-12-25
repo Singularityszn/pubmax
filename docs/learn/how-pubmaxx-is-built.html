@@ -363,7 +363,7 @@ Small correction to the brief's framing: on this branch the ledger's head is mig
 "prebuild:slim":      "npm run canonicalize:venues",
 "build:slim":         "node scripts/build_slim_index.mjs",
 "validate-data":      "node scripts/validate-data.mjs",
-"prebuild":           "npm run build:slim && npm run build:pubmaxxing-seed"</code></pre>
+"prebuild":           "npm run build:slim"</code></pre>
 <p>Read it as a directed graph. <b>Export</b> (Python) pulls the raw source into a JSON dataset. Its <code>post</code> hook automatically runs <b>canonicalize</b>, which normalises and stabilises the venue records (this is where identity is pinned — see below). <b>build:slim</b> then produces the two artifact classes the runtime actually consumes: <code>public/data/venues_slim.json</code> — the tiny map-pin index shipped to every browser — and server-side detail files (<code>data/generated/venue_detail_index.json</code> + <code>venue_details.jsonl</code>) that back the lazy <code>/api/venue/[id]</code> route. Note the <code>prebuild</code> wiring: the artifacts are regenerated <em>before every production build</em>, so a deploy can never ship a stale index. And <code>validate-data</code> is part of <code>npm run verify</code>, the pre-push gate — bad data fails CI exactly like bad code.</p>
 
 <h4>The two-artifact split is a performance decision made in the data layer</h4>

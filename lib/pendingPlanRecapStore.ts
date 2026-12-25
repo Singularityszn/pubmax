@@ -24,6 +24,7 @@ export type PendingPlanRecapStore = {
   upsert(ownerId: string, recap: PendingPlanRecap, known?: string[], writeId?: string): Promise<AccountPlanRecap | "newer" | null>;
   /** Removes the draft only while it is a revision named in `known`. */
   remove(ownerId: string, completionId: string, known: string[]): Promise<boolean>;
+  clearOwner(ownerId: string): Promise<void>;
 };
 
 const TABLE = "pending_plan_recaps";
@@ -103,6 +104,10 @@ const memoryPendingPlanRecapStore: PendingPlanRecapStore = {
     const stored = ownerBucket(ownerId).get(completionId);
     if (!stored || !known.includes(stored.revision)) return false;
     return ownerBucket(ownerId).delete(completionId);
+  },
+  async clearOwner(ownerId) {
+    if (!ownerId) return;
+    byOwner.delete(ownerId);
   },
 };
 
@@ -208,6 +213,15 @@ const supabasePendingPlanRecapStore: PendingPlanRecapStore = {
       if ((count ?? 0) > 0) return true;
     }
     return false;
+  },
+
+  async clearOwner(ownerId) {
+    if (!ownerId) return;
+    const { error } = await requireSupabaseAdmin()
+      .from(TABLE)
+      .delete()
+      .eq("owner_id", ownerId);
+    if (error) throw new Error(error.message);
   },
 };
 
