@@ -72,15 +72,13 @@ export function filtersForMapDrinkChip(filters: Filters, id: MapDrinkChipId): Fi
 
 /**
  * A chip tap on the map. The drink view leaves any food or no-alcohol lens, and
- * Wine drops the favourite pint, as a lane switch does.
+ * Wine leaves the saved usual in storage. The wine lane prices wine.
  */
 export function pickMapDrinkChip(id: MapDrinkChipId, map: {
   experienceLens: string;
   changeExperienceLens: (lens: "all") => void;
-  changeFavoritePint: (pint: null) => void;
   setFilters: (update: (current: Filters) => Filters) => void;
 }): void {
   if (map.experienceLens !== "all") map.changeExperienceLens("all");
-  if (id === "wine") map.changeFavoritePint(null);
   map.setFilters((current) => filtersForMapDrinkChip({ ...current, query: withoutSearchDrinkWords(current.query) }, id));
 }

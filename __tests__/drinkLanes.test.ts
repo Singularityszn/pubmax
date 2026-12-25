@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForPintBrand, filtersForUsualPint, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -53,6 +53,33 @@ describe("storedFiltersFromView", () => {
   });
 });
 
+describe("a saved usual on return", () => {
+  it("replaces a style with the chosen pint without losing the area or budget", () => {
+    const lager = filtersForMapDrinkChip({ ...initialFilters, maxPrice: 6, query: "Soho" }, "lager");
+    const guinness = filtersForPintBrand(lager, "guinness");
+    expect(guinness).toMatchObject({ drinkBrand: "guinness", drinkSubtype: "", maxPrice: 6, query: "Soho" });
+    expect(activeMapDrinkChip(guinness)).toBe("guinness");
+  });
+
+  it("restores the usual after comparing beers but keeps a different drink, style, search or budget", () => {
+    const saved = filtersForUsualPint(initialFilters, "stella-artois");
+    expect(saved).toMatchObject({ drinkBrand: "stella-artois", drinkCategory: "beer" });
+    for (const temporary of [filtersForMapDrinkChip(initialFilters, "guinness"), filtersForPintBrand(initialFilters, "")]) {
+      expect(filtersForUsualPint(temporary, "stella-artois").drinkBrand).toBe("stella-artois");
+      expect(filtersForUsualPint(temporary, null)).toBe(temporary);
+    }
+    for (const chosen of [
+      filtersForMapDrinkChip(initialFilters, "cider"),
+      applyMapDrinkPick(initialFilters, "wine"),
+      { ...initialFilters, query: "cheapest pint" },
+      { ...initialFilters, maxPrice: 5 },
+    ]) {
+      expect(filtersForUsualPint(chosen, "stella-artois")).toBe(chosen);
+    }
+    expect(filtersForUsualPint(initialFilters, "unknown")).toBe(initialFilters);
+  });
+});
+
 describe("the phone map's drink chips", () => {
   it("puts the map under each chip's own filter and reads it back", () => {
     for (const { id } of MAP_DRINK_CHIPS) {
@@ -70,15 +97,12 @@ describe("the phone map's drink chips", () => {
     expect(next).toMatchObject({ drinkCategory: "", drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
 
     let updated = filters;
-    const changeFavoritePint = vi.fn();
     pickMapDrinkChip("pints", {
       experienceLens: "all",
       changeExperienceLens: vi.fn(),
-      changeFavoritePint,
       setFilters: (update) => { updated = update(filters); },
     });
     expect(updated).toMatchObject({ drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
-    expect(changeFavoritePint).not.toHaveBeenCalled();
   });
 });
 
