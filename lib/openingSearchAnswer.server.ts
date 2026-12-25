@@ -7,11 +7,10 @@ import { enabledCityContainingPoint, listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
-import { haversineKm } from "@/lib/haversine";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
-import { matchesSearchLimit, readMapSearchView, searchLimitLabel, type SearchPriceLimit } from "@/lib/mapSearchView";
+import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, type SearchPriceLimit } from "@/lib/mapSearchView";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
@@ -149,7 +148,7 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const inArea = near && pins
       ? prices.filter(([id]) => {
         const pin = pins.get(id);
-        return pin && haversineKm(pin.at, [near.area.centre.lng, near.area.centre.lat]) <= near.area.radiusKm;
+        return pin && inSearchArea(pin.at, near.area);
       })
       : prices;
     const results = cheapestRows(inArea, cap, index);

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   mapSearchAnswer,
+  namedBeerList,
   readMapSearchView,
   withoutSearchDrinkWords,
   searchAnswerMode,
@@ -70,6 +71,19 @@ function priced(prices: Record<string, number>) {
 function answerMode(query: string) {
   return searchAnswerMode(readMapSearchView(query));
 }
+
+it("keeps the comparison list inside the beer search area and price limit", () => {
+  const camden = readMapSearchView("Camden Hells in Camden").area!.centre;
+  const pubs = ["local", "limit", "missing", "far"].map((id) => ({
+    ...pub(id), latitude: camden.lat, longitude: camden.lng + (id === "far" ? 0.2 : 0),
+  }));
+  const prices = new Map([["local", { priceGbp: 6.5 }], ["limit", { priceGbp: 7 }], ["far", { priceGbp: 6.2 }]]);
+  const listed = (query: string) => namedBeerList(pubs, query, prices).map(({ id }) => id);
+  expect(listed("Camden Hells in Camden")).toEqual(["local", "limit", "missing"]);
+  expect(listed("Camden Hells in Camden under £7")).toEqual(["local"]);
+  expect(listed("Camden Hells in Camden up to £7")).toEqual(["local", "limit"]);
+  expect(namedBeerList(pubs, "Camden Hells", prices)).toBe(pubs);
+});
 
 describe("mapSearchAnswer priceRows", () => {
   const pubs = [pub("five"), pub("four"), pub("cheap"), pub("unpriced"), pub("dear")];

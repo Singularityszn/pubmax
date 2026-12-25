@@ -1,6 +1,7 @@
 import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
+import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
@@ -112,6 +113,26 @@ export function readMapSearchView(query: string): MapSearchView {
     ...(readAreaQuestion(words) ?? readQuestion(words, gbp > 0)),
     priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
+}
+
+export function inSearchArea(at: [number, number], area: NightArea): boolean {
+  return haversineKm(at, [area.centre.lng, area.centre.lat]) <= area.radiusKm;
+}
+
+// The map dims other pins. Its comparison must leave those pubs out altogether.
+export function namedBeerList(
+  venues: Venue[],
+  query: string,
+  prices: ReadonlyMap<string, { priceGbp: number }>,
+): Venue[] {
+  const { area, priceLimit } = readMapSearchView(query);
+  if (!area && !priceLimit) return venues;
+  return venues.filter((venue) => {
+    if (area && !inSearchArea([venue.longitude, venue.latitude], area)) return false;
+    if (!priceLimit) return true;
+    const price = prices.get(venue.id);
+    return price !== undefined && matchesSearchLimit(price.priceGbp, priceLimit);
+  });
 }
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */

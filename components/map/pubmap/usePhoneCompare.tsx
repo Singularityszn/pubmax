@@ -87,7 +87,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   // A typed drink or "under £5" asks for prices this comparison does not read. The search answers it.
   const searchAsks = useMemo(() => {
     const view = readMapSearchView(filters.query);
-    return view.priceLimit !== null || (pintsOnly && !namedBeer && view.drink !== null && !view.anyPint);
+    return !namedBeer && (view.priceLimit !== null || (pintsOnly && view.drink !== null && !view.anyPint));
   }, [filters.query, namedBeer, pintsOnly]);
   const located = userLocation !== null;
   const compare = useMemo<MapCompare | null>(() => pinsRevealed && priced && !searchAsks && !pinFavoritePint ? {

@@ -28,6 +28,7 @@ import { filtersForDrinkPriceLens, filtersForExperienceLens, filterVenuesForExpe
 import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import { filterVenuesByKind, hiddenVenueKinds, isPubVenue } from "@/lib/venueKindFilters";
 import { type ExplorePin } from "@/components/mobile/ExploreMapDock";
+import { namedBeerList } from "@/lib/mapSearchView";
 import { activeLensPricesFor, mapPinFilters } from "@/lib/pubMap";
 import { activeLensNounFor } from "@/components/map/pubmap/mapSessionSupport";
 import type { useMapSession } from "./useMapSession";
@@ -273,7 +274,11 @@ export function useLiveMapPins(
   // no-alcohol lens is titled with a negative, and "no no-alcohol price
   // logged" hides the one fact that is about the pub.
   const activeLensNoun = namedBeer?.label ?? activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
-  const { inView: cityVenuesInView, listed: mapVenueListVenues } = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center, centre: mapViewport.center });
+  const { inView: cityVenuesInView, listed } = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center, centre: mapViewport.center });
+  const mapVenueListVenues = useMemo(
+    () => namedBeer ? namedBeerList(listed, filters.query, namedBeer.prices) : listed,
+    [filters.query, listed, namedBeer],
+  );
   const phoneDrinkList = useMemo(() => {
     const options = namedBeer ? { maxDrinkPence: activeBudgetPence, noun: namedBeer.label, status: namedBeer.status }
       : drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, listLensStatus);
