@@ -8,10 +8,8 @@ import { formatAbv } from "@/lib/drinks";
 
 // The pint-brand refinement, and nothing else.
 //
-// Which DRINK the map is under is a lane, and it has its own first-class
-// control now (components/map/DrinkLanePicker.tsx). This control used to carry
-// a second copy of that choice as a `<select>`, which is exactly the shape that
-// drifts: two live pickers on one page disagree the moment either writes.
+// Which DRINK the map is under is a lane, and it has its own control
+// (components/map/DrinkLanePicker.tsx).
 //
 // Brand belongs here and only here, because only beer has one. Community
 // category rows do not name a brand, so a whisky-brand choice would overstate
@@ -37,10 +35,7 @@ const selectStyle: CSSProperties = {
   // No `outline: none` here: an inline style outranks every stylesheet rule,
   // so it silently killed the global :focus-visible ring (app/globals.css) and
   // left the map's drink filter with no visible focus at all.
-  // The control has to be able to SAY what it is set to. At 140px a native
-  // select cut "Cheapest pint (any)" to "Cheapest pint (a" with no ellipsis and
-  // no scroll, so the resting state of the map's drink filter was unreadable.
-  // The ceiling now fits that resting label, and anything longer (a brand plus
+  // The ceiling fits the resting label, and anything longer (a brand plus
   // its ABV) ends in an ellipsis rather than mid-word.
   maxWidth: "12.5rem",
   textOverflow: "ellipsis",

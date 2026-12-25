@@ -16,17 +16,10 @@ import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
 import { discardBody } from "@/lib/responseBody";
 import { holdFsaHygieneBadge } from "@/lib/fsaHygieneMatched";
+import type { HygieneRating } from "@/lib/foodHygiene";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 
 import "./venueHygiene.css";
-
-type HygieneRating = {
-  fhrsid: number;
-  ratingValue: number;
-  ratingDate: string | null;
-  businessName: string;
-  localAuthority: string | null;
-};
 
 /** The exact OSM fhrs:id join (lib/fsaHygienePack.ts), with its source and dates. */
 type HygieneFact = {

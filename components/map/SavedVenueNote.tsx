@@ -1,5 +1,3 @@
-"use client";
-
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 
 import "./savedVenueNote.css";

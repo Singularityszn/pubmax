@@ -29,7 +29,6 @@ const OPERATOR_VERIFICATION_STATES: readonly OperatorVerificationState[] = [
 
 export type OperatorDecision = Exclude<OperatorVerificationState, "pending">;
 
-/** The states each owner decision may start from. */
 export const OPERATOR_DECISION_FROM: Record<OperatorDecision, readonly OperatorVerificationState[]> = {
   verified: ["pending"],
   rejected: ["pending"],

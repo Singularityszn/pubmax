@@ -1,5 +1,3 @@
-"use client";
-
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { PubOffers } from "./OfferWindow";

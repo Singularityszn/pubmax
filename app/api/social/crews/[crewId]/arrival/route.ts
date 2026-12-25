@@ -6,10 +6,9 @@ import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
 
 export const runtime = "nodejs";
-type Context = { params: Promise<{ crewId: string }> };
 const store = createSocialCrewStore();
 
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/social/crews/[crewId]/arrival">): Promise<Response> {
   const authority = await socialCrewActor(await requireVerifiedSocialActor(request), true);
   if (!authority.ok) return authority.response;
   const { crewId } = await context.params;

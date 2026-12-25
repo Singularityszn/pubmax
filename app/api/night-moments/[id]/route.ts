@@ -6,8 +6,6 @@ import { verifyCallerAuth } from "@/lib/authServer";
 import { removeNightMomentPhoto } from "@/lib/nightMomentMedia";
 import { removeNightMoment } from "@/lib/nightMemoryStore";
 
-type Context = { params: Promise<{ id: string }> };
-
 /**
  * Remove one private Moment the caller owns.
  *
@@ -16,7 +14,7 @@ type Context = { params: Promise<{ id: string }> };
  * published Story keeps the path it has: consent withdrawal takes it out of the
  * Story, and only then can its owner remove it here.
  */
-export async function DELETE(request: Request, context: Context): Promise<Response> {
+export async function DELETE(request: Request, context: RouteContext<"/api/night-moments/[id]">): Promise<Response> {
   const limiterKey = `night-moment-remove:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

@@ -4519,9 +4519,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const selectedPresent = selectedPlaceIsDrawn(selectedVenueId, venues, coffeePilotCafes, londonRestaurants);
 
   // There is no ambient camera here, and that is a decision (captain, 3 Sep
-  // 2026). An idle orbit used to turn the map at 0.6 degrees a second once the
-  // reader stopped touching it, so a bearing somebody had chosen decayed on its
-  // own and the pins crawled with it. Nothing writes this camera now except a
+  // 2026): a bearing somebody chose must not decay. Nothing writes this camera except a
   // reader's own gesture and a move a reader asked for, and lib/mapGestureGuard
   // keeps the second class off the glass while the first is in hand.
 
@@ -4559,7 +4557,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
               (item) => item.id === selectedVenueId,
             );
             if (cafe) return [cafe.lng, cafe.lat] as [number, number];
-            // So is a London restaurant.
             const restaurant = londonRestaurantsRef.current.find(
               (item) => item.id === selectedVenueId,
             );
@@ -4950,15 +4947,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         </div>
       ) : null}
       {/* What is left on the map edge: the route recenter while a
-          route exists, and the way back while a night is on. "Show all" and the compass moved into the Layers
-          popover (captain, 7 Sep 2026, walk finding B9): a reader met eighteen
-          controls at 1440 before touching a pin, and two of them were worded
-          chips parked here.
+          route exists, and the way back while a night is on. "Show all" and the
+          compass are in the Layers popover.
 
           The compass is still ONE control with ONE home, which is what
-          lib/mapCompass.ts asks for. What that rule refused was a compass that
-          appeared and vanished with the map's own attitude; a compass the
-          reader opens the map's own control to reach is not that. */}
+          lib/mapCompass.ts asks for. */}
       <MapWalkCameraControl onRecenter={canRecenter ? () => fitRoute("user") : null} />
       {hoveredVenue ? renderVenueHoverCard(hoveredVenue) : null}
       {heroVenue && !heroDismissed && route.length < 2 ? (
@@ -4968,9 +4961,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           onVisit={onVenueClick}
         />
       ) : null}
-      {/* Wave J declutter: one Layers control on all viewports (Airbnb-clean).
-          Desktop mid-map POI strip + Place stories stack removed — same content
-          lives in the Layers popover. Do not rebuild #63 structure. */}
+      {/* One Layers control on all viewports; the place stories live in it. */}
       {!hideLayersControl ? (
         <MapLayersControl
           cameraActions={mapViewActions}

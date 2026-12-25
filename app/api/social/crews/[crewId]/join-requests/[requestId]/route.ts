@@ -13,11 +13,9 @@ import { siteOrigin } from "@/lib/siteUrl";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
 
-type Context = { params: Promise<{ crewId: string; requestId: string }> };
-
 const store = createSocialCrewStore();
 
-export async function PATCH(request: Request, context: Context): Promise<Response> {
+export async function PATCH(request: Request, context: RouteContext<"/api/social/crews/[crewId]/join-requests/[requestId]">): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   const authority = await socialCrewActor(access, true);
   if (!authority.ok) return authority.response;

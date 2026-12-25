@@ -52,7 +52,6 @@ export type ExplicitMapIntentInput = {
    * ignored (but preserved) exactly as the flag's off-behaviour requires.
    */
   planningIntent: PlanningIntentV1 | null;
-  /** The restored mobile Map session for this city, or null. */
   restoredMobileSession: MobileMapSessionV1 | null;
 };
 

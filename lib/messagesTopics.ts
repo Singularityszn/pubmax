@@ -4,7 +4,6 @@
 // a channel name. Nothing here reads content; a topic names a place a signal
 // goes, never what the signal says.
 
-/** One conversation's thread. */
 export function messagesThreadTopic(conversationId: string): string {
   return `live:messages:${conversationId}`;
 }

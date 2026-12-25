@@ -38,10 +38,8 @@ export default function MapLoadingFrame({
       aria-live="polite"
       aria-label={`Loading the ${mapDisplayName} pub map.`}
     >
-      {/* A plain field, the pint glass and its one line. The frame used to
-          draw a fake map out of spans (streets, a river, four pins) on a dot
-          grid; the map is about to paint here, so the frame does not pretend
-          to be it. */}
+      {/* A plain field, the pint glass and its one line: the map is about to paint
+          here, so the frame does not pretend to be it. */}
       <div className="mapLoadingCopy">
         <PintLoader size="sm" />
         <span className={slow ? "mapLoadingSlow" : undefined}>

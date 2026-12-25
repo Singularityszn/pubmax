@@ -1,5 +1,3 @@
-"use client";
-
 // Client plumbing for the Diary: the account-bound log write.
 
 import {

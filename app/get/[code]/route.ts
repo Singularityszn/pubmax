@@ -2,13 +2,9 @@ import { NextResponse } from "next/server";
 
 import { posterCodeHref } from "@/lib/posterCodes";
 
-type RouteContext = {
-  params: Promise<{ code: string }>;
-};
-
 export async function GET(
   request: Request,
-  context: RouteContext,
+  context: RouteContext<"/get/[code]">,
 ): Promise<Response> {
   const { code } = await context.params;
   const response = NextResponse.redirect(new URL(posterCodeHref(code), request.url), 307);

@@ -1,5 +1,3 @@
-"use client";
-
 import { PASSWORD_HINT, passwordRuleResults } from "@/lib/passwordPolicy";
 
 import "./passwordPolicyHint.css";

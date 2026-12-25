@@ -1,5 +1,3 @@
-"use client";
-
 // The plan somebody shared, as a card that opens it.
 //
 // WHAT IT MAY SAY is the whole point. The card is built from the plan's

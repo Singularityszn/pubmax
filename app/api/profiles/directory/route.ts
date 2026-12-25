@@ -28,7 +28,7 @@ import { filterProfilesWithdrawnFromPublic } from "@/lib/accountPublicAccess.ser
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { followStore } from "@/lib/followStore";
-import { discoverableRows, followSet } from "@/lib/peopleDirectory";
+import { discoverableRows, followSet, type DirectoryEntry } from "@/lib/peopleDirectory";
 import { isLimited } from "@/lib/pintDrops";
 import { normalizeHandle } from "@/lib/profiles";
 import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
@@ -57,13 +57,6 @@ assertServerEnv();
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 48;
-
-export type DirectoryEntry = {
-  id: string;
-  handle: string;
-  displayName?: string;
-  avatarUrl?: string;
-};
 
 function toDirectoryEntry(profile: ProfileRecord): DirectoryEntry {
   const avatarUrl = publicOwnedImageUrl(profile, "avatar");

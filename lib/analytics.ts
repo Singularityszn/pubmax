@@ -362,7 +362,6 @@ export function trackMeaningfulCoreAction(action: WeeklyMeaningfulCoreAction, de
   trackEvent("meaningful_core_action", { action }, deliveryToken ? { deliveryToken } : undefined);
 }
 
-// ---------------------------------------------------------------------------
 // lane_to_plan provenance (R3)
 //
 // `lane_to_plan` must only count plan creations that genuinely started on a
