@@ -151,7 +151,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const page = await pubPage(ESTIMATED);
       expect(page).toMatchObject({ heading: "£5.55Pint price", searches: false });
-      expect(page.saving).toMatch(/^Cheaper nearby: .+, £\d\.\d\d, \d+ m$/);
+      expect(page.saving).toMatch(/^Cheaper nearby: .+, £\d\.\d\d, \d+\sm$/);
     } finally {
       __resetPintDrops();
     }

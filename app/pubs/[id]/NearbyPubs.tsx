@@ -76,7 +76,7 @@ export function cheaperOf(pubs: NearbyPub[]): NearbyPub | undefined {
 }
 
 export function metresLabel(metres: number): string {
-  return `${Math.max(1, Math.round(metres))} m`;
+  return `${Math.max(1, Math.round(metres))}\u00a0m`;
 }
 
 function cheaperPub(origin: Venue, pubs: NearbyPub[], shown: ReadonlyMap<string, VenuePintDisplay>): NearbyPub | null {
