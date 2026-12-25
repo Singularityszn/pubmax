@@ -19,8 +19,7 @@
 /**
  * How many founding numbers exist. Ever. The cap is the whole point of the
  * status, so it is a constant here and a literal in migration 0097's grant
- * helper, and `__tests__/foundingMembersMigration.test.ts` holds the two to the
- * same figure.
+ * helper. The two must hold the same figure.
  */
 export const FOUNDING_MEMBER_CAP = 100;
 

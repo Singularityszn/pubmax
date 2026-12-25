@@ -4,7 +4,7 @@ Moved from [`scripts/AGENTS.md`](../../scripts/AGENTS.md). Authoritative policy 
 
 <a id="a-vercelignore-replaces-the-gitignore-fallback-so-a-heavy-directory-absent-from-"></a>
 
-- **A `.vercelignore` REPLACES the `.gitignore` fallback, so a heavy directory absent from it is uploaded.** Thermonuclear review P1-4: the file existed, so Vercel stopped falling back to `.gitignore`, and `/.next-*` reads as a glob covering the build directory while matching only the suffixed local copies, leaving `.next` itself, the largest of them, in the upload. `npm run deploy:preview` uploads the working tree, so every agent-tooling checkout and harvest shard went with it. The file now names each one and carries the rule in its own header. `__tests__/coreUiAudit.test.ts` holds the list and still refuses `/data/` and `/public/`, which ARE build inputs.
+- **A `.vercelignore` REPLACES the `.gitignore` fallback, so a heavy directory absent from it is uploaded.** Thermonuclear review P1-4: the file existed, so Vercel stopped falling back to `.gitignore`, and `/.next-*` reads as a glob covering the build directory while matching only the suffixed local copies, leaving `.next` itself, the largest of them, in the upload. `npm run deploy:preview` uploads the working tree, so every agent-tooling checkout and harvest shard went with it. The file now names each one and carries the rule in its own header. Never add `/data/` or `/public/`, which ARE build inputs.
 
 <a id="a-deploy-uploads-the-working-tree-not-the-commit-so-vercelignore-is-what-keeps-i"></a>
 

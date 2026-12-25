@@ -122,10 +122,7 @@ const LIMITER_HTTP_TESTED_ROUTES = new Set([
 //
 // `app/api/[[...unmatched]]` is the API tree's own 404: it writes nothing, so
 // there is nothing for a limiter to protect, and a durable budget read on an
-// unknown address would make a typo cost more than a real request. The
-// exemption is proved rather than listed -
-// `__tests__/writeSurfaceCertification.test.ts` holds that route to one import
-// and one refusal call per method - so it cannot hide a write. Like the
+// unknown address would make a typo cost more than a real request. Like the
 // envelope exemptions above, this list may only shrink.
 const LIMITER_EXEMPT_REFUSAL_ROUTES = new Set([
   "app/api/[[...unmatched]]/route.ts",

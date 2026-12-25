@@ -7,9 +7,8 @@ a timed deal and its reports, moderator actions, account deletion and the data e
 `__tests__/permissionMatrixEffective.test.ts` (run by `npm run test:rls`): it
 boots PostgreSQL 16 plus PostgREST, applies every migration in production
 order, and checks API access and table access where a browser JWT could reach
-the table. Message-alert checks live in `__tests__/messageNotificationRoute.test.ts`,
-`__tests__/messageNotifications.test.ts` and
-`__tests__/messageNotificationsMigrationEffective.test.ts`.
+the table. Message-alert checks live in `__tests__/messageNotificationRoute.test.ts` and
+`__tests__/messageNotifications.test.ts`.
 Change a policy and change this file in the same commit.
 
 ## Account activity days
@@ -460,7 +459,7 @@ nor closes it. Folding the block into the seam is its own slice with its own
 cells; asserting Carol's current answer here would write the gap down as intent.
 A Social mute (`social_mutes`, migration `0188`) is narrower still: it moves only
 the muter's own post lanes, and no browser role holds the table or its two
-functions (`__tests__/socialMutesMigrationEffective.test.ts`).
+functions.
 
 ### Social comments
 

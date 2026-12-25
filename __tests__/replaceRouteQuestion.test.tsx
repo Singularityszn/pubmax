@@ -73,6 +73,7 @@ it("asks before Pubs near me replaces a route the reader made, and not over its 
   await act(async () => { button("Near")!.click(); await vi.dynamicImportSettled(); });
   expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("Pubs near me replaces your 3 stops.");
   expect(onLoad).toHaveBeenCalledTimes(2);
+  await answer(() => button("Keep my route")!.click());
 });
 
 it("asks before a plan replaces a route the reader made, and not over its own untouched stops", async () => {

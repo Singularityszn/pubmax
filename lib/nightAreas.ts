@@ -6,7 +6,6 @@ import { nearestCompactNightArea } from "@/lib/nightAreaGeometry";
 import type { NightAreaSlug } from "@/lib/nightAreaSlugs";
 
 export {
-  
   LONDON_NIGHT_AREA_SLUGS,
   NIGHT_AREA_SLUGS,
   type LondonNightAreaSlug,

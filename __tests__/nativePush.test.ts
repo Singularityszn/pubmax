@@ -62,7 +62,7 @@ beforeEach(() => {
   removeListener.mockResolvedValue(undefined);
   addListener.mockImplementation(async (event, callback) => {
     if (event === "registration") onRegistration = callback;
-    if (event === "registrationError")    return { remove: removeListener };
+    return { remove: removeListener };
   });
   register.mockImplementation(async () => {
     onRegistration?.({ value: "device-token" });

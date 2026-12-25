@@ -102,7 +102,7 @@ Plans have two different invite tokens. Do not treat one as the other.
 - **Limits:** 30 requests per minute per IP on the invite and redeem routes.
 - **Blast radius:** One Plan only, and one redemption. The invite expires at the Plan's end or after its TTL (5 minutes to 7 days), whichever comes first.
 
-**Tests:** `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. `__tests__/planInvitePrivateSaltMigrationEffective.test.ts` proves the salted storage. No test pins the numbers 10 per 10 minutes on the league join route.
+**Tests:** `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. No test pins the numbers 10 per 10 minutes on the league join route.
 
 **Rule:** Do not shrink the alphabet, the code length, the token length or a join rate limit, and do not store a one-use collaboration invite token unhashed, without updating this section and its math.
 

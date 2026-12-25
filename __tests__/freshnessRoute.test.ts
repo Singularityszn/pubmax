@@ -52,9 +52,7 @@ describe("GET /api/freshness", () => {
     // bundle IS fresh, and saying otherwise would punish a real refresh.
     //
     // The route ages against the real clock, so the expected status is DERIVED
-    // from the registry stamp's own age rather than typed. The
-    // clock-independent proof of each naming is in
-    // __tests__/priceFreshnessHonesty.test.ts, on fixed dates.
+    // from the registry stamp's own age rather than typed.
     const res = await GET();
     const body = (await res.json()) as {
       datasets: Array<{ id: string; status: string; observedAt: string | null }>;

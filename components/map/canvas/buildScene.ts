@@ -49,22 +49,10 @@ import {
 } from "./buildPubsScene";
 export {
   buildPubs,
-  
-  
-  
   CLUSTER_FILL_OPACITY,
-  
-  
-  
-  
   CLUSTER_STROKE_OPACITY,
-  
-  
-  
   PROVISIONAL_BADGE_OFFSET_PX,
   PROVISIONAL_BADGE_RADIUS_MAX_PX,
-  
-  
 } from "./buildPubsScene";
 import { raisePalPicksScrim } from "./palPicksScrim";
 import { buildLegRoute } from "./legRouteScene";

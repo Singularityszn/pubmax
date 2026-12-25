@@ -30,16 +30,12 @@ import {
 
 export {
   PILL_BAND_PIPS,
-  
   PILL_BOX,
   PILL_ICON_KEY_PREFIX,
   PILL_PIP,
-  
-  
   SELECTED_PILL_ICON_KEY_PREFIX,
   UNPRICED_PIN_FILL,
   VENUE_PIN_EDGE_WIDTH,
-  
   iconId,
   pillBandPipCount,
   pillIconKey,

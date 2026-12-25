@@ -76,7 +76,7 @@ describe("reviewed Eagle serving promotion", () => {
   });
 
   // The 13 October edition is the import as written. latest.json has since lost
-  // the wrong-pub Greene King rows, which __tests__/reviewedDrinkSourceImport.test.ts pins.
+  // the wrong-pub Greene King rows.
   it("preserves all 1563 legacy rows, observation dates and rating references", () => {
     const raw = JSON.parse(readFileSync("public/data/drink_price_updates/prices_20261013.json", "utf8")) as {
       updates: Array<{ itemId?: unknown }>;

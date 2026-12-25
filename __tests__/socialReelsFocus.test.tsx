@@ -73,6 +73,7 @@ it.each(["pending", "needs_review"] as const)("keeps held video gallery detail r
   } }));
   try {
     await act(async () => { root.render(<SharedSocialPost postId={postId} view="gallery" />); });
+    await act(async () => { await vi.dynamicImportSettled(); });
     expect(host.textContent).toContain("My clip awaiting review");
     expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*unpublished/i);
     expect(host.querySelector("video, img, [aria-label='Watch full screen']")).toBeNull();
@@ -100,6 +101,7 @@ it("opens a shared clip with reduced motion, enables sound and restores its open
   const layer = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Reels"]');
   try {
     await act(async () => { root.render(<SharedSocialPost postId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" />); });
+    await act(async () => { await vi.dynamicImportSettled(); });
     const opener = host.querySelector<HTMLButtonElement>('[aria-label="Watch full screen"]')!;
     expect(opener).not.toBeNull();
     expect(layer()).toBeNull();

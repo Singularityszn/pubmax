@@ -2156,7 +2156,7 @@ function PlanComposerForm({
   // painted primary becomes `Lock it in` and the concierge control above steps
   // back. It is NOT "a Stop names a pub": a held acceptance seeds Stop 1 and
   // has no route at all, and asking the stops made `Make a plan` disappear on
-  // exactly the surface that still needs it (e2e/plan-held-acceptance.spec.ts).
+  // exactly the surface that still needs it.
   // A recovered route draft IS a route, so it seeds this true.
   const [routeSorted, setRouteSorted] = useState(!ownCrawl && Boolean(recoveredRouteDraft));
   const routeSaveRevoked = useRef(Boolean(urlAsk));

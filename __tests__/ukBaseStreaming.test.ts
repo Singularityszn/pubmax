@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { act, createElement, useEffect } from "react";
+import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as maplibregl from "maplibre-gl";
 
-import { type UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
 const { viewportPubs } = vi.hoisted(() => ({ viewportPubs: { current: [] as UkBasePub[] } }));
@@ -18,6 +18,7 @@ vi.mock("@/lib/ukBasePubs", async (importOriginal) => ({
 
 import {
   ukBaseStreamModeIsCurrent,
+  useUkBaseStreaming,
 } from "@/components/map/pubmap/useUkBaseStreaming";
 
 describe("ukBaseStreamModeIsCurrent", () => {
@@ -44,9 +45,23 @@ describe("useUkBaseStreaming source updates", () => {
     id, name: id, address: "", lat: 51.5, lng: -0.1, curatedVenueId, kind: "pub",
   });
   const setData = vi.fn<(data: GeoJSON.FeatureCollection) => void>();
+  const source = { setData };
+  const map = {
+    getZoom: () => 14,
+    getBounds: () => ({ getWest: () => -0.2, getSouth: () => 51.4, getEast: () => 0, getNorth: () => 51.6 }),
+    on: () => undefined,
+    off: () => undefined,
+    project: () => ({ x: 10, y: 10 }),
+    getContainer: () => ({ clientWidth: 390, clientHeight: 844 }),
+    getSource: (id: string) => (id === "uk-base" ? source : undefined),
+  } as unknown as maplibregl.Map;
+  const mapRef = { current: map };
+  const applyToMap = (_key: string, fn: (map: maplibregl.Map) => void) => fn(map);
+  const dataRef = { current: { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection };
+  const overviewRef = { current: { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection };
 
-  function Harness({  }: { drawableVenueIds: ReadonlySet<string>; kindFilter?: UkBaseKindFilter | null; showEstimates?: boolean }) {
-    useEffect(() => { });
+  function Harness({ drawableVenueIds, showEstimates }: { drawableVenueIds: ReadonlySet<string>; showEstimates?: boolean }) {
+    useUkBaseStreaming({ showEstimates, mapRef, mapReady: true, applyToMap, ukBaseDataRef: dataRef, ukBaseOverviewDataRef: overviewRef, drawableVenueIds, scopeKey: "london" });
     return null;
   }
 

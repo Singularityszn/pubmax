@@ -20,9 +20,7 @@
 // resolves no identity and spends no rate-limit budget: a budget read would
 // make a mistyped address cost more than a real request and hand an attacker an
 // amplification lever, and there is no write here for an authority boundary to
-// stand in front of. `__tests__/writeSurfaceCertification.test.ts` holds it to
-// exactly that - its ONLY import is the envelope - and is where both tree-wide
-// fences record why a route that only ever refuses needs neither.
+// stand in front of. Its ONLY import is the envelope.
 //
 // SCOPE IS /api ALONE. A document path still answers `app/not-found.tsx`,
 // because the flat JSON envelope is a contract with a CALLER and a browser

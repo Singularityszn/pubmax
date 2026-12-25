@@ -2,8 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The captain's growth link, /add/<handle>, from the browser's side.
 //
-// WHAT THIS CAN AND CANNOT REHEARSE, the same split e2e/account-password.spec.ts
-// names: creating the account itself is GoTrue's own call and signing in with a
+// WHAT THIS CAN AND CANNOT REHEARSE: creating the account itself is GoTrue's own call and signing in with a
 // handle and password is our route calling GoTrue from the SERVER, so neither
 // half is reachable from a browser test. What IS reachable, and what actually
 // broke before this change, is the two ends of the journey: a stranger meets one

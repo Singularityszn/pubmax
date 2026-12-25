@@ -12,8 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 //
 // Each surface renders the way a first-time visitor meets it: signed out, with
 // the live session answered, every network read settled, and the chrome
-// another track owns stubbed to nothing. The mock block is the one
-// __tests__/coreUiAudit.test.ts renders its launch routes under, so the count
+// another track owns stubbed to nothing, so the count
 // is a fact about the page a reader sees, not about the source. The server
 // pages read their bundled packs from disk, the way a request does; a dynamic
 // route renders one shipped slug, named in its test.

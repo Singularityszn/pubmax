@@ -646,8 +646,6 @@ grep appIDs public/.well-known/apple-app-site-association
 
 *Done when:* the file reads `"appIDs": ["<YOUR_TEAM_ID>.com.pubmaxx.app"]`.
 Commit and deploy this before step 14, or universal links stay unverified.
-Note that `__tests__/iosCapabilities.test.ts` expects the placeholder, so update
-that test in the same commit.
 
 **4. Open the project.**
 

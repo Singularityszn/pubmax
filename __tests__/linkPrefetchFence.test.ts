@@ -25,8 +25,7 @@ import { describe, expect, it } from "vitest";
 // automatic prefetch off and warms the ONE destination a pointer or a focus
 // says is next; this fence never sees an IntentLink, because it reads the tag.
 //
-// This is a SOURCE fence rather than a browser measurement for the reason
-// __tests__/coreUiAudit.test.ts is: the defect is invisible on screen, costs
+// This is a SOURCE fence rather than a browser measurement: the defect is invisible on screen, costs
 // nothing to state in the source, and a new surface lands outside any list of
 // inspected files.
 //

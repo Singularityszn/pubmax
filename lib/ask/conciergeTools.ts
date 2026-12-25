@@ -26,8 +26,6 @@ import { rowEffectiveEnd } from "@/lib/whatsOn";
 
 export {
   OCCUPANCY_LEVEL_LABELS,
-  
-  
 };
 
 // ---------------------------------------------------------------------------

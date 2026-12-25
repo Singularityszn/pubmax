@@ -10,9 +10,7 @@
 // Migration 0150 stamps `author_retired_at` on every lane that prints a
 // contributor handle to a stranger. This file holds the READING half: each
 // lane's ONE public projection, and the rule they all share
-// (`lib/retiredContributor.ts`). The private ledger and the stamping itself are
-// proved against a real PostgreSQL 16 in
-// `__tests__/accountRetentionLedgerMigrationEffective.test.ts`.
+// (`lib/retiredContributor.ts`).
 
 import { describe, expect, it } from "vitest";
 

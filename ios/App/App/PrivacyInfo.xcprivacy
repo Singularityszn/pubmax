@@ -5,8 +5,7 @@
 	<!-- The machine-readable half of docs/STORE_READINESS.md section 5. Apple
 	     reads this file and the App Privacy answers typed into App Store
 	     Connect, and a disagreement between the two is a review finding, so
-	     the entries below must match its data types and linked/tracking answers.
-	     __tests__/iosCapabilities.test.ts checks the manifest's declarations. -->
+	     the entries below must match its data types and linked/tracking answers. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<!-- No advertising SDK, no ad identifier, no cross-app tracking, so there
