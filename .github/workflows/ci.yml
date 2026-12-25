@@ -329,15 +329,13 @@ jobs:
             next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       # The Typecheck (TypeScript 6) step checks tsconfig.json, which covers
-      # every file tsconfig.build.json does, with the same compiler, so this
-      # build skips its own copy of that check (captain, 2 Nov 2026;
-      # docs/CI_RUNBOOK.md, "Build cache and type check"). next.config.mjs
-      # honours the variable only off Vercel, so a deploy build keeps it.
+      # every file tsconfig.build.json does, with the same compiler. So
+      # next.config.mjs checks types only in a Vercel build
+      # (docs/CI_RUNBOOK.md, "Build cache and type check").
       - name: Build
         if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
-          PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
         run: npm run build
 
       - name: Save the Next.js build cache
@@ -488,8 +486,6 @@ jobs:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
       UI_UX_BROWSER_CHANNEL: chrome
-      # The Typecheck (TypeScript 6) step of Production build checks the same commit.
-      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -569,8 +565,6 @@ jobs:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
       UI_UX_BROWSER_CHANNEL: chrome
-      # The Typecheck (TypeScript 6) step of Production build checks the same commit.
-      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -726,9 +720,6 @@ jobs:
         env:
           PUBMAX_TRACKED_OUTPUTS: public/data
           NODE_OPTIONS: "--max-old-space-size=6144"
-          # The build skips its own type check; the CI Typecheck (TypeScript 6)
-          # job checks a wider set (docs/CI_RUNBOOK.md, "Build cache and type check").
-          PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
           PUBMAX_E2E_KEYLESS: "1"
           UI_UX_BROWSER_CHANNEL: chrome
           PW_SKIP_KEYLESS_WEBSERVER: "1"

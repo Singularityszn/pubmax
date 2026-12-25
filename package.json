@@ -124,8 +124,6 @@
     "tavily:correct": "tsx scripts/correct_tavily_rows.mjs",
     "tavily:reject": "tsx scripts/reject_tavily_rows.mjs",
     "prices:drop-wrong-pub": "node scripts/drop_wrong_pub_menu_rows.mjs",
-    "evaluate:open-pubs": "node scripts/evaluate_open_pubs.mjs",
-    "evaluate:open-pubs:london": "node scripts/evaluate_open_pubs.mjs --london",
     "whats-on-refresh": "node scripts/refresh_whats_on.mjs",
     "refresh:area-news": "node scripts/refresh_area_news.mjs",
     "refresh:night-signals": "node scripts/refresh_night_signal_claims.mjs",
@@ -145,7 +143,6 @@
     "harvest:uk-pubs": "node --max-old-space-size=2048 scripts/harvest/uk-pubs/run.mjs",
     "harvest:uk-bars": "node --max-old-space-size=2048 scripts/harvest/uk-pubs/run.mjs --bars",
     "harvest:fold": "node --conditions=react-server --import tsx scripts/harvest/uk-pubs/fold.mjs",
-    "editorial:poll": "node scripts/editorial/poll.mjs",
     "harvest:pub-website-amenities": "node --conditions=react-server --import tsx scripts/harvest/pub-website-amenities/run.mjs",
     "harvest:contextdev-whats-on": "node --conditions=react-server --import tsx scripts/whatson/contextDevHarvest.mjs",
     "harvest:pub-website-hours-dogs": "node --conditions=react-server --import tsx scripts/harvest/pub-website-amenities/hours-and-dogs.mjs",
@@ -185,8 +182,7 @@
     "build:chatgpt-plugin": "node scripts/build-pubmax-plugin.mjs",
     "build:codex-plugin": "node scripts/build-pubmax-plugin.mjs --codex",
     "test:chatgpt-map": "npm --prefix scripts/chatgpt-map ci --no-audit --no-fund && npm --prefix scripts/chatgpt-map test",
-    "deps:install-scripts": "node scripts/ci/install-script-allowlist.mjs",
-    "tavily:nightly": "tsx scripts/tavily-nightly-pass.mjs"
+    "deps:install-scripts": "node scripts/ci/install-script-allowlist.mjs"
   },
   "allowScripts": {
     "core-js": false,

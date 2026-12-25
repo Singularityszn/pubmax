@@ -2,7 +2,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { POST as billChecks } from "@/app/api/admin/bill-checks/route";
 import { POST as moderateComment } from "@/app/api/admin/comments/route";
-import { POST as createImportNote, PATCH as moderateImportNote } from "@/app/api/admin/import-notes/route";
 import { POST as moderateCommunityPrice } from "@/app/api/admin/community-prices/route";
 import { POST as moderateAvatar } from "@/app/api/admin/profile-avatars/route";
 import { POST as adminSession } from "@/app/api/admin/session/route";
@@ -102,8 +101,6 @@ const survivingSignedInRoutes: ReadonlyArray<[string, string, (request: Request)
   ["POST", "/api/admin/comments", moderateComment],
   ["POST", "/api/admin/community-prices", moderateCommunityPrice],
   ["POST", "/api/admin/profile-avatars", moderateAvatar],
-  ["POST", "/api/admin/import-notes", createImportNote],
-  ["PATCH", "/api/admin/import-notes", moderateImportNote],
 ];
 
 it.each(survivingSignedInRoutes)("returns a 400 error envelope for non-object JSON on %s %s", async (method, path, handle) => {

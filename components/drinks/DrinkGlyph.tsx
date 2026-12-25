@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------------
 // Dispatches to the right ORIGINAL SVG glyph (our IP, licence-safe) for a
 // category and colours it from the theme-aware category token
-// (`var(--cat-*)`), so it renders correctly in light, dark AND Legacy Mode
+// (`var(--cat-*)`), so it renders correctly in light and dark
 // with zero per-call theming. Crisp at any size (16 → 128px) — all glyphs share
 // a 32×32 viewBox and stroke with currentColor.
 //

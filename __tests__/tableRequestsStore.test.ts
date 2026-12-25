@@ -4,20 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // the Supabase half runs against an in-memory fluent mock (no network). Three
 // rules: a request is stored `pending` and only an `emailed` one is ever
 // listed, a discarded request is gone, and a hard write failure THROWS so the
-// delivery can tell the person PUBMAXX did not send it. A missing table falls
-// back to memory outside production and refuses in production.
+// delivery can tell the person PUBMAXX did not send it.
 
 type Row = Record<string, unknown>;
 
 const db = vi.hoisted(() => ({
   rows: [] as Row[],
-  schemaMiss: false,
   failWrites: false,
   failReads: false,
-  production: false,
 }));
-
-vi.mock("@/lib/deploymentEnv", () => ({ isDeployedProduction: () => db.production }));
 
 vi.mock("@/lib/venueAliases", () => ({
   storedVenueIds: async (id: string) => (id === "venue-new" ? ["venue-new", "venue-old"] : [id]),
@@ -25,8 +20,6 @@ vi.mock("@/lib/venueAliases", () => ({
 
 vi.mock("@/lib/supabase", async () => {
   const { createStoreQuery } = await import("./helpers/storeQuery");
-  const TABLE_MISSING = "Could not find the table 'public.table_requests' in the schema cache";
-
   function makeQuery() {
     const state: {
       op: "select" | "insert" | "update" | "delete";
@@ -36,7 +29,6 @@ vi.mock("@/lib/supabase", async () => {
     } = { op: "select", row: null, patch: null, filters: [] };
 
     const run = () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
       if (state.op === "insert") {
         if (db.failWrites) return { data: null, error: { message: "insert boom" } };
         if (db.rows.some((row) => row.id === state.row?.id)) {
@@ -84,7 +76,6 @@ vi.mock("@/lib/supabase", async () => {
     requireSupabaseAdmin: () => ({
       from: () => makeQuery(),
       rpc: async (_name: string, args: Record<string, unknown>) => {
-        if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
         if (db.failWrites) return { data: null, error: { message: "update boom" } };
         const row = db.rows.find((r) => r.id === args.p_id && r.requester_user_id === args.p_requester
           && r.delivery === args.p_from && r.revision === args.p_revision);
@@ -123,10 +114,8 @@ function fields(over: Partial<TableRequestFields> = {}): TableRequestFields {
 
 beforeEach(() => {
   db.rows = [];
-  db.schemaMiss = false;
   db.failWrites = false;
   db.failReads = false;
-  db.production = false;
   __resetTableRequests();
 });
 
@@ -268,7 +257,6 @@ describe("the Supabase table requests store on a bad day", () => {
 
   it("answers the requester's read degraded and empty when the query fails", async () => {
     await supabaseTableRequestsStore.create(fields(), NOW);
-    db.schemaMiss = false;
     const original = db.rows;
     db.rows = new Proxy([] as Row[], {
       get(target, key) {
@@ -279,22 +267,5 @@ describe("the Supabase table requests store on a bad day", () => {
     const read = await supabaseTableRequestsStore.listForRequester("a1111111-1111-4111-8111-111111111111");
     expect(read).toEqual({ status: "degraded", requests: [] });
     db.rows = original;
-  });
-
-  it("falls back to memory when the table is missing outside production", async () => {
-    db.schemaMiss = true;
-    const request = await supabaseTableRequestsStore.create(fields(), NOW);
-    expect(await supabaseTableRequestsStore.findForRequester(request.id, fields().requesterUserId)).toEqual(request);
-    expect(await supabaseTableRequestsStore.markEmailed(request.id, NOW)).toBe(true);
-    const read = await supabaseTableRequestsStore.listEmailedForVenue("venue-crown");
-    expect(read.requests.map((r) => r.id)).toEqual([request.id]);
-  });
-
-  it("refuses a write in production while the table is missing", async () => {
-    db.schemaMiss = true;
-    db.production = true;
-    await expect(supabaseTableRequestsStore.create(fields(), NOW)).rejects.toThrow(/apply migration 0241/);
-    await expect(supabaseTableRequestsStore.findForRequester("missing", fields().requesterUserId))
-      .rejects.toThrow(/apply migration 0241/);
   });
 });

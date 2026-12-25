@@ -102,103 +102,6 @@
       ]
     },
     {
-      "id": "bar-cahoots",
-      "pack": "bars.json",
-      "status": "withheld_unverified",
-      "reason": "The operator and an independent source show trading at the listed address, with recent dated evidence.",
-      "originalSeedRow": {
-        "id": "bar-cahoots",
-        "name": "Cahoots Underground",
-        "address": "13 Kingly Court, London W1B 5PW",
-        "borough": "Westminster",
-        "lat": 51.51304,
-        "lng": -0.13914,
-        "kind": "bar",
-        "hasStory": true,
-        "fameGates": [
-          {
-            "kind": "recognition",
-            "sourceUrl": "https://www.timeout.com/london/bars-and-pubs/cahoots"
-          },
-          {
-            "kind": "distinct_experience",
-            "sourceUrl": "https://www.cahoots-london.com/"
-          }
-        ],
-        "sourceUrl": "https://www.cahoots.co.uk/propeller/uploads/sites/7/2020/09/26_08-Cahoots-UG-Newspaper-PRINT.pdf",
-        "observedAt": "2026-11-22",
-        "anchor": {
-          "kind": "house_cocktail",
-          "label": "Elizabeth",
-          "price": 16.5,
-          "observedAt": "2026-10-21",
-          "sourceUrl": "https://www.cahoots.co.uk/propeller/uploads/sites/7/2020/09/26_08-Cahoots-UG-Newspaper-PRINT.pdf"
-        },
-        "story": {
-          "text": "A decommissioned Underground carriage and wartime station set make the journey part of the drink.",
-          "sourceUrl": "https://www.cahoots-london.com/"
-        },
-        "category": "bar",
-        "job": "late_night_bar",
-        "description": "A decommissioned Underground carriage and wartime station set make the journey part of the drink.",
-        "area": "Westminster",
-        "location": {
-          "lat": 51.51304,
-          "lng": -0.13914
-        },
-        "sourceName": "cahoots.co.uk",
-        "expiresAt": "2026-12-22",
-        "discoveredVia": "manual",
-        "extractedVia": "manual"
-      },
-      "previousCheck": {
-        "id": "bar-cahoots",
-        "verdict": "unverified",
-        "outcome": "unverified",
-        "result": "bar-cahoots: confirmation needs evidence dated on or after 2026-10-01",
-        "evidence": [
-          {
-            "url": "https://www.cahoots.co.uk/underground/?booking=open",
-            "publishedOrSeenAt": null,
-            "fetchedAt": "2026-12-09T18:47:44Z",
-            "shows": "The operator lists daily Underground service at 13 Kingly Court, W1B 5PW."
-          },
-          {
-            "url": "https://www.designmynight.com/london/secret-events-in-london",
-            "publishedOrSeenAt": "2026-12-12",
-            "fetchedAt": "2026-12-09T18:47:44Z",
-            "shows": "The platform offers Bootlegger Breakout at Cahoots Underground on 12 December 2026."
-          }
-        ],
-        "checkedAt": "2026-12-09T18:47:44Z",
-        "researchDecision": {
-          "id": "bar-cahoots",
-          "name": "Cahoots Underground",
-          "verdict": "confirmed",
-          "evidence": [
-            {
-              "url": "https://www.cahoots.co.uk/underground/?booking=open",
-              "publishedOrSeenAt": null,
-              "fetchedAt": "2026-12-09T18:47:44Z",
-              "shows": "The operator lists daily Underground service at 13 Kingly Court, W1B 5PW."
-            },
-            {
-              "url": "https://www.designmynight.com/london/secret-events-in-london",
-              "publishedOrSeenAt": "2026-12-12",
-              "fetchedAt": "2026-12-09T18:47:44Z",
-              "shows": "The platform offers Bootlegger Breakout at Cahoots Underground on 12 December 2026."
-            }
-          ],
-          "note": "The operator and an independent source show trading at the listed address, with recent dated evidence."
-        }
-      },
-      "restorationRequirements": [
-        "Establish a confident current venue identity with Places or accepted web evidence.",
-        "Obtain a permitted, venue-specific price anchor with its actual observation date.",
-        "Confirm the row, remove its ID from removed.json, and rebuild the slim index."
-      ]
-    },
-    {
       "id": "food-kebab-kid-fulham",
       "pack": "late_food.json",
       "status": "withheld_unverified",
@@ -388,6 +291,116 @@
         "Obtain a permitted, venue-specific price anchor with its actual observation date.",
         "Confirm the row, remove its ID from removed.json, and rebuild the slim index."
       ]
+    }
+  ],
+  "restoredRows": [
+    {
+      "id": "bar-cahoots",
+      "pack": "bars.json",
+      "status": "restored_supported",
+      "reason": "Dated independent evidence from December 2026 places Cahoots Underground at 13 Kingly Court. The operator menu still lists the Elizabeth at £16.50.",
+      "originalSeedRow": {
+        "id": "bar-cahoots",
+        "name": "Cahoots Underground",
+        "address": "13 Kingly Court, London W1B 5PW",
+        "borough": "Westminster",
+        "lat": 51.51304,
+        "lng": -0.13914,
+        "kind": "bar",
+        "hasStory": true,
+        "fameGates": [
+          {
+            "kind": "recognition",
+            "sourceUrl": "https://www.timeout.com/london/bars-and-pubs/cahoots"
+          },
+          {
+            "kind": "distinct_experience",
+            "sourceUrl": "https://www.cahoots-london.com/"
+          }
+        ],
+        "sourceUrl": "https://www.cahoots.co.uk/propeller/uploads/sites/7/2020/09/26_08-Cahoots-UG-Newspaper-PRINT.pdf",
+        "observedAt": "2026-11-22",
+        "anchor": {
+          "kind": "house_cocktail",
+          "label": "Elizabeth",
+          "price": 16.5,
+          "observedAt": "2026-10-21",
+          "sourceUrl": "https://www.cahoots.co.uk/propeller/uploads/sites/7/2020/09/26_08-Cahoots-UG-Newspaper-PRINT.pdf"
+        },
+        "story": {
+          "text": "A decommissioned Underground carriage and wartime station set make the journey part of the drink.",
+          "sourceUrl": "https://www.cahoots-london.com/"
+        },
+        "category": "bar",
+        "job": "late_night_bar",
+        "description": "A decommissioned Underground carriage and wartime station set make the journey part of the drink.",
+        "area": "Westminster",
+        "location": {
+          "lat": 51.51304,
+          "lng": -0.13914
+        },
+        "sourceName": "cahoots.co.uk",
+        "expiresAt": "2026-12-22",
+        "discoveredVia": "manual",
+        "extractedVia": "manual"
+      },
+      "previousCheck": {
+        "id": "bar-cahoots",
+        "verdict": "unverified",
+        "outcome": "unverified",
+        "result": "bar-cahoots: confirmation needs evidence dated on or after 2026-10-01",
+        "evidence": [
+          {
+            "url": "https://www.cahoots.co.uk/underground/?booking=open",
+            "publishedOrSeenAt": null,
+            "fetchedAt": "2026-12-09T18:47:44Z",
+            "shows": "The operator lists daily Underground service at 13 Kingly Court, W1B 5PW."
+          },
+          {
+            "url": "https://www.designmynight.com/london/secret-events-in-london",
+            "publishedOrSeenAt": "2026-12-12",
+            "fetchedAt": "2026-12-09T18:47:44Z",
+            "shows": "The platform offers Bootlegger Breakout at Cahoots Underground on 12 December 2026."
+          }
+        ],
+        "checkedAt": "2026-12-09T18:47:44Z",
+        "researchDecision": {
+          "id": "bar-cahoots",
+          "name": "Cahoots Underground",
+          "verdict": "confirmed",
+          "evidence": [
+            {
+              "url": "https://www.cahoots.co.uk/underground/?booking=open",
+              "publishedOrSeenAt": null,
+              "fetchedAt": "2026-12-09T18:47:44Z",
+              "shows": "The operator lists daily Underground service at 13 Kingly Court, W1B 5PW."
+            },
+            {
+              "url": "https://www.designmynight.com/london/secret-events-in-london",
+              "publishedOrSeenAt": "2026-12-12",
+              "fetchedAt": "2026-12-09T18:47:44Z",
+              "shows": "The platform offers Bootlegger Breakout at Cahoots Underground on 12 December 2026."
+            }
+          ],
+          "note": "The operator and an independent source show trading at the listed address, with recent dated evidence."
+        }
+      },
+      "sourceReview": {
+        "menuUrl": "https://www.cahoots.co.uk/propeller/uploads/sites/7/2020/09/26_08-Cahoots-UG-Newspaper-PRINT.pdf",
+        "menuCheckedAt": "2026-12-25T00:19:59.738Z",
+        "locationSource": "OpenStreetMap node/4870230621, Cahoots, 13 Kingly Court (data/osm/uk/uk_osm_venues_drink.json)",
+        "location": {
+          "lat": 51.5124364,
+          "lng": -0.1385235
+        }
+      },
+      "restorationRequirements": [
+        "Establish a confident current venue identity with Places or accepted web evidence.",
+        "Obtain a permitted, venue-specific price anchor with its actual observation date.",
+        "Confirm the row, remove its ID from removed.json, and rebuild the slim index."
+      ],
+      "restoredAt": "2026-12-25T00:35:08Z",
+      "restorationReceipt": "data/famous_venues/verification_2026-12-25.json"
     }
   ]
 }

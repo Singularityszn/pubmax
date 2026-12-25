@@ -7,14 +7,13 @@
   --fit-uncertain: var(--color-caution);
   --fit-unlikely: var(--color-negative);
   --fit-book: var(--plan-accent-strong);
-  /* A hue paints a FILL; a WORD takes its ink. The verdict pill and the crew
-     panel's stamp print their hue as text on a 12 per cent tint of itself,
-     which is 1.56:1 to 4.00:1 in light and below AA at every verdict. These
-     deepen the same hue toward --ink, the way theme.css derives the price-band
+  /* A hue paints a FILL; a WORD takes its ink. The verdict pill
+     prints its hue as text on a 12 per cent tint of itself,
+     which is 1.56:1 to 4.00:1 in light and below AA at every verdict. This
+     deepens the same hue toward --ink, the way theme.css derives the price-band
      inks, so the pill keeps its colour and the word can be read. The share is
      per theme: light darkens hard, dark lightens a touch. */
   --fit-ink: color-mix(in srgb, var(--fit-accent) 45%, var(--ink));
-  --plan-stamp-ink: color-mix(in srgb, var(--plan-accent-strong) 45%, var(--ink));
   min-height: 100dvh;
   padding: clamp(18px, 4vw, 48px) max(var(--page-gutter), clamp(16px, 5vw, 72px)) 96px;
   /* Paper, and only paper. The pinstripes that used to sit behind the page
@@ -26,11 +25,6 @@
 .planPage--composer {
   padding-inline: var(--page-gutter);
   padding-block-end: max(96px, calc(var(--chrome-bottom-edge) + var(--space-6)));
-}
-
-.planPage__hero {
-  max-width: 920px;
-  margin: clamp(50px, 9vw, 112px) auto clamp(34px, 6vw, 72px);
 }
 
 .planPage__eyebrow {
@@ -63,22 +57,6 @@
   text-wrap: balance;
 }
 
-.planPage__hero h1 {
-  max-width: 760px;
-  margin: 0;
-  font-size: clamp(3rem, 9vw, 7.3rem);
-  line-height: 0.88;
-  letter-spacing: -0.065em;
-}
-
-.planPage__hero > p:last-child {
-  max-width: 610px;
-  margin: 24px 0 0;
-  color: var(--ink-soft);
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  line-height: 1.55;
-}
-
 .planPage__grid {
   max-width: 1160px;
   margin: 0 auto;
@@ -89,19 +67,6 @@
 }
 
 .planPage__side { display: grid; gap: var(--space-8); }
-
-@media (min-width: 901px) {
-  .planPage__hero {
-    margin: clamp(36px, 4vw, 56px) auto clamp(28px, 3vw, 40px);
-  }
-
-  .planPage__hero h1 {
-    max-width: 920px;
-    font-size: clamp(3rem, 9vw, 6rem);
-    line-height: 0.9;
-    letter-spacing: -0.035em;
-  }
-}
 
 /* A saved plan reads as one page of sections, not a stack of cards
    (docs/DESIGN_SYSTEM.md > Edges: the de-box rule). The route, the invite,
@@ -1464,7 +1429,6 @@
 .planComposer__stops > .planStops + .planResult__provenance { margin-top: var(--space-3); }
 .planComposer__stop { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 14px; }
 .planComposer__stop > div { display: grid; gap: 6px; }
-.planComposer__stopActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 6px; }
 /* M4: Swap/Remove ghost labels — lift contrast to WCAG AA on dark panel
    (amber-toward-ink / ink-soft), both themes. Structure unchanged. */
 .planComposer__swap {
@@ -1482,7 +1446,6 @@
 .planComposer__swap:disabled { opacity: 0.48; cursor: not-allowed; }
 .planComposer__previewLabel { margin-left: 8px; color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.03em; text-transform: none; }
 .planComposer__routeStatus { min-height: 1.35em; margin: 0 0 18px 56px; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
-.planComposer__stopReason { display: block; color: var(--muted); font-size: var(--text-xs); line-height: 1.35; }
 /* Culture Crawl opener. It sits above stop 1 and is deliberately unnumbered:
    a number would read as a fourth Stop, and this is a thing to see, not a pub
    we priced. It carries no swap and no remove for the same reason. */
@@ -1498,7 +1461,6 @@
 .planComposer__openerPlace strong { font-size: var(--text-base); font-weight: 800; }
 .planComposer__openerPlace span { color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 .planComposer__openerNote { margin: 6px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
-.planComposer__number { align-self: center; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); color: var(--color-text-muted); font-weight: 850; }
 .planComposer__remove { color: var(--ink-soft); }
 .planComposer__add { margin-top: 6px; }
 .planComposer__lock { grid-column: 1 / -1; display: grid; gap: 8px; }
@@ -1514,7 +1476,6 @@ html[data-theme="dark"] .planPage {
   /* Verdict ramp inherits the dark values of the semantic roles via theme.css. */
   --fit-book: var(--plan-accent-strong);
   --fit-ink: color-mix(in srgb, var(--fit-accent) 85%, var(--ink));
-  --plan-stamp-ink: color-mix(in srgb, var(--plan-accent-strong) 85%, var(--ink));
   background: var(--paper);
 }
 @media (max-width: 640px) {
@@ -1531,9 +1492,7 @@ html[data-theme="dark"] .planPage {
 @media (max-width: 900px) {
   .planPage__grid { grid-template-columns: 1fr; }
   .planPage__side { order: -1; }
-  .planPage__hero { margin-top: 50px; }
   .planPage__intro { margin: 10px auto 10px; }
-  .planPage__hero h1 { font-size: clamp(3rem, 16vw, 5rem); }
   .planComposer { grid-template-columns: 1fr; padding: 0 0 14px; gap: 16px; }
   .planIntake { grid-column: 1; padding: var(--space-3) 0 0; }
   .planIntake__progress { margin-top: 14px; }
@@ -1562,12 +1521,10 @@ html[data-theme="dark"] .planPage {
   .planComposer__field,
   .planComposer__field--wide { grid-column: 1; }
   .planComposer__stop { grid-template-columns: 38px 1fr; }
-  .planComposer__stop > div,
-  .planComposer__stopActions { grid-column: 2; justify-content: start; }
+  .planComposer__stop > div { grid-column: 2; justify-content: start; }
   .planComposer__stops,
   .planComposer__lock,
   .planComposer__error { grid-column: 1; }
-  .planSummary__rail { left: 43px; top: 105px; }
   .planSummary__heading { margin-left: 57px; }
   .planSummary__heading.planSummary__heading--teaser { margin-left: 0; }
   .planSummary__headingRow { align-items: flex-start; }
@@ -1604,27 +1561,6 @@ html[data-theme="dark"] .planPage {
   }
   .planRoute__signal--loading, .planRoute__priceLoading::after { animation: planShimmer 1.3s linear infinite; }
 }
-
-/* Primary CTA link — used on the not-found surface's "Start your own plan".
-   Mirrors the composer's primary button (ink fill, paper ink) so the branded
-   404 offers one clear, on-brand route on rather than a bare Next 404. */
-.planPage__cta {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 22px;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 800;
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .planPage__cta:hover {
-    background: color-mix(in srgb, var(--ink) 88%, var(--plan-accent));
-  }
-}
-.planPage__cta:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; }
 
 /* Sort My Night P1 — usual-lot re-invite on the plan share panel. */
 .lastCrewInvite {
@@ -2412,20 +2348,6 @@ html[data-theme="dark"] .planPage {
   min-height: 52px;
   touch-action: manipulation;
 }
-/* "Your name" seated in the bar: label and field on one row, so the bar grows
-   by one line, not a stacked form. */
-.planComposer__lock[data-name-seat="true"] .planComposer__field {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2);
-}
-/* At large text the label takes the row, so the field sits under it at full
-   width and its placeholder is not cut. */
-html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planComposer__field {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* A new route cross-fades in (opacity only). Reduced motion keeps the fade,
    shorter, and drops everything that travels. */
 .planStops__list[data-fresh="true"] {

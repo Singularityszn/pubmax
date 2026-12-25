@@ -9,7 +9,7 @@ one-store pilot migration onto the narrow factory it proposes.
 The issue's evidence section estimates "roughly 25 store modules, only two
 with the simplest conformant shape." That has aged. As of this pilot:
 
-- There are 45 `lib/*Store.ts` modules, not ~25.
+- There are 44 `lib/*Store.ts` modules, not ~25.
 - 33 of them already call the shared `selectStore<T>(memory, supabase)`
   helper in `lib/storeBackend.ts` as their single backend-selection seam, not
   "only two." `selectStore` already IS the narrow, domain-free factory the
@@ -17,7 +17,7 @@ with the simplest conformant shape." That has aged. As of this pilot:
   hand-writes the same one-line wrapper function around it.
 - The globalThis-anchored memory-state pattern (module state kept on
   `globalThis` so it survives dev-server hot reload) is used by only 6 of the
-  45 stores: `analyticsReceiptStore`, `planCollaborationStore`,
+  44 stores: `analyticsReceiptStore`, `planCollaborationStore`,
   `planGroupPrefsStore`, `planInviteRsvpStore`, `planStore`,
   `weatherRecommendationStore`. It is not "the" dual-backend pattern; it is
   orthogonal to backend selection. Four of those six
@@ -100,13 +100,12 @@ Categories:
 | pubPalStore | 221 | legacy-exception | 8 inline `isSupabaseConfigured()` call sites. |
 | contributorLeaderboardStore | 81 | legacy-exception | 1 inline `isSupabaseConfigured()` call; not on the shared seam. |
 | pintDropsStore | 945 | legacy-exception | 1 inline `isSupabaseConfigured()` call, otherwise not on the shared seam. |
-| importNotesStore | 206 | not dual-backend | JSON-file store under `.data/`, memory fallback only when the filesystem is unavailable. No Supabase path. |
 | whatsOnStore | 294 | not dual-backend | Static bundle + injectable live-fetch merge. No Supabase path. |
 | socialCrewStore | 591 | not dual-backend | Supabase-only (RPC calls); no memory backend. |
 | socialPostConsentStore | 260 | not dual-backend | Supabase-only (RPC calls); no memory backend. |
 | savedPubsStore | 680 | unclassified - needs its own look | The file reads as binary to `grep`/`file` in this worktree (pre-existing, unrelated to this task); its dual-backend shape could not be confirmed by the same method as the other 44 and needs a direct read outside this pilot's scope. |
 
-That accounts for all 45 `lib/*Store.ts` modules.
+That accounts for all 44 `lib/*Store.ts` modules.
 
 ## Exception list
 
@@ -119,7 +118,7 @@ Stores intentionally left off the factory, with reason:
   stores do not call it yet, so there is nothing for the factory to wrap
   without a separate refactor of the store itself first. Owner: whoever picks
   up issue #727's next wave.
-- **not dual-backend** (`importNotesStore`, `whatsOnStore`, `socialCrewStore`,
+- **not dual-backend** (`whatsOnStore`, `socialCrewStore`,
   `socialPostConsentStore`) - these do not choose between a memory and a
   Supabase implementation by environment; the factory's premise does not
   apply. Owner: n/a, out of scope by design.

@@ -177,9 +177,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/historic/the-gun",
     "/borough/haringey",
     "/landmark/big-ben",
-    // The Ledger joined on 2026-10-17 (option a): the document holds the pub's
-    // bundled facts, and the logbook and Family Table load after it.
-    "/ledger/venue-xjf3n0",
     "/drink/guinness",
     // The area pages joined on 2026-10-30, with the floor of 15.
     "/area/piccadilly-soho",
@@ -218,7 +215,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/historic/the-gun/opengraph-image",
     "/area/clapham/drink/guinness/opengraph-image",
     "/ledger",
-    "/ledger/venue-xjf3n0/extra",
+    "/ledger/venue-xjf3n0",
     "/routes",
     "/routes/victorian-soho/extra",
   ];
@@ -251,7 +248,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
         "/drink/[slug]",
         "/historic/[slug]",
         "/landmark/[id]",
-        "/ledger/[id]",
         "/places/[city]",
         "/places/[city]/drink/[brand]",
         "/routes/[slug]",

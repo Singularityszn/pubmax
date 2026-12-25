@@ -7,18 +7,14 @@
   --pink: #ec5677;
   --pink-hover: #f3718f;
   --pink-ink: #b8264e;
-  --pink-glow: rgb(236 86 119 / 0.36);
-  --bg: #ffffff;
   --panel: #f4f5f5;
   --panel-raised: #ffffff;
-  --panel-muted: #eff1f1;
   --surface-paper: #ffffff;
   --surface-subtle: #f4f5f5;
   --surface-tint: #eff1f1;
   --ink: #141a18;
   --ink-strong: #141a18;
   --muted: #586460;
-  --text-secondary: #586460;
   --brass: var(--pink);
   --brass-bright: var(--pink-hover);
   --brass-ink: var(--pink-ink);
@@ -34,31 +30,22 @@
   --state-selected-border: var(--tile-deep);
   --state-selected-surface: var(--tile-mist);
   --state-selected-ink: var(--tile-deep);
-  --price-good: #3a8f2a;
-  --price-fair: #c47d17;
-  --price-dear: #a63a1e;
-  --good: #3a8f2a;
   --good-ink: #27691b;
-  --mid: #c47d17;
   --mid-ink: #8a560d;
-  --bad: #a63a1e;
   --bad-ink: #852b13;
 }
 html[data-theme="dark"] {
   --tile-mist: #203d35;
   --surface-subtle: #1e2d29;
   --surface-tint: #253b34;
-  --text-secondary: #d2c5b9;
   --state-selected-surface: #253b34;
   --state-selected-ink: #80d8c6;
   --color-accent-text: #80d8c6;
   --good-ink: #9bdc8d;
   --mid-ink: #f2c477;
   --bad-ink: #f4a296;
-  --bg: var(--bottle);
   --panel: #123b34;
   --panel-raised: #16453d;
-  --panel-muted: #123b34;
   --surface-paper: var(--bottle);
   --ink: #f0dccb;
   --ink-strong: #ffffff;
@@ -206,17 +193,6 @@ html:not([data-theme="dark"]) .siteNavLink.active {
 }
 .planOwnCrawl__entry {
   gap: 16px;
-}
-.planAreaCard {
-  background: var(--panel-raised);
-  border-color: color-mix(in srgb, var(--ink) 12%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.65),
-    0 8px 24px -16px rgb(20 26 24 / 0.12);
-}
-.planAreaStep__rail {
-  mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
 }
 @keyframes beerMatDrop {
   from {

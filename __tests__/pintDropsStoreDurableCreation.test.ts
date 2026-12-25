@@ -107,10 +107,7 @@ function drop(overrides: Partial<PersistableDrop> = {}): PersistableDrop {
   };
 }
 
-// Additive-column rollout safety (migration 0005): create() must survive a live
-// DB where the `vibe_tags` column isn't applied yet. Normal path includes the
-// column; a missing-column error triggers ONE retry without it and still succeeds.
-describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
+describe("supabasePintDropStore.create inserts", () => {
   const noPhotos = { pint: null, venue: null, receipt: null };
   const dropWithTags = () =>
     drop({ id: "r1", vibeTags: ["cheap", "riverside"] }) as unknown as Parameters<
@@ -129,135 +126,6 @@ describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
     expect(row.vibe_tags).toEqual(["cheap", "riverside"]);
     // The returned DTO still surfaces the tags (public content).
     expect(dto.vibeTags).toEqual(["cheap", "riverside"]);
-  });
-
-  it("missing authority column keeps the drop provisional until migration 0117 lands", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const verifiedDrop = drop({
-      id: "verified-r1",
-      authorityKey: "authority-a",
-    }) as Parameters<typeof supabasePintDropStore.create>[0];
-    insertMock
-      .mockResolvedValueOnce({
-        error: {
-          code: "PGRST204",
-          message:
-            "Could not find the 'authority_key' column of 'visit_reports' in the schema cache",
-        },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(verifiedDrop, noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty(
-      "authority_key",
-      "authority-a",
-    );
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("authority_key");
-    expect(dto.authorityKey).toBeUndefined();
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("migration 0117"),
-      expect.any(String),
-    );
-    warn.mockRestore();
-  });
-
-  it("missing-column (42703): retries WITHOUT vibe_tags and still succeeds", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    // First attempt fails with the Postgres undefined_column error naming the
-    // column; the retry (row minus vibe_tags) succeeds.
-    insertMock
-      .mockResolvedValueOnce({
-        error: { code: "42703", message: 'column "vibe_tags" of relation "visit_reports" does not exist' },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(dropWithTags(), noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    // First insert had vibe_tags; the retry omitted the key entirely.
-    expect((defined(insertMock.mock.calls[0])[0] as Record<string, unknown>).vibe_tags).toEqual([
-      "cheap",
-      "riverside",
-    ]);
-    expect(defined(insertMock.mock.calls[1])[0] as Record<string, unknown>).not.toHaveProperty("vibe_tags");
-    // A one-line warning names the pending migration (not silent).
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("migration 0005"), expect.any(String));
-    // The drop still persists; the DTO is returned normally.
-    expect(dto.id).toBe("r1");
-    warn.mockRestore();
-  });
-
-  it("missing-column (PostgREST PGRST204): also retries without vibe_tags", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: { code: "PGRST204", message: "Could not find the 'vibe_tags' column of 'visit_reports' in the schema cache" },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    await supabasePintDropStore.create(dropWithTags(), noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[1])[0] as Record<string, unknown>).not.toHaveProperty("vibe_tags");
-    warn.mockRestore();
-  });
-
-  it("missing measure columns: a PINT retries without them (fix task 11)", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: {
-          code: "42703",
-          message: 'column "measure" of relation "visit_reports" does not exist',
-        },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(
-      drop({ measure: "pint" }) as Parameters<typeof supabasePintDropStore.create>[0],
-      noPhotos,
-    );
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty("measure", "pint");
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("measure");
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("measure_label");
-    // Nothing is lost: an absent measure reads as `pint` at every reader.
-    expect(dto.measure).toBe("pint");
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("migration 0147"),
-      expect.any(String),
-    );
-    warn.mockRestore();
-  });
-
-  it("missing measure columns: a HALF is refused rather than stored as a pint", async () => {
-    insertMock.mockReset();
-    // Dropping the column here would publish £2.60 for a half as a pint price -
-    // battle test D04 reintroduced by a retry. The refusal is the whole point.
-    insertMock.mockResolvedValueOnce({
-      error: {
-        code: "PGRST204",
-        message:
-          "Could not find the 'measure' column of 'visit_reports' in the schema cache",
-      },
-    });
-
-    await expect(
-      supabasePintDropStore.create(
-        drop({ measure: "half", priceGbp: 2.6 }) as Parameters<
-          typeof supabasePintDropStore.create
-        >[0],
-        noPhotos,
-      ),
-    ).rejects.toThrow(/migration 0147/);
-    expect(insertMock).toHaveBeenCalledTimes(1);
   });
 
   // Review P3d (PR 2402): after the 0210 rollback narrows the measure CHECK,

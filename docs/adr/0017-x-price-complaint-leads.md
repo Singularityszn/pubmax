@@ -48,14 +48,13 @@ Supabase.
    post's date and its URL, and a verbatim excerpt of at most 280 characters.
    No username, display name, profile, follower count or image. These are
    personal posts, and the lead needs none of that to be acted on.
-4. **What a lead does.** It joins a gitignored curator queue, the same shape the
-   Tavily nightly pass uses (`docs/TAVILY_NIGHTLY_PASS.md`), and it puts that
+4. **What a lead does.** It joins a gitignored curator queue, and it puts that
    venue's own website first in the next `harvest:uk-prices` run. If the venue's
    menu states the price, the menu row publishes through the site-harvest lane
    with the menu as its source. If it does not, the lead stays a lead. A curator
    may drop it. Nobody may publish the post's figure.
 5. **What it costs.** A monthly read cap is enforced in code, and a run stops
-   when the month's allowance is spent, as the Tavily pass does. The key comes
+   when the month's allowance is spent. The key comes
    from the environment (`X_BEARER_TOKEN`) and never from a committed file.
    `X_CLIENT_ID` and `X_CLIENT_SECRET` belong to social sign-in
    (`lib/socialOAuth.ts`) and are not this lane's credential.

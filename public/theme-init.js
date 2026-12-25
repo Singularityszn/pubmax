@@ -96,20 +96,6 @@
     document.documentElement.dataset.theme = t;
   } catch {}
 
-  try {
-    if (localStorage.getItem("pubmax-legacy") === "1") {
-      document.documentElement.dataset.legacy = "1";
-    }
-  } catch {}
-
-  try {
-    var mode = localStorage.getItem("pubmax-mode");
-    if (mode !== "lock-in" && mode !== "ledger") {
-      mode = localStorage.getItem("pubmax-legacy") === "1" ? "ledger" : "lock-in";
-    }
-    document.documentElement.dataset.mode = mode;
-    if (mode === "ledger") document.documentElement.dataset.legacy = "1";
-  } catch {}
 })();
 
 (function () {

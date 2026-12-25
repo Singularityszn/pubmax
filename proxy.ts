@@ -103,10 +103,6 @@ export const CDN_CACHED_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
 // segment, so `/historic` (it reads search params) and `/borough` stay on the
 // nonce, and so does every deeper path such as an `opengraph-image` route.
 //
-// The legacy static Ledger module remains listed. Its public address
-// redirects before rendering. The cache contract is owned by
-// docs/rules/app-proxy-csp-caching-and-file-tracing.md.
-//
 // `/routes/[slug]` joined on 2026-10-30 (captain's call): the four named crawl
 // pages (SEO audit #2126). Each renders the bundled price dataset and nothing
 // a drinker wrote, and it throws rather than cache an unreadable dataset.
@@ -129,7 +125,6 @@ export const CDN_CACHED_DOCUMENT_ROUTES: ReadonlySet<string> = new Set([
   "/stations/[slug]/drink/[brand]",
   "/places/[city]",
   "/places/[city]/drink/[brand]",
-  "/ledger/[id]",
   "/routes/[slug]",
 ]);
 

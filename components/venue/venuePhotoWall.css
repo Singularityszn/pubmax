@@ -140,13 +140,6 @@
   line-height: 1.4;
 }
 
-.venuePhotoCaption {
-  margin: 6px 2px 0;
-  font-size: var(--text-sm);
-  line-height: 1.35;
-  color: var(--ink);
-}
-
 .venuePhotoWallEmpty {
   color: var(--ink-soft);
   font-size: var(--text-sm);

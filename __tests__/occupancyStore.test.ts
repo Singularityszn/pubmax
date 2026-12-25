@@ -8,12 +8,8 @@ import {
   supabaseOccupancyStore,
 } from "@/lib/occupancyStore";
 
-// The durable table is absent: exactly the window between a code deploy and
-// migration 0107 being applied.
-const supabaseState = vi.hoisted(() => ({ configured: false }));
-
 vi.mock("@/lib/supabase", () => ({
-  isSupabaseConfigured: () => supabaseState.configured,
+  isSupabaseConfigured: () => false,
   // The store seam refuses a process-memory fallback where a durable store is
   // required, so a double for @/lib/supabase has to answer that question too.
   requiresSupabaseStore: () => false,
@@ -29,14 +25,12 @@ const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  supabaseState.configured = false;
   __resetMemoryOccupancyReports();
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete process.env.VERCEL_ENV;
 });
 
 describe("occupancyStore", () => {
@@ -180,14 +174,12 @@ describe("occupancyStore", () => {
   });
 });
 
-describe("occupancy read before the durable table exists", () => {
+describe("occupancy when the durable store fails", () => {
   beforeEach(() => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
-  it("answers degraded in deployed production, never as no reports", async () => {
-    process.env.VERCEL_ENV = "production";
-
+  it("answers a failed read as degraded, never as no reports", async () => {
     const reading = await supabaseOccupancyStore.readNow("venue-1");
 
     expect(reading.degraded).toBe(true);
@@ -195,24 +187,7 @@ describe("occupancy read before the durable table exists", () => {
     expect(reading.now).toBeNull();
   });
 
-  it("keeps the memory backend outside a deployed production instance", async () => {
-    process.env.VERCEL_ENV = "preview";
-    await memoryOccupancyStore.report({
-      venueId: "venue-1",
-      level: "full",
-      reporterUserId: "user-a",
-    });
-
-    const reading = await supabaseOccupancyStore.readNow("venue-1");
-
-    expect(reading.degraded).toBe(false);
-    expect(reading.state).toBe("fresh");
-    expect(reading.now).toBe("full");
-  });
-
-  it("refuses production moderation writes when the durable schema is missing", async () => {
-    process.env.VERCEL_ENV = "production";
-    supabaseState.configured = true;
+  it("refuses a flag and a moderation when the table is missing", async () => {
     const stored = await memoryOccupancyStore.report({
       venueId: "venue-1",
       level: "full",
@@ -221,9 +196,9 @@ describe("occupancy read before the durable table exists", () => {
 
     await expect(
       supabaseOccupancyStore.flag(stored.id, "not true", "actor-1"),
-    ).rejects.toThrow(/refusing process-memory write fallback.*0107 and 0109/);
+    ).rejects.toThrow(/Could not find the table/);
     await expect(supabaseOccupancyStore.moderate(stored.id, true)).rejects.toThrow(
-      /refusing process-memory write fallback.*0107 and 0109/,
+      /Could not find the table/,
     );
 
     await expect(memoryOccupancyStore.readNow("venue-1")).resolves.toMatchObject({

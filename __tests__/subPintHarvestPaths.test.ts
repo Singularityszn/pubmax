@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/ai/typesafe.server.ts", () => ({ systemOneOutcome: vi.fn() }));
 
 import { systemOneOutcome } from "@/lib/ai/typesafe.server";
-import { factsFromPage } from "@/lib/harvest/tavilyNightlyPass";
 import { extractPintPrices, pintPricesFromUkReading } from "@/lib/harvest/tavilyPintPrices";
 import { extractVenueDrinkPrices, venueDrinkPricesFromUkReading } from "@/lib/harvest/tavilyVenueDrinkPrices";
 import { readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
@@ -14,8 +13,7 @@ import {
   readVenueDrinkPricesForHarvest,
 } from "../scripts/harvest/uk-prices/readPrices.mjs";
 
-const fact = { sourceUrl: "https://example.test/drinks-menu/", seenOn: "2026-11-06" };
-const ctx = { pubName: "The Crown", pageUrl: fact.sourceUrl };
+const ctx = { pubName: "The Crown", pageUrl: "https://example.test/drinks-menu/" };
 const fullPints = [
   { drinkName: "Guinness", priceGbp: 6.2 },
   { drinkName: "Madri", priceGbp: 6.4 },
@@ -92,8 +90,6 @@ async function expectOnlyFullPints(menu: string): Promise<void> {
   expectNamedPints(venueDrinkPricesFromUkReading(reading));
   expectNamedPints(extractPintPrices(menu));
   expectNamedPints(extractVenueDrinkPrices(menu));
-  const nightly = factsFromPage(menu, fact).drinks.filter((row) => row.size === "pint");
-  expectNamedPints(nightly.map(({ drink, priceGbp }) => ({ drinkName: drink, priceGbp })));
   for (const key of ["", "test-key"]) {
     vi.stubEnv("TYPESAFE_API_KEY", key);
     const harvested = await readVenueDrinkPricesForHarvest(menu, ctx);
@@ -148,9 +144,6 @@ it.each([
   );
   expect(named(extractPintPrices(menu))).toEqual(expected);
   expect(named(extractVenueDrinkPrices(menu))).toEqual(expected);
-  expect(factsFromPage(menu, fact).drinks.map(({ drink, size, priceGbp }) => ({ drink, size, priceGbp }))).toEqual(
-    expected.map(({ drinkName, priceGbp }) => ({ drink: drinkName, size: "pint", priceGbp })),
-  );
   for (const key of ["", "test-key"]) {
     vi.stubEnv("TYPESAFE_API_KEY", key);
     expect(named((await extractPintPricesForHarvest(menu, ctx)).prices)).toEqual(expected);
@@ -183,7 +176,6 @@ it.each(["Guinness 568ml bottle £3.00", "Bottles\nGuinness 568ml £3.00"])("kee
   expect(readVenueDrinkPrices(menu).kept[0]?.servingSize).toBe("568ml bottle");
   expect(extractPintPrices(menu)).toEqual([]);
   expect(extractVenueDrinkPrices(menu)).toEqual([]);
-  expect(factsFromPage(menu, fact).drinks.filter((row) => row.size === "pint")).toEqual([]);
   vi.stubEnv("TYPESAFE_API_KEY", "test-key");
   const judged = await readVenueDrinkPricesJudged(menu, ctx);
   expect(judged.kept[0]?.servingSize).toBe("568ml bottle");
