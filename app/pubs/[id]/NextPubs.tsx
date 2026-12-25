@@ -19,30 +19,34 @@ function CheaperLine({ pubs }: { pubs: NearbyPub[] }) {
   );
 }
 
+const held = <li className="pubPage__held" aria-hidden="true" />;
+
+/** With nothing cheaper the row stays empty, so the page below never moves under a thumb. */
 async function PricedLine({ priced }: { priced: Promise<NearbyPub[]> }) {
-  return <CheaperLine pubs={await priced} />;
+  const pubs = await priced;
+  return cheaperOf(pubs) ? <CheaperLine pubs={pubs} /> : held;
 }
 
-/** The two ways on from a pub page: a cheaper pint close by, and the borough's pubs by price. */
+/** The two ways on from a pub page: the borough's pubs by price, and a cheaper pint close by. */
 export default function NextPubs({ borough, cheaper }: {
   borough: string | null | undefined;
-  /** With a `listed` price here a cheaper pub is likely, so the line holds its height while the prices load. */
-  cheaper?: { nearest: NearbyPub[]; priced: Promise<NearbyPub[]>; finished: NearbyPub[] | null; listed: boolean };
+  /** Only for a pub with a listed pint. Its line is last and holds its height, so nothing moves while the prices load. */
+  cheaper?: { priced: Promise<NearbyPub[]>; finished: NearbyPub[] | null } | null;
 }) {
-  if (!borough && !cheaper?.nearest.length) return null;
+  if (!borough && !cheaper) return null;
   return (
     <ul className="pubPage__next">
-      {cheaper?.finished ? <CheaperLine pubs={cheaper.finished} /> : cheaper ? (
-        <Suspense fallback={cheaper.listed && cheaper.nearest.length ? <li className="pubPage__held" aria-hidden="true" /> : null}>
-          <PricedLine priced={cheaper.priced} />
-        </Suspense>
-      ) : null}
       {borough ? (
         <li>
           <Link<string> data-pub-action="guide" href={`/borough/${slugifyBorough(borough)}` as Route} prefetch={false}>
             All {borough} pints by price
           </Link>
         </li>
+      ) : null}
+      {cheaper?.finished ? <CheaperLine pubs={cheaper.finished} /> : cheaper ? (
+        <Suspense fallback={held}>
+          <PricedLine priced={cheaper.priced} />
+        </Suspense>
       ) : null}
     </ul>
   );

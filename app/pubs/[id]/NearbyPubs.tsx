@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { canonicalBorough } from "@/lib/boroughs";
 import { CHEAPER_NEARBY_KM, cheaperNearbyFor } from "@/lib/cheaperNearbyMatch";
+import { formatPintMoney } from "@/lib/formatGbp";
 import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
@@ -111,12 +112,12 @@ export function pubGuides(venue: Venue) {
 function PubRows({ pubs, held = false }: { pubs: NearbyPub[]; held?: boolean }) {
   return (
     <ul className="pubPage__nearby">
-      {pubs.map(({ slim: { id, name }, metres, priceGbp }) => (
+      {pubs.map(({ slim: { id, name }, metres, priceGbp, savingGbp }) => (
         <li key={id}>
           <Link href={`/pubs/${encodeURIComponent(id)}`} prefetch={false}>
             <span>
               <span>{name}</span>
-              <small>{metresLabel(metres)}</small>
+              <small>{savingGbp ? <strong>{formatPintMoney(savingGbp)} cheaper · </strong> : null}{metresLabel(metres)}</small>
             </span>
             {priceGbp ? <PintPriceBadge priceGbp={priceGbp} venueId={id} /> : held ? <PriceBadge><span data-line="£0.00" /></PriceBadge> : null}
           </Link>
@@ -126,31 +127,32 @@ function PubRows({ pubs, held = false }: { pubs: NearbyPub[]; held?: boolean }) 
   );
 }
 
-/** The line at the top of the page names the cheaper pub, so the list leaves it out. */
-function otherPubs(pubs: NearbyPub[]) {
-  return pubs.filter((pub) => pub !== cheaperOf(pubs));
+/** When the line at the top names the cheaper pub, the list leaves it out. */
+function listedPubs(pubs: NearbyPub[], cheaperOnTop: boolean) {
+  return (cheaperOnTop ? pubs.filter((pub) => pub !== cheaperOf(pubs)) : pubs).slice(0, SHOWN_PUBS);
 }
 
-async function PricedRows({ priced }: { priced: Promise<NearbyPub[]> }) {
-  return <PubRows pubs={otherPubs(await priced)} />;
+async function PricedRows({ priced, cheaperOnTop }: { priced: Promise<NearbyPub[]>; cheaperOnTop: boolean }) {
+  return <PubRows pubs={listedPubs(await priced, cheaperOnTop)} />;
 }
 
 /** The rows keep their height and stay hidden until their prices answer, so no row moves under a thumb. */
-export default function NearbyPubs({ nearest, priced, finished, station }: {
+export default function NearbyPubs({ nearest, priced, finished, station, cheaperOnTop }: {
   nearest: NearbyPub[];
   priced: Promise<NearbyPub[]>;
   /** The answer for a robot, which reads one list. */
   finished: NearbyPub[] | null;
   station: ReturnType<typeof pubGuides>["station"];
+  cheaperOnTop: boolean;
 }) {
   if (!nearest.length && !station) return null;
   return (
     <section className="pubPage__section" aria-labelledby="pub-nearby-title">
       <h2 id="pub-nearby-title">Pubs nearby</h2>
       {nearest.length ? <p className="pubPage__note">Distances are as the crow flies.</p> : null}
-      {nearest.length ? finished ? <PubRows pubs={otherPubs(finished)} /> : (
+      {nearest.length ? finished ? <PubRows pubs={listedPubs(finished, cheaperOnTop)} /> : (
         <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><PubRows pubs={nearest.slice(0, SHOWN_PUBS)} held /></div>}>
-          <PricedRows priced={priced} />
+          <PricedRows priced={priced} cheaperOnTop={cheaperOnTop} />
         </Suspense>
       ) : null}
       {station ? (

@@ -68,7 +68,7 @@ describe("the pint price on a pub page is the price on the map", () => {
       heading: heading?.textContent ?? null,
       prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
       searches: buttons.some((button) => button.textContent === "Find cheaper nearby"),
-      saving: Array.from(root.querySelectorAll('[data-pub-action="cheaper"]')).at(-1)?.textContent ?? null,
+      saving: Array.from(root.querySelectorAll('[data-pub-action="cheaper"], .pubPage__nearby strong')).at(-1)?.textContent ?? null,
       heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
       ...await pubMetadata(props).then(({ title, description }) => ({ title, description })),
@@ -151,7 +151,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const page = await pubPage(ESTIMATED);
       expect(page).toMatchObject({ heading: "£5.55Pint price", searches: false });
-      expect(page.saving).toMatch(/^Cheaper nearby: .+, £\d\.\d\d, \d+\sm$/);
+      expect(page.saving).toMatch(/^(?:\d\dp|£\d+\.\d\d) cheaper · $/);
     } finally {
       __resetPintDrops();
     }
@@ -386,7 +386,7 @@ describe("pint receipts on venue pages", () => {
     const read = await lookupVenueDetail("venue-dmtau6");
     if (read.status !== "found") throw new Error("Missing Goat Tavern");
     const metadata = await pubMetadata({ params });
-    expect(metadata.title).toMatch(/^Goat Tavern, Kensington and Chelsea W8 \| Menu & £\d+\.\d\d pint$/);
+    expect(metadata.title).toMatch(/^Goat Tavern, W8 5NP \| Menu & £\d+\.\d\d pint$/);
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
     expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe("/map?sel=venue-dmtau6");

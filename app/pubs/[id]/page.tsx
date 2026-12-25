@@ -586,6 +586,7 @@ async function renderPub(venue: Venue) {
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
   const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const { publishedPint: listedPint, publishedLane } = publishedPrice;
+  const cheaperOnTop = listedPint !== null && nearest.length > 0;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -649,9 +650,9 @@ async function renderPub(venue: Venue) {
           </div>
           <PubPlanLink venue={venue} />
         </nav>
-        <NextPubs borough={guides.borough} cheaper={{ nearest, priced, finished: finishedNearby, listed: listedPint !== null }} />
+        <NextPubs borough={guides.borough} cheaper={cheaperOnTop ? { priced, finished: finishedNearby } : null} />
         <div className="pubPage__lead">
-          <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} />
+          <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaperOnTop} />
           <PubDeals venueId={venue.id} />
           {isPub ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage

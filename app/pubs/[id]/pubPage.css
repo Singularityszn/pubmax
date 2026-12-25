@@ -691,9 +691,6 @@
 }
 
 .pubPage__next {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
