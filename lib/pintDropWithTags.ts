@@ -29,17 +29,13 @@ const WITH_SEPARATOR_RE = /[,\s]+/;
  * name and stays in the note exactly as it did before tags existed. Picked
  * handles (from the search) are added by the caller and merged here.
  */
-export function splitWithInput(
-  value: string,
-  picked: readonly string[] = [],
-): { names: string; handles: string[] } {
+export function splitWithInput(value: string): { names: string; handles: string[] } {
   const names: string[] = [];
   const handles: string[] = [];
   const addHandle = (raw: string) => {
     const handle = normalizeHandle(raw);
     if (handle && !handles.includes(handle)) handles.push(handle);
   };
-  for (const raw of picked) addHandle(raw);
   for (const part of (typeof value === "string" ? value : "").split(WITH_SEPARATOR_RE)) {
     const token = part.trim();
     if (!token) continue;

@@ -44,31 +44,18 @@ function decodeParam(value: string): string {
   }
 }
 
-export type SavedListShareDependencies = {
-  isHiddenOwner: (handle: string) => Promise<boolean>;
-  listSaved: (handle: string) => Promise<SavedPubDTO[]>;
-};
-
-const defaultDependencies: SavedListShareDependencies = {
-  async isHiddenOwner(handle) {
-    const profile = await profileStore().getByHandle(handle);
-    return isProfileTombstoned(profile) || accountIsPrivate(profile?.visibility);
-  },
-  listSaved: (handle) => savedPubsStore().listSaved({ handle }),
-};
-
 /** Resolve the route params to a list a stranger may see, or why not. */
 export async function readPublicSavedList(
   rawHandle: string,
   rawListType: string,
-  dependencies: SavedListShareDependencies = defaultDependencies,
 ): Promise<PublicSavedListRead> {
   const ownerHandle = normalizeHandle(rawHandle);
   if (isKnownTestHandle(ownerHandle)) return { status: "hidden" };
   const listType = cleanListType(decodeParam(rawListType)) ?? "";
   if (!ownerHandle || !listType) return { status: "invalid", ownerHandle, listType };
-  if (await dependencies.isHiddenOwner(ownerHandle)) return { status: "hidden" };
-  const saved = await dependencies.listSaved(ownerHandle);
+  const profile = await profileStore().getByHandle(ownerHandle);
+  if (isProfileTombstoned(profile) || accountIsPrivate(profile?.visibility)) return { status: "hidden" };
+  const saved = await savedPubsStore().listSaved({ handle: ownerHandle });
   return {
     status: "ok",
     ownerHandle,
@@ -82,12 +69,9 @@ export async function readPublicSavedList(
  * index cannot find keeps its saved name and no price: a card never invents a
  * figure, and an empty plaque says nothing rather than something wrong.
  */
-export async function savedListCardPubs(
-  venues: readonly SavedPubDTO[],
-  limit = SAVED_LIST_CARD_PUBS,
-): Promise<SavedListCardPub[]> {
+export async function savedListCardPubs(venues: readonly SavedPubDTO[]): Promise<SavedListCardPub[]> {
   return Promise.all(
-    venues.slice(0, limit).map(async (venue) => {
+    venues.slice(0, SAVED_LIST_CARD_PUBS).map(async (venue) => {
       try {
         const lookup = await lookupCanonicalVenue(venue.venueId);
         if (lookup.status === "found") {

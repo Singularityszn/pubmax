@@ -1,4 +1,5 @@
 import { SEED_BOROUGH_MONTHLY_TARGET } from "@/lib/boroughCoverageStatus";
+import { asRecord } from "@/lib/isRecord";
 import {
   buildLeagueTable,
   latestPintIndexObservations,
@@ -40,19 +41,13 @@ export type PintIndexDiagnostic = {
   exclusions: PintIndexSnapshot["excluded"];
 };
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
 function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
 function readExclusions(value: unknown): PintIndexSnapshot["excluded"] {
   return array(value).flatMap((entry) => {
-    const row = record(entry);
+    const row = asRecord(entry);
     if (!row || typeof row.reason !== "string" || typeof row.note !== "string"
       || !Number.isSafeInteger(row.observationCount) || Number(row.observationCount) < 0) return [];
     return [{ reason: row.reason, note: row.note, observationCount: Number(row.observationCount) }];
@@ -62,14 +57,14 @@ function readExclusions(value: unknown): PintIndexSnapshot["excluded"] {
 /** Explain existing validation and admission decisions without fetching or changing evidence. */
 export function diagnosePintIndex(value: unknown): PintIndexDiagnostic {
   const validation = validatePintIndexSnapshot(value);
-  const input = record(value);
+  const input = asRecord(value);
   const observations = array(input?.observations);
   const sources = array(input?.sources);
   const errors = validation.ok ? [] : validation.errors;
   const records: PintIndexDiagnosticRecord[] = observations.map((entry, index) => {
-    const observation = record(entry);
+    const observation = asRecord(entry);
     const sourceIndexes = validation.ok ? [] : sources.flatMap((source, sourceIndex) =>
-      record(source)?.id === observation?.sourceId ? [sourceIndex] : []);
+      asRecord(source)?.id === observation?.sourceId ? [sourceIndex] : []);
     const reasons = errors.filter((error) => error.startsWith(`observation ${index} `)
       || sourceIndexes.some((sourceIndex) => error.startsWith(`source ${sourceIndex} `)));
     return {

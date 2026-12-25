@@ -2,6 +2,7 @@ export { normalizeSocialHashtag } from "@/lib/socialHashtag";
 import { NIGHT_AREA_SLUGS, type NightAreaSlug } from "@/lib/nightAreas";
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { resolveAvatarUrlsForHandles } from "@/lib/avatarResolve";
+import { asRecord } from "@/lib/isRecord";
 import { normalizeHandle } from "@/lib/profiles";
 import { hiddenNamePostRefusal } from "@/lib/socialHiddenName";
 import { normalizeSocialHashtag } from "@/lib/socialHashtag";
@@ -128,12 +129,6 @@ const EDIT_KEYS = new Set([
 const MODERATION_SENSITIVE_KEYS = new Set(["kind", "body", "hashtags"]);
 const AREA_SET = new Set<string>(NIGHT_AREA_SLUGS);
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
 function oneOf<T extends string>(value: unknown, values: readonly T[]): T | null {
   return typeof value === "string" && (values as readonly string[]).includes(value)
     ? value as T
@@ -175,7 +170,7 @@ export function validateSocialPostCreate(
   input: unknown,
   options: { trustedPhoto?: SocialPostPhoto | null; hasVideo?: boolean } = {},
 ): SocialPostValidationResult<SocialPostFields> {
-  const raw = record(input);
+  const raw = asRecord(input);
   if (!raw || Object.keys(raw).some((key) => !CREATE_KEYS.has(key))) {
     return invalid("Post details are not valid.");
   }
@@ -209,7 +204,7 @@ export function validateSocialPostCreate(
 }
 
 export function validateSocialPostEdit(input: unknown): SocialPostEditValidationResult {
-  const raw = record(input);
+  const raw = asRecord(input);
   if (!raw || Object.keys(raw).length === 0 || Object.keys(raw).some((key) => !EDIT_KEYS.has(key))) {
     return invalid("Post changes are not valid.");
   }

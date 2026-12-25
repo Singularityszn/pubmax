@@ -353,9 +353,7 @@ function useBaseSheetEvidence(pubId: string) {
         if (facts && !controller.signal.aborted) setOsm({ id: pubId, facts });
         const parsed = parsePublicOverlay(body.overlay);
         if (!parsed) return;
-        void Promise.resolve().then(() => {
-          if (!controller.signal.aborted) setOverlay(parsed);
-        });
+        if (!controller.signal.aborted) setOverlay(parsed);
       } catch {
         if (!controller.signal.aborted) setListed({ id: pubId, price: null, status: "degraded" });
       }

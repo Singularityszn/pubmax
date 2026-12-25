@@ -15,7 +15,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 
 import OptionalVenueField from "@/components/messages/OptionalVenueField";
@@ -29,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { safeMomentReturnTo } from "@/components/nav/navigationModel";
 import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
-import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { pickNativePhoto } from "@/lib/nativeCamera";
@@ -44,7 +43,7 @@ import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import { photoFitsUploadBody } from "@/lib/uploadBodyLimit";
 import { createMomentDraft, type MomentDraftV1, type MomentMediaDraft } from "@/lib/momentDraft";
 
-import MomentImageEditorBoundary from "./MomentImageEditorBoundary";
+import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 import {
   MOMENT_DRAFT_KEPT_LINE,
   momentSessionCurrent,
@@ -64,18 +63,6 @@ const MomentImageEditor = dynamic(() => import("./MomentImageEditor"), {
 });
 
 /** Phone shell (≤640): camera-first. Wider: upload / drag-drop primacy. */
-function subscribeMobileViewport(onStoreChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
-  mq.addEventListener("change", onStoreChange);
-  return () => mq.removeEventListener("change", onStoreChange);
-}
-
-function getMobileViewportSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-}
-
 type SaveState = "idle" | "saving" | "saved";
 type EditorSession = { mediaId: string; file: File };
 
@@ -119,11 +106,7 @@ function MomentCaptureSession({
   const returnTo = safeMomentReturnTo(searchParams?.get("returnTo"));
   const composerForm = useRef<HTMLFormElement | null>(null);
   const captionField = useRef<HTMLTextAreaElement | null>(null);
-  const isPhone = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
+  const isPhone = usePhoneLayout();
   const [draft, setDraftState] = useState<MomentDraftV1>(() => createMomentDraft(ownerKey));
   // The newest draft, for work that finishes after the render that started it.
   const latestDraft = useRef(draft);
@@ -699,7 +682,7 @@ function MomentCaptureSession({
         </form>
 
         {editingFile ? (
-          <MomentImageEditorBoundary onError={() => handlePhotoEditorError(editorSession)}>
+          <CrawlPresentationBoundary fallback={null} onError={() => handlePhotoEditorError(editorSession)}>
             <MomentImageEditor
               file={editingFile}
               openerRef={editorOpenerRef}
@@ -711,7 +694,7 @@ function MomentCaptureSession({
               }}
               onError={(reason) => handlePhotoEditorError(editorSession, reason)}
             />
-          </MomentImageEditorBoundary>
+          </CrawlPresentationBoundary>
         ) : null}
 
         {savedMemoryId ? (

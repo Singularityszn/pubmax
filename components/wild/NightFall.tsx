@@ -76,12 +76,8 @@ function writeLastNight(key: string): void {
  */
 function demoAsked(): "now" | "slow" | null {
   const asked = (search: string) => {
-    try {
-      const value = new URLSearchParams(search).get(NIGHT_FALL_PARAM);
-      return value === "now" || value === "slow" ? value : null;
-    } catch {
-      return null;
-    }
+    const value = new URLSearchParams(search).get(NIGHT_FALL_PARAM);
+    return value === "now" || value === "slow" ? value : null;
   };
   const live = asked(window.location.search);
   if (live) return live;

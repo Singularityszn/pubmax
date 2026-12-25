@@ -78,11 +78,7 @@ export function reportMapDataRevisionSkew(skew: MapDataRevisionSkew): void {
   reportedSkews.add(message);
   pendingSkewMessages.push(message);
   if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
-  try {
-    window.dispatchEvent(new Event(MAP_DATA_REVISION_SKEW_EVENT));
-  } catch {
-    // Reporting is best effort and may never break the map read.
-  }
+  window.dispatchEvent(new Event(MAP_DATA_REVISION_SKEW_EVENT));
 }
 
 /** Every skew message not yet handed to the reporter, oldest first. */

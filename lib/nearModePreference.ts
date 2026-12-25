@@ -14,11 +14,7 @@ function hasStorage(): boolean {
 
 function notifyNearModeChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // Older environments without Event still keep the write.
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 export function readRememberedNearMode(): NearMode | null {

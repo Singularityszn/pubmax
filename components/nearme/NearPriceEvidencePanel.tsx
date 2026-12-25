@@ -1,9 +1,10 @@
 "use client";
 
-import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode, type RefObject } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode, type RefObject } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ReadyButton } from "@/components/ui/ready-button";
+import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 
 import type NearPriceEvidenceMission from "./NearPriceEvidenceMission";
 
@@ -38,17 +39,6 @@ function MissionFocus({ children, transfer }: { children: ReactNode; transfer: R
   return <><span ref={start} className="sr-only" tabIndex={-1}>Price check</span>{children}<span ref={end} hidden /></>;
 }
 
-class MissionBoundary extends Component<{
-  children: ReactNode;
-  failed: ReactNode;
-  onFailure: () => void;
-}, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onFailure(); }
-  render() { return this.state.failed ? this.props.failed : this.props.children; }
-}
-
 /** Keep an optional price check local, including a fresh import after failure. */
 export function createNearPriceEvidencePanel(load: MissionLoader): ComponentType<MissionProps> {
   let Current = lazy(load);
@@ -58,10 +48,10 @@ export function createNearPriceEvidencePanel(load: MissionLoader): ComponentType
     const transfer = useRef(false);
     const Mission = Current;
     return (
-      <MissionBoundary
+      <CrawlPresentationBoundary
         key={attempt}
-        onFailure={reload}
-        failed={<MissionFocus key="failed" transfer={transfer}><div className="nmnStatus nmnStatusFail" role="alert">
+        onError={reload}
+        fallback={<MissionFocus key="failed" transfer={transfer}><div className="nmnStatus nmnStatusFail" role="alert">
           <p>Price check could not load.</p>
           <ReadyButton type="button" className="nmnRetry" onClick={() => setAttempt((value) => value + 1)}>
             Try again
@@ -74,7 +64,7 @@ export function createNearPriceEvidencePanel(load: MissionLoader): ComponentType
         <Suspense fallback={<MissionFocus key="loading" transfer={transfer}><div className={attempt === 0 ? "sr-only" : "nmnStatus"} role="status">Loading price check.</div></MissionFocus>}>
           <MissionFocus key="ready" transfer={transfer}><Mission {...props} /></MissionFocus>
         </Suspense>
-      </MissionBoundary>
+      </CrawlPresentationBoundary>
     );
   }
   return function NearPriceEvidencePanel(props: MissionProps) {

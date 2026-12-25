@@ -71,11 +71,7 @@ function scheduleRetry(): void {
 
 function notify(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(PLAN_MUTATION_OUTBOX_EVENT));
-  } catch {
-    // Event unavailable - storage remains authoritative.
-  }
+  window.dispatchEvent(new Event(PLAN_MUTATION_OUTBOX_EVENT));
 }
 
 function holdInPage(row: PlanMutationOutboxEntry): UnsavedRow {

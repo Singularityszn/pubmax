@@ -227,14 +227,12 @@ function completePlanPayload(
   terminalVenueId: string,
   expectedRouteRevision: PlanRouteRevision,
   endingSelection?: EndingSelection,
-  finalPintDropId?: string,
 ): Record<string, unknown> {
   return {
     ending,
     terminalVenueId,
     expectedRouteRevision,
     ...(endingSelection ? { endingSelection } : {}),
-    ...(finalPintDropId ? { finalPintDropId } : {}),
   };
 }
 

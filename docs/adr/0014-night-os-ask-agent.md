@@ -195,7 +195,6 @@ Regression coverage: `__tests__/askSobrietyParity.test.ts`.
   `occupancyStoreState()` stays the one switch that can roll the confirm back
   to `"unbuilt"`. Inventing a second schema, or borrowing the visit-report or
   community-price lane, would make one lane mean two things.
-- `find_desk` answers only from the widened `cafe` / `coworking` / `library`
-  rows, which the London pack does not carry yet, so it says "no seat data
-  yet" rather than offering a pub as a desk. Pub behaviour is untouched:
-  `lib/ask/deskVenues.server.ts` never reads a pub row.
+- `find_desk` answers only from the London desk pack that the Work Finder uses
+  (`lib/ask/deskVenues.server.ts`). No other city holds work spots, so there it
+  says "no seat data yet" rather than offering a pub as a desk.

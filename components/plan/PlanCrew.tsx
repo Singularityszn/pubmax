@@ -472,11 +472,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         } catch {
           // storage-restricted: Night Crawl still receives the engage event
         }
-        try {
-          window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
-        } catch {
-          // Event unavailable
-        }
+        window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
       }
     } catch (caught) {
       if (!ownsCapability()) return;

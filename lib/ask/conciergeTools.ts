@@ -308,78 +308,8 @@ export const VENUE_DRINKS_NO_VENUE =
 // find_desk
 // ---------------------------------------------------------------------------
 
-/**
- * The kinds a work-friendly answer may come from.
- *
- * These are the widened venue kinds the UK extraction lane lands. They are
- * matched as plain strings on purpose: `VenueKind` does not carry them yet, and
- * a tool that hard-fails until a type widens is a tool that ships broken. A pub
- * is deliberately NOT here - a pub row carries no seating or wifi fact, so
- * offering one as a desk would be a recommendation we cannot back.
- */
-export const WORK_FRIENDLY_VENUE_KINDS = [
-  "cafe",
-  "coworking",
-  "library",
-] as const;
-
-export type WorkFriendlyVenueKind = (typeof WORK_FRIENDLY_VENUE_KINDS)[number];
-
-export function isWorkFriendlyVenueKind(
-  kind: unknown,
-): kind is WorkFriendlyVenueKind {
-  return (
-    typeof kind === "string" &&
-    (WORK_FRIENDLY_VENUE_KINDS as readonly string[]).includes(kind)
-  );
-}
-
-/**
- * The honest empty answer, and the one this wave actually ships.
- *
- * Nothing in the London pack carries a seat, a plug or a wifi fact today, so
- * the tool says so rather than handing back a pub and calling it a desk.
- */
 export const FIND_DESK_NO_SEAT_DATA =
   "No seat data yet. Nobody has logged a desk-friendly seat, a plug or wifi anywhere, so I won't point you at one.";
-
-/**
- * Why a desk answer came back with nothing, kept as three separate findings.
- *
- * `unknown-area` is the one that earns its own sentence: the places list files
- * a row under the area the pack names, so a word it does not carry (a district
- * rather than its borough) is a place we never looked in. Saying "no seat data,
- * and that goes for Angel too" there would be a claim about a place we cannot
- * place at all.
- */
-export type FindDeskEmptyReason = "unavailable" | "none-anywhere" | "unknown-area";
-
-export function findDeskEmptyLine(input: {
-  area: string | null;
-  reason: FindDeskEmptyReason;
-}): string {
-  if (input.reason === "unavailable") {
-    return "I couldn't read the places list just now, so I won't guess at a seat.";
-  }
-  if (input.reason === "unknown-area" && input.area) {
-    return `I don't know an area called ${input.area}, so I haven't looked there. Name a London borough and I'll try again.`;
-  }
-  return FIND_DESK_NO_SEAT_DATA;
-}
-
-/** A found row's note. Says what is on record and, plainly, what is not. */
-export function findDeskRowNote(input: {
-  area: string;
-  kind: WorkFriendlyVenueKind;
-}): string {
-  const noun =
-    input.kind === "coworking"
-      ? "co-working space"
-      : input.kind === "library"
-        ? "library"
-        : "cafe";
-  return `${noun} in ${input.area} · no seat or wifi report on record`;
-}
 
 // ---------------------------------------------------------------------------
 // report_occupancy

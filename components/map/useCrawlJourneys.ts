@@ -158,16 +158,12 @@ export function useCrawlJourneys(
     (async () => {
       const results = await fetchCrawlLegs(route, controller.signal);
       if (controller.signal.aborted) return;
-      Promise.resolve().then(() => {
-        setLegs(results);
-        setLoading(false);
-      });
+      setLegs(results);
+      setLoading(false);
     })().catch(() => {
       if (controller.signal.aborted) return;
-      Promise.resolve().then(() => {
-        setLegs(EMPTY);
-        setLoading(false);
-      });
+      setLegs(EMPTY);
+      setLoading(false);
     });
 
     return () => controller.abort();

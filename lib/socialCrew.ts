@@ -13,6 +13,7 @@ import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import type { CrewChat } from "@/lib/crewChatLink";
 import type { CrewMeetingNote } from "@/lib/crewMeetingNote";
+import { isRecord } from "@/lib/isRecord";
 
 const SOCIAL_CREW_ROLES = ["owner", "cohost", "member"] as const;
 export type SocialCrewRole = (typeof SOCIAL_CREW_ROLES)[number];
@@ -44,10 +45,6 @@ export type SocialCrewJoinRequestQueueDTO = {
 const SOCIAL_CREW_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function socialCrewRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function socialCrewExactRecordKeys(
   value: Record<string, unknown>,
   keys: readonly string[],
@@ -61,7 +58,7 @@ export function parseSocialCrewJoinRequestQueue(
   value: unknown,
 ): SocialCrewJoinRequestQueueDTO | null {
   if (
-    !socialCrewRecord(value) ||
+    !isRecord(value) ||
     !socialCrewExactRecordKeys(value, ["items", "hasMore"]) ||
     !Array.isArray(value.items) ||
     typeof value.hasMore !== "boolean"
@@ -73,7 +70,7 @@ export function parseSocialCrewJoinRequestQueue(
   if (value.items.length > 50) return null;
   for (const candidate of value.items) {
     if (
-      !socialCrewRecord(candidate) ||
+      !isRecord(candidate) ||
       !socialCrewExactRecordKeys(candidate, [
         "requestId",
         "requesterHandle",
@@ -117,7 +114,7 @@ export type CrawlAdmissionSettings = {
 };
 
 export function parseCrawlAdmissionSettings(value: unknown): CrawlAdmissionSettings | null {
-  if (!socialCrewRecord(value) || typeof value.acceptsRequests !== "boolean" ||
+  if (!isRecord(value) || typeof value.acceptsRequests !== "boolean" ||
     typeof value.capacity !== "number" || !Number.isInteger(value.capacity) || value.capacity < 4 || value.capacity > 20) return null;
   return {
     acceptsRequests: value.acceptsRequests,

@@ -342,11 +342,7 @@ function resolveStorage(storage?: Storage | null): Storage | null {
 
 function notifyChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    /* Event ctor missing — the storage write still lands. */
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Read + parse the persisted state. Empty state on SSR / storage failure. */

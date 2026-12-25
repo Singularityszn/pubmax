@@ -84,14 +84,11 @@ export function composeSoftPlanOpenNudge(input?: {
 }
 
 /** Format an endsAt ISO as a short London clock label, e.g. "21:00". */
-function formatDealEndsLabel(
-  endsAt: string,
-  timeZone = "Europe/London",
-): string | null {
+function formatDealEndsLabel(endsAt: string): string | null {
   const ms = Date.parse(endsAt);
   if (!Number.isFinite(ms)) return null;
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
+    timeZone: "Europe/London",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

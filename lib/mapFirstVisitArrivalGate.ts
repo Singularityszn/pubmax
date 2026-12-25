@@ -18,11 +18,7 @@ export const MAP_FIRST_VISIT_ARRIVAL_CHANGE_EVENT = "pubmax:map-first-visit-arri
 
 export function notifyMapFirstVisitArrivalChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(MAP_FIRST_VISIT_ARRIVAL_CHANGE_EVENT));
-  } catch {
-    // Older environments without Event ctor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(MAP_FIRST_VISIT_ARRIVAL_CHANGE_EVENT));
 }
 
 type ArrivalCard = "welcome" | "budget";

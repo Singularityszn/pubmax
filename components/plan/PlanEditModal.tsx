@@ -63,9 +63,8 @@ function sendPlanEditPatch(
   planId: string,
   memberToken: string,
   input: Parameters<typeof planEditPatchBody>[0],
-  request: (input: string, init?: RequestInit) => Promise<Response> = fetchPlanSeat,
 ): Promise<Response> {
-  return request(`/api/plans/${planId}`, {
+  return fetchPlanSeat(`/api/plans/${planId}`, {
     method: "PATCH",
     headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}` },
     body: JSON.stringify(planEditPatchBody(input)),

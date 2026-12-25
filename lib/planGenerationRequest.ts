@@ -16,11 +16,7 @@ import {
   type ParsedPlanGenerationIntake,
   type PlanIntakeParseFailure,
 } from "@/lib/planGenerationIntake";
-import {
-  PLANNING_INTENT_SOURCES,
-  type PlanningIntentArea,
-  type PlanningIntentSource,
-} from "@/lib/planningIntent";
+import { hasExactKeys, PLANNING_INTENT_SOURCES, type PlanningIntentArea, type PlanningIntentSource } from "@/lib/planningIntent";
 import { isPlanIdempotencyKey } from "@/lib/planStore";
 import { isPlanStopCount, MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 
@@ -92,11 +88,6 @@ function failure(
 
 function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
   return Object.keys(record).every((key) => allowed.includes(key));
-}
-
-function hasExactKeys(record: Record<string, unknown>, keys: readonly string[]): boolean {
-  const actual = Object.keys(record);
-  return actual.length === keys.length && actual.every((key) => keys.includes(key));
 }
 
 function parseAnchorArea(value: unknown): PlanningIntentArea | undefined {

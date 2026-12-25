@@ -203,13 +203,9 @@ export function basemapSourceReloadPlan(source: unknown): BasemapSourceReload | 
 }
 
 /** How long the next silent retry waits, given how many are already spent. */
-export function silentTileRetryDelayMs(
-  spent: number,
-  baseDelayMs: number = TILE_SILENT_RETRY_BASE_DELAY_MS,
-  maxDelayMs: number = TILE_SILENT_RETRY_MAX_DELAY_MS,
-): number {
+export function silentTileRetryDelayMs(spent: number): number {
   const steps = Math.max(0, Math.floor(spent));
-  return Math.min(maxDelayMs, baseDelayMs * 2 ** steps);
+  return Math.min(TILE_SILENT_RETRY_MAX_DELAY_MS, TILE_SILENT_RETRY_BASE_DELAY_MS * 2 ** steps);
 }
 
 export type CriticalBasemapFailureInput = {
@@ -323,13 +319,10 @@ export function pruneTileFailures(
 export function tileFailureRecheckDelay(
   timestamps: readonly number[],
   now: number,
-  burstThreshold: number = TILE_FAILURE_BURST,
-  windowMs: number = TILE_FAILURE_WINDOW_MS,
-  sustainMs: number = TILE_FAILURE_SUSTAIN_MS,
 ): number | null {
-  const recent = pruneTileFailures(timestamps, now, windowMs);
-  if (recent.length < burstThreshold) return null;
-  return Math.max(0, sustainMs - (now - Math.min(...recent)));
+  const recent = pruneTileFailures(timestamps, now, TILE_FAILURE_WINDOW_MS);
+  if (recent.length < TILE_FAILURE_BURST) return null;
+  return Math.max(0, TILE_FAILURE_SUSTAIN_MS - (now - Math.min(...recent)));
 }
 
 /**
@@ -466,11 +459,8 @@ export type TileFailureSpendEffect =
   | "surface";
 
 /** How many silent source reloads this state still has. */
-export function silentTileRetriesLeft(
-  state: TileFailureSpendState,
-  maxRetries: number = TILE_SILENT_RETRY_MAX,
-): number {
-  return Math.max(0, maxRetries - state.silentSpent);
+export function silentTileRetriesLeft(state: TileFailureSpendState): number {
+  return Math.max(0, TILE_SILENT_RETRY_MAX - state.silentSpent);
 }
 
 /**
@@ -482,13 +472,12 @@ export function silentTileRetriesLeft(
 export function spendTileFailureDecision(
   state: TileFailureSpendState,
   decision: TileFailureDecision,
-  maxSilentRetries: number = TILE_SILENT_RETRY_MAX,
 ): { state: TileFailureSpendState; effect: TileFailureSpendEffect } {
   if (state.surfaced || decision === "ignore") {
     return { state, effect: "none" };
   }
   if (decision === "retry-source") {
-    if (state.silentQueued || state.silentSpent >= maxSilentRetries) {
+    if (state.silentQueued || state.silentSpent >= TILE_SILENT_RETRY_MAX) {
       return { state, effect: "none" };
     }
     return {

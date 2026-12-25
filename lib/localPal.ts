@@ -37,11 +37,8 @@ const LOCAL_PAL_CHANGED_EVENT = "pubmax:local-pal-changed";
 
 /** Tell this tab's readers that the stored Pal was written or removed. */
 export function announceLocalPalChange(): void {
-  try {
-    window.dispatchEvent(new Event(LOCAL_PAL_CHANGED_EVENT));
-  } catch {
-    // No window, no reader to tell.
-  }
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(LOCAL_PAL_CHANGED_EVENT));
 }
 
 /** Call `onChange` when the stored Pal changes in this tab or another. */

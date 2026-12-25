@@ -86,12 +86,10 @@ export default function VenueTonightChips(
           : [];
         const derived = kindsForVenue(rows, id);
         if (derived.length === 0) return;
-        void Promise.resolve().then(() => {
-          if (controller.signal.aborted) return;
-          setKinds(derived);
-          // One signal per kind shown at this venue.
-          for (const kind of derived) trackEvent("event_chip_view", { kind });
-        });
+        if (controller.signal.aborted) return;
+        setKinds(derived);
+        // One signal per kind shown at this venue.
+        for (const kind of derived) trackEvent("event_chip_view", { kind });
       },
     );
     return () => controller.abort();

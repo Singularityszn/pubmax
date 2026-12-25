@@ -25,12 +25,9 @@ import { followStore, isSelfFollow } from "@/lib/followStore";
 import { gateHandleAction } from "@/lib/profileOwnership";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp, isSupabaseConfigured, requiresSupabaseStore } from "@/lib/supabase";
+import { readString } from "@/lib/textClean";
 
 assertServerEnv();
-
-function readString(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() ? value : undefined;
-}
 
 export async function GET(request: Request, { params }: { params: Promise<{ handle: string }> }): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {

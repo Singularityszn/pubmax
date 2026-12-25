@@ -58,11 +58,10 @@ export function readNightsKept(storage: NightsKeptStorage | null): NightsKeptRec
 export function recordNightKept(
   planId: string,
   storage: NightsKeptStorage | null,
-  now: Date = new Date(),
 ): NightsKeptRecord {
   if (!storage || !planId) return emptyRecord();
   const current = readNightsKept(storage);
-  const day = londonDayKey(now);
+  const day = londonDayKey(new Date());
   if (!day) return current;
   const days = current.days.includes(day) ? current.days : [...current.days, day].sort();
   const next: NightsKeptRecord = {

@@ -19,7 +19,7 @@ const verifiers: Record<"been" | "boroughs" | "top-ten", () => Promise<Verify>> 
   "top-ten": async () => (await import("@/lib/passportTopTenShare.server")).verifyTopTenShare,
 };
 
-function decode(value: string): string {
+export function decodeShareParam(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
@@ -33,5 +33,5 @@ export async function servesForgedShareCard(pathname: string): Promise<boolean> 
   if (!match || !isTrustedSigningKeyShared()) return false;
   const [, handle = "", kind = "", token = ""] = match;
   const verify = await verifiers[kind as keyof typeof verifiers]();
-  return !verify(decode(token), decode(handle));
+  return !verify(decodeShareParam(token), decodeShareParam(handle));
 }
