@@ -4,6 +4,7 @@ import type { PlanState } from "@/lib/plan";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import {
   buildPlanPrivacyPreview,
+  planRouteReady,
 } from "@/lib/planPrivacy";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -49,5 +50,43 @@ describe("buildPlanPrivacyPreview", () => {
       accessibilitySummary: "step-free, quiet space",
       routeReady: true,
     });
+  });
+
+  it("falls back to a generic host label and null area when unknown", () => {
+    const preview = buildPlanPrivacyPreview(
+      planState({ crew: [] as PlanState["crew"], context: null }),
+    );
+    expect(preview.hostDisplayName).toBe("Your host");
+    expect(preview.areaName).toBeNull();
+    expect(preview.accessibilitySummary).toBeNull();
+  });
+});
+
+describe("planRouteReady", () => {
+  it("is true for a grounded route with a readiness timestamp and valid stop count", () => {
+    expect(planRouteReady(planState())).toBe(true);
+  });
+
+  it("is true for an unanchored route, which carries no anchor metadata at all", () => {
+    expect(planRouteReady(planState({
+      plan: { ...planState().plan, outcome: null, routeReadyAt: null, status: "draft" },
+    }))).toBe(true);
+  });
+
+  it("is false for an anchor-only Plan even when status says ready", () => {
+    expect(planRouteReady(planState({
+      plan: { ...planState().plan, outcome: "anchor-only", routeReadyAt: null, status: "ready" },
+      stops: [{ venueId: "venue-the-dove", venueName: "The Dove", position: 0 }],
+    }))).toBe(false);
+  });
+
+  it("is false without a valid route stop count, and false once abandoned", () => {
+    // Two Stops IS a valid route size now (lib/planStopCount.ts); an empty
+    // route is what has no valid count.
+    expect(planRouteReady(planState({ stops: planState().stops.slice(0, 2) }))).toBe(true);
+    expect(planRouteReady(planState({ stops: [] }))).toBe(false);
+    expect(planRouteReady(planState({
+      plan: { ...planState().plan, status: "abandoned" },
+    }))).toBe(false);
   });
 });

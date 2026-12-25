@@ -80,6 +80,20 @@ describe("resolvePlanProjection \u2014 a capability is the whole question", () =
     expect(await p.response.text()).not.toMatch(/Private stag route|The Dove/);
   });
 
+  it("a lookup that throws returns preview (fail closed)", async () => {
+    const throwing = (async () => { throw new Error("db down"); }) as unknown as typeof planMemberSeatResult;
+    const p = await resolve({ cap: true, lookup: throwing });
+    expect(p.visibility).toBe("preview");
+  });
+
+  it("a preview projection serializes with no venue ids or names", async () => {
+    const p = await resolve({ cap: false, lookup: lookupReturning(identity("host")) });
+    const raw = JSON.stringify(p);
+    expect(raw).not.toContain("venue-the-dove");
+    expect(raw).not.toContain("The Dove");
+    expect(raw).not.toContain("Private stag route");
+  });
+
   // D01 regression (core-loop battle test, 5 Sep 2026): the member projection
   // sat behind PUBMAX_FRIEND_MEMBER_REHYDRATION_V2, so a deployment without
   // that variable answered the preview to a host reading their own plan. The

@@ -47,7 +47,7 @@ import { supabaseServerConfig } from "@/lib/supabase";
 /** What a thread signal is about. The payload never says more than this. */
 type MessagesSignalEvent = "message" | "read";
 
-const MESSAGES_BROADCAST_TIMEOUT_MS = 1_500;
+export const MESSAGES_BROADCAST_TIMEOUT_MS = 1_500;
 
 export type MessagesBroadcastDeps = Readonly<{
   fetchImpl?: typeof fetch;

@@ -8,12 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // the shared memory map so cases can't leak notifications into each other.
 import {
   cleanNotification,
+  isNotificationKind,
   NOTIFICATION_KINDS,
 } from "@/lib/notifications";
 import {
   __resetMemoryNotifications,
   dropOwnerHandle,
   emitNotification,
+  filterDropLinkedNotifications,
   memoryNotificationsStore,
   notificationsStore,
 } from "@/lib/notificationsStore";
@@ -109,13 +111,68 @@ describe("drop author notification addressing", () => {
     ]);
     expect((await memoryNotificationsStore.list("una_old")).notifications).toEqual([]);
   });
+
+  it.each(["drop", "alias", "profile", "tombstone", "retired"])("returns null for a missing or retired author: %s", async (missing) => {
+    if (missing === "drop") drop = null;
+    if (missing === "alias") alias = null;
+    if (missing === "profile") profile = null;
+    if (missing === "tombstone") profile!.tombstoned_at = createdAt;
+    if (missing === "retired") drop!.author_retired_at = createdAt;
+    expect(await dropOwnerHandle("old-drop")).toBeNull();
+  });
+
+  it.each(["pint_drops", "profile_handle_aliases"])("returns null when %s cannot be read", async (table) => {
+    failedTable = table;
+    expect(await dropOwnerHandle("old-drop")).toBeNull();
+  });
+});
+
+describe("memory drop owner lookup", () => {
+  it("keeps visible owners and withholds hidden or missing drops", async () => {
+    addPintDrop(makeDrop());
+    addPintDrop(makeDrop({ id: "hidden-drop", status: "hidden" }));
+    expect(await dropOwnerHandle("drop-visible")).toBe("ken");
+    expect(await dropOwnerHandle("hidden-drop")).toBeNull();
+    expect(await dropOwnerHandle("missing-drop")).toBeNull();
+  });
+});
+
+describe("NOTIFICATION_KINDS / isNotificationKind — trust boundary", () => {
+  it("accepts every canonical kind", () => {
+    for (const k of NOTIFICATION_KINDS) expect(isNotificationKind(k)).toBe(true);
+  });
+  it("rejects unknown / malformed kinds", () => {
+    expect(isNotificationKind("like")).toBe(false);
+    expect(isNotificationKind("")).toBe(false);
+    expect(isNotificationKind(null)).toBe(false);
+    expect(isNotificationKind(42)).toBe(false);
+  });
 });
 
 describe("cleanNotification — normalisation + self-notify guard", () => {
+  it("normalises handles and keeps a valid notification", () => {
+    const clean = cleanNotification({
+      recipientHandle: "  Ken ",
+      actorHandle: "ALE",
+      kind: "follow",
+      subjectRef: "ale",
+    });
+    expect(clean).not.toBeNull();
+    expect(clean!.recipientHandle).toBe("ken");
+    expect(clean!.actorHandle).toBe("ale");
+  });
 
   it("drops a self-directed notification (you don't get notified about yourself)", () => {
     expect(
       cleanNotification({ recipientHandle: "ken", actorHandle: "ken", kind: "follow" }),
+    ).toBeNull();
+  });
+
+  it("drops a notification with a missing handle or an unknown kind", () => {
+    expect(cleanNotification({ recipientHandle: "", actorHandle: "ale", kind: "follow" })).toBeNull();
+    expect(cleanNotification({ recipientHandle: "ken", actorHandle: "", kind: "follow" })).toBeNull();
+    expect(
+      cleanNotification({ recipientHandle: "ken", actorHandle: "ale", kind: "like" as never }),
     ).toBeNull();
   });
 });
@@ -153,6 +210,25 @@ describe("the feed's account filter", () => {
   });
 });
 
+describe("the Pint Drop behind a comment row", () => {
+  it.each([true, false])("refuses the inbox when it cannot be read and keeps the row when it is gone (%s)", async (fails) => {
+    const rows = [{ id: "n1", actor_handle: "sam", kind: "comment", subject_ref: "drop-1", created_at: "2026-07-07T12:00:00.000Z", read_at: null }];
+    const query = {
+      select: () => query, eq: () => query, order: () => query, limit: async () => ({ data: rows, error: null }),
+      in: async () => ({ data: fails ? null : [], error: fails ? { message: "unavailable" } : null }),
+    };
+    vi.spyOn(supabase, "isSupabaseConfigured").mockReturnValue(true);
+    vi.spyOn(supabase, "requireSupabaseAdmin").mockReturnValue(
+      { from: () => query } as unknown as ReturnType<typeof supabase.requireSupabaseAdmin>,
+    );
+    vi.spyOn(accountPublicAccess, "dropWithdrawnAuthors").mockImplementation(async (items) => [...items]);
+
+    const inbox = notificationsStore().list("ken");
+    if (fails) await expect(inbox).rejects.toThrow("unavailable");
+    else await expect(inbox).resolves.toMatchObject({ unread: 1 });
+  });
+});
+
 describe("best-effort contract — a failure never breaks the parent write", () => {
   it("emitNotification never throws, even when the store throws", async () => {
     // Force the store's emit to blow up; the seam must swallow it.
@@ -172,6 +248,40 @@ describe("parent-drop visibility gate — drop-linked notifications", () => {
     addPintDrop(makeDrop({ id: "drop-hidden", handle: "@ken", status: "hidden" }));
     addPintDrop(makeDrop({ id: "drop-legacy", handle: "@ken", visibility: "legacy" }));
     addPintDrop(makeDrop({ id: "drop-friends", handle: "@ken", visibility: "friends" }));
+  });
+
+  it("filterDropLinkedNotifications keeps follow/crawl rows and public-drop signals", () => {
+    const resolved = new Map<string, PintDrop>([
+      ["drop-public", makeDrop({ id: "drop-public", handle: "@ken" })],
+      ["drop-hidden", makeDrop({ id: "drop-hidden", handle: "@ken", status: "hidden" })],
+    ]);
+    const dtos = [
+      {
+        id: "n1",
+        actorHandle: "ale",
+        kind: "follow" as const,
+        createdAt: "2026-07-07T12:00:00.000Z",
+        read: false,
+      },
+      {
+        id: "n2",
+        actorHandle: "sam",
+        kind: "comment" as const,
+        subjectRef: "drop-public",
+        createdAt: "2026-07-07T12:01:00.000Z",
+        read: false,
+      },
+      {
+        id: "n3",
+        actorHandle: "sam",
+        kind: "reaction" as const,
+        subjectRef: "drop-hidden",
+        createdAt: "2026-07-07T12:02:00.000Z",
+        read: false,
+      },
+    ];
+    const kept = filterDropLinkedNotifications(dtos, resolved, "ken");
+    expect(kept.map((n) => n.id)).toEqual(["n1", "n2"]);
   });
 
   it("list omits notifications for hidden drops but keeps owner-visible friends/legacy", async () => {
@@ -203,5 +313,16 @@ describe("parent-drop visibility gate — drop-linked notifications", () => {
     const inbox = await store.list("ken");
     expect(inbox.notifications.map((n) => n.kind)).toEqual(["follow", "comment", "reaction"]);
     expect(inbox.notifications.some((n) => n.subjectRef === "drop-hidden")).toBe(false);
+  });
+
+  it("emit returns false for a hidden drop's notification (never stored)", async () => {
+    const wrote = await memoryNotificationsStore.emit({
+      recipientHandle: "ken",
+      actorHandle: "ale",
+      kind: "comment",
+      subjectRef: "drop-hidden",
+    });
+    expect(wrote).toBe(false);
+    expect((await memoryNotificationsStore.list("ken")).notifications).toHaveLength(0);
   });
 });

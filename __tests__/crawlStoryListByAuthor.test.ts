@@ -293,6 +293,30 @@ describe("listAuthoredCrawlPage rows (Supabase)", () => {
     expect((await listOwnUnlistedCrawlPage("ken")).crawls.map((row) => row.slug)).toEqual(["legacy-unlisted"]);
   });
 
+  it("counts crawl_story_stops rows rather than reading a stops column", async () => {
+    db.stories.push({
+      id: "story-1",
+      slug: "loop-one-abc123",
+      title: "Loop One",
+      created_at: "2026-08-01T12:00:00.000Z",
+      author_handle: "ken", author_id: "profile-ken",
+      visibility: "public",
+    });
+    db.stops.push(
+      { crawl_story_id: "story-1" },
+      { crawl_story_id: "story-1" },
+    );
+
+    expect((await listAuthoredCrawlPage("ken")).crawls).toEqual([
+      {
+        slug: "loop-one-abc123",
+        title: "Loop One",
+        stops: 2,
+        createdAt: "2026-08-01T12:00:00.000Z",
+      },
+    ]);
+  });
+
   it("never lists the author's drafts, or another author's crawls", async () => {
     db.stories.push(
       {
@@ -348,6 +372,124 @@ describe("listAuthoredCrawlPage rows (Supabase)", () => {
     const listed = (await listAuthoredCrawlPage("ken")).crawls;
     expect(listed.map((row) => row.slug)).toEqual(["listed-abc123"]);
   });
+
+  it("keeps the crawls and leaves the count unknown when the stops read fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    db.stories.push({
+      id: "story-1",
+      slug: "loop-one-abc123",
+      title: "Loop One",
+      created_at: "2026-08-01T12:00:00.000Z",
+      author_handle: "ken", author_id: "profile-ken",
+      visibility: "public",
+    });
+    db.stopsReadFails = true;
+
+    expect((await listAuthoredCrawlPage("ken")).crawls).toEqual([
+      {
+        slug: "loop-one-abc123",
+        title: "Loop One",
+        stops: null,
+        createdAt: "2026-08-01T12:00:00.000Z",
+      },
+    ]);
+  });
+});
+
+// The rows and the number come from ONE query, so no degradation can split
+// them. Two fail-soft reads could, and the losing combination was a Crawls tile
+// reading 0 directly above a section listing three crawls.
+describe("listAuthoredCrawlPage (Supabase)", () => {
+  // The profile tile prints this number and links to the section the same read
+  // renders, so a crawl the listing withholds may never be counted.
+  it("counts exactly the rows it lists, dropping unlisted and draft", async () => {
+    db.stories.push(
+      {
+        id: "story-public",
+        slug: "listed-abc123",
+        title: "Listed",
+        created_at: "2026-08-01T12:00:00.000Z",
+        author_handle: "ken", author_id: "profile-ken",
+        visibility: "public",
+      },
+      {
+        id: "story-unlisted",
+        slug: "direct-only-def456",
+        title: "Direct Link Only",
+        created_at: "2026-08-02T12:00:00.000Z",
+        author_handle: "ken", author_id: "profile-ken",
+        visibility: "unlisted",
+      },
+      {
+        id: "story-draft",
+        slug: "half-written-ghi789",
+        title: "Half Written",
+        created_at: "2026-08-03T12:00:00.000Z",
+        author_handle: "ken", author_id: "profile-ken",
+        visibility: "draft",
+      },
+      {
+        id: "story-other",
+        slug: "someone-elses-jkl012",
+        title: "Someone Else's",
+        created_at: "2026-08-04T12:00:00.000Z",
+        author_handle: "pat", author_id: "profile-pat",
+        visibility: "public",
+      },
+    );
+
+    const page = await listAuthoredCrawlPage("ken");
+    expect(page.total).toBe(1);
+    expect(page.crawls.map((crawl) => crawl.slug)).toEqual(["listed-abc123"]);
+  });
+
+  it("counts 0 when every crawl the handle wrote is unlisted", async () => {
+    db.stories.push({
+      id: "story-unlisted",
+      slug: "direct-only-def456",
+      title: "Direct Link Only",
+      created_at: "2026-08-02T12:00:00.000Z",
+      author_handle: "ken", author_id: "profile-ken",
+      visibility: "unlisted",
+    });
+
+    expect(await listAuthoredCrawlPage("ken")).toEqual({ crawls: [], total: 0 });
+  });
+
+  it("answers the page and the whole count from one read", async () => {
+    for (let i = 0; i < 12; i += 1) {
+      db.stories.push({
+        id: `story-${i}`,
+        slug: `loop-${i}-abc123`,
+        title: `Loop ${i}`,
+        created_at: `2026-08-${String(i + 1).padStart(2, "0")}T12:00:00.000Z`,
+        author_handle: "ken", author_id: "profile-ken",
+        visibility: "public",
+      });
+    }
+
+    const page = await listAuthoredCrawlPage("ken", 10);
+    expect(page.crawls.length).toBe(10);
+    expect(page.total).toBe(12);
+  });
+
+  it("reports an unknown total with no rows when the read fails, never 0 with rows", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.stories.push({
+      id: "story-1",
+      slug: "loop-one-abc123",
+      title: "Loop One",
+      created_at: "2026-08-01T12:00:00.000Z",
+      author_handle: "ken", author_id: "profile-ken",
+      visibility: "public",
+    });
+    db.storiesReadFails = true;
+
+    const page = await listAuthoredCrawlPage("ken", 10);
+    expect(page.status).toBe("unavailable");
+    expect(page.total).toBeNull();
+    expect(page.crawls).toEqual([]);
+  });
 });
 
 // The owner's lane is the SAME query keyed on the other visibility, so it can
@@ -395,6 +537,15 @@ describe("listOwnUnlistedCrawlPage (Supabase)", () => {
     const page = await listOwnUnlistedCrawlPage("ken");
     expect(page.total).toBe(1);
     expect(page.crawls.map((crawl) => crawl.slug)).toEqual(["direct-only-def456"]);
+  });
+
+  it("adds up with the public lane to every crawl that is not a draft", async () => {
+    const publicPage = await listAuthoredCrawlPage("ken");
+    const unlistedPage = await listOwnUnlistedCrawlPage("ken");
+    const notDraft = db.stories.filter(
+      (row) => row.author_handle === "ken" && row.visibility !== "draft",
+    ).length;
+    expect((publicPage.total ?? 0) + (unlistedPage.total ?? 0)).toBe(notDraft);
   });
 });
 

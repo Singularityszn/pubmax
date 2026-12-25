@@ -4,9 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TodayGetThereStrip from "@/app/today/TodayGetThereStrip";
-import { sanitizeEvent } from "@/lib/analyticsEvents";
+import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
 import { buildClientErrorReport, redactClientErrorText } from "@/lib/clientErrorReport";
 import {
+  LOCATION_MANUAL_OPEN_LABEL,
   LOCATION_SHARE_LABEL,
   locationAreaOriginLine,
   locationDisclosureLines,
@@ -20,7 +21,41 @@ import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 // prompt and the policy were describing two different products, and the prompt
 // was the one the reader was answering.
 
+const SURFACES = ["today-last-train", "tonight-walk-and-last-train"] as const;
+
+describe("the disclosure says what actually happens", () => {
+
+  it("refuses the claim the audit found, and passes the sentences we now print", () => {
+    expect(
+      locationOverclaimFindings("It stays on this page and is never saved.").map(
+        (finding) => finding.id,
+      ),
+    ).toEqual(["never-leaves", "never-saved"]);
+    expect(
+      locationOverclaimFindings(
+        "your rough position is used once to check your nearest station and is never saved",
+      ).map((finding) => finding.id),
+    ).toEqual(["never-saved"]);
+    for (const surface of SURFACES) {
+      expect(
+        locationOverclaimFindings(locationDisclosureLines(surface).join(" ")),
+      ).toEqual([]);
+    }
+  });
+});
+
 describe("no coordinate leaves through another door", () => {
+  it("no analytics event may carry a coordinate prop", () => {
+    for (const [name, props] of Object.entries(ANALYTICS_EVENTS)) {
+      for (const prop of props as readonly string[]) {
+        expect(
+          /^(lat|lng|lon|longitude|latitude|coords?|coordinates|point)$/i.test(prop),
+          `${name}.${prop}`,
+        ).toBe(false);
+      }
+    }
+  });
+
   it("the sanitiser drops a coordinate somebody attaches anyway", () => {
     const event = sanitizeEvent("tonight_screen_view", {
       lat: 51.5074,
@@ -120,5 +155,13 @@ describe("the get-there card, as a reader uses it", () => {
     await tap("Soho");
     await vi.waitFor(() => expect(text()).toContain(locationAreaOriginLine("Soho")));
     expect(sent()[0]).toBe("/api/last-train?lat=51.514&lng=-0.136");
+  });
+
+  it("answers for an area without asking the browser at all", async () => {
+    await tap(LOCATION_MANUAL_OPEN_LABEL);
+    await tap("Soho");
+    await vi.waitFor(() => expect(text()).toContain(locationAreaOriginLine("Soho")));
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(watchPosition).not.toHaveBeenCalled();
   });
 });

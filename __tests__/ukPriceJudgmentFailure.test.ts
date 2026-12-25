@@ -152,6 +152,64 @@ describe("readVenueDrinkPricesJudged batch failures", () => {
     }
   });
 
+  it.each([
+    [{ status: "skipped", reason: "budget" }, "typesafe-judgment-budget-refused"],
+    [{ status: "failed", reason: "timeout" }, "typesafe-judgment-call-timeout"],
+    [{ status: "failed", reason: "error" }, "typesafe-judgment-call-error"],
+    [{ status: "ok", result: { answers: {} } }, "typesafe-judgment-malformed-answer"],
+  ])("retains section-scoped glasses after %j", async (failure, drop) => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockResolvedValue(
+      failure as Awaited<ReturnType<typeof systemOneOutcome>>,
+    );
+    const menu = `<div class="menubox"><h1>white</h1>
+      <p>Gavi de Gavi, Italy<br />125ml £7.00 250ml £14.00 Btl £39.95</p></div>
+      <div class="menubox"><h1>soft drinks</h1>
+      <p>Garden Fizz<br />125ml £2.50 250ml £4.00</p></div>`;
+    try {
+      const judged = await readVenueDrinkPricesJudged(menu, {
+        pubName: "Sydney Arms",
+        pageUrl: "https://www.sydneyarmschelsea.com/menu/",
+      });
+      expect(judged.kept.filter((row) => row.category === "wine").map(
+        ({ drinkLabel, servingSize, priceGbp }) => ({ drinkLabel, servingSize, priceGbp }),
+      )).toEqual([
+        { drinkLabel: "Gavi de Gavi, Italy", servingSize: "125ml", priceGbp: 7 },
+        { drinkLabel: "Gavi de Gavi, Italy", servingSize: "250ml", priceGbp: 14 },
+      ]);
+      expect(judged.kept).toEqual(readVenueDrinkPrices(menu).kept);
+      expect(judged.drops.filter((reason) => reason === drop)).toHaveLength(5);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+
+  it("retains printed wine names and glass sizes on the accepted judged path", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    // Minimal excerpt from the permission-checked Sydney Arms capture.
+    const menu = `<p>Chardonnay, Pays D&#8217;oc, France<br />
+125ml £5.50 250ml £11.00 Btl £31.50</p>`;
+    vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) =>
+      mockAnswersForBatch(questions, "wine_glass"),
+    );
+
+    try {
+      const judged = await readVenueDrinkPricesJudged(menu, {
+        pubName: "Sydney Arms",
+        pageUrl: "https://www.sydneyarmschelsea.com/menu/",
+      });
+      expect(judged.kept.map(({ drinkLabel, servingSize, priceGbp }) => ({ drinkLabel, servingSize, priceGbp }))).toEqual([
+        { drinkLabel: "Chardonnay, Pays D’oc, France", servingSize: "125ml", priceGbp: 5.5 },
+        { drinkLabel: "Chardonnay, Pays D’oc, France", servingSize: "250ml", priceGbp: 11 },
+      ]);
+      expect(judged.drops).toContain("outside-category-band");
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+
   it("does not attach an earlier item's wine identity to an accepted judged price", async () => {
     vi.stubEnv("TYPESAFE_API_KEY", "test-key");
     vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) =>
@@ -211,6 +269,27 @@ describe("readVenueDrinkPricesJudged batch failures", () => {
     vi.mocked(batchUkPriceCandidates).mockRestore();
   });
 
+  it("uses far fewer calls than serial one-per-figure judgment", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    const lines = Array.from({ length: 60 }, (_, index) => `<p>Beer ${index} pint &pound;6.20</p>`).join(
+      "",
+    );
+    const html = `<html><body>${lines}</body></html>`;
+
+    vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) =>
+      mockAnswersForBatch(questions),
+    );
+
+    await readVenueDrinkPricesJudged(html, {
+      pubName: "The Crown",
+      pageUrl: "https://thecrown.co.uk/drinks",
+    });
+
+    expect(vi.mocked(systemOneOutcome).mock.calls.length).toBeLessThan(10);
+    vi.unstubAllEnvs();
+    vi.mocked(systemOneOutcome).mockReset();
+  });
+
   // A page prices two different things at the same figure all the time. The
   // keyless re-read used to search for the verbatim string, so BOTH candidates
   // were read in the context of whichever came first: the supper was published
@@ -248,7 +327,41 @@ describe("readVenueDrinkPricesJudged batch failures", () => {
   });
 });
 
+
 describe("explicit servings survive successful model judgment", () => {
+  it("keeps a gluten-free pint while rejecting a food item", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockReset();
+    vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions));
+    try {
+      const reading = await readVenueDrinkPricesJudged(
+        "<h2>Draught</h2><p>Session IPA (Gluten Free) pint £6.20</p><p>Guinness rarebit on toast £7.00</p>",
+        { pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks" }, "html",
+      );
+      expect(systemOneOutcome).toHaveBeenCalledOnce();
+      expect(vi.mocked(systemOneOutcome).mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+        candidates: [expect.objectContaining({ priceText: "£6.20" })],
+      }));
+      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2, servingSize: "pint" })]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+  it("excludes a drink-flavoured dessert before model judgment", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockReset();
+    try {
+      const reading = await readVenueDrinkPricesJudged("Small plates\nGuinness ice cream £6", {
+        pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
+      });
+      expect(reading.kept).toEqual([]);
+      expect(systemOneOutcome).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
   it.each([
     "Kernel stout £2.10 (1/3 pint)",
     "Kernel stout pint £2.10\n(1/3 pint)",
@@ -286,6 +399,22 @@ describe("explicit servings survive successful model judgment", () => {
       const reading = await readVenueDrinkPricesJudged("SOL (330ml) £4.60\nOLD MOUT BERRIES & CHERRIES (500ml) £4.10",
         { pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks" });
       expect(reading.kept.map((row) => row.servingSize)).toEqual(["330ml", "500ml"]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+
+  it("keeps a judged draught beer without inventing a pint serving", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions));
+    try {
+      const reading = await readVenueDrinkPricesJudged(
+        "<h2>Puddings</h2><p>Espresso £6.00</p><h2>Shop</h2><p>Souvenir keyring £5.00</p>" +
+        "<p>Guinness rarebit on toast £7.00</p><h2>Draught</h2><p>Moonlight £6.20</p>", {
+        pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
+      }, "html");
+      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2, servingSize: "unknown" })]);
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();

@@ -30,6 +30,15 @@ const request = (body: unknown, method = "POST") => new Request("https://pubmaxx
 beforeEach(() => { Object.assign(state, { userId: "owner", member: true, limited: false, ipLimited: false, allowed: true, muted: false, latestUnavailable: false, activeSession: true, membershipUnavailable: false, prefs: { enabled: false, preview: false } }); vi.clearAllMocks(); });
 
 describe("message notification ownership", () => {
+  it("limits previews before reading their body", async () => {
+    state.ipLimited = true;
+    const body = new Request("https://pubmaxxing.com/api/message-notifications", { method: "PUT", body: "{" });
+    expect((await PUT(body)).status).toBe(429);
+    expect(body.bodyUsed).toBe(false);
+  });
+  it.each([["POST", POST], ["PUT", PUT], ["DELETE", DELETE]] as const)("rejects oversized %s bodies", async (method, handler) => {
+    expect((await handler(request({ token: "x".repeat(65536) }, method))).status).toBe(413);
+  });
   it.each([`ios:${"ab".repeat(32)}`, "android:fcm:registration-token"])("binds and releases a native token without allowing web previews", async (token) => {
     const subscribe = { action: "subscribe", token, sequence: 1, userId: "stranger" };
     state.activeSession = false;
@@ -66,6 +75,32 @@ describe("message notification ownership", () => {
     expect(await (await reserve()).json()).toEqual({ activityId: null });
     await realStore.release(token, 3);
   });
+  it("retains session error precedence over an unavailable membership read", async () => {
+    const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/guard-precedence", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
+    const body = { action: "presence", presenceVersion: 2, token, conversationId: THREAD, activityId: 1, revision: 1 };
+    state.membershipUnavailable = true;
+    state.activeSession = false;
+    expect((await POST(request(body))).status).toBe(401);
+    state.activeSession = true;
+    expect((await POST(request(body))).status).toBe(503);
+    state.membershipUnavailable = false;
+    state.member = false;
+    expect((await POST(request(body))).status).toBe(404);
+  });
+  it("subscribes without requiring previously enabled preferences", async () => {
+    const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/subscribe", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
+    const response = await POST(request({ action: "subscribe", token, sequence: 7 }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, bound: true, sessionId: SESSION });
+    expect(saveToken).toHaveBeenCalledWith("owner", token, SESSION, 7);
+    expect(release).not.toHaveBeenCalled();
+  });
+  it.each([true, false])("sets a member's conversation mute to %s", async (muted) => {
+    const response = await POST(request({ action: "mute", conversationId: THREAD, muted }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(setMuted).toHaveBeenCalledWith("owner", THREAD, muted);
+  });
   it.each([
     null,
     [],
@@ -84,6 +119,29 @@ describe("message notification ownership", () => {
     expect((await POST(request(body))).status).toBe(400);
     for (const write of [savePreferences, setMuted, saveToken, release, presence]) expect(write).not.toHaveBeenCalled();
   });
+  it("maps a dispatched storage failure to the existing unavailable response", async () => {
+    savePreferences.mockRejectedValueOnce(new Error("unavailable"));
+    const response = await POST(request({ action: "preferences", enabled: true, preview: false }));
+    expect(response.status).toBe(503);
+  });
+  it("scopes ordered presence to the verified session", async () => {
+    const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/presence", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
+    expect((await POST(request({ action: "presence", presenceVersion: 2, token, conversationId: THREAD, activityId: 1, revision: 2, sessionId: "asserted" }))).status).toBe(200);
+    expect(presence).toHaveBeenCalledWith("owner", token, THREAD, SESSION, 1, 2);
+    state.member = false;
+    expect((await POST(request({ action: "presence", presenceVersion: 2, token, conversationId: THREAD, activityId: 1, revision: 3 }))).status).toBe(404);
+    expect(presence).toHaveBeenCalledTimes(1);
+  });
+  it("rejects installed clock-based clients before storage", async () => {
+    const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/legacy", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
+    expect((await POST(request({ action: "presence", token, conversationId: THREAD, activityId: 1800000000000000, revision: 1 }))).status).toBe(400);
+    expect(presence).not.toHaveBeenCalled();
+  });
+  it("rejects unordered presence instead of allowing a stale write", async () => {
+    const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/presence", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
+    expect((await POST(request({ action: "presence", token, conversationId: null }))).status).toBe(400);
+    expect(presence).not.toHaveBeenCalled();
+  });
   it("refuses presence from a bearer that belongs to a different account", async () => {
     state.userId = "different-user";
     const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/presence", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
@@ -97,6 +155,24 @@ describe("message notification ownership", () => {
     const response = await PUT(request({ token, recipientId: THREAD, conversationId: THREAD, messageId: THREAD }, "PUT"));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ preview: null });
+  });
+  it("reconciles an existing device without clearing an enabled binding first", async () => {
+    const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/restore", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } });
+    state.prefs.enabled = true;
+    const restored = await POST(request({ action: "restore", token, sequence: 7 }));
+    expect(restored.status).toBe(200);
+    expect(await restored.json()).toMatchObject({ bound: true, sessionId: SESSION });
+    expect(saveToken).toHaveBeenCalledWith("owner", token, SESSION, 7);
+    expect(release).not.toHaveBeenCalled();
+    state.prefs.enabled = false;
+    expect((await POST(request({ action: "restore", token, sequence: 8 }))).status).toBe(200);
+    expect(release).toHaveBeenCalledWith(token, 8);
+  });
+  it.each(["allowed", "muted"] as const)("keeps the toast quiet when %s forbids it", async (field) => {
+    state[field] = field !== "allowed";
+    const response = await GET(new Request(`https://pubmaxxing.com/api/message-notifications?conversationId=${THREAD}`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ quiet: true });
   });
   it("allows a device holder to release its token after sign-out without selecting another owner", async () => {
     state.userId = "";

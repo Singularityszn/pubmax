@@ -15,7 +15,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   HARVEST_SOURCES,
+  HARVEST_SKIP_REASONS,
   isRefusedOnPermission,
+  type HarvestSource,
 } from "@/lib/harvest/sourcePolicy";
 
 const ROOT = join(__dirname, "..");
@@ -87,5 +89,44 @@ describe("the two price governance tables", () => {
     expect(refusedHosts.size).toBeGreaterThan(0);
     expect(refusedUpdateRows).toHaveLength(0);
     expect(bundle.filter((row) => refusedHost(row.sourceUrl))).toHaveLength(0);
+  });
+
+  it("gives every refusal a reason from the closed set", () => {
+    for (const source of HARVEST_SOURCES) {
+      if (source.access.allowed) continue;
+      expect(HARVEST_SKIP_REASONS).toContain(source.access.reason);
+      expect(source.access.evidence.trim().length).toBeGreaterThan(0);
+      expect(source.access.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it("does not treat an empty source as a host we may not read", () => {
+    // Greene King and Wetherspoon both gave permission and both publish no web
+    // price. Folding that into a permission refusal would bar their own pub
+    // pages from every other lane, which would be a false statement about hosts
+    // that said yes.
+    const empties = HARVEST_SOURCES.filter(
+      (source): source is HarvestSource & { access: { allowed: false; reason: string } } =>
+        !source.access.allowed && source.access.reason === "publishes-no-web-price",
+    );
+    expect(empties.length).toBeGreaterThan(0);
+    for (const source of empties) {
+      expect(isRefusedOnPermission(source)).toBe(false);
+    }
+  });
+
+  it("binds permitted chain menu sources to permissible drinkSources hosts", () => {
+    for (const source of HARVEST_SOURCES.filter(
+      (candidate) => candidate.kind === "chain-menu-prices" && candidate.access.allowed,
+    )) {
+      const host = hostOf(source.url);
+      const matches = priceSources.drinkSources.filter(
+        (candidate) => hostOf(candidate.url) === host,
+      );
+      expect(matches.length, `${source.id} must have a drinkSources row for ${host}`).toBeGreaterThan(0);
+      for (const match of matches) {
+        expect(match.permissible, `${match.id} contradicts ${source.id}`).toBe(true);
+      }
+    }
   });
 });

@@ -18,6 +18,10 @@ describe("messageSuspendedRefusal", () => {
     expect(asked).toEqual(["targetted"]);
   });
 
+  it("admits an active sender", async () => {
+    await expect(messageSuspendedRefusal("reporter", async () => false)).resolves.toBeNull();
+  });
+
   it("refuses the send with a retryable 503 when the read cannot run", async () => {
     const unreadable = (): Promise<boolean> => Promise.reject(new Error("withdrawn list unreadable"));
     const response = await messageSuspendedRefusal("reporter", unreadable);

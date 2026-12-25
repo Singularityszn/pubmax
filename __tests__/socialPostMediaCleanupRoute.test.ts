@@ -53,6 +53,36 @@ describe("Social photo cleanup worker", () => {
     expect(state).toEqual({ detached: 1, orphaned: 1 });
   });
 
+  it("logs a failed story purge at error level and still cleans up photos", async () => {
+    stories.fail = true;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await GET(new Request("http://localhost/api/cron/purge-social-media", {
+      headers: { Authorization: "Bearer cron-secret" },
+    }));
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ ok: false, code: "UNAVAILABLE", retryable: true });
+    expect(state).toEqual({ detached: 1, orphaned: 1 });
+    const logged = errors.mock.calls.map(([line]) => JSON.parse(String(line)) as { level: string; event: string; detail?: string });
+    expect(logged).toContainEqual(expect.objectContaining({
+      level: "error",
+      event: "social_stories.cleanup_failed",
+      detail: "storage offline",
+    }));
+  });
+
+  it("reports a failed story purge during emergency rollback", async () => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
+    stories.fail = true;
+    const response = await GET(new Request("http://localhost/api/cron/purge-social-media", {
+      headers: { Authorization: "Bearer cron-secret" },
+    }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, code: "UNAVAILABLE", retryable: true });
+    expect(state).toEqual({ detached: 0, orphaned: 0 });
+  });
+
   it("still cleans up expired stories and videos during emergency rollback", async () => {
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
 
@@ -64,6 +94,16 @@ describe("Social photo cleanup worker", () => {
     expect(await response.json()).toEqual({ ok: true, stories: 0, skipped: "social_rollback" });
     expect(videos.calls).toBe(1);
     expect(state).toEqual({ detached: 0, orphaned: 0 });
+  });
+
+  it("reports video cleanup failure during emergency rollback", async () => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
+    videos.fail = true;
+    const response = await GET(new Request("http://localhost/api/cron/purge-social-media", {
+      headers: { Authorization: "Bearer cron-secret" },
+    }));
+    expect(response.status).toBe(503);
+    expect(videos.calls).toBe(1);
   });
 
   it("has an independent production schedule", () => {

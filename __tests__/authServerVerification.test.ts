@@ -136,6 +136,17 @@ describe("verifyCallerAuth — the deleted-account lane", () => {
     expect(getClaims).toHaveBeenCalledWith("token-of-a-deleted-account");
   });
 
+  it("accepts the audience as a list that names this app", async () => {
+    authState.admin = adminWith(
+      gotrueError({ status: 403, code: "user_not_found" }),
+      claimsLane({ ...liveClaims, aud: ["authenticated"] }),
+    ) as never;
+
+    await expect(
+      verifyCallerAuth(request("token"), { allowDeletedAccount: true }),
+    ).resolves.toMatchObject({ status: "verified" });
+  });
+
   it.each([
     ["a foreign audience", { aud: "another-app" }],
     ["no audience", { aud: undefined }],
@@ -150,6 +161,17 @@ describe("verifyCallerAuth — the deleted-account lane", () => {
 
     await expect(
       verifyCallerAuth(request("token"), { allowDeletedAccount: true }),
+    ).resolves.toEqual({ status: "invalid" });
+  });
+
+  it("reads an expired or forged deleted-account token as invalid", async () => {
+    authState.admin = adminWith(
+      gotrueError({ status: 403, code: "user_not_found" }),
+      vi.fn().mockResolvedValue({ data: null, error: { name: "AuthInvalidJwtError", status: 401 } }),
+    ) as never;
+
+    await expect(
+      verifyCallerAuth(request("bad"), { allowDeletedAccount: true }),
     ).resolves.toEqual({ status: "invalid" });
   });
 
@@ -195,6 +217,13 @@ describe("verifyCallerAuth — revocation by default", () => {
 });
 
 describe("verifyCallerAuth", () => {
+  it("distinguishes an absent token", async () => {
+    await expect(verifyCallerAuth(request())).resolves.toEqual({
+      status: "absent",
+    });
+    expect(authState.admin?.auth.getUser).not.toHaveBeenCalled();
+  });
+
   // No environment may stand in for the admin verifier. A keyless process has
   // nothing that can check a signature or an expiry, so the only honest answer
   // is "we could not verify" - never "verified". This test exists because a

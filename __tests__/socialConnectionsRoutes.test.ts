@@ -15,6 +15,7 @@ import {
   POST as connect,
   DELETE as disconnect,
 } from "@/app/api/social-connections/[provider]/route";
+import { GET as oauthCallback } from "@/app/api/social-connections/[provider]/callback/route";
 import { __resetMemorySocialConnections } from "@/lib/socialConnectionStore";
 import * as pintDrops from "@/lib/pintDrops";
 
@@ -46,6 +47,35 @@ describe("social connection APIs", () => {
     const body = new Request("http://localhost/api/social-connections/instagram", { method: "POST", body: "{" });
     try { expect((await connect(body, instagramParams)).status).toBe(429); expect(body.bodyUsed).toBe(false); }
     finally { limit.mockRestore(); }
+  });
+  it("rejects an oversized connection request", async () => {
+    authState.userId = "owner-1";
+    expect((await connect(request("/api/social-connections/instagram", "POST", { value: "x".repeat(65536) }), instagramParams)).status).toBe(413);
+  });
+  it("blocks connected-account reads, writes, and callbacks during rollback", async () => {
+    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
+    authState.userId = "owner-1";
+
+    const responses = [
+      await listConnections(request("/api/social-connections")),
+      await connect(
+        request("/api/social-connections/instagram", "POST", { mode: "manual", value: "nightowl" }),
+        instagramParams,
+      ),
+      await oauthCallback(
+        request("/api/social-connections/x/callback?code=abc&state=state"),
+        { params: Promise.resolve({ provider: "x" }) },
+      ),
+    ];
+
+    for (const response of responses) {
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        error: "Social is in preview right now.",
+        code: "SOCIAL_PREVIEW",
+        retryable: false,
+      });
+    }
   });
 
   it("requires an authenticated account", async () => {
@@ -89,6 +119,58 @@ describe("social connection APIs", () => {
       connections: [],
       providers: { instagram: { manual_link: true, oauth_identity: false } },
     });
+  });
+
+  it("returns OAuth outcomes to the canonical You surface", async () => {
+    const response = await oauthCallback(
+      request("/api/social-connections/x/callback"),
+      { params: Promise.resolve({ provider: "x" }) },
+    );
+    expect(response.status).toBe(303);
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/u/you");
+    expect(location.searchParams.get("socialConnection")).toBe("x");
+    expect(location.searchParams.get("status")).toBe("failed");
+  });
+
+  it("returns deployed OAuth outcomes through the production site", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://pubmaxxing.com");
+
+    const response = await oauthCallback(
+      new Request(
+        "https://chengdu-pubmax69.vercel.app/api/social-connections/x/callback",
+      ),
+      { params: Promise.resolve({ provider: "x" }) },
+    );
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "https://pubmaxxing.com/u/you?socialConnection=x&status=failed",
+    );
+  });
+
+  it("falls back to the apex and logs invalid production configuration", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview-team.vercel.app");
+    const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await oauthCallback(
+      new Request(
+        "https://preview-team.vercel.app/api/social-connections/x/callback",
+      ),
+      { params: Promise.resolve({ provider: "x" }) },
+    );
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "https://pubmaxxing.com/u/you?socialConnection=x&status=failed",
+    );
+    expect(diagnostic).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^FATAL: NEXT_PUBLIC_SITE_URL must be the canonical https:\/\/pubmaxxing\.com origin\./,
+      ),
+    );
   });
 
   it("does not let deployed credentials enable uncertified OAuth", async () => {

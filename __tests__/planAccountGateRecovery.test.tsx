@@ -22,6 +22,7 @@ vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PlanAccountGate from "@/components/plan/PlanAccountGate";
+import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner, emitDeviceIdentityChanged } from "@/lib/deviceAccountIdentity";
 
 afterEach(() => {
@@ -72,6 +73,62 @@ it("keeps an open draft during recovery only for its owner", async () => {
   host.remove();
 });
 
+it("sends a stranger from a shortlist or a vote to sign in and back to the same address", async () => {
+  const { writePlanningIntent } = await import("@/lib/planningIntent");
+  auth.user = null;
+  auth.handle = null;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "signed-out";
+  writePlanningIntent({ source: "near", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  for (const [address, title] of [
+    ["/plan?shortlist=1&area=soho", "Sign in to make a shortlist"],
+    ["/plan?shortlist=1&comparison=venue-a%2Cvenue-b", "Sign in to host the vote"],
+  ] as const) {
+    history.replaceState(null, "", address);
+    await act(async () => { root.render(<PlanAccountGate key={address}>Plan</PlanAccountGate>); });
+    expect(host.textContent).toContain(title);
+    const href = host.querySelector("a")?.getAttribute("href") ?? "";
+    expect(new URL(href, location.origin).searchParams.get("from")).toBe(address);
+  }
+  await act(async () => { root.unmount(); });
+  host.remove();
+  vi.unstubAllGlobals();
+  history.replaceState(null, "", "/plan");
+});
+
+it("records a vote sign-in request only when a guest selects the vote gate", async () => {
+  auth.user = null;
+  auth.handle = null;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "signed-out";
+  history.replaceState(null, "", "/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
+  const read = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ options: [
+    { venueId: "venue-a", venueName: "First Arms" }, { venueId: "venue-b", venueName: "Second Arms" },
+  ] }) });
+  vi.stubGlobal("fetch", read);
+  vi.mocked(trackEvent).mockClear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Vote")); });
+  expect(host.textContent).toContain("First Arms");
+  expect(host.textContent).toContain("Second Arms");
+  expect(read).toHaveBeenCalledWith("/api/plans/shortlist?comparison=venue-a%2Cvenue-b", expect.anything());
+  expect(trackEvent).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+  await act(async () => { host.querySelector<HTMLAnchorElement>("a")?.click(); });
+
+  expect(trackEvent).toHaveBeenCalledExactlyOnceWith("plan_shortlist_auth_requested");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  history.replaceState(null, "", "/plan");
+});
+
 it.each([
   { city: "london", replace: true },
   { city: "leeds", replace: true },
@@ -113,6 +170,54 @@ it.each([
   } finally {
     await act(async () => root.unmount());
     confirm.mockRestore();
+    vi.unstubAllGlobals();
+    history.replaceState(null, "", "/plan");
+  }
+});
+
+it("restores an alias return using the canonical pub id", async () => {
+  const { default: PlanPubReturn } = await import("@/components/plan/PlanPubReturn");
+  const { readPlanningIntent, writePlanningIntent } = await import("@/lib/planningIntent");
+  history.replaceState(null, "", "/plan?build=1&add=venue-old&addCity=london");
+  writePlanningIntent({ source: "near", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "price", observedAt: null } });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ venue: { id: "venue-canonical", name: "The Test Arms" } }) }));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
+  expect(host.textContent).toBe("Plan");
+
+  history.replaceState(null, "", "/plan?build=1&via=pub&add=venue-canonical&addCity=london");
+  await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "map-search" });
+  expect(host.textContent).toBe("Plan");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+it("lets a pub open on a later visit after its first lookup failed", async () => {
+  const { default: PlanPubReturn } = await import("@/components/plan/PlanPubReturn");
+  const path = "/plan?build=1&via=pub&add=venue-retry&addCity=london";
+  const read = vi.fn().mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(Response.json({ venue: { id: "venue-retry", name: "The Arms" } }));
+  vi.stubGlobal("fetch", read);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const visit = async (href: string) => {
+    history.replaceState(null, "", href);
+    await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  };
+  try {
+    await visit(path);
+    expect(host.textContent).toContain("Couldn’t load this pub");
+    await visit("/plan");
+    await visit(path);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toBe("Plan");
+  } finally {
+    await act(async () => root.unmount());
     vi.unstubAllGlobals();
     history.replaceState(null, "", "/plan");
   }

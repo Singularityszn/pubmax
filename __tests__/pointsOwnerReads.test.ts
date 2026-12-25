@@ -57,6 +57,8 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 import { diaryStore } from "@/lib/diaryStore";
 import { defaultPassportDeps } from "@/lib/profilePassport.server";
+import { venueCorrectionsStore } from "@/lib/venueCorrectionsStore";
+import { venueSubmissionStore } from "@/lib/venueSubmissionStore";
 import { ratingsStore } from "@/lib/ratingsStore";
 import { nearbyVisitStore } from "@/lib/nearbyVisitStore";
 
@@ -158,6 +160,23 @@ describe("complete server owner reads for points", () => {
       ];
       expect((await visits("owner")).sort()).toEqual(["anchor 2026-11-01", "plough 2026-11-01", "swan 2026-11-01"]);
     });
+
+    it("leaves a swapped-out pub's visit with that pub", async () => {
+      database.tables.plan_crew_members = [{ id: "seat", plan_id: "night", user_id: "owner" }];
+      database.tables.plan_completions = [plan("night", 2, "replacement")];
+      database.tables.plan_actions = [arrival("night", "seat", 0, { venue_id: "swapped-out", route_revision: 1 })];
+      expect(await visits("owner")).toEqual(["swapped-out 2026-11-01"]);
+    });
+
+    it("reads every page of seats and check-ins, and fails on a missing page", async () => {
+      const plans = Array.from({ length: 201 }, (_, i) => `plan-${id(i)}`);
+      database.tables.plan_crew_members = plans.map((planId, i) => ({ id: id(i), plan_id: planId, user_id: "owner" }));
+      database.tables.plan_completions = plans.map((planId, i) => plan(planId, 1, `a-${i}`, `b-${i}`, `c-${i}`));
+      database.tables.plan_actions = plans.flatMap((planId, i) => [0, 1, 2].map((position) => arrival(planId, id(i), position)));
+      expect(new Set(await visits("owner")).size).toBe(603);
+      database.failAfterPage = true;
+      await expect(visits("owner")).rejects.toThrow("page unavailable");
+    });
   });
 
   it("returns every diary entry and refuses a partial diary as ready", async () => {
@@ -171,5 +190,16 @@ describe("complete server owner reads for points", () => {
     expect(result.entries).toHaveLength(1001);
     database.failAfterPage = true;
     expect(await diaryStore().listForOwner("owner")).toEqual({ status: "degraded", entries: [] });
+  });
+
+  it("counts accepted and resolved rows before provider display limits", async () => {
+    database.tables.venue_submissions = Array.from({ length: 301 }, (_, i) => ({
+      id: id(i), owner_user_id: i === 300 ? "other" : "owner", status: i < 250 ? "accepted" : "pending",
+    }));
+    database.tables.venue_corrections = Array.from({ length: 401 }, (_, i) => ({
+      id: id(i), owner_user_id: i === 400 ? "other" : "owner", status: i < 350 ? "resolved" : "open",
+    }));
+    expect(await venueSubmissionStore().countAcceptedForOwner("owner")).toBe(250);
+    expect(await venueCorrectionsStore().countResolvedForOwner("owner")).toBe(350);
   });
 });

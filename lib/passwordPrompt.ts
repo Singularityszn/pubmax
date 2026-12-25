@@ -37,7 +37,7 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 export const PASSWORD_PROMPT_SURFACE = "create-password";
 
 /** Same-tab notify: a localStorage write raises no `storage` event here. */
-const PASSWORD_PROMPT_EVENT = "pubmax:create-password-prompt";
+export const PASSWORD_PROMPT_EVENT = "pubmax:create-password-prompt";
 
 const ANSWERED_KEY_PREFIX = "pubmax:create-password-prompt:answered:v1:";
 

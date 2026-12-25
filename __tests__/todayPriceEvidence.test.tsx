@@ -4,8 +4,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
+import TodayQuietPintCard from "@/app/today/TodayQuietPintCard";
 
 import { buildTodayPintsForPatch } from "@/app/today/todayPints";
+import { buildQuietPint, quietPintPriceEvidence } from "@/lib/quietPint";
+import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import type { Venue } from "@/lib/venues";
 
@@ -47,6 +50,19 @@ async function mount(children: ReactNode): Promise<HTMLDivElement> {
   return host;
 }
 
+function quietModule(pub: Venue, evidence = quietPintPriceEvidence([pub])) {
+  return buildQuietPint({
+    candidates: [pub.id, "second", "third"].map((id) => ({
+      venueId: id, name: id === pub.id ? pub.name : id, slug: id,
+      hook: "An eighteenth-century pub.", era: "1700", listed: null,
+      facts: [{ source: "wikipedia" as const, fact: "An eighteenth-century pub.", sourceRef: "https://en.wikipedia.org/wiki/Test_Arms" }],
+    })),
+    priceById: new Map([[pub.id, 4.8]]),
+    priceEvidenceById: evidence,
+    now: new Date("2026-07-21T09:00:00Z"),
+  });
+}
+
 describe("Today's row price evidence", () => {
   it("shows the selected pint, serving, publisher and read date beside its amount", async () => {
     const pints = buildTodayPintsForPatch(CENTRAL_PATCH, [venue()])!;
@@ -57,4 +73,92 @@ describe("Today's row price evidence", () => {
     expect(row.querySelector('a[target="_blank"]')).toBeNull();
     expect(row.querySelector("time")).toBeNull();
   });
+
+  it("reads a shouted drink tag in title case and keeps known beer capitals", async () => {
+    const pub = venue({ cheapestPint: "BUD LIGHT SESSION IPA" });
+    pub.prices[0]!.pint_name = "BUD LIGHT SESSION IPA";
+    const pints = buildTodayPintsForPatch(CENTRAL_PATCH, [pub])!;
+    const host = await mount(<TodayPintsCard index={{ [CENTRAL_PATCH.id]: pints }} />);
+    const row = host.querySelector("li")!;
+    expect(row.textContent).toContain("Bud Light Session IPA · Pint");
+    expect(row.textContent).not.toContain("BUD LIGHT");
+  });
+
+  it("keeps a contributor amount's own source and date when a listed row has the same amount", async () => {
+    const pints = buildTodayPintsForPatch(CENTRAL_PATCH, [venue({
+      latestContributorPrice: 4.8,
+      latestContributorAt: "2026-10-01T12:00:00.000Z",
+    })])!;
+    const host = await mount(<TodayPintsCard index={{ [CENTRAL_PATCH.id]: pints }} />);
+    const row = host.querySelector("li")!;
+    expect(row.textContent).toContain("£4.80");
+    expect(row.textContent).not.toContain("Corroborated Pint Drop");
+    expect(row.textContent).not.toContain("Reported via Corroborated Pint Drop");
+    expect(row.textContent).toContain("Drink not recorded");
+    expect(row.textContent).not.toContain("Link unavailable");
+    expect(row.querySelector("time")).toBeNull();
+    expect(row.textContent).not.toContain("Fixture lager");
+    expect(row.textContent).not.toContain("15 January");
+    expect(row.querySelector('a[target="_blank"]')).toBeNull();
+  });
+
+  it("keeps the first equal-price row's facts without borrowing a later publisher", async () => {
+    const pub = venue();
+    pub.prices = [
+      { ...pub.prices[0]!, pint_name: "First lager", pub_url: "https://first.example/menu", scraped_at_values: "2026-01-12" },
+      { ...pub.prices[0]!, pint_name: "Later lager", pub_url: "https://later.example/menu", scraped_at_values: "2026-02-12" },
+    ];
+    const pints = buildTodayPintsForPatch(CENTRAL_PATCH, [pub])!;
+    const host = await mount(<TodayPintsCard index={{ [CENTRAL_PATCH.id]: pints }} />);
+    const row = host.querySelector("li")!;
+    expect(row.textContent).toContain("First lager");
+    expect(row.querySelector('a[target="_blank"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
+    expect(row.textContent).not.toContain("Later lager");
+    expect(row.textContent).not.toContain("12 February");
+  });
+
+  it("omits an unstated serving without changing the qualified price order", async () => {
+    const pub = venue();
+    delete (pub.prices[0] as { measure?: string }).measure;
+    const pints = buildTodayPintsForPatch(CENTRAL_PATCH, [pub, venue({ id: "dearer", cheapestPrice: 6, prices: [], priceSource: "Pub menu", priceObservedAt: "2026-01-15" })])!;
+    expect(pints.rows.map((row) => row.price)).toEqual([4.8, 6]);
+    const host = await mount(<TodayPintsCard index={{ [CENTRAL_PATCH.id]: pints }} />);
+    expect(host.querySelector("li")!.textContent).not.toContain("Serving not recorded");
+  });
+
+  it("keeps a quiet pint's history link without displaying price attribution", async () => {
+    const pub = venue();
+    const host = await mount(<TodayQuietPintCard module={quietModule(pub)} />);
+    const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
+    expect(row.textContent).toContain("£4.80");
+    expect(row.textContent).toContain("Fixture lager · Pint");
+    expect(row.querySelector('a[href="https://pint-prices.com/pubs/test-arms"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
+    expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')).not.toBeNull();
+  });
+
+  it.each(["absent", "different amount"])("does not borrow history evidence when price evidence is %s", async (kind) => {
+    const pub = venue();
+    const evidence = kind === "absent" ? new Map() : new Map([[pub.id, venuePriceEvidence(pub, 6, false)]]);
+    const host = await mount(<TodayQuietPintCard module={quietModule(pub, evidence)} />);
+    const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
+    expect(row.textContent).toContain("£4.80");
+    expect(row.textContent).toContain("Drink not recorded");
+    expect(row.textContent).not.toContain("Publisher not recorded. Read date unavailable.");
+    expect(row.querySelector("time")).toBeNull();
+    expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')).not.toBeNull();
+  });
+
+  it("keeps an unqualified quiet-pint amount visible with its own serving and unknown date", async () => {
+    const pub = venue();
+    Object.assign(pub.prices[0]!, { pint_name: "Half-pint lager", measure: "half", scraped_at_values: "2026-02-30" });
+    const host = await mount(<TodayQuietPintCard module={quietModule(pub)} />);
+    const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
+    expect(row.textContent).toContain("£4.80");
+    expect(row.textContent).toContain("Half-pint lager · Half");
+    expect(row.textContent).not.toContain("Read date unavailable");
+    expect(row.querySelector("time")).toBeNull();
+  });
+
 });

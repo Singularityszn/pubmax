@@ -81,6 +81,13 @@ describe("a Pal its owner shows to the crew", () => {
     await palFor("user-b", "Moss", { crewVisible: true, hidden: true });
     expect(await listCrewVisiblePalsResult(["user-b"])).toEqual({ ok: true, value: [] });
   });
+
+  it("keeps other settings when the crew choice changes", async () => {
+    await palFor("user-c", "Fen");
+    await updatePubPalResult("user-c", { muted: true });
+    const on = await updatePubPalResult("user-c", { crewVisible: true });
+    expect(on.ok && on.value.muted).toBe(true);
+  });
 });
 
 describe("GET /api/plans/[id]/pals", () => {
@@ -100,6 +107,13 @@ describe("GET /api/plans/[id]/pals", () => {
     expect(body.pals.map((pal) => pal.name)).toEqual(["Hostie", "Ripley"]);
     expect(Object.keys(body.pals[0]!).sort()).toEqual(["id", "muted", "name", "personality", "species"]);
     expect(text).not.toMatch(/user-|ownerId|owner_id|memberId|handle/);
+  });
+
+  it("never sends a member their own Pal", async () => {
+    const { planId, tokens } = await crewPlan();
+    await palFor("user-mate", "Ripley", { crewVisible: true });
+    const body = await (await read(planId, tokens.mate)).json() as { pals: Array<{ name: string }> };
+    expect(body.pals).toEqual([]);
   });
 
   it("tells anyone without the plan's member capability nothing about the crew", async () => {

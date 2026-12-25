@@ -214,6 +214,21 @@ describe("messaging without an age check", () => {
     asUser("ken");
   });
 
+  it("opens a conversation with only a claimed handle", async () => {
+    const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
+    expect(res.status).toBe(200);
+    expect((await memoryMessagesStore.listConversations("ken")).conversations).toHaveLength(1);
+  });
+
+  it("sends by handle and stores the reply", async () => {
+    const res = await postInbox({ action: "send", handle: "ken", other: "sam", body: "See you there" });
+    expect(res.status).toBe(201);
+    const { conversationId } = await res.json();
+    expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toMatchObject([
+      { body: "See you there", senderHandle: "ken" },
+    ]);
+  });
+
   it("replies to a readable story without an age answer", async () => {
     const storyId = "10000000-0000-4000-8000-000000000001";
     vi.spyOn(socialAccess, "requireVerifiedSocialActor").mockResolvedValue({
@@ -239,6 +254,23 @@ describe("messaging without an age check", () => {
     expect((await postInbox(body)).status).toBe(404);
     expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toHaveLength(1);
   });
+
+  it("shares a Social post link into an existing thread", async () => {
+    const conversationId = await openPair("ken", "sam");
+    const body = "/social?post=10000000-0000-4000-8000-000000000001";
+    const res = await postThread(conversationId, { action: "send", handle: "ken", body });
+    expect(res.status).toBe(201);
+    expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toMatchObject([{ body }]);
+  });
+
+  it("opens a group, sends and changes its details", async () => {
+    const res = await postInbox({ action: "open-group", handle: "ken", participants: ["sam", "max"] });
+    expect(res.status).toBe(201);
+    const { conversationId } = await res.json();
+    expect((await postThread(conversationId, { action: "send", handle: "ken", body: "Group plans" })).status).toBe(201);
+    expect((await postThread(conversationId, { action: "rename-group", handle: "ken", title: "Friday plans" })).status).toBe(200);
+    expect(await memoryMessagesStore.membership(conversationId)).toMatchObject({ title: "Friday plans" });
+  });
 });
 
 describe("the happy path is unchanged", () => {
@@ -251,6 +283,13 @@ describe("the happy path is unchanged", () => {
     asUser("ken");
     const group = await postInbox({ action: "open-group", handle: "ken", participants: ["sam", "max"] });
     expect(group.status).toBe(201);
+  });
+
+  it("a block elsewhere does not touch an unrelated pair", async () => {
+    await block("max", "jen");
+    const conversationId = await openPair("ken", "sam");
+    asUser("ken");
+    expect((await postThread(conversationId, { action: "send", handle: "ken", body: "Pint?" })).status).toBe(201);
   });
 });
 
@@ -268,6 +307,16 @@ describe("a new conversation needs mates", () => {
     });
   });
 
+  it("refuses a send-by-handle when only the recipient follows", async () => {
+    await memoryFollowStore.unfollow("ken", "sam");
+
+    asUser("ken");
+    const res = await postInbox({ action: "send", handle: "ken", other: "sam", body: "Pint?" });
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("MESSAGE_MATES_ONLY");
+  });
+
   it("refuses a whole group when the opener is not mates with one member", async () => {
     await memoryFollowStore.unfollow("max", "ken");
 
@@ -276,6 +325,17 @@ describe("a new conversation needs mates", () => {
 
     expect(res.status).toBe(403);
     expect((await res.json()).error).toBe(MESSAGE_MATES_ONLY_LINE);
+  });
+
+  it("lets a block answer first, so the refusal still names nobody", async () => {
+    await memoryFollowStore.unfollow("sam", "ken");
+    await block("sam", "ken");
+
+    asUser("ken");
+    const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe(MESSAGE_BLOCKED_LINE);
   });
 
   it("keeps an existing pair reachable after they stop being mates", async () => {
@@ -290,5 +350,25 @@ describe("a new conversation needs mates", () => {
     const sent = await postInbox({ action: "send", handle: "ken", other: "sam", body: "Still on?" });
     expect(sent.status).toBe(201);
     expect((await sent.json()).conversationId).toBe(conversationId);
+  });
+
+  it("refuses with a retryable 503 when the store cannot say whether the pair has a conversation", async () => {
+    vi.spyOn(memoryMessagesStore, "findConversation").mockRejectedValueOnce(new Error("down"));
+
+    asUser("ken");
+    const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
+
+    expect(res.status).toBe(503);
+    expect((await res.json()).retryable).toBe(true);
+  });
+
+  it("refuses with a retryable 503 when the follow store cannot answer", async () => {
+    vi.spyOn(memoryFollowStore, "edgesWith").mockRejectedValueOnce(new Error("down"));
+
+    asUser("ken");
+    const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
+
+    expect(res.status).toBe(503);
+    expect((await res.json()).retryable).toBe(true);
   });
 });

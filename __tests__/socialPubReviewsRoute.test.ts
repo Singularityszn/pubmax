@@ -30,6 +30,10 @@ describe("your lot's average for one pub", () => {
       review("jules", 4, "2026-10-02T00:00:00Z"),
     ])).toEqual({ average: 4.5, raters: 2 });
   });
+
+  it("answers nothing when nobody scored it", () => {
+    expect(lotVenueAverage([])).toBeNull();
+  });
 });
 
 const routeState = vi.hoisted(() => ({ access: { ok: true, actor: { accountId: "a", profileId: "me", handle: "me" } } as unknown }));

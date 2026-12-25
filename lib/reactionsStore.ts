@@ -69,7 +69,7 @@ function summarizeRows(
 }
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const supabaseReactionsStore: ReactionsStore = {
+export const supabaseReactionsStore: ReactionsStore = {
   async toggle(dropId, actorHash, reaction) {
     // Is this actor's reaction already present? Select decides insert vs delete.
     const { data: existing, error: readError } = await admin()

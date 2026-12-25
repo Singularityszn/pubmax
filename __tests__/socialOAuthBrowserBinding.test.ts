@@ -95,6 +95,15 @@ describe("the start and callback routes", () => {
     );
   }
 
+  it("sets a short-lived HttpOnly, SameSite=Lax cookie scoped to these routes", async () => {
+    const { setCookie } = await startAsAttacker();
+    expect(setCookie).toMatch(/^pubmax_social_oauth=[A-Za-z0-9_-]{32,};/);
+    expect(setCookie).toContain("Path=/api/social-connections");
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("SameSite=Lax");
+    expect(setCookie).toContain("Max-Age=600");
+  });
+
   it("refuses a callback opened in a browser that did not start the flow", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);

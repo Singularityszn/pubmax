@@ -56,6 +56,18 @@ beforeEach(() => {
 });
 
 describe("memory venue submission store", () => {
+  it("counts accepted owner submissions beyond the display window", async () => {
+    for (let i = 0; i < 101; i++) {
+      const row = await created(ALICE, `Accepted ${i}`);
+      await store.decide(row.id, { status: "accepted", note: null });
+    }
+    await created(ALICE, "Pending");
+    const other = await created(BOB);
+    await store.decide(other.id, { status: "accepted", note: null });
+    expect(await store.countAcceptedForOwner(ALICE)).toBe(101);
+    expect(await store.countAcceptedForOwner(BOB)).toBe(1);
+  });
+
   it("creates a pending submission and lists it for its owner alone", async () => {
     const submission = await created();
     expect(submission).toMatchObject({ status: "pending", duplicateOfVenueId: null, files: [] });
@@ -70,6 +82,14 @@ describe("memory venue submission store", () => {
     expect((await store.create(fields(BOB))).status).toBe("created");
     expect(await store.decide(first.id, { status: "declined", note: null })).toBe(true);
     expect((await store.create(fields())).status).toBe("created");
+  });
+
+  it("reads a pending submission for its owner only", async () => {
+    const submission = await created();
+    expect(await store.getPendingForOwner(ALICE, submission.id)).not.toBeNull();
+    expect(await store.getPendingForOwner(BOB, submission.id)).toBeNull();
+    await store.decide(submission.id, { status: "accepted", note: null });
+    expect(await store.getPendingForOwner(ALICE, submission.id)).toBeNull();
   });
 
   it("attaches files up to the cap, and never to another account's submission", async () => {

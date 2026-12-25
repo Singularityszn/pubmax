@@ -1,5 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { expandUkPriceBundleRows, packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 
 const listed = {
@@ -27,6 +28,28 @@ describe("UK price storage", () => {
     expect(JSON.stringify(expandUkPriceBundleRows(copy))).toBe(JSON.stringify(rows));
     expect(packUkPriceBundleRows(JSON.parse(JSON.stringify(rows)))).toEqual(copy);
     expect(expandUkPriceBundleRows(packUkPriceBundleRows([]))).toEqual([]);
+  });
+
+  it("reads the previous array and applies identical row checks and price authority to both formats", () => {
+    const rows = [listed, estimate, { ...listed, priceGbp: "1.79" }];
+    const original = parseUkPriceBundleRows(rows);
+    expect(original).toHaveLength(2);
+    expect(expandUkPriceBundleRows(rows)).toBe(rows);
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+    expect(parsed).toStrictEqual(original);
+    expect(authoritativeBundleRows(parsed)).toEqual([expect.objectContaining(listed)]);
+    expect(parseUkPriceBundleRows({})).toEqual([]);
+  });
+
+  it("keeps the standalone Pub Exchange importer in sync with the app", () => {
+    const rows = [listed, estimate, { ...listed, menuOnly: true, servingSize: "Bottle" }];
+    const result = spawnSync("python3", ["-I", "-c", [
+      "import json, runpy, sys",
+      "unpack = runpy.run_path('scripts/build_pubexchange_prices.py')['bundle_rows']",
+      "json.dump([list(unpack(data)) for data in json.load(sys.stdin)], sys.stdout)",
+    ].join("\n")], { input: JSON.stringify([rows, packUkPriceBundleRows(rows)]), encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toStrictEqual([rows, rows]);
   });
 
   it("refuses a damaged compact file before it can return a partial menu", () => {

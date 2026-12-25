@@ -4,6 +4,7 @@ import {
   guardSocialAuthProvider,
   loadPhoneSignInAvailable,
   loadSocialAuthProviders,
+  readSupabaseAuthSettings,
   readSupabaseSocialAuthProviders,
   SOCIAL_AUTH_PROVIDERS_PATH,
 } from "@/lib/authProviderAvailability";
@@ -37,6 +38,17 @@ function providerResponse(availability: {
 }
 
 describe("same-origin social auth provider availability", () => {
+  it("shares one provider read between social buttons and phone sign-in", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
+      Response.json({ google: true, apple: false, microsoft: false, phone: true }),
+    );
+
+    await expect(Promise.all([
+      loadSocialAuthProviders(fetchImpl),
+      loadPhoneSignInAvailable(fetchImpl),
+    ])).resolves.toEqual([{ google: true, apple: false, microsoft: false }, true]);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
 
   it("shares a refusal and allows the next provider read to recover", async () => {
     const fetchImpl = vi.fn<typeof fetch>()
@@ -51,6 +63,86 @@ describe("same-origin social auth provider availability", () => {
     ])).resolves.toEqual([null, null]);
     await expect(loadPhoneSignInAvailable(fetchImpl)).resolves.toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks fresh OAuth flags even while the shared read is pending", async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(providerResponse({ google: true, apple: false, microsoft: false }))
+      .mockResolvedValueOnce(providerResponse({ google: false, apple: false, microsoft: false }));
+
+    const shared = loadSocialAuthProviders(fetchImpl);
+    const fresh = loadSocialAuthProviders(fetchImpl, { fresh: true });
+
+    await expect(shared).resolves.toMatchObject({ google: true });
+    await expect(fresh).resolves.toMatchObject({ google: false });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the same-origin route without a cross-origin key", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      providerResponse({ google: true, apple: false, microsoft: false }),
+    );
+
+    await expect(loadSocialAuthProviders(fetchImpl)).resolves.toEqual({
+      google: true,
+      apple: false,
+      microsoft: false,
+    });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(fetchImpl).toHaveBeenCalledWith(
+      SOCIAL_AUTH_PROVIDERS_PATH,
+      expect.objectContaining({
+        credentials: "same-origin",
+        signal: expect.any(AbortSignal),
+      }),
+    );
+    const init = fetchImpl.mock.calls[0]?.[1];
+    expect(init?.headers).toBeUndefined();
+    expect(init?.cache).not.toBe("no-store");
+  });
+
+  it("asks for an uncached recheck immediately before OAuth", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      providerResponse({ google: false, apple: true, microsoft: false }),
+    );
+
+    await expect(
+      loadSocialAuthProviders(fetchImpl, { fresh: true }),
+    ).resolves.toEqual({
+      google: false,
+      apple: true,
+      microsoft: false,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      `${SOCIAL_AUTH_PROVIDERS_PATH}?fresh=1`,
+      expect.objectContaining({ credentials: "same-origin" }),
+    );
+  });
+
+  it.each([
+    ["an HTTP failure", vi.fn<typeof fetch>().mockResolvedValue(new Response("no", { status: 503 }))],
+    ["a network failure", vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"))],
+    [
+      "a malformed payload",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ external: { google: true } }), { status: 200 }),
+      ),
+    ],
+  ])("fails closed for %s", async (_label, fetchImpl) => {
+    await expect(loadSocialAuthProviders(fetchImpl)).resolves.toBeNull();
+  });
+
+  it("drains a refused answer so the browser can finish the request", async () => {
+    // Chromium keeps a response whose body is never read in flight, so a
+    // signed-out page that met a 503 here never reached network idle.
+    const refused = new Response(
+      JSON.stringify({ error: "Sign-in providers could not be read." }),
+      { status: 503 },
+    );
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(refused);
+
+    await expect(loadSocialAuthProviders(fetchImpl)).resolves.toBeNull();
+    expect(refused.bodyUsed).toBe(true);
   });
 
   it("gives up on a refusal body that stalls, so the provider read still settles", async () => {
@@ -86,6 +178,14 @@ describe("same-origin social auth provider availability", () => {
     }
   });
 
+  it("does not request providers when browser auth configuration is incomplete", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+    const fetchImpl = vi.fn<typeof fetch>();
+
+    await expect(loadSocialAuthProviders(fetchImpl)).resolves.toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   describe("App Review 4.8 in the iPhone app", () => {
     function inShell(platform: "ios" | "android"): void {
       vi.stubGlobal("window", {
@@ -104,6 +204,23 @@ describe("same-origin social auth provider availability", () => {
         apple: false,
         microsoft: false,
       });
+    });
+
+    it("refuses a Google start while Apple sign-in is off", async () => {
+      inShell("ios");
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+        providerResponse({ google: true, apple: false, microsoft: false }),
+      );
+      const start = vi.fn().mockResolvedValue({ error: null });
+
+      await expect(
+        guardSocialAuthProvider("google", start, () =>
+          loadSocialAuthProviders(fetchImpl, { fresh: true }),
+        ),
+      ).resolves.toMatchObject({
+        result: { error: "Google sign-in isn't available right now. Use email instead." },
+      });
+      expect(start).not.toHaveBeenCalled();
     });
 
     it("shows every enabled provider once Apple sign-in is on", async () => {
@@ -158,9 +275,80 @@ describe("Supabase social auth provider settings", () => {
       }),
     );
   });
+
+  it("reports Apple from Supabase's Apple provider flag", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      settingsResponse({
+        google: false,
+        apple: true,
+        email: true,
+      }),
+    );
+
+    await expect(readSupabaseSocialAuthProviders(fetchImpl)).resolves.toEqual({
+      google: false,
+      apple: true,
+      microsoft: false,
+    });
+  });
+
+  it("reports Microsoft from Supabase's Azure provider flag", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      settingsResponse({
+        google: false,
+        apple: false,
+        azure: true,
+        email: true,
+      }),
+    );
+
+    await expect(readSupabaseSocialAuthProviders(fetchImpl)).resolves.toEqual({
+      google: false,
+      apple: false,
+      microsoft: true,
+    });
+  });
+
+  it.each([
+    ["an HTTP failure", vi.fn<typeof fetch>().mockResolvedValue(new Response("no", { status: 503 }))],
+    ["a network failure", vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"))],
+    [
+      "a malformed payload",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ external: null }), { status: 200 }),
+      ),
+    ],
+  ])("fails closed for %s", async (_label, fetchImpl) => {
+    await expect(readSupabaseSocialAuthProviders(fetchImpl)).resolves.toBeNull();
+  });
+
+  it("does not request settings when browser auth configuration is incomplete", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+    const fetchImpl = vi.fn<typeof fetch>();
+
+    await expect(readSupabaseSocialAuthProviders(fetchImpl)).resolves.toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 });
 
 describe("social OAuth provider guard", () => {
+  it("does not start Google OAuth when live settings disable it", async () => {
+    const start = vi.fn().mockResolvedValue({ error: null });
+
+    await expect(
+      guardSocialAuthProvider(
+        "google",
+        start,
+        async () => ({ google: false, apple: false, microsoft: false }),
+      ),
+    ).resolves.toEqual({
+      availability: { google: false, apple: false, microsoft: false },
+      result: {
+        error: "Google sign-in isn't available right now. Use email instead.",
+      },
+    });
+    expect(start).not.toHaveBeenCalled();
+  });
 
   it("does not start Apple OAuth when provider settings cannot be read", async () => {
     const start = vi.fn().mockResolvedValue({ error: null });
@@ -175,9 +363,75 @@ describe("social OAuth provider guard", () => {
     });
     expect(start).not.toHaveBeenCalled();
   });
+
+  it("starts OAuth only after fresh settings enable the selected provider", async () => {
+    const start = vi.fn().mockResolvedValue({ error: null });
+
+    await expect(
+      guardSocialAuthProvider(
+        "google",
+        start,
+        async () => ({ google: true, apple: false, microsoft: false }),
+      ),
+    ).resolves.toEqual({
+      availability: { google: true, apple: false, microsoft: false },
+      result: { error: null },
+    });
+    expect(start).toHaveBeenCalledOnce();
+  });
 });
 
 describe("GET /api/auth/providers", () => {
+  it("lets the browser reuse a successful read for a minute", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        settingsResponse({ google: true, apple: false, azure: false }),
+      ),
+    );
+    const { GET } = await import("@/app/api/auth/providers/route");
+    const response = await GET(new Request("http://localhost/api/auth/providers"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      google: true,
+      apple: false,
+      microsoft: false,
+      phone: false,
+    });
+    expect(response.headers.get("cache-control")).toBe(
+      "public, max-age=60, s-maxage=300, stale-while-revalidate=60",
+    );
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(
+      "https://example.supabase.co/auth/v1/settings",
+      expect.objectContaining({
+        cache: "no-store",
+        headers: { apikey: "publishable-key" },
+      }),
+    );
+  });
+
+  it("does not cache the recheck made immediately before OAuth", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        settingsResponse({ google: false, apple: false, azure: true }),
+      ),
+    );
+    const { GET } = await import("@/app/api/auth/providers/route");
+    const response = await GET(
+      new Request("http://localhost/api/auth/providers?fresh=1"),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      google: false,
+      apple: false,
+      microsoft: true,
+      phone: false,
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
 
   it("spends a per-address budget on the uncached recheck, which goes upstream every time", async () => {
     vi.stubEnv("SUPABASE_URL", "");
@@ -202,9 +456,55 @@ describe("GET /api/auth/providers", () => {
     expect(last?.headers.get("cache-control")).toBe("no-store");
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(30);
   });
+
+  it("fails closed and does not cache a missed read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(new Response("no", { status: 503 })),
+    );
+    const { GET } = await import("@/app/api/auth/providers/route");
+    const response = await GET(new Request("http://localhost/api/auth/providers"));
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    await expect(response.json()).resolves.toMatchObject({
+      code: "PROVIDER_SETTINGS_UNAVAILABLE",
+      retryable: true,
+    });
+  });
 });
 
 describe("phone sign-in availability", () => {
+  it("reads the phone flag beside the social flags from one settings read", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      settingsResponse({ google: true, apple: true, azure: false, phone: true }),
+    );
+    await expect(readSupabaseAuthSettings(fetchImpl)).resolves.toEqual({
+      social: { google: true, apple: true, microsoft: false },
+      phone: true,
+    });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("reads a missing phone flag as a closed door", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(settingsResponse({ google: true }));
+    await expect(readSupabaseAuthSettings(fetchImpl)).resolves.toMatchObject({ phone: false });
+  });
+
+  it("returns the phone flag from the route", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(settingsResponse({ phone: true })),
+    );
+    const { GET } = await import("@/app/api/auth/providers/route");
+    const response = await GET(new Request("http://localhost/api/auth/providers"));
+    await expect(response.json()).resolves.toEqual({
+      google: false,
+      apple: false,
+      microsoft: false,
+      phone: true,
+    });
+  });
 
   it("loads the flag from the same-origin route and treats anything else as unknown", async () => {
     const open = vi.fn<typeof fetch>().mockResolvedValue(

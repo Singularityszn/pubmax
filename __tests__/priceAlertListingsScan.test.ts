@@ -99,6 +99,18 @@ it("indexes the baseline once and sends a later snapshot's new listing", async (
   } finally { vi.useRealTimers(); }
 });
 
+it("retains snapshot progress when the job budget expires", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-11-20T11:00:00Z"));
+    state.delayFirstRead = true;
+    expect((await scanListedPriceAlerts()).incomplete).toBe(true);
+    expect(state.send).not.toHaveBeenCalled();
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.reads).toBe(2);
+  } finally { vi.useRealTimers(); }
+});
+
 it("resumes after the last processed recipient without sending it twice", async () => {
   vi.useFakeTimers();
   try {
@@ -126,6 +138,46 @@ it("retains an unfinished recipient when its claim fails", async () => {
   } finally { vi.useRealTimers(); }
 });
 
+it("retains the retry cursor when its claim fails", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-11-20T14:00:00Z"));
+    state.recipients = false;
+    state.retries = [{ recipient: { userId: "a", area: "camden", thresholdPence: 500, token: "t", enabled: true, enabledAt: "2026-11-20T12:00:00Z" }, event: { id: listedPriceAlertId(row), venueId: "v", venueName: "Example Arms", pricePence: 450, lat: 51.539, lng: -0.143, observedAt: row.observedAt, sourceLabel: "Example menu", visibility: "public", status: "visible", measure: "pint" }, recordedAt: "2026-11-20T13:00:00Z" }];
+    state.claim.mockRejectedValueOnce(new Error("retry claim unavailable"));
+    await expect(scanListedPriceAlerts()).rejects.toThrow("retry claim unavailable");
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.send).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
+});
+
+it("checkpoints within a slow recipient batch and resumes the remainder", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-11-20T14:00:00Z"));
+    state.recipientCount = 25;
+    state.send.mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 1_500);
+      return { targeted: 1, sent: 1, skipped: 0, pruned: 0, errors: 0, results: [{ token: "t", status: "sent" }] };
+    });
+    expect((await scanListedPriceAlerts()).incomplete).toBe(true);
+    expect(state.send).toHaveBeenCalledTimes(14);
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.send).toHaveBeenCalledTimes(25);
+    expect(new Set(state.claim.mock.calls.map(([userId]) => userId)).size).toBe(25);
+  } finally { vi.useRealTimers(); }
+});
+
+it("continues delivery after activating a full batch", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-11-20T14:00:00Z"));
+    state.activated = 25;
+    expect((await scanListedPriceAlerts()).incomplete).toBe(true);
+    expect(state.send).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
+});
+
 it("resumes beyond permanently refused listings to deliver an older arrival", async () => {
   vi.useFakeTimers();
   try {
@@ -147,6 +199,42 @@ it("resumes beyond permanently refused listings to deliver an older arrival", as
     expect(state.claim.mock.calls.at(-1)?.slice(0, 2)).toEqual(["a", arrivalId]);
     expect((await scanListedPriceAlerts()).incomplete).toBe(false);
     expect(state.send).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
+});
+
+it("uses the request start when reconciliation consumes the scan budget", async () => {
+  vi.useFakeTimers();
+  try {
+    const start = Date.parse("2026-11-20T14:00:00Z");
+    vi.setSystemTime(start + 20_000);
+    expect((await scanListedPriceAlerts(start)).incomplete).toBe(true);
+    expect(state.reads).toBe(0);
+    expect(state.send).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
+
+it("finishes 2,500 baseline listings within one budget and reaches an older arrival", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-11-20T14:00:00Z"));
+    state.recipientCount = 25;
+    state.storageDelay = 150;
+    state.activateNow = true;
+    state.activated = 25;
+    state.rows = Array.from({ length: 2_500 }, (_, i) => ({ ...row, drinkLabel: `Lager ${i}` }));
+    expect((await scanListedPriceAlerts()).incomplete).toBe(true);
+    state.activateNow = false;
+    state.activated = 0;
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.reads).toBe(1);
+    expect(state.send).not.toHaveBeenCalled();
+
+    vi.setSystemTime(new Date("2026-11-20T15:00:00Z"));
+    state.version = "v2";
+    state.rows.push({ ...row, priceGbp: 4.25, observedAt: "2026-11-20T09:00:00Z" });
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.send).toHaveBeenCalledTimes(25);
+    expect(state.send.mock.calls.every(([, payload]) => payload.body.includes("£4.25"))).toBe(true);
   } finally { vi.useRealTimers(); }
 });
 

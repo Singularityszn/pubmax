@@ -1,13 +1,33 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
+import { isManagedChainPub } from "../scripts/lib/chainPubClassifier.mjs";
 import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
 import { loadUkEstimateModel } from "../scripts/lib/loadUkEstimateModel.mjs";
+import { isSampledPintEstimate } from "../lib/sampledPintEstimate";
 import { defined } from "./helpers/defined";
 
 describe("UK estimate model", () => {
+  it("ships a sampled estimate on every unpriced curated-city pub, including pubs absent from the UK snapshot", () => {
+    const missing: string[] = [];
+    const { generatedAt } = JSON.parse(readFileSync("public/data/uk_prices/manifest.json", "utf8"));
+    let dogAndPartridge: { estimate?: { sampleSize: number; computedAt: string } } | undefined;
+    for (const city of Object.values(CITIES).filter((entry) => entry.enabled)) {
+      const pack = JSON.parse(readFileSync(`public/data/cities/${city.id}/venues_slim.json`, "utf8"));
+      for (const pub of pack.rows) {
+        if ((!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null && !isSampledPintEstimate(pub.estimate)) {
+          missing.push(pub.id);
+        }
+        if (pub.id === "venue-mcr-1ugo1eh") dogAndPartridge = pub;
+      }
+    }
+    // The coverage contract requires averages for unpriced pubs, including Dog & Partridge.
+    expect(missing).toEqual([]);
+    expect(dogAndPartridge?.estimate?.computedAt).toBe(generatedAt);
+    expect(dogAndPartridge?.estimate?.sampleSize).toBeGreaterThanOrEqual(3);
+  });
   const samples = [
     { id: "a", lat: 53.480, lng: -2.240, priceGbp: 5, locality: "Manchester", postcode: "M1 1AA" },
     { id: "b", lat: 53.481, lng: -2.241, priceGbp: 6, locality: "Manchester", postcode: "M1 1AB" },
@@ -20,6 +40,22 @@ describe("UK estimate model", () => {
       priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 0.8,
     });
   });
+  it("widens to 2 km when fewer than five pubs are within 800 m", () => {
+    const wider = walk.map((sample, index) => ({ ...sample, lat: sample.lat + (index ? 0.012 : 0) }));
+    expect(buildUkEstimateModel(wider)({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
+      priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 2,
+    });
+  });
+  it("uses a stated locality after the nearby sample falls short", () => {
+    expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.55, lng: -2.3, locality: "Manchester" })).toEqual({
+      priceGbp: 6, basis: "locality", sampleSize: 3, detail: "Manchester",
+    });
+  });
+  it("uses the postcode area only when the locality is unknown", () => {
+    expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.55, lng: -2.3, postcode: "M9 1AA" })).toEqual({
+      priceGbp: 6, basis: "postcode_area", sampleSize: 3, detail: "M",
+    });
+  });
   it("counts ten chain pubs as one independent, and still estimates from chains alone", () => {
     const chains = Array.from({ length: 12 }, (_, index) => ({ ...samples[0], id: `chain-${index}`, priceGbp: 3.5, chain: true }));
     const target = { id: "target", lat: 53.55, lng: -2.3, postcode: "M9 1AA" };
@@ -28,9 +64,27 @@ describe("UK estimate model", () => {
     });
     expect(buildUkEstimateModel(chains)(target)).toMatchObject({ priceGbp: 3.5, sampleSize: 12 });
   });
+  it("names a managed chain pub by operator, website or menu page, not by its name alone", () => {
+    expect(isManagedChainPub({ operator: "Sizzling Pubs" })).toBe(true);
+    expect(isManagedChainPub({ website: "https://www.tobycarvery.co.uk/restaurants/x" })).toBe(true);
+    expect(isManagedChainPub({ name: "The Plough" }, "https://www.sizzlingpubs.co.uk/x/menu")).toBe(true);
+    expect(isManagedChainPub({ name: "The Ember Inn", operator: "Free House" })).toBe(false);
+  });
   it("refuses a basis below the sample floor and counts each pub once", () => {
     const model = buildUkEstimateModel([samples[0], samples[0], samples[1]]);
     expect(model({ id: "target", lat: 53.48, lng: -2.24, locality: "Manchester", postcode: "M1 1AA" })).toBeNull();
+  });
+  it("uses the nearest sampled postcode region for a remote pub", () => {
+    const farther = samples.map((sample) => ({ ...sample, id: `far-${sample.id}`, lat: 57, lng: -4, postcode: "IV1 1AA", priceGbp: 8 }));
+    expect(buildUkEstimateModel([...farther, ...samples])({ id: "atlantic", lat: 49.91527, lng: -6.31716 })).toEqual({
+      priceGbp: 6, basis: "nearest_region", sampleSize: 3, detail: "M",
+    });
+  });
+  it("uses the UK median when no postcode region meets the sample floor", () => {
+    const scattered = samples.map((sample, index) => ({ ...sample, postcode: ["M1 1AA", "IV1 1AA", null][index] }));
+    expect(buildUkEstimateModel(scattered)({ id: "remote", lat: 49.9, lng: -6.3 })).toEqual({
+      priceGbp: 6, basis: "uk_median", sampleSize: 3, detail: "UK",
+    });
   });
   it("keeps a pub's dated price over its undated one, then the cheaper of two equal reads", () => {
     const [a, b, c] = samples;

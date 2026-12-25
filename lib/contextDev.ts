@@ -300,7 +300,7 @@ async function attempt<Raw, Value>(
  * gate that can never be turned off: a host `lib/harvest/sourcePolicy.ts`
  * refuses is refused here whatever else a caller passes.
  */
-function contextDevUrlRefusal(url: string, options: ContextDevCallOptions = {}): ContextDevFailure | null {
+export function contextDevUrlRefusal(url: string, options: ContextDevCallOptions = {}): ContextDevFailure | null {
   if (!isHarvestableOperatorUrl(url)) {
     return {
       code: "SOURCE_REFUSED",

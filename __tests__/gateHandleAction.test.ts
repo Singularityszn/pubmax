@@ -20,6 +20,7 @@ import { gateHandleAction } from "@/lib/profileOwnership";
 import {
   memoryProfileStore,
   __resetMemoryProfiles,
+  __seedMemoryLegacyProfile,
   __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
 } from "@/lib/profileStore";
@@ -40,6 +41,17 @@ function req(init?: RequestInit): Request {
 }
 
 describe("gateHandleAction", () => {
+  it("400s a blank handle", async () => {
+    const gate = await gateHandleAction(req(), "   ");
+    expect(gate.allowed).toBe(false);
+    if (!gate.allowed) expect(gate.status).toBe(400);
+  });
+
+  it("allows an anonymous caller on an unlinked handle (demo path)", async () => {
+    const gate = await gateHandleAction(req(), "ken");
+    expect(gate.allowed).toBe(true);
+  });
+
   it("REJECTS an anonymous caller on a linked handle", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
     const gate = await gateHandleAction(req(), "ken");
@@ -86,12 +98,46 @@ describe("gateHandleAction", () => {
     },
   );
 
+  it.each(["karan", "Karan", "KARAN"])(
+    "allows the owner to save reserved handle %s idempotently",
+    async (handle) => {
+      await __seedMemoryOwnedProfile("karan", "founder-user");
+      mockedCaller.mockResolvedValue("founder-user");
+
+      const gate = await gateHandleAction(req({ method: "PATCH" }), handle);
+
+      expect(gate.allowed).toBe(true);
+      if (gate.allowed) expect(gate.callerUserId).toBe("founder-user");
+    },
+  );
+
   it("REJECTS a different signed-in user on a linked handle", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
     mockedCaller.mockResolvedValue("user-xyz");
     const gate = await gateHandleAction(req(), "ken");
     expect(gate.allowed).toBe(false);
     if (!gate.allowed) expect(gate.status).toBe(403);
+  });
+
+  it("returns 409 when a concurrent claim takes an absent handle", async () => {
+    mockedCaller.mockResolvedValue("user-new");
+    const createSpy = vi
+      .spyOn(memoryProfileStore, "createOwned")
+      .mockRejectedValueOnce(new Error("That handle is not available."));
+    const gate = await gateHandleAction(req({ method: "POST" }), "racy");
+    expect(gate.allowed).toBe(false);
+    if (!gate.allowed) expect(gate.status).toBe(409);
+    createSpy.mockRestore();
+  });
+
+  it("returns 409 when the account already owns another handle", async () => {
+    await memoryProfileStore.createOwned("owned_name", "user-new");
+    mockedCaller.mockResolvedValue("user-new");
+
+    const gate = await gateHandleAction(req({ method: "POST" }), "second_name");
+
+    expect(gate.allowed).toBe(false);
+    if (!gate.allowed) expect(gate.status).toBe(409);
   });
 });
 
@@ -119,6 +165,12 @@ describe("gateHandleAction on a reserved handle", () => {
     expect(gate).toMatchObject({ allowed: false, status: 403 });
   });
 
+  it("still opens the demo lane on a legacy row with no owner and no tombstone", async () => {
+    __seedMemoryLegacyProfile("legacy_name");
+    const gate = await gateHandleAction(req({ method: "PATCH" }), "legacy_name");
+    expect(gate).toMatchObject({ allowed: true, callerUserId: null });
+  });
+
   it.each(METHODS)("answers 409 to a stranger on a retired alias (%s)", async (method) => {
     identity.aliases.set("old_name", "user-renamed");
     for (const caller of [null, "user-other", "user-renamed"]) {
@@ -127,5 +179,14 @@ describe("gateHandleAction on a reserved handle", () => {
       expect(gate).toEqual({ allowed: false, status: 409, error: "That handle is not available." });
     }
     expect(await memoryProfileStore.getByHandle("old_name")).toBeNull();
+  });
+
+  it.each(METHODS)("refuses an existing unowned alias collision (%s)", async (method) => {
+    __seedMemoryLegacyProfile("old_name");
+    identity.aliases.set("old_name", "another-profile");
+    expect(await gateHandleAction(req({ method }), "old_name")).toMatchObject({
+      allowed: false, status: 409,
+    });
+    expect(await memoryProfileStore.getByHandle("old_name")).not.toBeNull();
   });
 });

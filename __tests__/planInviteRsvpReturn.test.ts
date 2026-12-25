@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   bindDeviceAccountOwner,
   DEVICE_ACCOUNT_OWNER_KEY,
+  releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
 import {
   markPlanInviteRsvpDoorTaken,
+  planInviteRsvpReturnPath,
   safePlanInviteRsvpReturnTo,
   takePendingPlanInviteRsvp,
 } from "@/lib/planInviteRsvpReturn";
@@ -64,6 +66,12 @@ describe("the crawl invite return address", () => {
   ])("refuses anything else: %s", (door) => {
     expect(safePlanInviteRsvpReturnTo(door)).toBeNull();
   });
+
+  it("builds the door only for a classic invite token", () => {
+    expect(planInviteRsvpReturnPath(TOKEN, "going")).toBe(`/invite/${TOKEN}?rsvp=going`);
+    expect(planInviteRsvpReturnPath(TOKEN, null)).toBe(`/invite/${TOKEN}`);
+    expect(planInviteRsvpReturnPath("not-a-token", "going")).toBeNull();
+  });
 });
 
 describe("finishing the tapped reply after sign-in", () => {
@@ -78,10 +86,44 @@ describe("finishing the tapped reply after sign-in", () => {
     expect(takePendingPlanInviteRsvp(`?rsvp=${status}`, TOKEN, device, NOW + 61_000)).toBeNull();
   });
 
+  it.each([["going", "maybe"], ["maybe", "going"]] as const)("replays only the latest tapped reply", (first, latest) => {
+    const device = storage();
+    markPlanInviteRsvpDoorTaken(device, TOKEN, first, NOW);
+    markPlanInviteRsvpDoorTaken(device, TOKEN, latest, NOW);
+    expect(takePendingPlanInviteRsvp(`?rsvp=${first}`, TOKEN, device, NOW)).toBeNull();
+    expect(takePendingPlanInviteRsvp(`?rsvp=${latest}`, TOKEN, device, NOW)).toBe(latest);
+  });
+
   it("never lets a tap on one invite answer another", () => {
     const device = storage();
     markPlanInviteRsvpDoorTaken(device, OTHER_TOKEN, "going", NOW);
     expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, device, NOW)).toBeNull();
+  });
+
+  it("forgets a tap after half an hour", () => {
+    const device = storage();
+    markPlanInviteRsvpDoorTaken(device, TOKEN, "going", NOW);
+    expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, device, NOW + 30 * 60_000)).toBeNull();
+  });
+
+  it("keeps the tap when the address carries no reply", () => {
+    const device = storage();
+    markPlanInviteRsvpDoorTaken(device, TOKEN, "going", NOW);
+    expect(takePendingPlanInviteRsvp("", TOKEN, device, NOW)).toBeNull();
+    expect(takePendingPlanInviteRsvp("?rsvp=declined", TOKEN, device, NOW)).toBeNull();
+    expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, device, NOW)).toBe("going");
+  });
+
+  it("survives the first sign-in and goes with a sign-out", () => {
+    const local = storage();
+    markPlanInviteRsvpDoorTaken(local, TOKEN, "going", NOW);
+    expect(bindDeviceAccountOwner("user-a", local, storage())).toBe(true);
+    expect(local.getItem(DEVICE_ACCOUNT_OWNER_KEY)).toBe("user-a");
+
+    markPlanInviteRsvpDoorTaken(local, OTHER_TOKEN, "going", NOW);
+    releaseDeviceAccountOwner(local, storage());
+    expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, local, NOW)).toBeNull();
+    expect(takePendingPlanInviteRsvp("?rsvp=going", OTHER_TOKEN, local, NOW)).toBeNull();
   });
 
   it("survives the first sign-in with the reply still to send", () => {

@@ -25,6 +25,7 @@ export function mapState(
 
 export let openHistorySurface: ReturnType<typeof useMapSurfaceNavigation>["open"];
 export let closeHistorySurfaces: ReturnType<typeof useMapSurfaceNavigation>["home"];
+export let leaveHistorySurface: ReturnType<typeof useMapSurfaceNavigation>["leave"];
 
 export function HistoryHarness({
   query,
@@ -65,6 +66,7 @@ export function HistoryHarness({
   useLayoutEffect(() => {
     openHistorySurface = trail.open;
     closeHistorySurfaces = trail.home;
+    leaveHistorySurface = trail.leave;
   }, [trail.open, trail.home, trail.leave]);
   return null;
 }

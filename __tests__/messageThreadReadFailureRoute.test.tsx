@@ -213,6 +213,7 @@ it("keeps loaded messages when a transient durable read fails through the real G
   expect(state.mutations).toEqual([]);
 });
 
+
 function getThread(beforeSequence?: string): Promise<Response> {
   const page = beforeSequence ? `&beforeSequence=${beforeSequence}` : "";
   return routes.GET(new Request(`http://localhost/api/messages/${CONVERSATION}?handle=${HANDLE}${page}`, {
@@ -240,6 +241,20 @@ it.each([
   expect(await retried.json()).toMatchObject({ messages: [{ id: MESSAGE, visibilitySequence: "1" }] });
 });
 
+it("preserves thread reads before the sequence migration", async () => {
+  state.preMigration = true;
+  const response = await getThread();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ messages: [{ id: MESSAGE, body: "Meet at seven" }] });
+});
+
+it("refuses a sequenced page when the receipt function is unavailable", async () => {
+  state.receiptError = { code: "PGRST202", message: "Page receipt function is not in the schema cache" };
+  const response = await getThread();
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
+});
+
 it("returns retryable 503 when durable membership cannot be read", async () => {
   state.failMembership = true;
   const response = await getThread();
@@ -248,11 +263,33 @@ it("returns retryable 503 when durable membership cannot be read", async () => {
   expect(state.mutations).toEqual([]);
 });
 
+it.each([false, true])("keeps a healthy empty thread as 200 (group=%s)", async (group) => {
+  state.empty = true;
+  state.group = group;
+  const response = await getThread();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ messages: [] });
+});
+
 it.each(["unknown", "outsider"] as const)("keeps %s conversations as 404", async (kind) => {
   state[kind] = true;
   const response = await getThread();
   expect(response.status).toBe(404);
   expect(await response.json()).toMatchObject({ code: "NOT_FOUND" });
+});
+
+it("uses the existing retry control after a first read failure", async () => {
+  state.failRead = true;
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => { root?.render(createElement(MessageThread, { conversationId: CONVERSATION })); });
+  await act(async () => { await bridge.pending; });
+  const retry = host.querySelector<HTMLButtonElement>(".threadRetryBtn");
+  expect(retry?.textContent).toBe("Try again");
+  state.failRead = false;
+  await act(async () => { retry?.click(); await bridge.pending; });
+  expect(host.textContent).toContain("Meet at seven");
 });
 
 it("refuses a report before mutation when the participation read fails", async () => {
@@ -298,6 +335,12 @@ it("refuses a missing durable schema in production without falling back to memor
     .rejects.toBeInstanceOf(storeModule.MessageReadUnavailableError);
 });
 
+it("preserves permitted local missing-schema fallback", async () => {
+  state.schema = true;
+  await expect(storeModule.supabaseMessagesStore.listMessages(CONVERSATION, HANDLE)).resolves.toBeNull();
+});
+
+
 it("returns retryable 503 when group membership cannot be read", async () => {
   state.group = true;
   state.failGroupMembers = true;
@@ -305,4 +348,15 @@ it("returns retryable 503 when group membership cannot be read", async () => {
   expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
   expect(state.mutations).toEqual([]);
+});
+
+it("preserves permitted memory-minted conversations", async () => {
+  const id = await storeModule.memoryMessagesStore.openConversation(HANDLE, FRIEND);
+  expect(id).toBeTruthy();
+  await storeModule.memoryMessagesStore.send(id!, FRIEND, "Local fixture message");
+  const response = await routes.GET(new Request(`http://localhost/api/messages/${id}?handle=${HANDLE}`, {
+    headers: { authorization: "Bearer messages-owner" },
+  }), { params: Promise.resolve({ id: id! }) });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ messages: [{ body: "Local fixture message" }] });
 });

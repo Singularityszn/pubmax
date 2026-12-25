@@ -36,4 +36,10 @@ describe("assertCronRequest", () => {
     expect(res?.status).toBe(401);
     expect(await res?.json()).toMatchObject({ code: "CRON_NOT_CONFIGURED" });
   });
+
+  it("allows in test/dev when CRON_SECRET is unset (local + suite need it)", () => {
+    vi.stubEnv("CRON_SECRET", "");
+    vi.stubEnv("NODE_ENV", "test");
+    expect(assertCronRequest(req())).toBeNull();
+  });
 });

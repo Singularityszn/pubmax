@@ -20,6 +20,13 @@ beforeEach(() => {
 });
 
 describe("base pub price presence", () => {
+  it("confirms absence for a real base pub when every source answers", async () => {
+    expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
+  });
+  it("keeps an unread source unknown", async () => {
+    sources.logged.mockRejectedValue(new Error("unavailable"));
+    expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "unknown" });
+  });
   it("keeps an unavailable menu read unknown and honours a known logged price", async () => {
     sources.updates.mockResolvedValue(null);
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "unknown" });

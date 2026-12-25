@@ -61,7 +61,7 @@ export function upgradeRouteSummary(
   return withRoutedDistances(straight, routed);
 }
 
-async function fetchRoutedRouteSummary(
+export async function fetchRoutedRouteSummary(
   venues: readonly Venue[],
   signal?: AbortSignal,
 ): Promise<RouteLegsSummary> {

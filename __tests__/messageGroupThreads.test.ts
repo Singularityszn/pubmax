@@ -15,9 +15,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanGroupTitle,
   GROUP_EMPTY_NAME,
+  GROUP_MAX_MEMBERS,
+  GROUP_MIN_MEMBERS,
   GROUP_TITLE_MAX,
   groupThreadName,
+  isGroupMember,
+  normalizeGroupMembers,
 } from "@/lib/messageGroupThread";
+import {
+  conversationRowName,
+  isMember,
+  membershipFromPair,
+  otherMembers,
+  type ConversationDTO,
+} from "@/lib/messages";
 import {
   __resetMemoryMessages,
   memoryMessagesStore,
@@ -27,21 +38,142 @@ beforeEach(() => {
   __resetMemoryMessages();
 });
 
+it("lets a live member rename a group and records the change once", async () => {
+  const store = memoryMessagesStore;
+  const opened = await store.openGroupConversation("ken", ["ken", "sam", "jen"], "Friday");
+  if (opened.status !== "opened") throw new Error("Could not open the group");
+  const id = opened.conversationId;
+
+  expect(await store.updateGroupDetails(id, "stranger", { title: "Other" })).toEqual({ status: "not-found" });
+  await store.leaveGroupConversation(id, "jen");
+  expect(await store.updateGroupDetails(id, "jen", { title: "Other" })).toEqual({ status: "not-found" });
+  expect((await store.updateGroupDetails(id, "sam", { title: "Saturday" })).status).toBe("updated");
+  expect((await store.updateGroupDetails(id, "sam", { title: "Saturday" })).status).toBe("unchanged");
+
+  expect(await store.listMessages(id, "ken")).toEqual([
+    expect.objectContaining({ groupEvent: true, body: "@sam renamed the group to “Saturday”." }),
+  ]);
+  expect((await store.listConversations("ken")).conversations[0]).toMatchObject({
+    title: "Saturday",
+    lastGroupEvent: true,
+  });
+  expect(await store.listMessages(id, "jen")).toBeNull();
+});
+
 it("cleans group names and refuses common profanity before and after trimming", () => {
   expect(cleanGroupTitle("  <At the Harp>  ")).toBe("At the Harp");
   expect(cleanGroupTitle("The FＵＣＫ Club")).toBeNull();
   expect(cleanGroupTitle(`${"x".repeat(GROUP_TITLE_MAX)} shit`)).toBeNull();
 });
 
+describe("the group vocabulary is a closed set with two caps", () => {
+  it("floors at three, because two in a group is a DM wearing a title", () => {
+    expect(GROUP_MIN_MEMBERS).toBe(3);
+    // Two people already key uniquely as a pair, so a two-person group would
+    // be a SECOND row for one pair and a reply could land in either.
+    expect(normalizeGroupMembers("ken", ["sam"])).toBeNull();
+    expect(normalizeGroupMembers("ken", ["sam", "jen"])).toEqual(["ken", "sam", "jen"]);
+  });
+
+  it("puts the creator first and never twice", () => {
+    expect(normalizeGroupMembers("ken", ["@Ken", "sam", "SAM", "jen"])).toEqual([
+      "ken",
+      "sam",
+      "jen",
+    ]);
+  });
+
+  it("refuses a list past the ceiling rather than collecting it first", () => {
+    const many = Array.from({ length: GROUP_MAX_MEMBERS + 4 }, (_, i) => `mate${i}`);
+    expect(normalizeGroupMembers("ken", many)).toBeNull();
+    const exact = Array.from({ length: GROUP_MAX_MEMBERS - 1 }, (_, i) => `mate${i}`);
+    expect(normalizeGroupMembers("ken", exact)).toHaveLength(GROUP_MAX_MEMBERS);
+  });
+
+  it("refuses anything that is not a list of handles", () => {
+    expect(normalizeGroupMembers("ken", "sam,jen")).toBeNull();
+    expect(normalizeGroupMembers("", ["sam", "jen"])).toBeNull();
+    expect(normalizeGroupMembers("ken", ["", "  ", "!!"])).toBeNull();
+  });
+
+  it("cleans a title to the cap, and nothing is a real answer", () => {
+    expect(cleanGroupTitle("  Friday session  ")).toBe("Friday session");
+    expect(cleanGroupTitle("   ")).toBeNull();
+    expect(cleanGroupTitle(undefined)).toBeNull();
+    expect((cleanGroupTitle("x".repeat(200)) ?? "").length).toBe(GROUP_TITLE_MAX);
+  });
+});
+
 describe("a group is NAMED, never called Group", () => {
+  it("prefers the title", () => {
+    expect(groupThreadName("Friday session", ["ken", "sam", "jen"], "ken")).toBe(
+      "Friday session",
+    );
+  });
 
   it("says so when there is nobody else left", () => {
     expect(groupThreadName(null, ["ken"], "ken")).toBe(GROUP_EMPTY_NAME);
     expect(groupThreadName(null, ["ken", "x0123456789abcdef0123", "sam"], "ken")).toBe("Deleted user, @sam");
   });
+
+  it("names an inbox row through ONE rule for both kinds", () => {
+    const direct: ConversationDTO = {
+      id: "c1",
+      otherHandle: "sam",
+      lastAt: "2026-09-17T10:00:00Z",
+      lastFromMe: false,
+    };
+    const group: ConversationDTO = {
+      ...direct,
+      id: "c2",
+      kind: "group",
+      memberHandles: ["ken", "sam", "jen"],
+    };
+    expect(conversationRowName(direct, "ken")).toBe("@sam");
+    expect(conversationRowName(group, "ken")).toBe("@sam, @jen");
+    expect(conversationRowName({ ...group, title: "Friday" }, "ken")).toBe("Friday");
+  });
+});
+
+describe("membership is the seam, and a pair is still a pair", () => {
+  it("reads a direct conversation's membership off its own pair", () => {
+    const membership = membershipFromPair({ handleA: "ken", handleB: "sam" });
+    expect(membership).toEqual({ kind: "direct", handles: ["ken", "sam"], title: null });
+    expect(isMember(membership, "@KEN")).toBe(true);
+    expect(isMember(membership, "mallory")).toBe(false);
+    expect(otherMembers(membership, "ken")).toEqual(["sam"]);
+  });
+
+  it("matches a group member through the same normalisation", () => {
+    expect(isGroupMember(["ken", "sam"], "@Sam")).toBe(true);
+    expect(isGroupMember(["ken", "sam"], "")).toBe(false);
+  });
 });
 
 describe("the store opens a group whole and lets anybody leave", () => {
+  it("opens with its members and names itself by kind", async () => {
+    const opened = await memoryMessagesStore.openGroupConversation(
+      "ken",
+      ["ken", "sam", "jen"],
+      "Friday session",
+    );
+    expect(opened.status).toBe("opened");
+    const id = opened.status === "opened" ? opened.conversationId : "";
+    await expect(memoryMessagesStore.membership(id)).resolves.toEqual({
+      kind: "group",
+      handles: ["ken", "sam", "jen"],
+      title: "Friday session",
+    });
+  });
+
+  it("refuses a list the caps would not admit, before any row is written", async () => {
+    await expect(
+      memoryMessagesStore.openGroupConversation("ken", ["ken", "sam"], null),
+    ).resolves.toEqual({ status: "invalid" });
+    await expect(
+      memoryMessagesStore.openGroupConversation("ken", ["sam", "jen"], null),
+    ).resolves.toEqual({ status: "invalid" });
+  });
 
   it("lets every member read and send, and nobody else", async () => {
     const opened = await memoryMessagesStore.openGroupConversation(
@@ -81,6 +213,32 @@ describe("the store opens a group whole and lets anybody leave", () => {
     });
   });
 
+  it("keeps one read mark per member, so the first reader clears nobody else's unread", async () => {
+    const opened = await memoryMessagesStore.openGroupConversation(
+      "ana",
+      ["ana", "ben", "cal"],
+      null,
+    );
+    const id = opened.status === "opened" ? opened.conversationId : "";
+    await memoryMessagesStore.send(id, "ana", "first round is mine");
+    await expect(memoryMessagesStore.markRead(id, "ben")).resolves.toBe(1);
+
+    const unread = async (handle: string) =>
+      (await memoryMessagesStore.listConversations(handle)).conversations.find((c) => c.id === id)
+        ?.unread;
+    await expect(unread("ben")).resolves.toBe(0);
+    await expect(unread("cal")).resolves.toBe(1);
+    const calThread = await memoryMessagesStore.listMessages(id, "cal");
+    expect(calThread?.map((m) => m.read)).toEqual([false]);
+    const benThread = await memoryMessagesStore.listMessages(id, "ben");
+    expect(benThread?.map((m) => m.read)).toEqual([true]);
+
+    // A second read with nothing new moves nothing.
+    await expect(memoryMessagesStore.markRead(id, "ben")).resolves.toBe(0);
+    await expect(memoryMessagesStore.markRead(id, "cal")).resolves.toBe(1);
+    await expect(unread("cal")).resolves.toBe(0);
+  });
+
   it("lets any member leave, however few are left, and never twice", async () => {
     const opened = await memoryMessagesStore.openGroupConversation(
       "ken",
@@ -101,6 +259,18 @@ describe("the store opens a group whole and lets anybody leave", () => {
     // A second leave is the same answer, and it gives nobody a seat back.
     await expect(memoryMessagesStore.leaveGroupConversation(id, "jen")).resolves.toBe("left");
     await expect(memoryMessagesStore.listMessages(id, "jen")).resolves.toBeNull();
+  });
+
+  it("refuses to let anybody leave a DIRECT conversation", async () => {
+    const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
+    // Half of two people's record of talking to each other is not the leaver's
+    // to take away, so it answers exactly as an outsider's attempt does.
+    await expect(memoryMessagesStore.leaveGroupConversation(id, "ken")).resolves.toBe(
+      "not-member",
+    );
+    await expect(memoryMessagesStore.leaveGroupConversation(id, "mallory")).resolves.toBe(
+      "not-member",
+    );
   });
 });
 

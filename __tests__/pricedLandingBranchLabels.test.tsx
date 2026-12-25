@@ -27,4 +27,17 @@ describe("priced landing branch labels", () => {
     expect(html).toContain('href="/pubs/venue-kingsbury#ledger"');
     expect(html).toContain('href="/pubs/venue-ruislip#ledger"');
   });
+
+  it("keeps the existing name and borough when no branch address is recorded", () => {
+    const html = renderToStaticMarkup(createElement(PricedLandingRows, {
+      rows: [{
+        rank: 1, venueId: "venue-one", venueName: "The Crown", borough: "Camden",
+        pintName: "Guinness", priceGbp: 5, publisher: null,
+      }],
+    }));
+    expect(html).toContain('>The Crown</a>');
+    expect(html).toContain('>Camden</span>');
+    expect(html).not.toContain("undefined");
+    expect(html).not.toContain('aria-label="The Crown,');
+  });
 });

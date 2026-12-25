@@ -20,6 +20,12 @@ describe("the areas beside a zoomed-out map", () => {
     ]);
   });
 
+  it("offers London pubs over London and not from the middle of the country", () => {
+    const london = [{ lat: 51.51, lng: -0.12 }];
+    expect(withinReachOfCentre(london, [-0.3, 51.6], at)).toBe(london);
+    expect(withinReachOfCentre(london, [-2.5, 53.4], at)).toEqual([]);
+  });
+
   it("does not ask for zoom when a covered city has no pub that passes the filter", () => {
     const status = (matching: typeof manchester) =>
       mapListBaseStatus("suspended", matching.length, withinReachOfCentre(matching, [-2.24, 53.48], at).length);

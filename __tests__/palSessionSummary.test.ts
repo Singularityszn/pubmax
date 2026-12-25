@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PAL_SESSION_RECENT_TURNS,
   PAL_SESSION_SUMMARY_BYTE_LIMIT,
+  palSessionAsksSummaryTurn,
   palSessionSummaryTurn,
   windowPalSessionTurns,
 } from "@/lib/palSessionSummary";
@@ -20,6 +21,26 @@ function expectWithinByteCap(turn: string | undefined) {
 }
 
 describe("Pal rolling session summary", () => {
+  it("keeps the newest lines word for word and leaves the summary alone until one rolls off", () => {
+    const turns = Array.from({ length: PAL_SESSION_RECENT_TURNS }, (_, index) => ask(`ask ${index}`));
+    expect(windowPalSessionTurns("", turns)).toEqual({ summary: "", turns });
+    expect(palSessionSummaryTurn("")).toEqual([]);
+  });
+
+  it("resolves area references before older turns leave the provider window", () => {
+    let session = { summary: "", turns: [ask("Find four pubs in Soho")] };
+    for (const budget of [7, 6.8, 6.6, 6.4, 6.2, 6, 5.8, 5.6]) {
+      session = windowPalSessionTurns(session.summary, [...session.turns, ask(`Same area, under £${budget} a pint`)]);
+      const users = session.turns.map((turn) => turn.content);
+      const query = refineRoutedAskQuery("Same area, under £5.50 a pint", users.at(-1), users);
+      expect(resolvePalLocality(query, null).label).toBe("Soho");
+      expect(session.turns.length).toBeLessThanOrEqual(6);
+    }
+    const switched = windowPalSessionTurns(session.summary, [...session.turns, ask("Find pubs in Camden"), ask("Same area, under £7 a pint")]);
+    expect(resolvePalLocality(switched.turns.at(-1)!.content, null).label).toBe("Camden");
+    const alone = windowPalSessionTurns("", [ask("Same area, under £7 a pint")]);
+    expect(resolvePalLocality(alone.turns[0]!.content, null).grounded).toBe(false);
+  });
   it.each([
     ["near Bank", "Bank", null],
     ["near Westminster", "Westminster", null],
@@ -73,5 +94,17 @@ describe("Pal rolling session summary", () => {
     }
     expect(session.summary).not.toContain("ask number 0 ");
     expect(session.summary).toContain(`ask number ${199 - PAL_SESSION_RECENT_TURNS} `);
+  });
+
+  it("summarises a whole ended call's asks for the next call, dropping the oldest first", () => {
+    expect(palSessionAsksSummaryTurn([])).toEqual([]);
+    expect(palSessionAsksSummaryTurn(["Cheap pints in Soho", "Somewhere with a garden"])).toEqual([
+      "My earlier asks, not facts about any pub: Cheap pints in Soho; Somewhere with a garden",
+    ]);
+    const asks = Array.from({ length: 40 }, (_, index) => `ask number ${index} about a quiet pub`);
+    const [turn] = palSessionAsksSummaryTurn(asks);
+    expectWithinByteCap(turn);
+    expect(turn).toContain("ask number 39");
+    expect(turn).not.toContain("ask number 0 ");
   });
 });

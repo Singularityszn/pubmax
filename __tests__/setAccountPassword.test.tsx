@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CURRENT_PASSWORD_WRONG_CODE,
   PASSWORD_CURRENT_WRONG_ERROR,
+  PASSWORD_HINT,
+  checkPassword,
 } from "@/lib/passwordPolicy";
 
 const auth = vi.hoisted(() => ({
@@ -88,6 +90,21 @@ async function submit() {
 const alertText = () => host.querySelector('[role="alert"]')?.textContent ?? null;
 
 describe("the password surface waits for an answer", () => {
+  it("renders nothing and reads nothing before the live identity answers", async () => {
+    auth.state = { ...auth.state, identityResolved: false };
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+    expect(readAuthedIdentity).not.toHaveBeenCalled();
+    expect(host.innerHTML).toBe("");
+  });
+
+  it("renders nothing signed out", async () => {
+    auth.state = { ...auth.state, user: null };
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+    expect(host.innerHTML).toBe("");
+  });
+
   it.each([
     ["the read failed", null],
     ["the read answered with no password state", { handle: "karan", hasPassword: null }],
@@ -99,7 +116,94 @@ describe("the password surface waits for an answer", () => {
   });
 });
 
+describe("an account with no password", () => {
+  it("is offered a prominent create form with no old-password field", async () => {
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+
+    const form = host.querySelector("form");
+    expect(host.querySelector("details")).toBeNull();
+    expect(host.querySelector('dialog, [role="dialog"]')).toBeNull();
+    expect(form?.classList.contains("accountHubPasswordOwed")).toBe(true);
+    expect(host.querySelector("h3")?.textContent).toBe("Create password");
+    expect(field("current-password")).toBeNull();
+    expect(host.querySelector('input[autocomplete="current-password"]')).toBeNull();
+  });
+
+  it("presents a form a password manager recognises", async () => {
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+
+    const form = host.querySelector("form");
+    expect(form?.getAttribute("method")).toBe("post");
+    expect(form?.getAttribute("autocomplete")).toBe("on");
+    expect(field("new-password")?.getAttribute("autocomplete")).toBe("new-password");
+    expect(field("new-password-confirmation")?.getAttribute("autocomplete")).toBe("new-password");
+    expect(form?.querySelector('button[type="submit"]')).not.toBeNull();
+  });
+
+  it("describes the password field with the policy hint", async () => {
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+
+    const hintId = field("new-password")?.getAttribute("aria-describedby");
+    expect(hintId).toBeTruthy();
+    const hint = () => host.querySelector(`[id="${hintId}"]`)?.textContent;
+    expect(hint()).toBe(PASSWORD_HINT);
+    await type("new-password", "pub");
+    expect(hint()).toContain("not yet");
+  });
+
+  it("saves through the caller's own session and nothing else", async () => {
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+    await type("new-password", GOOD);
+    await type("new-password-confirmation", GOOD);
+    await submit();
+
+    expect(updateUser).toHaveBeenCalledExactlyOnceWith({ password: GOOD });
+    expect(authedActionFetch).not.toHaveBeenCalled();
+    expect(alertText()).toBeNull();
+    expect(host.querySelector('[role="status"]')?.textContent).toContain("Password saved");
+  });
+
+  it("refuses a password the shared policy refuses, with the policy's words", async () => {
+    identity({ handle: "karan", hasPassword: false });
+    await mount();
+    await type("new-password", "pubmaxxx");
+    await type("new-password-confirmation", "pubmaxxx");
+    await submit();
+
+    const check = checkPassword("pubmaxxx");
+    expect(check.ok).toBe(false);
+    expect(alertText()).toBe(check.ok ? null : check.message);
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("asks for a handle before any password is saved", async () => {
+    identity({ handle: null, hasPassword: false });
+    await mount();
+    await type("new-password", GOOD);
+    await type("new-password-confirmation", GOOD);
+    await submit();
+
+    expect(alertText()).toBe("Claim a handle before setting a password.");
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+});
+
 describe("an account that has a password", () => {
+  it("keeps the change form behind one closed disclosure", async () => {
+    identity({ handle: "karan", hasPassword: true });
+    await mount();
+
+    const details = host.querySelector("details");
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector("summary")?.textContent).toBe("Change password");
+    expect(host.querySelector("form")?.classList.contains("accountHubPasswordOwed")).toBe(false);
+    expect(field("current-password")?.getAttribute("autocomplete")).toBe("current-password");
+  });
+
   it("checks the current password before the new one is written", async () => {
     identity({ handle: "karan", hasPassword: true });
     authedActionFetch.mockResolvedValue(new Response("{}", { status: 200 }));

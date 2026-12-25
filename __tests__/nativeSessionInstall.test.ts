@@ -44,7 +44,25 @@ describe("native installation through the installed Supabase SDK", () => {
     await canonical.auth.stopAutoRefresh();
     await ephemeral.auth.stopAutoRefresh();
   });
+
+  it("leaves a signed-out native attempt signed out if canonical verification rejects its session", async () => {
+    const request = vi.fn(async (url: RequestInfo | URL) => {
+      expect(String(url)).toContain("/auth/v1/user");
+      return Response.json({ code: "session_not_found", message: "Session does not exist" }, { status: 400, headers: { "x-supabase-api-version": "2024-01-01" } });
+    });
+    const canonical = createClient("https://offline-auth-test.supabase.co", "sb_publishable_offline_fixture", {
+      global: { fetch: request },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "offline-signed-out" },
+    });
+    const result = await installNativeSession(canonical.auth, {
+      access_token: token("account-a"), refresh_token: "account-a-refresh", user: { id: "account-a" },
+    } as Session, () => true);
+    expect(result?.error?.name).toBe("AuthSessionMissingError");
+    expect((await canonical.auth.getSession()).data.session).toBeNull();
+    await canonical.auth.stopAutoRefresh();
+  });
 });
+
 
 it("preserves a concurrently restored canonical account during native verification and rejection", async () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://offline-auth-test.supabase.co");

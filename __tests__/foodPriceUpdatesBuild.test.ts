@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import { buildFoodPricePack, publishedFoodRow } from "../scripts/build_food_price_updates.mjs";
 import {
+  curatedFoodTargets,
   osmFoodTargets,
+  parseFoodHarvestArgs,
   ukBaseVenueId,
 } from "../scripts/harvest/uk-food/run.mjs";
 import { FIRST_PARTY_FOOD_LICENCE } from "../scripts/harvest/uk-food/lane.mjs";
@@ -52,6 +54,15 @@ describe("build:food-price-updates", () => {
     expect(summary).toMatchObject({ accepted: 2, venuesRestated: 1, rowsKeptFromEarlierReads: 1, rows: 3 });
   });
 
+  it("derives generatedAt from the newest row rather than the clock", () => {
+    const { pack } = buildFoodPricePack({
+      existing: { updates: [] },
+      harvested: [harvestRow("venue-a", "Fish Pie", 15, "2026-10-16T20:00:00.000Z"), harvestRow("venue-b", "Pie", 14, "2026-10-17T09:30:00.000Z")],
+      now: NOW,
+    });
+    expect(pack.generatedAt).toBe("2026-10-17T09:30:00.000Z");
+  });
+
   it("writes a pack the Menu tab's own parser accepts in full", () => {
     const { pack } = buildFoodPricePack({ existing: { updates: [] }, harvested: [harvestRow("venue-arms", "Fish Pie", 15)], now: NOW });
     expect(parseFoodPriceUpdates(pack, Date.parse(pack.generatedAt))).toHaveLength(pack.updates.length);
@@ -66,6 +77,16 @@ describe("build:food-price-updates", () => {
 });
 
 describe("harvest:uk-food targets and flags", () => {
+  it("keys a curated venue by its own id and reads its operator's menu URL", () => {
+    const targets = curatedFoodTargets(
+      { venues: { "venue-x": { menuUrl: "https://www.example-arms.test/food/" }, "venue-y": {} } },
+      [{ id: "venue-x", name: "The Example Arms" }],
+    );
+    expect(targets).toEqual([
+      { venueId: "venue-x", venueKey: "venue-x", name: "The Example Arms", menuUrls: ["https://www.example-arms.test/food/"], source: "curated" },
+    ]);
+  });
+
   it("takes London OSM pubs with their own site, and leaves social pages, other cities and curated hosts alone", () => {
     const snapshot = {
       pubs: [
@@ -81,5 +102,13 @@ describe("harvest:uk-food targets and flags", () => {
       { venueId: "venue-uk-n1", venueKey: "venue-uk-n1", name: "London Own Site", website: "https://example-arms.test/", menuUrls: [], source: "osm" },
     ]);
     expect(ukBaseVenueId("relation/42")).toBe("venue-uk-r42");
+  });
+
+  it("refuses a flag it does not know and a budget that is not a positive integer", () => {
+    expect(parseFoodHarvestArgs([])).toMatchObject({ source: "all", pages: 8000, renders: 500, render: "auto" });
+    expect(() => parseFoodHarvestArgs(["--pages", "0"])).toThrow();
+    expect(() => parseFoodHarvestArgs(["--render", "sometimes"])).toThrow();
+    expect(() => parseFoodHarvestArgs(["--recheck", "made-up"])).toThrow();
+    expect(() => parseFoodHarvestArgs(["--everything"])).toThrow();
   });
 });

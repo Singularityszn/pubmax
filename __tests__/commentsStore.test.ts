@@ -7,7 +7,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   cleanComment,
   memoryCommentsStore,
+  MAX_BODY,
+  MAX_COMMENTS,
+  __addMemoryCommentForTest,
   __resetMemoryComments,
+  type CommentDTO,
 } from "@/lib/commentsStore";
 
 const DROP = "drop-1";
@@ -47,6 +51,7 @@ describe("public DTO shape — never leaks actor_hash or status", () => {
 });
 
 describe("cleanComment — server-authoritative validation of untrusted input", () => {
+
   it("strips inline HTML angle brackets from the body", () => {
     const result = cleanComment("ale", "great <script>alert(1)</script> pint");
     expect(result.ok).toBe(true);
@@ -55,5 +60,37 @@ describe("cleanComment — server-authoritative validation of untrusted input", 
       expect(result.body).not.toContain(">");
       expect(result.body).toContain("script"); // text kept, tags stripped
     }
+  });
+
+  it("strips control characters and collapses whitespace", () => {
+    const result = cleanComment("ale", "line\u0000one\ttwo   three");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.body).not.toMatch(/[\u0000-\u001f\u007f]/);
+      expect(result.body).toBe("line one two three");
+    }
+  });
+
+  it("caps an oversized body at MAX_BODY characters", () => {
+    const result = cleanComment("ale", "x".repeat(MAX_BODY + 250));
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.body.length).toBe(MAX_BODY);
+  });
+});
+
+describe("list length is hard-capped at MAX_COMMENTS", () => {
+  it("never returns more than MAX_COMMENTS comments", async () => {
+    for (let i = 0; i < MAX_COMMENTS + 15; i++) {
+      // Seed directly so we don't route each add through the (unrelated here)
+      // rate limiter; the store itself must cap the read.
+      __addMemoryCommentForTest(DROP, {
+        handle: "ale",
+        body: `comment ${i}`,
+        actorHash: ACTOR,
+        status: "visible",
+      });
+    }
+    const list: CommentDTO[] = await memoryCommentsStore.listComments(DROP);
+    expect(list.length).toBe(MAX_COMMENTS);
   });
 });

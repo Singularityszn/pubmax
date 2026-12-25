@@ -60,7 +60,7 @@ vi.mock("@/lib/pintDropWithTagsStore", () => {
 });
 
 import { GET as tags, POST as act } from "@/app/api/social/tags/route";
-import { POST as propose } from "@/app/api/social/tags/with/route";
+import { GET as summaries, POST as propose } from "@/app/api/social/tags/with/route";
 
 const proposalId = "11111111-1111-4111-8111-111111111111";
 const dropId = "22222222-2222-4222-8222-222222222222";
@@ -102,10 +102,42 @@ describe("the tag inbox reads a second kind", () => {
 });
 
 describe("proposing and reading with tags", () => {
+  it("proposes for the verified actor and answers the same whatever was written", async () => {
+    const response = await propose(post("http://localhost/api/social/tags/with", { dropId, handles: ["sam"] }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(state.calls[0]).toEqual({
+      name: "with.propose",
+      // Authorship reads the verified auth user id, never the Social record id.
+      args: [{ profileId: "profile-a", handle: "alice", accountId: "auth-a" }, dropId, ["sam"]],
+    });
+  });
+
   it("refuses a caller who does not own the drop, and a signed-out caller", async () => {
     state.proposeError = "not_owner";
     expect((await propose(post("http://localhost/api/social/tags/with", { dropId, handles: ["sam"] }))).status).toBe(403);
     state.signedIn = false;
     expect((await propose(post("http://localhost/api/social/tags/with", { dropId, handles: ["sam"] }))).status).toBe(401);
+  });
+
+  it("rejects malformed proposals before the store", async () => {
+    for (const body of [
+      { dropId, handles: [] },
+      { dropId, handles: ["sam", 42] },
+      { dropId, handles: ["sam"], extra: true },
+      { dropId: 4, handles: ["sam"] },
+    ]) {
+      expect((await propose(post("http://localhost/api/social/tags/with", body))).status).toBe(400);
+    }
+    expect(state.calls).toEqual([]);
+  });
+
+  it("reads drop summaries, publicly and with the viewer when there is one", async () => {
+    state.signedIn = false;
+    const response = await summaries(new Request("http://localhost/api/social/tags/with?drops=d1,d2"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ drops: { d1: { approved: ["sam"], pending: 1 } } });
+    expect(state.calls[0]).toEqual({ name: "with.summaries", args: [["d1", "d2"], null] });
+    expect((await summaries(new Request("http://localhost/api/social/tags/with"))).status).toBe(400);
   });
 });

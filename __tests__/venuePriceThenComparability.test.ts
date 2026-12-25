@@ -84,4 +84,11 @@ describe("the venue sheet's then line", () => {
     expect(words).not.toMatch(MOVEMENT);
     expect(words).toContain(PRICE_NOT_COMPARED_LINE);
   });
+
+  it("says the movement when both figures state the same pint at an ordinary price", async () => {
+    await show(historyFile(BUD_LIGHT), 2.43, { drink: "BUD LIGHT", measure: "pint", terms: "standard" });
+    expect(container.querySelector(".vptNow")?.textContent).toBe("£2.43");
+    expect(container.querySelector(".vptMovement")?.textContent).toMatch(/^Down £0\.46 in \d+ years\.$/);
+    expect(container.textContent ?? "").not.toContain(PRICE_NOT_COMPARED_LINE);
+  });
 });

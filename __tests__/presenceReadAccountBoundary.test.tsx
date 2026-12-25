@@ -278,6 +278,24 @@ describe("the Round page's active Round key", () => {
     expect(requests.round).toHaveBeenCalled();
     expect(window.localStorage.getItem(ACTIVE_ROUND_KEY)).toBe("BCDFGH");
   });
+
+  it("clears the key on a 404", async () => {
+    window.localStorage.setItem(ACTIVE_ROUND_KEY, "BCDFGH");
+    requests.round.mockImplementation(async () => Response.json({ error: "not found" }, { status: 404 }));
+    await renderRound();
+    expect(window.localStorage.getItem(ACTIVE_ROUND_KEY)).toBeNull();
+  });
+
+  it("clears the key when the Round is confirmed closed", async () => {
+    window.localStorage.setItem(ACTIVE_ROUND_KEY, "BCDFGH");
+    const at = new Date().toISOString();
+    requests.round.mockImplementation(async () => Response.json({
+      round: { id: "round-1", code: "BCDFGH", title: "Test Round", createdByHandle: "mate_ann", createdAt: at, closedAt: at },
+      members: [], stops: [], spends: [],
+    }));
+    await renderRound();
+    expect(window.localStorage.getItem(ACTIVE_ROUND_KEY)).toBeNull();
+  });
 });
 
 it("does not say that a pub has no prices when the Round could not read them", async () => {

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   __resetWhatsOnListingStore,
+  memoryWhatsOnListingStore,
   supabaseWhatsOnListingStore,
+  whatsOnListingStore,
 } from "@/lib/whatsOnListingStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
@@ -145,6 +147,49 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("whatsOnListingStore selection", () => {
+  it("answers an unavailable store where a durable store is required and absent", async () => {
+    db.configured = false;
+    db.requiresStore = true;
+    const store = whatsOnListingStore();
+    expect(store).not.toBe(memoryWhatsOnListingStore);
+    expect(store).not.toBe(supabaseWhatsOnListingStore);
+    await expect(store.readAll()).resolves.toEqual({ rows: [], generatedAt: null, failed: true });
+  });
+
+  // Playwright's keyless production server runs NODE_ENV=production with
+  // PUBMAX_E2E_KEYLESS=1, so requiresSupabaseStore() is false there. The store
+  // used to ask isDeployedProduction() instead, and every keyless read failed.
+  it("reads memory on a keyless production server, as selectStore does", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "production");
+    db.configured = false;
+    db.requiresStore = false;
+    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("keyless")], GENERATED);
+    const store = whatsOnListingStore();
+    expect(store).toBe(memoryWhatsOnListingStore);
+    const snap = await store.readAll();
+    expect(snap.failed).toBeUndefined();
+    expect(snap.rows.map((row) => row.id)).toEqual(["keyless"]);
+  });
+
+  it("reads Supabase when it is configured", () => {
+    db.configured = true;
+    db.requiresStore = true;
+    expect(whatsOnListingStore()).toBe(supabaseWhatsOnListingStore);
+  });
+});
+
+describe("memoryWhatsOnListingStore", () => {
+  it("keeps the durable generation stamp when a successful refresh wrote zero rows", async () => {
+    db.generations = [{ kind: "event", generated_at: GENERATED }];
+    expect(await supabaseWhatsOnListingStore.readAll()).toEqual({
+      rows: [],
+      generatedAt: GENERATED,
+    });
+  });
+});
+
 describe("supabaseWhatsOnListingStore", () => {
   it("writes and reads against the durable backend", async () => {
     const outcome = await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("tm-1")], GENERATED);
@@ -152,6 +197,16 @@ describe("supabaseWhatsOnListingStore", () => {
     const snap = await supabaseWhatsOnListingStore.readAll();
     expect(snap.rows).toHaveLength(1);
     expect(defined(snap.rows[0]).id).toBe("tm-1");
+  });
+
+  it("uses the oldest durable kind generation for combined freshness", async () => {
+    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("event")], "2026-08-24T05:00:00.000Z");
+    await supabaseWhatsOnListingStore.replaceKind(
+      "quiz",
+      [eventRow("quiz", { kind: "quiz", sourceId: "quiz" })],
+      "2026-08-24T06:00:00.000Z",
+    );
+    expect((await supabaseWhatsOnListingStore.readAll()).generatedAt).toBe("2026-08-24T05:00:00.000Z");
   });
 
   it("reads every durable row past the PostgREST max-rows cap", async () => {
@@ -204,6 +259,78 @@ describe("supabaseWhatsOnListingStore", () => {
     expect(db.rowsServed).toBeLessThan(10);
   });
 
+  it("reads one kind without pulling sport rows", async () => {
+    await supabaseWhatsOnListingStore.replaceKind(
+      "sport",
+      [eventRow("sport-1", { kind: "sport", sourceId: "sport-1", endsAt: undefined })],
+      GENERATED,
+    );
+    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("tm-1")], GENERATED);
+    db.rowsServed = 0;
+
+    const snap = await supabaseWhatsOnListingStore.readAll({ kind: "event" });
+    expect(snap.rows.map((row) => row.id)).toEqual(["tm-1"]);
+    expect(db.rowsServed).toBe(1);
+  });
+
+  it("reads only the named lanes, narrowing a lane to its sources in the table", async () => {
+    const labelled = (id: string, kind: WhatsOnRow["kind"], label: string) =>
+      eventRow(id, { kind, sourceId: id, source: { label, url: `https://example.com/${id}` } });
+    for (const kind of ["event", "music", "sport", "quiz"] as const) {
+      await supabaseWhatsOnListingStore.replaceKind(
+        kind,
+        ["Ticketmaster", "Luma", "Pub residency"].map((label) => labelled(`${kind}-${label}`, kind, label)),
+        GENERATED,
+      );
+    }
+    db.rowsServed = 0;
+
+    const snap = await supabaseWhatsOnListingStore.readAll({
+      lanes: [
+        { kind: "event" },
+        { kind: "music", sources: ["Ticketmaster", "Luma"] },
+        { kind: "sport", sources: ["Ticketmaster", "Luma"] },
+      ],
+    });
+
+    const expected = [
+      "event-Luma",
+      "event-Pub residency",
+      "event-Ticketmaster",
+      "music-Luma",
+      "music-Ticketmaster",
+      "sport-Luma",
+      "sport-Ticketmaster",
+    ];
+    expect(snap.rows.map((row) => row.id).sort()).toEqual(expected);
+    expect(db.rowsServed).toBe(expected.length);
+  });
+
+  it("reads the generation stamp without reading listing rows", async () => {
+    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("tm-1")], GENERATED);
+    db.rowsServed = 0;
+    await expect(supabaseWhatsOnListingStore.readGeneratedAt()).resolves.toEqual({
+      generatedAt: GENERATED,
+    });
+    expect(db.rowsServed).toBe(0);
+  });
+
+  it("reads only London rows from the durable table", async () => {
+    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("london")], GENERATED);
+    db.rows.push({
+      id: "manchester",
+      kind: "event",
+      city: "manchester",
+      payload: eventRow("manchester", { placeName: "Manchester Arena" }),
+      observed_at: "2026-08-24T10:00:00.000Z",
+      generated_at: GENERATED,
+    });
+
+    expect((await supabaseWhatsOnListingStore.readAll()).rows.map((row) => row.id)).toEqual([
+      "london",
+    ]);
+  });
+
   it("stores each listing under the city whose box holds it, and reads one city at a time", async () => {
     await supabaseWhatsOnListingStore.replaceKind(
       "event",
@@ -234,5 +361,24 @@ describe("supabaseWhatsOnListingStore", () => {
     expect(outcome.failed).toBe(true);
     expect(outcome.written).toBe(0);
     expect((await supabaseWhatsOnListingStore.readAll()).rows.map((row) => row.id)).toEqual(["kept"]);
+  });
+
+  it("refuses a schema-miss memory write in deployed production", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    db.schemaMiss = true;
+    const outcome = await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("lost")], GENERATED);
+    expect(outcome).toEqual({ written: 0, failed: true });
+    expect(await memoryWhatsOnListingStore.readAll()).toEqual({ rows: [], generatedAt: null });
+  });
+
+  it("marks a schema-miss read as failed while retaining memory fallback rows", async () => {
+    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("memory")], GENERATED);
+    db.schemaMiss = true;
+    await expect(supabaseWhatsOnListingStore.readAll()).resolves.toEqual({
+      rows: [eventRow("memory")],
+      generatedAt: GENERATED,
+      failed: true,
+      failure: "durable table missing (apply migration 0119)",
+    });
   });
 });

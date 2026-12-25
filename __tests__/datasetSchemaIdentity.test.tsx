@@ -26,8 +26,37 @@ vi.mock("@/lib/pintIndexSnapshot.server", () => ({
   loadArchivedPintIndexMonth: async () => state.edition,
 }));
 
+import PintIndexPage from "@/app/pint-index/page";
 import SpoonsValuePage from "@/app/spoons-value/page";
 import { siteJsonLd } from "@/lib/siteJsonLd";
+
+const snapshot: PintIndexSnapshot = {
+  schemaVersion: 1,
+  snapshotId: "schema-identity-fixture",
+  status: "published",
+  generatedAt: "2026-07-01T00:00:00.000Z",
+  observationWindow: { start: "2026-06-01T00:00:00.000Z", end: "2026-06-30T23:59:59.000Z" },
+  classification: { version: "test", method: "point_in_polygon", sourceArtifact: "test", licence: "test" },
+  sources: [{
+    id: "confirmation",
+    kind: "confirmed_pint_drop",
+    publisher: "PUBMAXX contributor",
+    sourceUrl: "https://pubmaxxing.com/evidence/1",
+    licence: null,
+    confirmationId: "confirmation-1",
+    reviewState: "confirmed",
+  }],
+  observations: [{
+    venueId: "camden-pub",
+    pubName: "Camden Pub",
+    boroughCode: "camden",
+    boroughName: "Camden",
+    pricePence: 500,
+    observedAt: "2026-06-10T00:00:00.000Z",
+    sourceId: "confirmation",
+  }],
+  excluded: [],
+};
 
 function datasetFrom(html: string): Record<string, unknown> {
   const document = new JSDOM(html).window.document;
@@ -46,5 +75,13 @@ describe("dataset organization identity", () => {
     expect(dataset.creator).toEqual({ "@type": "Person", name: "Oliver Clegg" });
     expect(siteJsonLd.find((node) => node["@id"] === "https://pubmaxxing.com/#organization"))
       .toMatchObject({ "@type": "Organization", name: "PUBMAXX" });
+  });
+
+  it("does not advertise a Dataset while the live Pint Index has no observations", async () => {
+    state.snapshot = { ...snapshot, status: "empty", observations: [], sources: [], observationWindow: null };
+    const document = new JSDOM(renderToStaticMarkup(await PintIndexPage({}))).window.document;
+
+    expect(document.querySelector("main")).not.toBeNull();
+    expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);
   });
 });

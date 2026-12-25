@@ -30,9 +30,13 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 });
 
 import { POST } from "@/app/api/profiles/[handle]/follow/route";
+import { followOnce } from "@/lib/followWrite.server";
 import { followStore, __resetMemoryFollows } from "@/lib/followStore";
 import { __resetMemoryNotifications, notificationsStore } from "@/lib/notificationsStore";
 import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
+import { normalizeHandle } from "@/lib/profiles";
+import { isRateLimited } from "@/lib/pintDrops";
+import * as pintDrops from "@/lib/pintDrops";
 import {
   memoryProfileStore,
   __resetMemoryProfiles,
@@ -72,7 +76,69 @@ beforeEach(async () => {
   await memoryProfileStore.createOwned("sam", "user-sam");
 });
 
+describe("shared follow write target guard", () => {
+  it("refuses a deleted target by name, without writing an edge", async () => {
+    __tombstoneMemoryProfile("sam");
+
+    await expect(followOnce("ken", "sam")).resolves.toBe("unavailable");
+    expect(await followStore().listFollowing("ken")).toEqual([]);
+  });
+
+  it("refuses a handle a DURABLE store came back with nothing for", async () => {
+    storeState.durable = true;
+    await expect(followOnce("ken", "missing")).resolves.toBe("unavailable");
+
+    storeState.durable = false;
+    expect(await followStore().listFollowing("ken")).toEqual([]);
+  });
+
+  it("still follows on a keyless build, where the store holds no profiles", async () => {
+    // The in-memory store a keyless build runs on has never seen this handle,
+    // and that silence is not evidence the account is gone.
+    await expect(followOnce("ken", "stranger")).resolves.toBe("followed");
+    expect(await followStore().listFollowing("ken")).toEqual(["stranger"]);
+  });
+
+  it("keeps a real store failure a failure, not a refusal", async () => {
+    const original = memoryProfileStore.getByHandle.bind(memoryProfileStore);
+    const failing = vi
+      .spyOn(memoryProfileStore, "getByHandle")
+      .mockImplementation(async (handle: string) => {
+        if (normalizeHandle(handle) === "sam") {
+          throw new Error("profile storage is unavailable");
+        }
+        return original(handle);
+      });
+
+    await expect(followOnce("ken", "sam")).rejects.toBeInstanceOf(Error);
+    expect(await followStore().listFollowing("ken")).toEqual([]);
+    failing.mockRestore();
+  });
+});
+
 describe("POST /api/profiles/[handle]/follow", () => {
+  it("makes mates when a signed-in recipient follows back", async () => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    await followOnce("sam", "ken");
+    asUser("user-ken");
+
+    const response = await follow("sam", { action: "follow_back" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ following: true });
+    expect(await followStore().listMutuals("ken")).toEqual(["sam"]);
+  });
+
+  it("does not follow an account that withdrew its follow", async () => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    asUser("user-ken");
+
+    const response = await follow("sam", { action: "follow_back" });
+
+    expect(response.status).toBe(409);
+    expect(await followStore().isFollowing("ken", "sam")).toBe(false);
+  });
+
   it.each([true, false])("refuses a follow across a block in either direction (%s)", async (incoming) => {
     const ken = await memoryProfileStore.createOwned("ken", "user-ken");
     const sam = await memoryProfileStore.getByHandle("sam");
@@ -83,6 +149,27 @@ describe("POST /api/profiles/[handle]/follow", () => {
     expect((await follow("sam", { follower: "ken" })).status).toBe(404);
     expect(await followStore().isFollowing("ken", "sam")).toBe(false);
     expect((await notificationsStore().list("sam")).notifications).toEqual([]);
+  });
+
+  it("limits the address before reading a follow", async () => {
+    const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
+    const request = new Request("http://localhost/api/profiles/target/follow", { method: "POST", body: "{" });
+    try { expect((await POST(request, { params: Promise.resolve({ handle: "target" }) })).status).toBe(429); expect(request.bodyUsed).toBe(false); }
+    finally { limit.mockRestore(); }
+  });
+  it("rejects an oversized follow", async () => {
+    const request = new Request("http://localhost/api/profiles/target/follow", { method: "POST", body: JSON.stringify({ follower: "x".repeat(65536) }) });
+    expect((await POST(request, { params: Promise.resolve({ handle: "target" }) })).status).toBe(413);
+  });
+  it("keeps the follow allowance separate from other handle actions", async () => {
+    const handle = "followbudget";
+    await memoryProfileStore.createOwned(handle, "user-followbudget");
+    asUser("user-followbudget");
+    for (let index = 0; index < 8; index += 1) isRateLimited(handle);
+
+    const response = await follow("sam", { follower: handle });
+    expect(response.status).toBe(200);
+    expect(await followStore().isFollowing(handle, "sam")).toBe(true);
   });
 
   it("still limits repeated follow changes and supplies a retry delay", async () => {
@@ -96,6 +183,33 @@ describe("POST /api/profiles/[handle]/follow", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("60");
     expect(await followStore().isFollowing(handle, "sam")).toBe(true);
+  });
+
+  it("blocks follow writes during the full Social rollback", async () => {
+    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
+    asUser("user-ken");
+
+    const res = await follow("sam", { follower: "ken" });
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "Social is in preview right now.",
+      code: "SOCIAL_PREVIEW",
+      retryable: false,
+    });
+    expect(await followStore().isFollowing("ken", "sam")).toBe(false);
+  });
+
+  it("refuses an anonymous follow even under an unlinked handle", async () => {
+    const res = await follow("sam", { follower: "anythingunclaimed" });
+    expect(res.status).toBe(401);
+    expectNoStore(res);
+    expect(await res.json()).toEqual({
+      error: "Sign in to follow them.",
+      code: "UNAUTHENTICATED",
+      retryable: false,
+    });
+    expect(await followStore().isFollowing("anythingunclaimed", "sam")).toBe(false);
   });
 
   it("follows another handle and marks the personalized response no-store", async () => {
@@ -122,6 +236,35 @@ describe("POST /api/profiles/[handle]/follow", () => {
       retryable: false,
     });
     expect(await followStore().listFollowing("ken")).toEqual([]);
+  });
+
+  it("still answers a real store failure as a retryable outage", async () => {
+    const original = memoryProfileStore.getByHandle.bind(memoryProfileStore);
+    const failing = vi
+      .spyOn(memoryProfileStore, "getByHandle")
+      .mockImplementation(async (handle: string) => {
+        if (normalizeHandle(handle) === "sam") {
+          throw new Error("profile storage is unavailable");
+        }
+        return original(handle);
+      });
+
+    asUser("user-ken");
+    const res = await follow("sam", { follower: "ken" });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "Follow storage is unavailable.",
+      code: "STORE_UNAVAILABLE",
+      retryable: true,
+    });
+    failing.mockRestore();
+  });
+
+  it("rejects self-follows with no-store headers", async () => {
+    const res = await follow("sam", { follower: "@Sam" });
+    expect(res.status).toBe(400);
+    expectNoStore(res);
+    expect(await res.json()).toEqual({ error: "You can't add yourself.", code: "INVALID_REQUEST", retryable: false });
   });
 });
 
@@ -175,6 +318,20 @@ describe("follow actor — the founder's cross-account report", () => {
       retryable: false,
     });
     expect(await followStore().isFollowing("bea", "alfie")).toBe(false);
+  });
+
+  it("never lets a stale cached handle act for the signed-in account", async () => {
+    // The exact leak: the browser still held @alfie when account B signed in.
+    // Even if that handle reaches the body, the JWT decides who acted.
+    await memoryProfileStore.createOwned("alfie", "user-a");
+    await memoryProfileStore.createOwned("bea", "user-b");
+
+    asUser("user-b");
+    const res = await follow("sam", { follower: "alfie" });
+    expect(res.status).toBe(200);
+    const store = followStore();
+    expect(await store.isFollowing("bea", "sam")).toBe(true);
+    expect(await store.isFollowing("alfie", "sam")).toBe(false);
   });
 });
 

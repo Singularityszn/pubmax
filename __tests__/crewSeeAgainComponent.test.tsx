@@ -46,6 +46,18 @@ describe("private see-again mounted component", () => {
     await act(async () => button("Add @bea as a mate").click());
     expect(host.querySelector('a[href="/add/bea"]')).not.toBeNull();
   });
+  it("clears mutual controls when a resumed read fails and recovers through retry", async () => {
+    fixture.data = { open: true, closesAt: "2099-11-20T00:00:00Z", items: [row(true)] };
+    await mount();
+    expect(button("Add @bea as a mate")).toBeDefined();
+    fixture.fail = true;
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(host.querySelector('a[href="/add/bea"]')).toBeNull();
+    expect([...host.querySelectorAll("button")].some(b => b.textContent === "Add @bea as a mate")).toBe(false);
+    fixture.fail = false;
+    await act(async () => button("Retry reconnection").click());
+    expect(button("Add @bea as a mate")).toBeDefined();
+  });
   it("cannot carry an old account's choice intent across a switch during its fresh read", async () => {
     await mount();
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
@@ -71,5 +83,28 @@ describe("private see-again mounted component", () => {
     await mount("bob");
     expect(host.querySelector('input[type="checkbox"]')).toBeNull();
     expect(host.querySelector("li")).toBeNull();
+  });
+
+  it("releases a late action body after the account changes", async () => {
+    await mount();
+    await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    let resolve!: (response: Response) => void;
+    fixture.actionResponse = new Promise<Response>(yes => { resolve = yes; });
+    await act(async () => button("See @bea again as a mate").click());
+    await act(async () => setProviderIdentity("supabase", "bob"));
+    const cancelled = vi.fn();
+    await act(async () => resolve(new Response(new ReadableStream({ cancel: cancelled }), { status: 200 })));
+    expect(cancelled).toHaveBeenCalledOnce();
+    expect(host.querySelector("li")).toBeNull();
+  });
+
+  it("offers a focused retry after action authorisation fails without making a write", async () => {
+    await mount();
+    await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    const control = button("See @bea again as a mate");
+    control.focus(); fixture.fail = true;
+    await act(async () => control.click());
+    expect(fixture.writes).toEqual([]);
+    expect(document.activeElement).toBe(button("Retry reconnection"));
   });
 });

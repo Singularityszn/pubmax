@@ -14,6 +14,12 @@ const states: ThreadPresenceState[] = [
 ];
 
 describe("asynchronous thread presence transitions", () => {
+  it.each([0, 3, 4])("starts a bounded credential attempt from state %s", index => {
+    const state = states[index]!;
+    const next = transitionThreadPresence(state, { type: "refresh" });
+    expect(next.state.phase).toBe("loading");
+    expect(next.effects).toEqual([{ type: "credentials", revision: state.revision + 1 }]);
+  });
   it.each([0, 1, 2, 3, 4, 6])("fences each live phase on hide, departure, unmount and ownership loss: %s", index => {
     const state = states[index]!;
     for (const event of [{ type: "hide" }, { type: "depart", departureRevision: 3 }, { type: "stop" }, { type: "ownership-lost" }] satisfies ThreadPresenceEvent[]) {
@@ -28,6 +34,26 @@ describe("asynchronous thread presence transitions", () => {
       expect(clears).toEqual(state.lease && event.type !== "ownership-lost" ? [{ type: "send", revision: state.revision + 1, lease, visible: false }] : []);
     }
   });
+  it.each([1, 2, 3])("recovers an expired active stage and fences its late completion: %s", index => {
+    const state = states[index]!;
+    const failed = transitionThreadPresence(state, { type: "failed", revision: state.revision });
+    expect(failed.state.phase).toBe("idle");
+    expect(failed.state.revision).toBe(state.revision + 1);
+    expect(failed.effects).toEqual([{ type: "abort" }]);
+    expect(transitionThreadPresence(failed.state, { type: "reserved", revision: state.revision, activityId: 99 }).state).toBe(failed.state);
+    expect(transitionThreadPresence(failed.state, { type: "refresh" }).effects[0]?.type).toBe("credentials");
+  });
+  it("accepts null credentials without sending or closing a notice", () => {
+    const next = transitionThreadPresence(states[1]!, { type: "credentials", revision: 1, binding: null });
+    expect(next.state.phase).toBe("idle");
+    expect(next.effects).toEqual([]);
+  });
+  it("uses the same lease with a refreshed bearer for one ordinary heartbeat", () => {
+    const loading = transitionThreadPresence(states[3]!, { type: "refresh" }).state;
+    const next = transitionThreadPresence(loading, { type: "credentials", revision: 2, binding: { ...binding, bearer: "refreshed" } });
+    expect(next.state).toEqual({ phase: "visible", revision: 2, lease: { ...lease, bearer: "refreshed" } });
+    expect(next.effects).toEqual([{ type: "send", revision: 2, lease: { ...lease, bearer: "refreshed" }, visible: true }]);
+  });
   it("clears the old binding and reserves for another device or session", () => {
     for (const nextBinding of [{ ...binding, token: "other-device" }, { ...binding, sessionId: "other-session" }]) {
       const loading = transitionThreadPresence(states[3]!, { type: "refresh" }).state;
@@ -35,6 +61,14 @@ describe("asynchronous thread presence transitions", () => {
       expect(next.state.phase).toBe("reserving");
       expect(next.effects).toEqual([{ type: "send", revision: 2, lease, visible: false }, { type: "reserve", revision: 2, binding: nextBinding }]);
     }
+  });
+  it("reads and closes the tray only after an applied current write", () => {
+    const next = transitionThreadPresence(states[3]!, { type: "delivered", revision: 1, applied: true });
+    expect(next.effects).toEqual([{ type: "notifications", revision: 1 }]);
+    expect(transitionThreadPresence(next.state, { type: "notifications-loaded", revision: 1 }).effects).toEqual([{ type: "close-notifications" }]);
+    const refused = transitionThreadPresence(states[3]!, { type: "delivered", revision: 1, applied: false });
+    expect(refused.state.phase).toBe("idle");
+    expect(refused.effects).toEqual([{ type: "abort" }]);
   });
   it("resumes only the confirmed departed binding and never an unmounted lifetime", () => {
     const paused = states[6]!;
@@ -59,5 +93,29 @@ describe("asynchronous thread presence transitions", () => {
       expect(result.state).toBe(state);
       expect(result.effects).toEqual([]);
     }
+  });
+  it("resolves, reserves, sends, clears and resumes within one ordered lifetime", () => {
+    let state = transitionThreadPresence(INITIAL_THREAD_PRESENCE, { type: "refresh" }).state;
+    expect(state.phase).toBe("loading");
+    expect(transitionThreadPresence(state, { type: "refresh" }).state).toBe(state);
+    state = transitionThreadPresence(state, { type: "credentials", revision: 1, binding }).state;
+    expect(state.phase).toBe("reserving");
+    state = transitionThreadPresence(state, { type: "reserved", revision: 1, activityId: 17 }).state;
+    expect(state).toEqual({ phase: "visible", revision: 1, lease });
+    state = transitionThreadPresence(state, { type: "hide" }).state;
+    expect(state).toEqual({ phase: "hidden", revision: 2, lease });
+    expect(transitionThreadPresence(state, { type: "hide" }).state).toBe(state);
+    state = transitionThreadPresence(state, { type: "refresh" }).state;
+    state = transitionThreadPresence(state, { type: "credentials", revision: 3, binding }).state;
+    expect(state.phase).toBe("reserving");
+    state = transitionThreadPresence(state, { type: "reserved", revision: 3, activityId: 18 }).state;
+    expect(state).toEqual({ phase: "visible", revision: 3, lease: { ...lease, activityId: 18 } });
+    state = transitionThreadPresence(state, { type: "stop" }).state;
+    for (const event of [{ type: "refresh" }, { type: "hide" }, { type: "stop" }] satisfies ThreadPresenceEvent[]) {
+      expect(transitionThreadPresence(state, event).state).toBe(state);
+    }
+  });
+  it.each([null, 0, -1, Number.MAX_SAFE_INTEGER + 1, 1.5])("fails closed for a refused or invalid reservation %s", activityId => {
+    expect(transitionThreadPresence(states[2]!, { type: "reserved", revision: 1, activityId }).state.phase).toBe("idle");
   });
 });

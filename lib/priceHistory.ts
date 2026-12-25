@@ -60,7 +60,7 @@ export type PriceHistoryObservation = {
  * A calendar day, `YYYY-MM-DD`, that really exists and is not in the future.
  * A future historical price is a data error by definition.
  */
-function isValidObservedOn(value: unknown, now: number = Date.now()): value is string {
+export function isValidObservedOn(value: unknown, now: number = Date.now()): value is string {
   if (!isNonBlankString(value)) return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const ms = Date.parse(`${value}T00:00:00.000Z`);

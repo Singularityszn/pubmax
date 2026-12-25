@@ -162,6 +162,31 @@ describe.each([
   });
 });
 
+describe("memoryVenueOperatorStore", () => {
+  it("never demotes a verified operator who claims again", async () => {
+    const first = await memoryVenueOperatorStore.claim(fields());
+    await memoryVenueOperatorStore.setState(first.id, "verified", first.createdAt);
+    const again = await memoryVenueOperatorStore.claim(fields({ evidenceNote: "again" }));
+    expect(again.verificationState).toBe("verified");
+    expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
+    expect(await memoryVenueOperatorStore.listForReview("pending")).toHaveLength(0);
+  });
+
+  it("isVerifiedOperator is false until the owner verifies, then true", async () => {
+    const dto = await memoryVenueOperatorStore.claim(fields());
+    expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
+    await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
+    expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
+  });
+
+  it("a revoked operator is no longer verified", async () => {
+    const dto = await memoryVenueOperatorStore.claim(fields());
+    await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
+    await memoryVenueOperatorStore.setState(dto.id, "revoked", dto.createdAt);
+    expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
+  });
+});
+
 describe("supabaseVenueOperatorStore", () => {
   it("lists only verified operator accounts and distinguishes an empty audience", async () => {
     const claim = await supabaseVenueOperatorStore.claim(fields());
@@ -198,6 +223,28 @@ describe("supabaseVenueOperatorStore", () => {
     db.failReads = failure === "read";
     db.schemaMiss = failure === "schema";
     await expect(supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-1")).rejects.toThrow();
+  });
+
+  it("inserts, reopens on re-claim, and verifies", async () => {
+    const first = await supabaseVenueOperatorStore.claim(fields());
+    expect(db.rows).toHaveLength(1);
+    await supabaseVenueOperatorStore.setState(first.id, "rejected", first.createdAt);
+    // Re-claim the same pair → update in place (no second row), reopened pending.
+    const second = await supabaseVenueOperatorStore.claim(fields({ evidenceNote: "again" }));
+    expect(db.rows).toHaveLength(1);
+    expect(second.id).toBe(first.id);
+    expect(second.verificationState).toBe("pending");
+    await supabaseVenueOperatorStore.setState(second.id, "verified", second.createdAt);
+    expect(await supabaseVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
+  });
+
+  it("never demotes a verified operator who claims again", async () => {
+    const first = await supabaseVenueOperatorStore.claim(fields());
+    await supabaseVenueOperatorStore.setState(first.id, "verified", first.createdAt);
+    const again = await supabaseVenueOperatorStore.claim(fields({ evidenceNote: "again" }));
+    expect(again.verificationState).toBe("verified");
+    expect(db.rows[0]?.verification_state).toBe("verified");
+    expect(await supabaseVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
   });
 
   it.each<OperatorVerificationState>(["pending", "rejected", "revoked", "verified"])(
@@ -246,6 +293,27 @@ describe("supabaseVenueOperatorStore", () => {
     },
   );
 
+  it("lists the review queue by state", async () => {
+    await supabaseVenueOperatorStore.claim(fields({ accountId: "a", venueId: "v1" }));
+    await supabaseVenueOperatorStore.claim(fields({ accountId: "b", venueId: "v2" }));
+    expect(await supabaseVenueOperatorStore.listForReview("pending")).toHaveLength(2);
+  });
+
+  it("throws on a hard write failure (route maps that to 503)", async () => {
+    db.failWrites = true;
+    await expect(supabaseVenueOperatorStore.claim(fields())).rejects.toThrow();
+  });
+
+  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    db.schemaMiss = true;
+    const dto = await supabaseVenueOperatorStore.claim(fields());
+    expect(dto.verificationState).toBe("pending");
+    // The memory fallback holds it; a durable read also fails soft to memory.
+    expect(await memoryVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();
+    expect(await supabaseVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();
+  });
+
   it("refuses claim and moderation memory fallbacks in deployed production", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     db.schemaMiss = true;
@@ -260,6 +328,16 @@ describe("supabaseVenueOperatorStore", () => {
       /refusing process-memory write fallback.*0048/,
     );
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
+  });
+
+  it("keeps schema-miss reads fail-soft in deployed production", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    const seeded = await memoryVenueOperatorStore.claim(fields());
+    await memoryVenueOperatorStore.setState(seeded.id, "verified", seeded.createdAt);
+    db.schemaMiss = true;
+
+    expect(await supabaseVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();
+    expect(await supabaseVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
   });
 
   it("answers a venue by its current id's claim, never an older one under a former id", async () => {

@@ -65,6 +65,21 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
+    { query: "3 pubs in Clapham with pizza and a budget of £20 per person" },
+    { query: "3 pubs in Clapham under £20 per person", context: { foodNeeds: ["pizza with a route budget of £20"] } },
+  ])("preserves an explicit route budget with an unpriced food preference: %j", async (input) => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
+    ]);
+    const result = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify(input),
+    }), PLAN_GENERATION_TEST_NOW);
+    if (!("prepared" in result)) throw new Error("Expected an unpriced food preference with a route budget");
+    expect(result.prepared.context.budgetLimitPence).toBe(2000);
+    expect(result.prepared.candidates).toHaveLength(3);
+  });
+
+  it.each([
     { query: "One vegan meal under £10 in Soho" },
     { query: "One meal under 500 calories in Soho" },
     { query: "One pizza under £10 in Soho" },
@@ -276,6 +291,65 @@ describe("POST /api/plans/generate", () => {
           }
         }
       }
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it.each(["group of four", "party of four", "group of 4"].flatMap((group) => [
+    { query: `3 pubs in Clapham for a ${group} under£20 per person` },
+    { query: `3 pubs in Clapham for a ${group} under£20 per person`, context: { foodNeeds: ["pizza"] } },
+  ]))("keeps non-drink group budgets through preparation and POST: %j", async (input) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
+    try {
+      const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+        method: "POST", body: JSON.stringify(input),
+      }), PLAN_GENERATION_TEST_NOW);
+      const response = await POST(new Request("http://localhost/api/plans/generate", {
+        method: "POST", body: JSON.stringify(input),
+      }));
+      const body = await response.json();
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      if (!("prepared" in prepared)) throw new Error(JSON.stringify(await prepared.response.json()));
+      expect(prepared.prepared.context.budgetLimitPence).toBe(2000);
+      expect(prepared.prepared.context.groupSize).toBe(4);
+      expect(body.inferredContext.budgetLimitPence).toBe(2000);
+      expect(body.budgetSummary).toMatchObject({ limitPence: 2000, withinLimit: true });
+      expect(body.stops).toHaveLength(3);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it.each([
+    { query: "3 pubs in Clapham under£20 per person with four slices of pizza afterwards" },
+    { query: "3 pubs in Clapham, under£20 per person, three portions of chips later" },
+    { query: "3 pubs in Clapham", context: { foodNeeds: ["pubs under£20, 3 portions of chips later"] } },
+    { query: "3 pubs in Clapham, under£20 per person, pints under£5, ten portions of chips later" },
+    { query: "3 pubs in Clapham under£20 per person", context: { foodNeeds: ["£5 per pint, ten portions of chips later"] } },
+    { query: "3 pubs in Clapham under£20 per person with half a pizza afterwards" },
+    { query: "3 pubs in Clapham, under£20 per person, three large slices of pizza later" },
+    { query: "3 pubs in Clapham", context: { foodNeeds: ["pubs under£20, half a pizza later"] } },
+    { query: "3 pubs in Clapham under£20 per person", context: { foodNeeds: ["£5 per pint, half a pizza later"] } },
+    { query: "3 pubs in Clapham, under£20 with half a pizza afterwards" },
+    { query: "3 pubs in Clapham, under£20, half a pizza later" },
+    { query: "3 pubs in Clapham", context: { foodNeeds: ["under£20 with half a pizza afterwards"] } },
+  ])("preserves route and drink budgets with unpriced food quantities: %j", async (input) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
+    try {
+      const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+        method: "POST", body: JSON.stringify(input),
+      }), PLAN_GENERATION_TEST_NOW);
+      const response = await POST(new Request("http://localhost/api/plans/generate", {
+        method: "POST", body: JSON.stringify(input),
+      }));
+      const body = await response.json();
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      if (!("prepared" in prepared)) throw new Error(JSON.stringify(await prepared.response.json()));
+      expect(prepared.prepared.context.budgetLimitPence).toBe(2000);
+      expect(body.inferredContext.budgetLimitPence).toBe(2000);
+      expect(body.budgetSummary).toMatchObject({ limitPence: 2000, withinLimit: true });
+      expect(body.stops).toHaveLength(3);
     } finally {
       clock.mockRestore();
     }

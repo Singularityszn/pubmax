@@ -6,8 +6,13 @@ import {
   bestCorroboratedRow,
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
   COMMUNITY_PRICE_MAX_GBP,
+  COMMUNITY_PRICE_MIN_GBP,
+  drivesMap,
+  formatPriceDay,
   isCorroborated,
+  mapCandidateOf,
   paintsMap,
+  SUBMITTABLE_DRINK_CATEGORIES,
   validateCommunityPrice,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -20,6 +25,17 @@ import {
 describe("validateCommunityPrice", () => {
   const base = { venueId: "venue-16pnwmm", drinkCategory: "beer" };
 
+  it("accepts a plain price and normalises it to whole pennies", () => {
+    const result = validateCommunityPrice({ ...base, priceGbp: 4.204 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual({
+      venueId: "venue-16pnwmm",
+      drinkCategory: "beer",
+      priceGbp: 4.2,
+    });
+  });
+
   it("accepts what a phone keypad actually produces", () => {
     // A pasted "£4.20", a stray space, and a comma decimal all mean £4.20.
     for (const typed of ["£4.20", " 4.20 ", "4,20"]) {
@@ -29,11 +45,80 @@ describe("validateCommunityPrice", () => {
     }
   });
 
+  it("rejects a price under the floor and offers the dropped-digit reading", () => {
+    // £4.50 typed as £0.45 is the classic fat-finger - say so rather than
+    // naming a constraint.
+    const result = validateCommunityPrice({ ...base, priceGbp: 0.45 });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toContain(`Under £${COMMUNITY_PRICE_MIN_GBP}`);
+    expect(result.error).toContain("£4.50");
+  });
+
   it("rejects a price over the ceiling without inventing a correction", () => {
     const result = validateCommunityPrice({ ...base, priceGbp: 99 });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toContain(`£${COMMUNITY_PRICE_MAX_GBP}`);
+  });
+
+  it("holds the boundaries themselves inside the envelope", () => {
+    expect(validateCommunityPrice({ ...base, priceGbp: COMMUNITY_PRICE_MIN_GBP }).ok).toBe(true);
+    expect(validateCommunityPrice({ ...base, priceGbp: COMMUNITY_PRICE_MAX_GBP }).ok).toBe(true);
+    expect(validateCommunityPrice({ ...base, priceGbp: 0.99 }).ok).toBe(false);
+    expect(validateCommunityPrice({ ...base, priceGbp: 30.01 }).ok).toBe(false);
+  });
+
+  it("requires a venue, a known drink category, and a numeric price", () => {
+    expect(validateCommunityPrice({ ...base, venueId: "  ", priceGbp: 4.2 })).toEqual({
+      ok: false,
+      error: "Choose a venue.",
+    });
+    expect(validateCommunityPrice({ ...base, drinkCategory: "mead", priceGbp: 4.2 })).toEqual({
+      ok: false,
+      error: "Pick what you're drinking.",
+    });
+    expect(validateCommunityPrice({ ...base, priceGbp: "abc" }).ok).toBe(false);
+    expect(validateCommunityPrice({ ...base, priceGbp: "" }).ok).toBe(false);
+    expect(validateCommunityPrice(null).ok).toBe(false);
+  });
+
+  it("lets a person log a soft drink, coffee and an alcohol-free pint", () => {
+    expect(SUBMITTABLE_DRINK_CATEGORIES.slice(0, 4)).toEqual([
+      "beer",
+      "alcohol-free",
+      "soft-drink",
+      "coffee",
+    ]);
+    for (const drinkCategory of ["soft-drink", "alcohol-free", "coffee"] as const) {
+      const result = validateCommunityPrice({
+        venueId: "venue-16pnwmm",
+        drinkCategory,
+        priceGbp: 3.2,
+      });
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          venueId: "venue-16pnwmm",
+          drinkCategory,
+          priceGbp: 3.2,
+        },
+      });
+    }
+  });
+});
+
+describe("price day stamps", () => {
+  // Fixed instants so the assertion never depends on the wall clock. Both sit
+  // mid-afternoon London time, well clear of a midnight boundary.
+
+  it("names yesterday across both clock changes", () => {
+    // 29 Mar 2026 is 23 hours long in London, 25 Oct 2026 is 25 hours long.
+    const afterSpringForward = Date.parse("2026-03-29T23:20:00Z"); // 30 Mar 00:20 BST
+    expect(formatPriceDay(Date.parse("2026-03-29T12:00:00Z"), afterSpringForward)).toBe("yesterday");
+    const lateOnFallBack = Date.parse("2026-10-25T23:30:00Z"); // 25 Oct 23:30 GMT
+    expect(formatPriceDay(Date.parse("2026-10-24T20:00:00Z"), lateOnFallBack)).toBe("yesterday");
+    expect(formatPriceDay(Date.parse("2026-10-25T00:30:00Z"), lateOnFallBack)).toBe("today");
   });
 });
 
@@ -44,22 +129,88 @@ describe("validateCommunityPrice", () => {
 // each other. The rule is "the wider of 50p and 10%", so both the pint case and
 // the cocktail case land where a drinker would say they land.
 describe("agreesWithinTolerance", () => {
+  it("accepts the pint case the 10% rule alone would reject", () => {
+    // 10% of £4.20 is 42p, so a percentage-only window would refuse two honest
+    // reports of the same pub's pint. The 50p floor is what makes the feature
+    // able to corroborate anything at typical London pint prices.
+    expect(agreesWithinTolerance(4.2, 4.5)).toBe(true);
+    expect(agreesWithinTolerance(4.2, 4.7)).toBe(true);
+    expect(agreesWithinTolerance(4.2, 3.7)).toBe(true);
+  });
+
   it("rejects a pint report that is plainly a different drink", () => {
     expect(agreesWithinTolerance(4.2, 4.75)).toBe(false);
     expect(agreesWithinTolerance(4.2, 6)).toBe(false);
     expect(agreesWithinTolerance(4.2, 3.65)).toBe(false);
+  });
+
+  it("widens with the price, so top-of-envelope drinks can still agree", () => {
+    // 10% of £18 is £1.80 - the 50p floor would be absurdly strict here.
+    expect(agreesWithinTolerance(18, 18.9)).toBe(true);
+    expect(agreesWithinTolerance(18, 19.8)).toBe(true);
+    expect(agreesWithinTolerance(18, 19.85)).toBe(false);
+  });
+
+  it("compares in whole pennies, so binary floating point can't refuse an exact edge", () => {
+    // 4.7 - 4.2 is 0.5000000000000004 in IEEE 754; a naive `<= 0.5` fails this.
+    expect(agreesWithinTolerance(4.2, 4.7)).toBe(true);
+    expect(agreesWithinTolerance(1.1, 1.6)).toBe(true);
+    expect(agreesWithinTolerance(29.9, 29.9)).toBe(true);
+  });
+
+  it("is honest-false for a non-finite figure rather than accepting it", () => {
+    expect(agreesWithinTolerance(Number.NaN, 4.2)).toBe(false);
+    expect(agreesWithinTolerance(4.2, Number.POSITIVE_INFINITY)).toBe(false);
   });
 });
 
 // The two map gates, as predicates. mergeCommunityPriceSignals enforces them;
 // these pin the policy itself so a threshold change is a deliberate edit here.
 describe("community price map gates", () => {
+  const now = Date.parse("2026-07-26T20:00:00Z");
+
   it("needs a second independent submitter before a price is corroborated", () => {
     expect(COMMUNITY_PRICE_CORROBORATION_THRESHOLD).toBe(2);
     expect(isCorroborated({ corroborations: 1 })).toBe(false);
     expect(isCorroborated({ corroborations: 2 })).toBe(true);
     // An absent count is the cautious reading, never a free pass.
     expect(isCorroborated({})).toBe(false);
+  });
+
+  it("drives the map when corroborated, whatever its date", () => {
+    expect(drivesMap({ corroborations: 2, submittedAt: now })).toBe(true);
+    expect(drivesMap({ corroborations: 1, submittedAt: now })).toBe(false);
+    expect(drivesMap({ corroborations: 9, submittedAt: now - 400 * 86_400_000 })).toBe(true);
+    expect(drivesMap({ corroborations: 9, submittedAt: Number.NaN })).toBe(true);
+  });
+});
+
+describe("mapCandidateOf", () => {
+  const row: CommunityPrice = {
+    venueId: "v1",
+    drinkCategory: "beer",
+    priceGbp: 9,
+    submittedAt: 5_000,
+    source: "community",
+    corroborations: 1,
+    mapCandidate: { priceGbp: 4.2, submittedAt: 3_000, corroborations: 2 },
+  };
+
+  it("resolves the candidate as a full price the map gates can read", () => {
+    expect(mapCandidateOf(row)).toEqual({
+      venueId: "v1",
+      drinkCategory: "beer",
+      priceGbp: 4.2,
+      submittedAt: 3_000,
+      source: "community",
+      corroborations: 2,
+    });
+  });
+
+  it("falls back to the row itself when no candidate was attached", () => {
+    const bare = { ...row, mapCandidate: undefined };
+    // Identity: the cautious fallback claims exactly the row's own trust.
+    expect(mapCandidateOf(bare)).toBe(bare);
   });
 });
 
@@ -111,6 +262,14 @@ describe("paintsMap", () => {
     expect(paintsMap(contradiction, null)).toBe(false);
   });
 
+  it("paints old or undated corroborated prices but rejects future reports", () => {
+    expect(paintsMap(beer({ corroborations: 1 }), null)).toBe(false);
+    expect(paintsMap(beer({ submittedAt: now - 400 * 86_400_000 }), null)).toBe(true);
+    expect(paintsMap(beer({ submittedAt: Number.NaN }), null)).toBe(true);
+    expect(paintsMap(beer({ submittedAt: Number.NaN }), now)).toBe(false);
+    expect(paintsMap(beer({ submittedAt: Date.now() + 86_400_000 }), null)).toBe(false);
+  });
+
   it("claims the map for a lone account report only where it replaces an estimate", () => {
     const account = beer({ corroborations: 1, accountVerified: true });
     expect(paintsMap(account, null, true)).toBe(true);
@@ -120,6 +279,7 @@ describe("paintsMap", () => {
 });
 
 describe("generated submitted prices", () => {
+
   it("rejects nonnumeric JSON prices without coercing them into money", () => {
     fc.assert(fc.property(
       fc.oneof(fc.constant(null), fc.boolean(), fc.array(fc.jsonValue()), fc.dictionary(fc.string(), fc.jsonValue())),
@@ -128,6 +288,14 @@ describe("generated submitted prices", () => {
       },
     ), { seed: 20261203, numRuns: 1000 });
   });
+});
+
+it("ranks a price with an invalid or future date last, and never drops it", () => {
+  const rows = [
+    { drinkCategory: "beer" as const, priceGbp: 7, submittedAt: Number.NaN, actor: "a" },
+    { drinkCategory: "beer" as const, priceGbp: 7, submittedAt: Date.now() + 86_400_000, actor: "b" },
+  ];
+  expect(bestCorroboratedRow(rows)).toMatchObject({ row: { priceGbp: 7 }, corroborations: 2 });
 });
 
 it("chooses the newest independently corroborated price over an older majority", () => {

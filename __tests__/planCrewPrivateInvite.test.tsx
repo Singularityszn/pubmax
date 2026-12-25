@@ -208,6 +208,18 @@ describe("the crew panel and a guest's invite link", () => {
   });
 
   it.each([
+    ["signed out", null, null, "Sign in to join"],
+    ["signed in with no handle", "user-new", null, "Choose a handle to join"],
+  ])("sends a guest who is %s to the account door before any join", async (_label, userId, handle, door) => {
+    seams.account.userId = userId;
+    seams.account.handle = handle;
+    await openCrew(`#invite=${CLASSIC_TOKEN}`);
+
+    expect(joinButton()?.textContent).toBe(door);
+    expect(seams.joins).toEqual([]);
+  });
+
+  it.each([
     ["signed out", null, null, "/login?from="],
     ["signed in with no handle", "user-new", null, "/u/you?returnTo="],
   ])("keeps a one-use invite on the device when a guest who is %s takes the account door", async (_label, userId, handle, door) => {
@@ -221,6 +233,23 @@ describe("the crew panel and a guest's invite link", () => {
     expect(assigned[0]).not.toContain(ONE_USE_TOKEN);
     expect(decodeURIComponent(assigned[0]!)).not.toContain(ONE_USE_TOKEN);
     expect(seams.joins).toEqual([]);
+  });
+
+  it.each([
+    ["signed out", null, null],
+    ["signed in with no handle", "user-new", null],
+  ])("warns a guest who is %s when the invite cannot be saved", async (_label, userId, handle) => {
+    seams.account.userId = userId;
+    seams.account.handle = handle;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    try {
+      expect(await tapAccountDoor()).toEqual([]);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain("reopen the invite link your host sent");
+      expect(seams.joins).toEqual([]);
+    } finally {
+      blocked.mockRestore();
+    }
   });
 
   it("offers the held invite on the bare Plan page once the guest is back with a handle, then lets it go", async () => {
@@ -243,6 +272,26 @@ describe("the crew panel and a guest's invite link", () => {
     await remount("");
     expect(host.textContent).toContain(NO_LINK_LINE);
     expect(joinButton()).toBeNull();
+  });
+
+  it("lets a held invite go when the server refuses it for good", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${CLASSIC_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    seams.joinAnswer = () => Response.json(
+      { error: "That invite link isn't valid for this Plan.", code: "PLAN_INVITE_INVALID" },
+      { status: 403 },
+    );
+    await remount("");
+    await join();
+
+    expect(seams.joins).toHaveLength(1);
+    await remount("");
+    expect(host.textContent).toContain(NO_LINK_LINE);
   });
 
   it("keeps a held invite through a refusal that asks for the account first", async () => {
@@ -288,5 +337,25 @@ describe("the crew panel and a guest's invite link", () => {
     expect(host.textContent).toContain(NO_LINK_LINE);
     expect(joinButton()).toBeNull();
     expect(seams.joins).toEqual([]);
+  });
+
+  it.each([
+    ["a word", "not-an-invite"],
+    ["63 hex characters", "3f".repeat(31) + "3"],
+    ["66 hex characters", "ab".repeat(33)],
+  ])("refuses a link carrying %s and shows no form", async (_label, token) => {
+    await openCrew(`#invite=${token}`);
+
+    expect(host.textContent).toContain(MALFORMED_LINE);
+    expect(joinButton()).toBeNull();
+    expect(seams.joins).toEqual([]);
+  });
+
+  it("asks for the host's link when the address carries none", async () => {
+    await openCrew("");
+
+    expect(host.textContent).toContain(NO_LINK_LINE);
+    expect(host.textContent).not.toContain(MALFORMED_LINE);
+    expect(joinButton()).toBeNull();
   });
 });

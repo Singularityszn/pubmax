@@ -283,7 +283,7 @@ export function priceBandLegendLabel(band: PriceBand, area?: PriceBandArea): str
  * The comparison must name its actual area so a dataset fallback cannot imply
  * that the thresholds came from the pub's own city. See docs/PRICE_BANDS.md.
  */
-function priceBandBasisNoun(area?: PriceBandArea): string {
+export function priceBandBasisNoun(area?: PriceBandArea): string {
   return priceBandBasisFor(area).basis === "city"
     ? "priced pubs"
     : "priced pubs across every city we hold";

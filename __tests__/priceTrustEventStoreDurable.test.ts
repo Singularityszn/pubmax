@@ -147,6 +147,13 @@ describe("supabasePriceTrustEventStore.liveEventsFor", () => {
       supabasePriceTrustEventStore.liveEventsFor("venue-one", "beer"),
     ).resolves.toEqual({ events: [], degraded: true });
   });
+
+  it("skips the reversal read when no unlock matched", async () => {
+    reversalReadFails = true;
+    await expect(
+      supabasePriceTrustEventStore.liveEventsFor("venue-one", "beer"),
+    ).resolves.toEqual({ events: [], degraded: false });
+  });
 });
 
 describe("supabasePriceTrustEventStore.latestReversalCovering", () => {
@@ -197,5 +204,26 @@ describe("supabasePriceTrustEventStore.latestReversalCovering", () => {
       event: { id: "reversal-two" },
       degraded: false,
     });
+  });
+
+  it("degrades when the covering chain exceeds the bounded read", async () => {
+    for (let index = 0; index < 101; index += 1) {
+      events.push({
+        ...UNLOCK,
+        id: `event-${index}`,
+        evidence_fingerprint: `fingerprint-${index}`,
+      });
+    }
+    events.push({
+      ...UNLOCK,
+      id: "reversal-overflow",
+      evidence_fingerprint: "reverse-overflow",
+      observation_ids: [],
+      reversal_of: "event-100",
+    });
+
+    await expect(
+      supabasePriceTrustEventStore.latestReversalCovering("obs-a"),
+    ).resolves.toEqual({ event: null, degraded: true });
   });
 });

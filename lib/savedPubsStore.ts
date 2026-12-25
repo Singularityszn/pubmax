@@ -56,7 +56,7 @@ export function cleanListType(value: unknown): string {
 
 /** Server trust boundary: is `value` a storable list type (built-in or custom)?
  *  True for any value that cleans to a non-empty name. */
-function isListType(value: unknown): value is ListType {
+export function isListType(value: unknown): value is ListType {
   return cleanListType(value).length > 0;
 }
 
@@ -700,7 +700,7 @@ async function supabaseFollowerCount(profileId: string, listType: string): Promi
   return res.count ?? 0;
 }
 
-const supabaseSavedListFollowsStore: SavedListFollowsStore = {
+export const supabaseSavedListFollowsStore: SavedListFollowsStore = {
   async followList(followerHandle, ownerHandle, rawListType) {
     const follower = normalizeHandle(followerHandle);
     const owner = normalizeHandle(ownerHandle);

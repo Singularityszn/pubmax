@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { ACTIVE_PLAN_POST_MS } from "@/lib/nightWindows";
-import { inviteExpiresAtIso, isPastPlanScheduledEnd } from "@/lib/inviteExpiry";
+import { inviteExpiresAtIso, isPastPlanScheduledEnd, planScheduledEndMs } from "@/lib/inviteExpiry";
 
 describe("inviteExpiry", () => {
   const startTime = "2026-07-16T19:00:00.000Z";
   const planEnd = Date.parse(startTime) + ACTIVE_PLAN_POST_MS;
+
+  it("computes scheduled end as start + active post window", () => {
+    expect(planScheduledEndMs(startTime)).toBe(planEnd);
+    expect(planScheduledEndMs("not-a-date")).toBeNull();
+  });
 
   it("keeps short TTLs that end before plan end", () => {
     const now = new Date("2026-07-16T18:00:00.000Z");

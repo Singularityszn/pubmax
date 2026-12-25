@@ -95,6 +95,7 @@ vi.mock("@/lib/authSessionResumeClient", async (original) => ({
   clearPersistedSession: async () => {}, persistSessionForResume: h.persist, markResumePersisted: () => {},
   resumeAlreadyPersisted: () => true,
 }));
+import { setProviderAuthState } from "@/lib/authProviderRevision";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 
 const token = ["e30", Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url"), "unsigned"].join(".");
@@ -185,11 +186,14 @@ afterEach(async () => {
   vi.unstubAllGlobals(); vi.unstubAllEnvs();
 });
 
+
 import { GET } from "@/app/auth/callback/route";
 import { createHash } from "node:crypto";
 
 import { activateNativeDeepLinks } from "@/lib/nativeDeepLinks";
 import { NATIVE_EMAIL_RECEIPT_KEY } from "@/lib/nativeEmailPkce";
+import { beginCoordinatedAuthAttempt } from "@/lib/authRedirect";
+import { readDeviceAccounts } from "@/lib/deviceAccountSessions";
 
 async function emailCallback(code = "one-use-email-code") {
   const callback = new URL(h.callbackUrl);
@@ -219,6 +223,15 @@ function queueAuthLocks() {
 }
 
 describe("installed iPhone email link, relay and App consumer", () => {
+  it("retains the intended return when the identity helper cannot load", async () => {
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test", "/u/you")).status).toBe("sent"); });
+    h.identityUnavailable = true;
+
+    await openApp(await emailCallback());
+
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
+  });
 
   it.each(["/u/you", "/map/bristol?sel=venue-1&drink=cocktail&contribute=price"])("returns the email session into the initiating app at %s", async (next) => {
     const draft = priceDraftForSignIn("venue-1", "cocktail", "5.20", next);
@@ -249,6 +262,21 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
     await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/map?area=soho#invite-secret"));
   });
+  it("can explicitly replace a legacy implicit attempt after a cold native upgrade", async () => {
+    const old = await beginCoordinatedAuthAttempt(window.location.href, "/map#old-fragment", {
+      persistentStorage: localStorage, tabStorage: sessionStorage,
+      lockManager: navigator.locks, cryptoProvider: crypto,
+    });
+    if (!old.ok) throw new Error(old.message);
+    expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+    await resetDocument("");
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test", "/u/you")).status).toBe("sent"); });
+    expect(new URL(h.callbackUrl).searchParams.get("_authAttempt")).not.toBe(old.id);
+    expect(new URL(h.callbackUrl).searchParams.get("native")).toBe("ios-email-pkce");
+    await openApp(await emailCallback());
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
+  });
   it.each(["cancel", "restored-account"] as const)("cannot restart a queued native claim after %s", async (change) => {
     const queued = queueAuthLocks();
     let pending!: ReturnType<AuthContextValue["signInWithEmail"]>;
@@ -264,6 +292,32 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
     expect(localStorage.getItem("pubmax_auth_active_attempt")).toBeNull();
     expect(h.otpBody).toBeNull();
+  });
+  it("says the sign-in state could not be confirmed, not that a link expired, when the session read fails before any link", async () => {
+    h.getSession.mockImplementation(async () => ({ data: { session: null }, error: new Error("storage unavailable") }));
+    let result!: Awaited<ReturnType<AuthContextValue["signInWithEmail"]>>;
+    await act(async () => { result = await actions.signInWithEmail("native@example.test"); });
+    expect(result).toEqual({ status: "error", message: "Your sign-in state could not be confirmed. Try again." });
+    expect(h.otpBody).toBeNull();
+  });
+
+  it("only lets the current native start replace the claim when concurrent requests queue", async () => {
+    const queued = queueAuthLocks();
+    let first!: ReturnType<AuthContextValue["signInWithEmail"]>;
+    let second!: ReturnType<AuthContextValue["signInWithEmail"]>;
+    await act(async () => { first = actions.signInWithEmail("earlier@example.test"); });
+    await vi.waitFor(() => expect(queued).toHaveLength(1));
+    await act(async () => { second = actions.signInWithEmail("native@example.test", "/u/you"); });
+    await vi.waitFor(() => expect(queued).toHaveLength(2));
+    await act(async () => { await queued[0]!(); });
+    expect(await first).toEqual({ status: "cancelled", message: "" });
+    expect(h.otpBody).toBeNull();
+    await act(async () => { await queued[1]!(); await second; });
+    expect((await second).status).toBe("sent");
+    expect(h.otpBody?.email).toBe("native@example.test");
+    const receipt = JSON.parse(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)!);
+    expect(receipt.expectedEmail).toBe("native@example.test");
+    expect(receipt.id).toBe(new URL(h.callbackUrl).searchParams.get("_authAttempt"));
   });
 
   it("holds a cold callback until auth bootstrap settles and deduplicates its warm App event", async () => {
@@ -325,6 +379,16 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(h.setSession).not.toHaveBeenCalled();
   });
 
+  it("keeps a sent link usable when a prompt closes without cancelling the link", async () => {
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test", "/u/you")).status).toBe("sent"); });
+    const callback = await emailCallback();
+    await act(async () => { actions.cancelAuthAttempt({ keepEmailLink: true }); });
+    await openApp(callback);
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    expect(h.tokenRequests).toBe(1);
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
+  });
+
   it("keeps a sent link usable when the provider check refuses a social start", async () => {
     await act(async () => { expect((await actions.signInWithEmail("native@example.test", "/u/you")).status).toBe("sent"); });
     const callback = await emailCallback();
@@ -337,11 +401,62 @@ describe("installed iPhone email link, relay and App consumer", () => {
     await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
   });
 
+  it("finishes an email sign-in in progress when the provider check refuses a social start", async () => {
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test", "/u/you")).status).toBe("sent"); });
+    const callback = await emailCallback();
+    let releaseToken!: () => void;
+    h.tokenDelay = new Promise<void>((resolve) => { releaseToken = resolve; });
+    await openApp(callback);
+    await vi.waitFor(() => expect(h.tokenRequests).toBe(1));
+    h.providerRefused = true;
+    await act(async () => { expect((await actions.signInWithGoogle()).error).toBe("Google sign-in is unavailable right now."); });
+    await act(async () => { releaseToken(); });
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    expect(h.authenticate).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
+  });
+
   it("ends a sent link once the provider check lets a social start begin", async () => {
     await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
     await act(async () => { await actions.signInWithGoogle(); });
     expect(h.authenticate).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+  });
+
+  it.each(["superseded", "expired"] as const)("says a %s email link could not be completed instead of doing nothing", async (reason) => {
+    await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    const earlier = await emailCallback("earlier-code");
+    if (reason === "superseded") await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    else localStorage.removeItem(NATIVE_EMAIL_RECEIPT_KEY);
+    await openApp(earlier);
+    await vi.waitFor(() => expect(container.querySelector("[role=alert]")?.textContent)
+      .toContain("Sign-in could not be completed. The link may be invalid or expired."));
+    expect(h.tokenRequests).toBe(0);
+    expect(container.querySelector("output")?.textContent).toBe("signed-out");
+  });
+
+  it("stays quiet for a second copy of a link that already signed in", async () => {
+    await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    const incoming = new URL(h.callbackUrl); incoming.searchParams.set("code", "one-use-email-code");
+    const custom = (await GET(new Request(incoming))).headers.get("location")!;
+    await openApp(custom);
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    await openApp(incoming.toString());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.querySelector("[role=alert]")).toBeNull();
+    expect(h.tokenRequests).toBe(1);
+  });
+
+  it("stays quiet for a stale link that reaches a signed-in app", async () => {
+    await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    const stale = await emailCallback("stale-code");
+    await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    await openApp(await emailCallback("current-code"));
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    await resetDocument(stale);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.querySelector("[role=alert]")).toBeNull();
+    expect(h.tokenRequests).toBe(1);
   });
 
   it("ignores the earlier email after a same-app request supersedes it", async () => {
@@ -364,6 +479,138 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(h.tokenRequests).toBe(0);
     expect(h.setSession).not.toHaveBeenCalled();
   });
+
+  it.each(["unresolved", "unavailable"] as const)("does not send native email while auth is %s", async (state) => {
+    await act(async () => { setProviderAuthState("supabase", state); });
+    await act(async () => {
+      expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Your sign-in state could not be confirmed. Try again." });
+    });
+    expect(h.otpBody).toBeNull();
+    expect(h.canonicalEmail).not.toHaveBeenCalled();
+    expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+  });
+
+  it.each([
+    ["email", "cancel"], ["email", "supersede"], ["resume", "cancel"], ["resume", "supersede"],
+  ] as const)("returns a neutral %s result after a %s during session lookup", async (route, change) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    let holding = false;
+    h.getSession.mockImplementationOnce(async () => { holding = true; await held; return { data: { session: h.session }, error: null }; });
+    let pending!: Promise<unknown>;
+    try {
+      await act(async () => { pending = route === "email" ? actions.signInWithEmail("earlier@example.test") : actions.resumeSignIn(); });
+      await vi.waitFor(() => expect(holding).toBe(true), { timeout: 1000 });
+      if (change === "cancel") await act(async () => { actions.cancelAuthAttempt(); });
+      else await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
+    } finally { await act(async () => { release(); }); }
+    expect(await pending).toEqual({ status: "cancelled", message: "" });
+    expect(h.resumeBody).toBeNull();
+    expect(h.canonicalEmail).not.toHaveBeenCalled();
+    expect(h.setSession).not.toHaveBeenCalled();
+    if (change === "cancel") {
+      expect(h.otpBody).toBeNull();
+      expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+    } else {
+      expect(h.otpBody?.email).toBe("native@example.test");
+      expect(JSON.parse(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)!).id).toBe(new URL(h.callbackUrl).searchParams.get("_authAttempt"));
+    }
+  });
+
+  it.each(["cancel", "supersede"] as const)("keeps a newer receipt and reports no storage fault after a %s during receipt crypto", async (change) => {
+    let release!: (digest: ArrayBuffer) => void;
+    const held = new Promise<ArrayBuffer>((resolve) => { release = resolve; });
+    let holding = false;
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    const spy = vi.spyOn(crypto.subtle, "digest").mockImplementationOnce(async () => { holding = true; return held; })
+      .mockImplementation((...args: Parameters<typeof digest>) => digest(...args));
+    let earlier!: ReturnType<AuthContextValue["signInWithEmail"]>;
+    try {
+      await act(async () => { earlier = actions.signInWithEmail("earlier@example.test"); });
+      await vi.waitFor(() => expect(holding).toBe(true), { timeout: 1000 });
+      expect(localStorage.getItem("pubmax_auth_active_attempt")).not.toBeNull();
+      if (change === "cancel") await act(async () => { actions.cancelAuthAttempt(); });
+      else await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
+    } finally {
+      await act(async () => { release(new ArrayBuffer(32)); });
+      spy.mockRestore();
+    }
+    expect(await earlier).toEqual({ status: "cancelled", message: "" });
+    if (change === "cancel") {
+      expect(h.otpBody).toBeNull();
+      expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+    } else {
+      expect(h.otpBody?.email).toBe("native@example.test");
+      const receipt = JSON.parse(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)!);
+      expect(receipt.expectedEmail).toBe("native@example.test");
+      expect(receipt.id).toBe(new URL(h.callbackUrl).searchParams.get("_authAttempt"));
+    }
+  });
+
+  it.each([
+    ["cancel", "sent"], ["cancel", "failed"], ["supersede", "sent"], ["supersede", "failed"],
+  ] as const)("returns a neutral resume result after a %s while its %s response is held", async (change, outcome) => {
+    const response = () => outcome === "sent" ? Response.json({ status: "sent", message: "Check your email." }) : Response.json({ error: "Resume unavailable." }, { status: 503 });
+    let release!: (response: Response) => void;
+    h.resumeHold = new Promise<Response>((resolve) => { release = resolve; });
+    let earlier!: ReturnType<AuthContextValue["resumeSignIn"]>;
+    try {
+      await act(async () => { earlier = actions.resumeSignIn(); });
+      await vi.waitFor(() => expect(h.resumeHeld).toBe(true), { timeout: 1000 });
+      expect(JSON.parse(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)!).id).toBe(new URL(h.callbackUrl).searchParams.get("_authAttempt"));
+      if (change === "cancel") await act(async () => { actions.cancelAuthAttempt(); });
+      else await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
+      await act(async () => { release(response()); });
+    } finally { release(response()); }
+    expect(await earlier).toEqual({ status: "cancelled", message: "" });
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(h.navigate).not.toHaveBeenCalled();
+    expect(container.querySelector("output")?.textContent).toBe("signed-out");
+    if (change === "cancel") {
+      expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+    } else {
+      const receipt = JSON.parse(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)!);
+      expect(receipt.expectedEmail).toBe("native@example.test");
+      expect(receipt.id).toBe(new URL(h.callbackUrl).searchParams.get("_authAttempt"));
+      expect(JSON.parse(localStorage.getItem("pubmax_auth_active_attempt")!).id).toBe(receipt.id);
+    }
+  });
+
+  it("keeps genuine storage refusal distinct from cancellation", async () => {
+    const setItem = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (this === localStorage && key === NATIVE_EMAIL_RECEIPT_KEY) throw new Error("storage disabled");
+      setItem.call(this, key, value);
+    });
+    try {
+      await act(async () => {
+        expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Sign-in needs browser storage. Enable site storage, then try again." });
+      });
+    } finally { spy.mockRestore(); }
+    expect(h.otpBody).toBeNull();
+    expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+    expect(localStorage.getItem("pubmax_auth_active_attempt")).toBeNull();
+  });
+
+  it("does not blame browser storage when receipt crypto fails", async () => {
+    const spy = vi.spyOn(crypto.subtle, "digest").mockRejectedValueOnce(new Error("crypto unavailable"));
+    try {
+      await act(async () => {
+        expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Sign-in could not be started. Try again." });
+      });
+    } finally { spy.mockRestore(); }
+    expect(h.otpBody).toBeNull();
+    expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
+    expect(localStorage.getItem("pubmax_auth_active_attempt")).toBeNull();
+  });
+
+  it.each([null, "android"] as const)("keeps email implicit on %s", async (platform) => {
+    h.platform = platform;
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
+    expect(h.canonicalEmail).toHaveBeenCalledOnce();
+    expect(h.otpBody).toBeNull();
+    expect(new URL(h.callbackUrl).searchParams.has("native")).toBe(false);
+  });
   it("owns a direct HTTPS email event while the ordinary App router leaves it alone", async () => {
     const genericNavigate = vi.fn();
     const stop = await activateNativeDeepLinks(genericNavigate);
@@ -379,6 +626,37 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(h.tokenRequests).toBe(1);
     stop();
   });
+
+  it("deduplicates direct HTTPS and custom-scheme copies of the same email callback", async () => {
+    await act(async () => { await actions.signInWithEmail("native@example.test", "/u/you"); });
+    const incoming = new URL(h.callbackUrl); incoming.searchParams.set("code", "one-use-email-code");
+    const custom = (await GET(new Request(incoming))).headers.get("location")!;
+    let finish!: () => void;
+    h.tokenDelay = new Promise<void>((resolve) => { finish = resolve; });
+    await openApp(incoming.toString());
+    await vi.waitFor(() => expect(h.tokenRequests).toBe(1));
+    await openApp(custom);
+    await act(async () => { finish(); });
+    await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"));
+    expect(h.setSession).toHaveBeenCalledOnce();
+  });
+  it("ends an owned direct HTTPS expired email without displaying provider prose", async () => {
+    const genericNavigate = vi.fn();
+    const stop = await activateNativeDeepLinks(genericNavigate);
+    await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    const incoming = new URL(h.callbackUrl);
+    const error = new URLSearchParams({ error: "access_denied", error_code: "otp_expired", error_description: "Untrusted private provider prose" });
+    for (const [key, value] of error) incoming.searchParams.set(key, value);
+    incoming.hash = new URLSearchParams([...error, ["sb", ""]]).toString();
+    await openApp(incoming.toString());
+    await vi.waitFor(() => expect(localStorage.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull());
+    expect(container.querySelector("output")?.textContent).toBe("signed-out");
+    expect(container.textContent).not.toContain("Untrusted private provider prose");
+    expect(h.tokenRequests).toBe(0);
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(genericNavigate).not.toHaveBeenCalled();
+    stop();
+  });
   it("retains the original referral proof and consumes its fragment after a cold return", async () => {
     const referral = "validReferralCode123456789";
     window.history.replaceState(null, "", "/map#referral=" + referral + "&invite=kept");
@@ -388,6 +666,58 @@ describe("installed iPhone email link, relay and App consumer", () => {
     await vi.waitFor(() => expect(h.referralBodies).toHaveLength(1));
     expect(h.referralBodies[0]).toEqual({ code: referral, authAttemptId: attempt, signupProof: "trusted-referral-proof" });
     await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/map#invite=kept"));
+  });
+
+  // The return URL is not the page the reader is on, so cleaning its referral
+  // fragment must not rewrite this page's history entry before the push.
+  it("leaves the current history entry alone when a warm return consumes a referral", async () => {
+    const referral = "validReferralCode123456789";
+    window.history.replaceState(null, "", "/map#referral=" + referral + "&invite=kept");
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
+    window.history.replaceState({ page: "login" }, "", "/login");
+    await openApp(await emailCallback());
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/map#invite=kept"));
+    expect(h.referralBodies).toHaveLength(1);
+    expect(`${window.location.pathname}${window.location.hash}`).toBe("/login");
+    expect(window.history.state).toEqual({ page: "login" });
+  });
+
+  it("keeps the signed-in Add account email path implicit", async () => {
+    window.history.replaceState(null, "", "/login?add=1");
+    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test")).status).toBe("sent"); });
+    expect(h.canonicalEmail).toHaveBeenCalledOnce();
+    expect(h.otpBody).toBeNull();
+    expect(new URL(h.callbackUrl).searchParams.has("native")).toBe(false);
+    expect(container.querySelector("output")?.textContent).toBe("original");
+  });
+
+  it("does not start the captured account identity read after switching during referral attribution", async () => {
+    window.history.replaceState(null, "", "/map#referral=validReferralCode123456789");
+    let finish!: () => void;
+    h.referralDelay = new Promise<void>((resolve) => { finish = resolve; });
+    await act(async () => { await actions.signInWithEmail("native@example.test"); });
+    await openApp(await emailCallback());
+    await vi.waitFor(() => expect(h.referralBodies).toHaveLength(1));
+    await act(async () => { await actions.switchAccount("original"); });
+    localStorage.setItem("pubmax_handle", "bob");
+    await act(async () => { finish(); await Promise.resolve(); });
+    expect(h.identityRequests).toBe(0);
+    expect(localStorage.getItem("pubmax_handle")).toBe("bob");
+    expect(sessionStorage.getItem("pubmax:referral-follow-handle")).toBeNull();
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+  it("does not store the captured account handle after switching during the actual identity read", async () => {
+    let finish!: () => void;
+    h.identityDelay = new Promise<void>((resolve) => { finish = resolve; });
+    await act(async () => { await actions.signInWithEmail("native@example.test", "/map"); });
+    await openApp(await emailCallback());
+    await vi.waitFor(() => expect(h.identityRequests).toBe(1));
+    await act(async () => { await actions.switchAccount("original"); });
+    localStorage.setItem("pubmax_handle", "bob");
+    await act(async () => { finish(); await Promise.resolve(); });
+    expect(localStorage.getItem("pubmax_handle")).toBe("bob");
+    expect(h.navigate).not.toHaveBeenCalled();
   });
   it("preserves the active account's canonical handle when the provider's previous identity read settles", async () => {
     h.realIdentity = true;
@@ -448,6 +778,207 @@ describe("installed iPhone email link, relay and App consumer", () => {
     expect(h.signOut).not.toHaveBeenCalled();
     await act(async () => { finish(); await signedOut; });
     expect(container.querySelector("output")?.textContent).toBe("signed-out");
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("mounted legacy callback account ownership with real identity and referral helpers", () => {
+  const a = { ...replacement, access_token: `${token}-account-a` };
+  const b = { ...original, access_token: `${token}-account-b` };
+
+  function captureFullNavigation() {
+    const browser = window;
+    const location = { get href() { return browser.location.href; }, get origin() { return browser.location.origin; }, assign: vi.fn() };
+    vi.stubGlobal("window", new Proxy({}, {
+      get: (_target, key) => {
+        if (key === "location") return location;
+        const value = Reflect.get(browser, key, browser);
+        return ["addEventListener", "removeEventListener", "dispatchEvent", "setTimeout", "clearTimeout"].includes(String(key))
+          ? value.bind(browser) : value;
+      },
+    }));
+    return location.assign;
+  }
+
+  async function mountLegacyCallback(withReferral = true) {
+    h.platform = null;
+    h.realIdentity = true;
+    h.setSession.mockImplementation(async () => {
+      h.session = a;
+      h.subscriber?.("SIGNED_IN", a);
+      return { data: { session: a, user: a.user }, error: null };
+    });
+    window.history.replaceState(null, "", withReferral ? "/map#referral=validReferralCode123456789" : "/map");
+    await act(async () => { expect((await actions.signInWithEmail("native@example.test", withReferral ? undefined : "/map")).status).toBe("sent"); });
+    const callback = new URL(h.callbackUrl);
+    if (withReferral) expect(callback.searchParams.get("_referralSignupProof")).toBe("trusted-referral-proof");
+    const landing = new URL("/map", window.location.origin);
+    landing.searchParams.set("_authCallback", "1");
+    landing.searchParams.set("_authAttempt", callback.searchParams.get("_authAttempt")!);
+    if (withReferral) landing.searchParams.set("_referralSignupProof", callback.searchParams.get("_referralSignupProof")!);
+    landing.hash = new URLSearchParams({ access_token: a.access_token, refresh_token: a.refresh_token }).toString();
+    await act(async () => root.unmount());
+    window.history.replaceState(null, "", landing);
+    root = createRoot(container);
+    await act(async () => root.render(createElement(AuthProvider, null, createElement(Probe))));
+    expect(h.setSession).toHaveBeenCalledOnce();
+  }
+
+  it.each(["switch", "return", "refresh"] as const)("settles legacy referral parsing under the captured account generation after %s", async (transition) => {
+    const assign = captureFullNavigation();
+    const transport = fetch;
+    let release!: () => void;
+    let parsing = false;
+    let aReads = 0;
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), window.location.href).pathname;
+      if (path === "/api/referrals/claim-attribution") {
+        expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${a.access_token}`);
+        const response = Response.json({ inviterHandle: "friend" });
+        response.json = async () => { parsing = true; await delayed; return { inviterHandle: "friend" }; };
+        return response;
+      }
+      if (path === "/api/identity/handle/current") {
+        const bearer = new Headers(init?.headers).get("authorization");
+        return Response.json({ handle: bearer === `Bearer ${a.access_token}` ? (++aReads === 1 ? "alice" : "alice_new") : "bob" });
+      }
+      return transport(input, init);
+    });
+    await mountLegacyCallback();
+    await vi.waitFor(() => expect(parsing).toBe(true));
+    await act(async () => {
+      if (transition === "refresh") h.subscriber?.("TOKEN_REFRESHED", a);
+      else {
+        h.session = b; h.subscriber?.("SIGNED_IN", b);
+        if (transition === "return") { h.session = a; h.subscriber?.("SIGNED_IN", a); }
+      }
+    });
+    const handle = transition === "switch" ? "bob" : transition === "return" ? "alice_new" : "alice";
+    const owner = transition === "switch" ? "original" : "replacement";
+    await vi.waitFor(() => expect(actions.handle).toBe(handle));
+    const records = readDeviceAccounts(localStorage);
+    await act(async () => { release(); });
+    expect(actions.user?.id).toBe(owner);
+    expect(actions.handle).toBe(handle);
+    expect(localStorage.getItem("pubmax_account_owner")).toBe(owner);
+    expect(localStorage.getItem("pubmax_handle")).toBe(handle);
+    expect(readDeviceAccounts(localStorage)).toEqual(records);
+    expect(sessionStorage.getItem("pubmax:referral-follow-handle")).toBe(transition === "refresh" ? "friend" : null);
+    expect(assign).not.toHaveBeenCalled();
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
+  it.each(["switch", "return"] as const)("does not publish a legacy identity or destination after %s during response parsing", async (transition) => {
+    const assign = captureFullNavigation();
+    const transport = fetch;
+    let release!: () => void;
+    let oldReads = 0;
+    let oldGeneration = true;
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(String(input), window.location.href).pathname !== "/api/identity/handle/current") return transport(input, init);
+      const bearer = new Headers(init?.headers).get("authorization");
+      if (bearer !== `Bearer ${a.access_token}`) return Response.json({ handle: "bob" });
+      if (!oldGeneration) return Response.json({ handle: "alice_new" });
+      oldReads += 1;
+      const response = Response.json({});
+      response.json = async () => { await delayed; return { handle: transition === "switch" ? null : "alice_old" }; };
+      return response;
+    });
+    await mountLegacyCallback(false);
+    expect(oldReads).toBe(2);
+    await act(async () => {
+      oldGeneration = false;
+      h.session = b; h.subscriber?.("SIGNED_IN", b);
+      if (transition === "return") { h.session = a; h.subscriber?.("SIGNED_IN", a); }
+    });
+    const handle = transition === "switch" ? "bob" : "alice_new";
+    const owner = transition === "switch" ? "original" : "replacement";
+    await vi.waitFor(() => expect(actions.handle).toBe(handle));
+    const records = readDeviceAccounts(localStorage);
+    await act(async () => { release(); });
+    expect(actions.user?.id).toBe(owner);
+    expect(actions.handle).toBe(handle);
+    expect(actions.identityResolved).toBe(true);
+    expect(localStorage.getItem("pubmax_account_owner")).toBe(owner);
+    expect(localStorage.getItem("pubmax_handle")).toBe(handle);
+    expect(readDeviceAccounts(localStorage)).toEqual(records);
+    expect(sessionStorage.getItem("pubmax:referral-follow-handle")).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
+  it("does not retry a legacy referral after returning to A during backoff", async () => {
+    const assign = captureFullNavigation();
+    const transport = fetch;
+    let claims = 0;
+    let aReads = 0;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), window.location.href).pathname;
+      if (path === "/api/referrals/claim-attribution") {
+        claims += 1;
+        return new Response(null, { status: 503, headers: { "retry-after": "0.02" } });
+      }
+      if (path === "/api/identity/handle/current") {
+        const bearer = new Headers(init?.headers).get("authorization");
+        return Response.json({ handle: bearer === `Bearer ${a.access_token}` ? (++aReads === 1 ? "alice" : "alice_new") : "bob" });
+      }
+      return transport(input, init);
+    });
+    await mountLegacyCallback();
+    await vi.waitFor(() => expect(claims).toBe(1));
+    await act(async () => {
+      h.session = b; h.subscriber?.("SIGNED_IN", b);
+      h.session = a; h.subscriber?.("SIGNED_IN", a);
+    });
+    await vi.waitFor(() => expect(actions.handle).toBe("alice_new"));
+    const records = readDeviceAccounts(localStorage);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+    expect(claims).toBe(1);
+    expect(localStorage.getItem("pubmax_handle")).toBe("alice_new");
+    expect(readDeviceAccounts(localStorage)).toEqual(records);
+    expect(sessionStorage.getItem("pubmax:referral-follow-handle")).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("makes a fresh canonical read for a synchronous A-B-A generation", async () => {
+    h.realIdentity = true;
+    const transport = fetch;
+    let release!: () => void;
+    let aReads = 0;
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(String(input), window.location.href).pathname !== "/api/identity/handle/current") {
+        return transport(input, init);
+      }
+      const bearer = new Headers(init?.headers).get("authorization");
+      if (bearer !== `Bearer ${a.access_token}`) return Response.json({ handle: "bob" });
+      if (++aReads !== 1) return Response.json({ handle: "alice_new" });
+      const response = Response.json({ handle: "alice_old" });
+      response.json = async () => { await delayed; return { handle: "alice_old" }; };
+      return response;
+    });
+    await act(async () => { h.session = a; h.subscriber?.("SIGNED_IN", a); });
+    expect(aReads).toBe(1);
+    try {
+      await act(async () => {
+        h.session = b; h.subscriber?.("SIGNED_IN", b);
+        h.session = a; h.subscriber?.("SIGNED_IN", a);
+      });
+      await vi.waitFor(() => expect(aReads).toBe(2));
+      await vi.waitFor(() => expect(actions.handle).toBe("alice_new"));
+    } finally {
+      await act(async () => { release(); });
+    }
+    expect(actions.user?.id).toBe("replacement");
+    expect(actions.handle).toBe("alice_new");
+    expect(actions.identityResolved).toBe(true);
+    expect(localStorage.getItem("pubmax_account_owner")).toBe("replacement");
+    expect(localStorage.getItem("pubmax_handle")).toBe("alice_new");
+    expect(readDeviceAccounts(localStorage).find((record) => record.userId === "replacement")?.handle).toBe("alice_new");
+    expect(sessionStorage.getItem("pubmax:referral-follow-handle")).toBeNull();
     expect(h.navigate).not.toHaveBeenCalled();
   });
 });

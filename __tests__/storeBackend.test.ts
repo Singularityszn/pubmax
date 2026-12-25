@@ -11,6 +11,8 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 import {
   createFailSoftGuard,
+  isMissingTableSchema,
+  isUniqueViolation,
   missingTables,
   selectStore,
 } from "@/lib/storeBackend";
@@ -104,6 +106,16 @@ describe("storeBackend", () => {
     );
   });
 
+  it("detects missing-table PostgREST shapes", () => {
+    const miss = missingTables("price_confirms");
+    expect(
+      miss(new Error("Could not find the table 'public.price_confirms' in the schema cache")),
+    ).toBe(true);
+    expect(miss(new Error('relation "public.price_confirms" does not exist'))).toBe(true);
+    expect(isMissingTableSchema(new Error("Could not find the table 'public.plans' in the schema cache"), ["plans", "plan_stops"])).toBe(true);
+    expect(miss(new Error("permission denied"))).toBe(false);
+  });
+
   it.each([
     ["an outage (PGRST002)", "Could not query the database for the schema cache. Retrying."],
     ["another table (PGRST205)", "Could not find the table 'public.plans' in the schema cache"],
@@ -117,6 +129,73 @@ describe("storeBackend", () => {
 describe("createFailSoftGuard", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("routes a missing-table error to onSchemaMiss and warns once (deduped)", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const guardObj = createFailSoftGuard({
+      tag: "test-store",
+      tables: ["widgets", "gadgets"],
+      migrationHint: "apply migration 9999",
+    });
+    const schemaMiss = () =>
+      Promise.reject(new Error("Could not find the table 'public.widgets' in the schema cache"));
+    const run = async () => {
+      await schemaMiss();
+      return "durable";
+    };
+    const first = await guardObj.guard<string>({
+      context: "read",
+      run,
+      onSchemaMiss: async () => "memory",
+      onError: () => "soft",
+    });
+    const second = await guardObj.guard<string>({
+      context: "read",
+      run,
+      onSchemaMiss: async () => "memory",
+      onError: () => "soft",
+    });
+    expect(first).toBe("memory");
+    expect(second).toBe("memory");
+    // One warn per context for the whole guard lifetime (deduped).
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("applying schema-miss policy"),
+      expect.any(String),
+    );
+    // resetWarnings re-arms the dedupe.
+    guardObj.resetWarnings();
+    await guardObj.guard<string>({
+      context: "read",
+      run,
+      onSchemaMiss: async () => "memory",
+      onError: () => "soft",
+    });
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs with the bound tag then returns onError for a non-schema error", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const guardObj = createFailSoftGuard({
+      tag: "test-store",
+      tables: "widgets",
+      migrationHint: "apply migration 9999",
+    });
+    const result = await guardObj.guard<string>({
+      context: "read",
+      run: async () => {
+        throw new Error("connection reset");
+      },
+      onSchemaMiss: async () => "memory",
+      message: "read failed — returning empty",
+      onError: () => "soft",
+    });
+    expect(result).toBe("soft");
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[test-store] read failed — returning empty:",
+      "connection reset",
+    );
   });
 
   it("rethrows a non-schema error when no onError is given", async () => {
@@ -134,5 +213,17 @@ describe("createFailSoftGuard", () => {
         onSchemaMiss: async () => "memory",
       }),
     ).rejects.toThrow("boom");
+  });
+
+  it("recognises only Postgres unique_violation 23505", () => {
+    expect(isUniqueViolation({ code: "23505" })).toBe(true);
+    expect(isUniqueViolation({ code: "23503" })).toBe(false);
+    expect(isUniqueViolation({})).toBe(false);
+    expect(isUniqueViolation(null)).toBe(false);
+    expect(isUniqueViolation(undefined)).toBe(false);
+    const messageOnly: { code?: string; message?: string } = {
+      message: "duplicate key value violates unique constraint",
+    };
+    expect(isUniqueViolation(messageOnly)).toBe(false);
   });
 });

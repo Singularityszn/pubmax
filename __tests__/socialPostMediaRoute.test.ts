@@ -47,6 +47,7 @@ function serve(): Promise<Response> {
 }
 
 describe("Social photo delivery route", () => {
+
   it("returns authorized bytes without a reusable redirect", async () => {
     const response = await serve();
     expect(response.status).toBe(200);
@@ -69,5 +70,14 @@ describe("Social photo delivery route", () => {
     state.readError = true;
     expect((await serve()).status).toBe(404);
     expect(state.imageReads).toBe(0);
+  });
+
+  it.each(["missing", "error"] as const)("keeps the missing-photo envelope when Storage is %s", async (image) => {
+    state.image = image;
+    const response = await serve();
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Location")).toBeNull();
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toMatchObject({ code: "NOT_FOUND" });
   });
 });

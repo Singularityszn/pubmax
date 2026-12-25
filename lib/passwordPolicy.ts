@@ -79,7 +79,7 @@ type PasswordRule = {
   test: (value: string) => boolean;
 };
 
-const PASSWORD_RULES: readonly PasswordRule[] = [
+export const PASSWORD_RULES: readonly PasswordRule[] = [
   {
     id: "length",
     label: `${MIN_PASSWORD_LENGTH} characters or more`,

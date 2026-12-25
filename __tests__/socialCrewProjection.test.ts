@@ -157,6 +157,7 @@ function expectUnavailable(run: () => unknown): void {
 }
 
 describe("Social Crew detail projection", () => {
+
   it("projects exact current fields, canonical dates, distinct revisions, and no legacy Plan crew", () => {
     const result = projectSocialCrewRead(rawCrew(), viewer());
 
@@ -248,6 +249,30 @@ describe("Social Crew detail projection", () => {
     expect(projectSocialCrewRead(rawCrew({ visibility }), viewer({ ownerRelationship: "blocked" }))).toBeNull();
   });
 
+  it("keeps nullable Night Area while explicitly copying every context field", () => {
+    const plan = planState();
+    plan.context = { ...plan.context!, nightArea: null };
+
+    expect(projectSocialCrewRead(rawCrew(), viewer({ plan }))).toMatchObject({
+      nightArea: null,
+      plan: { context: { nightArea: null } },
+    });
+  });
+
+  it.each([
+    ["draft", "planning"],
+    ["ready", "planning"],
+    ["active", "live"],
+    ["ending", "live"],
+    ["completed", "ended"],
+    ["abandoned", "ended"],
+  ] as const)("maps %s status to %s phase", (status, phase) => {
+    const plan = planState();
+    plan.plan.status = status;
+
+    expect(projectSocialCrewRead(rawCrew(), viewer({ plan }))).toMatchObject({ phase });
+  });
+
   it("projects a preview through its exact allowlist", () => {
     const raw = rawCrew({
       joinRequestState: "pending",
@@ -321,6 +346,32 @@ describe("Social Crew detail projection", () => {
     }],
   ] as const)("fails closed for malformed %s", (_label, run) => {
     expectUnavailable(run);
+  });
+
+  it.each([
+    ["member ID", "memberId", OWNER_MEMBER_ID],
+    ["account binding", "accountId", OWNER_ACCOUNT_ID],
+    ["profile binding", "profileId", OWNER_PROFILE_ID],
+    ["Plan member binding", "planMemberId", OWNER_PLAN_MEMBER_ID],
+  ] as const)("rejects duplicate %s", (_label, field, duplicate) => {
+    const members = structuredClone(rawCrew().members);
+    members[1] = { ...members[1]!, [field]: duplicate };
+
+    expectUnavailable(() => projectSocialCrewRead(rawCrew({ members }), viewer()));
+  });
+
+  it("rejects duplicate Stop positions", () => {
+    const plan = planState();
+    plan.stops[1]!.position = 0;
+
+    expectUnavailable(() => projectSocialCrewRead(rawCrew(), viewer({ plan })));
+  });
+
+  it("rejects an action for a Stop absent from the canonical route", () => {
+    const plan = planState();
+    plan.actions![0]!.stopPosition = 7;
+
+    expectUnavailable(() => projectSocialCrewRead(rawCrew(), viewer({ plan })));
   });
 });
 
@@ -438,6 +489,17 @@ describe("Social Crew list projection", () => {
     expect(JSON.stringify(result)).not.toContain(MEMBER_PROFILE_ID);
     expect(result.items[0]).not.toHaveProperty("plan");
     expect(result.items[0]).not.toHaveProperty("joinRequestState");
+  });
+
+  it("returns no cursor for a coherent terminal page", () => {
+    const encodeCursor = vi.fn(() => "must-not-run");
+    const result = projectSocialCrewListPage(rawListPage({
+      hasMore: false,
+      cursorPosition: null,
+    }), memberActor, encodeCursor);
+
+    expect(result.nextCursor).toBeNull();
+    expect(encodeCursor).not.toHaveBeenCalled();
   });
 
   it.each([

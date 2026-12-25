@@ -121,6 +121,20 @@ describe("memory store: withdrawn authors leave saves and derivatives", () => {
       expect.objectContaining({ kind: "repost", author: { handle: "bob" } }),
     ]);
   });
+
+  it("pages over what is left, so a dropped save never makes a page skip", async () => {
+    const { store, post } = harness();
+    const kept = await post(carol);
+    const withdrawn = await post(alice, { nameHidden: true });
+    await store.setDesired(bob, kept.id, "save", true);
+    await store.setDesired(bob, withdrawn.id, "save", true);
+
+    state.withdrawn.add("alice");
+    expect(await store.listSaved(bob, { limit: 1 })).toMatchObject({
+      items: [{ post: { id: kept.id } }],
+      nextCursor: null,
+    });
+  });
 });
 
 const sourceId = "11111111-1111-4111-8111-111111111111";

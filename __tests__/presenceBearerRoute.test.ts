@@ -86,6 +86,15 @@ describe.each(["/api/presence", `/api/presence?venueId=${VENUE}`])("%s bearer bo
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
+  it("continues to return real rows for a verified bearer", async () => {
+    const response = await GET(new Request(`https://app.test${path}`, {
+      headers: { authorization: "Bearer fixture-bearer" },
+    }));
+    const { presence } = await response.json() as { presence: PresenceDTO[] };
+    expect(presence.filter((row) => row.provenance !== "demo").map((row) => row.handle)).toEqual([ME]);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
   it("returns the viewer's row when Next supplies its runtime Request implementation", async () => {
     // The launch presence contract permits the verified viewer's own row.
     // Next's request uses a different Request implementation from Node's.
@@ -95,5 +104,17 @@ describe.each(["/api/presence", `/api/presence?venueId=${VENUE}`])("%s bearer bo
     }));
     const { presence } = await response.json() as { presence: PresenceDTO[] };
     expect(presence.filter((row) => row.provenance !== "demo").map((row) => row.handle)).toEqual([ME]);
+  });
+
+  it.each([false, true])("returns only demo rows for a bearerless runtime request with resume cookie %s", async (withCookie) => {
+    const response = await GET(new RuntimeRequest(`https://app.test${path}`, {
+      headers: withCookie
+        ? { cookie: `${AUTH_RESUME_COOKIE}=${encodeAuthResumeCookie({ refreshToken: "fixture-refresh-token", email: null })}` }
+        : {},
+    }));
+    const { presence } = await response.json() as { presence: PresenceDTO[] };
+    expect(presence.length).toBeGreaterThan(0);
+    expect(presence.every((row) => row.provenance === "demo")).toBe(true);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 });

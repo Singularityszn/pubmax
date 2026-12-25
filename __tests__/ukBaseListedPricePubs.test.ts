@@ -5,6 +5,7 @@ import { basePubsWithLoggedPints, knownBasePints, pintsByBasePub } from "@/lib/l
 import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
+import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 
 describe("listed prices on UK base pubs", () => {
   it("paints a listed pint on its own base pin, however old", () => {
@@ -38,7 +39,28 @@ describe("listed prices on UK base pubs", () => {
     const confirmed = [{ ...answer[0]!, price: 4.49, confirmed: true as const }];
     expect(basePubsWithLoggedPints(pubs, pintsByBasePub(confirmed, known))[1]?.loggedPint).toEqual([449, "2026-12-20"]);
   });
+  it("retains listed prices with empty or invalid dates through the shard", () => {
+    for (const date of ["", "invalid", "2999-01-01"]) {
+      const shard = { pubs: [["n42", "The Anchor", "", 49.9, -6.3, ""]], listedPints: { n42: [535, date] } };
+      const pubs = parseUkBaseShard(shard);
+      expect(pubs[0]?.listedPint).toEqual([535, date]);
+      expect(ukBaseListedPintsMatchShard(shard.listedPints, shard.pubs)).toBe(true);
+      expect(ukBasePubsToGeoJSON(pubs).features[0]?.properties?.listedPriceGbp).toBe(5.35);
+    }
+    expect(ukBaseListedPintsMatchShard({ n42: [-1, ""] }, [["n42"]])).toBe(false);
+  });
+  it("validates the listed pint the parser paints on an unnamed base pub", () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    const shard = {
+      pubs: [["w254807250", "", "", 53.4, -3.0, "venue-liv-1ogjkah"]],
+      listedPints: { w254807250: [520, observedAt] },
+    };
+    expect(parseUkBaseShard(shard)[0]).toMatchObject({ unnamed: true, listedPint: [520, observedAt] });
+    expect(ukBaseListedPintsMatchShard(shard.listedPints, shard.pubs)).toBe(true);
+    expect(ukBaseListedPintsMatchShard({ n99: [520, observedAt] }, shard.pubs)).toBe(false);
+  });
 });
+
 
 it("uses unrecorded beer servings while retaining named non-pint measures", () => {
   const row: UkPriceBundleRow = { venueId: "venue-1137z1c", name: "The Lexington", category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Menu", observedAt: "2026-11-22", basis: null, sampleSize: null, drinkLabel: "Amstel", servingSize: "unknown" };

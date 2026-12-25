@@ -39,6 +39,17 @@ describe("listForReview — the hidden queue", () => {
     // actor_hash must never ride along in the moderator DTO.
     expect(JSON.stringify(queue[0])).not.toContain("secret-hash");
   });
+
+  it("returns pending comments for the pending queue only", async () => {
+    __addMemoryCommentForTest("drop-2", {
+      handle: "ale",
+      body: "pending one",
+      actorHash: "h",
+      status: "pending",
+    });
+    expect(await commentsStore().listForReview("hidden")).toHaveLength(0);
+    expect(await commentsStore().listForReview("pending")).toHaveLength(1);
+  });
 });
 
 describe("moderate — restore / keep hidden", () => {
@@ -72,5 +83,9 @@ describe("moderate — restore / keep hidden", () => {
     expect((await commentsStore().listComments("drop-1")).map((c) => c.body)).not.toContain(
       "stay hidden",
     );
+  });
+
+  it("returns false for an unknown comment id", async () => {
+    expect(await commentsStore().moderate("no-such-id", "visible")).toBe(false);
   });
 });

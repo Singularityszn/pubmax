@@ -42,4 +42,26 @@ describe("saved Plan route price display", () => {
     expect(html).toContain("Gin · No prices yet");
     expect(html).not.toMatch(/£\s*\d/);
   });
+
+  it("does not invent a selected drink price for an unpriced stop", () => {
+    const html = renderToStaticMarkup(<PlanRoute
+      planId="6ab5ca40-836b-4970-9477-d1779fdd31ab"
+      startTime="2026-09-30T18:00:00.000Z"
+      stops={[base]}
+    />);
+
+    expect(html).not.toMatch(/£\s*\d/);
+  });
+
+  it("does not show a malformed stored drink claim", () => {
+    const html = renderToStaticMarkup(<PlanRoute
+      planId="6ab5ca40-836b-4970-9477-d1779fdd31ab"
+      startTime="2026-09-30T18:00:00.000Z"
+      stops={[{ ...base, selectedDrinkPriceEvidence: {
+        category: "beer", pence: 550, serving: null, source: "community", reportedAt: "2026-09-25T12:00:00.000Z",
+      } }]}
+    />);
+
+    expect(html).not.toMatch(/£\s*\d/);
+  });
 });

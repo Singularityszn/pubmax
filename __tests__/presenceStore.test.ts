@@ -75,6 +75,24 @@ describe("expiry", () => {
 });
 
 describe("re-mark refreshes expiry (UPSERT on actor+venue)", () => {
+  it("keeps ONE row per actor+venue and refreshes its expiry, not two rows", async () => {
+    await markPresence({ handle: HANDLE, venueId: VENUE, actorHash: ACTOR }, T0);
+
+    // Re-mark the SAME actor+venue an hour later — this must refresh in place.
+    const later = T0 + 60 * 60 * 1000;
+    await markPresence({ handle: HANDLE, venueId: VENUE, actorHash: ACTOR }, later);
+
+    // Exactly one row (not two): the unique (actor_hash, venue_id) key upserts.
+    const rows = await recentPresence(undefined, later + 1);
+    expect(rows).toHaveLength(1);
+
+    // The refreshed row now lives 2h from the *second* mark: it survives past
+    // where the original would have expired.
+    const originalExpiry = T0 + PRESENCE_TTL_MS;
+    const stillLive = await recentPresence(undefined, originalExpiry + 1);
+    expect(stillLive).toHaveLength(1);
+  });
+
   it("moves a person to the pub they marked last: one pub at a time", async () => {
     await markPresence({ handle: HANDLE, venueId: VENUE, actorHash: ACTOR }, T0);
     await markPresence({ handle: HANDLE, venueId: "venue-the-other-pub", actorHash: ACTOR }, T0 + 60_000);
@@ -107,6 +125,14 @@ describe("public DTO — no actor_hash leak", () => {
 });
 
 describe("input hygiene", () => {
+  it("ignores a blank handle / venue / actor (no row written)", async () => {
+    await markPresence({ handle: "", venueId: VENUE, actorHash: ACTOR }, T0);
+    await markPresence({ handle: HANDLE, venueId: "", actorHash: ACTOR }, T0);
+    await markPresence({ handle: HANDLE, venueId: VENUE, actorHash: "" }, T0);
+    const rows = await recentPresence(undefined, T0 + 1);
+    expect(rows).toHaveLength(0);
+  });
+
   it("strips inline HTML / control chars from the stored handle", async () => {
     await markPresence(
       { handle: "  ev<il>il  spacer ", venueId: VENUE, actorHash: ACTOR },
@@ -116,5 +142,12 @@ describe("input hygiene", () => {
     expect(rows).toHaveLength(1);
     expect(defined(rows[0]).handle).not.toContain("<");
     expect(defined(rows[0]).handle).not.toContain(">");
+  });
+});
+
+describe("fail-soft contract", () => {
+  it("recentPresence never throws — returns [] when there is nothing", async () => {
+    await expect(recentPresence(undefined, T0)).resolves.toEqual([]);
+    await expect(recentPresence("venue-nobody-here", T0)).resolves.toEqual([]);
   });
 });

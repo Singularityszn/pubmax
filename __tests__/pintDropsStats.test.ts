@@ -89,6 +89,13 @@ describe("GET /api/pint-drops/stats", () => {
       streak: { activeDays: 1 },
     });
   });
+  it("400s (flat envelope) when no handle is supplied", async () => {
+    const res = await statsFor();
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body).toMatchObject({ code: "handle_required", retryable: false });
+    expect(typeof body.error).toBe("string");
+  });
 
   it("summarises a contributor's priced drops by borough", async () => {
     drop({ venueId: "venue-hack1", priceGbp: 4.5 });
@@ -109,6 +116,15 @@ describe("GET /api/pint-drops/stats", () => {
       { borough: "Camden", count: 1 },
     ]);
     expect(stats.streak.current).toBeGreaterThanOrEqual(1);
+  });
+
+  it("returns an empty summary for a handle with no drops", async () => {
+    const res = await statsFor("nobody");
+    expect(res.status).toBe(200);
+    const { stats } = await res.json();
+    expect(stats.pintsMapped).toBe(0);
+    expect(stats.byBorough).toEqual([]);
+    expect(stats.streak.current).toBe(0);
   });
 
   it("shares no prices in 2027 for twelve prices mapped only in 2026", async () => {

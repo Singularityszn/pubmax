@@ -366,6 +366,113 @@ describe("shared contribution auth invalidation", () => {
     });
   });
 
+
+  it("reports the provider read as pending until it answers, even with nothing", async () => {
+    let answer: (value: null) => void = () => {};
+    authAvailability.loadSupabase.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const container = globalThis.document.createElement("div");
+    root = createRoot(container);
+
+    await commitReactWork(async () => {
+      root?.render(
+        createElement(
+          AuthProvider,
+          null,
+          createElement(Consumer, { name: "providers" }),
+        ),
+      );
+      await Promise.resolve();
+    });
+    expect(consumers.get("providers")?.auth.socialProvidersResolved).toBe(false);
+
+    await commitReactWork(async () => {
+      answer(null);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const auth = consumers.get("providers")?.auth;
+    expect(auth?.socialProvidersResolved).toBe(true);
+    expect(auth?.socialProviders).toEqual({ google: false, apple: false, microsoft: false });
+  });
+
+  it("starts Microsoft OAuth through Supabase with Azure scopes", async () => {
+    const container = globalThis.document.createElement("div");
+    root = createRoot(container);
+
+    await commitReactWork(async () => {
+      root?.render(
+        createElement(
+          AuthProvider,
+          null,
+          createElement(Consumer, { name: "microsoft" }),
+        ),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    authAvailability.guard.mockImplementationOnce(async (_provider, start) => ({
+      availability: { google: false, apple: false, microsoft: true },
+      result: await start(),
+    }));
+
+    const auth = consumers.get("microsoft")?.auth;
+    await commitReactWork(async () => {
+      await auth?.signInWithMicrosoft();
+    });
+
+    expect(authAvailability.guard).toHaveBeenCalledWith("microsoft", expect.any(Function), expect.any(Function));
+    expect(providerState.supabaseOAuth).toHaveBeenCalledWith({
+      provider: "azure",
+      options: {
+        redirectTo: "http://localhost/auth-callback",
+        scopes: "email openid profile",
+      },
+    });
+  });
+
+  it("uses an explicit destination for OAuth and welcome-back email callbacks", async () => {
+    const container = globalThis.document.createElement("div");
+    root = createRoot(container);
+    const destination = "/add/karan?auto=1";
+
+    await commitReactWork(async () => {
+      root?.render(
+        createElement(
+          AuthProvider,
+          null,
+          createElement(Consumer, { name: "login" }),
+        ),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    authAvailability.guard.mockImplementationOnce(async (_provider, start) => ({
+      availability: { google: true, apple: false , microsoft: false },
+      result: await start(),
+    }));
+
+    const auth = consumers.get("login")?.auth;
+    await auth?.signInWithGoogle(destination);
+    expect(authRedirect.begin).toHaveBeenLastCalledWith(
+      "http://localhost/map",
+      destination,
+      expect.any(Object),
+      expect.any(Function),
+    );
+
+    await auth?.resumeSignIn(destination);
+    expect(authRedirect.begin).toHaveBeenLastCalledWith(
+      "http://localhost/map",
+      destination,
+      expect.any(Object),
+      expect.any(Function),
+    );
+  });
+
   it("starts Google OAuth through Supabase without a product session", async () => {
     providerState.session = null;
     const container = globalThis.document.createElement("div");
@@ -399,5 +506,39 @@ describe("shared contribution auth invalidation", () => {
       provider: "google",
       options: { redirectTo: "http://localhost/auth-callback" },
     });
+  });
+});
+
+describe("identity read retry", () => {
+  it("reads the account's identity again after a read that failed", async () => {
+    const container = globalThis.document.createElement("div");
+    root = createRoot(container);
+
+    await commitReactWork(async () => {
+      root?.render(
+        createElement(
+          AuthProvider,
+          null,
+          createElement(Consumer, { name: "page" }),
+        ),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    await vi.waitFor(() => {
+      expect(identityRead.resolve).toHaveBeenCalledTimes(1);
+    });
+    expect(consumers.get("page")?.auth.identityResolved).toBe(false);
+
+    await commitReactWork(async () => {
+      consumers.get("page")?.auth.retryIdentity();
+      await Promise.resolve();
+    });
+
+    await vi.waitFor(() => {
+      expect(identityRead.resolve).toHaveBeenCalledTimes(2);
+    });
+    expect(identityRead.resolve.mock.calls[1]?.[0]).toBe("account-a");
   });
 });

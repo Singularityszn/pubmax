@@ -162,6 +162,19 @@ it("leaves no blank behind a failed move, and brings the photo back on a reopen 
   expect(await loadMomentDraft("guest")).toBeNull();
 });
 
+it("does not take a replacement guest draft on a retry", async () => {
+  await saveMomentDraft(stored("guest", "First", "first.jpg"));
+  await open();
+  database.failPut = (row) => row.ownerKey === "host" ? quota() : null;
+  await identify("host");
+  database.failPut = null;
+  await saveMomentDraft(stored("guest", "Someone else", "second.jpg"));
+  await press("Bring it back");
+  expect(photos()).toEqual([]);
+  expect((await loadMomentDraft("guest"))?.caption).toBe("Someone else");
+  expect(await loadMomentDraft("host")).toBeNull();
+});
+
 it("keeps an account draft until it is cleared, then brings the guest's back", async () => {
   await saveMomentDraft(stored("guest", "Guest words", "guest.jpg"));
   await saveMomentDraft(stored("host", "Account words"));
@@ -280,6 +293,38 @@ it("resumes photos still unread when a provider sign-in replaces the page", asyn
   expect(await loadMomentDraft("guest")).toBeNull();
 });
 
+it("keeps a photo finished as the page is replaced, before any autosave", async () => {
+  fitMomentPhoto.mockResolvedValue({ outcome: "fitted", file: jpegFile("one.jpg", 2048) });
+  await open();
+  await choose(jpegFile("one.jpg", HEAVY));
+  await arrive("one.jpg");
+  expect((await loadMomentDraft("guest"))?.media).toHaveLength(1);
+});
+
+it.each([
+  ["between this tab's two reads", 2],
+  ["just before this tab's claim", 3],
+])("shows the account's draft when another tab moves the guest's %s", async (_label, moment) => {
+  await saveMomentDraft(stored("guest", "Under the arches", "guest.jpg"));
+  const guest = (await loadMomentDraft("guest"))!;
+  const transaction = FakeFactory.prototype.open;
+  let reads = 0;
+  vi.spyOn(database, "open").mockImplementation(function (this: FakeFactory, name: string) {
+    reads += 1;
+    if (reads === moment) {
+      const rows = database.databases.get(name)!.stores.get("drafts")!;
+      rows.delete("guest");
+      rows.set("host", { ...guest, ownerKey: "host" });
+    }
+    return transaction.call(database, name);
+  });
+  await identify("host");
+  await open();
+  expect(photos()).toEqual(["guest.jpg"]);
+  expect(status()).toBe("Your unfinished Moment is back.");
+  expect(button("Bring it back")).toBeUndefined();
+});
+
 it("keeps an account's last words when sign-out is tapped straight after typing", async () => {
   await identify("host");
   await open();
@@ -288,6 +333,30 @@ it("keeps an account's last words when sign-out is tapped straight after typing"
   await identify(null);
   expect((await loadMomentDraft("host"))?.caption).toBe("Last words");
   expect(caption().value).toBe("");
+});
+
+it("makes a second account ask for a guest's work that was moving to the first", async () => {
+  fitMomentPhoto
+    .mockResolvedValueOnce({ outcome: "fitted", file: jpegFile("one.jpg", 2048) })
+    .mockReturnValueOnce(Promise.withResolvers<unknown>().promise);
+  await open();
+  await type("Guest words");
+  await choose(jpegFile("one.jpg", HEAVY), jpegFile("two.jpg", HEAVY));
+  await arrive("one.jpg");
+  await identify("host");
+  // The provider and React's user change together here, before the first account can claim.
+  await act(async () => {
+    setProviderIdentity("supabase", "second");
+    auth.user = { id: "second" };
+    root?.render(createElement(MomentCapture));
+  });
+  await autosave();
+  expect(photos()).toEqual([]);
+  expect(caption().value).toBe("");
+  expect(await loadMomentDraft("second")).toBeNull();
+  await press("Bring it back");
+  expect(photos()).toEqual(["one.jpg"]);
+  expect(caption().value).toBe("Guest words");
 });
 
 it("reads the rest when one photo is refused, and still says why", async () => {

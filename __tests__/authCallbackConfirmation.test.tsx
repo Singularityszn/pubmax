@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -168,6 +168,81 @@ async function mount(): Promise<void> {
 }
 
 describe("unowned auth callback confirmation", () => {
+  it.each(["none", "restored", "expired", "banned", "unavailable", "rejected"])(
+    "keeps loading until a %s bootstrap settles without a callback",
+    async (status) => {
+      harness.hasCallback = false;
+      let finishBootstrap!: (value: unknown) => void;
+      let rejectBootstrap!: (reason: Error) => void;
+      harness.bootstrap.mockImplementation(() => new Promise((resolve, reject) => {
+        finishBootstrap = resolve;
+        rejectBootstrap = reject;
+      }));
+
+      await mount();
+      expect(harness.bootstrap).toHaveBeenCalledOnce();
+      expect(container?.querySelector('[data-testid="viewer"]')?.getAttribute("aria-busy")).toBe("true");
+
+      await act(async () => {
+        if (status === "rejected") rejectBootstrap(new Error("offline"));
+        else finishBootstrap({
+          status,
+          session: { access_token: "access-b", refresh_token: "refresh-b" },
+          maskedEmail: "b@example.com",
+          message: "Account unavailable",
+        });
+      });
+
+      expect(container?.querySelector('[data-testid="viewer"]')?.getAttribute("aria-busy")).toBe("false");
+      expect(harness.setSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it("holds one confirmation through StrictMode effect replay", async () => {
+    await act(async () => {
+      root?.render(createElement(
+        StrictMode,
+        null,
+        createElement(AuthProvider, null, createElement(ViewerProbe)),
+      ));
+    });
+
+    await vi.waitFor(() => expect(container?.textContent).toContain("Sign in as person@example.com?"));
+    expect(harness.socialProviderLoads).toHaveBeenCalledTimes(2);
+    expect(container?.textContent?.match(/Sign in as person@example.com\?/g)).toHaveLength(1);
+    expect(harness.scrubCallback).toHaveBeenCalledOnce();
+    expect(harness.mintSession).toHaveBeenCalledOnce();
+    expect(harness.releaseCoordination).toHaveBeenCalledOnce();
+    expect(harness.setSession).not.toHaveBeenCalled();
+
+    const continueButton = [...container!.querySelectorAll("button")].find((button) => button.textContent === "Continue");
+    await act(async () => continueButton?.click());
+    await vi.waitFor(() => expect(harness.setSession).toHaveBeenCalledOnce());
+    expect(container?.textContent).toContain("Signed in as person@example.com.");
+  });
+
+  it.each(["Continue", "Cancel"])("publishes restored B before allowing %s under StrictMode", async (action) => {
+    let finishBootstrap!: (value: unknown) => void;
+    harness.bootstrap.mockImplementation(() => new Promise((resolve) => { finishBootstrap = resolve; }));
+    await act(async () => {
+      root?.render(createElement(StrictMode, null,
+        createElement(AuthProvider, null, createElement(ViewerProbe))));
+    });
+    expect(harness.bootstrap).toHaveBeenCalledOnce();
+    expect(container?.querySelector('[data-testid="viewer"]')?.getAttribute("aria-busy")).toBe("true");
+    expect(container?.textContent).not.toContain("Sign in as person@example.com?");
+    expect(harness.setSession).not.toHaveBeenCalled();
+    await act(async () => finishBootstrap({ status: "local", session: {
+      access_token: "access-b", refresh_token: "refresh-b", user: { id: "account-b", email: "b@example.com" },
+    } }));
+    expect(container?.querySelector('[data-testid="viewer"]')?.textContent).toBe("account-b");
+    expect(container?.querySelector('[data-testid="viewer"]')?.getAttribute("aria-busy")).toBe("false");
+    expect(container?.textContent).toContain("Sign in as person@example.com?");
+    const button = [...container!.querySelectorAll("button")].find((button) => button.textContent === action);
+    await act(async () => button?.click());
+    expect(container?.querySelector('[data-testid="viewer"]')?.textContent).toBe(action === "Continue" ? "account-a" : "account-b");
+    expect(harness.setSession).toHaveBeenCalledTimes(action === "Continue" ? 1 : 0);
+  });
 
   it("keeps an existing account active when the reader cancels another account's callback", async () => {
     harness.existingSession = {
@@ -189,6 +264,68 @@ describe("unowned auth callback confirmation", () => {
     expect(container?.textContent).not.toContain("Sign in as person@example.com?");
     expect(container?.querySelector('[data-testid="viewer"]')?.textContent).toBe("account-b");
     expect(harness.setSession).not.toHaveBeenCalled();
+  });
+
+  it("asks to sign in to this account when the email is unverified", async () => {
+    harness.getUser.mockResolvedValue({
+      data: { user: { id: "account-a", email: "victim@example.com" } },
+      error: null,
+    });
+    harness.mintSession.mockResolvedValue({
+      status: "minted",
+      session: { access_token: accessTokenWithMethod("synthetic-access", "magiclink"), refresh_token: "synthetic-refresh" },
+    });
+    harness.setSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "synthetic-access",
+          refresh_token: "synthetic-refresh",
+          user: { id: "account-a", email: "victim@example.com" },
+        },
+      },
+      error: null,
+    });
+    await mount();
+    await vi.waitFor(() => expect(container?.textContent).toContain("Sign in to this account?"));
+    expect(container?.textContent).not.toContain("victim@example.com");
+    expect(container?.textContent).not.toContain("account-a?");
+    const continueButton = [...container!.querySelectorAll("button")].find((button) => button.textContent === "Continue");
+    await act(async () => continueButton?.click());
+    await vi.waitFor(() => expect(harness.setSession).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(container?.textContent).toContain("Signed in."));
+    expect(container?.textContent).not.toContain("victim@example.com");
+  });
+
+  it("leaves an invalid unowned callback unsigned-in", async () => {
+    harness.getUser.mockResolvedValue({ data: { user: null }, error: new Error("invalid") });
+    await mount();
+    await vi.waitFor(() => expect(container?.textContent).toContain("Sign-in could not be completed."));
+    expect(harness.setSession).not.toHaveBeenCalled();
+  });
+
+  it("does not offer confirmation for mismatched access and refresh identities", async () => {
+    harness.getUser.mockImplementation(async (accessToken: string) => ({
+      data: { user: accessToken === "synthetic-access"
+        ? { id: "account-a", email: "a@example.com" }
+        : { id: "account-b", email: "b@example.com" } },
+      error: null,
+    }));
+    harness.mintSession.mockResolvedValue({
+      status: "minted",
+      session: { access_token: "access-b", refresh_token: "refresh-b" },
+    });
+    await mount();
+    await vi.waitFor(() => expect(container?.textContent).toContain("Sign-in could not be completed."));
+    expect(container?.textContent).not.toContain("Sign in as a@example.com?");
+    expect(harness.setSession).not.toHaveBeenCalled();
+  });
+
+  it("completes a locally owned callback without a confirmation step", async () => {
+    harness.localAttemptOwned = true;
+    await mount();
+    await vi.waitFor(() => expect(harness.setSession).toHaveBeenCalledOnce());
+    expect(harness.getUser).not.toHaveBeenCalled();
+    expect(container?.textContent).not.toContain("Sign in as person@example.com?");
   });
 
   it.each([

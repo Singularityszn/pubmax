@@ -125,6 +125,25 @@ describe("opening a group", () => {
       title: "Friday session",
     });
   });
+
+  it("refuses a handle nobody holds, not just the first one", async () => {
+    const res = await openGroup(["sam", "nobody"]);
+    expect(res.status).toBe(404);
+    // A group minted around a fabricated handle would name that person for ever.
+    asUser("user-ken");
+    const inbox = await GET_INBOX(new Request(`${BASE}?handle=ken`));
+    expect(((await inbox.json()) as { conversations: unknown[] }).conversations).toHaveLength(0);
+  });
+
+  it("refuses an unsigned caller", async () => {
+    authState.userId = null;
+    const res = await postInbox({
+      action: "open-group",
+      handle: "ken",
+      participants: ["sam", "jen"],
+    });
+    expect(res.status).toBe(401);
+  });
 });
 
 describe("a group thread carries every member on its signal", () => {
@@ -139,6 +158,22 @@ describe("a group thread carries every member on its signal", () => {
     });
     expect(sent.status).toBe(201);
     expect(signals.sent.at(-1)?.handles.sort()).toEqual(["jen", "ken", "sam"]);
+  });
+
+  it("names the thread in the read, so a header can call it something", async () => {
+    const opened = await openGroup(["sam", "jen"], "Friday");
+    const { conversationId } = (await opened.json()) as { conversationId: string };
+    asUser("user-sam");
+    const read = await getThread(conversationId, "sam");
+    const body = (await read.json()) as {
+      conversation?: { kind: string; members: string[]; title?: string };
+    };
+    expect(body.conversation).toEqual({
+      id: conversationId,
+      kind: "group",
+      members: ["ken", "sam", "jen"],
+      title: "Friday",
+    });
   });
 
   it("refuses a stranger the thread, exactly as a DM does", async () => {
@@ -168,6 +203,15 @@ describe("leaving a group", () => {
     expect(read.status).toBe(200);
     const body = (await read.json()) as { conversation?: { members: string[] } };
     expect(body.conversation?.members).toEqual(["ken", "sam"]);
+  });
+
+  it("refuses a stranger the way it refuses an unknown thread", async () => {
+    const opened = await openGroup(["sam", "jen"]);
+    const { conversationId } = (await opened.json()) as { conversationId: string };
+    __seedMemoryOwnedProfile("mallory", "user-mal");
+    asUser("user-mal");
+    const res = await postThread(conversationId, { action: "leave", handle: "mallory" });
+    expect(res.status).toBe(404);
   });
 });
 
@@ -259,6 +303,18 @@ describe("unsending a message", () => {
     expect(kept?.unsent).toBeUndefined();
   });
 
+  it("answers a second unsend the way it answered the first", async () => {
+    asUser("user-ken");
+    const opened = await postInbox({ action: "open", handle: "ken", other: "sam" });
+    const { conversationId } = (await opened.json()) as { conversationId: string };
+    const messageId = await sendAs(conversationId, "ken", { body: "oops" });
+    asUser("user-ken");
+    const first = await postThread(conversationId, { action: "unsend", handle: "ken", messageId });
+    const second = await postThread(conversationId, { action: "unsend", handle: "ken", messageId });
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+  });
+
   it("takes a poll's ballot and every answer with it", async () => {
     asUser("user-ken");
     const opened = await postInbox({ action: "open", handle: "ken", other: "sam" });
@@ -331,6 +387,42 @@ describe("deleting a chat", () => {
     expect(row).toMatchObject({ lastBody: "hello?", unread: 1 });
     expect((await readMessages(id, "ken")).map((m) => m.body)).toEqual(["hello?"]);
   });
+
+  it("clears a group for one member and keeps them in it", async () => {
+    const opened = await openGroup(["sam", "jen"], "Friday");
+    const { conversationId } = (await opened.json()) as { conversationId: string };
+    await sendAs(conversationId, "sam", { body: "who's in?" });
+
+    asUser("user-jen");
+    expect((await postThread(conversationId, { action: "delete", handle: "jen" })).status).toBe(200);
+    expect((await readInbox("jen")).map((c) => c.id)).not.toContain(conversationId);
+    expect((await readInbox("ken")).map((c) => c.id)).toContain(conversationId);
+
+    await sendAs(conversationId, "ken", { body: "me" });
+    expect((await readMessages(conversationId, "jen")).map((m) => m.body)).toEqual(["me"]);
+  });
+
+  it("refuses a stranger the way it refuses an unknown thread", async () => {
+    const id = await openDirect();
+    __seedMemoryOwnedProfile("mallory", "user-mal");
+    asUser("user-mal");
+    expect((await postThread(id, { action: "delete", handle: "mallory" })).status).toBe(404);
+    expect((await postThread("c999", { action: "delete", handle: "mallory" })).status).toBe(404);
+  });
+
+  it("answers a second delete the way it answered the first", async () => {
+    const id = await openDirect();
+    asUser("user-ken");
+    expect((await postThread(id, { action: "delete", handle: "ken" })).status).toBe(200);
+    expect((await postThread(id, { action: "delete", handle: "ken" })).status).toBe(200);
+  });
+
+  it("takes a write budget like every other write", async () => {
+    const id = await openDirect();
+    limitState.limited = true;
+    asUser("user-ken");
+    expect((await postThread(id, { action: "delete", handle: "ken" })).status).toBe(429);
+  });
 });
 
 describe("the three new attachment kinds, through the send door", () => {
@@ -385,6 +477,52 @@ describe("the three new attachment kinds, through the send door", () => {
     }
   });
 
+  it("refuses TWO attachments at once rather than picking one", async () => {
+    const id = await openDirect();
+    const res = await postThread(id, {
+      action: "send",
+      handle: "ken",
+      body: "",
+      contactHandle: "jen",
+      planId: PLAN_ID,
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/one attachment/i);
+  });
+
+  it("answers a poll, and refuses an option the ballot does not carry", async () => {
+    const id = await openDirect();
+    const sent = await postThread(id, {
+      action: "send",
+      handle: "ken",
+      body: "",
+      poll: { question: "Where first?", options: ["The Harp", "The Blackfriar"] },
+    });
+    const { message } = (await sent.json()) as { message: { id: string } };
+
+    asUser("user-sam");
+    const voted = await postThread(id, {
+      action: "vote",
+      handle: "sam",
+      messageId: message.id,
+      optionIndex: 1,
+    });
+    expect(voted.status).toBe(200);
+    const body = (await voted.json()) as {
+      poll: { totalVotes: number; viewerOptionIndex: number | null };
+    };
+    expect(body.poll.totalVotes).toBe(1);
+    expect(body.poll.viewerOptionIndex).toBe(1);
+
+    const outside = await postThread(id, {
+      action: "vote",
+      handle: "sam",
+      messageId: message.id,
+      optionIndex: 9,
+    });
+    expect(outside.status).toBe(404);
+  });
+
   it("never names a voter back to the thread", async () => {
     const id = await openDirect();
     const sent = await postThread(id, {
@@ -418,6 +556,47 @@ describe("the three new attachment kinds, through the send door", () => {
   });
 });
 
+it.each(["direct", "group"] as const)("marks only restored %s history as read for the deleter", async (kind) => {
+  const id = kind === "direct"
+    ? await openDirect()
+    : ((await (await openGroup(["sam", "jen"])).json()) as { conversationId: string }).conversationId;
+  await sendAs(id, "sam", { body: "before deletion" });
+  asUser("user-ken");
+  await postThread(id, { action: "delete", handle: "ken" });
+  await sendAs(id, "sam", { body: "after deletion" });
+  await readMessages(id, "ken");
+  const senderView = await readMessages(id, "sam");
+  // In a group a reader moves only their own seat, so the sender's rows never
+  // say that one member read them.
+  expect(senderView.map((message) => ({ body: message.body, read: message.read }))).toEqual([
+    { body: "before deletion", read: false },
+    { body: "after deletion", read: kind === "direct" },
+  ]);
+  const readerView = await readMessages(id, "ken");
+  expect(readerView.map((message) => ({ body: message.body, read: message.read }))).toEqual([
+    { body: "after deletion", read: true },
+  ]);
+});
+
+it("keeps a later message when the clock retreats", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2030-01-01T19:00:00Z"));
+    const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
+    const old = await memoryMessagesStore.send(id, "sam", "old");
+    vi.setSystemTime(new Date("2030-01-01T22:00:00Z"));
+    await memoryMessagesStore.listMessages(id, "ken", { recordRead: true });
+    await memoryMessagesStore.deleteConversationForViewer(id, "ken", old!.message.id);
+    vi.setSystemTime(new Date("2030-01-01T20:00:00Z"));
+    await memoryMessagesStore.deleteConversationForViewer(id, "ken", old!.message.id);
+    vi.setSystemTime(new Date("2030-01-01T21:00:00Z"));
+    await memoryMessagesStore.send(id, "sam", "still before the original deletion");
+    expect((await memoryMessagesStore.listMessages(id, "ken"))?.map(m => m.body)).toEqual(["still before the original deletion"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("keeps a message that arrives after the viewer's snapshot", async () => {
   const id = await openDirect();
   await sendAs(id, "sam", { body: "seen" });
@@ -446,6 +625,7 @@ it("rejects a deletion without a snapshot boundary", async () => {
   }), { params: Promise.resolve({ id }) });
   expect(response.status).toBe(400);
 });
+
 
 it.each(["direct", "group"] as const)("refuses deletion through a capped %s snapshot until all older pages load", async kind => {
   const id = kind === "direct" ? await openDirect() : (await (await openGroup(["sam", "jen"])).json()).conversationId;

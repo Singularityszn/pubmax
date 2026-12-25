@@ -14,6 +14,8 @@ import type { Route } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  MESSAGE_ATTACHMENT_KINDS,
+  messageAttachmentPreview,
   messageContactCardLabel,
   messageEventCardLabel,
   messageEventStopLine,
@@ -58,6 +60,15 @@ beforeEach(() => {
 });
 
 describe("the ids each kind stores", () => {
+  it("previews every kind, so no inbox row is ever blank", () => {
+    for (const kind of MESSAGE_ATTACHMENT_KINDS) {
+      expect(messageAttachmentPreview(kind)).toBeTruthy();
+    }
+    expect(messageAttachmentPreview("contact")).toBe("Contact");
+    expect(messageAttachmentPreview("event")).toBe("Plan");
+    expect(messageAttachmentPreview("poll")).toBe("Poll");
+  });
+
   it("names a card for a reader who cannot see it", () => {
     expect(
       messageContactCardLabel({
@@ -188,6 +199,58 @@ describe("an event card is the plan's ANONYMOUS preview", () => {
     for (const withheld of ["venue-blackfriar", "The Blackfriar", "venue-harp", "The Harp", "glass"]) {
       expect(serialized).not.toContain(withheld);
     }
+  });
+
+  it("answers NOTHING for an unknown plan", async () => {
+    const { resolveMessageEventCard } = await import("@/lib/messageAttachmentCards.server");
+    await expect(resolveMessageEventCard(PLAN_ID)).resolves.toBeNull();
+    await expect(resolveMessageEventCard("")).resolves.toBeNull();
+  });
+
+  it("fills every card in one thread, and a read that threw carries null", async () => {
+    plans.set(PLAN_ID, planState);
+    profiles.set("sam", { handle: "sam", displayName: "Sam Smith" });
+    const { attachMessageAttachmentCards } = await import(
+      "@/lib/messageAttachmentCards.server"
+    );
+    const resolved = await attachMessageAttachmentCards([
+      {
+        id: "m1",
+        conversationId: "c1",
+        senderHandle: "ken",
+        body: "",
+        createdAt: "2026-09-17T10:00:00Z",
+        read: false,
+        flagged: false,
+        attachment: { kind: "contact", handle: "sam", card: null },
+      },
+      {
+        id: "m2",
+        conversationId: "c1",
+        senderHandle: "ken",
+        body: "",
+        createdAt: "2026-09-17T10:01:00Z",
+        read: false,
+        flagged: false,
+        attachment: { kind: "event", planId: PLAN_ID, card: null },
+      },
+      {
+        id: "m3",
+        conversationId: "c1",
+        senderHandle: "ken",
+        body: "",
+        createdAt: "2026-09-17T10:02:00Z",
+        read: false,
+        flagged: false,
+        attachment: { kind: "contact", handle: "nobody", card: null },
+      },
+    ]);
+    expect(resolved[0]?.attachment).toMatchObject({
+      kind: "contact",
+      card: { handle: "sam", displayName: "Sam Smith" },
+    });
+    expect(resolved[1]?.attachment).toMatchObject({ kind: "event" });
+    expect(resolved[2]?.attachment).toMatchObject({ kind: "contact", card: null });
   });
 });
 

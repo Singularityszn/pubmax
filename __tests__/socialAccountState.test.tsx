@@ -40,6 +40,7 @@ vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: load
 
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import SocialPage from "@/app/social/page";
+import SocialClientShell from "@/app/social/SocialClientShell";
 import TodayClient from "@/app/today/TodayClient";
 import TodayPage from "@/app/today/page";
 import TonightClient from "@/app/tonight/TonightClient";
@@ -80,6 +81,10 @@ afterEach(() => {
 });
 
 describe("the server's account answer for Vibes and Social", () => {
+  it("calls a browser with no session cookie signed out", async () => {
+    expect(await readSocialAccountState()).toBe("signed_out");
+  });
+
   it("rejects a fabricated resume cookie", async () => {
     request.cookie = `${AUTH_RESUME_COOKIE}=resume`;
     expect(await readSocialAccountState()).toBe("signed_out");
@@ -91,12 +96,31 @@ describe("the server's account answer for Vibes and Social", () => {
     expect(await readSocialAccountState()).toBe("signed_out");
   });
 
+  it("asks a verified account without a claimed handle to create one", async () => {
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("needs_handle");
+  });
+
   it("lets a verified account in only through the handle it owns", async () => {
     __seedMemoryOwnedProfile("karan", "someone-else");
     request.cookie = signedInCookie();
     expect(await readSocialAccountState()).toBe("needs_handle");
 
     __seedMemoryOwnedProfile("karan2", USER_ID);
+    expect(await readSocialAccountState()).toBe("ready");
+  });
+
+  it("seeds the browser fixture only in the isolated keyless test environment", async () => {
+    vi.stubEnv("PUBMAX_E2E_KEYLESS", "1");
+    vi.stubEnv("PUBMAX_E2E_SOCIAL_FIXTURE", "1");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://pubmaxx-e2e.supabase.co");
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("VERCEL", "");
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("ready");
+    request.cookie = signedInCookie("00000000-0000-4000-8000-0000000000b2");
     expect(await readSocialAccountState()).toBe("ready");
   });
 
@@ -165,6 +189,12 @@ describe("the server's account answer for Vibes and Social", () => {
     request.cookie = signedInCookie();
     expect(await readSocialAccountState()).toBe("signed_out");
   });
+
+  it("says it could not check when the profile read fails", async () => {
+    request.cookie = signedInCookie();
+    vi.spyOn(profileStore(), "getByUserId").mockRejectedValue(new Error("storage down"));
+    expect(await readSocialAccountState()).toBe("unavailable");
+  });
 });
 
 describe("the account-only pages", () => {
@@ -175,6 +205,16 @@ describe("the account-only pages", () => {
     expect((tonight as ReactElement).type).toBe(TonightClient);
     expect(isValidElement(today)).toBe(true);
     expect((today as ReactElement).type).toBe(TodayClient);
+  });
+
+  it("never treats a fabricated resume cookie as a signed-in Social viewer", async () => {
+    request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
+    const result = await SocialPage({ searchParams: Promise.resolve({}) });
+    const page = gate(result);
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeDefined();
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.alternatives).not.toHaveBeenCalled();
   });
 
   const GATED_SOCIAL_PAGES: ReadonlyArray<[string, () => unknown]> = [
@@ -202,6 +242,21 @@ describe("the account-only pages", () => {
 
     expect(page.props.server).toBe("ready");
     expect(page.props.children).toBeDefined();
+  });
+
+  it("sends a sign-in gate before loading Social content", async () => {
+    const result = await SocialPage({ searchParams: Promise.resolve({}) });
+
+    const page = gate(result);
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.returnTo).toBe("/social");
+    const shell = page.props.children as ReactElement<{ heritageCrawls: unknown[]; publicFeed?: Promise<unknown> }>;
+    expect(shell.type).toBe(SocialClientShell);
+    expect(shell.props).toMatchObject({ heritageCrawls: [] });
+    expect(shell.props.publicFeed).toBeUndefined();
+    expect(loads.alternatives).not.toHaveBeenCalled();
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.pints).not.toHaveBeenCalled();
   });
 
   it("shares prepared prices only until London midnight without loading the UK catalogue", async () => {
@@ -241,5 +296,26 @@ describe("the account-only pages", () => {
     expect(await render()).toMatchObject({ publicPints: [{ venueId: "newer" }] });
     expect(loads.pints).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
+  });
+
+  it("sends an empty shell when the server account needs a handle", async () => {
+    request.cookie = signedInCookie();
+    const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
+    expect(page.props.server).toBe("needs_handle");
+    const shell = page.props.children as ReactElement<{ publicFeed?: Promise<unknown> }>;
+    expect(shell.type).toBe(SocialClientShell);
+    expect(shell.props.publicFeed).toBeUndefined();
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.pints).not.toHaveBeenCalled();
+  });
+
+  it("renders Social Discover for a claimed account with no browser check first", async () => {
+    __seedMemoryOwnedProfile("karan", USER_ID);
+    request.cookie = signedInCookie();
+    const page = await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) });
+
+    expect(isValidElement(page)).toBe(true);
+    expect((page as ReactElement).type).toBe(SocialClientShell);
+    expect(loads.heritage).toHaveBeenCalledOnce();
   });
 });

@@ -1,3 +1,4 @@
+import { JSDOM } from "jsdom";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -15,9 +16,13 @@ vi.mock("@/components/social/PublicCrewRouteClient", () => ({ default: () => nul
 
 import Image from "@/app/social/crews/[crewId]/opengraph-image";
 import { generateMetadata } from "@/app/social/crews/[crewId]/page";
+import { displayHandle } from "@/lib/handleDisplay";
+import { clampOgText } from "@/lib/ogCardText";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import {
+  formatOpenCrawlShareSpendBand,
   openCrawlShareDescription,
+  openCrawlShareWhen,
   type OpenCrawlShareCard,
 } from "@/lib/openCrawlShareCard";
 
@@ -34,6 +39,23 @@ const CARD: OpenCrawlShareCard = {
 };
 
 describe("open crawl link preview words", () => {
+  it.each([
+    { minGbp: 4.5, maxGbp: 6.2, expected: "£4.50–£6.20 per pint" },
+    { minGbp: 4.5, maxGbp: 4.5, expected: "£4.50 per pint" },
+  ])("formats a crawl price band without its internal evidence: $expected", ({ minGbp, maxGbp, expected }) => {
+    expect(formatOpenCrawlShareSpendBand({
+      minGbp,
+      maxGbp,
+      observedOn: "2026-11-03",
+      sourceKind: "listed",
+    })).toBe(expected);
+  });
+
+  it("reads the day in London time across the clock change", () => {
+    // 18:30 UTC in August is 19:30 BST.
+    expect(openCrawlShareWhen("2026-08-21T18:30:00.000Z")).toBe("Fri 21 Aug, 19:30");
+  });
+
   it("drops a fact it does not have rather than guessing", () => {
     expect(
       openCrawlShareDescription({ ...CARD, area: null, placesLeft: null, spendBand: null }),
@@ -43,6 +65,24 @@ describe("open crawl link preview words", () => {
     ).toBe("Thu 12 Nov, 19:00. The Blue Posts is permanently closed.");
   });
 });
+
+async function imageLines(card: OpenCrawlShareCard): Promise<string[]> {
+  vi.mocked(loadOpenCrawlShareCard).mockResolvedValue({
+    ok: true,
+    card,
+    meetingPoint: { kind: "venue", name: card.meetingPubName, lat: 51.51, lng: -0.13 },
+    stillTrue: null,
+    meetingVenueId: "venue-1blueposts",
+    singleStopVenueId: null,
+  });
+  const response = await Image({ params: Promise.resolve({ crewId: card.crewId }) });
+  const dom = new JSDOM(await response.text());
+  try {
+    return Array.from(dom.window.document.querySelectorAll("div"), (element) => element.textContent ?? "");
+  } finally {
+    dom.window.close();
+  }
+}
 
 describe("open crawl share image text", () => {
   it("prevents caching a public card and the poster after the crew becomes private", async () => {
@@ -83,5 +123,31 @@ describe("open crawl share image text", () => {
       expect(description).toContain("£4.50–£6.20 per pint");
       expect(description).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
     }
+  });
+
+  it.each([
+    {
+      title: `\x01  Night\n out  ${"t".repeat(80)}\x7f`,
+      hostHandle: `@@HOST${"h".repeat(40)}\x7f`,
+      meetingPubName: `\x01  The\n pub  ${"p".repeat(80)}\x7f`,
+      area: { name: `\x01  Long\n area  ${"a".repeat(80)}\x7f`, relation: "inside" as const },
+    },
+    {
+      title: "\x01\x7f",
+      hostHandle: "\x01\x7f",
+      meetingPubName: "\x01\x7f",
+      area: { name: "\x01\x7f", relation: "nearby" as const },
+    },
+    { title: "", hostHandle: "", meetingPubName: "", area: null },
+  ])("renders filtered, bounded text through the shared clampOgText contract %#", async (fields) => {
+    const card = { ...CARD, ...fields };
+    const lines = await imageLines(card);
+    const options = { collapseWhitespace: true, collapseBeforeFilter: true };
+    const area = card.area ? `${card.area.relation === "inside" ? "in" : "near"} ${card.area.name}` : null;
+
+    expect(lines).toContain(clampOgText(card.title, 60, "A night out", options));
+    const host = clampOgText(displayHandle(card.hostHandle), 32, "@host", options);
+    expect(lines).toContain(`Hosted by ${host}${area ? ` · ${clampOgText(area, 40, "", options)}` : ""}`);
+    expect(lines).toContain(`Meet at ${clampOgText(card.meetingPubName, 44, "the first pub", options)}`);
   });
 });

@@ -110,6 +110,24 @@ beforeEach(() => {
 });
 
 describe("savedListFollowsStore — Supabase adapter", () => {
+  it("embeds the followed list owner through the explicit profiles foreign key", async () => {
+    const { supabaseSavedListFollowsStore } = await import("@/lib/savedPubsStore");
+
+    const followed = await supabaseSavedListFollowsStore.listFollowedBy("ken");
+
+    expect(followed[0]).toMatchObject({
+      ownerHandle: "sam",
+      listType: "Date Night",
+      savedCount: 2,
+      followerCount: 1,
+    });
+    expect(
+      supabaseMock.selects.find(
+        (call) => call.table === "saved_list_follows" && call.columns.includes("owner:"),
+      )?.columns,
+    ).toContain("owner:profiles!saved_list_follows_list_owner_profile_id_fkey(handle, tombstoned_at)");
+  });
+
   it("filters deleted and withdrawn owners without profile queries per list", async () => {
     const { savedListFollowsStore } = await import("@/lib/savedPubsStore");
     supabaseMock.followedRows = Array.from({ length: 24 }, (_, index) => ({

@@ -145,6 +145,14 @@ describe("GET /api/admin/session", () => {
     await expectRefusedCookie(`pubmax_admin_session=${digest}`);
   });
 
+  it("refuses a signed session issued in the future", async () => {
+    const issuedAt = Date.parse("2026-10-04T12:00:00Z");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(issuedAt);
+    const cookie = await loginCookie();
+    clock.mockReturnValue(issuedAt - 1000);
+    await expectRefusedCookie(cookie);
+  });
+
   it("refuses a session after the moderator token changes", async () => {
     const cookie = await loginCookie();
     process.env.ADMIN_TOKEN = "rotated-admin-secret";
@@ -157,6 +165,24 @@ describe("GET /api/admin/session", () => {
     ["version", (cookie: string) => cookie.replace("=v1.", "=v2.")],
   ])("refuses a session with a changed %s", async (_, change) => {
     await expectRefusedCookie(change(await loginCookie()));
+  });
+
+  it.each(["v1.1", "v1.nope.signature", "v1.9999999999999.signature", "", "%zz"])(
+    "refuses malformed session data %j without throwing",
+    async (value) => {
+      await expectRefusedCookie(`pubmax_admin_session=${value}`);
+    },
+  );
+
+  it("keeps valid header-token access when the cookie is invalid", async () => {
+    const { GET } = await import("@/app/api/admin/session/route");
+    const { GET: readQueue } = await import("@/app/api/admin/comments/route");
+    const { canOpenAdminDocument } = await import("@/lib/adminAuth");
+    const headers = { cookie: "pubmax_admin_session=%zz", "x-admin-token": "test-admin-secret" };
+    expect((await readQueue(new Request("http://localhost/api/admin/comments", { headers }))).status).toBe(200);
+    expect(await (await GET(new Request("http://localhost/api/admin/session", { headers }))).json()).toEqual({ authenticated: true });
+    expect(canOpenAdminDocument(new Headers(headers))).toBe(true);
+    await expectRefusedCookie("pubmax_admin_session=%zz");
   });
 });
 
@@ -205,6 +231,15 @@ describe("moderation writes with session credentials", () => {
 });
 
 describe("DELETE /api/admin/session", () => {
+  it("clears the session cookie", async () => {
+    const { DELETE } = await import("@/app/api/admin/session/route");
+    const res = await DELETE();
+    expect(res.status).toBe(200);
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("Max-Age=0");
+    expect(setCookie).toContain("SameSite=Lax");
+  });
+
   it("refuses a short ADMIN_TOKEN on Vercel Production and admits a 32-byte one", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -15,6 +15,7 @@ import {
   pageText,
   readChainPintPrices,
 } from "@/lib/harvest/chainMenuPrices";
+import { defined } from "@/__tests__/helpers/defined";
 
 const menuPage = (body: string) => `<!doctype html><html><head>
   <style>.price::after{content:"£9.99"}</style>
@@ -22,6 +23,12 @@ const menuPage = (body: string) => `<!doctype html><html><head>
   </head><body>${body}</body></html>`;
 
 describe("reading a chain menu page", () => {
+  it("keeps draught prices without treating the heading as a serving", () => {
+    const reading = readChainPintPrices(menuPage("<h2>On Draught</h2><p>Guinness £6.20</p><h2>Pints</h2><p>Carling £6.40</p>"));
+    expect(reading.kept.map(({ priceGbp, servingSize }) => [priceGbp, servingSize])).toEqual([
+      [6.2, "unknown"], [6.4, "pint"],
+    ]);
+  });
 
   it("counts an unmeasured draught beer as a pint and keeps packaged beer out", () => {
     const draught = readChainPintPrices(menuPage("<h2>Draught</h2><p>Carling £4.50</p><p>Guinness £5.20</p>" +
@@ -34,6 +41,13 @@ describe("reading a chain menu page", () => {
     expect(cheapestStatedPintRow(reading)?.drinkLabel).toBe("Peroni");
   });
 
+  it("takes a pint price the page states", () => {
+    const reading = readChainPintPrices(menuPage("<li>Camden Hells Lager, pint &pound;6.20</li>"));
+    expect(reading.kept).toHaveLength(1);
+    expect(defined(reading.kept[0]).priceGbp).toBe(6.2);
+    expect(defined(reading.kept[0]).verbatim).toBe("£6.20");
+  });
+
   it("never reads a price out of a script or a stylesheet", () => {
     // The £9.99 in CSS and the £3.33 in a script are not things the page states
     // to a reader, and a harvester that took them would be quoting our own
@@ -44,10 +58,29 @@ describe("reading a chain menu page", () => {
     expect(text).toContain("£6.20");
   });
 
+  it("reports a page that states no price at all as a finding, not an empty list", () => {
+    const reading = readChainPintPrices(menuPage("<p>Download our app to see pricing.</p>"));
+    expect(reading.kept).toHaveLength(0);
+    expect(reading.drops).toEqual(["no-price-on-page"]);
+  });
+
   it("drops a figure with no drink word beside it", () => {
     const reading = readChainPintPrices(menuPage("<p>Room hire from £8.00 per hour</p>"));
     expect(reading.kept).toHaveLength(0);
     expect(reading.drops).toContain("no-drink-word-nearby");
+  });
+
+  it("drops a meal deal that happens to mention a pint", () => {
+    const reading = readChainPintPrices(menuPage("<li>Burger and a pint £16.99</li>"));
+    expect(reading.kept).toHaveLength(0);
+    // `pint` is a measure, not a drink category, so the shared reader may drop
+    // this as no drink word rather than as food. Either way it is not a pint.
+    expect(
+      reading.drops.some(
+        (drop) =>
+          drop === "food-word-nearby" || drop === "outside-pint-band" || drop === "no-drink-word-nearby",
+      ),
+    ).toBe(true);
   });
 
   it("drops a figure outside the pint band in either direction", () => {

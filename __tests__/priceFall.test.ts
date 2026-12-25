@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { priceFallFor } from "@/lib/priceFall";
+import { cheaperNowLine, priceFallFor } from "@/lib/priceFall";
 import type { SummaryDrop } from "@/lib/venues";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -41,5 +41,11 @@ describe("priceFallFor", () => {
   ])("%s", (_name, drops, expected) => {
     const fall = priceFallFor(VENUE_ID, drops, new Date(NOW));
     expect(fall && { nowGbp: fall.nowGbp, wasGbp: fall.wasGbp }).toEqual(expected);
+  });
+
+  it("names the drink, the venue and when the new price was logged", () => {
+    const fall = priceFallFor(VENUE_ID, [...was, ...backed(4.2, 2)], new Date(NOW));
+    expect(fall).toEqual({ venueId: VENUE_ID, drink: "Guinness", nowGbp: 4.2, wasGbp: 5, loggedAt: hoursAgo(2) });
+    expect(fall && cheaperNowLine(fall)).toBe("Cheaper now: £4.20, was £5.00");
   });
 });

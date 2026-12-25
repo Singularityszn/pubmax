@@ -8,6 +8,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 import { GET, PUT } from "@/app/api/plans/[id]/presentation/route";
 import { __resetMemoryPlans, memoryPlanStore, recoverMemoryPlanMembership, removeMemoryPlanInviteRsvpMember } from "@/lib/planStore";
+import { planVisitedRevealPositions } from "@/lib/planPresentation";
 
 beforeEach(() => __resetMemoryPlans());
 afterEach(() => vi.unstubAllEnvs());
@@ -51,6 +52,19 @@ it("refuses strangers, guest writes, stale routes, and malformed settings", asyn
   expect((await n.set(n.host, true, 9)).status).toBe(409);
   expect((await n.set(n.host, "yes")).status).toBe(400);
   expect(await (await n.read(n.host)).json()).toMatchObject({ mysteryEnabled: false });
+});
+
+it("keeps the preserved completed prefix revealed after the host changes later stops", async () => {
+  const n = await night();
+  const arrival = await memoryPlanStore.addAction(n.id, n.host, { type: "arrived", stopPosition: 0, expectedRouteRevision: 1, venueId: "one", idempotencyKey: "arrival-before-change" });
+  expect(arrival.ok).toBe(true);
+  const changed = await memoryPlanStore.update(n.id, n.host, { expectedRouteRevision: 1, stops: [
+    { venueId: "one", venueName: "First pub", position: 0 }, { venueId: "two", venueName: "Second pub", position: 1 },
+  ] });
+  if (!changed.ok) throw new Error("Could not change later stops");
+  expect(changed.plan.plan.routeRevision).toBe(2);
+  expect(planVisitedRevealPositions(changed.plan)).toEqual([0]);
+  expect(planVisitedRevealPositions({ ...changed.plan, actions: [{ ...changed.plan.actions![0]!, routeRevision: undefined }] })).toEqual([]);
 });
 
 it("rechecks membership on reads and writes after capability recovery and removal", async () => {

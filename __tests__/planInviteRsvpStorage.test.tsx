@@ -17,6 +17,19 @@ import { keepDeviceRsvp } from "@/lib/planInvite";
 const token = "0123456789abcdef0123456789abcdef";
 afterEach(() => { window.history.replaceState(null, "", "/"); state.signedIn = false; vi.unstubAllGlobals(); });
 
+
+it("does not show zero replies when the initial read failed", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: null })));
+  expect(container.textContent).toContain("We couldn’t load the replies.");
+  expect(container.querySelector(".inviteRsvp__summary")).toBeNull();
+  await act(async () => root.unmount());
+  container.remove();
+});
+
+
 it("retries unavailable replies and displays the refreshed counts", async () => {
   const container = document.createElement("div");
   document.body.append(container);

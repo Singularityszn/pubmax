@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { expect, it, vi } from "vitest";
 
 it("initializes and parses plan prices when RegExp lookbehind is unavailable", async () => {
@@ -38,4 +39,23 @@ it("initializes and parses plan prices when RegExp lookbehind is unavailable", a
     vi.unstubAllGlobals();
     vi.resetModules();
   }
+});
+
+
+it("parses long measurement antecedents without blocking the public price parser", () => {
+  const queries = ["1g ", "1 g "].map((measure) =>
+    `with one ${measure.repeat(30)}at X serving beer, under£20 per person`);
+  // The package is CommonJS, so tsx compiles the module to CJS. An ESM import
+  // of it sees named exports only on newer Node 22s; require reads them on all.
+  const result = spawnSync(process.execPath, ["--import", "tsx", "-e", `
+    const { planPriceLimits } = require("./lib/planPriceLimits.ts");
+    const queries = JSON.parse(process.argv[1]);
+    process.stdout.write(JSON.stringify(queries.map((query) => planPriceLimits(query))));
+  `, JSON.stringify(queries)], { encoding: "utf8", timeout: 5000 });
+  expect(result.error, result.stderr).toBeUndefined();
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout)).toEqual([
+    { pintCeiling: null, routeBudgetPence: 2000 },
+    { pintCeiling: null, routeBudgetPence: 2000 },
+  ]);
 });

@@ -81,6 +81,13 @@ describe("GET /api/admin/social-safety", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("answers 503 when no staff role is configured", async () => {
+    vi.stubEnv("SOCIAL_MODERATOR_STAFF_ROLE_ID", "");
+    const response = await GET(new Request(URL, { headers: MOD }));
+    expect(response.status).toBe(503);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("reads both queues under the configured staff role, privately", async () => {
     rpc.mockImplementation(async (name: string) => ({
       data: name === "read_social_report_queue_admin" ? [REPORT_ROW] : [MESSAGE_ROW],
@@ -94,6 +101,12 @@ describe("GET /api/admin/social-safety", () => {
     expect(body.flaggedMessages).toEqual([expect.objectContaining({ messageId: MESSAGE, flaggedBy: "reporter" })]);
     expect(rpc).toHaveBeenCalledWith("read_social_report_queue_admin", { p_staff_role_id: STAFF_ROLE, p_limit: 50 });
     expect(rpc).toHaveBeenCalledWith("read_flagged_messages_admin", { p_staff_role_id: STAFF_ROLE, p_limit: 50 });
+  });
+
+  it("answers 503 rather than a half queue when the database refuses", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "staff required" } });
+    const response = await GET(new Request(URL, { headers: MOD }));
+    expect(response.status).toBe(503);
   });
 });
 
@@ -122,6 +135,17 @@ describe("POST /api/admin/social-safety", () => {
     limited.value = true;
     const response = await post({ action: "resolve_report", reportId: REPORT });
     expect(response.status).toBe(429);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unknown action", { action: "ban", profileId: PROFILE }],
+    ["a suspend with no reason", { action: "suspend", profileId: PROFILE, reason: "  ", reportId: null }],
+    ["a suspend with an extra field", { action: "suspend", profileId: PROFILE, reason: "Threats", reportId: null, until: "never" }],
+    ["a resolve with a bad id", { action: "resolve_report", reportId: "nope" }],
+  ])("refuses %s as malformed", async (_label, body) => {
+    const response = await post(body);
+    expect(response.status).toBe(400);
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -168,6 +192,14 @@ describe("reported attachment evidence", () => {
     expect(sign).not.toHaveBeenCalled();
   });
 
+  it("requires a configured staff role before reading or signing", async () => {
+    vi.stubEnv("SOCIAL_MODERATOR_STAFF_ROLE_ID", "");
+    const response = await post(input);
+    expect(response.status).toBe(503);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
+  });
+
   it("does not accept a caller's object key or conversation", async () => {
     const response = await post({ ...input, objectKey: "somebody-elses-photo.jpg", conversationId: REPORT });
     expect(response.status).toBe(400);
@@ -201,6 +233,15 @@ describe("reported attachment evidence", () => {
     expect(sign).not.toHaveBeenCalled();
   });
 
+  it("refuses a failed signing operation without returning evidence", async () => {
+    rpc.mockResolvedValue({ data: { kind: "photo", messageId: MESSAGE, conversationId: REPORT,
+      objectKey: `messages/${REPORT}/${MESSAGE}.jpg` }, error: null });
+    sign.mockResolvedValue({ data: null, error: { message: "unavailable" } });
+    const response = await post(input);
+    expect(response.status).toBe(503);
+    expect(await response.json()).not.toHaveProperty("evidence");
+  });
+
   it.each([
     { kind: "poll", question: "Who should we threaten?", options: ["Alice", "Bob"] },
     { kind: "venue", venueId: "pub-1" },
@@ -220,6 +261,25 @@ describe("reported content evidence", () => {
   const photo = `social/${PROFILE}/${MESSAGE}/image.jpg`;
   const video = `social-video/${MESSAGE}/video.mp4`;
   const body = "Reported text beyond the queue excerpt. ".repeat(20);
+
+  it.each(["post", "comment", "quote"])("requires moderator credentials for %s evidence", async (kind) => {
+    rpc.mockResolvedValue({ data: { reportId: REPORT, kind, contentId: PROFILE, body, media: [] }, error: null });
+    const response = await post(input, {});
+    expect(response.status).toBe(403);
+    expect(await response.json()).not.toHaveProperty("evidence");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it.each(["post", "comment", "quote"])("requires a staff role for %s evidence", async (kind) => {
+    rpc.mockResolvedValue({ data: { reportId: REPORT, kind, contentId: PROFILE, body, media: [] }, error: null });
+    vi.stubEnv("SOCIAL_MODERATOR_STAFF_ROLE_ID", "");
+    const response = await post(input);
+    expect(response.status).toBe(503);
+    expect(await response.json()).not.toHaveProperty("evidence");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
+  });
 
   it.each([
     { ...input, contentId: PROFILE },
@@ -265,6 +325,25 @@ describe("reported content evidence", () => {
   });
 
   it.each([
+    `social-video/${MESSAGE}/${REPORT}/clip.mp4`,
+    `social-video/${PROFILE}/videos/${MESSAGE}/${REPORT}/clip.mp4`,
+  ])("signs a reported video generation key", async (key) => {
+    rpc.mockResolvedValue({ data: { reportId: REPORT, kind: "post", contentId: PROFILE, body,
+      media: [{ kind: "video", objectKey: key }] }, error: null });
+    sign.mockResolvedValue({ data: { signedUrl: "https://storage.example/signed?token=video" }, error: null });
+    expect((await post(input)).status).toBe(200);
+    expect(sign).toHaveBeenCalledWith(key, 180);
+  });
+
+  it.each(["post", "comment", "quote"] as const)("returns only the reported %s text without signing", async (kind) => {
+    rpc.mockResolvedValue({ data: { reportId: REPORT, kind, contentId: PROFILE, body, media: [] }, error: null });
+    const response = await post(input);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ evidence: { reportId: REPORT, kind, contentId: PROFILE, body, media: [] } });
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it.each([
     [null, null, 404],
     [null, { message: "staff required" }, 503],
     [{ reportId: REPORT, kind: "profile", contentId: PROFILE, body, media: [] }, null, 503],
@@ -281,5 +360,13 @@ describe("reported content evidence", () => {
     expect(response.status).toBe(status);
     expect(await response.json()).not.toHaveProperty("evidence");
     expect(sign).not.toHaveBeenCalled();
+  });
+
+  it("refuses a signing failure without returning post text or media", async () => {
+    rpc.mockResolvedValue({ data: { reportId: REPORT, kind: "post", contentId: PROFILE, body, media: [{ kind: "photo", objectKey: photo }] }, error: null });
+    sign.mockResolvedValue({ data: null, error: { message: "unavailable" } });
+    const response = await post(input);
+    expect(response.status).toBe(503);
+    expect(await response.json()).not.toHaveProperty("evidence");
   });
 });

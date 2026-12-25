@@ -24,6 +24,55 @@ async function seed(handle: string): Promise<ProfileRecord> {
   return memoryProfileStore.ensure(handle);
 }
 
+describe("profileStore.update — memory round-trip", () => {
+  it("leaves an omitted field untouched (partial patch)", async () => {
+    await seed("ken");
+    await memoryProfileStore.update("ken", { displayName: "Ken", bio: "Original bio." });
+    // A second patch that only sets homeCity must not wipe the bio.
+    const updated = await memoryProfileStore.update("ken", { homeCity: "Camden" });
+    expect(updated!.bio).toBe("Original bio.");
+    expect(updated!.homeCity).toBe("Camden");
+    expect(updated!.displayName).toBe("Ken");
+  });
+
+  it("clears a field when a present key is empty", async () => {
+    await seed("ken");
+    await memoryProfileStore.update("ken", { bio: "To be cleared." });
+    const updated = await memoryProfileStore.update("ken", { bio: "" });
+    expect(updated!.bio).toBeUndefined();
+  });
+});
+
+describe("profileStore.update — cleans + caps fields", () => {
+  it("strips inline HTML angle brackets and control chars", async () => {
+    await seed("ken");
+    const updated = await memoryProfileStore.update("ken", {
+      displayName: "Ken <script>alert(1)</script>",
+      bio: "line one\u0000line two",
+    });
+    expect(updated!.displayName).not.toContain("<");
+    expect(updated!.displayName).not.toContain(">");
+    // Control chars collapse to a space, not vanish into a joined word.
+    expect(updated!.bio).toBe("line one line two");
+  });
+
+  it("caps bio at 280 characters", async () => {
+    await seed("ken");
+    const updated = await memoryProfileStore.update("ken", {
+      bio: "b".repeat(500),
+    });
+    expect(updated!.bio).toHaveLength(280);
+  });
+
+  it("collapses runs of whitespace and trims", async () => {
+    await seed("ken");
+    const updated = await memoryProfileStore.update("ken", {
+      displayName: "   Cheap    Pint   Ken   ",
+    });
+    expect(updated!.displayName).toBe("Cheap Pint Ken");
+  });
+});
+
 describe("profileStore.update — avatar URL validation", () => {
   it("accepts an https URL", async () => {
     await seed("ken");
@@ -39,6 +88,28 @@ describe("profileStore.update — avatar URL validation", () => {
       avatarUrl: "javascript:alert(1)",
     });
     expect(updated!.avatarUrl).toBeUndefined();
+  });
+
+  it("rejects a bare non-URL string (dropped to empty)", async () => {
+    await seed("ken");
+    const updated = await memoryProfileStore.update("ken", {
+      avatarUrl: "not a url",
+    });
+    expect(updated!.avatarUrl).toBeUndefined();
+  });
+
+  it("rejects an over-long URL past the 400-char cap", async () => {
+    await seed("ken");
+    const longUrl = `https://cdn.example.com/${"x".repeat(500)}.png`;
+    const updated = await memoryProfileStore.update("ken", { avatarUrl: longUrl });
+    expect(updated!.avatarUrl).toBeUndefined();
+  });
+
+  it("clears the avatar when passed an empty string", async () => {
+    await seed("ken");
+    await memoryProfileStore.update("ken", { avatarUrl: "https://cdn.example.com/a.png" });
+    const cleared = await memoryProfileStore.update("ken", { avatarUrl: "" });
+    expect(cleared!.avatarUrl).toBeUndefined();
   });
 });
 

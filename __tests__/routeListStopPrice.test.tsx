@@ -44,6 +44,10 @@ async function stopLine(stop: Venue, latestContributorPrice: number | null): Pro
   return text;
 }
 
+it("prints only the baseline price when no drop has earned the map", async () => {
+  expect(await stopLine(venue({}), null)).toBe("£6.00");
+});
+
 it("prints a drop priced above the baseline without the baseline drink", async () => {
   expect(await stopLine(venue({ latestContributorPrice: 7.5 }), 7.5)).toBe("£7.50");
 });

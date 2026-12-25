@@ -85,6 +85,12 @@ afterEach(() => {
 });
 
 describe("PhoneSignIn", () => {
+  it.each([false, null])("draws no phone door when the dashboard flag reads %s", async (flag) => {
+    available.value = flag;
+    await render();
+    expect(host.querySelector('[data-testid="e2e-login-phone-toggle"]')).toBeNull();
+  });
+
   it("texts a code, then signs in with it and keeps the session for resume", async () => {
     const session = { access_token: "access", refresh_token: "refresh" };
     auth.verifyOtp.mockResolvedValue({ data: { session }, error: null });
@@ -133,5 +139,19 @@ describe("PhoneSignIn", () => {
       }
       expect(auth.dispose).toHaveBeenCalled();
     } finally { network.mockRestore(); }
+  });
+
+  it("keeps the code step open with one plain line after a wrong code", async () => {
+    auth.verifyOtp.mockResolvedValue({ data: { session: null }, error: { status: 403, code: "otp_expired" } });
+    await render();
+    await act(async () => byTestId<HTMLButtonElement>("e2e-login-phone-toggle").click());
+    type(byTestId<HTMLInputElement>("e2e-login-phone"), "07700900123");
+    await submit(byTestId<HTMLInputElement>("e2e-login-phone").form!);
+    type(byTestId<HTMLInputElement>("e2e-login-phone-code"), "000000");
+    await submit(byTestId<HTMLInputElement>("e2e-login-phone-code").form!);
+
+    expect(persisted).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("That code did not work");
+    expect(byTestId<HTMLInputElement>("e2e-login-phone-code")).toBeTruthy();
   });
 });

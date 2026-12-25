@@ -25,12 +25,15 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => auth.session.access_token }));
 
 import PubmaxxAccountHub from "@/components/profile/PubmaxxAccountHub";
+import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
 import { DEFAULT_NIGHT_PROFILE_INPUT, type NightProfile } from "@/lib/nightProfile";
+import { readDeviceNightProfile, writeDeviceNightContext, writeDeviceNightProfile } from "@/lib/nightProfileClient";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { readProviderIdentityRevision, setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { listPendingPlanRecaps, writePendingPlanRecap, type PendingPlanRecap } from "@/lib/planRecap";
+import { clearReferralFollowHandle, storeReferralFollowHandle } from "@/lib/referralFollowBack";
 
 const PLAN_A = "11111111-1111-4111-8111-111111111111";
 const PLAN_B = "22222222-2222-4222-8222-222222222222";
@@ -147,6 +150,74 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+describe("AccountHub's device-only drink choice", () => {
+  async function mountNightProfile(legacy = false) {
+    accountNightProfile = {
+      ...DEFAULT_NIGHT_PROFILE_INPUT,
+      createdAt: "2026-11-06T12:00:00Z",
+      updatedAt: "2026-11-06T12:00:00Z",
+    };
+    await act(async () => root.render(createElement("div", null,
+      createElement(PubmaxxAccountHub),
+      createElement(NearMeSavedDrink, { cityId: "london", drinkLane: "beer", noAlcoholView: false, onShow: vi.fn() }),
+    )));
+    mounted = true;
+    await vi.waitFor(() => expect(host.textContent).toContain("Night Profile synced"));
+    await act(async () => {
+      const context = {
+        ...DEFAULT_NIGHT_PROFILE_INPUT.context,
+        drinkCategory: "wine" as const,
+        budget: "value" as const,
+      };
+      if (legacy) writeDeviceNightProfile({ ...DEFAULT_NIGHT_PROFILE_INPUT, context });
+      else writeDeviceNightContext(context, "london");
+    });
+    expect(host.textContent).toContain("Your saved drink is Wine.");
+  }
+
+  it.each([false, true])("keeps Wine and refreshes the device budget after an account save with legacy=%s", async (legacy) => {
+    await mountNightProfile(legacy);
+    const budget = [...host.querySelectorAll("label")].find((label) => label.textContent?.startsWith("Budget"))?.querySelector("select");
+    expect(budget).toBeDefined();
+    await act(async () => {
+      budget!.value = "treat";
+      budget!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const saveButton = host.querySelector<HTMLButtonElement>(".accountHubNightProfileSave");
+    expect(saveButton).not.toBeNull();
+    await act(async () => saveButton!.click());
+    await vi.waitFor(() => expect(host.textContent).toContain("Night Profile saved to your account."));
+    expect(profileWrites).toEqual([expect.objectContaining({ profile: expect.objectContaining({ context: expect.objectContaining({ budget: "treat" }) }) })]);
+    expect(budget!.value).toBe("treat");
+    expect(readDeviceNightProfile()?.context.budget).toBe("treat");
+    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.querySelector('[aria-labelledby="night-profile-merge-title"]')).toBeNull();
+  });
+
+  it.each([false, true])("keeps Wine after choosing Keep account preferences with legacy=%s", async (legacy) => {
+    await mountNightProfile(legacy);
+    const group = host.querySelector('[aria-labelledby="night-profile-merge-title"]');
+    const keep = [...(group?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Keep account preferences");
+    expect(keep).toBeDefined();
+    await act(async () => keep!.click());
+    expect(profileWrites).toEqual([]);
+    expect(readDeviceNightProfile()?.context.budget).toBe("standard");
+    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.querySelector('[aria-labelledby="night-profile-merge-title"]')).toBeNull();
+  });
+
+  it("keeps legacy Wine after importing device preferences", async () => {
+    await mountNightProfile(true);
+    const group = host.querySelector('[aria-labelledby="night-profile-merge-title"]');
+    const bring = [...(group?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Bring this device");
+    expect(bring).toBeDefined();
+    await act(async () => bring!.click());
+    await vi.waitFor(() => expect(profileWrites).toHaveLength(1));
+    expect(readDeviceNightProfile()?.context.budget).toBe("treat");
+    expect(host.textContent).toContain("Your saved drink is Wine.");
+  });
+});
+
 describe("AccountHub's confirmed private recap claim", () => {
   it("keeps the draft and sends no write when the reader chooses keep-device", async () => {
     await mount();
@@ -192,6 +263,42 @@ describe("AccountHub's confirmed private recap claim", () => {
     expect(posts.slice(2).map((entry) => entry.path).sort()).toEqual(expectedPaths);
   });
 
+  it("waits for the account write gate before sending the confirmed recap", async () => {
+    await mount();
+    publishAuthActionState({ status: "unknown", identityResolved: false });
+    await choose("Bring this device");
+    expect(posts).toEqual([]);
+    expect(listPendingPlanRecaps().map((recap) => recap.completionId)).toEqual([COMPLETION_A]);
+    await act(async () => {
+      publishAuthActionState({ status: "signed-in", identityResolved: true });
+    });
+    await vi.waitFor(() => expect(listPendingPlanRecaps()).toEqual([]));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.path).toBe(`/api/plans/${PLAN_A}/recap`);
+  });
+
+  it("continues under the captured owner when that owner's access token refreshes", async () => {
+    let release: (response: Response) => void = () => {};
+    save = async (path) => posts.length === 1
+      ? new Promise<Response>((resolve) => { release = resolve; })
+      : saved(path);
+    await mount([draft(PLAN_A, COMPLETION_A), draft(PLAN_B, COMPLETION_B)]);
+    await choose("Bring this device");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    await act(async () => {
+      auth.session = { user: auth.user, access_token: "refreshed-token-a" };
+      setProviderIdentity("supabase", auth.user.id);
+      setProviderAuthState("supabase", "authenticated");
+      auth.accountRevision = readProviderIdentityRevision();
+      root.render(createElement(PubmaxxAccountHub));
+      release(saved(posts[0]!.path));
+    });
+    await vi.waitFor(() => expect(listPendingPlanRecaps()).toEqual([]));
+    expect(posts).toHaveLength(2);
+    expect(posts.map((entry) => new Headers(entry.init.headers).get("authorization")))
+      .toEqual(["Bearer account-token-a", "Bearer refreshed-token-a"]);
+  });
+
   it("keeps drafts after an authentication refusal and retries with the refreshed token", async () => {
     save = async (path) => posts.length === 1
       ? Response.json({ error: "Sign in again." }, { status: 401 })
@@ -229,5 +336,18 @@ describe("AccountHub's confirmed private recap claim", () => {
     expect(new Headers(posts[0]?.init.headers).get("authorization")).toBe("Bearer account-token-a");
     expect(listPendingPlanRecaps().map((recap) => recap.completionId).sort()).toEqual([COMPLETION_A, COMPLETION_B]);
     expect(host.textContent).not.toContain("Your device recaps are now private Memories.");
+  });
+});
+
+describe("the inviter follow-back", () => {
+  afterEach(() => clearReferralFollowHandle());
+
+  it("offers to follow the inviter a referral claim stored for this session", async () => {
+    storeReferralFollowHandle("host_mate");
+    await act(async () => root.render(createElement(PubmaxxAccountHub)));
+    mounted = true;
+    await vi.waitFor(() =>
+      expect(host.querySelector('[aria-label="Follow your inviter"] a')?.getAttribute("href")).toBe("/add/host_mate"),
+    );
   });
 });

@@ -214,6 +214,25 @@ describe("ownedObjectKeys", () => {
     expect(keys).toContain(video);
     expect(keys).toContain(extra);
   });
+
+  it("collects abandoned video generations from the profile folder", async () => {
+    const fake = fakeDeps();
+    const clip = `social-video/${PROFILE}/videos/upload/generation/clip.mp4`;
+    const poster = `social-video/${PROFILE}/videos/upload/generation/poster.jpg`;
+    fake.bucket.add(clip);
+    fake.bucket.add(poster);
+    expect(await ownedObjectKeys(USER, fake)).toEqual(expect.arrayContaining([clip, poster]));
+  });
+
+  it("walks only the Moment folder for an account that never claimed a handle", async () => {
+    const fake = fakeDeps();
+    fake.profile = null;
+    const moment = `night-moments/${USER}/${MEMORY}/photo.jpg`;
+    fake.bucket.add(moment);
+    fake.rowsThrow = true; // no profile, so no row read may even be attempted
+
+    expect(await ownedObjectKeys(USER, fake)).toEqual([moment]);
+  });
 });
 
 describe("deleteOwnAccount", () => {
@@ -262,6 +281,15 @@ describe("deleteOwnAccount", () => {
     expect(logged.events).toEqual([]);
   });
 
+  it("deletes an account that never onboarded and owns nothing, with no removal call", async () => {
+    const fake = fakeDeps();
+    fake.profile = null;
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.removed).toEqual([]);
+    expect(fake.authDeleted).toEqual([USER]);
+  });
+
   it("reads an account that is already gone as a success", async () => {
     const fake = fakeDeps();
     fake.authError = { status: 404, code: "user_not_found", message: "User not found" };
@@ -272,6 +300,13 @@ describe("deleteOwnAccount", () => {
     expect(accountIsDeleted(outcome)).toBe(true);
     // Not an outage, so nothing is logged as one.
     expect(logged.events).toEqual([]);
+  });
+
+  it("reads a message-only not-found the same way", async () => {
+    const fake = fakeDeps();
+    fake.authError = { message: "User not found" };
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("already-gone");
   });
 
   it("refuses before removing anything when the objects could not be listed", async () => {
@@ -311,6 +346,28 @@ describe("deleteOwnAccount", () => {
     expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
+  it("asks again when the database refused the delete, so photos do not go while the account stays", async () => {
+    const fake = fakeDeps();
+    seedPhotos(fake);
+    fake.deleteAuthUser = async (userId) => {
+      fake.authDeleted.push(userId);
+      return { error: fake.authDeleted.length < 3 ? { status: 500, message: "Database error deleting user" } : null };
+    };
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER, USER, USER]);
+    expect(logged.events).toEqual([]);
+  });
+
+  it("returns unavailable when the auth client throws", async () => {
+    const fake = fakeDeps();
+    seedPhotos(fake);
+    fake.authThrows = new Error("network down");
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
+    expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
+  });
+
   it("keeps the account available for retry when storage removal fails", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
@@ -333,6 +390,61 @@ describe("deleteOwnAccount", () => {
     fake.authError = { status: 404, code: "user_not_found", message: "User not found" };
     expect(await deleteOwnAccount(USER, fake)).toBe("already-gone");
     expect(fake.releases).toBe(2);
+  });
+
+  it("logs a crew release that failed for an operator, and the deleted account still answers deleted", async () => {
+    const fake = fakeDeps();
+    seedPhotos(fake);
+    fake.releaseThrows = true;
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(logged.events).toContainEqual({ event: "account.delete_crew_release_failed", stage: "crew_release" });
+    expect(fake.removed.length).toBeGreaterThan(0);
+  });
+
+  it.each(["deleted", "already-gone"] as const)("keeps %s and removes this call's photos after a full crew batch", async (outcome) => {
+    const fake = fakeDeps();
+    const owned = seedPhotos(fake);
+    fake.releaseAnswer = { ok: true, crews: 20, released: 31 };
+    if (outcome === "already-gone") fake.authError = { status: 404, code: "user_not_found", message: "User not found" };
+    expect(await deleteOwnAccount(USER, fake)).toBe(outcome);
+    expect(logged.lines).toContainEqual({
+      level: "warn",
+      event: "account.delete_crew_release_batch_full",
+      context: { stage: "crew_release", crews: 20, released: 31, limit: 20 },
+    });
+    expect(logged.events.map((line) => line.event)).not.toContain("account.delete_crew_release_failed");
+    for (const object of owned) expect(fake.bucket.has(object)).toBe(false);
+    expect(fake.bucket.has(`night-moments/other-user/${MEMORY}/photo.jpg`)).toBe(true);
+  });
+
+  it.each([
+    ["no answer", null],
+    ["a refusal", { ok: false, crews: 0, released: 0 }],
+    ["a missing count", { ok: true, released: 0 }],
+    ["a count that is not a whole number", { ok: true, crews: "20", released: 0 }],
+  ])("logs a crew release that answered with %s as failed, and the deleted account still answers deleted", async (_label, answer) => {
+    const fake = fakeDeps();
+    seedPhotos(fake);
+    fake.releaseAnswer = answer;
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(logged.events).toContainEqual({ event: "account.delete_crew_release_failed", stage: "crew_release" });
+    expect(logged.events.map((line) => line.event)).not.toContain("account.delete_crew_release_batch_full");
+    expect(fake.removed.length).toBeGreaterThan(0);
+  });
+
+  it("releases nothing when the auth row could not be deleted", async () => {
+    const fake = fakeDeps();
+    fake.authError = { status: 500, message: "database unavailable" };
+    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
+    expect(fake.releases).toBe(0);
+  });
+
+  it("never reaches the seam for an empty id", async () => {
+    const fake = fakeDeps();
+
+    expect(await deleteOwnAccount("   ", fake)).toBe("unavailable");
+    expect(fake.authDeleted).toEqual([]);
+    expect(fake.removed).toEqual([]);
   });
 });
 
@@ -363,5 +475,60 @@ describe("deleteOwnAccount with Sign in with Apple", () => {
       { level: "error", event: "account.apple_revoke_failed", context: { stage: "apple_revoke", reason: "http_503" } },
     ]);
     expect(JSON.stringify(logged.lines)).not.toContain(APPLE_TOKEN.value);
+  });
+
+  it("logs a missing Sign in with Apple key as a failure, and the account is still deleted", async () => {
+    const fake = fakeDeps();
+    fake.appleIdentity = true;
+    fake.appleAnswer = { status: "not_configured" };
+
+    expect(await deleteOwnAccount(USER, fake, { appleToken: APPLE_TOKEN })).toBe("deleted");
+    expect(appleLines()).toEqual([
+      { level: "error", event: "account.apple_revoke_failed", context: { stage: "apple_revoke", reason: "not_configured" } },
+    ]);
+  });
+
+  it("flags an Apple account that sent no token, and makes no Apple call", async () => {
+    const fake = fakeDeps();
+    fake.appleIdentity = true;
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.appleRevokes).toEqual([]);
+    expect(appleLines()).toEqual([
+      { level: "warn", event: "account.apple_revoke_skipped", context: { stage: "apple_revoke", reason: "no_token" } },
+    ]);
+  });
+
+  it("makes no Apple call for an account with no Apple identity, whatever the request sent", async () => {
+    const fake = fakeDeps();
+
+    expect(await deleteOwnAccount(USER, fake, { appleToken: APPLE_TOKEN })).toBe("deleted");
+    expect(fake.appleRevokes).toEqual([]);
+    expect(logged.events).toEqual([]);
+  });
+
+  it("deletes the account when the Apple identity could not be read, and logs it", async () => {
+    const fake = fakeDeps();
+    fake.appleIdentityThrows = true;
+
+    expect(await deleteOwnAccount(USER, fake, { appleToken: APPLE_TOKEN })).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER]);
+    expect(fake.appleRevokes).toEqual([]);
+    expect(appleLines()).toEqual([
+      {
+        level: "error",
+        event: "account.apple_revoke_failed",
+        context: { stage: "apple_identity", reason: "GoTrue unavailable" },
+      },
+    ]);
+  });
+
+  it("revokes nothing when the auth row could not be deleted", async () => {
+    const fake = fakeDeps();
+    fake.appleIdentity = true;
+    fake.authError = { status: 500, message: "database unavailable" };
+
+    expect(await deleteOwnAccount(USER, fake, { appleToken: APPLE_TOKEN })).toBe("unavailable");
+    expect(fake.appleRevokes).toEqual([]);
   });
 });

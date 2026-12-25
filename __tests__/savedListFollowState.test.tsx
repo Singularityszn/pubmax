@@ -114,6 +114,16 @@ async function followButton(): Promise<HTMLButtonElement | null> {
 }
 
 describe("a saved list's follow state", () => {
+  it("shows a suspended viewer the list it already follows as followed", async () => {
+    session.viewer = "suspendedbob";
+    session.userId = "user-suspended";
+
+    const button = await followButton();
+
+    expect(button?.textContent).toBe("Following list");
+    expect(host.textContent).toContain("1 follower");
+  });
+
   it("does not tell another account that a suspended handle follows the list", async () => {
     session.viewer = "alice";
     session.userId = "user-alice";

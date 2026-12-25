@@ -30,6 +30,40 @@ describe("internal language is refused", () => {
     expect(finding?.ruleId).toBe("seed-language");
     expect(describeInternalLanguage(finding)).toContain("seeded");
   });
+
+  it.each([
+    ["seed-language", "A seeded reference row for Pimlico."],
+    ["placeholder-marker", "TODO: write a real hook for this pub."],
+    ["template-language", "Standard template copy for a Victorian pub."],
+    ["demo-language", "A strong pub for the heritage-by-water demo."],
+    ["route-scaffolding", "Kept as a reference stop for the heritage crawl."],
+    ["internal-fit-note", "Useful as a west London water-side heritage stop."],
+    ["internal-review-note", "Kept as a soft match until the exact pub is verified."],
+    ["test-fixture-language", "Sample data for the historic index."],
+  ])("refuses %s", (ruleId, text) => {
+    const findings = internalLanguageFindings(text);
+    expect(findings.map((f) => f.ruleId)).toContain(ruleId);
+  });
+
+  it("names every finding, not only the first, so one pass fixes the sentence", () => {
+    const findings = internalLanguageFindings(
+      "Bethnal Green pub, useful for a writer-inspired crawl seed.",
+    );
+    expect(findings.length).toBeGreaterThan(1);
+    expect(new Set(findings.map((f) => f.ruleId)).size).toBe(findings.length);
+  });
+});
+
+describe("honest heritage prose is left alone", () => {
+  it.each([
+    "The Prospect of Whitby is a Grade II* listed pub on Wapping Wall, reputed to be one of the oldest riverside taverns in London.",
+    "Victorian Pimlico pub from 1846.",
+    "The Tipperary is a Grade II listed pub at 66 Fleet Street; the building was built in about 1667.",
+    "Private member's drinking club in Soho, London (1948-2008).",
+    "pub in the City of London",
+  ])("publishes %s", (text) => {
+    expect(internalLanguageFindings(text)).toEqual([]);
+  });
 });
 
 describe("no shipped public description carries internal language", () => {
@@ -43,6 +77,21 @@ describe("no shipped public description carries internal language", () => {
       for (const text of [row.hook, ...row.facts.map((f) => f.fact)]) {
         for (const finding of internalLanguageFindings(text)) {
           offences.push(`${row.name}: ${describeInternalLanguage(finding)}`);
+        }
+      }
+    }
+    expect(offences).toEqual([]);
+  });
+
+  it("the heritage cache the index is built from publishes none", () => {
+    const cache = readJson<Record<string, { fact: string }[]>>(
+      "public/data/heritage_cache.json",
+    );
+    const offences: string[] = [];
+    for (const [key, facts] of Object.entries(cache)) {
+      for (const fact of facts) {
+        for (const finding of internalLanguageFindings(fact.fact)) {
+          offences.push(`${key}: ${describeInternalLanguage(finding)}`);
         }
       }
     }

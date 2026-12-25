@@ -80,7 +80,7 @@ function nearestCapIndex(maxPrice: number, caps: readonly number[], noCap: numbe
   return best;
 }
 
-function nearestPintPriceCap(maxPrice: number): PintPriceCap {
+export function nearestPintPriceCap(maxPrice: number): PintPriceCap {
   return PINT_PRICE_CAPS_ASCENDING[nearestPintPriceCapIndex(maxPrice)] ?? ANY_CAP;
 }
 

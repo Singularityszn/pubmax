@@ -15,8 +15,10 @@ vi.mock("@/lib/venueDetailIndex", async (importOriginal) => {
 import { GET as nearPriceTrust } from "@/app/api/near-price-trust/route";
 import { GET as pintCard } from "@/app/api/pint-card/route";
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrust";
-import { __resetPintDrops } from "@/lib/pintDrops";
+import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
+import { pintShareMetadata } from "@/lib/pintShare";
 import { readPintCard } from "@/lib/pintShare.server";
+import { searchPubPages } from "@/lib/searchPubPages.server";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -74,8 +76,28 @@ describe("every pin with a price", () => {
 });
 
 describe("readPintCard", () => {
+  it("draws the newer price that two drinkers logged", async () => {
+    expect((await readPintCard(BOHEMIA)).priceGbp).not.toBe(5.55);
+    const at = new Date(Date.now() - 60_000).toISOString();
+    for (const id of ["a", "b"]) {
+      addPintDrop({
+        id, venueId: BOHEMIA, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
+        provenance: "contributor", status: "visible", visibility: "public", createdAt: at,
+        confirmation: { confirmationId: "pair", confirmedAt: at, basis: "second_reporter", confirmingDropId: "b" },
+      });
+    }
+    expect(await readPintCard(BOHEMIA)).toMatchObject({ venue: { name: "The Bohemia" }, priceGbp: 5.55 });
+  });
+
   it("keeps the pub and draws no figure when its price is an estimate", async () => {
     expect(await readPintCard(UNPRICED)).toMatchObject({ venue: { name: "The King and Queen" }, priceGbp: null });
+  });
+
+  it("draws a UK pub outside the map cities with its town and listed pint", async () => {
+    const page = [...(await searchPubPages()).values()].find((row) => row.pint && !row.borough)!;
+    const card = await readPintCard(page.id);
+    expect(card.venue).toEqual({ id: page.id, name: page.name, area: page.town });
+    expect(card.priceGbp).toBe(page.pint!.priceGbp);
   });
 
   it("follows an old UK id to the pub that it names now", async () => {
@@ -92,6 +114,20 @@ describe("readPintCard", () => {
   });
 });
 
+describe("pintShareMetadata", () => {
+  it("previews the pub's own card and reads nothing to say so", () => {
+    lookupVenueDetail.mockClear();
+    const metadata = pintShareMetadata("venue-crosse-keys");
+    expect(lookupVenueDetail).not.toHaveBeenCalled();
+    expect(metadata.openGraph).toMatchObject({
+      url: "/map?sel=venue-crosse-keys&card=pint",
+      images: [{ url: "/api/pint-card?v=3&venue=venue-crosse-keys", width: 1200, height: 630 }],
+    });
+    // The words carry no figure: the card is the one place the pint is drawn.
+    expect(JSON.stringify(metadata)).not.toMatch(/£\d/);
+  });
+});
+
 describe("GET /api/pint-card", () => {
   async function picture(query: string, ip: string) {
     const response = await pintCard(new Request(`http://localhost/api/pint-card?${query}`, { headers: { "x-forwarded-for": ip } }));
@@ -105,5 +141,10 @@ describe("GET /api/pint-card", () => {
     const card = await picture(`venue=${BOHEMIA}`, "198.51.100.70");
     expect(card.byteLength).toBeGreaterThan(0);
     expect(card.equals(await picture(`venue=${BOHEMIA}&price=0.50`, "198.51.100.71"))).toBe(true);
+  });
+
+  it("draws the plain poster for an unknown pub or no id, never an error", async () => {
+    const poster = await picture("", "198.51.100.72");
+    expect(poster.equals(await picture("venue=venue-gone", "198.51.100.73"))).toBe(true);
   });
 });

@@ -39,6 +39,14 @@ afterEach(async () => {
 });
 
 describe("Wanted plan chips authentication", () => {
+  it("does not request a private Wanted list for a signed-out planner", async () => {
+    await act(async () => {
+      root.render(createElement(WantedPlanChips, { onPick: vi.fn() }));
+    });
+
+    expect(authedFetch).not.toHaveBeenCalled();
+  });
+
   it("hides loaded private Wanteds immediately after sign-out", async () => {
     authState.current = { identityResolved: true, user: { id: "account-a" } };
     authedFetch.mockResolvedValueOnce(

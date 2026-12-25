@@ -77,4 +77,16 @@ describe("GET /api/price-impact", () => {
       lifetimeTrustUnlocks: 1,
     });
   });
+
+  it("does not answer zeros when the read is degraded", async () => {
+    authState.userId = "00000000-0000-4000-8000-0000000000aa";
+    impactState.result = { status: "degraded" };
+    const res = await GET(getRequest());
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body).toEqual({ status: "degraded" });
+    expect(body.observationsLogged).toBeUndefined();
+    expect(body.pricesTrustedNow).toBeUndefined();
+    expect(body.lifetimeTrustUnlocks).toBeUndefined();
+  });
 });

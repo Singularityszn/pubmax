@@ -63,7 +63,7 @@ export type PriceTrustReconciliationDrain = {
  * raises one error (migration 0193). A new price write for the pair starts a
  * fresh budget. The cap is sent to the database, so this is its one source.
  */
-const MAX_PRICE_TRUST_ATTEMPTS = 5;
+export const MAX_PRICE_TRUST_ATTEMPTS = 5;
 
 const STORE_TAG = "price-trust-events";
 const TRUST_SYNCED: PriceTrustReconciliation = { status: "synced" };

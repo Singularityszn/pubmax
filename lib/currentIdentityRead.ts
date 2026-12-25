@@ -24,7 +24,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 
 /** How long a settled answer is shared. Short: it only has to span one load. */
-const CURRENT_IDENTITY_READ_MS = 2_000;
+export const CURRENT_IDENTITY_READ_MS = 2_000;
 
 export const CURRENT_IDENTITY_PATH = "/api/identity/handle/current";
 

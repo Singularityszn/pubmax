@@ -89,6 +89,17 @@ describe("private message push", () => {
     state.live = false;
     expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "revoked-session")).toBeNull();
   });
+  it("uses the current group name only in a permitted notification preview", async () => {
+    state.preview = true;
+    state.groupTitle = "Saturday at the Harp";
+    state.body = "@sam renamed the group to “Saturday at the Harp”.";
+    await notifyMessageRecipients({ ...message, groupEvent: true });
+    expect(state.send).toHaveBeenCalledWith("web", expect.anything(), expect.objectContaining({ title: "New message" }));
+    expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session"))
+      .toEqual({ title: "Saturday at the Harp", body: state.body });
+    state.threadMuted = true;
+    expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session")).toBeNull();
+  });
 
   it.each(["enabled", "threadMuted", "socialMuted", "pairBlocked", "recipientBlocked", "duplicate", "present"] as const)("does not deliver when %s prevents it", async (key) => {
     state.nativeTargets = ["android:fcm-token:device"];

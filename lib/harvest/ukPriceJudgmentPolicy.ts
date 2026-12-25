@@ -38,7 +38,7 @@ export type UkPriceJudgmentDecision = {
 
 // Thresholds from __tests__/fixtures/typesafe/pint-price-judgment-probabilities.json
 export const DRAUGHT_PINT_PUBLISH_THRESHOLD = 0.72;
-const DRAUGHT_PINT_REVIEW_THRESHOLD = 0.42;
+export const DRAUGHT_PINT_REVIEW_THRESHOLD = 0.42;
 const PROMOTIONAL_REJECT_THRESHOLD = 0.6;
 
 /**

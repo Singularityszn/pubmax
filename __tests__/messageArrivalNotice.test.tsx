@@ -18,6 +18,25 @@ async function renderAllowed(root: ReturnType<typeof createRoot>, onDismiss: () 
   root.render(conversation ? createElement(MessageArrivalNotice, { conversation, onDismiss, inbox: true }) : null);
 }
 
+it("cancels an unread permission error body and keeps the arrival hidden", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  let cancelled = false;
+  fetch.mockResolvedValueOnce(new Response(new ReadableStream({
+    cancel() { cancelled = true; },
+  }), { status: 503 }));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => renderAllowed(root, vi.fn()));
+    expect(cancelled).toBe(true);
+    expect(document.querySelector(".messageArrival")).toBeNull();
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
 it.each([true, false])("reads the permission body and respects quiet=%s", async (quiet) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const response = Response.json({ quiet });
@@ -38,4 +57,14 @@ it.each([true, false])("reads the permission body and respects quiet=%s", async 
     act(() => root.unmount());
     host.remove();
   }
+});
+
+it("rechecks the open thread after a policy response", async () => {
+  let finish!: (response: Response) => void;
+  fetch.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
+  let open = "";
+  const selected = selectMessageArrival([candidate], new AbortController().signal, (row) => row.id === open);
+  open = candidate.id;
+  finish(Response.json({ quiet: false }));
+  expect(await selected).toBeNull();
 });

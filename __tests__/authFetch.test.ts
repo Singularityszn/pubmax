@@ -41,6 +41,21 @@ describe("Supabase browser fetch timeout", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("propagates an init signal and cleans its listener and timeout", async () => {
+    vi.useFakeTimers();
+    const caller = new AbortController();
+    const removeListener = vi.spyOn(caller.signal, "removeEventListener");
+    const timedFetch = withAuthFetchTimeout(rejectsWhenAborted(), 1_000);
+    const reason = new DOMException("caller stopped", "AbortError");
+
+    const result = timedFetch("https://auth.example/token", { signal: caller.signal });
+    caller.abort(reason);
+
+    await expect(result).rejects.toBe(reason);
+    expect(removeListener).toHaveBeenCalledWith("abort", expect.any(Function));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("propagates a Request signal even when init has no signal", async () => {
     const caller = new AbortController();
     const timedFetch = withAuthFetchTimeout(rejectsWhenAborted(), 1_000);

@@ -11,6 +11,7 @@
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({
@@ -33,8 +34,11 @@ vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => t
 import CrewsPanel from "@/components/social/CrewsPanel";
 import FollowButton from "@/components/profile/FollowButton";
 import { usePassportRead, type PassportOverlapRead } from "@/components/profile/PassportData";
+import ProfileHeader from "@/components/profile/ProfileHeader";
+import type { Profile, ProfileStats } from "@/lib/profiles";
 
 import CrewDetailClient from "@/app/social/crews/[crewId]/CrewDetailClient";
+import { useFoundingMembership } from "@/components/founding/useFoundingMembership";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -57,6 +61,11 @@ afterEach(async () => {
 
 async function mount(element: ReactElement): Promise<void> {
   await act(async () => { root.render(element); });
+}
+
+function Membership() {
+  const membership = useFoundingMembership();
+  return createElement("output", null, membership.state, ":", membership.number);
 }
 
 describe("crews stay behind the Social gate", () => {
@@ -87,6 +96,67 @@ describe("crews stay behind the Social gate", () => {
     expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access"]);
   });
 
+  it("shows the empty state only after verified access and a successful list read", async () => {
+    auth.user = { id: "account-a" };
+    let resolveAccess!: (value: Response) => void;
+    const access = new Promise<Response>((resolve) => { resolveAccess = resolve; });
+    transport.action.mockImplementation((url: string) => url === "/api/social/access"
+      ? access : Promise.resolve(Response.json({ items: [], nextCursor: null })));
+    await mount(createElement(CrewsPanel, { resolveAccess: true }));
+    expect(transport.action).not.toHaveBeenCalled();
+    auth.identityResolved = true;
+    await mount(createElement(CrewsPanel, { resolveAccess: true }));
+    expect(host.textContent).toBe("");
+    expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access"]);
+    await act(async () => { resolveAccess(Response.json({ state: "verified" })); });
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("No crews yet.");
+    expect(host.querySelector("button")?.textContent).toBe("Start a crew");
+    expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access", "/api/social/crews"]);
+  });
+
+  it("still waits for identity when its parent already verified access", async () => {
+    auth.user = { id: "account-a" };
+    transport.action.mockResolvedValue(Response.json({ items: [], nextCursor: null }));
+    await mount(createElement(CrewsPanel));
+    expect(transport.action).not.toHaveBeenCalled();
+    auth.identityResolved = true;
+    await mount(createElement(CrewsPanel));
+    expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/crews"]);
+    expect(host.textContent).toContain("No crews yet.");
+  });
+
+  it("renders a crew from a successful list read", async () => {
+    auth.identityResolved = true;
+    auth.user = { id: "account-a" };
+    transport.action.mockResolvedValue(Response.json({ items: [{
+      kind: "member", crewId: "50000000-0000-4000-8000-000000000001",
+      title: "Friday in Camden", phase: "planning", nightArea: "camden",
+      startsAt: "2026-08-07T18:30:00.000Z",
+      viewer: { memberId: "30000000-0000-4000-8000-000000000001", role: "owner" },
+    }], nextCursor: null }));
+    await mount(createElement(CrewsPanel));
+    const link = host.querySelector('a[href^="/social/crews/"]');
+    expect(link?.textContent).toContain("Friday in Camden");
+    expect(link?.getAttribute("href")).toBe("/social/crews/50000000-0000-4000-8000-000000000001");
+    expect(host.textContent).not.toContain("No crews yet.");
+    expect(host.querySelector(".crews__note")).toBeNull();
+  });
+
+  it("offers retry after a failed list read instead of claiming there are no crews", async () => {
+    auth.identityResolved = true;
+    auth.user = { id: "account-a" };
+    transport.action.mockResolvedValue(Response.json({}, { status: 503 }));
+    await mount(createElement(CrewsPanel));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load your crews.");
+    expect(host.textContent).not.toContain("No crews yet.");
+    transport.action.mockResolvedValue(Response.json({ items: [], nextCursor: null }));
+    const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Try again");
+    expect(retry).toBeDefined();
+    await act(async () => { retry!.click(); });
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(host.textContent).toContain("No crews yet.");
+  });
+
   it("holds the crew detail read until identity resolves and preserves a refusal", async () => {
     transport.action.mockResolvedValue(Response.json({}, { status: 403 }));
     const detail = () => createElement(CrewDetailClient, { crewId: "50000000-0000-4000-8000-000000000001", invitationId: null });
@@ -97,6 +167,19 @@ describe("crews stay behind the Social gate", () => {
     expect(transport.action).toHaveBeenCalled();
     expect(host.textContent).not.toContain("Who is in");
     expect(host.textContent).not.toContain("Leave this crew");
+  });
+
+  it("reads founding membership only for a settled signed-in identity", async () => {
+    transport.identity.mockResolvedValue({ ok: true, body: { foundingMemberNumber: 7 } });
+    await mount(createElement(Membership));
+    expect(host.textContent).toBe("loading:");
+    auth.user = { id: "account-a" };
+    await mount(createElement(Membership));
+    expect(transport.identity).not.toHaveBeenCalled();
+    auth.identityResolved = true;
+    await mount(createElement(Membership));
+    expect(transport.identity).toHaveBeenCalledWith("account-a");
+    expect(host.textContent).toBe("member:7");
   });
 });
 
@@ -132,5 +215,77 @@ describe("the follow control says where the friendship stands", () => {
     await act(async () => finish(shared("Ship Inn")));
     expect(sharedPub()).toBe("The Bell");
     expect(reads).toHaveBeenCalledTimes(3);
+  });
+
+  function markup(props: {
+    initialFollowing: boolean;
+    followsViewer?: boolean;
+  }): string {
+    return renderToStaticMarkup(
+      createElement(FollowButton, {
+        targetHandle: "sam",
+        followerHandle: "alice",
+        ...props,
+      }),
+    );
+  }
+
+  it("calls a two-sided follow Mates, and says so", () => {
+    const html = markup({ initialFollowing: true, followsViewer: true });
+    expect(html).toContain("Mates");
+    expect(html).toContain("You follow each other");
+  });
+
+  it("keeps a one-sided follow honestly one-sided", () => {
+    const html = markup({ initialFollowing: true, followsViewer: false });
+    expect(html).toContain("Following");
+    expect(html).not.toContain("Mates");
+    expect(html).toMatch(/haven(?:'|&#x27;)t followed back/);
+  });
+});
+
+describe("profile statistics are ways in", () => {
+  const profile: Profile = {
+    handle: "sam",
+    displayName: "Sam",
+    homeCity: "London",
+    bio: "",
+    avatarUrl: "",
+    coverUrl: "",
+  } as Profile;
+
+  const stats: ProfileStats = {
+    pintsLogged: 12,
+    cheapestPintGbp: 4.2,
+    pubsVisited: 5,
+    boroughs: [],
+    beers: 3,
+  } as unknown as ProfileStats;
+
+  const html = renderToStaticMarkup(
+    createElement(ProfileHeader, {
+      profile,
+      stats,
+      followers: 14,
+      following: 9,
+      crawls: 3,
+      memories: 2,
+      sectionLinks: { timeline: true, crawls: true, memories: true },
+    }),
+  );
+
+  it("links every one of the six tiles", () => {
+    const tiles = html.match(/class="profileStat"/g) ?? [];
+    const links = html.match(/<a[^>]*class="profileStatLink"/g) ?? [];
+    expect(tiles).toHaveLength(6);
+    expect(links).toHaveLength(6);
+  });
+
+  it("points each tile at the surface that holds what it counts", () => {
+    expect(html).toContain('href="/u/sam/people/followers"');
+    expect(html).toContain('href="/u/sam/people/following"');
+    expect(html).toContain('href="/u/sam#timeline"');
+    expect(html).toContain('href="/u/sam#crawl-stories"');
+    expect(html).toContain('href="/u/sam#night-memories"');
   });
 });

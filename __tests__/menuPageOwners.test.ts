@@ -6,6 +6,7 @@ import {
   MENU_OWNER_MAX_METRES,
   buildMenuPageOwners,
   menuOwnerVerdict,
+  menuPageKey,
   readMenuPageOwners,
 } from "@/scripts/lib/menuPageOwners.mjs";
 
@@ -35,6 +36,13 @@ const owners = buildMenuPageOwners({
 });
 
 describe("menu page owners", () => {
+  it("keys a page by host and path, without www, query, /menu or a trailing slash", () => {
+    expect(menuPageKey(`${ST_JAMES_MENU}/?utm_source=x`)).toBe(
+      "greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s",
+    );
+    expect(menuPageKey("not a url")).toBeNull();
+  });
+
   it("calls the St James's menu another pub's menu at the Dean Street Golden Lion", () => {
     const verdict = menuOwnerVerdict(ST_JAMES_MENU, DEAN_STREET_KEY, owners);
     expect(verdict).toMatchObject({ verdict: "other-pub", owner: { name: "The Golden Lion", source: "osm" } });

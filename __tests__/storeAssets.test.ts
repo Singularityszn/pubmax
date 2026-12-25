@@ -17,6 +17,8 @@ import {
 // These are the masters scripts/gen-store-assets.mjs renders the whole store PNG
 // set from, so a drift here ships to both stores.
 
+const DIR = join(process.cwd(), "public", "store-assets");
+
 // The canonical double-struck X polygons, verbatim from MARK_GEOMETRY: the thick
 // descending stroke, the two thin ascending strokes, and the simplified single
 // ascending stroke (`slashSimple`) for the small-optics tier.
@@ -63,6 +65,10 @@ const REQUIRED_SIZES = [
   { key: "play-phone", width: 1080, height: 1920 },
 ] as const;
 
+/** Google Play takes at least two phone screenshots and at most eight. */
+const PLAY_MIN_SHOTS = 2;
+const PLAY_MAX_SHOTS = 8;
+
 describe("store listing copy", () => {
   it("fits every field into the form that will accept it", () => {
     // Walking the record rather than listing fields by hand: a field added to
@@ -103,5 +109,29 @@ describe("store screenshots", () => {
         });
       }
     }
+  });
+
+  it("stays inside Google Play's count, which is the narrower of the two", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(SCREENSHOTS, "play-phone", "manifest.json"), "utf8"),
+    ) as ShotManifest;
+    expect(manifest.shots.length).toBeGreaterThanOrEqual(PLAY_MIN_SHOTS);
+    expect(manifest.shots.length).toBeLessThanOrEqual(PLAY_MAX_SHOTS);
+  });
+});
+
+describe("the Play feature graphic, the one store asset that carries words", () => {
+  const FEATURE = join(DIR, "png", "play", "feature-graphic-1024x500.png");
+
+  it("is the exact canvas Play measures on upload", () => {
+    // A listing without one cannot be published at all, and Play rejects
+    // anything but this size outright.
+    expect(pngSize(FEATURE)).toEqual({ width: 1024, height: 500 });
+  });
+
+  it("ships opaque, because Play refuses an alpha channel here", () => {
+    // IHDR byte 25 is the colour type: 2 is truecolour, 6 is truecolour+alpha.
+    const header = readFileSync(FEATURE).subarray(0, 33);
+    expect(header.readUInt8(25)).toBe(2);
   });
 });

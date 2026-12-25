@@ -31,6 +31,7 @@ import {
 import { __resetMemoryPriceTrustEvents, priceTrustEventStore } from "@/lib/priceTrustEventStore";
 import {
   drainPendingPriceTrustReconciliations,
+  MAX_PRICE_TRUST_ATTEMPTS,
   readPriceTrustImpact,
   reconcilePriceTrustForObservation,
   syncTrustAfterPriceHidden,
@@ -96,6 +97,70 @@ afterEach(() => {
 });
 
 describe("syncTrustAfterPriceWrite", () => {
+  it("keeps a failed first-cluster event pending until a later drain credits its original contributors once", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+
+    const store = priceTrustEventStore();
+    const write = vi
+      .spyOn(store, "recordUnlock")
+      .mockResolvedValueOnce({ event: null, created: false, failed: true });
+
+    expect(await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000)).toEqual({
+      status: "unavailable",
+    });
+
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
+    expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
+
+    write.mockRestore();
+    await drainPendingPriceTrustReconciliations(20, NOW - 1_000);
+    await drainPendingPriceTrustReconciliations(20, NOW);
+
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+  });
+
+  it("repairs a live event's missing credit from its stored observation ids without a duplicate event", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+
+    const store = priceTrustEventStore();
+    const ensureCredits = vi
+      .spyOn(store, "ensureCredits")
+      .mockResolvedValueOnce({ failed: true });
+    expect(await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000)).toEqual({
+      status: "unavailable",
+    });
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
+      lifetimeTrustUnlocks: 0,
+    });
+    ensureCredits.mockRestore();
+
+    await drainPendingPriceTrustReconciliations(20, NOW - 1_000);
+    await drainPendingPriceTrustReconciliations(20, NOW);
+
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+  });
+
   it("credits every independent contributor in the first cluster once", async () => {
     const profileA = await onboard(USER_A, "alice_pint");
     const profileB = await onboard(USER_B, "bob_pint");
@@ -230,6 +295,113 @@ describe("drainPendingPriceTrustReconciliations", () => {
     expect(pending.some((task) => task.venueId === "healthy-newer-pair")).toBe(false);
     expect(pending.every((task) => task.venueId.startsWith("poison-"))).toBe(true);
   });
+
+  function deadLetterLines(spy: { mock: { calls: unknown[][] } }): Record<string, unknown>[] {
+    return spy.mock.calls
+      .map((call) => {
+        try {
+          return JSON.parse(String(call[0])) as Record<string, unknown>;
+        } catch {
+          return null;
+        }
+      })
+      .filter(
+        (line): line is Record<string, unknown> =>
+          line !== null && line.event === "price_trust.task_dead_lettered",
+      );
+  }
+
+  it("stops retrying a pair after MAX_PRICE_TRUST_ATTEMPTS failed runs and raises one error", async () => {
+    const store = priceTrustEventStore();
+    vi.spyOn(store, "liveEventsFor").mockResolvedValue({ events: [], degraded: true });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(MAX_PRICE_TRUST_ATTEMPTS).toBe(5);
+
+    await store.enqueueReconciliation("stuck-pair", "beer", NOW);
+
+    for (let run = 1; run < MAX_PRICE_TRUST_ATTEMPTS; run += 1) {
+      const drained = await drainPendingPriceTrustReconciliations(20, NOW + run);
+      expect(drained).toEqual({
+        processed: 1,
+        synced: 0,
+        pending: 1,
+        deadLettered: 0,
+        degraded: false,
+      });
+    }
+    expect(deadLetterLines(errors)).toEqual([]);
+
+    const final = await drainPendingPriceTrustReconciliations(20, NOW + 100);
+    expect(final).toEqual({
+      processed: 1,
+      synced: 0,
+      pending: 0,
+      deadLettered: 1,
+      degraded: false,
+    });
+    const lines = deadLetterLines(errors);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      level: "error",
+      venueId: "stuck-pair",
+      category: "beer",
+      attempts: MAX_PRICE_TRUST_ATTEMPTS,
+    });
+
+    // The dead letter is not work: the next run is clean and says nothing new.
+    expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
+    expect(await drainPendingPriceTrustReconciliations(20, NOW + 200)).toEqual({
+      processed: 0,
+      synced: 0,
+      pending: 0,
+      deadLettered: 0,
+      degraded: false,
+    });
+    expect(deadLetterLines(errors)).toHaveLength(1);
+
+    // A new price write is new evidence and starts a fresh budget.
+    await store.enqueueReconciliation("stuck-pair", "beer", NOW + 300);
+    expect(await drainPendingPriceTrustReconciliations(20, NOW + 400)).toMatchObject({
+      pending: 1,
+      deadLettered: 0,
+    });
+  });
+
+  it("never charges a newer write for a failure read on an older version", async () => {
+    const store = priceTrustEventStore();
+    const first = defined((await store.enqueueReconciliation("venue-one", "beer", NOW)).task ?? undefined);
+    const newer = defined((await store.enqueueReconciliation("venue-one", "beer", NOW + 1)).task ?? undefined);
+    for (let run = 0; run < MAX_PRICE_TRUST_ATTEMPTS; run += 1) {
+      expect(
+        await store.recordReconciliationFailure(first, MAX_PRICE_TRUST_ATTEMPTS, NOW + 2),
+      ).toEqual({ status: "superseded" });
+    }
+    expect((await store.listPendingReconciliations(20)).tasks).toEqual([newer]);
+    expect(
+      await store.recordReconciliationFailure(newer, MAX_PRICE_TRUST_ATTEMPTS, NOW + 3),
+    ).toEqual({ status: "retrying", attempts: 1 });
+  });
+
+  it("keeps the 0126 re-enqueue when the attempts column is absent", async () => {
+    const store = priceTrustEventStore();
+    vi.spyOn(store, "liveEventsFor").mockResolvedValue({ events: [], degraded: true });
+    vi.spyOn(store, "recordReconciliationFailure").mockResolvedValue({ status: "legacy" });
+    const enqueue = vi.spyOn(store, "enqueueReconciliation");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await store.enqueueReconciliation("legacy-pair", "beer", NOW);
+    enqueue.mockClear();
+    for (let run = 1; run <= MAX_PRICE_TRUST_ATTEMPTS + 2; run += 1) {
+      expect(await drainPendingPriceTrustReconciliations(20, NOW + run)).toMatchObject({
+        pending: 1,
+        deadLettered: 0,
+      });
+    }
+    expect(enqueue).toHaveBeenCalledTimes(MAX_PRICE_TRUST_ATTEMPTS + 2);
+    expect(enqueue).toHaveBeenLastCalledWith("legacy-pair", "beer", NOW + MAX_PRICE_TRUST_ATTEMPTS + 2);
+    expect(deadLetterLines(errors)).toEqual([]);
+    expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
+  });
 });
 
 describe("syncTrustAfterPriceHidden", () => {
@@ -278,6 +450,25 @@ describe("syncTrustAfterPriceHidden", () => {
       lifetimeTrustUnlocks: 1,
     });
     expect(await readPriceTrustImpact(USER_B)).toMatchObject({
+      pricesTrustedNow: 1,
+      lifetimeTrustUnlocks: 1,
+    });
+  });
+
+  it("lets final visible state win when hide sync finishes after restore", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const hiddenId = await logPrice("alice_pint", profileA, 4.2, NOW - 2_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 1_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 1_000);
+
+    expect(await moderateCommunityPrice(hiddenId, true)).toBe(true);
+    const lateHide = syncTrustAfterPriceHidden(hiddenId, NOW);
+    expect(await moderateCommunityPrice(hiddenId, false)).toBe(true);
+    await lateHide;
+    await syncTrustAfterPriceRestored(hiddenId, NOW + 1);
+
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
@@ -351,6 +542,80 @@ describe("syncTrustAfterPriceHidden", () => {
     });
     expect((await priceTrustEventStore().liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
   });
+
+  it("names the trust event whose reversal write failed instead of moving on", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const profileC = await onboard(USER_C, "cara_pint");
+    const hiddenId = await logPrice("alice_pint", profileA, 4.2, NOW - 4_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 3_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 3_000);
+    await logPrice("cara_pint", profileC, 4.2, NOW - 500);
+
+    const covering = await priceTrustEventStore().liveEventsCovering(hiddenId);
+    expect(covering.events).toHaveLength(1);
+    const standingEventId = defined(covering.events[0]).id;
+
+    const store = priceTrustEventStore();
+    const recordUnlock = vi
+      .spyOn(store, "recordUnlock")
+      .mockResolvedValue({ event: null, created: false, failed: true as const });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const { moderateCommunityPrice } = await import("@/lib/communityPriceStore");
+    expect(await moderateCommunityPrice(hiddenId, true, "menu mismatch")).toBe(true);
+    expect(await syncTrustAfterPriceHidden(hiddenId, NOW)).toEqual({
+      status: "unavailable",
+    });
+
+    expect(recordUnlock).toHaveBeenCalledTimes(1);
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes(standingEventId)),
+    ).toBe(true);
+  });
+
+  it("reports an unavailable replacement and repairs it on retry", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const profileC = await onboard(USER_C, "cara_pint");
+    const hiddenId = await logPrice("alice_pint", profileA, 4.2, NOW - 4_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 3_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 3_000);
+    await logPrice("cara_pint", profileC, 4.2, NOW - 500);
+
+    const store = priceTrustEventStore();
+    const originalRecordUnlock = store.recordUnlock.bind(store);
+    let replacementFailed = false;
+    vi.spyOn(store, "recordUnlock").mockImplementation(async (input) => {
+      if (!input.reversalOf && !replacementFailed) {
+        replacementFailed = true;
+        return { event: null, created: false, failed: true };
+      }
+      return originalRecordUnlock(input);
+    });
+
+    expect(await moderateCommunityPrice(hiddenId, true, "menu mismatch")).toBe(true);
+    expect(await syncTrustAfterPriceHidden(hiddenId, NOW)).toEqual({
+      status: "unavailable",
+    });
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
+      lifetimeTrustUnlocks: 0,
+    });
+
+    expect(await syncTrustAfterPriceHidden(hiddenId, NOW + 1)).toEqual({
+      status: "synced",
+    });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
+      lifetimeTrustUnlocks: 0,
+    });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+    expect(await readPriceTrustImpact(USER_C)).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+  });
 });
 
 describe("reconcilePriceTrustForObservation", () => {
@@ -379,6 +644,89 @@ describe("reconcilePriceTrustForObservation", () => {
     expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
     expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 1 });
     expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+  });
+
+  it("converges to hidden when moderation lands during visible reconciliation", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const observationId = await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+
+    const store = priceTrustEventStore();
+    const originalRecordUnlock = store.recordUnlock.bind(store);
+    let hidden = false;
+    vi.spyOn(store, "recordUnlock").mockImplementation(async (input) => {
+      if (!input.reversalOf && !hidden) {
+        hidden = true;
+        expect(await moderateCommunityPrice(observationId, true)).toBe(true);
+      }
+      return originalRecordUnlock(input);
+    });
+
+    expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
+      status: "synced",
+    });
+
+    expect((await findCommunityPriceObservation(observationId)).observation?.hidden).toBe(true);
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+  });
+
+  it("converges to visible when restoration lands during hidden reconciliation", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const observationId = await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000);
+    expect(await moderateCommunityPrice(observationId, true)).toBe(true);
+
+    const store = priceTrustEventStore();
+    const originalRecordUnlock = store.recordUnlock.bind(store);
+    let restored = false;
+    vi.spyOn(store, "recordUnlock").mockImplementation(async (input) => {
+      if (input.reversalOf && !restored) {
+        restored = true;
+        expect(await moderateCommunityPrice(observationId, false)).toBe(true);
+      }
+      return originalRecordUnlock(input);
+    });
+
+    expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
+      status: "synced",
+    });
+
+    expect((await findCommunityPriceObservation(observationId)).observation?.hidden).toBe(false);
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+  });
+
+  it("acknowledges a pending pair task after hidden reconciliation reverses its trust", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const observationId = await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+
+    const store = priceTrustEventStore();
+    const ensureCredits = vi
+      .spyOn(store, "ensureCredits")
+      .mockResolvedValueOnce({ failed: true });
+    expect(await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000)).toEqual({
+      status: "unavailable",
+    });
+    expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
+    ensureCredits.mockRestore();
+    expect(await moderateCommunityPrice(observationId, true)).toBe(true);
+
+    expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
+      status: "synced",
+    });
+
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
+    expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 0 });
   });
 
   it("detects a hidden-visible-hidden ABA revision before reporting synced", async () => {
@@ -427,6 +775,79 @@ describe("reconcilePriceTrustForObservation", () => {
       lifetimeTrustUnlocks: 0,
     });
     expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
+  });
+
+  it("keeps final-attempt hidden-visible-hidden ABA queued instead of acknowledging transient trust", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const observationId = await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+    await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000);
+    expect(await moderateCommunityPrice(observationId, true)).toBe(true);
+
+    const store = priceTrustEventStore();
+    const originalEnqueue = store.enqueueReconciliation.bind(store);
+    const originalRecordUnlock = store.recordUnlock.bind(store);
+    let abaCycles = 0;
+    vi.spyOn(store, "enqueueReconciliation").mockImplementation(async (...args) => {
+      const current = (await findCommunityPriceObservation(observationId)).observation;
+      if (current?.hidden) {
+        expect(await moderateCommunityPrice(observationId, false)).toBe(true);
+      }
+      return originalEnqueue(...args);
+    });
+    vi.spyOn(store, "recordUnlock").mockImplementation(async (input) => {
+      const current = (await findCommunityPriceObservation(observationId)).observation;
+      if (!input.reversalOf && current && !current.hidden) {
+        expect(await moderateCommunityPrice(observationId, true)).toBe(true);
+        abaCycles += 1;
+      }
+      return originalRecordUnlock(input);
+    });
+
+    expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
+      status: "unavailable",
+    });
+
+    expect(abaCycles).toBe(3);
+    expect((await findCommunityPriceObservation(observationId)).observation?.hidden).toBe(true);
+    expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
+  });
+
+  it("keeps final-attempt visible-hidden-visible ABA queued when current trust is missing", async () => {
+    const profileA = await onboard(USER_A, "alice_pint");
+    const profileB = await onboard(USER_B, "bob_pint");
+    const observationId = await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
+    await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
+
+    const store = priceTrustEventStore();
+    const originalEnqueue = store.enqueueReconciliation.bind(store);
+    const originalLiveEventsFor = store.liveEventsFor.bind(store);
+    let abaCycles = 0;
+    vi.spyOn(store, "enqueueReconciliation").mockImplementation(async (...args) => {
+      const current = (await findCommunityPriceObservation(observationId)).observation;
+      if (current && !current.hidden) {
+        expect(await moderateCommunityPrice(observationId, true)).toBe(true);
+      }
+      return originalEnqueue(...args);
+    });
+    vi.spyOn(store, "liveEventsFor").mockImplementation(async (...args) => {
+      const current = (await findCommunityPriceObservation(observationId)).observation;
+      if (current?.hidden) {
+        expect(await moderateCommunityPrice(observationId, false)).toBe(true);
+        abaCycles += 1;
+      }
+      return originalLiveEventsFor(...args);
+    });
+
+    expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
+      status: "unavailable",
+    });
+
+    expect(abaCycles).toBe(3);
+    expect((await findCommunityPriceObservation(observationId)).observation?.hidden).toBe(false);
+    expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
+    expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
   });
 
   it("returns unavailable when repeated visibility handoffs exhaust one shared budget", async () => {

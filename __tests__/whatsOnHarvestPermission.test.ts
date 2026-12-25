@@ -20,6 +20,7 @@ vi.mock("@/lib/harvest/sourcePolicy.ts", async (importOriginal) => {
 
 import { harvestSource } from "@/lib/harvest/sourcePolicy";
 import {
+  QUESTION_ONE_MAX_PAGES,
   QUESTION_ONE_SOURCE_ID,
   questionOneDirectoryPageUrl,
 } from "@/scripts/whatson/questionOneDirectory.mjs";
@@ -98,6 +99,7 @@ describe("what's-on crawlers: no allowed policy row, no request", () => {
 describe("what's-on crawlers: robots is read by lib/harvest/robots.ts", () => {
   const QO_ROBOTS = "https://questionone.com/robots.txt";
   const QO_API = "https://questionone.com/wp-json/wp/v2/venues";
+  const GK_ROBOTS = "https://www.greeneking.co.uk/robots.txt";
 
   const refusals: Array<[string, () => Response]> = [
     ["401", () => new Response("", { status: 401 })],
@@ -113,7 +115,21 @@ describe("what's-on crawlers: robots is read by lib/harvest/robots.ts", () => {
       await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).rejects.toThrow(/^REFUSED /);
       expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS]);
     });
+
+    it(`Greene King sport refuses on ${label} and fetches no page`, async () => {
+      grant(GREENE_KING_SPORT_SOURCE_ID, "https://www.greeneking.co.uk/pubs/");
+      const fetchImpl = fakeFetch({ [GK_ROBOTS]: robots });
+      await expect(openGreeneKingSportReader({ fetchImpl, sleep: noSleep })).rejects.toThrow(/^REFUSED /);
+      expect(fetchedUrls(fetchImpl)).toEqual([GK_ROBOTS]);
+    });
   }
+
+  it("opens the Greene King sport reader on a robots.txt 404", async () => {
+    grant(GREENE_KING_SPORT_SOURCE_ID, "https://www.greeneking.co.uk/pubs/");
+    const fetchImpl = fakeFetch({ [GK_ROBOTS]: () => new Response("", { status: 404 }) });
+    await expect(openGreeneKingSportReader({ fetchImpl, sleep: noSleep })).resolves.toBeTypeOf("function");
+    expect(fetchedUrls(fetchImpl)).toEqual([GK_ROBOTS]);
+  });
 });
 
 // GET /api/cron/refresh-whats-on walks Question One's directory.
@@ -179,6 +195,38 @@ describe("what's-on cron: the quiz lane asks the policy table first", () => {
     });
     await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).resolves.toEqual([]);
     expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS, page1, page2]);
+  });
+
+  it("refuses a part read: a directory longer than the page cap keeps the stored quiz rows", async () => {
+    const routes: Record<string, () => Response> = {
+      [QO_ROBOTS]: () => new Response("", { status: 404 }),
+    };
+    for (let page = 1; page <= QUESTION_ONE_MAX_PAGES; page += 1) {
+      routes[questionOneDirectoryPageUrl(QO_API, page)] = directoryPage([], QUESTION_ONE_MAX_PAGES + 1);
+    }
+    const fetchImpl = fakeFetch(routes);
+    vi.stubGlobal("fetch", fetchImpl);
+    const kept = { id: "quiz-kept", kind: "quiz" } as WhatsOnRow;
+    const stored = new Map<string, WhatsOnRow[]>([["quiz", [kept]]]);
+    try {
+      const result = await refreshWhatsOnListings({
+        now: NOW,
+        store: memoryStore(stored),
+        providers: [{ name: "ticketmaster", isConfigured: () => false, fetchTonight: async () => [] }],
+        refreshers: { deal: async () => [], music: async () => [], sport: async () => [] },
+      });
+      expect(result.ok).toBe(false);
+      expect(result.kinds).toContainEqual({
+        name: "quiz",
+        kind: "quiz",
+        rows: 0,
+        error: expect.stringMatching(/more than 5 pages/),
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(stored.get("quiz")).toEqual([kept]);
+    expect(fetchedUrls(fetchImpl)).toHaveLength(1 + QUESTION_ONE_MAX_PAGES);
   });
 });
 

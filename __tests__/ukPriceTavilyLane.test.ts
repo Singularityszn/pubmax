@@ -14,6 +14,7 @@ import {
   type SnapshotPub,
 } from "../scripts/harvest/uk-prices/tavilyLane.mjs";
 import { buildQueue, persistTavilyRows } from "../scripts/harvest/uk-prices/tavily.mjs";
+import { fetchTinyfishPage } from "../scripts/lib/localRefreshProviders.mjs";
 import { permittedPubSite } from "../scripts/harvest/uk-prices/pubSites.mjs";
 import { fakeDeps, first, HOME, MENU, PUB, SITE, target, UNPRICED_MENU } from "./helpers/tavilyLaneFixtures";
 
@@ -36,6 +37,18 @@ describe("the Tavily price lane", () => {
     }
     expect(outcome.rows.map((row) => row.drinkLabel)).toContain("Guinness, pint");
     expect(budget.spent).toBeCloseTo(0.4);
+  });
+
+  it("keeps a stated drinks-page website for the next run when Tavily cannot read it", async () => {
+    const drinksSite = "https://risingsun.co.uk/drinks/";
+    const pub = { ...PUB, website: drinksSite };
+    const failed = await first([target(pub)], fakeDeps({}), createCreditBudget(10));
+    expect(failed.outcome).toBe("partial");
+    expect(failed.pendingUrls).toEqual([drinksSite]);
+
+    const retried = await first([target(pub, JSON.parse(JSON.stringify(failed)))], fakeDeps({ [drinksSite]: MENU }), createCreditBudget(10));
+    expect(retried.outcome).toBe("priced");
+    expect(retried.pendingUrls).toEqual([]);
   });
 
   it("asks robots before Tavily, and a refusal reads nothing", async () => {
@@ -69,6 +82,14 @@ describe("the Tavily price lane", () => {
     expect(deps.extract).not.toHaveBeenCalled();
   });
 
+  it("stops at the credit budget without a provider call", async () => {
+    const deps = fakeDeps({ "https://thefeathers.co.uk/": HOME });
+    const outcome = await first([target()], deps, createCreditBudget(0));
+
+    expect(outcome.outcome).toBe("budget-spent");
+    expect(deps.extract).not.toHaveBeenCalled();
+  });
+
   it("does not let an estate page price a pub it does not name", async () => {
     const deps = fakeDeps({
       "https://thefeathers.co.uk/": HOME,
@@ -81,7 +102,248 @@ describe("the Tavily price lane", () => {
   });
 });
 
+describe("finding a pub's drinks page", () => {
+  const bareHome = "# The Feathers\n\nWelcome. Open every day.";
+
+  it("takes the drinks links from the page's own HTML when Tavily's markdown drops them", async () => {
+    const siteLinks = vi.fn(async () => ({ menu: ["https://thefeathers.co.uk/our-drinks"], contact: [] }));
+    const deps = fakeDeps(
+      { "https://thefeathers.co.uk/": bareHome, "https://thefeathers.co.uk/our-drinks": MENU },
+      { siteLinks },
+    );
+    const outcome = await first([target()], deps, createCreditBudget(10));
+
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.searches).toBe(0);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toContain("https://thefeathers.co.uk/our-drinks");
+  });
+
+  it("asks Tavily which page of the site states prices only when the site links none", async () => {
+    const siteSearch = vi.fn(async () => ({
+      results: [
+        { url: "https://thefeathers.co.uk/whats-on", title: "", content: "Quiz night" },
+        { url: "https://elsewhere.co.uk/menu", title: "", content: "£5" },
+        { url: "https://thefeathers.co.uk/our-bar", title: "", content: "Guinness £6.40" },
+      ],
+      credits: 1,
+    }));
+    const deps = fakeDeps(
+      { "https://thefeathers.co.uk/": bareHome, "https://thefeathers.co.uk/our-bar": MENU },
+      { siteSearch },
+    );
+    const budget = createCreditBudget(10);
+    const outcome = await first([target()], deps, budget);
+
+    expect(siteSearch).toHaveBeenCalledWith("thefeathers.co.uk", "The Feathers");
+    expect(outcome.outcome).toBe("priced");
+    expect(defined(outcome.rows[0]).url).toBe("https://thefeathers.co.uk/our-bar");
+    expect(budget.spent).toBeCloseTo(1.4);
+  });
+});
+
+describe("spending the per-pub page cap", () => {
+  it("lets drinks links found on the home page outrank fresh food seeds", async () => {
+    const site = "https://pub-fixture.example.com/";
+    const food = ["sunday-menu", "dessert-menu", "food-menu"].map((name) => new URL(`/menus/${name}`, site).href);
+    const drinks = new URL("/menus/drinks", site).href;
+    const deps = fakeDeps({ [site]: "Welcome", [drinks]: MENU }, {
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: url === site ? `<a href="${drinks}">Drinks</a>` : "",
+      }),
+    });
+    const outcome = await first([target({ ...PUB, website: site }, { seedUrls: food })], deps, createCreditBudget(10));
+
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.pendingUrls[0]).toBe(food[2]);
+  });
+
+  it("reads markdown drinks links before food links already queued from HTML", async () => {
+    const food = ["sunday-menu", "dessert-menu", "food-menu"].map((name) => new URL(`/menus/${name}`, SITE).href);
+    const drinks = new URL("/menus/drinks", SITE).href;
+    const deps = fakeDeps({ [SITE]: `[Drinks](${drinks})`, [drinks]: MENU }, {
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: url === SITE ? food.map((href) => `<a href="${href}">Menu</a>`).join("") : "",
+      }),
+    });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([SITE, drinks, ...food.slice(0, 2)]);
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.pendingUrls).toContain(food[2]);
+  });
+
+  it("reads drinks pages before food menus, and one page once whatever its dialog parameter", async () => {
+    const pages = {
+      [SITE]: "[Sunday](/menus/sunday-menu) [Booking](/menus?modal=booking) [Menus](/menus) [Kids](/menus/kids-menu) [Cocktails](/menus/cocktails) [Wine](/menus/wine-list)",
+      "https://thefeathers.co.uk/menus": MENU,
+      "https://thefeathers.co.uk/menus/cocktails": MENU,
+      "https://thefeathers.co.uk/menus/wine-list": MENU,
+    };
+    const deps = fakeDeps(pages);
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    const read = deps.extract.mock.calls.flatMap(([urls]) => urls);
+
+    expect(read).toEqual(expect.arrayContaining([
+      "https://thefeathers.co.uk/menus/cocktails",
+      "https://thefeathers.co.uk/menus/wine-list",
+      "https://thefeathers.co.uk/menus",
+    ]));
+    expect(read).not.toContain("https://thefeathers.co.uk/menus?modal=booking");
+    expect(read).not.toContain("https://thefeathers.co.uk/menus/sunday-menu");
+    expect(outcome.pendingUrls).toEqual(["https://thefeathers.co.uk/menus/sunday-menu"]);
+  });
+
+  it.each(["discovery", "site-search", "restored", "html", "markdown", "rendered"])("prioritises content query drinks menus from %s", async (via) => {
+    const food = ["food", "sunday", "dessert"].map((section) => new URL(`/menus?section=${section}`, SITE).href);
+    const wine = new URL("/menus?section=%77%69%6e%65", SITE).href;
+    const urls = [...food, wine];
+    const pub = { ...PUB, website: via === "discovery" ? null : SITE };
+    const answer = async () => ({ results: urls.map((url) => ({ url, title: "", content: "" })), credits: 1 });
+    const links = urls.map((url) => `[Menu](${url})`).join(" ");
+    const deps = fakeDeps({
+      [SITE]: via === "markdown" ? links : "Welcome",
+      [wine]: `${MENU}\nSE1 9AA`,
+      ...Object.fromEntries(food.map((url) => [url, "Food menu"])),
+    }, {
+      search: answer,
+      siteSearch: via === "site-search" ? answer : undefined,
+      siteLinks: async (url: string) => ({ menu: via === "html" && url === SITE ? urls : [], contact: [] }),
+      render: async (url: string) => ({
+        markdown: UNPRICED_MENU, links: via === "rendered" && url === SITE ? urls : [], finalUrl: url,
+      }),
+    });
+    const outcome = await first([target(pub, via === "restored" ? { seedUrls: urls } : {})], deps, createCreditBudget(10));
+
+    const menuReads = deps.extract.mock.calls.flatMap(([read]) => read).filter((url) => url !== SITE);
+    expect(menuReads).toEqual([wine, ...food.slice(0, 2)]);
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.pendingUrls).toContain(food[2]);
+  });
+});
+
+describe("menu URL identity across discovery and saved progress", () => {
+  const menu = new URL("/menus", SITE).href;
+  const decorated = `${menu}?modal=booking&scroll-to=bar&scrollto=bar&utm_source=contact&utm_campaign_id=1&fbclid=1&gclid=1&ref=home`;
+  const wine = `${menu}?section=wine`;
+
+  it.each([
+    ["html", "&"],
+    ["html-escaped", "&amp;"],
+    ["html-decimal", "&#38;"],
+    ["html-hex", "&#x26;"],
+    ["restored", "&"],
+  ])("reads a %s drinks link with newsletter tracking removed", async (via, separator) => {
+    const site = "https://pub-fixture.example.com/";
+    const drinks = "https://menus.pub-fixture.example.com/drinks?section=beer";
+    const tracked = `${drinks}&utm_source=newsletter`;
+    const deps = fakeDeps({ [site]: "Welcome", [drinks]: MENU }, {
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: via !== "restored" && url === site ? `<a href="${tracked.replace("&", separator)}">Drinks</a>` : "",
+      }),
+    });
+    const outcome = await first([target({ ...PUB, website: site }, {
+      pendingUrls: via === "restored" ? [tracked] : [],
+    })], deps, createCreditBudget(10));
+
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.completedUrls).toContain(drinks);
+  });
+
+  it.each(["discovery", "site-search", "restored"])("reads each %s page once and retains content parameters", async (via) => {
+    const urls = [decorated, menu, wine];
+    const pub = { ...PUB, website: via === "discovery" ? null : SITE };
+    const answer = async () => ({ results: urls.map((url) => ({ url, title: "", content: "" })), credits: 1 });
+    const deps = fakeDeps({ [SITE]: "Welcome", [menu]: `${MENU}\nSE1 9AA`, [wine]: MENU }, {
+      search: answer, siteSearch: answer,
+    });
+    const outcome = await first([target(pub, via === "restored" ? { seedUrls: urls, pendingUrls: urls } : {})], deps, createCreditBudget(10));
+
+    expect(deps.extract.mock.calls.flatMap(([read]) => read).filter((url) => url !== SITE)).toEqual(via === "restored" ? [menu, wine] : [wine, menu]);
+    expect(outcome.seedUrls).toEqual([menu, wine]);
+    expect(outcome.completedUrls).toEqual([menu, wine]);
+    expect(outcome.pendingUrls).toEqual([]);
+    expect(outcome.rows).toHaveLength(5);
+  });
+
+  it.each([menu, decorated])("does not reread a completed page saved as %s", async (completed) => {
+    const deps = fakeDeps({ [wine]: MENU });
+    const outcome = await first([target(PUB, {
+      completedUrls: [completed], seedUrls: [decorated, menu], pendingUrls: [wine],
+    })], deps, createCreditBudget(10));
+
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([wine]);
+    expect(outcome.completedUrls).toEqual([menu, wine]);
+    expect(outcome.pendingUrls).toEqual([]);
+  });
+
+  it("matches saved start and binding pages without dialog parameters", async () => {
+    const deps = fakeDeps({ [SITE]: `${MENU}\nSE1 9AA` });
+    const outcome = await first([target(PUB, {
+      siteUrl: `${SITE}?utm_source=mail`, discovered: true, bindingUrl: `${SITE}?modal=booking`,
+      pendingUrls: [SITE],
+    })], deps, createCreditBudget(10));
+
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([SITE]);
+    expect(outcome.pages).toEqual([expect.objectContaining({ url: SITE, kind: "start" })]);
+    expect(outcome.bindingUrl).toBe(SITE);
+    expect(outcome.addressBound).toBe(true);
+    expect(outcome.pendingUrls).toEqual([]);
+  });
+});
+
 describe("rendering through TinyFish", () => {
+  it("keeps menu acquisition pending when TinyFish supplies no resolved landing", async () => {
+    const menu = new URL("/drinks", SITE).href;
+    const outcome = await first([target()], fakeDeps({ [SITE]: HOME, [menu]: "Loading menu..." }, {
+      render: (url: string) => fetchTinyfishPage({
+        url,
+        environment: { TINYFISH_API_KEY: "key" },
+        fetchImpl: async () => Response.json({ results: [{ url, final_url: null, text: MENU }], errors: [] }),
+      }),
+    }), createCreditBudget(10));
+
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pendingUrls).toEqual([menu]);
+    expect(outcome.completedUrls).not.toContain(menu);
+    expect(outcome.rows).toEqual([]);
+
+    const retry = fakeDeps({ [menu]: MENU });
+    const complete = await first([target(PUB, outcome)], retry, createCreditBudget(0.2));
+    expect(retry.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([menu]);
+    expect(complete.outcome).toBe("priced");
+    expect(complete.pendingUrls).toEqual([]);
+    expect(complete.rows).toHaveLength(5);
+  });
+
+  it.each(["blocked-by-challenge", "refused-by-site"])("retains a renderer refusal across a partial continuation: %s", async (reason) => {
+    const wine = new URL("/wine-list", SITE).href;
+    const cocktails = new URL("/cocktails", SITE).href;
+    const render = vi.fn(async (url: string) => {
+      if (url === wine) throw Object.assign(new Error("site refused"), { refusal: reason });
+      return { markdown: "Loading menu...", links: [], finalUrl: url };
+    });
+    const deps = fakeDeps({ [SITE]: "Welcome", [wine]: "Loading wine...", [cocktails]: "Loading cocktails..." }, {
+      siteSearch: async () => ({ results: [wine, cocktails].map((url) => ({ url, title: "", content: "" })), credits: 1 }),
+      render,
+    });
+    const partial = await first([target()], deps, createCreditBudget(10));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.seedUrls).toEqual([wine, cocktails]);
+    expect(partial.pendingUrls).toEqual([cocktails]);
+
+    const retry = fakeDeps({ [cocktails]: MENU }, { render });
+    render.mockClear();
+    const complete = await first([target(PUB, JSON.parse(JSON.stringify(partial)))], retry, createCreditBudget(10));
+    expect(retry.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([cocktails]);
+    expect(render).not.toHaveBeenCalled();
+    expect(complete.refusals).toContainEqual({ url: wine, reason });
+    expect(complete.outcome).toBe("priced");
+    expect(complete.rows).toHaveLength(5);
+  });
+
   it.each(["pending", "seed", "html", "markdown", "rendered", "site-search", "discovery", "start", "binding"])(
     "does not read a saved refusal admitted through %s", async (via) => {
       const refused = via === "start" || via === "binding" ? SITE : new URL("/wine-list", SITE).href;
@@ -108,10 +370,53 @@ describe("rendering through TinyFish", () => {
       expect(outcome.rows).toEqual([]);
     },
   );
+
+  it("labels rows by the renderer that read them", async () => {
+    const render = vi.fn(async (url: string) => ({ markdown: MENU, links: [], finalUrl: url, via: "tinyfish" as const }));
+    const deps = fakeDeps({ [SITE]: HOME, "https://thefeathers.co.uk/drinks": "Loading menu..." }, { render });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.rows.every((row) => row.renderer === "tinyfish")).toBe(true);
+  });
+});
+
+describe("a PDF drinks list", () => {
+  it("is read through its own text layer, never through Tavily", async () => {
+    const readPdf = vi.fn(async (url: string) => ({ text: MENU, finalUrl: url }));
+    const siteLinks = vi.fn(async () => ({ menu: ["https://thefeathers.co.uk/files/drinks.pdf"], contact: [] }));
+    const deps = fakeDeps({ "https://thefeathers.co.uk/": HOME.replace("[Our drinks](/drinks) ", "") }, { readPdf, siteLinks });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.rows.every((row: { renderer: string }) => row.renderer === "pdf-text")).toBe(true);
+    for (const call of deps.extract.mock.calls) expect(call[0]).not.toContain("https://thefeathers.co.uk/files/drinks.pdf");
+  });
 });
 
 describe("finding a pub's site with Tavily search", () => {
   const unlisted: SnapshotPub = { ...PUB, website: null };
+
+  it.each([
+    ["The Cider Box", "theciderbox.com"],
+    ["Shepherd and Dog", "shepherdanddogessex.com"],
+    ["The Sly Old Fox", "theslyoldfox.com"],
+    ["Windsor Complex", "windsorcomplex.com"],
+  ])("reads %s from a stated or discovered site", async (name, host) => {
+    const site = `https://${host}/`;
+    expect(permittedPubSite(site)?.host).toBe(host);
+    for (const website of [site, null]) {
+      const pub = { ...PUB, name, website };
+      const deps = fakeDeps({ [site]: `${MENU}\nSE1 9AA` }, {
+        search: async () => ({ results: [{ url: site, title: name, content: "" }], credits: 1 }),
+      });
+      const outcome = await first([target(pub)], deps, createCreditBudget(10));
+      expect(outcome.outcome).toBe("priced");
+      expect(outcome.rows).toHaveLength(5);
+      expect(outcome.rows.every((row) => row.url === site)).toBe(true);
+      expect(deps.robots).toHaveBeenCalledWith(site);
+    }
+  });
 
   it.each([
     "x.com", "pub.x.com", "twitter.com", "pub.twitter.com",
@@ -135,6 +440,22 @@ describe("finding a pub's site with Tavily search", () => {
     });
 
     expect(found).toMatchObject({ refusal: "no-site-found" });
+  });
+
+  it("requires address binding for a compound name without distinctive words", async () => {
+    const site = "https://slyoldfox.co.uk/";
+    const pub = { ...unlisted, name: "The Sly Old Fox" };
+    const search = async () => ({ results: [{ url: site, title: pub.name, content: "SE1 9AA" }], credits: 1 });
+    const unbound = await first([target(pub)], fakeDeps({ [site]: `${MENU}\nLS1 1AA` }, { search }), createCreditBudget(10));
+    expect(unbound.outcome).toBe("site-unbound");
+    expect(unbound.rows).toEqual([]);
+
+    const bound = await first([target(pub)], fakeDeps({ [site]: `${MENU}\nSE1 9AA` }, { search }), createCreditBudget(10));
+    expect(bound.outcome).toBe("priced");
+    expect(bound.addressBound).toBe(true);
+    expect(bound.rows).toHaveLength(5);
+    expect(discoveredSiteFor(pub, [{ url: "https://fox.co.uk/", title: pub.name, content: "SE1 9AA" }]))
+      .toMatchObject({ refusal: "no-site-found" });
   });
 
   it("prices a found site only when a page on it states the pub's postcode", async () => {
@@ -166,6 +487,93 @@ describe("finding a pub's site with Tavily search", () => {
     expect(own.outcome).toBe("priced");
     expect(own.discovered).toBe(true);
     expect(own.searches).toBe(1);
+  });
+
+  it("keeps a found site's menu and failed contact page pending when the contact read fails", async () => {
+    const search = async () => ({ results: [{ url: "https://feathers-se1.co.uk/", title: "The Feathers", content: "" }], credits: 1 });
+    const deps = fakeDeps({ "https://feathers-se1.co.uk/": HOME, "https://feathers-se1.co.uk/drinks": MENU }, { search });
+    const outcome = await first([target(unlisted)], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pendingUrls).toEqual(expect.arrayContaining(["https://feathers-se1.co.uk/contact", "https://feathers-se1.co.uk/drinks"]));
+    expect(outcome.bindingUrl).toBe("https://feathers-se1.co.uk/contact");
+
+    const resumed = fakeDeps({
+      "https://feathers-se1.co.uk/drinks": MENU,
+      "https://feathers-se1.co.uk/contact": "The Feathers, 12 Union Street, London SE1 9AA",
+    });
+    const next = await first([target(unlisted, {
+      siteUrl: outcome.siteUrl, discovered: true, bindingUrl: outcome.bindingUrl, pendingUrls: outcome.pendingUrls,
+    })], resumed, createCreditBudget(10));
+    expect(next.outcome).toBe("priced");
+    expect(next.rows).toHaveLength(5);
+  });
+
+  it("keeps a found site's address evidence when rendering replaces the page", async () => {
+    const site = "https://feathers-se1.co.uk/";
+    const search = async () => ({ results: [{ url: site, title: "The Feathers", content: "" }], credits: 1 });
+    const render = async (url: string) => ({ markdown: MENU, links: [], finalUrl: url });
+    const deps = fakeDeps({ [site]: `${UNPRICED_MENU}\nThe Feathers, 12 Union Street, SE1 9AA` }, { search, render });
+    const outcome = await first([target(unlisted)], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.addressBound).toBe(true);
+  });
+});
+
+describe("Tavily retry gaps", () => {
+  it.each(["Room hire £50", "Guinness, pint £6.40"])("retries a rendered shell without a usable drinks list: %s", async (figure) => {
+    const menu = new URL("/drinks", SITE).href;
+    const partial = await first([target()], fakeDeps({ [SITE]: HOME, [menu]: "Loading menu..." }, {
+      render: async (url: string) => ({
+        markdown: `# The Feathers Drinks\n${figure}\n${"Welcome to our pub. ".repeat(30)}`,
+        links: [], finalUrl: url,
+      }),
+    }), createCreditBudget(10));
+
+    expect(partial.outcome).toBe("partial");
+    expect(partial.pendingUrls).toEqual([menu]);
+    expect(partial.completedUrls).not.toContain(menu);
+    const { queue } = buildQueue([PUB], {
+      ledger: { pubs: { [PUB.osmId]: JSON.parse(JSON.stringify(partial)) } },
+      pubLimit: 1, hostCounts: new Map([["thefeathers.co.uk", 1]]),
+    });
+    const complete = await first(queue, fakeDeps({ [menu]: MENU }), createCreditBudget(0.2));
+    expect(complete.rows).toHaveLength(5);
+    expect(complete.pendingUrls).toEqual([]);
+  });
+
+  it("retries a failed contact despite an unrelated postcode on the menu", async () => {
+    const pub = { ...PUB, website: null };
+    const menu = new URL("/drinks", SITE).href;
+    const contact = new URL("/contact", SITE).href;
+    const deps = fakeDeps({ [SITE]: HOME, [menu]: `${MENU}\nBrewed in SW1A 1AA` }, {
+      search: async () => ({ results: [{ url: SITE, title: "The Feathers", content: "" }], credits: 1 }),
+    });
+    const partial = await first([target(pub)], deps, createCreditBudget(10));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.pendingUrls).toEqual(expect.arrayContaining([menu, contact]));
+    expect(partial.bindingUrl).toBe(contact);
+    const { queue } = buildQueue([pub], {
+      ledger: { pubs: { [pub.osmId]: JSON.parse(JSON.stringify(partial)) } },
+      pubLimit: 1, hostCounts: new Map(),
+    });
+    const complete = await first(queue, fakeDeps({ [menu]: MENU, [contact]: "The Feathers SE1 9AA" }), createCreditBudget(1));
+    expect(complete.addressBound).toBe(true);
+    expect(complete.rows).toHaveLength(5);
+  });
+
+  it("retains accepted address evidence when rendering refuses the binding page", async () => {
+    const pub = { ...PUB, website: null };
+    const wine = new URL("/wine-list", SITE).href;
+    const deps = fakeDeps({ [SITE]: `${UNPRICED_MENU}\nThe Feathers SE1 9AA` }, {
+      search: async () => ({ results: [{ url: SITE, title: "The Feathers", content: "" }], credits: 1 }),
+      render: async () => { throw Object.assign(new Error("site refused"), { refusal: "refused-by-site" }); },
+    });
+    const partial = await first([target(pub, { siteUrl: SITE, discovered: true, seedUrls: [wine] })], deps, createCreditBudget(10));
+    expect(partial.addressBound).toBe(true);
+    expect(partial.bindingUrl).toBe(SITE);
+    const complete = await first([target(pub, JSON.parse(JSON.stringify(partial)))], fakeDeps({ [wine]: MENU }), createCreditBudget(0.2));
+    expect(complete.rows).toHaveLength(5);
+    expect(complete.addressBound).toBe(true);
   });
 });
 
@@ -202,6 +610,98 @@ describe("rendering a page Tavily read empty", () => {
     expect(tavilyOutcomeNeedsRetry(complete.outcome)).toBe(false);
   });
 
+  it.each(["Loading...", `${"Welcome to our pub. ".repeat(30)} Content is loading...`, "Loading drinks...", "The Feathers Drinks", "The Feathers Drinks - Room hire £50"])(
+    "keeps an unfinished rendered menu pending: %s", async (markdown) => {
+      const menuUrl = new URL("/drinks", SITE).href;
+      const pages = { [SITE]: HOME, [menuUrl]: "Loading menu..." };
+      const partial = await first([target()], fakeDeps(pages, {
+        render: async (url: string) => ({ markdown, links: [], finalUrl: url }),
+      }), createCreditBudget(10));
+      expect(partial.outcome).toBe("partial");
+      expect(partial.pendingUrls).toEqual([menuUrl]);
+      expect(partial.completedUrls).not.toContain(menuUrl);
+      const complete = await first([target(PUB, partial)], fakeDeps(pages, {
+        render: async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }),
+      }), createCreditBudget(10));
+      expect(complete.outcome).toBe("priced");
+      expect(complete.rows).toHaveLength(5);
+      expect(complete.pendingUrls).toEqual([]);
+    },
+  );
+
+  it.each(["start", "seed"])("keeps an empty rendered %s pending", async (kind) => {
+    const url = kind === "start" ? SITE : new URL("/drinks", SITE).href;
+    const outcome = await first([target(PUB, kind === "seed" ? { seedUrls: [url] } : {})], fakeDeps({
+      [SITE]: "Welcome", [url]: "The Feathers Drinks",
+    }, {
+      render: async (finalUrl: string) => ({ markdown: "The Feathers Drinks", links: [], finalUrl }),
+    }), createCreditBudget(10));
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pendingUrls).toContain(url);
+    expect(outcome.completedUrls).not.toContain(url);
+  });
+
+  it("uses a one-page allowance for the pending menu instead of repeating the homepage", async () => {
+    const menuUrl = new URL("/drinks", SITE).href;
+    const deps = fakeDeps({ [SITE]: HOME, [menuUrl]: MENU });
+    const partial = await first([target()], deps, createCreditBudget(0.2));
+    expect(partial.pendingUrls).toEqual([menuUrl]);
+    const complete = await first([target(PUB, partial)], deps, createCreditBudget(0.2));
+    expect(complete.outcome).toBe("priced");
+    expect(complete.rows).toHaveLength(5);
+    expect(complete.pendingUrls).toEqual([]);
+  });
+
+  it("uses retained address binding while reading only the pending seed", async () => {
+    const menuUrl = new URL("/drinks", SITE).href;
+    const deps = fakeDeps({ [menuUrl]: MENU });
+    const outcome = await first([target({ ...PUB, website: null }, {
+      siteUrl: SITE, discovered: true, addressBound: true, bindingUrl: SITE, pendingUrls: [menuUrl],
+    })], deps, createCreditBudget(0.2));
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.addressBound).toBe(true);
+    expect(outcome.bindingUrl).toBe(SITE);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([menuUrl]);
+  });
+
+  it("reads unresolved binding first and retains it for a one-page continuation", async () => {
+    const menuUrl = new URL("/wine-list", SITE).href;
+    const pub = { ...PUB, website: null };
+    const deps = fakeDeps({ [SITE]: "The Feathers SE1 9AA", [menuUrl]: MENU });
+    const partial = await first([target(pub, {
+      siteUrl: SITE, discovered: true, bindingUrl: SITE, seedUrls: [menuUrl], pendingUrls: [menuUrl],
+    })], deps, createCreditBudget(0.2));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.addressBound).toBe(true);
+    expect(partial.bindingUrl).toBe(SITE);
+    expect(partial.pendingUrls).toEqual([menuUrl]);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([SITE]);
+
+    const retry = fakeDeps({ [menuUrl]: MENU });
+    const complete = await first([target(pub, JSON.parse(JSON.stringify(partial)))], retry, createCreditBudget(0.2));
+    expect(complete.outcome).toBe("priced");
+    expect(complete.addressBound).toBe(true);
+    expect(complete.bindingUrl).toBe(SITE);
+    expect(complete.rows).toHaveLength(5);
+    expect(retry.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([menuUrl]);
+  });
+
+  it.each([false, true])("uses actual retained prices after unpriced menus complete: %s", async (priced) => {
+    const urls = ["beer", "wine", "cocktails", "soft"].map((name) => new URL(`/drinks/${name}`, SITE).href);
+    const deps = fakeDeps({
+      [SITE]: "Welcome",
+      ...Object.fromEntries(urls.map((url, index) => [url, priced && index === 0 ? MENU : UNPRICED_MENU])),
+    }, { render: async (url: string) => ({ markdown: UNPRICED_MENU, links: [], finalUrl: url }) });
+    const partial = await first([target(PUB, { seedUrls: urls })], deps, createCreditBudget(10));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.priceKeys).toHaveLength(priced ? 5 : 0);
+    const complete = await first([target(PUB, partial)], deps, createCreditBudget(10));
+    expect(complete.pendingUrls).toEqual([]);
+    expect(complete.outcome).toBe(priced ? "priced" : "no-menu-page-found");
+    expect(complete.priceKeys).toHaveLength(priced ? 5 : 0);
+    expect(complete.rows).toEqual([]);
+  });
+
   it.each(["robots-disallowed", "policy-refused-host", "refused-by-site", "blocked-by-challenge", "redirect-refused"])(
     "records a definitive menu refusal without retrying it: %s", async (reason) => {
       const menuUrl = new URL("/drinks", SITE).href;
@@ -217,7 +717,100 @@ describe("rendering a page Tavily read empty", () => {
       expect(outcome.refusals).toContainEqual({ url: menuUrl, reason });
     },
   );
+
+  it.each(["robots-disallowed", "blocked-by-challenge"])("renders the homepage after %s to find a permitted PDF", async (reason) => {
+    const refusedUrl = new URL("/wine-list", SITE).href;
+    const pdfUrl = new URL("/drinks.pdf", SITE).href;
+    const render = vi.fn(async (url: string) => ({
+      markdown: url === refusedUrl ? "Just a moment... cf-browser-verification challenge-platform" : UNPRICED_MENU,
+      links: url === refusedUrl ? [] : [pdfUrl], finalUrl: url,
+    }));
+    const readPdf = vi.fn(async (url: string) => ({ text: MENU, finalUrl: url }));
+    const outcome = await first([target()], fakeDeps({ [SITE]: "[Wine list](/wine-list)", [refusedUrl]: "Loading wine..." }, {
+      robots: async (url: string) => ({ allowed: reason !== "robots-disallowed" || url !== refusedUrl, reason: "robots-disallowed" }),
+      render,
+      readPdf,
+    }), createCreditBudget(10));
+    expect(render).toHaveBeenCalledWith(SITE);
+    expect(readPdf).toHaveBeenCalledWith(pdfUrl);
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.rows.every((row) => row.url === pdfUrl)).toBe(true);
+    expect(outcome.pendingUrls).not.toContain(refusedUrl);
+    expect(outcome.completedUrls).not.toContain(refusedUrl);
+  });
+
+  it("retries a render-dependent pub even when no static prices were read", async () => {
+    const outcome = await first([target()], fakeDeps({ [SITE]: "Loading drinks..." }), createCreditBudget(10));
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.rows).toEqual([]);
+    expect(tavilyOutcomeNeedsRetry(outcome.outcome)).toBe(true);
+    expect(tavilyOutcomeNeedsRetry("budget-spent")).toBe(true);
+  });
+
+  it.each(["menu", "seed"])("renders the homepage when the %s could not be read", async (kind) => {
+    const failedUrl = "https://thefeathers.co.uk/wine-list";
+    const drinksUrl = "https://thefeathers.co.uk/drinks";
+    const pub = kind === "seed" ? { ...PUB, website: null } : PUB;
+    const render = vi.fn(async (url: string) => ({
+      markdown: "The Feathers SE1 9AA. Our drinks", links: [drinksUrl], finalUrl: url,
+    }));
+    const deps = fakeDeps({
+      [SITE]: "The Feathers SE1 9AA [Wine list](/wine-list)",
+      [drinksUrl]: MENU,
+    }, {
+      render,
+      search: async () => ({ results: [{ url: failedUrl, title: "", content: "" }], credits: 1 }),
+    });
+    const outcome = await first([target(pub)], deps, createCreditBudget(10));
+
+    expect(render.mock.calls.map(([url]) => url)).toEqual([SITE]);
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pendingUrls).toContain(failedUrl);
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.rows.every((row) => row.url === drinksUrl)).toBe(true);
+  });
+
+  it("renders a drinks page that states no price, and never a page Tavily could not read", async () => {
+    const render = vi.fn(async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }));
+    const deps = fakeDeps(
+      {
+        "https://thefeathers.co.uk/": "# The Feathers\n\n[Drinks](/drinks) [Wine list](/wine-list)",
+        "https://thefeathers.co.uk/drinks": "Loading menu...",
+      },
+      { render },
+    );
+    const outcome = await first([target()], deps, createCreditBudget(10));
+
+    expect(render).toHaveBeenCalledWith("https://thefeathers.co.uk/drinks");
+    expect(render).not.toHaveBeenCalledWith("https://thefeathers.co.uk/wine-list");
+    expect(render).not.toHaveBeenCalledWith(SITE);
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pendingUrls).toEqual(["https://thefeathers.co.uk/wine-list"]);
+    expect(outcome.rows.every((row: { renderer: string }) => row.renderer === "browserbase")).toBe(true);
+  });
+
+  it("drops a rendered challenge page", async () => {
+    const render = vi.fn(async (url: string) => ({
+      markdown: "Just a moment... cf-browser-verification challenge-platform",
+      links: [],
+      finalUrl: url,
+    }));
+    const deps = fakeDeps(
+      {
+        "https://thefeathers.co.uk/": "# The Feathers\n\n[Drinks](/drinks)",
+        "https://thefeathers.co.uk/drinks": "Loading menu...",
+      },
+      { render },
+    );
+    const outcome = await first([target()], deps, createCreditBudget(10));
+
+    expect(outcome.outcome).toBe("blocked-by-challenge");
+    expect(outcome.pendingUrls).toEqual([]);
+    expect(outcome.refusals).toContainEqual(expect.objectContaining({ reason: "blocked-by-challenge" }));
+  });
 });
+
 
 describe("permission and acquisition boundaries", () => {
   it.each([
@@ -270,6 +863,37 @@ describe("permission and acquisition boundaries", () => {
     expect(refused.refusals).toContainEqual(expect.objectContaining({ reason: "robots-disallowed", url: finalUrl }));
   });
 
+  it("does not price an unexpected Tavily landing", async () => {
+    const deps = fakeDeps({}, {
+      extract: async () => ({ pages: [{ url: "https://thefeathers.co.uk/private/menu", markdown: MENU }], failed: [], credits: 0.2 }),
+    });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(outcome.rows).toEqual([]);
+    expect(outcome.pagesRead).toBe(0);
+  });
+
+  it("refuses a PDF landing whose robots rules disallow it", async () => {
+    const deps = fakeDeps({ "https://thefeathers.co.uk/": "[Drinks](/drinks.pdf)" }, {
+      readPdf: async () => ({ text: MENU, finalUrl: "https://thefeathers.co.uk/private/drinks.pdf" }),
+      robots: async (url: string) => ({ allowed: !url.includes("/private/"), reason: "robots-disallowed" }),
+    });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(outcome.rows).toEqual([]);
+    expect(outcome.refusals).toContainEqual(expect.objectContaining({ reason: "robots-disallowed" }));
+  });
+
+  it("does not render or price Tavily challenge content", async () => {
+    const render = vi.fn(async (url: string) => ({ markdown: url.endsWith("/drinks") ? MENU : HOME, links: [], finalUrl: url }));
+    const deps = fakeDeps({
+      "https://thefeathers.co.uk/": HOME,
+      "https://thefeathers.co.uk/drinks": `Just a moment... cf-browser-verification challenge-platform\n${MENU}`,
+    }, { render });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(render).not.toHaveBeenCalledWith("https://thefeathers.co.uk/drinks");
+    expect(outcome.rows).toEqual([]);
+    expect(outcome.refusals).toContainEqual(expect.objectContaining({ reason: "blocked-by-challenge" }));
+  });
+
   it.each([
     { ok: false, status: 403, body: "", finalUrl: SITE },
     { ok: false, status: 0, body: "", finalUrl: SITE, reason: "robots-disallowed" },
@@ -282,6 +906,101 @@ describe("permission and acquisition boundaries", () => {
     expect(outcome.refusals).toHaveLength(1);
     expect(deps.extract).not.toHaveBeenCalled();
     expect(render).not.toHaveBeenCalled();
+  });
+});
+
+describe("bounded menu journeys", () => {
+  it.each(["html", "markdown", "browserbase"])("follows a menu landing page through %s to its PDF", async (via) => {
+    const menuUrl = "https://thefeathers.co.uk/menus";
+    const pdfUrl = "https://thefeathers.co.uk/files/drinks.pdf";
+    const readPdf = vi.fn(async (url: string) => ({ text: MENU, finalUrl: url }));
+    const deps = fakeDeps({
+      "https://thefeathers.co.uk/": "[Menus](/menus)",
+      [menuUrl]: via === "markdown" ? "[Drinks PDF](/files/drinks.pdf)" : "Loading menus...",
+    }, {
+      readPdf,
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, body: via === "html" && url === menuUrl ? '<a href="/files/drinks.pdf">Drinks</a>' : "", finalUrl: url,
+      }),
+      render: via === "browserbase" ? async (url: string) => ({ markdown: UNPRICED_MENU, links: [pdfUrl], finalUrl: url }) : null,
+    });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe(via === "browserbase" ? "priced" : "partial");
+    expect(outcome.rows.every((row) => row.url === pdfUrl)).toBe(true);
+    expect(readPdf).toHaveBeenCalledWith(pdfUrl);
+    expect(deps.robots).toHaveBeenCalledWith(pdfUrl);
+  });
+
+  it("extracts a newly rendered link before considering it for rendering", async () => {
+    const render = vi.fn(async (url: string) => ({ markdown: "Our drinks", links: ["https://thefeathers.co.uk/drinks"], finalUrl: url }));
+    const deps = fakeDeps({ "https://thefeathers.co.uk/": "Welcome" }, { render });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(render.mock.calls.map(([url]) => url)).toEqual([PUB.website]);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toContain("https://thefeathers.co.uk/drinks");
+    expect(outcome.rows).toEqual([]);
+  });
+
+  it.each(["html", "markdown", "browserbase"])("continues capped menus discovered through %s", async (via) => {
+    const deps = fakeDeps({
+      "https://thefeathers.co.uk/": "[Menus](/menus)",
+      "https://thefeathers.co.uk/menus": via === "markdown" ? "[Drinks](/drinks) [Wine](/wine-list) [More](/cocktails)" : "Loading menus...",
+      "https://thefeathers.co.uk/drinks": MENU,
+      "https://thefeathers.co.uk/wine-list": MENU,
+      "https://thefeathers.co.uk/cocktails": "# Cocktails\n- Margarita £12.00\n- Negroni £11.00\n- Mojito £10.50\n- Espresso Martini £12.50",
+    }, {
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: via === "html" && url.endsWith("/menus")
+          ? '<a href="/drinks">Beer</a><a href="/wine-list">Wine</a><a href="/cocktails">Cocktails</a>' : "",
+      }),
+      render: async (url: string) => ({
+        markdown: UNPRICED_MENU, finalUrl: url,
+        links: via === "browserbase" ? ["/drinks", "/wine-list", "/cocktails"].map((part) => new URL(part, SITE).href) : [],
+      }),
+    });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pages.filter((page) => page.kind === "menu" && page.via)).toHaveLength(3);
+    expect(outcome.pendingUrls).toEqual(["https://thefeathers.co.uk/cocktails"]);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).not.toContain("https://thefeathers.co.uk/cocktails");
+    const saved = JSON.parse(JSON.stringify(outcome)) as typeof outcome;
+    const complete = await first([target(PUB, saved)], deps, createCreditBudget(10));
+    expect(complete.outcome).toBe("priced");
+    expect(complete.pendingUrls).toEqual([]);
+    expect(complete.rows).toContainEqual(expect.objectContaining({ category: "cocktail", priceGbp: 12 }));
+    expect(complete.completedUrls).toContain("https://thefeathers.co.uk/cocktails");
+  });
+
+  it("renders a drinks page whose only static price is room hire", async () => {
+    const render = vi.fn(async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }));
+    const deps = fakeDeps({
+      "https://thefeathers.co.uk/": HOME,
+      "https://thefeathers.co.uk/drinks": "Room hire £50. Loading drinks...",
+    }, { render });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.rows.every((row) => row.renderer === "browserbase")).toBe(true);
+  });
+
+  it("resolves HTML menu and contact links from the final page path", async () => {
+    const siteUrl = "https://thefeathers.co.uk/pub/";
+    const deps = fakeDeps({
+      [SITE]: "Welcome",
+      [`${siteUrl}drinks`]: MENU,
+      [`${siteUrl}contact`]: "SE1 9AA",
+    }, {
+      search: async () => ({ results: [{ url: SITE, title: "", content: "" }], credits: 1 }),
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true,
+        body: url === SITE ? '<a href="drinks">Drinks</a><a href="contact">Contact</a><a href="https://other.co.uk/menu">Menu</a>' : "",
+        finalUrl: url === SITE ? siteUrl : url,
+      }),
+    });
+    const outcome = await first([target({ ...PUB, website: null })], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.addressBound).toBe(true);
+    expect(outcome.rows.every((row) => row.url === `${siteUrl}drinks`)).toBe(true);
+    expect(outcome.pages).toContainEqual(expect.objectContaining({ url: `${siteUrl}contact`, error: null }));
   });
 });
 
@@ -307,6 +1026,79 @@ describe("capacity, ownership and attribution", () => {
     const remaining = targets.filter((_, index) => outcomes[index]?.outcome === "budget-spent");
     const resumed = await harvestPubBatch(remaining, fakeDeps(pages), createCreditBudget(1));
     expect(resumed.filter((outcome) => outcome.outcome === "priced")).toHaveLength(5);
+  });
+
+  it("retains partial extraction results and continues after credit exhaustion", async () => {
+    const deps = fakeDeps({
+      [SITE]: "[Beer](/drinks/beer) [Wine](/drinks/wine) [Soft drinks](/drinks/soft)",
+      "https://thefeathers.co.uk/drinks/beer": MENU,
+      "https://thefeathers.co.uk/drinks/wine": MENU,
+      "https://thefeathers.co.uk/drinks/soft": MENU,
+    });
+    const budget = createCreditBudget(0.6);
+    const outcome = await first([target()], deps, budget);
+
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.pagesRead).toBe(3);
+    expect(outcome.pendingUrls).toEqual(["https://thefeathers.co.uk/drinks/soft"]);
+    expect(budget.spent).toBeCloseTo(0.6);
+
+    const retried = await first([target(PUB, outcome)], deps, createCreditBudget(0.2));
+    expect(retried.outcome).toBe("priced");
+    expect(retried.pagesRead).toBe(1);
+    expect(retried.pendingUrls).toEqual([]);
+  });
+
+  it("reserves menu reads before spending a credit on site search", async () => {
+    const siteSearch = vi.fn(async () => ({
+      results: [{ url: "https://thefeathers.co.uk/drinks", title: "", content: "" }], credits: 1,
+    }));
+    const deps = fakeDeps({ [SITE]: "Welcome" }, {
+      siteSearch,
+    });
+    const budget = createCreditBudget(1.2);
+    const outcome = await first([target()], deps, budget);
+    expect(outcome.outcome).toBe("partial");
+    expect(outcome.pendingUrls).toEqual([SITE]);
+    expect(siteSearch).not.toHaveBeenCalled();
+    expect(budget.spent).toBeCloseTo(0.2);
+  });
+
+  it("reads the menu found by a site search when its read capacity is available", async () => {
+    const siteSearch = vi.fn(async () => ({
+      results: [{ url: "https://thefeathers.co.uk/drinks", title: "", content: "" }], credits: 1,
+    }));
+    const deps = fakeDeps({ [SITE]: "Welcome", "https://thefeathers.co.uk/drinks": MENU }, { siteSearch });
+    const budget = createCreditBudget(1.8);
+    const outcome = await first([target()], deps, budget);
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.rows).toHaveLength(5);
+    expect(budget.spent).toBeCloseTo(1.4);
+  });
+
+  it("retries all rendered menus while retaining the first run's partial prices", async () => {
+    let rendersLeft = 1;
+    const render = vi.fn(async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }));
+    const deps = fakeDeps({
+      [SITE]: "[Drinks](/drinks) [Wine](/wine-list)",
+      "https://thefeathers.co.uk/drinks": "Loading drinks...",
+      "https://thefeathers.co.uk/wine-list": "Loading wine...",
+    }, {
+      render,
+      renderBudget: { take: () => rendersLeft > 0 && (rendersLeft -= 1, true) },
+    });
+    const partial = await first([target()], deps, createCreditBudget(1));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.rendered).toBe(1);
+    expect(partial.rows).toHaveLength(5);
+    expect(partial.pages).toHaveLength(3);
+
+    rendersLeft = 2;
+    const complete = await first([target()], deps, createCreditBudget(1));
+    expect(complete.outcome).toBe("priced");
+    expect(complete.rendered).toBe(2);
+    expect(complete.rows).toHaveLength(5);
   });
 
   it("does not let an unbound namesake reserve the correct pub's host in the same batch", async () => {
@@ -369,6 +1161,60 @@ describe("detected PDF transport and resumable discovery", () => {
     expect(outcome.pendingUrls).toContain(overflow);
   });
 
+  it.each(["discovery", "site-search"])("retains %s menu URLs across a render retry with a failed homepage", async (via) => {
+    const menuUrl = `https://thefeathers.co.uk/${via === "discovery" ? "drinks" : "our-bar"}`;
+    const pub = { ...PUB, website: via === "discovery" ? null : SITE };
+    const searchResult = async () => ({
+      results: [{ url: menuUrl, title: "The Feathers", content: "Guinness £6.40" }], credits: 1,
+    });
+    const partial = await first([target(pub)], fakeDeps({
+      ...(via === "site-search" ? { [SITE]: "Welcome" } : {}),
+      [menuUrl]: "The Feathers SE1 9AA. Loading drinks...",
+    }, {
+      search: searchResult,
+      siteSearch: searchResult,
+      render: async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }),
+      renderBudget: { take: () => false },
+    }), createCreditBudget(10));
+
+    expect(partial.outcome).toBe("partial");
+    expect(partial.rows).toEqual([]);
+    expect(partial.pages.length).toBeGreaterThan(0);
+    expect(partial.seedUrls).toEqual([menuUrl]);
+
+    const saved = JSON.parse(JSON.stringify(partial)) as typeof partial;
+    const search = vi.fn();
+    const siteSearch = vi.fn();
+    const deps = fakeDeps({ [menuUrl]: `${MENU}\nSE1 9AA` }, { search, siteSearch });
+    const complete = await first([target(pub, saved)], deps, createCreditBudget(1));
+
+    expect(complete.outcome).toBe("priced");
+    expect(complete.rows).toHaveLength(5);
+    expect(complete.rows.every((row) => row.url === menuUrl)).toBe(true);
+    expect(complete.addressBound).toBe(via === "discovery");
+    expect(deps.robots).toHaveBeenCalledWith(menuUrl);
+    expect(search).not.toHaveBeenCalled();
+    expect(siteSearch).not.toHaveBeenCalled();
+    expect(complete.pages.map((page) => page.url)).toEqual([menuUrl]);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([menuUrl]);
+  });
+
+  it.each(["seed", "html"])("reads a discovered %s menu when its homepage fails", async (via) => {
+    const menuUrl = "https://thefeathers.co.uk/drinks";
+    const pub = { ...PUB, website: null };
+    const deps = fakeDeps({ [menuUrl]: `${MENU}\nSE1 9AA` }, {
+      search: async () => ({ results: [{ url: via === "seed" ? menuUrl : SITE, title: "", content: "" }], credits: 1 }),
+      siteLinks: async (url: string) => ({ menu: via === "html" && url === SITE ? [menuUrl] : [], contact: [] }),
+    });
+    const outcome = await first([target(pub)], deps, createCreditBudget(10));
+
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.addressBound).toBe(true);
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.rows.every((row) => row.url === menuUrl)).toBe(true);
+    expect(outcome.pages).toContainEqual(expect.objectContaining({ url: SITE, error: "tavily: not found" }));
+  });
+
   it("requires the address on a discovered menu when its homepage fails", async () => {
     const menuUrl = "https://thefeathers.co.uk/drinks";
     const deps = fakeDeps({ [menuUrl]: MENU }, {
@@ -382,6 +1228,24 @@ describe("detected PDF transport and resumable discovery", () => {
     expect(outcome.rows).toEqual([]);
   });
 
+  it.each(["start", "menu"])("reads an extensionless %s PDF through its text layer", async (kind) => {
+    const download = "https://thefeathers.co.uk/drinks/download";
+    const pdfUrl = kind === "start" ? SITE : download;
+    const readPdf = vi.fn(async (url: string) => ({ text: MENU, finalUrl: url }));
+    const deps = fakeDeps({ [SITE]: `[Drinks](${download})`, [download]: "Flattened columns" }, {
+      readPdf,
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, body: "", finalUrl: url, pdf: url === pdfUrl,
+      }),
+    });
+    const outcome = await first([target()], deps, createCreditBudget(10));
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.rows.every((row) => row.renderer === "pdf-text" && row.url === pdfUrl)).toBe(true);
+    expect(outcome.rows.map((row) => row.priceGbp).sort((a, b) => a - b)).toEqual([2.90, 3.20, 6.20, 6.40, 7.50]);
+    expect(readPdf).toHaveBeenCalledWith(pdfUrl);
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).not.toContain(pdfUrl);
+  });
+
   it("never falls back to flattened extraction when a detected PDF has no text", async () => {
     const deps = fakeDeps({ [SITE]: MENU }, {
       siteLinks: async (url: string) => siteLinksFromPage({ ok: true, pdf: true, body: "", finalUrl: url }),
@@ -390,6 +1254,76 @@ describe("detected PDF transport and resumable discovery", () => {
     const outcome = await first([target()], deps, createCreditBudget(10));
     expect(outcome.rows).toEqual([]);
     expect(deps.extract).not.toHaveBeenCalled();
+  });
+
+  it("leaves extraction capacity when many pubs need paid discovery", async () => {
+    const pubs = Array.from({ length: 20 }, (_, index) => ({
+      ...PUB, website: null, osmId: `node/${index + 1}`, name: `The Feathers ${index}`,
+    }));
+    const pages = Object.fromEntries(pubs.flatMap((pub, index) => [
+      [`https://feathers${index}.co.uk/`, `${HOME}\n${pub.postcode}`],
+      [`https://feathers${index}.co.uk/drinks`, MENU],
+    ]));
+    const search = vi.fn(async (query: string) => {
+      const index = pubs.findIndex((pub) => query.includes(`"${pub.name}"`));
+      return { results: [{ url: `https://feathers${index}.co.uk/`, title: "", content: "" }], credits: 1 };
+    });
+    const budget = createCreditBudget(20);
+    const outcomes = await harvestPubBatch(pubs.map((pub) => target(pub)), fakeDeps(pages, { search }), budget);
+    expect(search).toHaveBeenCalledTimes(10);
+    expect(outcomes.filter((outcome) => outcome.outcome === "priced")).toHaveLength(10);
+    expect(outcomes.filter((outcome) => outcome.outcome === "budget-spent")).toHaveLength(10);
+    expect(budget.spent).toBeLessThanOrEqual(20);
+  });
+
+  it("keeps pending menu reads available when another pub needs site search", async () => {
+    const secondSite = "https://feathers-se1.co.uk/";
+    const siteSearch = vi.fn(async () => ({ results: [], credits: 1 }));
+    const deps = fakeDeps({
+      [SITE]: "Welcome",
+      [secondSite]: HOME,
+      [`${secondSite}drinks`]: MENU,
+    }, { siteSearch });
+    const outcomes = await harvestPubBatch([
+      target(), target({ ...PUB, osmId: "node/2", website: secondSite }),
+    ], deps, createCreditBudget(1.6));
+    expect(siteSearch).not.toHaveBeenCalled();
+    expect(outcomes.map((outcome) => outcome.outcome)).toEqual(["partial", "priced"]);
+  });
+
+  it("retains a discovery for a render retry and still requires address binding", async () => {
+    const pub = { ...PUB, website: null };
+    const deps = fakeDeps({
+      [SITE]: `${HOME}\nSE1 9AA`,
+      "https://thefeathers.co.uk/drinks": "Loading drinks...",
+    }, {
+      search: async () => ({ results: [{ url: SITE, title: "", content: "" }], credits: 1 }),
+      render: async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }),
+      renderBudget: { take: () => false },
+    });
+    const saved = await first([target(pub)], deps, createCreditBudget(2));
+    expect(saved.outcome).toBe("partial");
+    expect(saved.rows).toEqual([]);
+    expect(saved.pages.length).toBeGreaterThan(0);
+    expect(saved.siteUrl).toBe(SITE);
+    expect(saved.discovered).toBe(true);
+    const resumed = target(pub, { siteUrl: saved.siteUrl, discovered: saved.discovered });
+    const search = vi.fn();
+    const good = await first([resumed], fakeDeps({
+      [SITE]: `${HOME}\nSE1 9AA`, "https://thefeathers.co.uk/drinks": MENU,
+    }, { search }), createCreditBudget(1));
+    expect(good.outcome).toBe("priced");
+    expect(good.addressBound).toBe(true);
+    const namesake = await first([resumed], fakeDeps({
+      [SITE]: `${HOME}\nLS1 1AA`, "https://thefeathers.co.uk/drinks": MENU,
+    }, { search }), createCreditBudget(1));
+    expect(namesake.outcome).toBe("site-unbound");
+    expect(namesake.rows).toEqual([]);
+    const missingAddress = await first([target({ ...pub, postcode: null, address: null }, {
+      siteUrl: saved.siteUrl, discovered: saved.discovered,
+    })], fakeDeps({}, { search }), createCreditBudget(1));
+    expect(missingAddress.outcome).toBe("no-address-to-bind");
+    expect(search).not.toHaveBeenCalled();
   });
 });
 
@@ -421,6 +1355,110 @@ describe("durable Tavily continuation", () => {
         expect(outcome.rows).toEqual([]);
       }
     }
+  });
+
+  it.each(["partial", "budget-spent"] as const)("keeps refusals with %s continuation progress", async (status) => {
+    const wine = new URL("/wine-list", SITE).href;
+    const beer = new URL("/drinks/beer", SITE).href;
+    const pub = { ...PUB, osmId: "node/999999999999" };
+    const { queue } = buildQueue([pub], {
+      ledger: { pubs: { [pub.osmId]: {
+        outcome: status, refusals: [{ url: wine, reason: "blocked-by-challenge" }],
+        seedUrls: [wine], pendingUrls: [beer], completedUrls: [SITE],
+      } } },
+      pubLimit: 1, hostCounts: new Map(),
+    });
+    const deps = fakeDeps({ [wine]: MENU, [beer]: MENU });
+    const outcome = await first(queue, deps, createCreditBudget(10));
+
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([beer]);
+    expect(outcome.outcome).toBe("priced");
+    expect(outcome.refusals).toEqual([{ url: wine, reason: "blocked-by-challenge" }]);
+  });
+
+  it.each(["unconfigured", "failed", "exhausted"])("keeps an unbound discovery partial when rendering is %s", async (mode) => {
+    const menuUrl = new URL("/wine-list", SITE).href;
+    const beerUrl = new URL("/drinks/beer", SITE).href;
+    const pub = { ...PUB, website: null };
+    const pages = {
+      [SITE]: "Welcome [Beer](/drinks/beer)",
+      [beerUrl]: "# Drinks\n## On draught\n- Peroni pint £6.50\n- Madri pint £6.30\n- Guinness pint £6.20\n- Neck Oil pint £6.80",
+      [menuUrl]: "Loading drinks...",
+    };
+    const partial = await first([target(pub)], fakeDeps(pages, {
+      search: async () => ({ results: [{ url: menuUrl, title: "", content: "" }], credits: 1 }),
+      render: mode === "unconfigured" ? null : async () => { throw new Error("offline"); },
+      renderBudget: { take: () => mode !== "exhausted" },
+    }), createCreditBudget(10));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.rows).toEqual([]);
+    expect(partial.addressBound).toBe(false);
+    expect(partial.pendingUrls).toContain(menuUrl);
+    const complete = await first([target(pub, JSON.parse(JSON.stringify(partial)))], fakeDeps(pages, {
+      render: async (url: string) => ({ markdown: `${MENU}\nSE1 9AA`, links: [], finalUrl: url }),
+    }), createCreditBudget(10));
+    expect(complete.outcome).toBe("priced");
+    expect(complete.addressBound).toBe(true);
+    expect(complete.rows).toHaveLength(9);
+    expect(complete.rows).toContainEqual(expect.objectContaining({ drinkLabel: "Peroni pint", priceGbp: 6.50 }));
+  });
+
+  it.each(["discovery", "site-search", "restored", "html"])("continues all %s seeds across multiple runs", async (via) => {
+    const urls = Array.from({ length: 8 }, (_, index) => new URL(`/drinks/${index}`, SITE).href);
+    const results = urls.map((url) => ({ url, title: "", content: "" }));
+    const pub = { ...PUB, website: via === "discovery" ? null : SITE };
+    const deps = fakeDeps({ [SITE]: "Welcome", ...Object.fromEntries(urls.map((url) => [url, `${MENU}\nSE1 9AA`])) }, {
+      search: async () => ({ results, credits: 1 }),
+      siteSearch: async () => ({ results, credits: 1 }),
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: via === "html" && url === SITE ? urls.map((href) => `<a href="${href}">Drinks</a>`).join("") : "",
+      }),
+    });
+    let state = await first([target(pub, via === "restored" ? { seedUrls: urls } : {})], deps, createCreditBudget(10));
+    expect(state.outcome).toBe("partial");
+    expect(state.pendingUrls).toHaveLength(5);
+    expect(state.seedUrls).toEqual(via === "html" ? [] : urls);
+    for (let run = 0; run < 3; run += 1) {
+      state = await first([target(pub, JSON.parse(JSON.stringify(state)))], deps, createCreditBudget(10));
+    }
+    expect(state.outcome).toBe("priced");
+    expect(state.pendingUrls).toEqual([]);
+    expect(state.completedUrls).toEqual(expect.arrayContaining(urls));
+  });
+
+  it("reads saved pending pages in order before fresh drinks seeds", async () => {
+    const food = new URL("/menus/food-menu", SITE).href;
+    const wine = new URL("/menus/wine-list", SITE).href;
+    const fresh = new URL("/drinks/beer", SITE).href;
+    const pendingUrls = [SITE, food, wine];
+    const deps = fakeDeps(Object.fromEntries([...pendingUrls, fresh].map((url) => [url, MENU])));
+    const outcome = await first([target(PUB, { pendingUrls, seedUrls: [fresh] })], deps, createCreditBudget(10));
+
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual([food, wine, fresh, SITE]);
+    expect(outcome.pendingUrls).toEqual([]);
+    expect(outcome.rows).toHaveLength(5);
+  });
+
+  it("reads deferred menus before repeating failed menus on the next run", async () => {
+    const failed = ["beer", "wine", "cocktails"].map((drink) => new URL(`/drinks/${drink}`, SITE).href);
+    const readable = ["menus", "tariff", "price-list"].map((name) => new URL(`/${name}`, SITE).href);
+    const deps = fakeDeps({
+      [SITE]: "Welcome", ...Object.fromEntries(readable.map((url) => [url, MENU])),
+    }, {
+      render: async (url: string) => ({ markdown: UNPRICED_MENU, links: [], finalUrl: url }),
+    });
+    const partial = await first([target(PUB, { seedUrls: [...failed, ...readable] })], deps, createCreditBudget(10));
+    expect(partial.outcome).toBe("partial");
+    expect(partial.rows).toEqual([]);
+    expect(partial.pendingUrls.slice(0, 3)).toEqual(readable);
+    deps.extract.mockClear();
+    const continued = await first([target(PUB, JSON.parse(JSON.stringify(partial)))], deps, createCreditBudget(10));
+    expect(deps.extract.mock.calls.flatMap(([urls]) => urls)).toEqual(readable);
+    expect(continued.outcome).toBe("partial");
+    expect(continued.completedUrls).toEqual(readable);
+    expect(continued.rows).toHaveLength(5);
+    expect(continued.pendingUrls).toEqual(failed);
   });
 
   it("appends observations without changing recorded history or duplicating a retry", async () => {

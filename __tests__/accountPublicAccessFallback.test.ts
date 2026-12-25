@@ -155,6 +155,72 @@ afterEach(() => {
 });
 
 describe("withdrawn set before migration 0157 is applied", () => {
+  it("reads the rule for the authors in question, never listing every auth user", async () => {
+    const hidden = await withdrawnHandles(["karansdad", "nikhil_x", "nikhil_old", "alice"]);
+    expect([...hidden].sort()).toEqual(["karansdad", "nikhil_old", "nikhil_x"]);
+    expect(fake.listUsersCalls).toBe(0);
+    expect(fake.getUserByIdCalls.sort()).toEqual(["user-alice", "user-banned"]);
+  });
+
+  it("chunks every id list and bounds and shares auth reads across a large feed", async () => {
+    const handles = Array.from({ length: 250 }, (_, at) => `drinker_${at}`);
+    fake.tables.profiles = {
+      data: handles.map((handle, at) => ({ id: `profile-${at}`, handle, user_id: `user-${at}` })),
+      error: null,
+    };
+    fake.tables.private_social_accounts = { data: [], error: null };
+    fake.tables.profile_handle_aliases = { data: [], error: null };
+
+    const [first, second] = await Promise.all([
+      withdrawnHandles(handles),
+      withdrawnHandles(handles),
+    ]);
+    expect(first).toEqual(new Set());
+    expect(second).toEqual(new Set());
+    expect(Math.max(...fake.inCalls.map((call) => call.size))).toBeLessThanOrEqual(100);
+    expect(
+      fake.inCalls
+        .filter((call) => call.table === "profile_handle_aliases")
+        .map((call) => call.size)
+        .sort((left, right) => right - left),
+    ).toEqual([100, 100, 100, 100, 50, 50]);
+    expect(fake.authMaxInFlight).toBeLessThanOrEqual(8);
+    expect(new Set(fake.getUserByIdCalls).size).toBe(250);
+    expect(fake.getUserByIdCalls).toHaveLength(250);
+  });
+
+  it("logs the miss and asks the function again only once a minute, holding each ban", async () => {
+    await withdrawnHandles(["karansdad", "alice"]);
+    await withdrawnHandles(["karansdad", "alice"]);
+    expect(fake.rpcCalls).toBe(1);
+    expect(logged).toEqual([
+      { level: "error", event: "account_public_access.withdrawn_rpc_failed" },
+    ]);
+    expect(fake.getUserByIdCalls).toHaveLength(2);
+
+    vi.advanceTimersByTime(60_000);
+    await withdrawnHandles(["karansdad", "alice"]);
+    expect(fake.rpcCalls).toBe(2);
+    expect(logged).toHaveLength(2);
+    expect(fake.getUserByIdCalls).toHaveLength(4);
+  });
+
+  it("holds the function's answer for a minute once it is applied", async () => {
+    fake.rpc = {
+      data: [
+        { profile_id: "profile-banned", handle: "karansdad" },
+        { profile_id: "profile-banned", handle: "nikhil_old" },
+      ],
+      error: null,
+    };
+    const hidden = await withdrawnHandles(["karansdad", "nikhil_old", "alice"]);
+    expect([...hidden].sort()).toEqual(["karansdad", "nikhil_old"]);
+    await withdrawnHandles(["karansdad"]);
+    expect(fake.rpcCalls).toBe(1);
+    expect(fake.getUserByIdCalls).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+
   it("pages the function past PostgREST's 1000-row cap so a late withdrawal stays hidden", async () => {
     fake.rpc = {
       data: Array.from({ length: 1500 }, (_, at) => ({
@@ -207,6 +273,16 @@ describe("message authorisation uses fresh withdrawal state", () => {
     expect(refused?.status).toBe(403);
     expect(await refused?.json()).toMatchObject({ code: "ACCOUNT_SUSPENDED" });
     expect(await withdrawnHandles([handle])).toEqual(new Set());
+  });
+
+  it("admits a send immediately after reinstatement despite a cached suspended display", async () => {
+    fake.rpc = { data: [{ profile_id: "profile-alice", handle: "alice" }], error: null };
+    expect(await withdrawnHandles(["alice"])).toEqual(new Set(["alice"]));
+    expect((await messageSuspendedRefusal("alice"))?.status).toBe(403);
+
+    fake.rpc.data = [{ profile_id: "profile-banned", handle: "karansdad" }];
+    await expect(messageSuspendedRefusal("ALICE")).resolves.toBeNull();
+    expect(await withdrawnHandles(["alice"])).toEqual(new Set(["alice"]));
   });
 
   it("refuses an unreadable fresh check despite a cached active display and recovers on the next read", async () => {

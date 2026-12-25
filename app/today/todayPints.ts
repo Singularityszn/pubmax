@@ -26,7 +26,7 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 const TODAY_PINTS_LIMIT = 5;
 
 /** The patch a locationless viewer sees before any area is remembered. */
-const TODAY_PINTS_DEFAULT_PATCH_ID = CENTRAL_PATCH.id;
+export const TODAY_PINTS_DEFAULT_PATCH_ID = CENTRAL_PATCH.id;
 
 type TodayPintRow = {
   id: string;

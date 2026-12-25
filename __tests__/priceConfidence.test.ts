@@ -13,12 +13,20 @@ import { describe, expect, it } from "vitest";
 import {
   FRESH_WITHIN_DAYS,
   priceConfidence,
+  STALE_AFTER_DAYS,
 } from "@/lib/priceConfidence";
 
 const NOW = Date.parse("2026-09-05T18:00:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("priceConfidence", () => {
+  it("reads a price observed today as fresh, and says nothing about it", () => {
+    expect(priceConfidence({ priceObservedAt: NOW - DAY }, NOW)).toEqual({
+      state: "fresh",
+      label: null,
+    });
+  });
+
   it("holds the fresh boundary itself as fresh", () => {
     expect(
       priceConfidence({ priceObservedAt: NOW - FRESH_WITHIN_DAYS * DAY }, NOW).state,
@@ -26,6 +34,19 @@ describe("priceConfidence", () => {
     expect(
       priceConfidence({ priceObservedAt: NOW - FRESH_WITHIN_DAYS * DAY - 1 }, NOW).state,
     ).toBe("aging");
+  });
+
+  it("goes quiet rather than humble in the middle band", () => {
+    expect(priceConfidence({ priceObservedAt: NOW - 30 * DAY }, NOW)).toEqual({
+      state: "aging",
+      label: null,
+    });
+  });
+
+  it("invites a fresh look once the observation is stale", () => {
+    expect(
+      priceConfidence({ priceObservedAt: NOW - STALE_AFTER_DAYS * DAY - DAY }, NOW),
+    ).toEqual({ state: "stale", label: "worth a fresh look" });
   });
 
   it("treats an unknown observation date as stale rather than fresh", () => {

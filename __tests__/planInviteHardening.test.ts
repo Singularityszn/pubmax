@@ -30,6 +30,7 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, planMemberIdentity, planStore } from "@/lib/planStore";
+import * as planStoreModule from "@/lib/planStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { rsvpStore } from "@/lib/planInviteRsvpStore";
@@ -387,6 +388,55 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     });
   });
 
+  it("does not claim an ordinary same-name replay before an RSVP rename", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const idempotencyKey = `invite-rsvp:${inviteRsvpSubmitterHash("user-priya")}`;
+    const joined = await planStore().join(planId, "@priya", {
+      collaborationAuthorized: false,
+      idempotencyKey,
+    });
+    expect(joined.ok).toBe(true);
+    if (!joined.ok) return;
+
+    expect((await reply(inviteToken, "priya", "going")).status).toBe(403);
+    vi.spyOn(memoryProfileStore, "getHandleByUserId").mockResolvedValueOnce("priya_patel");
+    expect((await reply(inviteToken, "priya", "going")).status).toBe(403);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
+      "@test_host",
+      "@priya",
+    ]);
+    expect(await planMemberIdentity(planId, joined.memberToken)).toMatchObject({
+      role: "guest",
+      collaborationAuthorized: false,
+    });
+  });
+
+  it("preserves an unavailable invite lookup as a retryable 503", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const lookup = vi.spyOn(planStoreModule, "resolvePlanIdByInviteToken")
+      .mockResolvedValueOnce({ ok: false, error: "error" });
+
+    const response = await UPDATE_RSVP(
+      new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
+        method: "POST",
+        headers: await accountWithHandle("priya"),
+        body: JSON.stringify({
+          inviteToken: "temporarily-unavailable",
+          status: "going",
+          memberToken: host.memberToken,
+        }),
+      }),
+      ctx(planId),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
+    lookup.mockRestore();
+  });
+
   it("applies the IP rate limit before invite and member lookups", async () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
@@ -407,6 +457,31 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
 
     expect(response.status).toBe(429);
     expect(isLimitedMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a host RSVP without creating a duplicate membership", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+
+    await memoryProfileStore.createOwned("test_host", "test-host");
+    const going = await UPDATE_RSVP(
+      new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
+        method: "POST",
+        headers: signedInAs("test-host"),
+        body: JSON.stringify({
+          inviteToken,
+          status: "going",
+          memberToken: host.memberToken,
+        }),
+      }),
+      ctx(planId),
+    );
+
+    expect(going.status).toBe(409);
+    expect(await going.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP" });
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
+    expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
   });
 
   it.each(["going", "maybe"])("refuses the host account's own public invite reply of %s as a host refusal", async (status) => {
@@ -585,7 +660,31 @@ describe("public invite writes with generated bodies", () => {
       expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
     }), { seed: 20261203, numRuns: 100, examples: [[null], [[]]] });
   });
+
+  it("rejects generated RSVP statuses without adding guests, then saves a valid RSVP", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const headers = await accountWithHandle("guest");
+    const reply = (status: unknown) => RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ displayName: "Guest", submitterId: "generated-status-device", status }),
+    }), tokenCtx(inviteToken));
+
+    await fc.assert(fc.asyncProperty(fc.jsonValue(), async (status) => {
+      fc.pre(status !== "going" && status !== "maybe" && status !== "declined");
+      expect((await reply(status)).status).toBe(400);
+    }), { seed: 20261203, numRuns: 100 });
+    expect((await rsvpStore().summarize(planId)).guests).toEqual([]);
+
+    expect((await reply("going")).status).toBe(200);
+    expect((await rsvpStore().summarize(planId)).guests).toEqual([
+      expect.objectContaining({ displayName: "@guest", status: "going" }),
+    ]);
+  });
 });
+
 
 describe("a reply with just a first name", () => {
   function guestReply(inviteToken: string, body: Record<string, unknown>, cookie?: string, headers: Record<string, string> = {}) {
@@ -642,5 +741,18 @@ describe("a reply with just a first name", () => {
     const refused = await guestReply(inviteToken, { status: "going" }, first.headers.get("set-cookie")!.split(";")[0], signedInAs("test-host"));
     expect(await refused.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP" });
     expect(await names(planId)).toEqual([{ displayName: "Priya", status: "going" }]);
+  });
+
+  it("refuses a blank name, and a signed-out reply with no name", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    for (const name of ["", " @ ", "\u200B", 7, null]) {
+      const response = await guestReply(inviteToken, { status: "going", name });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "GUEST_NAME_REQUIRED" });
+    }
+    expect((await guestReply(inviteToken, { status: "going" })).status).toBe(401);
+    expect(await names(planId)).toEqual([]);
   });
 });

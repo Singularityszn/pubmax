@@ -31,6 +31,7 @@ function makeRow(overrides: Record<string, unknown>) {
 }
 
 describe("samePubIdentity keyless fallback", () => {
+
   it("canonicalizeDataset uses keyless fuzzy rules without a judge", () => {
     const bell = makeRow({ pub_name: "The Bell", latitude: 51.5, longitude: -0.1 });
     const bellCrown = makeRow({
@@ -133,6 +134,28 @@ describe("recorded fixture thresholds", () => {
       expect(bandFromSamePubProbability(row.probability), row.id).not.toBe("merge");
       expect(row.band, row.id).not.toBe("merge");
     }
+  });
+
+  it("keeps every known true pair clear of the refuse threshold", () => {
+    const truePairs = hand.filter((row) => row.labelSame);
+    expect(truePairs.length).toBeGreaterThanOrEqual(4);
+    for (const row of truePairs) {
+      expect(row.probability, row.id).toBeGreaterThan(SAME_PUB_REFUSE_THRESHOLD);
+      expect(bandFromSamePubProbability(row.probability), row.id).not.toBe("refuse");
+    }
+  });
+
+  it("pins named regression cases from the plan", () => {
+    const byId = new Map(doc.cases.map((c) => [c.id, c]));
+    const bell = byId.get("bell-vs-bell-and-crown");
+    const kings = byId.get("kings-head-tavern");
+    expect(bell?.labelSame).toBe(false);
+    expect(kings?.labelSame).toBe(true);
+    // "Bell" vs "Bell and Crown" must NOT merge; "Kings Head" vs "Kings Head
+    // Tavern" MUST. Asserted through the band, so a threshold moved without
+    // re-recording fails here.
+    expect(bandFromSamePubProbability(bell?.probability)).not.toBe("merge");
+    expect(bandFromSamePubProbability(kings?.probability)).toBe("merge");
   });
 });
 

@@ -123,6 +123,23 @@ describe.each([
   ["memory", memoryTableRequestsStore],
   ["supabase", supabaseTableRequestsStore],
 ] as Array<[string, TableRequestsStore]>)("the %s table requests store", (_name, store) => {
+  it("keeps a request pending and lists it only once it is emailed", async () => {
+    const request = await store.create(fields(), NOW);
+    expect(request).toMatchObject({ delivery: "pending", deliveredAt: null, partySize: 8 });
+    expect((await store.listEmailedForVenue("venue-crown")).requests).toEqual([]);
+
+    expect(await store.markEmailed(request.id, NOW + 1000)).toBe(true);
+    expect(await store.markEmailed(request.id, NOW + 2000)).toBe(false);
+    const listed = await store.listEmailedForVenue("venue-crown");
+    expect(listed.status).toBe("ready");
+    expect(listed.requests.map((r) => r.id)).toEqual([request.id]);
+    expect(listed.requests[0]).toMatchObject({
+      delivery: "emailed",
+      deliveredAt: new Date(NOW + 1000).toISOString(),
+      date: "2026-11-14",
+      time: "19:30",
+    });
+  });
 
   it("forgets a discarded request", async () => {
     const request = await store.create(fields(), NOW);
@@ -139,6 +156,16 @@ describe.each([
     expect(await store.findForRequester("missing", fields().requesterUserId)).toBeNull();
   });
 
+  it("preserves one pending row and its completed result across keyed retries", async () => {
+    const request = await store.create(fields(), NOW);
+    expect(await store.create(fields(), NOW + 1000, request.id)).toEqual(request);
+    expect((await store.listForRequester(fields().requesterUserId)).requests).toHaveLength(1);
+    await store.markEmailed(request.id, NOW + 2000);
+    const replay = await store.create(fields(), NOW + 3000, request.id);
+    expect(replay).toMatchObject({ id: request.id, delivery: "emailed", deliveredAt: new Date(NOW + 2000).toISOString() });
+    expect(await store.findForRequester(request.id, fields().requesterUserId)).toEqual(replay);
+  });
+
   it("reads the requester's own requests, pending and emailed, newest first, and nobody else's", async () => {
     const pending = await store.create(fields(), NOW);
     const emailed = await store.create(fields({ venueId: "venue-other" }), NOW + 60_000);
@@ -151,6 +178,19 @@ describe.each([
       [pending.id, "pending"],
     ]);
     expect((await store.listForRequester("a1111111-1111-4111-8111-111111111111", 1)).requests).toHaveLength(1);
+  });
+
+  it("lets only one concurrent claim decide between sending and terminal non-delivery", async () => {
+    const request = await store.create(fields(), NOW, undefined, "resolving");
+    const results = await Promise.all([
+      store.transition(request, "begin_send", NOW),
+      store.transition(request, "confirm_not_sent", NOW),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const held = await store.findForRequester(request.id, request.requesterUserId);
+    expect(held).toMatchObject({ revision: 1 });
+    expect(await store.transition(request, "confirm_not_sent", NOW)).toBeNull();
+    expect(await store.transition({ ...request, requesterUserId: "another-account" }, "begin_send", NOW)).toBeNull();
   });
 
   it("never reopens a terminal negative key or lists it to an operator", async () => {
@@ -181,8 +221,51 @@ describe("the Supabase table requests store on a bad day", () => {
       .rejects.toThrow("read boom");
   });
 
+  it("writes the row it was given, columns named for the migration", async () => {
+    await supabaseTableRequestsStore.create(fields({ note: "Birthday" }), NOW);
+    expect(db.rows[0]).toMatchObject({
+      venue_id: "venue-crown",
+      requester_name: "Sam",
+      party_size: 8,
+      requested_date: "2026-11-14",
+      requested_time: "19:30",
+      note: "Birthday",
+      contact_kind: "email",
+      contact_value: "sam@example.com",
+      delivery: "pending",
+      delivered_at: null,
+    });
+  });
+
   it("throws on a hard write failure", async () => {
     db.failWrites = true;
     await expect(supabaseTableRequestsStore.create(fields(), NOW)).rejects.toThrow("insert boom");
+  });
+
+  it("drops a row it cannot read, and a pending row a query let through", async () => {
+    db.rows = [
+      { id: "broken", venue_id: "venue-crown", delivery: "emailed" },
+      {
+        id: "pending-row", venue_id: "venue-crown", requester_user_id: "u", requester_name: "Sam",
+        party_size: 8, requested_date: "2026-11-14", requested_time: "19:30:00", contact_kind: "email",
+        contact_value: "sam@example.com", delivery: "pending", created_at: "2026-11-02T18:00:00.000Z",
+      },
+    ];
+    const read = await supabaseTableRequestsStore.listEmailedForVenue("venue-crown");
+    expect(read).toEqual({ status: "ready", requests: [] });
+  });
+
+  it("answers the requester's read degraded and empty when the query fails", async () => {
+    await supabaseTableRequestsStore.create(fields(), NOW);
+    const original = db.rows;
+    db.rows = new Proxy([] as Row[], {
+      get(target, key) {
+        if (key === "filter") throw new Error("read boom");
+        return Reflect.get(target, key);
+      },
+    });
+    const read = await supabaseTableRequestsStore.listForRequester("a1111111-1111-4111-8111-111111111111");
+    expect(read).toEqual({ status: "degraded", requests: [] });
+    db.rows = original;
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  normalisePintDropDraft,
   pintDropDraftForPersistence,
   readPintDropDraft,
   readLastLoggedDrink,
@@ -44,6 +45,15 @@ const DRAFT: PintDropDraft = {
 };
 
 describe("pint drop drafts", () => {
+  it("carries a drink and serving together without seeding the amount paid", () => {
+    const serving = { drink: "Fixture lime soda", measure: "other", measureLabel: "330 ml" } as const;
+    expect(seededPintDropDraftForm(null, null, "Guinness", serving)).toMatchObject({
+      ...serving,
+      price: "",
+    });
+    expect(seededPintDropDraftForm(DRAFT.form, null, null, serving)).toEqual(DRAFT.form);
+  });
+
   it("offers the named beer only at the requested pub and preserves a saved serving", () => {
     const query = "sel=pub-a&brand=guinness&log=1";
     const beer = (search: string) => pintDropBeerFromSearch(new URLSearchParams(search), "pub-a");
@@ -72,6 +82,37 @@ describe("pint drop drafts", () => {
     expect(readPintDropDraft(storage, "venue-b")).toBeNull();
   });
 
+  it("normalises invalid stored fields back to safe composer values", () => {
+    const draft = normalisePintDropDraft({
+      version: 2,
+      form: {
+        price: 7,
+        drink: "Ale",
+        note: "x".repeat(600),
+        era: null,
+        withWho: "@sam",
+      },
+      visibility: "private",
+      vibeTags: ["cheap", "not-real", "cheap", "last train", "hidden gem", "date night", "old local"],
+      updatedAt: "not-a-date",
+    });
+
+    expect(draft).toEqual({
+      form: {
+        price: "",
+        drink: "Ale",
+        measure: "pint",
+        measureLabel: "",
+        note: "x".repeat(500),
+        era: "",
+        withWho: "@sam",
+      },
+      visibility: "public",
+      vibeTags: ["cheap", "last train", "hidden gem", "date night"],
+      updatedAt: "1970-01-01T00:00:00.000Z",
+    });
+  });
+
   it("never serialises voice-derived text, including after a manual edit", () => {
     const storage = makeStorage();
     writePintDropDraft(storage, "venue-a", pintDropDraftForPersistence(DRAFT, "Typed before dictation"));
@@ -79,6 +120,10 @@ describe("pint drop drafts", () => {
     const manuallyEditedTranscript = { ...DRAFT, form: { ...DRAFT.form, note: "Dictated transcript, then edited" } };
     writePintDropDraft(storage, "venue-a", pintDropDraftForPersistence(manuallyEditedTranscript, "Typed before dictation"));
     expect(readPintDropDraft(storage, "venue-a")?.form.note).toBe("Typed before dictation");
+  });
+
+  it("fails closed by scrubbing notes from legacy unversioned drafts", () => {
+    expect(normalisePintDropDraft(DRAFT)?.form.note).toBe("");
   });
 
   it("fails soft when storage is unavailable", () => {
@@ -100,6 +145,25 @@ describe("pint drop drafts", () => {
 });
 
 describe("seededPintDropDraftForm", () => {
+  // #1462 — the landing's "Still £6.50?" promises the composer already holds
+  // £6.50. The composer's own hydration is the only place that can keep that
+  // promise, because it blanks the fields on every venue mount.
+  it("seeds the price when the venue has no saved draft", () => {
+    expect(seededPintDropDraftForm(null, "6.50")).toEqual({
+      price: "6.50",
+      drink: "",
+      measure: "pint",
+      measureLabel: "",
+      note: "",
+      era: "",
+      withWho: "",
+    });
+  });
+
+  it("leaves a venue with no draft and no seed exactly as it was", () => {
+    expect(seededPintDropDraftForm(null, null)).toBe(null);
+  });
+
   it("never overwrites a price the drinker already put in their own draft", () => {
     const own = {
       price: "5.80",
@@ -111,6 +175,19 @@ describe("seededPintDropDraftForm", () => {
       withWho: "",
     };
     expect(seededPintDropDraftForm(own, "6.50")).toBe(own);
+  });
+
+  it("still seeds a draft that holds a note but no figure", () => {
+    const noPrice = {
+      price: "",
+      drink: "",
+      measure: "pint" as const,
+      measureLabel: "",
+      note: "Quiet corner",
+      era: "",
+      withWho: "",
+    };
+    expect(seededPintDropDraftForm(noPrice, "6.50")).toEqual({ ...noPrice, price: "6.50" });
   });
 });
 

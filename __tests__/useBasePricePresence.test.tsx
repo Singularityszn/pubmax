@@ -43,6 +43,23 @@ it("reuses completed base-pub reads and refreshes changed evidence", async () =>
   expect(fetcher).toHaveBeenCalledTimes(3);
 });
 
+it("asks an older server again in its 100-id pieces and keeps that size for the page", async () => {
+  const sizes = (calls: unknown[][]) => calls.map(([input]) => new URL(String(input), "http://localhost").searchParams.getAll("venueId").length);
+  const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+    const ids = new URL(String(input), "http://localhost").searchParams.getAll("venueId");
+    if (ids.length > 100) return new Response(null, { status: 400 });
+    return Response.json({ presence: Object.fromEntries(ids.map((id) => [id, "absent"])) });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const ids = Array.from({ length: 300 }, (_, index) => `venue-uk-n${index}`);
+  await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
+  expect(sizes(fetcher.mock.calls)).toEqual([200, 100, 100, 100]);
+  expect(host.textContent?.split(",").every((value) => value === "absent")).toBe(true);
+  const later = Array.from({ length: 150 }, (_, index) => `venue-uk-w${index}`);
+  await act(async () => root.render(createElement(View, { ids: later, evidence: new Map() })));
+  expect(sizes(fetcher.mock.calls.slice(4))).toEqual([100, 50]);
+});
+
 it("does not cache unknown reads", async () => {
   const fetcher = vi.fn(async () => Response.json({ presence: {} }));
   vi.stubGlobal("fetch", fetcher);
@@ -53,6 +70,41 @@ it("does not cache unknown reads", async () => {
   await act(async () => root.render(null));
   await act(async () => root.render(createElement(View, { ids, evidence })));
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("checks again once after a rate limit and withholds the estimate until then", async () => {
+  vi.useFakeTimers();
+  try {
+    const ids = ["venue-uk-n25"];
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "Retry-After": "60" } }))
+      .mockResolvedValueOnce(Response.json({ presence: { [ids[0]!]: "absent" } }));
+    vi.stubGlobal("fetch", fetcher);
+    await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
+    await act(async () => { await vi.advanceTimersByTimeAsync(59_999); });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toBe("unknown");
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toBe("absent");
+  } finally { vi.useRealTimers(); }
+});
+
+it("cancels a rate-limited read when the price evidence changes", async () => {
+  vi.useFakeTimers();
+  try {
+    const ids = ["venue-uk-n25"];
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "Retry-After": "60" } }))
+      .mockResolvedValue(Response.json({ presence: { [ids[0]!]: "present" } }));
+    vi.stubGlobal("fetch", fetcher);
+    await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
+    const evidence = new Map([[ids[0]!, "community price"]]);
+    await act(async () => root.render(createElement(View, { ids, evidence })));
+    await act(async () => { await vi.advanceTimersByTimeAsync(61_000); });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toBe("present");
+  } finally { vi.useRealTimers(); }
 });
 
 it("stops after two refusals and never caches them as absence", async () => {

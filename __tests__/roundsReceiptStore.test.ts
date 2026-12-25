@@ -217,6 +217,15 @@ it.each(["fresh", "replay", "collision"])("refuses an incomplete %s create and l
   });
 });
 
+it("refuses a replay whose completed creator membership cannot be read", async () => {
+  creation = {
+    round: { id: ROUND_ID, code: CODE, title: "Friday", created_by_handle: "ken" },
+    members: [], missFirstRead: false, failMembership: false, failMemberRead: true,
+  };
+  expect(await roundsStore().create({ id: ROUND_ID, title: "Friday", createdByHandle: "ken" }))
+    .toEqual({ ok: false, error: "error" });
+});
+
 it("does not add a member when a replay changes the creator or title", async () => {
   creation = {
     round: { id: ROUND_ID, code: CODE, title: "Friday", created_by_handle: "ken" },
@@ -247,6 +256,19 @@ it("retains the uploaded bill key on a Supabase spend and its replay", async () 
   expect(replay).toMatchObject({ ok: true, created: false, state: { spends: [{ receiptPhotoKey: key }] } });
   expect(insertAttempts).toBe(1);
   expect(uploads).toHaveLength(1);
+});
+
+it.each([
+  { code: "23514", message: "Spend constraint refused", status: 400 },
+  { code: "42501", message: "Spend permission refused", status: 403 },
+  { code: "XX000", message: "Database insert failed", status: 500 },
+])("removes the bill after a confirmed insert rejection ($code)", async (failure) => {
+  insertFailure = failure;
+  expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "error" });
+  expect(rows).toHaveLength(0);
+  expect(uploads).toHaveLength(1);
+  expect(deleted).toHaveLength(1);
+  expect(objects.size).toBe(0);
 });
 
 it.each(["lost insert response", "failed read after insert"])("preserves the committed bill after a %s", async (failure) => {
@@ -308,6 +330,29 @@ it("makes a Round bill readable after its Storage round trip", async () => {
   expect(decoded.info).toMatchObject({ width: 1, height: 1, channels: 3 });
   expect([...decoded.data]).toEqual([255, 255, 255]);
 });
+
+
+it("keeps the spend without accepting a receipt whose stored bytes are corrupt", async () => {
+  corruptWrites = true;
+  const saved = await roundsStore().recordSpend(CODE, spend());
+  expect(saved).toMatchObject({ ok: true, created: true, state: { spends: [{ totalPence: 620 }] } });
+  if (!saved.ok) throw new Error("Spend was not saved");
+  expect(saved.state.spends[0]).not.toHaveProperty("receiptPhotoKey");
+  expect(rows[0]?.receipt_photo_key).toBeNull();
+  expect(objects.size).toBe(0);
+});
+
+
+it("keeps the bill when its write cannot be read back during a storage outage", async () => {
+  failedDownloads = true;
+  const saved = await roundsStore().recordSpend(CODE, spend());
+  expect(saved.ok).toBe(true);
+  if (!saved.ok) throw new Error("Spend was not saved");
+  const key = saved.state.spends[0]?.receiptPhotoKey;
+  expect(key).toEqual(expect.any(String));
+  expect(objects).toEqual(new Set([key]));
+  expect(deleted).toEqual([]);
+});
 it.each(["supabase", "memory"])("refuses a billed spend when the Round closes during its upload (%s)", async (backend) => {
   const store = backend === "supabase" ? roundsStore() : memoryRoundsStore;
   let code = CODE;
@@ -341,6 +386,17 @@ it("maps the explicit atomic close refusal and removes only its new bill", async
   expect(insertAttempts).toBe(1);
   expect(rows).toEqual([]);
   expect(uploads).toHaveLength(1);
+  expect(deleted).toHaveLength(1);
+  expect(objects.size).toBe(0);
+});
+
+it.each([
+  { code: "P0001", message: "round_spend_round_closed", status: 400 },
+  { code: "P0221", message: "Some other database refusal", status: 400 },
+])("does not mislabel another database refusal as closed ($code)", async (failure) => {
+  insertFailure = failure;
+  expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "error" });
+  expect(rows).toEqual([]);
   expect(deleted).toHaveLength(1);
   expect(objects.size).toBe(0);
 });

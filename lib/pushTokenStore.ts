@@ -29,7 +29,7 @@ export type PushTokenValidation =
   | { ok: true; input: PushTokenInput }
   | { ok: false; error: string };
 
-const MAX_TOKEN_LENGTH = 2_048;
+export const MAX_TOKEN_LENGTH = 2_048;
 
 /** Validate an untrusted { token, platform } payload from the shell. */
 export function validatePushToken(raw: {
@@ -77,7 +77,7 @@ const TABLE = "push_tokens";
 // (hosted default 1000), so an unpaged list() reached only the oldest 1000
 // devices and a broadcast skipped everyone after them. The read pages in
 // chunks no larger than that default until a short page comes back.
-const PUSH_TOKEN_PAGE_ROWS = 1_000;
+export const PUSH_TOKEN_PAGE_ROWS = 1_000;
 
 // ── Supabase implementation ──────────────────────────────────────────────────
 const supabasePushTokenStore: PushTokenStore = {

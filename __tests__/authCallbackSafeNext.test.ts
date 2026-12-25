@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GET } from "@/app/auth/callback/route";
 import { safeAuthNext as safeNext } from "@/lib/authRedirect";
+import { mintReferralSignupProof } from "@/lib/referralSignupProof.server";
 
 const ORIGIN = "https://pubmaxxing.com";
 const ATTEMPT = "a".repeat(32);
@@ -24,6 +25,13 @@ describe("safeNext (auth callback open-redirect guard)", () => {
     expect(safeNext("/\\evil.com", ORIGIN)).toBe("/");
     expect(safeNext("/\\\\evil.com", ORIGIN)).toBe("/");
     expect(safeNext("/\\evil.com/steal", ORIGIN)).toBe("/");
+  });
+
+  it("trims whitespace before validating paths", () => {
+    expect(safeNext("  /map  ", ORIGIN)).toBe("/map");
+    expect(safeNext("\t/u/ken?tab=drops\n", ORIGIN)).toBe("/u/ken?tab=drops");
+    expect(safeNext("  //evil.com  ", ORIGIN)).toBe("/");
+    expect(safeNext("  /\\evil.com  ", ORIGIN)).toBe("/");
   });
 
   it("rejects absolute and non-path values", () => {
@@ -67,6 +75,19 @@ describe("auth callback flow", () => {
       );
   });
 
+  it("forwards the signup proof with the matching callback attempt", async () => {
+    const signupProof = mintReferralSignupProof(ATTEMPT);
+    const response = await GET(
+      new Request(
+        `${ORIGIN}/auth/callback?_authAttempt=${ATTEMPT}&_referralSignupProof=${signupProof}`,
+      ),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/?_authCallback=1&_authAttempt=${ATTEMPT}&_referralSignupProof=${signupProof}`,
+    );
+  });
+
   it("drops a hostile destination while still completing the callback", async () => {
     const response = await GET(
       new Request(
@@ -87,5 +108,16 @@ describe("auth callback flow", () => {
 
     expect(response.headers.get("location"))
       .toBe(`${ORIGIN}/feed?_authCallback=1&_authAttempt=${ATTEMPT}`);
+  });
+
+  it("returns safely to anonymous browsing when the link is invalid or rejected", async () => {
+    const missing = await GET(new Request(`${ORIGIN}/auth/callback`));
+    const rejected = await GET(
+      new Request(`${ORIGIN}/auth/callback?error=access_denied&next=%2Fmap`),
+    );
+
+    expect(missing.headers.get("location")).toBe(`${ORIGIN}/?_authCallback=1&authError=1`);
+    expect(rejected.headers.get("location"))
+      .toBe(`${ORIGIN}/map?_authCallback=1&authError=1`);
   });
 });

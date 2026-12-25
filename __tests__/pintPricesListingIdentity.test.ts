@@ -223,6 +223,23 @@ describe("pint-prices attach: a new pint joins a venue we already hold, never a 
     expect(unmatched[0]?.reason).toBe("no-matching-venue");
   });
 
+  it("leaves a pint the venue already prices to the row that prices it", () => {
+    const priced = heldRow({
+      ...WELLINGTON,
+      app_price_id: "app_price_003177",
+      pint_name: "NECK OIL",
+      price_gbp: 7.9,
+      source_datasets: "wetherspoons_directory",
+    });
+    const listings = new Map([
+      ["w", listing("The Wellington", "351 The Strand London WC2R 0HS", [51.5114, -0.119542], [["Neck Oil", 8.65]])],
+    ]);
+    const { added, unmatched } = attachMatchedListings([WELLINGTON, priced], listings, READ_AT);
+
+    expect(added).toEqual([]);
+    expect(unmatched[0]?.reason).toBe("venue-already-prices-this-pint");
+  });
+
   it("treats a pint held under the row's map listing as held, whatever its pub page is called", () => {
     const fox = heldRow({
       pub_name: "Fox on the green",

@@ -52,6 +52,18 @@ it.each([
   if (code) expect((await response.json()).code).toBe(code);
 });
 
+it.each([
+  ["signed out", {}, 401],
+  ["without a handle", signedInAs("user-no-handle"), 403],
+])("refuses to publish a comparison vote %s", async (_name, headers, status) => {
+  const response = await CREATE(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { "idempotency-key": `comparison-${crypto.randomUUID()}`, ...headers },
+    body: JSON.stringify({ startTime: "2026-07-11T17:30:00.000Z", shortlist: { comparisonVenueIds: ["venue-a", "venue-b"] } }),
+  }));
+  expect(response.status).toBe(status);
+  expect(response.headers.get("set-cookie")).toBeNull();
+});
+
 it("names the host from the verified account and gives that account the host seat", async () => {
   await accountWithHandle("someone_else");
   const response = await save(await accountWithHandle("bank_host"), "@someone_else");

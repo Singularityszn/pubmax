@@ -148,6 +148,15 @@ describe("login page", () => {
     expect(html).not.toContain("By signing in you agree");
   });
 
+  it("keeps the hinted loading surface while unavailable auth is resolving", () => {
+    authState.current.supabaseAuthState = "unavailable";
+    authState.current.loading = true;
+    const html = renderToStaticMarkup(createElement(LoginPageWithProps, { sessionHint: true }));
+    expect(html).toContain("loginPageSkeleton");
+    expect(html).not.toContain("Sign-in is temporarily unavailable");
+    expect(html).not.toContain("email form");
+  });
+
   it.each([
     ["/map?sel=venue-1k9qmvp&accept=1&log=1", "/map?sel=venue-1k9qmvp"],
     ["/map/bath?sel=venue-bat-123&contribute=price", "/map/bath?sel=venue-bat-123"],
@@ -158,6 +167,29 @@ describe("login page", () => {
   ])("offers a browse-only way back from %s", (from, expected) => {
     const html = renderToStaticMarkup(createElement(LoginPageWithProps, { from }));
     expect(html).toContain(`href="${expected}" class="loginPageQuietLink"`);
+  });
+
+  it("renders the sign-in wall at /login", async () => {
+    const { default: LoginRoute } = await import("@/app/login/page");
+    const html = renderToStaticMarkup(
+      await LoginRoute({ searchParams: Promise.resolve({}) }),
+    );
+    expect(html).toContain("email form");
+    expect(html).toContain("Browse without signing in");
+  });
+
+  // The resume cookie is HttpOnly, so the route is the only reader that can
+  // see it. A signed-in reader gets the card's shape, not the email door.
+  it("holds the email door back for a reader with a resume cookie", async () => {
+    authState.current.loading = true;
+    requestCookies.set("pubmax_session_resume", "opaque-resume-value");
+    const { default: LoginRoute } = await import("@/app/login/page");
+    const html = renderToStaticMarkup(
+      await LoginRoute({ searchParams: Promise.resolve({}) }),
+    );
+    expect(html).toContain("loginPageSkeleton");
+    expect(html).not.toContain("email form");
+    expect(html).not.toContain("opaque-resume-value");
   });
 
   // Back from Google, Apple or Microsoft: the session is in the fragment and
@@ -178,6 +210,55 @@ describe("login page", () => {
     );
     expect(failed).not.toContain("loginPageSkeleton");
     expect(failed).toContain("email form");
+  });
+
+  // Adding a second account asked for the form, so a hint must not hide it.
+  it("paints the form for an added account even with a resume cookie", async () => {
+    authState.current.loading = true;
+    requestCookies.set("pubmax_session_resume", "opaque-resume-value");
+    const { default: LoginRoute } = await import("@/app/login/page");
+    const html = renderToStaticMarkup(
+      await LoginRoute({ searchParams: Promise.resolve({ add: "1" }) }),
+    );
+    expect(html).not.toContain("loginPageSkeleton");
+    expect(html).toContain("email form");
+    expect(html).toContain("Add another account");
+  });
+
+  it("sends /signin to /login", async () => {
+    const { default: SignInAliasPage } = await import("@/app/signin/page");
+    SignInAliasPage();
+    expect(navigation.redirect).toHaveBeenCalledWith("/login");
+  });
+
+  // The head is painted with the form, so it must already be the door's own
+  // copy: a swap when the session answers would shift the field being typed in.
+  it("paints the sign-up door's head with the form while the session resolves", () => {
+    const settled = renderToStaticMarkup(
+      createElement(LoginPageWithProps, { initialIntent: "signup" }),
+    );
+    authState.current.loading = true;
+    const resolving = renderToStaticMarkup(
+      createElement(LoginPageWithProps, { initialIntent: "signup" }),
+    );
+    const heading = (html: string) => html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1];
+    expect(resolving).toContain("email form");
+    expect(heading(resolving)).toBe(heading(settled));
+  });
+
+  // A keyless build has no form to arrive: the skeleton would promise a card
+  // that never comes, so the not-configured notice is the whole answer.
+  it("never promises a sign-in card a keyless build cannot show", () => {
+    authState.current.configured = false;
+    authState.current.loading = true;
+    const busy = renderToStaticMarkup(createElement(LoginPage));
+    expect(busy).not.toContain("loginPageSkeleton");
+
+    authState.current.loading = false;
+    const settled = renderToStaticMarkup(createElement(LoginPage));
+    expect(settled).not.toContain("loginPageSkeleton");
+    expect(settled).toContain("Sign-in is not configured on this build");
+    expect(settled).not.toContain("email form");
   });
 
   it.each(["signin", "signup"] as const)("keeps Welcome back for a returning resume cookie at the %s door", (initialIntent) => {
@@ -209,4 +290,16 @@ describe("login page", () => {
     expect(authActions.email).toHaveBeenCalledWith("person@example.test", destination);
     expect(loginEntries.passwordDestination).toBe(destination);
   });
+
+  it("keeps bare login OAuth calls unchanged", async () => {
+    renderToStaticMarkup(createElement(LoginPage));
+
+    await loginEntries.google?.();
+    await loginEntries.apple?.();
+
+    expect(authActions.google).toHaveBeenCalledWith();
+    expect(authActions.apple).toHaveBeenCalledWith();
+    expect(loginEntries.passwordDestination).toBeNull();
+  });
+
 });

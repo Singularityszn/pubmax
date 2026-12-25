@@ -393,7 +393,7 @@ const MENTION_RE = /(^|[^a-zA-Z0-9_@])@([a-zA-Z0-9_]{1,30})/g;
  * plain text (never a broken link). Order + all characters are preserved so
  * concatenating the segment text reproduces the input.
  */
-function linkifyMentions(body: string): MessageSegment[] {
+export function linkifyMentions(body: string): MessageSegment[] {
   if (typeof body !== "string" || body === "") return [];
   const segments: MessageSegment[] = [];
   let lastIndex = 0;

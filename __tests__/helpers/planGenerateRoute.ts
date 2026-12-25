@@ -70,6 +70,8 @@ vi.mock("@/lib/walkRouteStore", () => ({
 }));
 
 import * as generateRoute from "@/app/api/plans/generate/route";
+import * as priceLimits from "@/lib/planPriceLimits";
+import * as nightPlanning from "@/lib/nightPlanning";
 import * as routeEvidenceServer from "@/lib/planRouteEvidence.server";
 import * as routeEvidence from "@/lib/planRouteEvidence";
 import * as planGeneration from "@/lib/planGeneration.server";
@@ -83,7 +85,9 @@ import type { PlanIntakeHandoff } from "@/lib/planIntake";
 // awaited dynamic import. An `export { name }` of an imported name then
 // exports undefined, so each one is re-exported as a const read from its
 // module. The mocks are hoisted constants and export as they are.
-export const { POST } = generateRoute;
+export const { GET, POST } = generateRoute;
+export const { planPriceLimits } = priceLimits;
+export const { inferNightContext } = nightPlanning;
 export const { planPriceEvidenceForVenues } = routeEvidenceServer;
 export const { priceEvidenceUsableForCeiling } = routeEvidence;
 export const { preparePlanGeneration } = planGeneration;

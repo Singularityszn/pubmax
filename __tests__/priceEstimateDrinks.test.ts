@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  ESTIMATE_DRINK_CATEGORIES,
   estimateForPub,
+  isEstimateBaselines,
   MIN_ESTIMATE_OPERATORS,
   MIN_ESTIMATE_SAMPLE,
   type EstimateBaselines,
@@ -105,6 +107,11 @@ describe("wine and cocktail estimates", () => {
       estimateForPub({ operator: "Greene King", londonBoroughCode: null }, withChain, "wine"),
     ).toBeNull();
   });
+
+  it("leave the pint estimate exactly as it was", () => {
+    const beer: EstimateBaselines = { ...baselines, regions: [region("camden", 5.5, 8)] };
+    expect(estimateForPub({ londonBoroughCode: "camden" }, beer)?.priceGbp).toBe(5.5);
+  });
 });
 
 describe("the wine and cocktail basis builder", () => {
@@ -129,12 +136,50 @@ describe("the wine and cocktail basis builder", () => {
 
     expect(build([...greeneKing, hungryHorse], ["greeneking.co.uk", "hungryhorse.co.uk"])).toEqual([]);
   });
+
+  it("publishes a borough row from three operators and carries the count", () => {
+    const rows = build(
+      [
+        sohoPub(1, "https://www.greeneking.co.uk/pubs/greater-london/a/menu", 7),
+        sohoPub(2, "https://www.greeneking.co.uk/pubs/greater-london/b/menu", 7.4),
+        sohoPub(3, "https://www.youngs.co.uk/pubs/c/drinks", 8),
+        sohoPub(4, "https://www.thedeanstreetarms.co.uk/drinks", 9),
+      ],
+      ["greeneking.co.uk", "youngs.co.uk", "thedeanstreetarms.co.uk"],
+    );
+
+    expect(rows).toHaveLength(1);
+    const row = defined(rows[0], "the Westminster row");
+    expect(row).toMatchObject({ code: "westminster", sampleSize: 4, operatorCount: 3, medianGbp: 7.7 });
+    expect(row.provenance).toMatch(/^Estimate\. .* 4 pubs run by 3 operators/);
+  });
 });
 
 describe("the shipped wine and cocktail basis", () => {
   const shipped = JSON.parse(
     readFileSync(join(ROOT, "public/data/price_estimates/baselines.json"), "utf8"),
   ) as EstimateBaselines;
+
+  it("is a well-formed artifact that models both drinks", () => {
+    expect(isEstimateBaselines(shipped)).toBe(true);
+    expect(Object.keys(shipped.drinks ?? {}).sort()).toEqual([...ESTIMATE_DRINK_CATEGORIES].sort());
+  });
+
+  it("names its serving, and its pages, three pubs and three operators for every borough", () => {
+    for (const [category, drink] of Object.entries(shipped.drinks ?? {})) {
+      expect(drink.servingNote.length, category).toBeGreaterThan(10);
+      for (const row of drink.regions) {
+        expect(row.kind).toBe("london_borough");
+        expect(row.sampleSize).toBeGreaterThanOrEqual(MIN_ESTIMATE_SAMPLE);
+        expect(row.operatorCount).toBeGreaterThanOrEqual(MIN_ESTIMATE_OPERATORS);
+        expect(row.medianGbp).toBeGreaterThanOrEqual(drink.minGbp);
+        expect(row.medianGbp).toBeLessThanOrEqual(drink.maxGbp);
+        expect(row.provenance.length).toBeGreaterThan(0);
+        expect(row.sourceUrls?.length).toBeGreaterThan(0);
+        for (const url of row.sourceUrls ?? []) expect(url).toMatch(/^https:\/\//);
+      }
+    }
+  });
 
   it("reaches the bundle only as estimate rows that carry basis, sample and operators, and never as authority", () => {
     const rows = parseUkPriceBundleRows(

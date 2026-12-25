@@ -36,7 +36,10 @@ const BOB_ACCOUNT_ID = "10000000-0000-4000-8000-000000000002";
 const BOB_PROFILE_ID = "20000000-0000-4000-8000-000000000002";
 const BOB_MEMBER_ID = "30000000-0000-4000-8000-000000000002";
 const BOB_PLAN_MEMBER_ID = "40000000-0000-4000-8000-000000000002";
+const CAROL_MEMBER_ID = "30000000-0000-4000-8000-000000000003";
+const DAVE_MEMBER_ID = "30000000-0000-4000-8000-000000000004";
 const CREW_ID = "50000000-0000-4000-8000-000000000001";
+const SECOND_CREW_ID = "50000000-0000-4000-8000-000000000002";
 const PLAN_ID = "60000000-0000-4000-8000-000000000001";
 
 const alice: SocialPostActor = {
@@ -304,6 +307,55 @@ describe("SocialCrewStore atomic detail reads", () => {
 });
 
 describe("SocialCrewStore signed member list", () => {
+  it("uses production member-page wiring and composes its signed continuation from the RPC position", async () => {
+    const joinedAt = "2026-08-05T12:00:00.123456Z";
+    const rawItem = listItem(CREW_ID, ALICE_MEMBER_ID, joinedAt);
+    supabase.rpc
+      .mockResolvedValueOnce({
+        data: {
+          items: [rawItem],
+          hasMore: true,
+          cursorPosition: { joinedAt, memberId: ALICE_MEMBER_ID },
+        },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: { items: [], hasMore: false, cursorPosition: null },
+        error: null,
+      });
+    const store = createSocialCrewStore();
+
+    const first = await store.list(alice, { limit: 1 });
+    const second = await store.list(alice, { limit: 1, cursor: first.nextCursor });
+
+    const expectedCursor = signedCursor({
+      v: 1,
+      lane: "member",
+      joinedAt,
+      memberId: ALICE_MEMBER_ID,
+    });
+    expect(first.nextCursor).toBe(expectedCursor);
+    expect(first.items).toHaveLength(1);
+    expect(second).toEqual({ items: [], nextCursor: null });
+    expect(supabase.rpc.mock.calls).toEqual([
+      ["read_social_crew_member_page", {
+        p_viewer_account_id: ALICE_ACCOUNT_ID,
+        p_viewer_profile_id: ALICE_PROFILE_ID,
+        p_cursor_joined_at: null,
+        p_cursor_member_id: null,
+        p_limit: 1,
+      }],
+      ["read_social_crew_member_page", {
+        p_viewer_account_id: ALICE_ACCOUNT_ID,
+        p_viewer_profile_id: ALICE_PROFILE_ID,
+        p_cursor_joined_at: joinedAt,
+        p_cursor_member_id: ALICE_MEMBER_ID,
+        p_limit: 1,
+      }],
+    ]);
+    expect(trusted.signingKey).toHaveBeenCalledTimes(2);
+  });
+
   it("uses one member-page RPC, returns only narrow items, and mints exact viewer-bound payload", async () => {
     const rawItem = listItem(
       CREW_ID,
@@ -368,6 +420,19 @@ describe("SocialCrewStore signed member list", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it.each([
+    ["wrong lane", { v: 1, lane: "preview", joinedAt: "2026-08-05T12:00:00.000000Z", memberId: ALICE_MEMBER_ID }],
+    ["wrong version", { v: 2, lane: "member", joinedAt: "2026-08-05T12:00:00.000000Z", memberId: ALICE_MEMBER_ID }],
+    ["invalid date", { v: 1, lane: "member", joinedAt: "2026-08-05T12:00:00.000Z", memberId: ALICE_MEMBER_ID }],
+    ["invalid member ID", { v: 1, lane: "member", joinedAt: "2026-08-05T12:00:00.000000Z", memberId: "not-a-uuid" }],
+    ["extra payload key", { v: 1, lane: "member", joinedAt: "2026-08-05T12:00:00.000000Z", memberId: ALICE_MEMBER_ID, crewId: CREW_ID }],
+  ])("rejects a correctly signed cursor with %s", async (_label, payload) => {
+    const { store, calls } = readStore();
+
+    await expectStoreError(store.list(alice, { cursor: signedCursor(payload), limit: 1 }), "INVALID", 422);
+    expect(calls).toHaveLength(0);
+  });
+
   it("rejects signature mutation before database access", async () => {
     const cursor = signedCursor({
       v: 1,
@@ -393,6 +458,136 @@ describe("SocialCrewStore signed member list", () => {
     const { store, calls } = readStore({ signingKey });
 
     await expectStoreError(store.list(alice, { cursor, limit: 1 }), "INVALID", 422);
+    expect(signingKey).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("returns unavailable for a missing key before checking a structurally valid bad signature", async () => {
+    const unsigned = Buffer.from(JSON.stringify({
+      v: 1,
+      lane: "member",
+      joinedAt: "not-yet-checked",
+      memberId: "not-yet-checked",
+    }), "utf8").toString("base64url");
+    const cursor = `${unsigned}.${Buffer.alloc(32).toString("base64url")}`;
+    const { store, calls } = readStore({
+      signingKey: () => { throw new Error("trusted signing key missing"); },
+    });
+
+    await expectStoreError(store.list(alice, { cursor, limit: 1 }), "UNAVAILABLE", 503);
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each([
+    { input: { limit: 0 }, label: "invalid lower limit" },
+    { input: { limit: 51 }, label: "invalid upper limit" },
+    { input: { limit: 1.5 }, label: "non-integer limit" },
+    { input: { limit: 1, lane: "member" }, label: "unknown input key" },
+    { input: { limit: 1, cursor: 7 }, label: "non-string cursor" },
+  ])("rejects strict query input before key resolution: $label", async ({ input }) => {
+    const signingKey = vi.fn(() => KEY);
+    const { store, calls } = readStore({ signingKey });
+
+    await expectStoreError(
+      store.list(alice, input as { cursor?: string; limit?: number }),
+      "INVALID",
+      422,
+    );
+    expect(signingKey).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each(["first", "empty", "terminal"])("resolves trusted key on every valid %s page", async (kind) => {
+    const signingKey = vi.fn(() => KEY);
+    const { store } = readStore({
+      signingKey,
+      snapshot: async () => kind === "first"
+        ? {
+            items: [listItem(CREW_ID, ALICE_MEMBER_ID, "2026-08-05T12:00:00.000000Z")],
+            hasMore: true,
+            cursorPosition: { joinedAt: "2026-08-05T12:00:00.000000Z", memberId: ALICE_MEMBER_ID },
+          }
+        : { items: [], hasMore: false, cursorPosition: null },
+    });
+
+    if (kind === "terminal") {
+      await store.list(alice, {
+        limit: 1,
+        cursor: signedCursor({
+          v: 1,
+          lane: "member",
+          joinedAt: "2026-08-05T12:00:00.000000Z",
+          memberId: ALICE_MEMBER_ID,
+        }),
+      });
+    } else {
+      await store.list(alice, { limit: 1 });
+    }
+    expect(signingKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves six-digit cursor precision and validates equal-timestamp UUID order", async () => {
+    const laterId = DAVE_MEMBER_ID;
+    const earlierId = CAROL_MEMBER_ID;
+    const joinedAt = "2026-08-05T12:00:00.123456Z";
+    const { store } = readStore({
+      snapshot: async () => ({
+        items: [
+          listItem(CREW_ID, laterId, joinedAt),
+          listItem(SECOND_CREW_ID, earlierId, joinedAt),
+        ],
+        hasMore: true,
+        cursorPosition: { joinedAt, memberId: earlierId },
+      }),
+    });
+
+    const page = await store.list(alice, { limit: 2 });
+    await store.list(alice, { cursor: page.nextCursor, limit: 2 });
+
+    expect(cursorPayload(page.nextCursor!)).toMatchObject({ joinedAt, memberId: earlierId });
+  });
+
+  it("maps stale actor or profile binding to not found", async () => {
+    const { store } = readStore({ snapshot: async () => null });
+
+    await expectStoreError(store.list(alice, { limit: 20 }), "NOT_FOUND", 404);
+  });
+
+  it("maps database and malformed page failures to unavailable without a memory fallback", async () => {
+    let attempts = 0;
+    const failure = readStore({
+      snapshot: async () => {
+        attempts += 1;
+        throw new Error("database down");
+      },
+    }).store;
+    await expectStoreError(failure.list(alice, { limit: 20 }), "UNAVAILABLE", 503);
+    await expectStoreError(failure.list(alice, { limit: 20 }), "UNAVAILABLE", 503);
+    expect(attempts).toBe(2);
+
+    for (const malformed of [
+      {},
+      { items: "not-an-array", hasMore: false, cursorPosition: null },
+      { items: [listItem(CREW_ID, ALICE_MEMBER_ID, "bad-date")], hasMore: false, cursorPosition: null },
+      { items: [], hasMore: true, cursorPosition: null },
+    ]) {
+      await expectStoreError(
+        readStore({ snapshot: async () => malformed }).store.list(alice, { limit: 20 }),
+        "UNAVAILABLE",
+        503,
+      );
+    }
+  });
+
+  it("rejects an invalid verified actor before query, key, or database work", async () => {
+    const signingKey = vi.fn(() => KEY);
+    const { store, calls } = readStore({ signingKey });
+
+    await expectStoreError(
+      store.list({ ...alice, profileId: "not-a-uuid" }, { limit: 0 }),
+      "NOT_FOUND",
+      404,
+    );
     expect(signingKey).not.toHaveBeenCalled();
     expect(calls).toHaveLength(0);
   });

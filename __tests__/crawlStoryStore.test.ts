@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeCrawlStory, encodeCrawlStory, type CrawlStory } from "@/lib/crawlStory";
 import {
   __resetCrawlStories,
+  cleanVisibility,
   createCrawlStory,
   getCrawlStoryBySlug,
+  slugify,
 } from "@/lib/crawlStoryStore";
 import { defined } from "@/__tests__/helpers/defined";
 import { memoryPintDropStore, toDTO } from "@/lib/pintDropsStore";
@@ -34,6 +36,40 @@ beforeEach(() => {
 
 afterEach(() => {
   __resetCrawlStories();
+});
+
+describe("slugify", () => {
+  it("produces a url-safe, lowercase-kebab slug", () => {
+    const slug = slugify("Last Train from Soho!", ["venue-a"]);
+    // Only [a-z0-9-], and it carries a hash suffix for uniqueness.
+    expect(slug).toMatch(/^[a-z0-9-]+$/);
+    expect(slug.startsWith("last-train-from-soho-")).toBe(true);
+  });
+
+  it("is deterministic for the same title + stops (no Date.now/Math.random)", () => {
+    const a = slugify("A Tidy Chaos Loop", ["v1", "v2"]);
+    const b = slugify("A Tidy Chaos Loop", ["v1", "v2"]);
+    expect(a).toBe(b);
+  });
+
+  it("varies the suffix when the collision salt changes", () => {
+    const zero = slugify("Same Title", ["v1"], 0);
+    const one = slugify("Same Title", ["v1"], 1);
+    expect(zero).not.toBe(one);
+    // Same stem, different hash suffix.
+    expect(zero.replace(/-[a-f0-9]{6}$/, "")).toBe(one.replace(/-[a-f0-9]{6}$/, ""));
+  });
+});
+
+describe("cleanVisibility", () => {
+  it("allowlists visibility and defaults to public", () => {
+    expect(cleanVisibility("public")).toBe("public");
+    expect(cleanVisibility("unlisted")).toBe("unlisted");
+    expect(cleanVisibility("draft")).toBe("draft");
+    expect(cleanVisibility("wide-open")).toBe("public");
+    expect(cleanVisibility(undefined)).toBe("public");
+    expect(cleanVisibility(42)).toBe("public");
+  });
 });
 
 describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
@@ -207,6 +243,11 @@ describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
     expect(defined(story!.stops[0]).venueMapUrl).toContain("venue-a1");
   });
 
+  it("returns null for an unknown slug", async () => {
+    expect(await getCrawlStoryBySlug("does-not-exist-abcdef")).toBeNull();
+    expect(await getCrawlStoryBySlug("")).toBeNull();
+  });
+
   it("does not publicly return a draft story", async () => {
     const created = await createCrawlStory({
       title: "Secret unpublished crawl",
@@ -228,6 +269,11 @@ describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
     const story = await getCrawlStoryBySlug(created!.slug);
     expect(story).not.toBeNull();
     expect(story!.visibility).toBe("unlisted");
+  });
+
+  it("rejects a story with no title or no stops", async () => {
+    expect(await createCrawlStory({ title: "", stops: [{ venueId: "v" }] })).toBeNull();
+    expect(await createCrawlStory({ title: "Has a title", stops: [] })).toBeNull();
   });
 });
 

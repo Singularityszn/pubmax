@@ -70,7 +70,7 @@ import SocialPageClient from "@/app/social/SocialPageClient";
 import type { PublicFeed } from "@/app/social/SocialPublicPanels";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
-import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
+import { forgetCurrentIdentityRead, readCurrentIdentity } from "@/lib/currentIdentityRead";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 
 const account = (id: string) => ({ user: { id }, access_token: `token-${id}`, refresh_token: `refresh-${id}` }) as Session;
@@ -232,6 +232,63 @@ describe("account identity recovery", () => {
       .toHaveLength(trigger === "online" ? 3 : 2);
   });
 
+  it("lets a signed-in Social viewer retry a failed identity read without a reload", async () => {
+    identityResponse = async () => json({}, 429);
+    await mount("social");
+    expect(host.querySelector(".sampleSkeleton.socialFeed")).toBeNull();
+    expect(host.querySelector('section[aria-label="Social posts"]')).toBeNull();
+    expect(host.querySelector('main a[href^="/login"]')).toBeNull();
+    expect(actions.identityResolved).toBe(false);
+    expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Post")).toBe(false);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).startsWith("/api/social/access"))).toBe(false);
+    identityResponse = async () => json({ handle: "alice" });
+    await act(async () => retry());
+    expect(actions.identityResolved).toBe(true);
+    expect(actions.handle).toBe("alice");
+    expect(host.querySelector('main a[href^="/login"]')).toBeNull();
+    expectVerifiedSocialControls();
+  });
+
+  it("lets the You page recover without treating an unavailable account as a missing handle", async () => {
+    await mount("you");
+    expect(host.textContent).toContain("Your profile could not load");
+    expect(host.textContent).not.toContain("Claim");
+    identityResponse = async () => json({ handle: "alice" });
+    await act(async () => retry());
+    expect(actions.identityResolved).toBe(true);
+    expect(h.navigate).toHaveBeenCalledWith("/u/alice");
+  });
+
+  it.each(["original", "retry"] as const)("recovers a stalled Social identity read from the %s request", async (winner) => {
+    vi.useFakeTimers();
+    let release!: (response: Response) => void;
+    identityResponse = () => new Promise((resolve) => { release = resolve; });
+    await mount("social");
+    expect(host.querySelector(".sampleSkeleton.socialFeed")).not.toBeNull();
+    expect(host.querySelector('section[aria-label="Social posts"]')).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(8_000); });
+    expect(host.querySelector(".sampleSkeleton.socialFeed")).toBeNull();
+    expect(host.querySelector('section[aria-label="Social posts"]')).toBeNull();
+    expect(actions.identityResolved).toBe(false);
+    expect(host.textContent).toContain("Retry");
+    if (winner === "original") {
+      const freshRead = vi.fn(async () => json({ handle: "alice" }));
+      const next = readCurrentIdentity("alice", freshRead);
+      expect(freshRead).toHaveBeenCalledOnce();
+      await next;
+      await act(async () => release(json({ handle: "alice" })));
+    } else {
+      identityResponse = async () => json({ handle: "alice" });
+      await act(async () => retry());
+      expect(actions.handle).toBe("alice");
+      expectVerifiedSocialControls();
+      await act(async () => release(json({ handle: "obsolete" })));
+    }
+    expect(actions.handle).toBe("alice");
+    expect(localStorage.getItem("pubmax_handle")).toBe("alice");
+    expectVerifiedSocialControls();
+  });
+
   it("does not publish another account's late identity after an account switch", async () => {
     let release!: (response: Response) => void;
     identityResponse = () => new Promise((resolve) => { release = resolve; });
@@ -250,5 +307,26 @@ describe("account identity recovery", () => {
     expect(actions.handle).toBe("bob");
     expect(localStorage.getItem("pubmax_handle")).toBe("bob");
     expectVerifiedSocialControls();
+  });
+
+  it.each(["malformed", "rejected"])("offers recovery for a %s identity response", async (failure) => {
+    identityResponse = failure === "malformed"
+      ? async () => json({})
+      : async () => { throw new TypeError("Network unavailable"); };
+    await mount("you");
+    expect(actions.identityResolved).toBe(false);
+    expect(host.textContent).toContain("Your profile could not load");
+    identityResponse = async () => json({ handle: "alice" });
+    await act(async () => retry());
+    expect(actions.handle).toBe("alice");
+  });
+
+  it("keeps a confirmed missing handle distinct from an unavailable identity", async () => {
+    identityResponse = async () => json({ handle: null });
+    await mount("you");
+    expect(actions.identityResolved).toBe(true);
+    expect(actions.handle).toBeNull();
+    expect(host.textContent).not.toContain("Your profile could not load");
+    expect(host.querySelector('[aria-label="Loading your profile"]')).toBeNull();
   });
 });

@@ -51,7 +51,7 @@ import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore"
 import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { readCredentialCookie } from "./helpers/planSeatAccount";
-import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
+import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const PLANS_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -118,6 +118,42 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     for (const [method, handler] of [["POST", UPDATE_RSVP], ["DELETE", REMOVE_RSVP]] as const) {
       expect((await handler(new Request(`${PLANS_URL}/${id}/invite-rsvp`, { method, body }), ctx(id))).status).toBe(413);
     }
+  });
+  it("removes a guest RSVP for the host's real capability token", async () => {
+    const host = await createPlan();
+    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    const rsvpId = await submitRsvp(inviteToken, "priya");
+
+    const response = await REMOVE_RSVP(
+      new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
+        method: "DELETE",
+        headers: hostAccount(),
+        body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
+      }),
+      ctx(host.plan.plan.id),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true });
+  });
+
+  it("answers a member store outage as a retryable 503, not a refusal", async () => {
+    const host = await createPlan();
+    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    const rsvpId = await submitRsvp(inviteToken, "outage_guest");
+    memberStore.down = true;
+
+    const response = await REMOVE_RSVP(
+      new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
+        method: "DELETE",
+        headers: hostAccount(),
+        body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
+      }),
+      ctx(host.plan.plan.id),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_UNAVAILABLE", retryable: true });
   });
 
   it("authorizes the host via the path-scoped HttpOnly member cookie", async () => {
@@ -265,6 +301,32 @@ describe("POST /api/invite/[token]/rsvp", () => {
       vi.useRealTimers();
     }
   });
+
+  it("rejects a missing reply status for a signed-in account", async () => {
+    const host = await createPlan();
+    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    const response = await RSVP(
+      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+        method: "POST",
+        headers: await accountWithHandle("sam"),
+        body: JSON.stringify({}),
+      }),
+      tokenCtx(inviteToken),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("404s an unknown invite token", async () => {
+    const response = await RSVP(
+      new Request("http://localhost/api/invite/0123456789abcdef0123456789abcdef/rsvp", {
+        method: "POST",
+        headers: await accountWithHandle("sam_guest"),
+        body: JSON.stringify({ status: "going" }),
+      }),
+      tokenCtx("0123456789abcdef0123456789abcdef"),
+    );
+    expect(response.status).toBe(404);
+  });
 });
 
 describe("an invite reply belongs to an account with a handle", () => {
@@ -300,6 +362,31 @@ describe("an invite reply belongs to an account with a handle", () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({ code: "UNAUTHENTICATED" });
     expect(await rsvpStore().summarize(planId)).toEqual({ counts: { going: 0, maybe: 0 }, guests: [] });
+  });
+
+  it("asks an account with no handle to choose one", async () => {
+    const { planId, inviteToken } = await invite();
+    const response = await publicReply(inviteToken, signedInAs("user-no-handle"), { status: "going" });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "HANDLE_REQUIRED" });
+    expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
+  });
+
+  it("fails closed and retryable when the handle lookup fails", async () => {
+    const { planId, inviteToken } = await invite();
+    const headers = await accountWithHandle("priya");
+    vi.spyOn(memoryProfileStore, "getHandleByUserId").mockRejectedValueOnce(new Error("profile store unavailable"));
+    const response = await publicReply(inviteToken, headers, { status: "going", displayName: "Priya" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ retryable: true });
+    expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
+  });
+
+  it("fails retryable when the sign-in check cannot answer", async () => {
+    const { inviteToken } = await invite();
+    const response = await publicReply(inviteToken, AUTH_UNAVAILABLE_HEADERS, { status: "going" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "AUTH_UNAVAILABLE", retryable: true });
   });
 
   it("keys the reply to the account and names it by the handle, whatever the body claims", async () => {

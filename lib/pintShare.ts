@@ -32,7 +32,7 @@ import { formatTrustDate } from "@/lib/trustPill";
 /** The query key that asks the document for a pint card. */
 export const PINT_SHARE_CARD_PARAM = "card";
 /** Its one value. Any other value is no card at all. */
-const PINT_SHARE_CARD_VALUE = "pint";
+export const PINT_SHARE_CARD_VALUE = "pint";
 
 /** The action's words, said once. */
 export const PINT_SHARE_LABEL = "Share this pint";

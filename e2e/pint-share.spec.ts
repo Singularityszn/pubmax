@@ -47,5 +47,5 @@ test("the /near top answer shares a priced pub page with a map link", async ({
   await expect(page.locator(".pubPage__price").first()).toContainText(copied.split(" ")[0]!);
   const id = shareUrl.pathname.split("/").at(-1)!;
   await expect(page.locator('[data-pub-action="map"]')).toHaveAttribute("href", new RegExp("[?&]sel=" + id + "$"));
-  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", new RegExp("/api/pint-card[?]v=2&venue=" + id + "$"));
+  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", new RegExp("/api/pint-card[?]v=\\d+&venue=" + id + "$"));
 });

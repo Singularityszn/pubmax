@@ -71,6 +71,15 @@ describe("the follow graph and starter packs belong to Social", () => {
     expect(state.graphReads).toBe(0);
   });
 
+  it.each(GRAPH_READS)("%s asks an account without a handle to claim one", async (_, read) => {
+    state.limited = false;
+    state.access = { ok: false, status: 403, code: "SOCIAL_ONBOARDING_REQUIRED", error: "Choose a handle to use Social.", gate: "onboarding_required" };
+    const response = await read();
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "SOCIAL_ONBOARDING_REQUIRED" });
+    expect(state.graphReads).toBe(0);
+  });
+
   it.each(GRAPH_READS)("%s answers a verified Social account", async (_, read) => {
     state.limited = false;
     const response = await read();

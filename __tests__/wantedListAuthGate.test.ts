@@ -102,6 +102,15 @@ function wantedResponse(venueName?: string): Response {
 }
 
 describe("the Wanted list asks only when there is somebody to ask for", () => {
+
+  it("still offers that reader the way in", async () => {
+    authState.current = { supabaseAuthState: "signed-out", user: null };
+    await render();
+    // The 401 was how this state used to be reached. Reaching it without one
+    // must not cost the reader the sentence that tells them what to do.
+    expect(container.textContent).toMatch(/sign in/i);
+  });
+
   it("drops the previous account's places the moment the session goes", async () => {
     // The signed-out answer is DERIVED rather than stored, so a sign-out hides
     // those rows in the same paint instead of leaving them up until a write
@@ -140,6 +149,43 @@ describe("the Wanted list asks only when there is somebody to ask for", () => {
       { requiresIdentity: true },
     );
   });
+
+  it("does not issue a queued read after the live account changes", async () => {
+    authState.current = { supabaseAuthState: "authenticated", user: { id: "account-a" } };
+    authedFetch.mockResolvedValue(wantedResponse());
+    await render();
+    authedFetch.mockReset();
+
+    authState.current = { supabaseAuthState: "authenticated", user: { id: "account-b" } };
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent("pubmax:wanted-fulfilled", {
+          detail: { note: "Account A was fulfilled", userId: "account-a" },
+        }),
+      );
+    });
+
+    expect(authedFetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["unresolved", "signed-out"] as const)(
+    "does not fetch after a fulfil event while auth is %s",
+    async (supabaseAuthState) => {
+      authState.current = { supabaseAuthState, user: null };
+      await render();
+
+      await act(async () => {
+        window.dispatchEvent(
+          new CustomEvent("pubmax:wanted-fulfilled", {
+            detail: { note: "Not for this reader" },
+          }),
+        );
+      });
+
+      expect(authedFetch).not.toHaveBeenCalled();
+      expect(container.textContent).not.toContain("Not for this reader");
+    },
+  );
 
   it("keeps an earlier account response out after switching accounts", async () => {
     const accountA = deferred<Response>();

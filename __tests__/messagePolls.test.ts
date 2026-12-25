@@ -8,6 +8,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  cleanPollOptions,
+  POLL_MAX_OPTIONS,
+  POLL_OPTION_MAX,
   pollResults,
   readPollOptionIndex,
   readStoredPollOptions,
@@ -21,6 +24,33 @@ beforeEach(() => {
 });
 
 describe("the ballot is cleaned once, at the door", () => {
+
+  it("drops blank rows rather than refusing the ones that were filled in", () => {
+    // A composer that offers six boxes and takes three answers must not fail on
+    // the three left empty.
+    expect(cleanPollOptions(["The Harp", "", "  ", "The Blackfriar"])).toEqual([
+      "The Harp",
+      "The Blackfriar",
+    ]);
+  });
+
+  it("drops a duplicate, because two identical buttons split one answer", () => {
+    expect(cleanPollOptions(["The Harp", "the harp", "The Blackfriar"])).toEqual([
+      "The Harp",
+      "The Blackfriar",
+    ]);
+  });
+
+  it("holds the ballot between two and six", () => {
+    expect(cleanPollOptions(["only one"])).toBeNull();
+    expect(cleanPollOptions([])).toBeNull();
+    expect(cleanPollOptions("not a list")).toBeNull();
+    const many = Array.from({ length: POLL_MAX_OPTIONS + 1 }, (_, i) => `option ${i}`);
+    expect(cleanPollOptions(many)).toBeNull();
+    const exact = Array.from({ length: POLL_MAX_OPTIONS }, (_, i) => `option ${i}`);
+    expect(cleanPollOptions(exact)).toHaveLength(POLL_MAX_OPTIONS);
+    expect((cleanPollOptions(["x".repeat(200), "b"]) ?? [])[0]?.length).toBe(POLL_OPTION_MAX);
+  });
 
   it("reads a stored ballot back, and refuses one that no longer parses", () => {
     expect(readStoredPollOptions(["a", "b"])).toEqual(["a", "b"]);
@@ -68,5 +98,11 @@ describe("a result is counts and the reader's own answer, and nothing else", () 
     for (const handle of votes.keys()) {
       expect(serialized).not.toContain(handle);
     }
+  });
+
+  it("ignores a vote for an option the ballot does not carry", () => {
+    const view = pollResults("Where?", options, new Map([["ken", 7]]), "ken");
+    expect(view.totalVotes).toBe(0);
+    expect(view.viewerOptionIndex).toBeNull();
   });
 });

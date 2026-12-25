@@ -81,6 +81,30 @@ describe("crawl catalogue price evidence", () => {
     expect(featured?.textContent).not.toContain("£1.00");
   });
 
+  it("keeps the compact ranges with their own endpoints outside the plan links", async () => {
+    await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
+    const sohoLink = host.querySelector('a[aria-label="Plan the Soho small plates crawl on the map"]');
+    const soho = sohoLink?.closest("li");
+    expect(soho?.textContent).toContain("£4.20-£5.90");
+    expect(soho?.textContent).toContain("2 of 5 stops");
+    expect(soho?.textContent).toContain("The Nellie Dean lager");
+    expect(soho?.textContent).not.toContain("Soho low menu. Source read 3 August 2025.");
+    expect(soho?.textContent).not.toContain("Soho high menu. Source read 4 July 2025.");
+    expect(soho?.querySelector('ul[aria-label="Price range endpoints"]')?.closest("a")).toBeNull();
+    expect(new URL(sohoLink!.getAttribute("href")!, "https://pubmaxxing.com").searchParams.get("pubs"))
+      .toBe("venue-1ufn31x,venue-1t8siin,venue-xiesdn,venue-phqazo,venue-15i2wst");
+
+    const leicester = host.querySelector('a[aria-label="Plan the Leicester Square soft round crawl on the map"]')?.closest("li");
+    expect(leicester?.textContent).toContain("£3.50");
+    expect(leicester?.textContent).toContain("Imperial lager");
+    expect(leicester?.textContent).toContain("Pint");
+    expect(leicester?.textContent).not.toContain("Leicester menu. Source read 5 June 2025.");
+    expect(leicester?.textContent).toContain("1 of 5 stops");
+    expect(host.querySelector("a a")).toBeNull();
+    expect(reads.mock.calls.filter(([url]) => String(url) === "/data/venues_slim.json")).toHaveLength(1);
+    expect(reads.mock.calls.every(([, init]) => !init?.method || init.method === "GET")).toBe(true);
+  });
+
   it("leaves out a drink and serving the slim index does not carry, without borrowing them", async () => {
     rows = [{ ...fixtures[0]!, cheapestPint: undefined, measure: undefined }, fixtures[1]!];
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
@@ -103,6 +127,15 @@ describe("crawl catalogue price evidence", () => {
     expect(featured?.querySelector('ul[aria-label="Price range endpoints"]')).toBeNull();
   });
 
+  it("keeps a failed price read distinct from recorded missing coverage", async () => {
+    priceReadFails = true;
+    await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
+    const featured = host.querySelector("#pint-park-view");
+    expect(featured?.textContent).toContain("Price evidence unavailable.");
+    expect(featured?.textContent).not.toContain("No comparable listed pint prices recorded");
+    expect(featured?.textContent).not.toMatch(/£\d/);
+  });
+
   it.each([
     { name: "invalid rows field", value: "bad" },
     { name: "rejected rows", value: [null] },
@@ -121,4 +154,23 @@ describe("crawl catalogue price evidence", () => {
       expect(card.querySelector('ul[aria-label="Price range endpoints"]')).toBeNull();
     }
   });
+
+  it.each(["2026-07-04", "2026-07-03T23:15:00Z"])(
+    "omits attribution around UTC midnight for %s",
+    async (day) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-07-03T23:30:00Z"));
+      rows = fixtures.map((row) => row.priceSource === "Future menu"
+        ? row
+        : { ...row, priceObservedAt: day });
+      await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
+      const featured = host.querySelector("#pint-park-view");
+      expect(featured?.textContent).not.toContain("Low directory. Source read 4 July 2026.");
+      expect(featured?.textContent).not.toContain("High menu. Source read 4 July 2026.");
+      const soho = host.querySelector('a[aria-label="Plan the Soho small plates crawl on the map"]')?.closest("li");
+      expect(soho?.textContent).not.toContain("Soho low menu. Source read 4 July 2026.");
+      expect(soho?.textContent).not.toContain("Soho high menu. Source read 4 July 2026.");
+      expect(host.textContent).not.toContain("Source read date unknown");
+    },
+  );
 });

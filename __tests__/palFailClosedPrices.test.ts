@@ -14,6 +14,7 @@ import { palCardHasPriceAttribution } from "@/lib/palChat";
 import { palChatResultFromBody } from "@/lib/palChatClient";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import * as pintDropPrices from "@/lib/publicPintDropPrices.server";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
@@ -125,6 +126,17 @@ describe("Pal fail-closed price eval", () => {
     expect(outcome.checks.filter((check) => !check.pass)).toEqual([]);
   });
 
+  it("answers with a bundle listing when the slim pint price is empty", async () => {
+    const body = await runAskTool("venue_prices", { venueId: "venue-10x17k9" }, {
+      cityId: "london", query: "", now, skipModel: true, fetchImpl: offlineFetch,
+    });
+    const card = body.cards.find((card) => card.venueId === "venue-10x17k9");
+    expect(card?.price).toBe(6.45);
+    expect(card?.provenance?.label).toContain("Guinndex");
+    expect(body.answerHint).toContain("pint £6.45");
+    expect(body.data).toMatchObject({ estimate: null });
+  });
+
   it.each([
     { visibility: "public", status: "visible", priceGbp: 5.95 },
     { visibility: "anonymous", status: "visible", priceGbp: 5.95 },
@@ -207,5 +219,39 @@ describe("Pal fail-closed price eval", () => {
     expect(body.answerHint).toContain(`pint £${expected.toFixed(2)}`);
     expect(body.data).toMatchObject({ curatedPrice: expected, estimate: null });
     expect(body.priceEvidence).toMatchObject([{ kind: "listed-pint", priceGbp: expected, serving: "pint" }]);
+  });
+
+  it("prints an expired bundle listing on the card it speaks", async () => {
+    vi.spyOn(ukPriceBundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
+      venueId: "venue-60y3sa", name: "The Coronet", category: "beer", priceGbp: 4.8, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://example.com/menu", publisher: "Coronet menu", observedAt: "2026-01-10", basis: null, sampleSize: null,
+    }] });
+    const body = await runAskTool("venue_prices", { venueId: "venue-60y3sa" }, {
+      cityId: "london", query: "How much is a pint at The Coronet?", now, skipModel: true,
+    });
+    expect(body.answerHint).toContain("pint £4.80");
+    expect(body.cards.find((card) => card.venueId === "venue-60y3sa")).toMatchObject({
+      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu." },
+    });
+  });
+
+  it("quotes the map's regional figure for a pub outside London with no fare zone", async () => {
+    const slim = rowsFromSlimPayload(JSON.parse(readFileSync(join(process.cwd(), "public/data/cities/bath/venues_slim.json"), "utf8"))) as Array<{
+      id: string; cheapestPrice: number | null; zone?: unknown; estimate?: { priceGbp: number; basis: string; sampleSize: number };
+    }>;
+    const pin = slim.find((row) => row.id === "venue-bat-f4de2h");
+    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^(postcode_area|nearest_region):/) } });
+    expect(pin?.zone ?? null).toBeNull();
+    const shown = pin!.estimate!;
+    const result = await runAskTool("venue_prices", { venueId: "venue-bat-f4de2h" }, {
+      cityId: "bath", query: "How much is a pint at The Hadley Arms?", now, skipModel: true, fetchImpl: offlineFetch,
+    });
+    expect(result.data).toMatchObject({
+      curatedPrice: null,
+      estimate: { estimateGbp: shown.priceGbp, basis: shown.basis, sampleSize: shown.sampleSize },
+    });
+    expect(result.answerHint).toBe(`The Hadley Arms: pint £${shown.priceGbp.toFixed(2)}.`);
+    expect(result.cards.find((card) => card.venueId === "venue-bat-f4de2h")?.price).toBeNull();
+    expect(result.priceEvidence).toEqual([]);
   });
 });

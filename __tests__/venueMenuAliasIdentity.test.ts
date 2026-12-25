@@ -31,4 +31,16 @@ describe("public venue-menu alias identity", () => {
     expect(menu.every((drink) => drink.provenance.sourceUrl === fixture.updates[0]!.source.url)).toBe(true);
     expect(updates).toEqual(original);
   });
+
+  it("preserves the existing canonical rating ID for a legacy alias observation", () => {
+    const updates = parseDrinkPriceUpdates([{ ...fixture.updates[0], venueKey: venue.id }], NOW);
+    const original = structuredClone(updates);
+    const menu = venueMenuForInspector(venue, updates);
+
+    expect(menu).toHaveLength(1);
+    expect(menu[0]!.id).toBe("drink-1mv2xoy");
+    expect(menu[0]!.servingSize).toBe("125ml");
+    expect(menu[0]!.priceGbp).toBe(7.1);
+    expect(updates).toEqual(original);
+  });
 });

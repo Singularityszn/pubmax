@@ -30,6 +30,7 @@ vi.mock("@/components/map/VenuePriceStory", () => ({ default: () => null }));
 
 import { usePintDrops, type PintDropsState } from "@/components/map/usePintDrops";
 import { useOptimisticSpillRetry } from "@/components/feed/useOptimisticSpillRetry";
+import VenuePintsTab from "@/components/map/inspector/VenuePintsTab";
 import PintDropsList from "@/components/map/inspector/PintDropsList";
 import { computeVenuePriceStory } from "@/lib/thenVsNow";
 import { buildOptimisticSpillRetryFormData, readOptimisticSpills } from "@/lib/optimisticSpillPost";
@@ -50,6 +51,15 @@ function DropProbe() {
 function RetryProbe({ id }: { id: string }) {
   const retry = useOptimisticSpillRetry();
   return createElement("button", { onClick: () => retry(id) }, "Retry");
+}
+
+function ComposerProbe({ open }: { open: boolean }) {
+  const state = usePintDrops();
+  useEffect(() => { drops = state; }, [state]);
+  return createElement(VenuePintsTab, {
+    venue: { id: "venue-1", name: "The Crown" } as never,
+    tab: "pints", pintDrops: { ...state, composerOpen: open }, drops: [], lastTrainDecision: null,
+  });
 }
 
 function DropListProbe() {
@@ -102,6 +112,7 @@ afterEach(async () => {
 });
 
 describe("Pint Drop preview URL lifetime", () => {
+
   it("keeps a rejected price visibly unsaved after a later unpriced save", async () => {
     await act(async () => root.render(createElement(DropListProbe)));
     io.post.mockResolvedValue(new Response("{}", { status: 200 }));
@@ -131,6 +142,24 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(container.textContent).toContain("A note without a price");
     expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(0);
     assertUnsaved();
+  });
+
+  // Account ownership applies to the displayed refusal.
+  it.each([true, false])("removes a displayed refusal on account switch (open: %s)", async (open) => {
+    const message = "You already logged a price here today.";
+    await act(async () => { root.render(createElement(ComposerProbe, { open })); });
+    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ error: message }), { status: 409 }));
+    await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
+    await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
+    });
+    await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
+    expect(container.textContent).not.toContain(message);
+    expect(drops.dropMsg).toBeNull();
+    await act(async () => { setProviderIdentity("supabase", "preview-account-a"); });
+    expect(container.textContent).not.toContain(message);
+    expect(io.post).toHaveBeenCalledTimes(1);
   });
 
   it.each([[201, false], [201, true], [409, false], [409, true]] as const)(

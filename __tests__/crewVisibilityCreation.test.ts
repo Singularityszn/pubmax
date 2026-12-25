@@ -113,6 +113,17 @@ function stubPlanCleanup() {
   return fetchMock;
 }
 
+function expectPlanRetired(fetchMock: ReturnType<typeof stubPlanCleanup>) {
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  expect(url).toBe(`/api/plans/${PLAN_ID}`);
+  expect(init.method).toBe("PATCH");
+  expect(JSON.parse(init.body as string)).toEqual({
+    status: "abandoned",
+    memberToken: PLAN_TOKEN,
+  });
+}
+
 describe("crew visibility creation", () => {
   it("offers every supported visibility and defaults to invite only", async () => {
     await act(async () => {
@@ -138,6 +149,23 @@ describe("crew visibility creation", () => {
     }
   });
 
+  it("sends selected open visibility after the valid first pub is chosen", async () => {
+    mockStartCrewRequests(() =>
+      new Response(JSON.stringify({ code: "created", crewId: CREW_ID }), { status: 201 }),
+    );
+    await fillAndSubmitCrewForm();
+
+    const crewCreateCall = authedActionFetch.mock.calls.find(
+      ([url, options]) => url === "/api/social/crews" && options?.method === "POST",
+    );
+    expect(crewCreateCall).toBeTruthy();
+    expect(JSON.parse(crewCreateCall?.[1].body as string)).toMatchObject({
+      planId: PLAN_ID,
+      visibility: "open",
+    });
+    vi.useRealTimers();
+  });
+
   it("carries the plan capability in its own header, never in Authorization", async () => {
     mockStartCrewRequests(() =>
       new Response(JSON.stringify({ code: "created", crewId: CREW_ID }), { status: 201 }),
@@ -152,6 +180,32 @@ describe("crew visibility creation", () => {
     expect(Object.keys(headers).map((name) => name.toLowerCase())).not.toContain(
       "authorization",
     );
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [
+      "refused",
+      () =>
+        new Response(
+          JSON.stringify({ error: "Social Crew request is not valid.", code: "SOCIAL_CREW_INVALID" }),
+          { status: 422 },
+        ),
+      "Social Crew request is not valid.",
+    ],
+    [
+      "accepted without naming a crew",
+      () => new Response(JSON.stringify({ code: "created" }), { status: 201 }),
+      "Could not start the crew.",
+    ],
+  ])("retires the plan it made when the crew is %s", async (_, crewResponse, message) => {
+    const fetchMock = stubPlanCleanup();
+    mockStartCrewRequests(crewResponse);
+    await fillAndSubmitCrewForm();
+
+    expectPlanRetired(fetchMock);
+    expect(container.textContent).toContain(message);
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 

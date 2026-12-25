@@ -50,6 +50,7 @@ function candidates(...rows: PintDrop[]): ConfirmableDrop[] {
 }
 
 describe("the door's words", () => {
+
   it("seeds the composer with the figure as its own field spells it", () => {
     expect(confirmPintPriceSeed(4.5)).toBe("4.50");
     expect(confirmPintPriceSeed(4)).toBe("4.00");
@@ -103,6 +104,39 @@ describe("the independence reading", () => {
     });
   });
 
+  it("does not call an unattributed row the same reporter, because it is no reporter", () => {
+    // The production row at the Hatton carries no key (unlinked-handle door).
+    // A keyed report beside it is the FIRST reporter, not a repeat.
+    const reading = readSecondReporter(
+      candidates(
+        drop({ id: "unlinked" }),
+        drop({ id: "keyed", authorityKey: "key-other", createdAt: new Date(NOW).toISOString() }),
+      ),
+      NOW,
+    );
+    expect(reading).toEqual({ kind: "awaiting" });
+  });
+
+  it("reads a live confirmation on file rather than looking for a new pair", () => {
+    const confirmation = {
+      confirmationId: "conf-1",
+      confirmedAt: new Date(NOW - DAY_MS).toISOString(),
+      basis: "second_reporter" as const,
+      confirmingDropId: "second",
+    };
+    const reading = readSecondReporter(
+      candidates(
+        drop({ id: "first", authorityKey: "key-tester", confirmation }),
+        drop({ id: "second", authorityKey: "key-other", confirmation }),
+        drop({ id: "third", authorityKey: "key-third", createdAt: new Date(NOW).toISOString() }),
+      ),
+      NOW,
+      "key-third",
+      "third",
+    );
+    expect(reading).toEqual({ kind: "already_confirmed", confirmation });
+  });
+
   it("keeps a disagreeing second key as awaiting, not as a repeat", () => {
     const reading = readSecondReporter(
       candidates(
@@ -138,6 +172,19 @@ describe("the producer", () => {
     const rows = listVisiblePintDrops(VENUE);
     const ids = new Set(rows.map((row) => row.confirmation?.confirmationId));
     expect(ids).toEqual(new Set([outcome.confirmation.confirmationId]));
+  });
+
+  it("answers a retry with the confirmation on file, never a second id", async () => {
+    addPintDrop(drop({ id: "first", authorityKey: "key-tester" }));
+    addPintDrop(
+      drop({ id: "second", authorityKey: "key-other", createdAt: new Date(NOW).toISOString() }),
+    );
+    const first = await runSecondReporterPass(VENUE, NOW, "key-other", "second");
+    const retry = await runSecondReporterPass(VENUE, NOW + 1_000, "key-other", "second");
+    expect(first.status).toBe("confirmed");
+    expect(retry.status).toBe("already_confirmed");
+    if (first.status !== "confirmed" || retry.status !== "already_confirmed") return;
+    expect(retry.confirmation.confirmationId).toBe(first.confirmation.confirmationId);
   });
 
   it("says same reporter for one account twice, and writes no confirmation", async () => {

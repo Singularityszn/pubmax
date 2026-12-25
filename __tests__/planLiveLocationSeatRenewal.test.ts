@@ -9,6 +9,7 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOrigina
 const SEAT = { planId: "22222222-2222-4222-8222-222222222222", via: "plan" as const };
 const ROUTE = `/api/plans/${SEAT.planId}/live-location`;
 const STOPPED = { visibility: "member" as const, live: true, sharing: false, endsAt: null, people: [] };
+const later = (ms: number, response: Response) => new Promise<Response>((resolve) => setTimeout(() => resolve(response), ms));
 const lapsed = () => Response.json({ error: "Sign in again to use this Plan.", code: "PLAN_SIGN_IN_REQUIRED" }, { status: 401 });
 
 beforeEach(() => {
@@ -42,6 +43,22 @@ describe("a Plan seat's live location after the sign-in lapsed", () => {
     expect((await stopLiveLocationShare(SEAT)).status).toBe(401);
     expect(signedInActionFetch).toHaveBeenCalledTimes(1);
     expect(liveShareSnapshot(SEAT.planId)).toMatchObject({ status: "failed", stopUnconfirmed: true });
+  });
+
+  it("lets a Stop finish when each step is quick but together they pass 8 s", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn()
+      .mockImplementationOnce(() => later(6_000, lapsed()))
+      .mockImplementationOnce(() => later(3_000, Response.json(STOPPED)));
+    vi.stubGlobal("fetch", fetcher);
+    signedInActionFetch.mockImplementationOnce(() => later(1_000, Response.json({ active: true, role: "guest", collaborationAuthorized: false })));
+
+    const stopped = stopLiveLocationShare(SEAT).then((response) => response.ok, () => false);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(await stopped).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
   });
 
   it("sends a departure Stop at once while the account's save is still in flight", async () => {

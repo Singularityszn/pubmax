@@ -86,6 +86,10 @@ async function renderPrompt(): Promise<void> {
   await settle();
 }
 
+function notifyBudget(): void {
+  for (const listener of budgetState.listeners) listener();
+}
+
 beforeEach(() => {
   // The identity read is shared across surfaces for a moment (lib/currentIdentityRead.ts).
   forgetCurrentIdentityRead();
@@ -119,6 +123,47 @@ afterEach(async () => {
 });
 
 describe("CreatePasswordPrompt rendered behavior", () => {
+  it("stays hidden when its budget claim loses a race, then shows when free", async () => {
+    budgetState.claimSucceeds = false;
+    await renderPrompt();
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    budgetState.hasBudget = false;
+    notifyBudget();
+    await settle();
+
+    budgetState.hasBudget = true;
+    budgetState.claimSucceeds = true;
+    notifyBudget();
+    await settle();
+
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  it.each([
+    ["a phone-width map", "/map/london", 390],
+    ["an open conversation on a phone", "/messages/conversation-1", 390],
+    ["an open conversation on a desktop", "/messages/conversation-1", 1440],
+  ])("neither claims nor paints on %s", async (_label, pathname, width) => {
+    navigation.pathname = pathname;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    await renderPrompt();
+
+    expect(authedActionFetch).toHaveBeenCalled();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(budgetState.holder).toBeNull();
+  });
+
+  it("still shows on the desktop map, which has no outing pill or dock at its foot", async () => {
+    navigation.pathname = "/map/london";
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    await renderPrompt();
+
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(budgetState.holder).not.toBeNull();
+  });
+
   it("renders an account link and spends marker on either answer", async () => {
     await renderPrompt();
 

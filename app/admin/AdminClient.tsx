@@ -83,7 +83,7 @@ function communityObservationText(row: ModeratorCommunityPrice): string {
   return `${COMMUNITY_VENUE_SIGNAL_LABELS[row.signalKey]}: ${option?.label ?? "Unknown"}`;
 }
 
-function moderatorReportEvidence(
+export function moderatorReportEvidence(
   verifiedCount: number | undefined,
   reportedAt: string | undefined,
 ): { verifiedCount: number; hasEvidence: boolean } {

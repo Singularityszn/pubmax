@@ -64,6 +64,17 @@ describe("live location through the private plan route", () => {
     expect(memoryPlanLiveLocationStops.has(id)).toBe(false);
   });
 
+  it("purges expired positions and Stop markers when another Plan accesses the memory store", async () => {
+    const { id, host, guest } = await night();
+    await PUT(request(id, guest, "PUT", FIX), context(id));
+    await DELETE(request(id, host, "DELETE"), context(id));
+    vi.setSystemTime(new Date("2026-11-08T04:00:00Z"));
+    const other = await night(new Date().toISOString());
+    expect(await read(other.id, other.host)).toMatchObject({ live: true });
+    expect(memoryPlanLiveLocations.has(id)).toBe(false);
+    expect(memoryPlanLiveLocationStops.has(id)).toBe(false);
+  });
+
   it("shows a member's dot to the crew once they turn it on, and not before", async () => {
     const { id, host, guest, guestId } = await night();
     expect(await read(id, host)).toMatchObject({ live: true, sharing: false, people: [] });
@@ -119,6 +130,15 @@ describe("live location through the private plan route", () => {
     expect(await read(id, token)).toMatchObject({ sharing: false });
     expect((await PUT(request(id, token, "PUT", FIX), context(id))).status).toBe(200);
     expect(await read(id, host)).toMatchObject({ people: [{ name: "RSVP guest" }] });
+  });
+
+  it("removes the dot for everyone as soon as the member stops", async () => {
+    const { id, host, guest } = await night();
+    await PUT(request(id, host, "PUT", FIX), context(id));
+    await PUT(request(id, guest, "PUT", FIX), context(id));
+    const stopped = await DELETE(request(id, guest, "DELETE"), context(id));
+    expect(await stopped.json()).toMatchObject({ sharing: false, people: [] });
+    expect(await read(id, host)).toMatchObject({ sharing: true, people: [] });
   });
 
   it("lets a seat stop itself without permission to read other people's positions", async () => {
@@ -204,6 +224,15 @@ describe("live location through the private plan route", () => {
   it("does not open sharing for a night that has not started", async () => {
     const { id, guest } = await night("2026-11-09T19:00:00.000Z");
     expect((await PUT(request(id, guest, "PUT", FIX), context(id))).status).toBe(409);
+  });
+
+  it("rejects a fix that is not on Earth without moving the old one", async () => {
+    const { id, host, guest } = await night();
+    await PUT(request(id, guest, "PUT", FIX), context(id));
+    for (const body of [{ latitude: 91, longitude: 0 }, { latitude: "51.5", longitude: 0 }, { latitude: 51.5, longitude: Number.NaN }]) {
+      expect((await PUT(request(id, guest, "PUT", body), context(id))).status).toBe(400);
+    }
+    expect(await read(id, host)).toMatchObject({ people: [{ latitude: 51.5138 }] });
   });
 
   it("refuses every operation in production without durable storage", async () => {

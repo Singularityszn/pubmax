@@ -139,6 +139,8 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
 });
 import { GET as list, POST } from "@/app/api/social/posts/route";
 import { GET as read, PATCH } from "@/app/api/social/posts/[postId]/route";
+import { SocialPostStoreError } from "@/lib/socialPostStore";
+import { socialPhotoMediaId, socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
 const actor = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
@@ -189,6 +191,16 @@ beforeEach(() => {
 });
 
 describe("/api/social/posts", () => {
+  it("does not require a write key for feed reads but rejects missing create keys", async () => {
+    expect((await list(request("/api/social/posts?lane=discover"))).status).toBe(200);
+    const response = await POST(new Request("http://localhost/api/social/posts", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "standard", visibility: "friends", body: "Words", commentPolicy: "open" }),
+    }));
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ code: "INVALID_IDEMPOTENCY_KEY" });
+  });
+
   it("requires verified Social access for every signed-in lane read", async () => {
     state.access = {
       ok: false,
@@ -238,6 +250,12 @@ describe("/api/social/posts", () => {
       "social-post-feed:salted-profile-digest:discover:all",
     );
   });
+  it("rejects an unlisted nearby area before storage", async () => {
+    const response = await list(request("/api/social/posts?lane=nearby&area=not-a-place"));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_AREA" });
+    expect(state.calls).toEqual([]);
+  });
   it("publishes a post without accepting author or raw storage fields", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
       kind: "standard", visibility: "public", body: "Hello",
@@ -254,6 +272,20 @@ describe("/api/social/posts", () => {
     }));
     expect(forged.status).toBe(400);
     expect(state.calls).toHaveLength(1);
+  });
+  it("rejects caller-supplied media references", async () => {
+    const response = await POST(request("/api/social/posts", "POST", {
+      kind: "standard",
+      visibility: "friends",
+      body: "",
+      commentPolicy: "open",
+      photo: {
+        mediaId: "11111111-1111-4111-8111-111111111111",
+        altText: "A pub sign",
+      },
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_POST" });
   });
   it("canonicalises a public pub Venue and rejects a non-pub Venue", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
@@ -279,6 +311,15 @@ describe("/api/social/posts", () => {
     expect(rejected.status).toBe(400);
     expect(await rejected.json()).toMatchObject({ code: "INVALID_VENUE" });
     expect(state.calls).toEqual([]);
+  });
+  it("accepts person and pub tags on a text-only post", async () => {
+    const response = await POST(request("/api/social/posts", "POST", {
+      kind: "standard", visibility: "public", body: "At the pub", commentPolicy: "open",
+      venueId: "venue-alias", tagHandles: ["bob"],
+    }));
+    expect(response.status).toBe(201);
+    expect(state.calls[0]?.args[1]).toMatchObject({ venueId: "venue-canonical", photo: null });
+    expect(state.calls[0]?.args[2]).toMatchObject({ tagHandles: ["bob"] });
   });
   it("accepts multipart photo create without caller media keys", async () => {
     const response = await POST(photoCreateRequest({
@@ -319,6 +360,50 @@ describe("/api/social/posts", () => {
     });
     expect(JSON.stringify(state.calls[0])).not.toContain("normalised");
   });
+  it("removes an uploaded object when atomic create fails", async () => {
+    state.createError = new Error("database unavailable");
+    const response = await POST(photoCreateRequest({
+      kind: "standard",
+      visibility: "friends",
+      body: "Photo",
+      commentPolicy: "friends",
+      photoAltText: "A pub sign",
+    }, "test-social-photo-key"));
+
+    expect(response.status).toBe(503);
+    expect(state.removedObjects).toEqual([
+      expect.stringMatching(/^social\/[0-9a-f-]+\/[0-9a-f-]+\/image\.jpg$/),
+    ]);
+  });
+  it("maps rejected create tags without disclosing validation details", async () => {
+    state.createError = new Error("invalid Social tags");
+    const response = await POST(photoCreateRequest({
+      kind: "standard",
+      visibility: "friends",
+      body: "Photo",
+      commentPolicy: "friends",
+      photoAltText: "A pub sign",
+      tagHandles: ["unknown"],
+    }, "invalid-create-tags-key"));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      code: "INVALID_TAGS",
+      error: "Tags are not valid.",
+      retryable: false,
+    });
+    expect(state.removedObjects).toHaveLength(1);
+  });
+  it("does not delete a winning replay photo after an idempotency conflict", async () => {
+    state.createError = new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+    state.createWinnerMediaId = "uploaded";
+    const form = new FormData();
+    form.set("post", JSON.stringify({ kind: "standard", visibility: "friends", body: "Changed text", commentPolicy: "open", photoAltText: "Same photo" }));
+    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
+    const response = await POST(new Request("http://localhost/api/social/posts", { method: "POST", headers: { "Idempotency-Key": "same-photo-retry-key" }, body: form }));
+    expect(response.status).toBe(409);
+    expect(state.removedObjects).toEqual([]);
+  });
   it("does not delete committed media when create commits before its response fails", async () => {
     state.createError = new Error("response lost after commit");
     state.createWinnerMediaId = "uploaded";
@@ -330,6 +415,31 @@ describe("/api/social/posts", () => {
     expect(response.status).toBe(503);
     expect(state.removedObjects).toEqual([]);
     expect(state.createRequestReads).toBe(1);
+  });
+  it("reuses an exact photo replay without uploading again", async () => {
+    const key = "exact-photo-retry-key";
+    const mediaId = socialPhotoMediaId(actor.profileId, key, "a".repeat(64));
+    const fields = { kind: "standard" as const, visibility: "friends" as const, body: "Same", area: null, venueId: null, hashtags: [], commentPolicy: "open" as const, photo: { mediaId, altText: "Same photo" }, nameHidden: false };
+    state.createPrior = { digest: socialPostRequestDigest(fields, "a".repeat(64), []), mediaId };
+    const form = new FormData();
+    form.set("post", JSON.stringify({ kind: "standard", visibility: "friends", body: "Same", commentPolicy: "open", photoAltText: "Same photo" }));
+    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "same.jpg", { type: "image/jpeg" }));
+    const response = await POST(new Request("http://localhost/api/social/posts", { method: "POST", headers: { "Idempotency-Key": key }, body: form }));
+    expect(response.status).toBe(201);
+    expect(state.lastUploadedMediaId).toBeNull();
+    expect((state.calls[0]?.args[1] as { photo: { mediaId: string } }).photo.mediaId).toBe(mediaId);
+    expect(state.calls[0]?.args[2]).toMatchObject({ replayExistingMedia: true });
+  });
+
+  it("removes a losing different-photo upload after an idempotency conflict", async () => {
+    state.createError = new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+    state.createWinnerMediaId = "99999999-9999-4999-8999-999999999999";
+    const form = new FormData();
+    form.set("post", JSON.stringify({ kind: "standard", visibility: "friends", body: "Changed", commentPolicy: "open", photoAltText: "Different photo" }));
+    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "other.jpg", { type: "image/jpeg" }));
+    const response = await POST(new Request("http://localhost/api/social/posts", { method: "POST", headers: { "Idempotency-Key": "different-photo-key" }, body: form }));
+    expect(response.status).toBe(409);
+    expect(state.removedObjects).toHaveLength(1);
   });
 
   it("rate-limits creation by stable profile authority", async () => {
@@ -358,6 +468,17 @@ describe("/api/social/posts", () => {
 });
 
 describe("/api/social/posts/[postId]", () => {
+  it.each(["onboarding_required"])("preserves the %s gate on shared-post refusals", async (gate) => {
+    state.access = {
+      ok: false, status: 403, code: "SOCIAL_ONBOARDING_REQUIRED",
+      error: "Choose a handle to use Social.", gate,
+    };
+    const postId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const response = await read(request(`/api/social/posts/${postId}?view=shared`), { params: Promise.resolve({ postId }) });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "SOCIAL_ONBOARDING_REQUIRED", details: { gate } });
+    expect(state.calls).toEqual([]);
+  });
   const postId = "11111111-1111-4111-8111-111111111111";
   const context = { params: Promise.resolve({ postId }) };
   it("returns 404 for a post hidden by visibility or moderation", async () => {
@@ -396,6 +517,23 @@ describe("/api/social/posts/[postId]", () => {
     });
   });
 
+  it("projects approved photo tags on a direct post read", async () => {
+    state.read = {
+      id: postId,
+      photo: { mediaId: "media-a", altText: "At the pub" },
+      venueId: null,
+      venueName: null,
+      venueProjected: false,
+      ownedByViewer: false,
+    };
+    state.approvedTags = new Map([[postId, [{ handle: "bob" }]]]);
+    const response = await read(request(`/api/social/posts/${postId}`), context);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      post: { tags: [{ handle: "bob" }], photo: { tags: [{ handle: "bob" }] } },
+    });
+  });
+
   it("keeps private and held posts out of the shared link but lets the owner open the gallery", async () => {
     const shared = request(`/api/social/posts/${postId}?view=shared`);
     state.ownedRead = { id: postId, body: "Held", moderationState: "pending", visibility: "private",
@@ -411,6 +549,30 @@ describe("/api/social/posts/[postId]", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.text()).not.toContain("Private");
+  });
+
+  it("lets an owner open a gallery when the held photo was projected out", async () => {
+    const gallery = request(`/api/social/posts/${postId}?view=gallery`);
+    state.read = { id: postId, body: "", photo: null, moderationState: "needs_review", ownedByViewer: true, author: { handle: "alice" } };
+    expect((await read(gallery, context)).status).toBe(200);
+    state.read = { id: postId, body: "", photo: null, moderationState: "needs_review", ownedByViewer: false, author: { handle: "alice" } };
+    expect((await read(gallery, context)).status).toBe(404);
+  });
+
+  it("projects a shareable post only after the normal reader check", async () => {
+    state.read = {
+      id: postId,
+      body: "Shared night",
+      author: { handle: "alice" },
+      moderationState: "approved",
+      visibility: "friends",
+      venueId: null,
+      venueProjected: false,
+      photo: null,
+    };
+    const response = await read(request(`/api/social/posts/${postId}?view=shared`), context);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ post: { id: postId, body: "Shared night" } });
   });
 
   it("edits through the stable internal actor and reuses strict validation", async () => {
@@ -438,6 +600,18 @@ describe("/api/social/posts/[postId]", () => {
     expect(await response.text()).not.toContain("carol");
   });
 
+  it("edits existing photo alt text without accepting a client media reference", async () => {
+    const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
+      expectedMutationVersion: 4,
+      photoAltText: "Corrected description",
+    }), context);
+    expect(response.status).toBe(200);
+    expect(state.calls[0]).toEqual({
+      name: "edit",
+      args: [postId, actor, 4, {}, true, { existingPhotoAltText: "Corrected description" }],
+    });
+  });
+
   it("maps rejected edit tags and removes the unused upload", async () => {
     state.editError = new Error("invalid Social tags");
     const response = await PATCH(photoCreateRequest({
@@ -452,6 +626,7 @@ describe("/api/social/posts/[postId]", () => {
     });
     expect(state.removedObjects).toHaveLength(1);
   });
+
 
   it("removes recoverably without a DELETE route or client status", async () => {
     const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
@@ -468,6 +643,18 @@ describe("/api/social/posts/[postId]", () => {
     expect(state.calls[0]).toEqual({ name: "remove", args: [postId, actor, 4, "remove-post-key-1234"] });
   });
 
+  it("returns conflict when a remove request key belongs to another post", async () => {
+    state.removeError = new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That removal key belongs to another post.");
+    const response = await PATCH(new Request("http://localhost/api/social/posts/post-1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": "cross-post-remove-key" },
+      body: JSON.stringify({ action: "remove", expectedMutationVersion: 4 }),
+    }), context);
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
+  });
+
   it("rate-limits item changes by stable profile authority", async () => {
     state.limited = true;
     const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
@@ -478,6 +665,21 @@ describe("/api/social/posts/[postId]", () => {
     expect(state.calls).toEqual([]);
     expect(JSON.stringify(state.limitCalls)).not.toContain("profile-a");
     expect(state.limitCalls[0]?.[0]).toBe("social-post-edit:salted-profile-digest");
+  });
+
+  it("freezes edits and removals before identity, limiting, or storage work", async () => {
+    state.frozen = true;
+    const edited = await PATCH(request("/api/social/posts/post-1", "PATCH", {
+      expectedMutationVersion: 0,
+      body: "Changed",
+    }), context);
+    const removed = await PATCH(request("/api/social/posts/post-1", "PATCH", {
+      action: "remove",
+    }), context);
+    expect([edited.status, removed.status]).toEqual([503, 503]);
+    expect(state.accessCalls).toBe(0);
+    expect(state.limitCalls).toEqual([]);
+    expect(state.calls).toEqual([]);
   });
 });
 
@@ -490,6 +692,15 @@ describe("/api/social/posts reviews and videos", () => {
     expect(response.status).toBe(201);
     expect((await response.json()).post.review).toEqual({ rating: 4.5 });
   });
+
+  it("refuses a score off the scale before anything is stored", async () => {
+    const response = await POST(request("/api/social/posts", "POST", {
+      kind: "standard", visibility: "friends", body: "Proper pint", commentPolicy: "open",
+      venueId: "venue-a", reviewRating: 6,
+    }));
+    expect(response.status).toBe(400);
+    expect(state.calls).toHaveLength(0);
+  });
 });
 
 describe("/api/social/posts/[postId]/photos", () => {
@@ -500,6 +711,18 @@ describe("/api/social/posts/[postId]/photos", () => {
     for (const [key, value] of Object.entries(fields)) form.set(key, value);
     return new Request(`http://localhost/api/social/posts/${POST_ID}/photos`, { method: "POST", body: form });
   }
+
+  it("adds photo 2 to the caller's own post that has a first photo", async () => {
+    const { POST: addPhoto } = await import("@/app/api/social/posts/[postId]/photos/route");
+    state.ownedRead = { id: POST_ID, ownedByViewer: true, photo: { mediaId: "m-1", altText: "Front bar" } };
+    const response = await addPhoto(
+      photoRequest({ photo: new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", { type: "image/jpeg" }), altText: "The snug", slot: "2" }),
+      { params: Promise.resolve({ postId: POST_ID }) },
+    );
+    expect(response.status).toBe(201);
+    expect((await response.json()).photo).toMatchObject({ slot: 2, altText: "The snug", moderationState: "approved" });
+  });
+
 
   it("refuses a post without a first photo, a stranger's post, a bad slot and a missing description", async () => {
     const { POST: addPhoto } = await import("@/app/api/social/posts/[postId]/photos/route");

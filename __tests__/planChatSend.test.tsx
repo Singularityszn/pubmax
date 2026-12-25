@@ -26,6 +26,7 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: post }));
 
 import PlanChatSend, { usePlanChatSent } from "@/components/plan/PlanChatSend";
 import { readPlanChatSent, rememberPlanChatSent } from "@/lib/planChatSent";
+import * as safeStorage from "@/lib/safeStorage";
 
 function SentProbe() {
   return createElement("output", null, usePlanChatSent(PLAN) ?? "unsent");
@@ -128,6 +129,36 @@ it("keeps the plan unsent when the chat refuses it, and a retry reuses its messa
   }
 });
 
+it("offers the most recent group from another plan as a separate explicit send", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rememberPlanChatSent(localStorage, "host-account", PREVIOUS_PLAN, "chat-friday");
+  inbox.mockResolvedValue({ status: 200, degraded: false, conversations: [
+    { id: "chat-friday", kind: "group", title: "Friday lot", otherHandle: "sam", memberHandles: ["karan", "sam"] },
+    { id: "chat-saturday", kind: "group", title: "Saturday lot", otherHandle: "lee", memberHandles: ["karan", "lee"] },
+    { id: "dm-sam", kind: "direct", otherHandle: "sam" },
+  ] });
+  post.mockResolvedValue(Response.json({ message: { id: "m2" } }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
+    await click(host, "Send to the group chat");
+
+    const choices = [...host.querySelectorAll("fieldset button")].map((node) => node.textContent);
+    expect(choices).toEqual(["Send to Friday lot again", "Saturday lot"]);
+    expect(host.querySelector('button[aria-label="Send to Friday lot again. Last used for another Plan."]')).not.toBeNull();
+    expect(post).not.toHaveBeenCalled();
+
+    await click(host, "Send to Friday lot again");
+    const [, init] = post.mock.calls[0]!;
+    expect(JSON.parse(init.body)).toMatchObject({ action: "send", body: INVITE, planId: PLAN });
+    expect(readPlanChatSent(localStorage, "host-account", PLAN)).toBe("chat-friday");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 it("does not offer a previous group after the current inbox says the host left it", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   rememberPlanChatSent(localStorage, "host-account", PREVIOUS_PLAN, "chat-departed");
@@ -141,6 +172,26 @@ it("does not offer a previous group after the current inbox says the host left i
     await click(host, "Send to the group chat");
 
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Saturday lot"]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("does not reuse a saved group when browser storage is unavailable", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rememberPlanChatSent(localStorage, "host-account", PREVIOUS_PLAN, "chat-friday");
+  vi.spyOn(safeStorage, "safeLocalStorage").mockReturnValue(null);
+  inbox.mockResolvedValue({ status: 200, degraded: false, conversations: [
+    { id: "chat-friday", kind: "group", title: "Friday lot", otherHandle: "sam", memberHandles: ["karan", "sam"] },
+  ] });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
+    await click(host, "Send to the group chat");
+
+    expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Friday lot"]);
   } finally {
     await act(async () => root.unmount());
     host.remove();

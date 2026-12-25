@@ -30,11 +30,23 @@ describe("native photo permission and picker contract", () => {
     expect(await pickNativePhoto()).toEqual({ outcome: "cancelled" });
   });
 
+  it("keeps a failed permission read silent", async () => {
+    camera.getPhoto.mockRejectedValue(new Error("User denied access to camera"));
+    camera.checkPermissions.mockRejectedValue(new Error("bridge unavailable"));
+    expect(await pickNativePhoto()).toEqual({ outcome: "cancelled" });
+  });
+
   it("offers recovery when iOS denies both picker sources", async () => {
     shell.platform = "ios";
     camera.getPhoto.mockRejectedValue(new Error("access denied"));
     camera.checkPermissions.mockResolvedValue({ camera: "denied", photos: "denied" });
     expect((await pickNativePhoto()).outcome).toBe("blocked");
+  });
+
+  it("keeps an iOS library cancellation silent when only the camera is denied", async () => {
+    shell.platform = "ios";
+    camera.getPhoto.mockRejectedValue(new Error("User cancelled photos app"));
+    expect(await pickNativePhoto()).toEqual({ outcome: "cancelled" });
   });
 
   it.each(["android", "ios"])("opens the camera on %s, and says when it is switched off", async (platform) => {
@@ -55,6 +67,12 @@ describe("native photo permission and picker contract", () => {
     expect(camera.getPhoto).toHaveBeenCalledWith(expect.objectContaining({ source: "photos" }));
   });
 
+  it("does not open a native picker on the web", async () => {
+    shell.native = false;
+    expect(await pickNativePhoto()).toEqual({ outcome: "cancelled" });
+    expect(camera.getPhoto).not.toHaveBeenCalled();
+  });
+
   it.each(["moment", "pint", "venue", "board"] as const)("returns the chosen %s photo through the bounded camera-or-library picker", async (surface) => {
     // Capacitor's native Base64 contract returns bytes through the bridge.
     // A URI read can fail under the WebView CSP after selection succeeds.
@@ -73,5 +91,12 @@ describe("native photo permission and picker contract", () => {
     expect(result.file.name).toMatch(new RegExp(`^${surface}-[0-9]+\\.jpg$`));
     expect(result.file.type).toBe("image/jpeg");
     expect(new Uint8Array(await result.file.arrayBuffer())).toEqual(new Uint8Array([255, 216, 255]));
+  });
+
+  it.each([undefined, "", "not base64!"])("reports an unreadable selection, not cancellation, for %s", async (base64String) => {
+    camera.getPhoto.mockResolvedValue({ base64String, format: "jpeg" });
+    const result = await pickNativePhoto();
+    expect(result).toEqual({ outcome: "failed", message: expect.stringMatching(/\S/) });
+    expect(camera.checkPermissions).not.toHaveBeenCalled();
   });
 });

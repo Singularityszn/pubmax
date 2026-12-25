@@ -21,7 +21,7 @@
 //   3. DATA      — no historical figure is written into any current-price feed,
 //      and the freshness registry does not carry this file as a price feed.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { act, createElement } from "react";
@@ -31,12 +31,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
+import registry from "@/data/freshness_registry.json";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { buildLeagueTable, validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import {
+  groupPriceHistoryByVenue,
+  isValidObservedOn,
   isValidPriceHistoryObservation,
   parsePriceHistory,
   sameComparisonItem,
@@ -46,6 +49,7 @@ import {
 } from "@/lib/priceHistory";
 import { loadPriceHistory, resetPriceHistoryLoader } from "@/lib/priceHistoryLoader";
 import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { Venue } from "@/lib/venues";
 
 const ROOT = resolve(__dirname, "..");
@@ -58,6 +62,20 @@ const rawShipped = JSON.parse(readFileSync(HISTORY_FILE, "utf8")) as {
   version: number;
   observations: unknown[];
 };
+
+function slimVenueIds(): Set<string> {
+  const dir = join(ROOT, "public/data");
+  const ids = new Set<string>();
+  for (const file of readdirSync(dir)) {
+    if (!/^venues_slim\.(?!manifest)/.test(file) && file !== "venues_slim.json") continue;
+    const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
+    const rows = rowsFromSlimPayload(parsed) ?? [];
+    for (const venue of rows as Array<{ id?: unknown }>) {
+      if (typeof venue.id === "string") ids.add(venue.id);
+    }
+  }
+  return ids;
+}
 
 const NOW = Date.UTC(2026, 9, 17, 12);
 const HISTORY_PATH = "/data/price_history/london.json";
@@ -255,6 +273,50 @@ function pintIndexEdition(): PintIndexSnapshot {
 }
 
 describe("price archaeology: identity", () => {
+  it("ships a usable, non-trivial set", () => {
+    expect(rawShipped.version).toBe(1);
+    // Every raw row survives parsing: a row this file drops is a row a reader
+    // would never see, and a silent drop is how a set rots.
+    expect(shipped.length).toBe(rawShipped.observations.length);
+    expect(shipped.length).toBeGreaterThanOrEqual(60);
+    expect(new Set(shipped.map((o) => o.venueId)).size).toBeGreaterThanOrEqual(60);
+  });
+
+  it("names venues the app actually ships", () => {
+    const ids = slimVenueIds();
+    const strangers = [...new Set(shipped.map((o) => o.venueId))].filter((id) => !ids.has(id));
+    expect(strangers).toEqual([]);
+  });
+
+  it("carries a source URL and a past day on every row", () => {
+    const now = Date.now();
+    for (const row of shipped) {
+      expect(isValidPriceHistoryObservation(row, now)).toBe(true);
+      expect(row.source.url.startsWith("https://")).toBe(true);
+      expect(row.source.label.length).toBeGreaterThan(0);
+      expect(row.source.licence.length).toBeGreaterThan(0);
+      expect(Date.parse(`${row.observedOn}T00:00:00.000Z`)).toBeLessThan(now);
+    }
+  });
+
+  it("holds prices in pint range, and none of them is today's", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const row of shipped) {
+      expect(row.priceGbp).toBeGreaterThan(0.5);
+      expect(row.priceGbp).toBeLessThan(15);
+      expect(row.observedOn < today).toBe(true);
+    }
+  });
+
+  it("holds at most one figure per venue per day", () => {
+    const seen = new Set<string>();
+    for (const row of shipped) {
+      const key = `${row.venueId}|${row.observedOn}`;
+      expect(seen.has(key)).toBe(false);
+      seen.add(key);
+    }
+  });
+
   it("attributes one archived page to one pub", () => {
     // The inverse of the rule above, and the one an import gets wrong quietly:
     // a source page is evidence about ONE pub, so citing it for two venue ids
@@ -296,6 +358,7 @@ describe("price archaeology: the venue sheet", () => {
   });
   const PUB_ID = "venue-moon";
   const history = historyBody([{ venueId: PUB_ID, priceGbp: 2.89, observedOn: "2013-04-24" }]);
+  const elsewhere = historyBody([{ venueId: "venue-elsewhere", priceGbp: 2.89, observedOn: "2013-04-24" }]);
   const pub = () => currentVenue(PUB_ID, "The Moon on the Hill");
 
   it("prints a pub's dated pint beside today's figure without becoming it", async () => {
@@ -309,6 +372,18 @@ describe("price archaeology: the venue sheet", () => {
     const summary = view.querySelector(".contributorPrice")?.textContent ?? "";
     expect(summary).toContain("£5.40");
     expect(summary).not.toContain("£2.89");
+  });
+
+  it("reads today's figure the same with no history row or no readable file, and prints no then block", async () => {
+    const withHistory = await showOverview(pub(), history);
+    const today = withHistory.querySelector(".contributorPrice")?.textContent;
+    expect(today).toContain("£5.40");
+    for (const body of [elsewhere, null]) {
+      const view = await showOverview(pub(), body);
+      expect(view.querySelector(".venuePriceThen")).toBeNull();
+      expect(view.textContent).not.toContain("£2.89");
+      expect(view.querySelector(".contributorPrice")?.textContent).toBe(today);
+    }
   });
 
   it("prints the dated pint alone where today's price is unknown", async () => {
@@ -341,6 +416,38 @@ describe("price archaeology: the venue sheet", () => {
       expect(block?.textContent).not.toContain("£11.00");
     },
   );
+
+  it("keeps a bar's own anchor figure on the sheet beside the old pint", async () => {
+    const view = await showOverview(
+      currentVenue(PUB_ID, "The Moon on the Hill", { kind: "bar", anchorLabel: "Negroni", cheapestPrice: 11 } as Partial<Venue>),
+      history,
+    );
+    expect(view.textContent).not.toContain("Negroni");
+    expect(view.querySelector(".venueOverviewFoldHint")?.textContent).toBe("Menu prices");
+    expect(view.textContent).toContain("£11.00");
+    expect(view.querySelector(".venuePriceThen .vptThen")?.textContent).toBe("£2.89");
+  });
+
+  it("renders only the historical line when there is no price to compare against", () => {
+    // History with no current price still ships: the dated fact stands alone
+    // and the block degrades to that one sentence rather than disappearing.
+    const arc = venuePriceArc(
+      [
+        {
+          venueId: "venue-x",
+          venueName: "Hand and Shears",
+          priceGbp: 4,
+          observedOn: "2013-04-17",
+          source: { label: "beerintheevening.com", url: "https://example.com/a", licence: "l" },
+        },
+      ],
+      null,
+    );
+    expect(arc?.then.priceGbp).toBe(4);
+    expect(arc?.nowGbp).toBeNull();
+    // No movement line, so no "Up £0.00 in 13 years" against a price we do not have.
+    expect(arc?.deltaGbp).toBeNull();
+  });
 });
 
 describe("price archaeology: today's price readers", () => {
@@ -384,6 +491,13 @@ describe("price archaeology: today's price readers", () => {
 });
 
 describe("price archaeology: the data fence", () => {
+  it("is absent from the freshness registry", () => {
+    const artifacts = registry.datasets
+      .map((d) => (d as { artifact?: unknown }).artifact)
+      .filter((a): a is string => typeof a === "string");
+    expect(artifacts.some((a) => a.includes("price_history"))).toBe(false);
+  });
+
   it("has not been written into the current-price update feeds", () => {
     const feeds = [
       "public/data/drink_price_updates/latest.json",
@@ -397,6 +511,22 @@ describe("price archaeology: the data fence", () => {
       }
       for (const row of shipped) {
         expect(raw, `${feed} must not cite a historical source`).not.toContain(row.source.url);
+      }
+    }
+  });
+
+  it("has not been written into the published Pint Index editions", () => {
+    const dir = join(ROOT, "public/data/pint_index");
+    let files: string[];
+    try {
+      files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+    } catch {
+      files = [];
+    }
+    for (const file of files) {
+      const raw = readFileSync(join(dir, file), "utf8");
+      for (const row of shipped) {
+        expect(raw, `${file} must not cite a historical source`).not.toContain(row.source.url);
       }
     }
   });
@@ -419,6 +549,44 @@ describe("price archaeology: the module", () => {
     expect(isValidPriceHistoryObservation({ ...row, observedOn: "2009-02-31" })).toBe(false);
     expect(isValidPriceHistoryObservation({ ...row, priceGbp: 0 })).toBe(false);
   });
+
+  it("refuses a day in the future", () => {
+    const now = Date.parse("2020-01-01T00:00:00.000Z");
+    expect(isValidObservedOn("2019-12-31", now)).toBe(true);
+    expect(isValidObservedOn("2020-06-01", now)).toBe(false);
+  });
+
+  it("parses either a bare array or the file wrapper, dropping bad rows", () => {
+    expect(parsePriceHistory([row, { venueId: "x" }])).toHaveLength(1);
+    expect(parsePriceHistory({ observations: [row] })).toHaveLength(1);
+    expect(parsePriceHistory(null)).toEqual([]);
+  });
+
+  it("builds the arc from the oldest row, and never invents a price for today", () => {
+    const older = { ...row, observedOn: "2009-06-14", priceGbp: 2.8 };
+    const newer = { ...row, observedOn: "2016-01-02", priceGbp: 4.1 };
+    const asOf = Date.parse("2026-07-01T00:00:00.000Z");
+    const arc = venuePriceArc([newer, older], 6.2, asOf);
+    expect(arc?.then.observedOn).toBe("2009-06-14");
+    expect(arc?.nowGbp).toBe(6.2);
+    // Neither figure states what it is a price for, so both stand and no
+    // movement is said between them.
+    expect(arc?.deltaGbp).toBeNull();
+    expect(arc?.years).toBe(17);
+
+    const noCurrent = venuePriceArc([older], null, asOf);
+    expect(noCurrent?.nowGbp).toBeNull();
+    expect(noCurrent?.deltaGbp).toBeNull();
+
+    expect(venuePriceArc([], 6.2, asOf)).toBeNull();
+  });
+
+  it("groups by venue, oldest first", () => {
+    const other = { ...row, venueId: "venue-def", observedOn: "2011-01-01" };
+    const grouped = groupPriceHistoryByVenue([{ ...row, observedOn: "2014-01-01" }, row, other]);
+    expect(grouped.get("venue-abc")?.map((o) => o.observedOn)).toEqual(["2009-06-14", "2014-01-01"]);
+    expect(grouped.get("venue-def")).toHaveLength(1);
+  });
 });
 
 describe("price archaeology: then against now", () => {
@@ -440,6 +608,20 @@ describe("price archaeology: then against now", () => {
     const arc = venuePriceArc([stated], 2.43, asOf, { drink: " bud  LIGHT ", measure: "pint", terms: "standard" });
     expect(arc?.deltaGbp).toBe(-0.46);
     expect(arc?.years).toBe(13);
+  });
+
+  it("keeps both figures and says no movement when either side states no item", () => {
+    const arcs = [
+      venuePriceArc([unstated], 2.43, asOf, budLight),
+      venuePriceArc([stated], 2.43, asOf),
+      venuePriceArc([unstated], 2.43, asOf),
+    ];
+    for (const arc of arcs) {
+      expect(arc?.then.priceGbp).toBe(2.89);
+      expect(arc?.then.observedOn).toBe("2013-04-24");
+      expect(arc?.nowGbp).toBe(2.43);
+      expect(arc?.deltaGbp).toBeNull();
+    }
   });
 
   it("says no movement for another drink, another serving or a generic name", () => {
@@ -467,5 +649,19 @@ describe("price archaeology: then against now", () => {
     expect(sameComparisonItem({}, {})).toBe(false);
     expect(sameComparisonItem(null, undefined)).toBe(false);
     expect(sameComparisonItem(budLight, { ...budLight })).toBe(true);
+  });
+
+  it("reads an item only where a row states all of it, never out of its words", () => {
+    const parsed = parsePriceHistory(
+      [
+        { ...unstated, drink: "a pint of Bud Light", quote: "£2.89 for a pint of Bud Light." },
+        { ...unstated, observedOn: "2014-01-01", item: { drink: "Bud Light", measure: "pint", terms: "promotion" } },
+        { ...unstated, observedOn: "2015-01-01", item: budLight },
+      ],
+      asOf,
+    );
+    // A row whose item states too little keeps its dated fact and loses only the item.
+    expect(parsed).toHaveLength(3);
+    expect(parsed.map((row) => row.item ?? null)).toEqual([null, null, budLight]);
   });
 });

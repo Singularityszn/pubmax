@@ -10,6 +10,7 @@ import {
 } from "@/lib/authReadCredential.server";
 import { AUTH_RESUME_COOKIE, encodeAuthResumeCookie } from "@/lib/authSessionResume";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { createResumePersistence } from "@/lib/authResumePersistence";
 
 const MEDIA_ID = "11111111-1111-4111-8111-111111111111";
 const PROFILE_ID = "22222222-2222-4222-8222-222222222222";
@@ -280,6 +281,16 @@ it("keeps the read budget ahead of media authorization and download", async () =
   expect(downloads()).toEqual([]);
 });
 
+it.each(["missing", "corrupt"] as const)("withholds %s Storage objects without issuing another access URL", async (imageState) => {
+  state.imageState = imageState;
+  const response = await serve();
+  expect(response.status).toBe(404);
+  expect(response.headers.get("location")).toBeNull();
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(await response.text()).not.toContain(OBJECT_KEY);
+  expect(downloads()).toEqual([`/storage/v1/object/pint-drops/${OBJECT_KEY}`]);
+});
+
 it("keeps a reader signed in while ambient reads and the browser's refreshes run in parallel", async () => {
   // The browser's client and the resume cookie hold one token. Two pages of
   // photos load hours apart; the browser refreshes its own token in between.
@@ -297,6 +308,69 @@ it("keeps a reader signed in while ambient reads and the browser's refreshes run
   expect(gotrueRefresh(browserToken), "the browser's own refresh is not read as token reuse").toMatchObject({ ok: true });
   expect(gotrue.revoked).toBe(false);
   await expectPhoto(await serve(readCookie()));
+});
+
+it("blocks another browser refresh until refused cookie persistence succeeds", async () => {
+  vi.useFakeTimers();
+  let cookieToken = gotrueSession();
+  let acceptedWrites = 0;
+  const persistence = createResumePersistence();
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === "/api/auth/session") {
+      if (!acceptedWrites) return Response.json({}, { status: 429 });
+      acceptedWrites -= 1;
+      cookieToken = (JSON.parse(String(init?.body)) as { refreshToken: string }).refreshToken;
+      return Response.json({ status: "stored" });
+    }
+    return fixtureFetch(input, init);
+  });
+  const browserFetch = persistence.wrapFetch(fixtureFetch, null);
+  const refresh = (token: string) => browserFetch("https://social-media.test/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", body: JSON.stringify({ refresh_token: token }),
+  });
+
+  await expectPhoto(await serve(readCookie()));
+  const first = await refresh("gotrue-0");
+  const firstPersist = persistence.persist({ access_token: "fixture-access-token", refresh_token: "gotrue-1", user: { id: USER_ID } }, null);
+  await vi.runAllTimersAsync();
+  await expect(firstPersist).resolves.toBe(false);
+  expect(await first.json()).toMatchObject({ refresh_token: "gotrue-1" });
+  expect(cookieToken).toBe("gotrue-0");
+
+  const blocked = refresh("gotrue-1");
+  await vi.runAllTimersAsync();
+  expect((await blocked).status).toBe(503);
+  expect(gotrue.active).toBe("gotrue-1");
+  expect((await browserFetch("https://social-media.test/auth/v1/user", {
+    headers: { authorization: "Bearer fixture-user-token" },
+  })).status).toBe(200);
+  await expectPhoto(await serve(readCookie()));
+
+  acceptedWrites = 1;
+  const second = refresh("gotrue-1");
+  await vi.runAllTimersAsync();
+  expect(await (await second).json()).toMatchObject({ refresh_token: "gotrue-2" });
+  const secondPersist = persistence.persist({ access_token: "fixture-access-token", refresh_token: "gotrue-2", user: { id: USER_ID } }, null);
+  await vi.runAllTimersAsync();
+  await expect(secondPersist).resolves.toBe(false);
+  expect(cookieToken).toBe("gotrue-1");
+
+  const blockedAgain = refresh("gotrue-2");
+  await vi.runAllTimersAsync();
+  expect((await blockedAgain).status).toBe(503);
+  expect(gotrue.active).toBe("gotrue-2");
+  await expectPhoto(await serve(readCookie()));
+  expect(gotrue.revoked).toBe(false);
+  await persistence.clear();
+});
+
+it("serves a page of concurrent photos on one credential, without touching GoTrue", async () => {
+  const [first, second] = await Promise.all([serve(readCookie()), serve(readCookie())]);
+  for (const response of [first, second]) {
+    expect(response.headers.get("set-cookie")).toBeNull();
+    await expectPhoto(response);
+  }
+  expect(refreshes()).toBe(0);
 });
 
 it("refuses a credential minted for another account, an expired one, and a forged one", async () => {

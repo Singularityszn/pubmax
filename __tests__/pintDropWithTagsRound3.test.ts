@@ -22,7 +22,16 @@ vi.mock("@/lib/authedFetch", () => ({
   },
 }));
 
-import { __resetSentWithTags } from "@/components/map/composer/proposeWithTags";
+import { __resetSentWithTags, proposeWithTags } from "@/components/map/composer/proposeWithTags";
+import { fetchWithSummaries, withSummaryIds } from "@/components/map/composer/useWithSummaries";
+import type { DropWithPhotos } from "@/components/map/usePintDrops";
+import {
+  buildOptimisticSpillRetryPayload,
+  readOptimisticSpills,
+  upsertOptimisticSpill,
+  writeOptimisticSpills,
+  buildOptimisticSpillDrop,
+} from "@/lib/optimisticSpillPost";
 import {
   __resetMemoryWithTags,
   createPintDropWithTagsStore,
@@ -34,6 +43,7 @@ import {
 } from "@/lib/pintDropWithTagsStore";
 
 const DROP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const DROP_2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const ENTRY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const ALICE: WithTagActor = { profileId: "11111111-1111-4111-8111-111111111111", handle: "alice", accountId: "acct-alice" };
 const SAM: WithTagActor = { profileId: "22222222-2222-4222-8222-222222222222", handle: "sam", accountId: "acct-sam" };
@@ -79,7 +89,110 @@ beforeEach(() => {
   idCounter = 0;
 });
 
+function drop(id: string, extra: Partial<DropWithPhotos> = {}): DropWithPhotos {
+  return {
+    id,
+    venueId: "venue-1",
+    handle: "alice",
+    drink: "Bitter",
+    priceGbp: null,
+    passedDownNote: "",
+    era: "",
+    vibeTags: [],
+    provenance: "community",
+    status: "visible",
+    visibility: "public",
+    createdAt: "2026-10-30T20:00:00.000Z",
+    pintPhotoUrl: null,
+    venuePhotoUrl: null,
+    ...extra,
+  } as DropWithPhotos;
+}
+
+describe("the With line on the drop card", () => {
+  it("asks for every drop on screen in ONE read, skipping rows the server has not stored", async () => {
+    const list = [drop(DROP), drop(DROP_2), drop("optimistic-1", { optimistic: { state: "pending" } } as never), drop(DROP)];
+    const ids = withSummaryIds(list);
+    expect(ids).toEqual([DROP, DROP_2]);
+
+    const urls: string[] = [];
+    const summaries = await fetchWithSummaries(ids, async (url) => {
+      urls.push(url);
+      return Response.json({ drops: { [DROP]: { approved: ["sam"], pending: 0 }, [DROP_2]: { approved: [], pending: 0 } } });
+    });
+    expect(urls).toEqual([`/api/social/tags/with?drops=${DROP},${DROP_2}`]);
+    expect(summaries.get(DROP)).toEqual({ approved: ["sam"], pending: 0 });
+    // Nobody tagged: no entry, so the card prints nothing.
+    expect(summaries.has(DROP_2)).toBe(false);
+  });
+
+  it("a failed read is no lines, never an error", async () => {
+    const failed = await fetchWithSummaries([DROP], async () => new Response("no", { status: 503 }));
+    expect(failed.size).toBe(0);
+  });
+});
+
 describe("a retried save resends its tags and never doubles them", () => {
+  it("the retry payload carries the handles through storage", () => {
+    const input = {
+      clientRequestId: "client-1",
+      venueId: "venue-1",
+      handle: "alice",
+      priceGbp: "",
+      drink: "Bitter",
+      passedDownNote: "Lovely",
+      era: "",
+      visibility: "public" as const,
+      vibeTags: [],
+      pintPhotoUrl: null,
+      venuePhotoUrl: null,
+      receiptPhotoUrl: null,
+      measure: "pint" as const,
+      measureLabel: "",
+      createdAt: "2026-10-30T20:00:00.000Z",
+      withHandles: ["sam", "priya"],
+    };
+    const payload = buildOptimisticSpillRetryPayload(input);
+    expect(payload.withHandles).toEqual(["sam", "priya"]);
+    const memory = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => void memory.set(key, value),
+      removeItem: (key: string) => void memory.delete(key),
+    };
+    writeOptimisticSpills(storage, upsertOptimisticSpill([], buildOptimisticSpillDrop(input), payload));
+    expect(readOptimisticSpills(storage)[0]?.retry?.withHandles).toEqual(["sam", "priya"]);
+    // No handles, no key: an untagged drop's payload is unchanged.
+    expect("withHandles" in buildOptimisticSpillRetryPayload({ ...input, withHandles: [] })).toBe(false);
+  });
+
+  it("sends a drop's tags once, however many attempts ask", async () => {
+    expect(await proposeWithTags(DROP, ["sam", "@Sam", "priya"])).toBe(true);
+    expect(await proposeWithTags(DROP, ["sam", "priya"])).toBe(false);
+    expect(fetchState.calls).toHaveLength(1);
+    expect(fetchState.calls[0]?.body).toEqual({ dropId: DROP, handles: ["sam", "priya"] });
+    // A new handle on the same drop, or the same handle on another drop, goes.
+    await proposeWithTags(DROP, ["sam", "jo"]);
+    await proposeWithTags(DROP_2, ["sam"]);
+    expect(fetchState.calls.map((call) => call.body)).toEqual([
+      { dropId: DROP, handles: ["sam", "priya"] },
+      { dropId: DROP, handles: ["jo"] },
+      { dropId: DROP_2, handles: ["sam"] },
+    ]);
+  });
+
+  it("tries a transient failure once more, and a send that failed may go again later", async () => {
+    fetchState.statuses = [503, 200];
+    expect(await proposeWithTags(DROP, ["sam"])).toBe(true);
+    expect(fetchState.calls).toHaveLength(2);
+
+    fetchState.calls = [];
+    fetchState.statuses = [503, 503];
+    expect(await proposeWithTags(DROP_2, ["sam"])).toBe(false);
+    expect(await proposeWithTags(DROP_2, ["sam"])).toBe(true);
+    expect(fetchState.calls).toHaveLength(3);
+  });
+
   it("the server writes one row for a repeated proposal", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam"]);
@@ -109,6 +222,19 @@ describe("a tag follows its account through a rename", () => {
 });
 
 describe("With tags on a diary entry", () => {
+  it("publishes tags in the inbox and diary immediately", async () => {
+    const store = createPintDropWithTagsStore(deps());
+    await store.proposeOnDiary(ALICE, ENTRY, ["sam", "priya"]);
+
+    const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
+    expect(proposal).toEqual(
+      expect.objectContaining({ kind: "with", subject: "diary", dropId: null, taggerHandle: "alice", venueName: "The Dove" }),
+    );
+    expect(JSON.stringify(proposal)).not.toContain(ENTRY);
+    expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toEqual({ approved: ["priya", "sam"], pending: 0 });
+
+  });
+
   it("keeps the inbox row and its removal when the feed's account filter leaves the name out", async () => {
     const store = createPintDropWithTagsStore({ ...deps(), hiddenHandles: async (handles) => new Set(handles.filter((handle) => handle === "alice")) });
     await store.propose(ALICE, DROP, ["sam"]);

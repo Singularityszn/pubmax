@@ -115,6 +115,24 @@ it("keeps one pending submission and its bill through resize", async () => {
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value ?? "").toBe("");
 });
 
+it("does not let an earlier submission retire a later editor", async () => {
+  let finish!: (value: unknown) => void;
+  submit.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  await attachBill(host);
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
+  open = false; await act(async () => root.render(renderLayout()));
+  open = true; await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+  const amount = input.value;
+  await act(async () => finish({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null }));
+  mobile = false; await act(async () => root.render(renderLayout()));
+  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
+  expect(input.value).toBe(amount);
+});
+
 it("does not carry a wine amount or bill to another drink", async () => {
   await act(async () => root.render(renderLayout()));
   await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());

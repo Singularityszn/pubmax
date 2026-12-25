@@ -34,3 +34,56 @@ it("hides other statuses as soon as the privacy choice is switched off", async (
   expect(host.textContent).toBe("true:");
   await act(async () => root.unmount());
 });
+
+it("does not show an off setting after an unconfirmed request to turn it on", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  mocks.fetch.mockResolvedValueOnce(Response.json({ available: true, showOnline: false, online: [] }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  function Probe() {
+    const state = useMessageOnline();
+    return createElement("span", null, `${state.available}:${state.showOnline}`);
+  }
+  await act(async () => root.render(createElement(Probe)));
+  await act(() => updateMessageOnline("beat"));
+  expect(host.textContent).toBe("true:false");
+  mocks.fetch.mockRejectedValueOnce(new Error("response lost"));
+  await act(async () => { await expect(updateMessageOnline("setting", true)).rejects.toThrow(); });
+  expect(host.textContent).toBe("false:true");
+  await act(async () => root.unmount());
+});
+
+it("keeps the last saved choice and explains a rate-limit refusal", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  mocks.fetch.mockResolvedValueOnce(Response.json({ available: true, showOnline: false, online: [] }));
+  await updateMessageOnline("beat");
+  const { default: MessageOnlineSetting } = await import("@/components/messages/MessageOnlineSetting");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(MessageOnlineSetting, {})));
+  mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
+  await act(async () => { host.querySelector("input")!.click(); });
+  expect(host.querySelector("input")?.checked).toBe(false);
+  expect(host.textContent).toContain("didn't save");
+  expect(host.querySelector("button")?.textContent).toContain("Try again");
+  await act(async () => root.unmount());
+});
+
+it("re-reads an uncertain choice when the person selects Try again", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  mocks.fetch.mockResolvedValueOnce(Response.json({ available: true, showOnline: false, online: [] }));
+  await updateMessageOnline("beat");
+  const { default: MessageOnlineSetting } = await import("@/components/messages/MessageOnlineSetting");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(MessageOnlineSetting, {})));
+  mocks.fetch.mockRejectedValueOnce(new Error("response lost"));
+  await act(async () => { host.querySelector("input")!.click(); });
+  expect(host.querySelector("input")).toBeNull();
+  expect(host.querySelector("button")?.textContent).toContain("Try again");
+  mocks.fetch.mockResolvedValueOnce(Response.json({ available: true, showOnline: true, online: [] }));
+  await act(async () => { host.querySelector("button")!.click(); });
+  expect(host.querySelector("input")?.checked).toBe(true);
+  expect(host.textContent).not.toContain("Could not confirm");
+  await act(async () => root.unmount());
+});

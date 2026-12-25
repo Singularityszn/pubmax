@@ -510,7 +510,7 @@ function measureLabelFromRow(row: Record<string, unknown>): string | undefined {
   return label || undefined;
 }
 
-function pintDropReportCountFromRow(row: Record<string, unknown>): number | undefined {
+export function pintDropReportCountFromRow(row: Record<string, unknown>): number | undefined {
   const value = row.verified_report_count ?? row.report_count;
   return value === null || value === undefined ? undefined : Number(value);
 }

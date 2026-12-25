@@ -203,6 +203,14 @@ beforeEach(() => {
 });
 
 describe("Social Crew route authority and HTTP policy", () => {
+  it("marks the verified actor's arrival and returns only status and receipts", async () => {
+    const response = await markArrival(mutationRequest(`http://localhost/api/social/crews/${CREW_ID}/arrival`, "POST", { here: true }), context({ crewId: CREW_ID }));
+    expect(response.status).toBe(200);
+    expectPrivate(response);
+    expect(await response.json()).toEqual({ here: true, crewArrived: [{ deliveryToken: "signed", guestsArrived: "1" }] });
+    expect(store.markArrival).toHaveBeenCalledWith(actor, { crewId: CREW_ID, here: true });
+  });
+
   it("refuses injected seat authority, malformed status and rate-limited arrivals", async () => {
     for (const body of [{ here: true, memberId: BOB_MEMBER_ID }, { here: "true" }, { here: false }, {}, { here: null }]) {
       expect((await markArrival(mutationRequest(`http://localhost/api/social/crews/${CREW_ID}/arrival`, "POST", body), context({ crewId: CREW_ID }))).status).toBe(422);
@@ -254,6 +262,35 @@ describe("Social Crew route authority and HTTP policy", () => {
     for (const operation of Object.values(store)) expect(operation).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social." },
+      401,
+      { code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social.", retryable: false },
+    ],
+    [
+      { ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social." },
+      403,
+      { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social.", retryable: false },
+    ],
+    [
+      { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true },
+      503,
+      { code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true },
+    ],
+  ] as const)("resolves verified Social authority before parsing request bodies %#", async (access, status, output) => {
+    state.access = access;
+    const response = await createCrew(new Request("http://localhost/api/social/crews", {
+      method: "POST",
+      body: "{not-json",
+    }));
+
+    expect(response.status).toBe(status);
+    expectPrivate(response);
+    await expect(response.json()).resolves.toEqual(output);
+    expect(store.create).not.toHaveBeenCalled();
+  });
+
   it("reads a complete safe Crew DTO only after verified actor resolution", async () => {
     const response = await readCrew(
       new Request(`http://localhost/api/social/crews/${CREW_ID}`),
@@ -264,6 +301,42 @@ describe("Social Crew route authority and HTTP policy", () => {
     expectPrivate(response);
     await expect(response.json()).resolves.toEqual(crew);
     expect(store.read).toHaveBeenCalledWith(CREW_ID, actor);
+  });
+
+  it("maps stable store failures without leaking protected authority", async () => {
+    const cases = [
+      [new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."), 422, {
+        code: "INVALID_SOCIAL_CREW_REQUEST",
+        error: "Social Crew request is not valid.",
+        retryable: false,
+      }],
+      [new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."), 404, {
+        code: "SOCIAL_CREW_NOT_FOUND",
+        error: "Social Crew not found.",
+        retryable: false,
+      }],
+      [new SocialCrewStoreError("CONFLICT", 409, "Social Crew changed before this request."), 409, {
+        code: "SOCIAL_CREW_CONFLICT",
+        error: "Social Crew changed before this request.",
+        retryable: false,
+      }],
+      [new SocialCrewStoreError("UNAVAILABLE", 503, "Social Crew is unavailable right now."), 503, {
+        code: "SOCIAL_CREW_UNAVAILABLE",
+        error: "Social Crew is unavailable right now.",
+        retryable: true,
+      }],
+    ] as const;
+
+    for (const [error, status, output] of cases) {
+      store.read.mockRejectedValueOnce(error);
+      const response = await readCrew(
+        new Request(`http://localhost/api/social/crews/${CREW_ID}`),
+        context({ crewId: CREW_ID }),
+      );
+      expect(response.status).toBe(status);
+      expectPrivate(response);
+      await expect(response.json()).resolves.toEqual(output);
+    }
   });
 
   it("maps unexpected store failures to retryable dependency unavailability", async () => {
@@ -309,6 +382,23 @@ describe("Social Crew route authority and HTTP policy", () => {
       { [SOCIAL_CREW_HOST_CAPABILITY_HEADER]: HOST_CAPABILITY },
     ));
     expect(bodyFallback.status).toBe(422);
+    expect(store.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized bodies after actor verification", async () => {
+    const response = await createCrew(new Request("http://localhost/api/social/crews", {
+      method: "POST",
+      headers: {
+        [SOCIAL_CREW_HOST_CAPABILITY_HEADER]: HOST_CAPABILITY,
+        "content-length": "9000",
+        "content-type": "application/json",
+        "idempotency-key": IDEMPOTENCY_KEY,
+      },
+      body: "{}",
+    }));
+
+    expect(response.status).toBe(422);
+    expectPrivate(response);
     expect(store.create).not.toHaveBeenCalled();
   });
 
@@ -360,6 +450,48 @@ describe("Social Crew membership routes", () => {
     );
   });
 
+  it("does not read the host capability out of Authorization", async () => {
+    const response = await createCrew(request(
+      "http://localhost/api/social/crews",
+      "POST",
+      { planId: PLAN_ID, visibility: "private" },
+      {
+        authorization: `Bearer ${HOST_CAPABILITY}`,
+        "idempotency-key": IDEMPOTENCY_KEY,
+      },
+    ));
+
+    expect(response.status).toBe(422);
+    expect(store.create).not.toHaveBeenCalled();
+  });
+
+  it("creates one Crew with verified ownership and the host capability in its own header", async () => {
+    const response = await createCrew(request(
+      "http://localhost/api/social/crews",
+      "POST",
+      { planId: PLAN_ID, visibility: "private" },
+      {
+        [SOCIAL_CREW_HOST_CAPABILITY_HEADER]: HOST_CAPABILITY,
+        "idempotency-key": IDEMPOTENCY_KEY,
+      },
+    ));
+
+    expect(response.status).toBe(201);
+    expectPrivate(response);
+    await expect(response.json()).resolves.toEqual({
+      code: "created",
+      replayed: false,
+      crewId: CREW_ID,
+      memberId: ALICE_MEMBER_ID,
+    });
+    expect(store.create).toHaveBeenCalledWith(actor, {
+      planId: PLAN_ID,
+      hostCapability: HOST_CAPABILITY,
+      visibility: "private",
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+  });
+
   it.each([
     [{ planId: PLAN_ID, visibility: "private", ownerAccountId: ALICE_ACCOUNT_ID }],
     [{ planId: PLAN_ID, visibility: "private", actor }],
@@ -380,6 +512,28 @@ describe("Social Crew membership routes", () => {
     expect(store.create).not.toHaveBeenCalled();
   });
 
+  it("requires a bearer host capability only during Crew creation", async () => {
+    const missing = await createCrew(mutationRequest(
+      "http://localhost/api/social/crews",
+      "POST",
+      { planId: PLAN_ID, visibility: "private" },
+    ));
+    expect(missing.status).toBe(422);
+
+    const invitation = await inviteMember(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/invitations`,
+      "POST",
+      { targetProfileId: BOB_PROFILE_ID },
+    ), context({ crewId: CREW_ID }));
+    expect(invitation.status).toBe(201);
+    expect(store.invite).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      targetProfileId: BOB_PROFILE_ID,
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+    expect(store.invite.mock.calls[0]?.[1]).not.toHaveProperty("hostCapability");
+  });
+
   it("invites only a target profile and rejects forged account authority", async () => {
     const forged = await inviteMember(mutationRequest(
       `http://localhost/api/social/crews/${CREW_ID}/invitations`,
@@ -388,6 +542,45 @@ describe("Social Crew membership routes", () => {
     ), context({ crewId: CREW_ID }));
     expect(forged.status).toBe(422);
     expect(store.invite).not.toHaveBeenCalled();
+  });
+
+  it("accepts or declines an invitation and revokes through DELETE", async () => {
+    const accepted = await decideInvitation(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,
+      "PATCH",
+      { action: "accept" },
+    ), context({ crewId: CREW_ID, invitationId: INVITATION_ID }));
+    expect(accepted.status).toBe(200);
+    expect(store.acceptInvitation).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      invitationId: INVITATION_ID,
+      action: "accept",
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+
+    await decideInvitation(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,
+      "PATCH",
+      { action: "decline" },
+    ), context({ crewId: CREW_ID, invitationId: INVITATION_ID }));
+    expect(store.acceptInvitation).toHaveBeenLastCalledWith(actor, {
+      crewId: CREW_ID,
+      invitationId: INVITATION_ID,
+      action: "decline",
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+    expect(lifecycle.after).not.toHaveBeenCalled();
+
+    const revoked = await revokeInvitation(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,
+      "DELETE",
+    ), context({ crewId: CREW_ID, invitationId: INVITATION_ID }));
+    expect(revoked.status).toBe(200);
+    expect(store.revokeInvitation).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      invitationId: INVITATION_ID,
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
   });
 
   it("notifies the host after a repeat request when the private crew read is denied", async () => {
@@ -419,6 +612,43 @@ describe("Social Crew membership routes", () => {
       actorHandle: "alice",
       subjectRef: CREW_ID,
       subjectLabel: "Open Friday",
+    });
+  });
+
+  it("requests or cancels own membership and decides a scoped Join Request", async () => {
+    const requested = await requestJoin(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/join-requests`,
+      "POST",
+    ), context({ crewId: CREW_ID }));
+    expect(requested.status).toBe(201);
+    expect(store.requestJoin).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      action: "request",
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+
+    const cancelled = await cancelJoinRequest(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/join-requests`,
+      "DELETE",
+    ), context({ crewId: CREW_ID }));
+    expect(cancelled.status).toBe(200);
+    expect(store.requestJoin).toHaveBeenLastCalledWith(actor, {
+      crewId: CREW_ID,
+      action: "cancel",
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+
+    const decided = await decideJoinRequest(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/join-requests/${REQUEST_ID}`,
+      "PATCH",
+      { decision: "accept" },
+    ), context({ crewId: CREW_ID, requestId: REQUEST_ID }));
+    expect(decided.status).toBe(200);
+    expect(store.decideJoin).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      requestId: REQUEST_ID,
+      decision: "accept",
+      idempotencyKey: IDEMPOTENCY_KEY,
     });
   });
 
@@ -540,5 +770,61 @@ describe("Social Crew membership routes", () => {
 
     expect(response.status).toBe(422);
     expect(store.setRole).not.toHaveBeenCalled();
+  });
+
+  it("changes visibility with the current revision and allows a non-owner to leave", async () => {
+    const visibility = await changeCrew(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}`,
+      "PATCH",
+      { visibility: "private", expectedAuthorityRevision: 1 },
+    ), context({ crewId: CREW_ID }));
+    expect(visibility.status).toBe(200);
+    expect(store.updateVisibility).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      visibility: "private",
+      expectedAuthorityRevision: 1,
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+
+    const left = await leaveCrew(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}/leave`,
+      "POST",
+    ), context({ crewId: CREW_ID }));
+    expect(left.status).toBe(200);
+    expect(store.leave).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
+  });
+
+  it.each([
+    2_147_483_648,
+    Number.MAX_SAFE_INTEGER,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])("rejects authority revision %s outside PostgreSQL int4", async (expectedAuthorityRevision) => {
+    const response = await changeCrew(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}`,
+      "PATCH",
+      { visibility: "private", expectedAuthorityRevision },
+    ), context({ crewId: CREW_ID }));
+
+    expect(response.status).toBe(422);
+    expect(store.updateVisibility).not.toHaveBeenCalled();
+  });
+
+  it("accepts the maximum PostgreSQL int4 authority revision", async () => {
+    const response = await changeCrew(mutationRequest(
+      `http://localhost/api/social/crews/${CREW_ID}`,
+      "PATCH",
+      { visibility: "private", expectedAuthorityRevision: 2_147_483_647 },
+    ), context({ crewId: CREW_ID }));
+
+    expect(response.status).toBe(200);
+    expect(store.updateVisibility).toHaveBeenCalledWith(actor, {
+      crewId: CREW_ID,
+      visibility: "private",
+      expectedAuthorityRevision: 2_147_483_647,
+      idempotencyKey: IDEMPOTENCY_KEY,
+    });
   });
 });

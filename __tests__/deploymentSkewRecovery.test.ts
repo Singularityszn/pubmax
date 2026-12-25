@@ -4,11 +4,34 @@ import {
   hasUnsavedUserInput,
   recoverDeploymentSkew,
 } from "@/lib/deploymentSkewRecovery";
+import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
 type StorageTarget = {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
 };
+
+type VisibilityTarget = EventTarget & {
+  visibilityState: DocumentVisibilityState;
+};
+
+type WindowTarget = EventTarget & {
+  setTimeout: typeof setTimeout;
+  clearTimeout: typeof clearTimeout;
+};
+
+function makeWindow(): WindowTarget {
+  return Object.assign(new EventTarget() as WindowTarget, {
+    setTimeout,
+    clearTimeout,
+  });
+}
+
+function makeDocument(): VisibilityTarget {
+  const target = new EventTarget() as VisibilityTarget;
+  target.visibilityState = "hidden";
+  return target;
+}
 
 function makeStorage(initial: Record<string, string> = {}): StorageTarget {
   const values = new Map(Object.entries(initial));
@@ -25,6 +48,37 @@ describe("deployment skew recovery", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("reloads exactly once when a visible wake finds a newer deployment", async () => {
+    const windowTarget = makeWindow();
+    const documentTarget = makeDocument();
+    const reload = vi.fn();
+    const storage = makeStorage();
+    const check = () => recoverDeploymentSkew({
+      clientDeploymentId: "build-a",
+      currentDeploymentId: "build-b",
+      storage,
+      isDirty: () => false,
+      reload,
+    });
+    const stop = subscribeToReconnectRecovery(check, {
+      windowTarget,
+      documentTarget,
+      events: ["visible"],
+      debounceMs: 0,
+    });
+
+    documentTarget.visibilityState = "visible";
+    documentTarget.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(0);
+    await Promise.resolve();
+    documentTarget.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(0);
+    await Promise.resolve();
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it("does not reload when the deployment marker is unchanged", () => {

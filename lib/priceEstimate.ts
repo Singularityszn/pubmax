@@ -133,7 +133,7 @@ export type PriceEstimate = EstimatedPriceInput & {
   operatorCount?: number;
 };
 
-function normaliseOperator(value: string): string {
+export function normaliseOperator(value: string): string {
   return value
     .normalize("NFKC")
     .toLowerCase()
@@ -144,7 +144,7 @@ function normaliseOperator(value: string): string {
     .trim();
 }
 
-function hostOf(website: string): string | null {
+export function hostOf(website: string): string | null {
   try {
     const url = new URL(website.includes("//") ? website : `https://${website}`);
     return url.hostname.toLowerCase().replace(/^www\./, "");
@@ -158,7 +158,7 @@ function hostOf(website: string): string | null {
  * A malformed postcode answers null rather than a plausible-looking prefix,
  * because a wrong region is a wrong estimate with a confident label on it.
  */
-function postcodeArea(postcode: string): string | null {
+export function postcodeArea(postcode: string): string | null {
   const match = /^([A-Z]{1,2})\d/.exec(postcode.trim().toUpperCase());
   return match?.[1] ?? null;
 }

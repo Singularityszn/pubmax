@@ -89,6 +89,19 @@ describe("fact prices keep their own evidence and population", () => {
     expect(document.querySelector(".factBlock")?.textContent).not.toContain("£1.00");
   });
 
+  it("keeps each extreme with its own pint and serving without attribution", () => {
+    const { document } = documentFor(mixedPubs());
+    const rows = [...document.querySelectorAll(".factStatTable tr")];
+    const cheap = rows.find((row) => row.textContent?.includes("Cheapest pint"))!;
+    const dear = rows.find((row) => row.textContent?.includes("Dearest tracked pint"))!;
+    expect(cheap.textContent).toContain("Cheap lager · Pint");
+    expect(cheap.querySelector("a")).toBeNull();
+    expect(cheap.querySelector("time")).toBeNull();
+    expect(dear.textContent).toContain("Dear lager · Pint");
+    expect(dear.querySelector("a")).toBeNull();
+    expect(dear.querySelector("time")).toBeNull();
+  });
+
   it("does not borrow a later equal-price row's publisher or day", () => {
     const first: PricedPubLike = { name: "Unknown", cheapestPrice: 3, prices: [
       { price_gbp: 3, pint_name: "Original lager" },
@@ -99,5 +112,26 @@ describe("fact prices keep their own evidence and population", () => {
       undatedCount: 1, oldestObservedAt: null, minGbp: null, maxGbp: null });
     expect(document.querySelector(".factBlock")?.textContent).not.toContain("0 of 1 price name a publisher. 0 of 1 record a full read day.");
     expect(document.querySelector(".factBlock a")).toBeNull();
+  });
+
+  it("keeps the visible FAQ and parsed JSON-LD identical without attribution", () => {
+    const { document } = documentFor(mixedPubs());
+    const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
+    const answers = [...document.querySelectorAll(".faqAnswer")].map((node) => node.textContent);
+    expect(ld.mainEntity.map((item: { acceptedAnswer: { text: string } }) => item.acceptedAnswer.text)).toEqual(answers);
+    const range = answers.find((answer) => answer?.includes("range from"));
+    expect(range).toContain("Cheap lager");
+    expect(range).not.toContain("cheap.example");
+    expect(range).not.toContain("3 July 2026");
+    expect(range).toContain("Dear lager");
+    expect(range).not.toContain("dear.example");
+    expect(range).not.toContain("2 October 2026");
+  });
+
+  it("states an unknown drink and serving without inventing them for a qualified flat price", () => {
+    const { document } = documentFor([{ name: "Flat", cheapestPrice: 5,
+      priceSource: "Pub menu", priceObservedAt: "2026-10-02" }]);
+    expect(document.querySelector(".factStatTable")?.textContent).toContain("Pint name unavailable");
+    expect(document.querySelector(".factStatTable")?.textContent).not.toContain("Pub menu. Link unavailable.");
   });
 });

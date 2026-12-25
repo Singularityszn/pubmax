@@ -36,9 +36,17 @@ beforeEach(() => {
 });
 
 describe("/api/identity/onboarding", () => {
+
   it("requires a verified account", async () => {
     expect((await GET(request())).status).toBe(401);
     expect((await POST(request("POST", { handle: "night_owl" }))).status).toBe(401);
+  });
+
+  it("reports incomplete state without inventing an email-derived handle", async () => {
+    authState.userId = "user-1";
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ complete: false });
   });
 
   it("claims a handle and asks no age question", async () => {
@@ -144,6 +152,25 @@ describe("/api/identity/onboarding", () => {
     expect((await memoryProfileStore.getByHandle("old_timer"))?.id).toBe(legacy.id);
   });
 
+  it("lets the account owner edit and clear private optional details", async () => {
+    authState.userId = "user-1";
+    await POST(request("POST", { handle: "night_person" }));
+    await PATCH(request("PATCH", { fullName: "Old Name", sex: "female" }));
+
+    const response = await PATCH(
+      request("PATCH", {
+        fullName: "New Name",
+        sex: "",
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      complete: true,
+      handle: "night_person",
+      fullName: "New Name",
+    });
+  });
+
   it("spends a budget on a details save, like every other write", async () => {
     authState.userId = "user-1";
     await POST(request("POST", { handle: "night_person" }));
@@ -168,6 +195,37 @@ describe("/api/identity/onboarding", () => {
     expect(await readBack.json()).toMatchObject({ fullName: "Karan Founder" });
   });
 
+  it("lets the account owner set and clear gender", async () => {
+    authState.userId = "user-1";
+    await POST(request("POST", { handle: "night_person" }));
+
+    const saved = await PATCH(
+      request("PATCH", {
+        gender: "self_described",
+        genderSelfDescribed: "genderfluid",
+      }),
+    );
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({
+      complete: true,
+      handle: "night_person",
+      gender: "self_described",
+      genderSelfDescribed: "genderfluid",
+    });
+
+    const cleared = await PATCH(request("PATCH", { gender: "" }));
+    expect(await cleared.json()).toEqual({
+      complete: true,
+      handle: "night_person",
+    });
+
+    const reread = await GET(request());
+    expect(await reread.json()).toEqual({
+      complete: true,
+      handle: "night_person",
+    });
+  });
+
   it("lets the owner set, change and clear a private date of birth", async () => {
     authState.userId = "user-1";
     await POST(request("POST", { handle: "night_person" }));
@@ -189,5 +247,41 @@ describe("/api/identity/onboarding", () => {
     expect(cleared.status).toBe(200);
     expect(await cleared.json()).not.toHaveProperty("dateOfBirth");
     expect(await (await GET(request())).json()).not.toHaveProperty("dateOfBirth");
+  });
+
+  it("lets a claim-path account with no identity row save details with no date of birth", async () => {
+    // A handle claimed through the early path has no
+    // private_account_identities row. The first details save CREATES it, and
+    // it needs nothing but a profile to attach to.
+    authState.userId = "user-claim-path";
+    await memoryProfileStore.createOwned("early_claimer", "user-claim-path");
+
+    const before = await GET(request());
+    expect(await before.json()).toEqual({ complete: true, handle: "early_claimer" });
+
+    const saved = await PATCH(request("PATCH", { fullName: "Karan Founder" }));
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({
+      complete: true,
+      handle: "early_claimer",
+      fullName: "Karan Founder",
+    });
+
+    const readBack = await GET(request());
+    expect(await readBack.json()).toEqual({
+      complete: true,
+      handle: "early_claimer",
+      fullName: "Karan Founder",
+    });
+  });
+
+  it("asks an account with no profile to claim a handle first", async () => {
+    authState.userId = "user-no-profile";
+    const noProfile = await PATCH(request("PATCH", { fullName: "Karan Founder" }));
+    expect(noProfile.status).toBe(409);
+    expect(await noProfile.json()).toMatchObject({
+      code: "CONFLICT",
+      error: "Claim your handle before saving private details.",
+    });
   });
 });

@@ -200,6 +200,41 @@ describe("live location consent at the account boundary", () => {
     expect(watch).toHaveBeenCalledTimes(2);
   });
 
+  it("offers a fresh-tap retry after the first upload fails", async () => {
+    await mountPlan();
+    fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => init?.method === "PUT"
+      ? Response.json({}, { status: 503 })
+      : Response.json(view()));
+    await click("Share my location tonight");
+    const firstTap = Date.now();
+    await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    expect(clearWatch).toHaveBeenCalledWith(7);
+    expect(container.textContent).toContain("Resume sharing");
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => {
+      if (init?.method === "PUT") sharing = true;
+      return Response.json(view());
+    });
+    await click("Resume sharing");
+    await act(async () => fix({ coords: { latitude: 51.6, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    const uploads = fetcher.mock.calls.filter(([, init]) => init?.method === "PUT");
+    expect(uploads).toHaveLength(2);
+    expect(JSON.parse(uploads[0]![1].body).startAt).toBe(firstTap);
+    expect(JSON.parse(uploads[1]![1].body).startAt).toBe(firstTap + 1_000);
+    expect(sharing).toBe(true);
+    expect(container.textContent).toContain("Stop sharing");
+  });
+
+  it("keeps the known deadline after leaving the Plan without a GPS fix", async () => {
+    await mountPlan();
+    await click("Share my location tonight");
+    await act(async () => root.render(null));
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(clearWatch).toHaveBeenCalledWith(7);
+    expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
+    expect(watch).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["plan", "map"])("ends the watch when an authorised %s read closes the night", async (surface) => {
     await mountPlan();
     await click("Share my location tonight");
@@ -246,6 +281,55 @@ describe("live location consent at the account boundary", () => {
     }
     if (action === "unmount") await act(async () => root.render(null));
     expect(watch).not.toHaveBeenCalled();
+  });
+
+  it("keeps a stored share paused until the person taps Resume", async () => {
+    sharing = true;
+    await mountPlan();
+    expect(watch).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Stop sharing");
+    await click("Resume sharing");
+    expect(watch).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears a stored sharing view after another client stops", async () => {
+    await mountPlan();
+    await click("Share my location tonight");
+    await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    await act(async () => vi.advanceTimersByTimeAsync(15_000));
+    sharing = false;
+    fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => init?.method === "PUT"
+      ? Response.json({ code: "PLAN_LIVE_LOCATION_STOPPED" }, { status: 409 })
+      : Response.json(view()));
+    vi.setSystemTime(Date.now() + 60_000);
+    await act(async () => fix({ coords: { latitude: 51.6, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    expect(clearWatch).toHaveBeenCalledWith(7);
+    expect(container.textContent).toContain("Share my location tonight");
+    expect(container.textContent).not.toContain("Resume sharing");
+    expect(container.textContent).not.toContain("Stop sharing");
+  });
+
+  it("keeps the active Plan live when another panel refuses sharing", async () => {
+    const otherSeat = { ...SEAT, planId: "22222222-2222-4222-8222-222222222222" };
+    fetcher.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      if (String(input).includes(otherSeat.planId)) return Response.json({ ...view(), sharing: false });
+      if (init?.method === "PUT") sharing = true;
+      if (init?.method === "DELETE") sharing = false;
+      return Response.json(view());
+    });
+    await act(async () => root.render(createElement("div", null,
+      createElement(PlanLiveLocation, { seat: SEAT, ownerKey: "owner-a" }),
+      createElement(PlanLiveLocation, { seat: otherSeat, ownerKey: "owner-a" }),
+    )));
+    await click("Share my location tonight");
+    await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    await click("Share my location tonight");
+    const panels = container.querySelectorAll("section");
+    expect(panels[0]!.textContent).toContain("You're sharing your live location");
+    expect(panels[0]!.textContent).not.toContain("Resume sharing");
+    expect(panels[1]!.textContent).toContain("already sharing with another night");
+    expect(watch).toHaveBeenCalledTimes(1);
+    expect(clearWatch).not.toHaveBeenCalled();
   });
 
   it("offers Stop after permission withdrawal fails to delete the first spot", async () => {
@@ -349,5 +433,23 @@ describe("live location consent at the account boundary", () => {
     await act(async () => pending[2]!.reject(new Error("offline")));
     expect(target.textContent).toContain("Private mate");
     expect(target.textContent).not.toContain("We couldn't check who's sharing");
+  });
+
+  it("keeps map polling at 15 seconds through unrelated parent renders", async () => {
+    const canvas = document.createElement("div");
+    const map = {
+      on: vi.fn(), off: vi.fn(),
+      getCanvasContainer: () => canvas,
+    } as unknown as LiveMap;
+    rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
+    const render = () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" }));
+    await act(async () => { render(); await vi.advanceTimersByTimeAsync(0); });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await act(async () => render());
+    await act(async () => render());
+    await act(async () => vi.advanceTimersByTimeAsync(14_999));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });

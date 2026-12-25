@@ -9,8 +9,42 @@ import {
   resolveMapLogIntent,
   LOG_NEARBY_MAX_KM,
 } from "@/lib/mapLogIntent";
+import { defined } from "@/__tests__/helpers/defined";
 
 describe("resolveMapLogIntent", () => {
+  it("removes the drink and serving when the price reporting door closes", () => {
+    const search = clearMapLogIntentSearch("sel=pub-a&log=1&logDrink=Fixture+Ale&logMeasure=half&logMeasureLabel=");
+    expect(search).toBe("sel=pub-a");
+  });
+
+  it("does nothing when the URL has no log intent", () => {
+    expect(
+      resolveMapLogIntent({
+        hasLogIntent: false,
+        loaded: true,
+        selectedVenueId: "selected",
+        selectedVenueResolvable: true,
+        selectedVenueIsPub: true,
+        firstRouteId: "route",
+        firstFilteredVenueId: "visible",
+      }),
+    ).toEqual({ status: "inactive" });
+  });
+
+  it("waits for the map venue list before resolving log intent", () => {
+    expect(
+      resolveMapLogIntent({
+        hasLogIntent: true,
+        loaded: false,
+        selectedVenueId: "",
+        selectedVenueResolvable: false,
+        selectedVenueIsPub: false,
+        firstRouteId: "",
+        firstFilteredVenueId: "",
+      }),
+    ).toEqual({ status: "pending" });
+  });
+
   it.each([false, true])("opens a resolved selected pub, map venue list loaded: %s", (loaded) => {
     expect(
       resolveMapLogIntent({
@@ -63,6 +97,46 @@ describe("resolveMapLogIntent", () => {
       }),
     ).toEqual({ status: "fallback" });
   });
+
+  it("asks for a pub selection when log intent cannot resolve a venue", () => {
+    expect(
+      resolveMapLogIntent({
+        hasLogIntent: true,
+        loaded: true,
+        selectedVenueId: "",
+        selectedVenueResolvable: false,
+        selectedVenueIsPub: false,
+        firstRouteId: "",
+        firstFilteredVenueId: "",
+      }),
+    ).toEqual({ status: "fallback" });
+  });
+
+  it("falls back when the selected venue is unresolved (Wave H2 trust)", () => {
+    expect(
+      resolveMapLogIntent({
+        hasLogIntent: true,
+        loaded: true,
+        selectedVenueId: "bad-id",
+        selectedVenueResolvable: false,
+        selectedVenueIsPub: false,
+        firstRouteId: "route",
+        firstFilteredVenueId: "visible",
+      }),
+    ).toEqual({ status: "fallback" });
+
+    expect(
+      resolveMapLogIntent({
+        hasLogIntent: true,
+        loaded: true,
+        selectedVenueId: "bad-id",
+        selectedVenueResolvable: false,
+        selectedVenueIsPub: false,
+        firstRouteId: "",
+        firstFilteredVenueId: "visible",
+      }),
+    ).toEqual({ status: "fallback" });
+  });
 });
 
 // D4 — closing either surface must leave no `log` param, so the picker cannot
@@ -74,12 +148,47 @@ describe("mapLogIntentPrice", () => {
     expect(mapLogIntentPrice("?log=1&price=4.2")).toBe("4.20");
     expect(mapLogIntentPrice(new URLSearchParams("log=1&price=6.50"))).toBe("6.50");
   });
+
+  it("answers null for an intent that carries no figure", () => {
+    expect(mapLogIntentPrice("?sel=venue-eltcmh&log=1")).toBe(null);
+    expect(mapLogIntentPrice("")).toBe(null);
+  });
+
+  it("ignores anything that is not a positive GBP figure rather than refusing the door", () => {
+    // A crafted or malformed price seeds nothing; the composer still opens.
+    for (const raw of [
+      "0",
+      "-6.50",
+      "6.501",
+      "6,50",
+      "£6.50",
+      "abc",
+      "NaN",
+      "Infinity",
+      "1e3",
+      "99999",
+      "",
+      " ",
+    ]) {
+      expect(mapLogIntentPrice(`?log=1&price=${encodeURIComponent(raw)}`)).toBe(null);
+    }
+  });
 });
 
 describe("clearMapLogIntentSearch", () => {
+
+  it("keeps every other param the map owns", () => {
+    expect(clearMapLogIntentSearch("?sel=pub-1&log=1&q=camden")).toBe("sel=pub-1&q=camden");
+    expect(clearMapLogIntentSearch("?plan=1&log=1")).toBe("plan=1");
+  });
+
   it("takes the figure with the flag, so no price stays armed for the next pub", () => {
     expect(clearMapLogIntentSearch("?sel=pub-1&log=1&price=6.50")).toBe("sel=pub-1");
     expect(mapLogIntentPrice(clearMapLogIntentSearch("?log=1&price=6.50"))).toBe(null);
+  });
+
+  it("disarms a dismissed category price picker without losing the drink", () => {
+    expect(clearMapLogIntentSearch("?drink=wine&contribute=price")).toBe("drink=wine");
   });
 });
 
@@ -122,6 +231,98 @@ describe("buildLogNearbyCandidates", () => {
     ).toEqual(["Cocktail price unknown", "Cocktail price unknown"]);
     expect(buildLogNearbyCandidates(pubs).map((row) => row.priceLabel)).toEqual(["£4.50", "£5.00"]);
   });
+
+  it("formats nearby pubs for the log-intent picker", () => {
+    expect(
+      buildLogNearbyCandidates(
+        [
+          { id: "a", name: "Alpha Arms", cheapestPrice: 4.5 },
+          { id: "b", name: "Beta Bar", cheapestPrice: null },
+          { id: "c", name: "Gamma", cheapestPrice: 6 },
+          { id: "d", name: "Delta", cheapestPrice: 5 },
+          { id: "e", name: "Echo", cheapestPrice: 5.2 },
+          { id: "f", name: "Foxtrot", cheapestPrice: 5.5 },
+        ],
+        5,
+      ),
+    ).toEqual([
+      { id: "a", name: "Alpha Arms", typeLabel: "Pub", priceLabel: "£4.50", anchor: null },
+      { id: "b", name: "Beta Bar", typeLabel: "Pub", priceLabel: "Price TBD", anchor: null },
+      { id: "c", name: "Gamma", typeLabel: "Pub", priceLabel: "£6.00", anchor: null },
+      { id: "d", name: "Delta", typeLabel: "Pub", priceLabel: "£5.00", anchor: null },
+      { id: "e", name: "Echo", typeLabel: "Pub", priceLabel: "£5.20", anchor: null },
+    ]);
+  });
+
+  it("sorts by haversine distance when a GPS origin is provided (Wave K0)", () => {
+    // Origin near Covent Garden; Bravo is closer than Alpha.
+    const origin = { lat: 51.512, lng: -0.123 };
+    const ranked = buildLogNearbyCandidates(
+      [
+        {
+          id: "far",
+          name: "Far Arms",
+          cheapestPrice: 4,
+          latitude: 51.55,
+          longitude: -0.2,
+        },
+        {
+          id: "near",
+          name: "Near Arms",
+          cheapestPrice: 5,
+          latitude: 51.5125,
+          longitude: -0.1235,
+        },
+        {
+          id: "mid",
+          name: "Mid Arms",
+          cheapestPrice: 6,
+          latitude: 51.52,
+          longitude: -0.13,
+        },
+      ],
+      3,
+      origin,
+    );
+    expect(ranked.map((c) => c.id)).toEqual(["near", "mid", "far"]);
+    expect(defined(ranked[0]).distanceKm).toBeLessThan(defined(ranked[1]).distanceKm!);
+    expect(defined(ranked[1]).distanceKm).toBeLessThan(defined(ranked[2]).distanceKm!);
+  });
+});
+
+describe("resolveLogNearbyOrigin", () => {
+  it("uses the latest picker fix instead of an older map fix for ordering and distance", () => {
+    const resolved = resolveLogNearbyOrigin({
+      pickerLocation: { lat: 51.55, lng: -0.1 },
+      userLocation: { lat: 51.5, lng: -0.1 },
+      mapCenter: [-0.2, 51.4],
+    });
+    expect(resolved).toEqual({ origin: { lat: 51.55, lng: -0.1 }, source: "user" });
+    const candidates = buildLogNearbyCandidates([
+      { id: "older", name: "Older fix pub", latitude: 51.5, longitude: -0.1 },
+      { id: "latest", name: "Latest fix pub", latitude: 51.55, longitude: -0.1 },
+    ], undefined, resolved?.origin, LOG_NEARBY_MAX_KM);
+    expect(candidates.map(({ id }) => id)).toEqual(["latest"]);
+    expect(candidates[0]?.distanceKm).toBe(0);
+  });
+  it("falls back to the map centre when the reader gave no location", () => {
+    expect(
+      resolveLogNearbyOrigin({ userLocation: null, mapCenter: [-0.143, 51.539] }),
+    ).toEqual({ origin: { lat: 51.539, lng: -0.143 }, source: "map" });
+  });
+
+  it("prefers a real location fix over the map centre", () => {
+    expect(
+      resolveLogNearbyOrigin({
+        userLocation: { lat: 51.514, lng: -0.128 },
+        mapCenter: [-0.143, 51.539],
+      }),
+    ).toEqual({ origin: { lat: 51.514, lng: -0.128 }, source: "user" });
+  });
+
+  it("reports no origin when neither is known", () => {
+    expect(resolveLogNearbyOrigin({ userLocation: null, mapCenter: null })).toBeNull();
+  });
 });
 
 // D1 — the shipped picker offered the same five pubs to every visitor, from
@@ -155,6 +356,12 @@ describe("log picker shortlist follows the viewport centre", () => {
   it("offers nothing rather than a distant pub the reader cannot be in", () => {
     // Mid-Channel: every London pub is far away, so the honest list is empty.
     expect(pickerFor([1.2, 50.6])).toEqual([]);
+  });
+
+  it("keeps the plain filtered order when no origin is known", () => {
+    expect(
+      buildLogNearbyCandidates(LONDON_PUBS, undefined, null, LOG_NEARBY_MAX_KM).map((c) => c.id),
+    ).toEqual(["finchley-usc", "bohemia", "elephant", "bexley-wmc", "delicio"]);
   });
 });
 

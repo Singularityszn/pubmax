@@ -37,7 +37,7 @@ vi.mock("@/lib/authedFetch", () => ({
 import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
 
 import MatesPricesLine from "@/components/map/MatesPricesLine";
-import { matesPriceDrink } from "@/lib/matesPrices";
+import { matesPriceDay, matesPriceDrink } from "@/lib/matesPrices";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -76,6 +76,15 @@ function json(body: unknown, status = 200): Response {
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
 describe("MatesPricesLine", () => {
+  it("renders nothing and asks nothing for a signed-out or unresolved reader", async () => {
+    for (const phase of ["signed-out", "unresolved"] as const) {
+      state.phase = phase;
+      await renderLine();
+      expect(container.innerHTML).toBe("");
+    }
+    expect(state.calls).toEqual([]);
+  });
+
   it("renders three prices and drinks without reporter attribution", async () => {
     state.respond = async () =>
       json({
@@ -100,9 +109,31 @@ describe("MatesPricesLine", () => {
     // Separate prices, never a sum or an average.
     expect(container.textContent).not.toMatch(/average|your lot pays/i);
   });
+
+  it("leaves no frame when no mate has logged here or the read fails", async () => {
+    state.respond = async () => json({ prices: [] });
+    await renderLine();
+    expect(container.innerHTML).toBe("");
+
+    state.respond = async () => json({ error: { code: "SOCIAL_SIGN_IN_REQUIRED" } }, 401);
+    await renderLine("venue-other");
+    expect(container.innerHTML).toBe("");
+    expect(container.textContent).not.toMatch(/unknown/i);
+  });
 });
 
 describe("matesPriceDay and matesPriceDrink", () => {
+  const now = new Date("2026-10-30T20:00:00.000Z");
+
+  it("says the London day the way a mate would", () => {
+    expect(matesPriceDay("2026-10-30T09:00:00.000Z", now)).toBe("today");
+    expect(matesPriceDay("2026-10-29T22:00:00.000Z", now)).toBe("yesterday");
+    expect(matesPriceDay("2026-10-24T19:00:00.000Z", now)).toBe("on Saturday");
+    expect(matesPriceDay("2026-09-12T19:00:00.000Z", now)).toBe("on 12 Sept");
+    expect(matesPriceDay("2025-12-01T19:00:00.000Z", now)).toBe("on 1 Dec 2025");
+    expect(matesPriceDay("not a date", now)).toBe("");
+  });
+
   it("names the drink as it was logged", () => {
     expect(matesPriceDrink({ drink: "Guinness", measure: "pint" })).toBe("Guinness");
     expect(matesPriceDrink({ drink: "", measure: "pint" })).toBe("a pint");
@@ -137,6 +168,7 @@ describe("matesPriceDay and matesPriceDrink", () => {
   });
 });
 
+
 const prices = (handle: string) => ({ prices: [{ handle, priceGbp: 5, drink: handle === "alice" ? "Ale" : "Lager", measure: "pint", loggedAt: daysAgo(0) }] });
 
 it("hides A's prices in B's first committed render before B's read finishes", async () => {
@@ -170,4 +202,35 @@ it("ignores A's delayed body after B's replacement read", async () => {
   await act(async () => finishA(prices("alice")));
   expect(container.textContent).toContain("£5.00 for Lager");
   expect(container.textContent).not.toContain("£5.00 for Ale");
+});
+
+it("retires prices when the same account signs out and back in", async () => {
+  state.respond = async () => json(prices("alice"));
+  await renderLine();
+  expect(container.textContent).toContain("£5.00 for Ale");
+  let finishRead!: (response: Response) => void;
+  state.respond = () => new Promise((resolve) => { finishRead = resolve; });
+  await act(async () => { setProviderIdentity("supabase", null); setProviderIdentity("supabase", "account-a"); });
+  expect(container.textContent).toBe("");
+  await act(async () => finishRead(json({ prices: [] })));
+  expect(container.textContent).toBe("");
+});
+
+it("reads A's prices again after B's failed read without remounting", async () => {
+  state.respond = async () => json(prices("alice"));
+  await renderLine();
+  expect(container.textContent).toContain("£5.00 for Ale");
+
+  state.respond = async () => json({ error: "unavailable" }, 503);
+  await act(async () => setProviderIdentity("supabase", "account-b"));
+  expect(container.textContent).toBe("");
+
+  let finishA!: (response: Response) => void;
+  state.respond = () => new Promise((resolve) => { finishA = resolve; });
+  await act(async () => setProviderIdentity("supabase", "account-a"));
+  expect(state.calls).toHaveLength(3);
+  expect(container.textContent).toBe("");
+  await act(async () => finishA(json(prices("alice"))));
+  expect(container.textContent).toContain("£5.00 for Ale");
+  expect(container.textContent).not.toContain("£5.00 for Lager");
 });

@@ -32,6 +32,11 @@ it("refuses invalid preferences and unauthenticated writes", async () => {
   expect((await POST(request({ enabled: false }))).status).toBe(401);
 });
 
+it.each([1, 399, 400, 450, 475, 550, 600, 601, 100000, 450.5, "500"])("rejects a threshold other than 500 pence: %s", async (thresholdPence) => {
+  expect((await POST(request({ area: "camden", thresholdPence, token }))).status).toBe(400);
+  expect(await (await GET(new Request("http://localhost/api/price-alert"))).json()).toEqual({ enabled: false });
+});
+
 it("does not expose or remove another account's alert", async () => {
   await POST(request({ area: "camden", thresholdPence: 500, token }));
   vi.mocked(resolveContributionIdentity).mockResolvedValue({ ok: true, accountId: "account-b", actor: "profile:b", handle: "other" });

@@ -60,7 +60,7 @@ type InviteRsvpRestore = (
 ) => Promise<{ token: string; role: "host" | "guest" | null } | null>;
 
 /** Resolve the HttpOnly-backed role before route choice so a fast host tap stays host-bound. */
-async function resolveInviteRsvpSubmitCapability(
+export async function resolveInviteRsvpSubmitCapability(
   planId: string,
   currentToken: string,
   currentRole: "host" | "guest" | null,
@@ -242,7 +242,7 @@ export function applyInviteRsvpCapability(
 }
 
 /** The crew-night receipt a Going RSVP may carry, or null when absent or malformed. */
-function inviteCrewCommittedReceipt(
+export function inviteCrewCommittedReceipt(
   raw: unknown,
 ): { deliveryToken: string; participants: number; routeReady: boolean } | null {
   if (!raw || typeof raw !== "object") return null;

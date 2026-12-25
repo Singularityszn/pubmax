@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { legacyPintPriceObservedOn, type LegacyPintPrice } from "@/lib/drinks";
 import { cheapestPriceReadDay, priceRowReadDay } from "@/lib/priceReadDay.mjs";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 
 // The map index stamps each pub's `priceObservedAt` at build time
 // (scripts/build_slim_index.mjs) so a pin can show an aging price as aging
@@ -41,5 +42,34 @@ describe("cheapestPriceReadDay", () => {
       { price_gbp: 6.1, scraped_at_values: "2026-10-10" },
     ];
     expect(cheapestPriceReadDay(rows, 4.5)).toBe("2026-09-01");
+  });
+
+  it("gives no day when no row stating the figure records a read", () => {
+    expect(cheapestPriceReadDay([{ price_gbp: 4.5, scraped_at_values: "" }], 4.5)).toBeNull();
+    expect(cheapestPriceReadDay([{ price_gbp: 4.5, scraped_at_values: "2026-09-01" }], null)).toBeNull();
+  });
+});
+
+describe("the shipped map index", () => {
+  it("dates prices as plain London days, none of them in the future", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(process.cwd(), "public/data/venues_slim.manifest.json"), "utf8"),
+    ) as { shards: { url: string }[] };
+    const today = new Date().toISOString().slice(0, 10);
+    let dated = 0;
+    for (const shard of manifest.shards) {
+      const file = join(process.cwd(), "public", shard.url.replace(/^\//, ""));
+      const rows = rowsFromSlimPayload(JSON.parse(readFileSync(file, "utf8"))) as {
+        priceObservedAt?: unknown; cheapestPrice: unknown;
+      }[];
+      for (const row of rows) {
+        if (row.priceObservedAt === undefined) continue;
+        dated += 1;
+        expect(row.priceObservedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(String(row.priceObservedAt) <= today).toBe(true);
+        expect(typeof row.cheapestPrice).toBe("number");
+      }
+    }
+    expect(dated).toBeGreaterThan(0);
   });
 });

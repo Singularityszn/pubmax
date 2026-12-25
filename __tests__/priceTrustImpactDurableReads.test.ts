@@ -124,6 +124,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import {
+  countCommunityPriceObservationsForActor,
   listCommunityPriceObservations,
   listCommunityPriceObservationsForPairs,
 } from "@/lib/communityPriceStore";
@@ -149,7 +150,47 @@ beforeEach(() => {
   failReads = false;
 });
 
+describe("countCommunityPriceObservationsForActor", () => {
+  it("counts every logged price past the venue scan window", async () => {
+    for (let index = 0; index < 250; index += 1) table.push(price(index));
+
+    await expect(countCommunityPriceObservationsForActor(ACTOR)).resolves.toEqual({
+      count: 250,
+      degraded: false,
+    });
+    expect(requests.at(-1)).toMatchObject({ head: true, exactCount: true });
+  });
+
+  it("leaves a hidden row and another contributor's row out", async () => {
+    table.push(price(0));
+    table.push(price(1, { hidden_at: "2026-08-16T19:00:00.000Z" }));
+    table.push(price(2, { actor: "profile:someone-else" }));
+
+    await expect(countCommunityPriceObservationsForActor(ACTOR)).resolves.toEqual({
+      count: 1,
+      degraded: false,
+    });
+  });
+
+  it("reports a failed count as degraded rather than zero", async () => {
+    failReads = true;
+    await expect(countCommunityPriceObservationsForActor(ACTOR)).resolves.toEqual({
+      count: 0,
+      degraded: true,
+    });
+  });
+});
+
 describe("listCommunityPriceObservations", () => {
+  it("reads every row behind a trust decision, past the old venue scan cap", async () => {
+    for (let index = 0; index < 250; index += 1) table.push(price(index));
+
+    const result = await listCommunityPriceObservations("venue-one", "beer");
+
+    expect(result.degraded).toBe(false);
+    expect(result.observations).toHaveLength(250);
+  });
+
   it("reports a failed venue read as degraded", async () => {
     failReads = true;
     await expect(

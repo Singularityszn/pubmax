@@ -45,4 +45,9 @@ describe("durable follow insert result", () => {
     await expect(followStore().followIfNew("guest", "host")).rejects.toThrow("Permission denied");
     await expect(followStore().follow("guest", "host")).rejects.toThrow("Permission denied");
   });
+
+  it("refuses self-follow before inserting", async () => {
+    expect(await followStore().followIfNew("@Host", "host")).toBe("self");
+    expect(await followStore().follow("@Host", "host")).toBe(false);
+  });
 });

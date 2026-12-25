@@ -75,6 +75,29 @@ describe("pub website amenities CLI checkpoint publication", () => {
     expect(cli.read(CHECKPOINT).byOsmId["node/synthetic-1"].publication).toBe("published");
   });
 
+  it("recovers a dated legacy checkpoint only when published evidence file is absent", async () => {
+    const pages = pagesWithLinkedLanding();
+    pages[HOME] = { body: `<p>${WELCOME} ${SPORTS_QUOTE}</p>` };
+    const cli = createCli(pages);
+    expect((await cli.run()).status).toBe(0);
+    const checkpoint = cli.read(CHECKPOINT);
+    const entry = checkpoint.byOsmId["node/synthetic-1"];
+    delete entry.publication;
+    delete entry.website;
+    delete entry.pages;
+    cli.write(CHECKPOINT, checkpoint);
+    cli.remove(EVIDENCE);
+    cli.write("fixture.json", { ...cli.read("fixture.json"), pages: {}, now: "2026-10-04T12:00:00Z" });
+    const resumed = await cli.run();
+    expect(resumed.status, resumed.stderr).toBe(0);
+    const { calls, dataset, evidence } = cli.output();
+    expect(calls).toEqual([]);
+    expect(evidence.rows).toEqual([expect.objectContaining({
+      sourceUrl: HOME, verifiedAt: OBSERVED_AT, amenities: { liveSports: SPORTS_QUOTE },
+    })]);
+    expect(dataset[0].live_sports).toBe("y");
+  });
+
   it("recovers original dated quotes without repeating fetch or model after evidence write interruption", async () => {
     const cli = createCli(pagesWithLinkedLanding());
     cli.write("fixture.json", {

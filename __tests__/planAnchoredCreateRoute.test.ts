@@ -18,6 +18,8 @@ import { composerCreatePayload } from "@/components/plan/PlanComposer";
 import { POST as CREATE } from "@/app/api/plans/route";
 import { PATCH } from "@/app/api/plans/[id]/route";
 import {
+  PLAN_GROUNDING_PROOF_TTL_MS,
+  mintPlanGroundingProof,
   mintPlanGroundingProofV2,
 } from "@/lib/planGrounding.server";
 import { __resetMemoryPlans } from "@/lib/planStore";
@@ -55,6 +57,30 @@ describe("POST /api/plans — anchored lock", () => {
   beforeEach(() => { __resetMemoryPlans(); });
   afterEach(() => { __resetMemoryPlans(); });
 
+  it("persists a one-Stop draft and emits plan_draft_saved, never plan_accepted", async () => {
+    const context = {
+      nightArea: "piccadilly-soho", daypart: "evening", partyType: "friends", groupSize: 2,
+      stopCount: 3, budget: "value", budgetLimitPence: null, zeroProof: false,
+      drinkCategory: null,
+      wetherspoonsPreferred: false, atmosphere: [], foodNeeds: [], accessibility: [], transportConstraints: [],
+    };
+    const response = await create({
+      stops: [{ venueId: "venue-a", venueName: "A" }],
+      groundingProof: anchorOnlyProof(),
+      anchor: ANCHOR,
+      context,
+    });
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.plan.plan).toMatchObject({ outcome: "anchor-only", routeReadyAt: null });
+    expect(body.plan.stops).toHaveLength(1);
+    expect(body.plan.context).toEqual(context);
+    expect(body.eventTokens.planDraftSaved).toEqual(expect.any(String));
+    expect(body.eventTokens.planDraftSaved.length).toBeGreaterThan(0);
+    expect(body.eventTokens.planAccepted).toBe("");
+    expect(body.grounded).toBe(true);
+  });
+
   it("maps each proof failure to an explicit 422", async () => {
     const [encoded, signature] = anchorOnlyProof().split(".");
 
@@ -74,6 +100,8 @@ describe("POST /api/plans — anchored lock", () => {
     });
     expect(wrongOp.status).toBe(422);
     expect((await wrongOp.json()).code).toBe("PLAN_ANCHOR_PROOF_OPERATION_MISMATCH");
+
+
   });
 
   it("persists an edited anchor and enforces it on later route updates", async () => {
@@ -101,6 +129,27 @@ describe("POST /api/plans — anchored lock", () => {
     expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-c"]);
     expect((await update([{ venueId: "venue-b" }, { venueId: "venue-c" }], 2)).status).toBe(403);
     expect((await create({ stops: [{ venueId: "venue-b" }], anchor }, "op-wrong-anchor")).status).toBe(422);
+  });
+
+  it("accepts an edited route with an earlier proof without claiming grounding", async () => {
+    const response = await create({
+      stops: [{ venueId: "venue-a" }, { venueId: "venue-b" }],
+      groundingProof: anchorOnlyProof(),
+      anchor: { venueId: "venue-a", source: "near", outcome: "route" },
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ grounded: false, plan: { plan: { anchorVenueId: "venue-a" } } });
+  });
+
+  it("rejects malformed submitted anchor metadata instead of creating a generic Plan", async () => {
+    const response = await create({
+      stops: [{ venueId: "venue-a", venueName: "A" }],
+      groundingProof: anchorOnlyProof(),
+      anchor: { venueId: "venue-a", source: "near" },
+    });
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).code).toBe("PLAN_ANCHOR_INVALID");
   });
 
   it("locks a released night as an ordinary plan, keeping every stop", async () => {
@@ -150,6 +199,32 @@ describe("POST /api/plans — anchored lock", () => {
     expect((await response.json()).code).toBe("PLAN_ANCHOR_VENUE_MISMATCH");
   });
 
+  it("rejects a submitted anchor source that differs from the signed proof", async () => {
+    const response = await create({
+      stops: [{ venueId: "venue-a", venueName: "A" }],
+      groundingProof: anchorOnlyProof(),
+      anchor: { venueId: "venue-a", source: "tonight", outcome: "anchor-only" },
+    });
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).code).toBe("PLAN_ANCHOR_SOURCE_MISMATCH");
+  });
+
+  it("conflicts (409) when the same operation key relocks with a changed anchor", async () => {
+    const first = await create({ stops: [{ venueId: "venue-a", venueName: "A" }], groundingProof: anchorOnlyProof(), anchor: ANCHOR });
+    expect(first.status).toBe(201);
+    // Same idempotency key, different anchor/proof → the store's request hash conflicts.
+    const relock = await create({
+      stops: [{ venueId: "venue-b", venueName: "B" }],
+      groundingProof: mintPlanGroundingProofV2({
+        routeVenueIds: ["venue-b"], allowedVenueIds: ["venue-b"], anchorVenueId: "venue-b",
+        anchorSource: "near", outcome: "anchor-only", operationKey: OP,
+      }),
+      anchor: { venueId: "venue-b", source: "near", outcome: "anchor-only" },
+    });
+    expect(relock.status).toBe(409);
+  });
+
   async function createDraft(): Promise<{ planId: string; memberToken: string }> {
     const response = await create({ stops: [{ venueId: "venue-a", venueName: "A" }], groundingProof: anchorOnlyProof(), anchor: ANCHOR });
     const body = await response.json();
@@ -192,6 +267,105 @@ describe("POST /api/plans — anchored lock", () => {
     expect(body.stops).toHaveLength(3);
     expect(body.eventTokens.planAccepted.length).toBeGreaterThan(0);
     expect(body.eventTokens.meaningfulCoreAction.length).toBeGreaterThan(0);
+  });
+
+  it("saves a manual route with its anchor and rejects changes to the anchor", async () => {
+    const { planId, memberToken } = await createDraft();
+    const stops = [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }, { venueId: "venue-c", venueName: "C" }];
+
+    const wrongAnchor = await patchUpgrade(planId, { memberToken, stops: stops.slice(1), expectedRouteRevision: 1 });
+    expect(wrongAnchor.status).toBe(403);
+    const noProof = await patchUpgrade(planId, { memberToken, stops, expectedRouteRevision: 1 });
+    expect(noProof.status).toBe(200);
+    const saved = await noProof.json();
+    expect(saved.plan).toMatchObject({ anchorVenueId: "venue-a", outcome: "route", routeRevision: 2 });
+    expect(saved.plan.routeReadyAt).toEqual(expect.any(String));
+    expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b", "venue-c"]);
+    expect((await patchUpgrade(planId, { memberToken, stops: stops.slice(1), expectedRouteRevision: 2 })).status).toBe(403);
+  });
+
+  it("maps invalid upgrade proofs to 422", async () => {
+    const { planId, memberToken } = await createDraft();
+    const stops = [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }, { venueId: "venue-c", venueName: "C" }];
+
+    // A proof for a different operation is a 422.
+    const wrongOp = await patchUpgrade(planId, {
+      memberToken, stops, expectedRouteRevision: 1,
+      groundingProof: routeProof("op-upgrade-real"), operationKey: "op-upgrade-other",
+    });
+    expect(wrongOp.status).toBe(422);
+    expect(await wrongOp.json()).toMatchObject({
+      code: "PLAN_ANCHOR_PROOF_OPERATION_MISMATCH",
+      error: "This route was drafted for a different save. Draft it again and save.",
+    });
+  });
+
+  it("treats a legacy V1 creation proof as no upgrade claim, not a malformed one", async () => {
+    // V1 was only ever minted for unanchored creation. Once the anchored gate
+    // lost its rollout flag, a caller replaying its own create proof onto a
+    // route replacement started meeting the V2 "malformed proof" 422 for a
+    // claim it never made, refusing a save that used to go through.
+    const { planId, memberToken } = await createDraft();
+    const stops = [
+      { venueId: "venue-a", venueName: "A" },
+      { venueId: "venue-b", venueName: "B" },
+      { venueId: "venue-c", venueName: "C" },
+    ];
+    const legacy = await patchUpgrade(planId, {
+      memberToken,
+      stops,
+      expectedRouteRevision: 1,
+      groundingProof: mintPlanGroundingProof(
+        stops.map((stop) => stop.venueId),
+        "op-legacy-v1-create",
+      ),
+      operationKey: "op-legacy-v1-create",
+    });
+
+    expect(legacy.status).toBe(200);
+    expect((await legacy.json()).plan.outcome).toBe("route");
+  });
+
+  it("classifies an expired signed V1 proof as a legacy creation proof", async () => {
+    const { planId, memberToken } = await createDraft();
+    const stops = [
+      { venueId: "venue-a", venueName: "A" },
+      { venueId: "venue-b", venueName: "B" },
+      { venueId: "venue-c", venueName: "C" },
+    ];
+    const operationKey = "op-expired-v1-create";
+    const response = await patchUpgrade(planId, {
+      memberToken,
+      stops,
+      expectedRouteRevision: 1,
+      groundingProof: mintPlanGroundingProof(
+        stops.map((stop) => stop.venueId),
+        operationKey,
+        Date.now() - PLAN_GROUNDING_PROOF_TTL_MS - 1,
+      ),
+      operationKey,
+    });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).plan.outcome).toBe("route");
+  });
+
+  it("still refuses a forged proof that is neither a real V1 nor a real V2", async () => {
+    const { planId, memberToken } = await createDraft();
+    const stops = [
+      { venueId: "venue-a", venueName: "A" },
+      { venueId: "venue-b", venueName: "B" },
+      { venueId: "venue-c", venueName: "C" },
+    ];
+    const forged = await patchUpgrade(planId, {
+      memberToken,
+      stops,
+      expectedRouteRevision: 1,
+      groundingProof: `${routeProof("op-upgrade-forge")}x`,
+      operationKey: "op-upgrade-forge",
+    });
+
+    expect(forged.status).toBe(422);
   });
 
   it("accepts an anchor by default and preserves generic creation without one", async () => {

@@ -135,6 +135,16 @@ describe("supabasePriceTrustEventStore.listPendingReconciliations", () => {
     expect(warned[0]).toMatchObject({ level: "warn", venueId: "venue-poison", category: "beer" });
   });
 
+  it("stays degraded when the whole read fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.readError = { code: "57014", message: "canceling statement due to statement timeout" };
+
+    expect(await supabasePriceTrustEventStore.listPendingReconciliations(20)).toEqual({
+      tasks: [],
+      degraded: true,
+    });
+  });
+
   it("lists only live rows, and reads as 0126 did when the 0193 column is absent", async () => {
     state.rows = [GOOD_A];
     expect((await supabasePriceTrustEventStore.listPendingReconciliations(20)).tasks).toHaveLength(1);

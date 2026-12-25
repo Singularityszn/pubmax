@@ -35,4 +35,9 @@ describe("how many prices we list", () => {
     ]);
     await expect(countUkPrices()).resolves.toEqual({ pints: 4, otherDrinks: 7 });
   });
+
+  it("refuses a short count when the prices could not be read", async () => {
+    hold("unavailable", []);
+    await expect(countUkPrices()).rejects.toThrow("incomplete");
+  });
 });

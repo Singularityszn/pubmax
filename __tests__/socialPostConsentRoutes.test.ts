@@ -68,6 +68,11 @@ describe("Social consent API contracts", () => {
     ]);
   });
 
+  it("maps invalid signed cursors to client errors", async () => {
+    expect((await tags(new Request("http://localhost/api/social/tags?cursor=bad"))).status).toBe(400);
+    expect((await outbox(new Request("http://localhost/api/social/outbox?cursor=bad"))).status).toBe(400);
+  });
+
   it("requires reviewed audience revision for approval and rejects unknown mutation fields", async () => {
     const approved = await act(new Request("http://localhost/api/social/tags", {
       method: "POST",

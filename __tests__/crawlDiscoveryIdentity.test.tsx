@@ -84,6 +84,19 @@ async function render(component: typeof OutProbe | typeof CrawlsYouCanJoin) {
 }
 
 describe("discovery identity failures", () => {
+  it("settles unavailable Out reads and retries with events but no unfiltered crawls", async () => {
+    auth.providerAuthState = "unavailable";
+    await render(OutProbe);
+    expect(container.querySelector('[data-pending="false"][data-failed="false"]')).not.toBeNull();
+    expect(container.textContent).toContain("Evening music");
+    expect(container.textContent).not.toContain(crawl.title);
+    expect(container.querySelector('[data-plans-status="degraded"]')).not.toBeNull();
+    await act(async () => container.querySelector("button")!.click());
+    expect(container.querySelector('[data-pending="false"]')).not.toBeNull();
+    expect(container.textContent).toContain("Evening music");
+    expect(container.textContent).not.toContain(crawl.title);
+  });
+
   it("keeps signed-out Out listings and hides a cached crawl when identity becomes unavailable", async () => {
     await render(OutProbe);
     expect(container.textContent).toContain("Evening music");
@@ -94,6 +107,27 @@ describe("discovery identity failures", () => {
     expect(container.textContent).toContain("Evening music");
     expect(container.textContent).not.toContain(crawl.title);
     expect(container.querySelector('[data-pending="false"]')).not.toBeNull();
+  });
+
+  it("settles unavailable Crawls without a public read, then recovers after sign-out", async () => {
+    auth.providerAuthState = "unavailable";
+    await render(CrawlsYouCanJoin);
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(container.querySelector('[role="status"]')).not.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    auth.providerAuthState = "signed-out";
+    auth.accountRevision++;
+    await render(CrawlsYouCanJoin);
+    expect(container.querySelector("a")?.textContent).toBe("View crawl");
+    expect(container.textContent).toContain(crawl.title);
+  });
+
+  it("keeps the crawl lane hidden when identity fails before Social launches", async () => {
+    auth.providerAuthState = "unavailable";
+    auth.friendsLaunchEnabled = false;
+    await render(CrawlsYouCanJoin);
+    expect(container.childElementCount).toBe(0);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("removes authenticated crawl listings immediately after identity becomes unavailable", async () => {

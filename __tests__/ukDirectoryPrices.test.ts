@@ -3,6 +3,10 @@ import { directoryMenuIndex, directoryPriceRows } from "@/lib/harvest/directoryL
 import uniPints from "@/data/uk_prices/unipints.json";
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
+import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
+import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 
 describe("UK directory prices", () => {
   it.each([
@@ -24,6 +28,33 @@ describe("UK directory prices", () => {
     });
     expect(results.map((row) => row.sourceUrl)).toEqual([url]);
     expect(report.droppedRefusedHost).toBe(4);
+  });
+
+  it("uses the published Golden Beam full pint on the map and the pub menu", async () => {
+    const id = "venue-lds-18lkfa6";
+    const { byVenue } = await ukPriceBundleRowsByVenue();
+    expect(currentBaseListedPint(byVenue.get(id) ?? [])).toMatchObject({
+      drinkLabel: "Bud Light", priceGbp: 1.99, servingSize: "Pint", publisher: "Spooners",
+      observedAt: "2026-11-19T22:04:14.107+00:00",
+    });
+    const updates = await curatedVenuePriceUpdatesFor({ id, prices: [] });
+    expect(updates?.drink).toContainEqual(expect.objectContaining({
+      drinkName: "Bud Light", priceGbp: 1.99, servingSize: "Pint", lane: "publisher",
+    }));
+  });
+
+  it("shows the stated alcohol-free category without promoting it to beer", async () => {
+    const updates = await curatedVenuePriceUpdatesFor({ id: "venue-lds-khovpd", prices: [] });
+    expect(updates?.drink).toContainEqual(expect.objectContaining({
+      drinkName: "Tropicous Alcohol-Free", category: "alcohol-free", priceGbp: 4.25, servingSize: "Pint",
+    }));
+  });
+
+  it("shows a WhoozGot pint on the matching base pub", async () => {
+    const result = await readHarvestOverlayPrices("venue-uk-w158602247");
+    expect(result.drinkMenu).toContainEqual(expect.objectContaining({
+      name: "Robinsons Smooth", category: "beer", servingSize: "Pint", priceGbp: 4.3,
+    }));
   });
 
   it("binds the price, day, measure and drink to the reviewed owner", () => {

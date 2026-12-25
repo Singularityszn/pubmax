@@ -435,7 +435,7 @@ export function seedReadableBlankHostRequest(): void {
 
 export const SOHO_REQUEST = "Quiet in Soho for 4 today at 19:00";
 
-const REQUEST_FIELDS = "#plan-describe-first-query, #plan-concierge-query";
+export const REQUEST_FIELDS = "#plan-describe-first-query, #plan-concierge-query";
 
 export function action(label: string): HTMLButtonElement {
   const button = [...document.querySelectorAll<HTMLButtonElement>("button")]

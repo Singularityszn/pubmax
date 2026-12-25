@@ -21,6 +21,10 @@ const LORE = {
   id: "venue-uk-w745483505", name: "Lore of the Land", address: "4 Conway Street, W1T 6BB",
   latitude: 51.5220874, longitude: -0.1395832, kind: "pub", prices: [],
 } satisfies Parameters<typeof buildSocialAlternatives>[0][number];
+const THIRSTY_BEAR = {
+  id: "venue-uk-n1707216586", name: "The Thirsty Bear", address: "62, Stamford street, London, SE1 9LX",
+  latitude: 51.50707, longitude: -0.10812, kind: "pub", prices: [],
+} satisfies Parameters<typeof buildSocialAlternatives>[0][number];
 
 function pricesSection(venue: Parameters<typeof buildSocialAlternatives>[0][number]) {
   const alternatives = buildSocialAlternatives([venue], [], NOW, rows);
@@ -85,6 +89,31 @@ describe("Social first view dated pints", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each([
+    ["degraded", () => Response.json({ status: "degraded", crawls: [] })],
+    ["HTTP error", () => new Response(null, { status: 503 })],
+    ["invalid JSON", () => new Response("{")],
+    ["invalid listing", () => Response.json({ status: "ready", crawls: [{}] })],
+    ["invalid payload", () => Response.json({ status: "ready" })],
+    ["network failure", () => { throw new Error("offline"); }],
+  ])("preserves crawl navigation after a %s read", async (_label, response) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    vi.stubGlobal("fetch", vi.fn(async () => response()));
+    try {
+      await act(async () => { root.render(createElement(SocialLondonEmpty, { openTable: { status: "unavailable" } })); });
+      expect(host.querySelector('a[href="/crawls"]')).not.toBeNull();
+      expect(host.querySelector(".socialOpenTable")?.textContent).toContain("couldn't check open crawls");
+      expect(host.querySelector(".socialOpenTable")?.textContent).toContain("couldn't check this week's featured night");
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
   it("includes newer attributed pint observations from the published venue data", () => {
     const venueRows = JSON.parse(readFileSync(join(process.cwd(), "public/data/pint_prices_app_dataset.json"), "utf8")) as VenuePrice[];
     const venues = groupVenuePrices(venueRows);
@@ -100,5 +129,13 @@ describe("Social empty-state pint prices from the published price bundle", () =>
     const { alternatives, section } = pricesSection(LORE);
     expect(alternatives).toMatchObject({ priceRead: "ready", prices: [{ drink: "Pint", serving: "pint", priceGbp: 6.5 }] });
     expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("Pint · £6.50");
+  });
+
+  it("prints the pint name, serving and price without attribution", () => {
+    const { alternatives, section } = pricesSection(THIRSTY_BEAR);
+    expect(alternatives.prices).toHaveLength(1);
+    expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("Inches Cider, pint · £5.95");
+    expect(section?.querySelector(".socialAlternativeSource a")).toBeNull();
+    expect(section?.querySelector("time")).toBeNull();
   });
 });

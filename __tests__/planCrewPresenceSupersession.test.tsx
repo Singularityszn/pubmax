@@ -37,6 +37,7 @@ const MEMBER = { token: PLAN_HTTP_ONLY_SESSION, role: "host" as const, collabora
 let root: Root;
 let host: HTMLDivElement;
 let finishFirst: (response: Response) => void;
+let rejectFirst: (error: Error) => void;
 let serverStatus: string;
 let requests: Array<{ path: string; method: string; body: unknown }>;
 const crew = (status = "in") => ({ crew: [{ id: "crew-host", name: "Sam", status }] });
@@ -51,7 +52,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", `/plan/${PLAN}`);
   requests = [];
   serverStatus = "in";
-  const firstPresence = new Promise<Response>((resolve) => { finishFirst = resolve; });
+  const firstPresence = new Promise<Response>((resolve, reject) => { finishFirst = resolve; rejectFirst = reject; });
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : null;
     const path = new URL(request?.url ?? String(input), window.location.origin).pathname;
@@ -119,6 +120,14 @@ function privateCrew(name: string) {
   return Response.json({ crew: [...crew().crew, { id: "guest", name, status: "in" }] });
 }
 
+it("shows an unclaimed seat its own member read without remembering any names", async () => {
+  viewer.id = "";
+  vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Alex"));
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  expect(host.textContent).toContain("Alex");
+  expect(readLastCrew()).toBeNull();
+});
+
 it.each(["account", "seat", "replacement", "preview", "refusal"] as const)("hides a mounted roster on a change to %s", async (change) => {
   vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Alex"));
   const show = () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" }));
@@ -138,6 +147,18 @@ it.each(["account", "seat", "replacement", "preview", "refusal"] as const)("hide
       await viewer.reload();
     }
   });
+  expect(host.textContent).not.toContain("Alex");
+});
+
+it("keeps this seat's confirmed roster through an outage, then drops it on refusal", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Alex"));
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  await settled(() => expect(host.textContent).toContain("Alex"));
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await act(async () => viewer.reload());
+  expect(host.textContent).toContain("Alex");
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await act(async () => viewer.reload());
   expect(host.textContent).not.toContain("Alex");
 });
 
@@ -193,4 +214,121 @@ it.each(["unmount", "refresh", "another tab signing in", "signing back in"] as c
   } finally {
     await act(async () => { setProviderIdentity("supabase", null); });
   }
+});
+
+it("keeps newer identical-marker authority when an older presence refusal arrives", async () => {
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  await settled(() => expect(statusButton().disabled).toBe(false));
+  await act(async () => statusButton().click());
+  await settled(() => {
+    expect(requests.filter((row) => row.path.endsWith("/presence"))).toHaveLength(1);
+    expect(statusButton().disabled).toBe(true);
+  });
+
+  // A successful newer capability publication has the same public marker and
+  // snapshot bytes. Its existing public event must still supersede this request.
+  await act(async () => writePlanCapability(PLAN, { ...MEMBER }));
+  await act(async () => finishFirst(Response.json({
+    error: "Your crew session needs refreshing.", code: "PLAN_PRESENCE_REQUIRED", retryable: false,
+  }, { status: 401 })));
+  await settled(() => expect(statusButton().disabled).toBe(false));
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  expect(requests.filter((row) => row.path.endsWith("/session") && row.method === "PATCH")).toEqual([]);
+
+  // The next deliberate public action proves the newer authority was retained.
+  await act(async () => statusButton().click());
+  await settled(() => {
+    expect(statusButton().getAttribute("aria-pressed")).toBe("true");
+    expect(statusButton().disabled).toBe(false);
+  });
+  const writes = requests.filter((row) => row.path.endsWith("/presence") && row.method === "POST");
+  expect(writes).toHaveLength(2);
+  expect(writes.map((row) => row.body)).toEqual([
+    { memberToken: PLAN_HTTP_ONLY_SESSION, status: "on_the_way" },
+    { memberToken: PLAN_HTTP_ONLY_SESSION, status: "on_the_way" },
+  ]);
+  expect(statusButton().disabled).toBe(false);
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  expect(requests.filter((row) => row.path.endsWith("/session") && row.method === "PATCH")).toEqual([]);
+});
+
+it("recovers the lost crew session when presence finds only the HttpOnly marker", async () => {
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  await settled(() => expect(statusButton().disabled).toBe(false));
+  await act(async () => statusButton().click());
+  await settled(() => expect(requests.filter((row) => row.path.endsWith("/presence"))).toHaveLength(1));
+
+  // The capability cookie expired, so the server holds no member authority.
+  await act(async () => finishFirst(Response.json({
+    error: "Your crew session needs refreshing.", code: "PLAN_PRESENCE_REQUIRED", retryable: false,
+  }, { status: 401 })));
+
+  // The optimistic status rolls back, the page says what to do, and the
+  // signed-in account restores the crew session without a reload.
+  await settled(() => {
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(
+      "Couldn't save your status. Tap it again when your crew is back.",
+    );
+    expect(statusButton().getAttribute("aria-pressed")).toBe("false");
+    expect(requests.filter((row) => row.path.endsWith("/session") && row.method === "PATCH")).toHaveLength(1);
+    expect(statusButton().disabled).toBe(false);
+  });
+
+  await act(async () => statusButton().click());
+  await settled(() => expect(statusButton().getAttribute("aria-pressed")).toBe("true"));
+  expect(requests.filter((row) => row.path.endsWith("/presence") && row.method === "POST")).toHaveLength(2);
+});
+
+it.each(["unmount", "supersession", "transport", "body", "refusal-body", "null-body", "server"] as const)(
+  "forgets the cached selection after a committed write with an uncertain %s outcome",
+  async (outcome) => {
+    sessionStorage.setItem(`pubmax-plan-status:${PLAN}`, "in");
+    await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+    await settled(() => expect(statusButton().disabled).toBe(false));
+    await act(async () => statusButton().click());
+    expect(serverStatus).toBe("on_the_way");
+
+    if (outcome === "unmount") {
+      await act(async () => root.render(null));
+    } else if (outcome === "supersession") {
+      await act(async () => writePlanCapability(PLAN, { ...MEMBER }));
+    } else if (outcome === "transport") {
+      await act(async () => rejectFirst(new Error("Connection lost after commit")));
+    } else {
+      await act(async () => finishFirst(outcome === "body" || outcome === "refusal-body"
+        ? new Response("truncated JSON", { status: outcome === "refusal-body" ? 403 : 200 })
+        : outcome === "null-body" ? Response.json(null)
+        : Response.json({ error: "Unknown write outcome" }, { status: 503 })));
+    }
+
+    expect(sessionStorage.getItem(`pubmax-plan-status:${PLAN}`)).toBeNull();
+    if (outcome === "unmount" || outcome === "supersession") {
+      await act(async () => finishFirst(Response.json(crew(serverStatus))));
+    }
+    if (outcome === "unmount") {
+      clearPlanMemberProjectionRead(PLAN);
+      await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+      await settled(() => expect(host.querySelector('.planCrew__list [data-status="on_the_way"]')?.textContent).toBe("On the way"));
+    }
+    await settled(() => expect(statusButton().disabled).toBe(false));
+    expect(host.querySelector('button[aria-pressed="true"]')).toBeNull();
+    const inButton = [...host.querySelectorAll<HTMLButtonElement>("button")]
+      .find((button) => button.textContent === "In")!;
+    await act(async () => inButton.click());
+    await settled(() => expect(inButton.getAttribute("aria-pressed")).toBe("true"));
+    expect(serverStatus).toBe("in");
+    expect(requests.filter((row) => row.path.endsWith("/presence"))).toHaveLength(2);
+  },
+);
+
+it("restores the previous selection after a confirmed refusal", async () => {
+  sessionStorage.setItem(`pubmax-plan-status:${PLAN}`, "in");
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  await settled(() => expect(statusButton().disabled).toBe(false));
+  await act(async () => statusButton().click());
+  serverStatus = "in";
+  await act(async () => finishFirst(Response.json({ error: "Too many updates" }, { status: 429 })));
+  await settled(() => expect(statusButton().disabled).toBe(false));
+  expect(sessionStorage.getItem(`pubmax-plan-status:${PLAN}`)).toBe("in");
+  expect(host.querySelector('button[aria-pressed="true"]')?.textContent).toBe("In");
 });

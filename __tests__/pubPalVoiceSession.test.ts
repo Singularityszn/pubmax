@@ -13,6 +13,33 @@ function deferred<T>() {
 }
 
 describe("Pub Pal voice start controller", () => {
+  it("gets microphone permission before grant and connection, then stops the probe", async () => {
+    const calls: string[] = [];
+    const stop = vi.fn();
+    const controller = createPubPalVoiceStartController();
+    await expect(controller.start({
+      requestMicrophone: async () => {
+        calls.push("permission");
+        return { getTracks: () => [{ stop }] };
+      },
+      issueGrant: async () => {
+        calls.push("grant");
+        return { signedUrl: "wss://voice.example/session" };
+      },
+      connect: (grant) => {
+        calls.push(`connect:${grant.signedUrl}`);
+      },
+    })).resolves.toBe(true);
+
+    expect(calls).toEqual([
+      "permission",
+      "grant",
+      "connect:wss://voice.example/session",
+    ]);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(controller.isStarting()).toBe(true);
+  });
+
   it("keeps one start attempt across repeated taps until connection settles", async () => {
     const permission = deferred<{ getTracks: () => Array<{ stop: () => void }> }>();
     const issueGrant = vi.fn(async () => ({ signedUrl: "wss://voice.example/session" }));

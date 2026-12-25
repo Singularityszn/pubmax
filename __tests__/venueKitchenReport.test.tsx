@@ -41,6 +41,7 @@ afterEach(async () => {
 });
 
 describe("the kitchen taps on the food row", () => {
+  const T = Date.now();
   function stubRead(report: unknown) {
     vi.stubGlobal(
       "fetch",
@@ -53,6 +54,21 @@ describe("the kitchen taps on the food row", () => {
       root?.render(createElement(VenueKitchenReport, { venueId: "venue-crown" }));
     });
   }
+
+  it("prints the read to a signed-out reader with no buttons", async () => {
+    viewer.signedIn = false;
+    stubRead({
+      id: "k1",
+      venueId: "venue-crown",
+      state: "open",
+      reportedAt: new Date(T - 20 * 60_000).toISOString(),
+      handle: "alice",
+      confirmed: true,
+    });
+    await renderKitchen();
+    expect(container.textContent).toContain("Kitchen open, said @alice 20 min ago, confirmed by one other");
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+  });
 
   it("renders nothing to a signed-out reader when there is no fresh word", async () => {
     viewer.signedIn = false;
@@ -80,5 +96,13 @@ describe("the kitchen taps on the food row", () => {
     );
     expect(container.textContent).toContain("Kitchen closed, said @bob just now");
     expect(container.textContent).toContain(KITCHEN_REPORTED_LINE);
+  });
+
+  it("prints the server's line on 409", async () => {
+    stubRead(null);
+    await renderKitchen();
+    fetchMock.mockResolvedValueOnce(json(409, { error: "Somebody else has to confirm it.", code: "OWN_KITCHEN_REPORT" }));
+    await act(async () => container.querySelectorAll("button")[0]?.click());
+    expect(container.textContent).toContain("Somebody else has to confirm it.");
   });
 });

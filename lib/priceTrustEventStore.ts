@@ -292,7 +292,7 @@ function stampEvent(input: RecordUnlockInput, nowMs: number): PriceTrustEvent {
   };
 }
 
-const memoryPriceTrustEventStore: PriceTrustEventStore = {
+export const memoryPriceTrustEventStore: PriceTrustEventStore = {
   async recordUnlock(input) {
     const fingerprint = cleanText(input.fingerprint, 128);
     const venueId = cleanText(input.venueId, 64);

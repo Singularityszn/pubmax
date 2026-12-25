@@ -60,6 +60,24 @@ describe("Social post consent and private read store", () => {
     });
   });
 
+  it("applies the feed's account filter to tags", async () => {
+    state.rows.set("read_social_post_tags_many", [
+      { post_id: "post-a", proposal_id: "proposal-a", handle: "bob" },
+      { post_id: "post-a", proposal_id: "proposal-b", handle: "carol" },
+    ]);
+    state.rows.set("public_withdrawn_profiles", [{ profile_id: "profile-c", handle: "carol" }]);
+    expect(await createSocialPostConsentStore().approvedTags(viewer, ["post-a"]))
+      .toEqual(new Map([["post-a", [{ handle: "bob" }]]]));
+  });
+
+  it("keeps stored tags the author is not shown when the author changes the tags", async () => {
+    state.rows.set("read_social_post_tags_many", ["bob", "carol", "dan"].map((handle) => (
+      { post_id: "post-a", proposal_id: `proposal-${handle}`, handle })));
+    state.rows.set("public_withdrawn_profiles", [{ profile_id: "profile-c", handle: "carol" }]);
+    expect(await createSocialPostConsentStore().editedTagHandles(viewer, "post-a", ["bob", "erin"]))
+      .toEqual(["bob", "erin", "carol"]);
+  });
+
   it("does not tag a person again after they took this post's tag off", async () => {
     state.rows.set("social_post_tag_proposals", [
       { state: "withdrawn", target: { handle: "bob" } },
@@ -170,5 +188,71 @@ describe("Social post consent and private read store", () => {
     await expect(store.tagInbox(viewer, {
       lane: "proposed", limit: 1, cursor: `${first.nextCursor}x`,
     })).rejects.toThrow(/page is not valid/i);
+  });
+
+  it("keeps approved withdrawal rows after their moderated photo is unavailable", async () => {
+    state.rows.set("read_social_tag_inbox", [{
+      proposal_id: "11111111-1111-4111-8111-111111111111",
+      post_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      media_id: null,
+      author_handle: "bob",
+      state: "approved",
+      visibility: "friends",
+      photo_alt_text: null,
+      review_revision: 5,
+      audience_visibility: "friends",
+      audience_revision: 3,
+      audience_shown_at: "2026-08-05T10:00:00.000Z",
+      created_at: "2026-08-05T09:00:00.000Z",
+    }]);
+
+    const page = await createSocialPostConsentStore().tagInbox(viewer, {
+      lane: "approved",
+      limit: 20,
+    });
+
+    expect(page.proposals[0]).toMatchObject({
+      id: "11111111-1111-4111-8111-111111111111",
+      mediaId: null,
+      photoAltText: null,
+      state: "approved",
+      audienceAtApproval: { visibility: "friends", revision: 3 },
+    });
+    expect(page.proposals[0]).not.toHaveProperty("body");
+  });
+
+  it("returns full stable-owned posts in the owner lane", async () => {
+    state.rows.set("read_social_post_outbox", [{
+      id: "33333333-3333-4333-8333-333333333333",
+      author_profile_id: "profile-a",
+      author_handle: "alice_renamed",
+      kind: "standard",
+      visibility: "private",
+      status: "visible",
+      body: "Owner copy",
+      area_slug: null,
+      venue_id: null,
+      hashtags: [],
+      comment_policy: "locked",
+      photo_media_id: null,
+      photo_alt_text: null,
+      moderation_state: "approved",
+      revision: 3,
+      edited_at: null,
+      moderated_at: "2026-08-05T12:00:00.000Z",
+      created_at: "2026-08-05T11:00:00.000Z",
+      updated_at: "2026-08-05T12:00:00.000Z",
+    }]);
+    const page = await createSocialPostConsentStore().outbox(viewer, { limit: 20 });
+    expect(page).toMatchObject({
+      posts: [{
+        id: "33333333-3333-4333-8333-333333333333",
+        author: { handle: "alice_renamed" },
+        ownedByViewer: true,
+        visibility: "private",
+        moderationState: "approved",
+      }],
+      nextCursor: null,
+    });
   });
 });

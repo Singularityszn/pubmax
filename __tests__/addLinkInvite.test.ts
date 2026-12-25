@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readActiveAddLinkInvite, writeAddLinkInvite } from "@/lib/addLinkInvite.server";
-import { ADD_LINK_LIFETIME_MS } from "@/lib/addLinkToken";
+import { ADD_LINK_LIFETIME_MS, canAcceptAddLink } from "@/lib/addLinkToken";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
@@ -93,5 +93,11 @@ describe("mutual add capability", () => {
     delete owner.tombstonedAt;
     owner.userId = "new-owner";
     expect((await writeAddLinkInvite("friend-user", owner.handle, "accept", token)).status).toBe("fallback");
+  });
+  it("expires at the boundary and refuses exhausted or revoked capabilities", () => {
+    expect(canAcceptAddLink({ expiresAt: 10, accepts: 24, revoked: false }, 9)).toBe(true);
+    expect(canAcceptAddLink({ expiresAt: 10, accepts: 24, revoked: false }, 10)).toBe(false);
+    expect(canAcceptAddLink({ expiresAt: 10, accepts: 25, revoked: false }, 9)).toBe(false);
+    expect(canAcceptAddLink({ expiresAt: 10, accepts: 0, revoked: true }, 9)).toBe(false);
   });
 });

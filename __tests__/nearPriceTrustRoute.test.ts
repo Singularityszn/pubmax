@@ -21,6 +21,21 @@ function pin(id: string) {
 describe("GET /api/near-price-trust", () => {
   beforeEach(() => lookupCanonicalVenue.mockReset());
 
+  it("rejects empty, malformed, and oversized requests", async () => {
+    const empty = await GET(request(""));
+    expect(empty.status).toBe(400);
+    expect(empty.headers.get("cache-control")).toBe("private, max-age=0, no-store");
+    expect(await empty.json()).toEqual({
+      error: "Provide one to five valid Venue IDs.",
+      code: "INVALID_REQUEST",
+      retryable: false,
+    });
+    expect((await GET(request("venueId=../../secret"))).status).toBe(400);
+    expect((await GET(request(
+      "venueId=venue-a&venueId=venue-b&venueId=venue-c&venueId=venue-d&venueId=venue-e&venueId=venue-f",
+    ))).status).toBe(400);
+  });
+
   it("trims and deduplicates IDs before reading display-safe evidence", async () => {
     lookupCanonicalVenue.mockImplementation(async (id: string) => pin(id));
 
@@ -37,5 +52,34 @@ describe("GET /api/near-price-trust", () => {
       ],
     });
     expect(lookupCanonicalVenue).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps resolved evidence when another detail read is unavailable", async () => {
+    lookupCanonicalVenue
+      .mockResolvedValueOnce(pin("venue-a"))
+      .mockResolvedValueOnce({ status: "unavailable" });
+
+    const response = await GET(request("venueId=venue-a&venueId=venue-b"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, max-age=0, no-store");
+    expect(await response.json()).toEqual({
+      status: "degraded",
+      collectedAt: isoDate(PINT_DATASET_OBSERVED_AT),
+      results: [{ venueId: "venue-a", price: 4.5, publisher: "Pint Prices", observedAt: "2026-10-02" }],
+    });
+  });
+
+  it("skips a missing Venue without degrading available reads", async () => {
+    lookupCanonicalVenue.mockResolvedValueOnce({ status: "unknown" });
+
+    const response = await GET(request("venueId=venue-a"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      status: "ready",
+      collectedAt: isoDate(PINT_DATASET_OBSERVED_AT),
+      results: [],
+    });
   });
 });

@@ -20,7 +20,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 
 import { GET } from "@/app/api/social/mates-activity/route";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
-import { parseMatesActivity, type MatesActivityItem } from "@/lib/matesActivity";
+import { MATES_ACTIVITY_LIMIT, parseMatesActivity, type MatesActivityItem } from "@/lib/matesActivity";
 import { readMatesActivity } from "@/lib/matesActivity.server";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { memoryPintDropStore } from "@/lib/pintDropsStore";
@@ -161,6 +161,36 @@ describe("GET /api/social/mates-activity", () => {
     expect((await ask()).items.every((item) => !("verifiedContributor" in item))).toBe(true);
   });
 
+  it.each([
+    { status: 200, body: { items: [] } },
+    { status: 403, body: { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", retryable: false } },
+    { status: 429, body: { code: "RATE_LIMITED", retryable: true } },
+    { status: 503, body: { code: "MATES_ACTIVITY_UNAVAILABLE", retryable: true } },
+  ])("answers a $status response privately", async ({ status, body }) => {
+    routeState.access = {
+      ok: true,
+      actor: { accountId: `user-${ME}`, profileId: me.id, handle: ME },
+    };
+    if (status === 403) {
+      routeState.access = {
+        ok: false,
+        error: "Adult verification is needed for Social.",
+        code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+        status,
+      };
+    }
+    routeState.limited = status === 429;
+    if (status === 503) {
+      vi.spyOn(followStore(), "listMutuals").mockRejectedValueOnce(new Error("Feed unavailable"));
+    }
+
+    const response = await GET(new Request("http://localhost/api/social/mates-activity"));
+
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toMatchObject(body);
+  });
+
   it("refuses a reader with no verified session, privately", async () => {
     routeState.access = { ok: false, error: "Sign in to use Social.", code: "SOCIAL_SIGN_IN_REQUIRED", status: 401 };
     const response = await GET(new Request("http://localhost/api/social/mates-activity"));
@@ -218,6 +248,25 @@ describe("GET /api/social/mates-activity", () => {
     expect(items.map((item) => item.handle)).toEqual(["kept_mate"]);
   });
 
+  it("excludes a muted mate beyond 500 mutes without hiding a mate who muted the reader", async () => {
+    for (let index = 0; index < 500; index += 1) {
+      const unrelated = seed(`muted_other_${index}`);
+      setSocialMemoryMute(me.id, unrelated.id, true);
+    }
+    const muted = seed("muted_mate");
+    const kept = seed("kept_mate");
+    await mutual("muted_mate");
+    await mutual("kept_mate");
+    setSocialMemoryMute(me.id, muted.id, true);
+    setSocialMemoryMute(kept.id, me.id, true);
+    addPintDrop(drop("muted", "muted_mate", "2026-11-11T21:00:00.000Z"));
+    addPintDrop(drop("kept", "kept_mate", "2026-11-11T20:00:00.000Z", { visibility: "friends" }));
+
+    const { status, items } = await ask();
+    expect(status).toBe(200);
+    expect(items.map((item) => item.id)).toEqual(["kept"]);
+  });
+
   it("does not read or return drops when a candidate mute check fails", async () => {
     seed("mate_a");
     await mutual("mate_a");
@@ -235,6 +284,18 @@ describe("GET /api/social/mates-activity", () => {
     expect(listMateDrops).not.toHaveBeenCalled();
   });
 
+  it("caps the answer at the newest rows", async () => {
+    seed("busy_mate");
+    await mutual("busy_mate");
+    for (let index = 0; index < MATES_ACTIVITY_LIMIT + 3; index += 1) {
+      const minute = String(index).padStart(2, "0");
+      addPintDrop(drop(`busy-${minute}`, "busy_mate", `2026-11-11T20:${minute}:00.000Z`));
+    }
+    const { items } = await ask();
+    expect(items).toHaveLength(MATES_ACTIVITY_LIMIT);
+    expect(items[0]?.id).toBe(`busy-${String(MATES_ACTIVITY_LIMIT + 2).padStart(2, "0")}`);
+  });
+
   function challengePubs() {
     const pubs = ["lion-one", "lion-two"].map((id) => ({
       id, name: "The Red Lion", borough: "Camden", lat: 51.5, lng: -0.1,
@@ -244,6 +305,64 @@ describe("GET /api/social/mates-activity", () => {
     }])));
     return pubs;
   }
+
+  it("shows a challenge finish dated only by reader-visible drops", async () => {
+    const mate = seed("finisher");
+    await mutual("finisher");
+    const pubs = challengePubs();
+    for (const pub of pubs) {
+      await diaryStore().create({
+        ownerUserId: mate.userId!, venueId: pub.id, venueName: pub.name,
+        visitedOn: "2026-08-01", rating: null, review: "", visibility: "private",
+      });
+    }
+    addPintDrop(drop("first-pint", "finisher", "2026-09-01T19:00:00.000Z", { venueId: pubs[0]!.id }));
+    addPintDrop(drop("last-pint", "finisher", "2026-09-02T19:00:00.000Z", {
+      venueId: pubs[1]!.id, visibility: "friends",
+    }));
+    addPintDrop(drop("repeat-pint", "finisher", "2026-09-03T19:00:00.000Z", { venueId: pubs[0]!.id }));
+    const own = await pointsReader.readPointsBreakdown(mate);
+    expect(own.challenges.find(({ id }) => id === "red-lion")?.finishedAt).toBe("2026-09-02T19:00:00.000Z");
+
+    const answer = await ask();
+    expect(answer.status).toBe(200);
+    const finish = answer.items.find((item) => item.kind === "challenge_finished");
+    expect(finish).toMatchObject({
+      kind: "challenge_finished", handle: "finisher", challengeId: "red-lion", loggedAt: "2026-09-02T19:00:00.000Z",
+    });
+    expect(finish).not.toHaveProperty("total");
+    expect(finish).not.toHaveProperty("userId");
+    expect(answer.items[0]?.id).toBe("repeat-pint");
+    expect(parseMatesActivity({ items: answer.items })).toEqual(answer.items);
+  });
+
+  it.each(["public", "anonymous"] as const)(
+    "omits a finish when a capped history contains newer %s drops",
+    async (visibility) => {
+      seed("finisher");
+      seed("other_finisher");
+      await mutual("finisher");
+      await mutual("other_finisher");
+      const pubs = challengePubs();
+      for (const pub of pubs) {
+        addPintDrop(drop(`august-${pub.id}`, "finisher", "2026-08-01T19:00:00.000Z", { venueId: pub.id }));
+        addPintDrop(drop(`other-${pub.id}`, "other_finisher", "2026-11-14T19:00:00.000Z", { venueId: pub.id }));
+      }
+      for (let index = 0; index < 500; index += 1) {
+        addPintDrop(drop(`repeat-${index}`, "finisher", "2026-11-13T19:00:00.000Z", {
+          venueId: pubs[index % 2]!.id,
+          visibility: index < 2 ? "public" : visibility,
+        }));
+      }
+
+      const answer = await ask();
+      expect(answer.status).toBe(200);
+      expect(answer.items.some((item) => item.handle === "finisher" && item.kind !== "challenge_finished")).toBe(true);
+      expect(answer.items.filter((item) => item.handle === "finisher" && item.kind === "challenge_finished")).toEqual([]);
+      expect(answer.items.find((item) => item.handle === "other_finisher" && item.kind === "challenge_finished"))
+        .toMatchObject({ challengeId: "red-lion", loggedAt: "2026-11-14T19:00:00.000Z" });
+    },
+  );
 
   it.each(["diary", "anonymous", "plan", "been-here", "nearby"])(
     "keeps private %s records out of public challenge activity and scores only proven visits",
@@ -287,6 +406,39 @@ describe("GET /api/social/mates-activity", () => {
     },
   );
 
+  it("does not complete a shared challenge with one private target", async () => {
+    const mate = seed("finisher");
+    await mutual("finisher");
+    const pubs = challengePubs();
+    addPintDrop(drop("public-lion", "finisher", "2026-09-01T19:00:00.000Z", { venueId: pubs[0]!.id }));
+    await diaryStore().create({
+      ownerUserId: mate.userId!, venueId: pubs[1]!.id, venueName: pubs[1]!.name,
+      visitedOn: "2026-09-02", rating: null, review: "", visibility: "private",
+    });
+    const answer = await ask();
+    expect(answer.status).toBe(200);
+    expect(answer.items.map((item) => item.id)).toEqual(["public-lion"]);
+  });
+
+  it("folds visible sightings on former venue ids before dating a finish", async () => {
+    seed("finisher");
+    await mutual("finisher");
+    const pubs = challengePubs();
+    const aliases = await venueAliases.loadVenueAliasResolver();
+    vi.spyOn(venueAliases, "loadVenueAliasResolver").mockResolvedValue({
+      ...aliases,
+      status: "ready",
+      canonical: (id) => id === "former-lion" ? pubs[0]!.id : id,
+    });
+    addPintDrop(drop("former-pint", "finisher", "2026-09-01T19:00:00.000Z", { venueId: "former-lion" }));
+    addPintDrop(drop("last-pint", "finisher", "2026-09-02T19:00:00.000Z", { venueId: pubs[1]!.id }));
+    const answer = await ask();
+    expect(answer.status).toBe(200);
+    expect(answer.items.find((item) => item.kind === "challenge_finished")).toMatchObject({
+      challengeId: "red-lion", loggedAt: "2026-09-02T19:00:00.000Z",
+    });
+  });
+
   it.each(["private", "muted", "blocked", "blocked-by-mate", "unavailable", "aliases", "undated"])(
     "omits a challenge finish when the mate or history is %s",
     async (reason) => {
@@ -312,4 +464,9 @@ describe("GET /api/social/mates-activity", () => {
       expect(answer.items.filter((item) => item.kind === "challenge_finished")).toEqual([]);
     },
   );
+
+  it("rejects an unknown challenge in the activity response", () => {
+    expect(parseMatesActivity({ items: [{ kind: "challenge_finished", id: "finish", handle: "mate",
+      challengeId: "invented", loggedAt: "2026-09-01T19:00:00.000Z" }] })).toBeNull();
+  });
 });

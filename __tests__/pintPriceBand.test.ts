@@ -8,11 +8,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { computeAboutStats } from "@/lib/aboutStats";
+import { CHAIN_PINT_MAX_GBP, CHAIN_PINT_MIN_GBP } from "@/lib/harvest/chainMenuPrices";
+import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
 import {
   PINT_PRICE_BAND_GBP,
+  isCurrentVenueRow,
   isLivePintBundleRow,
   isLivePintPriceRow,
   isLivePriceRow,
+  isOutOfBandPriceRow,
 } from "@/lib/priceRowEligibility.mjs";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -53,11 +57,26 @@ function row(over: Partial<VenuePrice>): VenuePrice {
 }
 
 describe("one pint band for every price lane", () => {
+  it("is the band the harvest and chain lanes already drop figures outside", () => {
+    expect(CATEGORY_PRICE_BANDS.beer).toEqual(PINT_PRICE_BAND_GBP);
+    expect(CHAIN_PINT_MIN_GBP).toBe(PINT_PRICE_BAND_GBP.minGbp);
+    expect(CHAIN_PINT_MAX_GBP).toBe(PINT_PRICE_BAND_GBP.maxGbp);
+  });
+
   it("reads the edges of the band as prices and anything past them as not", () => {
     expect(isLivePriceRow(row({ price_gbp: 2 }))).toBe(true);
     expect(isLivePriceRow(row({ price_gbp: 12 }))).toBe(true);
     expect(isLivePriceRow(row({ price_gbp: 1.99 }))).toBe(false);
     expect(isLivePriceRow(row({ price_gbp: 13 }))).toBe(false);
+  });
+
+  it("treats a row with no figure as unpriced, not implausible", () => {
+    expect(isOutOfBandPriceRow(row({ price_gbp: null }))).toBe(false);
+    expect(isLivePriceRow(row({ price_gbp: null }))).toBe(true);
+  });
+
+  it("keeps an out-of-band row as part of the pub's story", () => {
+    expect(isCurrentVenueRow(row({ price_gbp: 1.99 }))).toBe(true);
   });
 });
 
@@ -80,6 +99,21 @@ describe("no reader treats an out-of-band figure as a price", () => {
     expect(defined(venue).cheapestPrice).toBe(2.63);
     expect(defined(venue).cheapestPint).toBe("Carling");
     expect(defined(venue).prices.map((price) => price.app_price_id)).toEqual(["pint"]);
+  });
+
+  it("keeps the website, photo and amenities an out-of-band row carries", () => {
+    const [venue] = groupVenuePrices([
+      row({
+        price_gbp: 1.99,
+        website: "https://example.com/the-test-arms",
+        image_url: "https://example.com/arms.jpg",
+        beer_garden: "yes",
+      }),
+    ]);
+    expect(defined(venue).cheapestPrice).toBeNull();
+    expect(defined(venue).website).toBe("https://example.com/the-test-arms");
+    expect(defined(venue).imageUrl).toBe("https://example.com/arms.jpg");
+    expect(defined(venue).amenities.beerGarden).toBe(true);
   });
 
   it("leaves an out-of-band figure out of /about's numbers", () => {
@@ -140,6 +174,10 @@ describe("a bottle, a can or a half is never a pub's pint price", () => {
     expect(isLivePintBundleRow(bundle({ drinkLabel: undefined }))).toBe(true);
   });
 
+  it("keeps a bottle row as a price under its own name", () => {
+    expect(isLivePriceRow(row({ pint_name: "BOTTLED BEER", price_gbp: 8 }))).toBe(true);
+  });
+
   it("prices a pub's pint from its pints alone", () => {
     const [venue] = groupVenuePrices([
       row({ app_price_id: "bottle", pint_name: "BOTTLED BEER", price_gbp: 4 }),
@@ -160,6 +198,16 @@ describe("a bottle, a can or a half is never a pub's pint price", () => {
 });
 
 describe("the published data answers to the band", () => {
+  it("keeps every out-of-band row as what the source said", () => {
+    const outOfBand = datasetRows().filter(isOutOfBandPriceRow);
+    // Seven £1.99 rows and one £13 cocktail filed as a pint, measured on
+    // 9 November 2026. A new one is a source problem to look at, not to absorb.
+    expect(outOfBand.map((entry) => entry.price_gbp).sort()).toEqual([
+      ...Array.from({ length: 7 }, () => 1.99),
+      13,
+    ]);
+  });
+
   it("gives no venue a cheapest price outside the band", () => {
     for (const venue of groupVenuePrices(datasetRows())) {
       if (venue.cheapestPrice === null) continue;

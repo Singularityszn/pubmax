@@ -290,6 +290,7 @@ beforeEach(async () => {
   __resetMemoryPrivateIdentities();
   __resetPintDrops();
   await authorizeContributor("user-default", "default_contributor");
+
 });
 
 afterEach(async () => {
@@ -303,6 +304,14 @@ afterEach(async () => {
 });
 
 describe("POST /api/price-submit", () => {
+  it.each(["null", "[]", "42", '"text"', "true", "{"])("rejects malformed submission body %s", async (body) => {
+    const response = await POST(new Request("http://localhost/api/price-submit", {
+      method: "POST", headers: { "content-type": "application/json" }, body,
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST" });
+  });
+
   it("records an account-bound submission (201) stamped community", async () => {
     const res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
@@ -338,6 +347,27 @@ describe("POST /api/price-submit", () => {
     });
   });
 
+  it("keeps an accepted price at 201 while trust reconciliation is pending", async () => {
+    trustSyncState.override = { status: "unavailable" };
+
+    const res = await POST(
+      post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      trustReconciliation: "pending",
+      price: {
+        venueId: "venue-xjf3n0",
+        drinkCategory: "beer",
+        priceGbp: 4.2,
+      },
+    });
+    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
+    expect(listVisiblePintDrops("venue-xjf3n0")).toHaveLength(1);
+  });
+
   it("pairs a second same-day price with its own Pint Drop", async () => {
     const venueId = "venue-xjf3n0";
     const first = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
@@ -362,6 +392,25 @@ describe("POST /api/price-submit", () => {
     expect(res.status).toBe(503);
     expect(await readCommunityPrices(venueId)).toEqual([]);
     expect(listVisiblePintDrops(venueId)).toHaveLength(0);
+  });
+
+  it("a failed pairing does not hide the same person's next price at that pub", async () => {
+    const venueId = "venue-xjf3n0";
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    oneTapState.forcedOutcome = {
+      ok: false,
+      kind: "storage",
+      message: "Could not save your pint drop right now.",
+    };
+    expect((await POST(post({ venueId, drinkCategory: "beer", priceGbp: 5 }))).status).toBe(503);
+    expect(await readCommunityPrices(venueId)).toEqual([]);
+
+    oneTapState.forcedOutcome = undefined;
+    clock.mockReturnValue(start + 24 * 60 * 60 * 1000);
+    expect((await POST(post({ venueId, drinkCategory: "beer", priceGbp: 5.2 }))).status).toBe(201);
+    expect(await readCommunityPrices(venueId)).toMatchObject([{ priceGbp: 5.2 }]);
+    expect(await memoryCommunityPriceStore.listForReview()).toEqual([]);
   });
 
   it("cannot earn trust for a pairing that fails", async () => {
@@ -547,6 +596,19 @@ describe("POST /api/price-submit", () => {
     expect(await readCommunityPrices("route-floor")).toEqual([]);
   });
 
+  it("rejects a missing venue, an unknown drink, and a malformed body (400)", async () => {
+    expect((await POST(post({ drinkCategory: "beer", priceGbp: 4.2 }))).status).toBe(400);
+    expect(
+      (await POST(post({ venueId: "route-bad", drinkCategory: "mead", priceGbp: 4.2 }))).status,
+    ).toBe(400);
+    const malformed = new Request("http://localhost/api/price-submit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not json",
+    });
+    expect((await POST(malformed)).status).toBe(400);
+  });
+
   it("rate-limits an account spraying prices at one venue (429)", async () => {
     for (let i = 0; i < 9; i += 1) {
       const res = await POST(
@@ -615,6 +677,31 @@ describe("POST /api/price-submit", () => {
 });
 
 describe("POST /api/price-submit measures the serving (F-2)", () => {
+  it("stamps the paired Pint Drop with the measure the drinker picked", async () => {
+    const res = await POST(
+      post({
+        venueId: "venue-xjf3n0",
+        drinkCategory: "beer",
+        priceGbp: 5.5,
+        measure: "pint",
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(listVisiblePintDrops("venue-xjf3n0")).toMatchObject([
+      { priceGbp: 5.5, measure: "pint" },
+    ]);
+  });
+
+  it("reads an absent measure as a pint, so an older client is unchanged", async () => {
+    const res = await POST(
+      post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
+    );
+    expect(res.status).toBe(201);
+    expect(listVisiblePintDrops("venue-xjf3n0")).toMatchObject([
+      { priceGbp: 4.2, measure: "pint" },
+    ]);
+  });
+
   it("keeps a half OUT of the community price lane and stores it as a half", async () => {
     const res = await POST(
       post({
@@ -776,6 +863,40 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
     }
   });
 
+  it("keeps different same-millisecond prices in separate drops without rollback", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-11-05T19:30:00.000Z"));
+    const create = memoryPintDropStore.create;
+    let arrivals = 0;
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => { release = resolve; });
+    const createSpy = vi.spyOn(memoryPintDropStore, "create").mockImplementation(async (...args) => {
+      arrivals += 1;
+      if (arrivals === 2) release();
+      await ready;
+      return create(...args);
+    });
+    try {
+      const body = { venueId: "venue-xjf3n0", drinkCategory: "beer", measure: "pint" };
+      const responses = await Promise.all([5.5, 6.5].map((priceGbp) => POST(post({ ...body, priceGbp }))));
+      expect(responses.map((response) => response.status)).toEqual([201, 201]);
+      const drops = listVisiblePintDrops(body.venueId);
+      expect(drops).toHaveLength(2);
+      expect(new Set(drops.map((drop) => drop.id)).size).toBe(2);
+      expect(drops.map((drop) => drop.priceGbp).sort()).toEqual([5.5, 6.5]);
+      expect(scheduled()).toHaveLength(2);
+      for (const run of scheduled()) {
+        expect(drops.find((drop) => drop.id === run.pintDropId)?.priceGbp).toBe(run.priceGbp);
+      }
+      const prices = await readCommunityPrices(body.venueId);
+      expect(prices).toHaveLength(1);
+      expect([5.5, 6.5]).toContain(defined(prices[0]).priceGbp);
+    } finally {
+      createSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("names the community price AND its paired Pint Drop on a pint of beer", async () => {
     const res = await POST(post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 5.5 }));
     expect(res.status).toBe(201);
@@ -808,6 +929,16 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
     expect(run).not.toHaveProperty("communityPriceId");
   });
 
+  it("names the community price alone on a drink that pairs no Pint Drop", async () => {
+    const res = await POST(post({ venueId: "venue-xjf3n0", drinkCategory: "cocktail", priceGbp: 12 }));
+    expect(res.status).toBe(201);
+    const data = (await res.json()) as { billCheck?: string; price?: { id?: string } };
+    expect(data.billCheck).toBe("reading");
+    const [run] = scheduled();
+    expect(run).toMatchObject({ priceGbp: 12, communityPriceId: data.price?.id });
+    expect(run).not.toHaveProperty("pintDropId");
+  });
+
   it.each([["beer", 5.5], ["beer", 7.5], ["cocktail", 5.5], ["cocktail", 7.5]] as const)("does not bind the new bill to a newer community %s observation at £%s", async (drinkCategory, newerPrice) => {
     const body = { venueId: "venue-xjf3n0", drinkCategory, priceGbp: 5.5 };
     const contributor = await resolveContributionIdentity(post(body));
@@ -832,6 +963,29 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
     expect(res.status).toBe(201);
     expect(await res.json()).not.toHaveProperty("billCheck");
     expect(billChecks.schedule).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing when the paired drop did not land", async () => {
+    oneTapState.forcedOutcome = { ok: false, kind: "storage", message: "Could not save your pint drop right now." };
+    const res = await POST(post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 5.5 }));
+    expect(res.status).toBe(503);
+    expect(billChecks.schedule).not.toHaveBeenCalled();
+  });
+
+  it.each(["pint", "half"])("reuses a bill-free %s drop only when no community observation is needed", async (measure) => {
+    const { POST: postDrop } = await import("@/app/api/pint-drops/route");
+    const form = new FormData();
+    form.set("venueId", "venue-xjf3n0");
+    form.set("drink", "Beer");
+    form.set("handle", "default_contributor");
+    form.set("measure", measure);
+    form.set("priceGbp", "5.50");
+    const prior = await postDrop(new Request("http://localhost/api/pint-drops", { method: "POST", body: form }));
+    expect(prior.status).toBe(201);
+    billChecks.schedule.mockClear();
+    expect((await POST(post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 5.5, measure }))).status).toBe(201);
+    expect(billChecks.schedule).toHaveBeenCalledTimes(measure === "pint" ? 1 : 0);
+    expect(listVisiblePintDrops("venue-xjf3n0")).toHaveLength(measure === "pint" ? 2 : 1);
   });
 
   it.each([
@@ -890,6 +1044,64 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
     }
   });
 
+  it.each([0, 86_400_000])("reads a new bill beside a direct drop and a community observation aged %s ms", async (age) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startedAt = Date.parse("2026-11-05T19:30:00.000Z");
+    vi.setSystemTime(startedAt);
+    try {
+      const body = { venueId: "venue-xjf3n0", drinkCategory: "beer" as const, priceGbp: 5.5, measure: "pint" };
+      const contributor = await resolveContributionIdentity(post(body));
+      if (!contributor.ok) throw new Error("Contributor was not authorised");
+      await memoryCommunityPriceStore.submit({
+        ...body,
+        actor: contributor.actor,
+        contributorHandle: contributor.handle,
+      }, startedAt - age);
+      const { POST: postDrop } = await import("@/app/api/pint-drops/route");
+      const form = new FormData();
+      form.set("venueId", body.venueId);
+      form.set("drink", "Beer");
+      form.set("handle", contributor.handle);
+      form.set("measure", "pint");
+      form.set("priceGbp", "5.50");
+      expect((await postDrop(new Request("http://localhost/api/pint-drops", { method: "POST", body: form }))).status).toBe(201);
+      const direct = defined(listVisiblePintDrops(body.venueId)[0]);
+      vi.setSystemTime(startedAt + 1_000);
+      const response = await POST(post(body, jpegFile("new-bill.jpg")));
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({ billCheck: "reading", price: { submittedAt: startedAt + 1_000 } });
+      expect(listVisiblePintDrops(body.venueId)).toHaveLength(2);
+      expect(listVisiblePintDrops(body.venueId)).toContainEqual(direct);
+      expect(scheduled()).toHaveLength(1);
+      const run = defined(scheduled()[0]);
+      expect(run).toMatchObject({ communityPriceSubmittedAt: startedAt + 1_000, photo: expect.objectContaining({ name: "new-bill.jpg" }) });
+      expect(run.pintDropId).not.toBe(direct.id);
+      expect(listVisiblePintDrops(body.venueId).some((drop) => drop.id === run.pintDropId)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the replay date when another reporter has a newer matching figure", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startedAt = Date.parse("2026-11-05T19:30:00.000Z");
+    vi.setSystemTime(startedAt);
+    try {
+      const body = { venueId: "venue-xjf3n0", drinkCategory: "beer" as const, priceGbp: 5, measure: "pint" };
+      expect((await POST(post(body))).status).toBe(201);
+      await memoryCommunityPriceStore.submit({ ...body, actor: "profile:another", contributorHandle: "another" }, startedAt + 500);
+      vi.setSystemTime(startedAt + 1_000);
+      const response = await POST(post(body));
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({ price: { priceGbp: 5, submittedAt: startedAt } });
+      expect(await readCommunityPrices(body.venueId)).toMatchObject([{ priceGbp: 5, submittedAt: startedAt + 500 }]);
+      expect(listVisiblePintDrops(body.venueId)).toHaveLength(1);
+      expect(scheduled()).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("checks a fresh bill after A then B then A and hides only the checked submission", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const startedAt = Date.parse("2026-11-05T19:30:00.000Z");
@@ -942,6 +1154,30 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
       vi.useRealTimers();
     }
   });
+
+  it.each([
+    { priceGbp: 6.5, elapsed: 1_000 },
+    { priceGbp: 5.5, elapsed: 6_001 },
+  ])("records a new observation for £$priceGbp after $elapsed ms", async ({ priceGbp, elapsed }) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startedAt = Date.parse("2026-11-05T19:30:00.000Z");
+    vi.setSystemTime(startedAt);
+    try {
+      const body = { venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 5.5, measure: "pint" };
+      expect((await POST(post(body))).status).toBe(201);
+      vi.setSystemTime(startedAt + elapsed);
+      const response = await POST(post({ ...body, priceGbp }));
+      expect(response.status).toBe(201);
+      expect(((await response.json()) as PriceBody).price).toMatchObject({
+        priceGbp,
+        submittedAt: startedAt + elapsed,
+      });
+      expect(scheduled()).toHaveLength(2);
+      expect(scheduled()[1]).toMatchObject({ communityPriceSubmittedAt: startedAt + elapsed });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("POST /api/price-submit venue signals", () => {
@@ -958,6 +1194,51 @@ describe("POST /api/price-submit venue signals", () => {
       body: JSON.stringify({ kind: "venue-signal", ...body }),
     });
   }
+
+  it("records a signal through the existing route with server metadata", async () => {
+    const response = await POST(
+      postSignal({
+        venueId: "venue-xjf3n0",
+        signalKey: "character",
+        signalValue: "rough",
+        submittedAt: 1,
+        corroborations: 99,
+        source: "editorial",
+      }),
+    );
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as PriceBody;
+    expect(body.ok).toBe(true);
+    expect(body.trustReconciliation).toBeUndefined();
+    expect(trustSyncState.calls).toBe(0);
+    expect(body.signal).toMatchObject({
+      venueId: "venue-xjf3n0",
+      signalKey: "character",
+      signalValue: "rough",
+      source: "community",
+      corroborations: 1,
+    });
+    expect(body.signal!.submittedAt).toBeGreaterThan(1);
+  });
+
+  it("needs two independent actors before the response is corroborated", async () => {
+    const submission = {
+      venueId: "venue-xjf3n0",
+      signalKey: "step-free-venue",
+      signalValue: "step-free",
+    };
+    const first = (await (
+      await POST(postSignal(submission, "203.0.113.11"))
+    ).json()) as PriceBody;
+    await authorizeContributor("user-signal-second", "signal_second");
+    const second = (await (
+      await POST(postSignal(submission, "203.0.113.12"))
+    ).json()) as PriceBody;
+
+    expect(first.signal?.corroborations).toBe(1);
+    expect(second.signal?.corroborations).toBe(2);
+    expect(second.signal?.establishedCandidate?.signalValue).toBe("step-free");
+  });
 
   it("shares the existing per-venue write budget", async () => {
     for (let index = 0; index < 9; index += 1) {
@@ -998,12 +1279,29 @@ describe("POST /api/price-submit UK base pubs", () => {
     expect(data.price?.source).toBe("community");
   });
 
+  it("accepts a base pub while the unrelated curated index is unavailable", async () => {
+    venueIndexState.unavailable = true;
+    const venueId = await realBaseId();
+
+    const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
+
+    expect(res.status).toBe(201);
+  });
+
   it("rejects a well-formed but non-existent venue-uk id (400) without storing", async () => {
     const venueId = `${UK_BASE_ID_PREFIX}n0000000000`;
     const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
     expect(res.status).toBe(400);
     const data = (await res.json()) as PriceBody;
     expect(data.error).toContain("Pick a venue");
+    expect(await readCommunityPrices(venueId)).toEqual([]);
+  });
+
+  it("answers 503 (retryable) for a base id when the base index is unavailable", async () => {
+    ukBaseIndexState.unavailable = true;
+    const venueId = `${UK_BASE_ID_PREFIX}n266819667`;
+    const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
+    expect(res.status).toBe(503);
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
 });
@@ -1030,6 +1328,32 @@ describe("GET /api/price-submit", () => {
     const priced = await GET(get(query));
     expect(await priced.json()).toEqual({ presence: { [venueId]: "present", "venue-not-in-index": "unknown" } });
     expect(priced.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("returns provisional visibility only for requested base ids, up to the last id of a full read", async () => {
+    const result = await getUkBaseIdIndex();
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") throw new Error("base index unavailable");
+    // The store answers at most one 64-id group per call. The last id of a
+    // full read must still come back, or its mark vanishes as "no mark".
+    const ids = [...result.ids].slice(0, MAX_BASE_VENUE_IDS_PER_REQUEST);
+    expect(ids).toHaveLength(MAX_BASE_VENUE_IDS_PER_REQUEST);
+    const first = defined(ids[0]);
+    const last = defined(ids[MAX_BASE_VENUE_IDS_PER_REQUEST - 1]);
+    for (const venueId of [first, last]) {
+      await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
+    }
+
+    const response = await GET(
+      get(`?scope=provisional-base&${ids.map((id) => `venueId=${encodeURIComponent(id)}`).join("&")}`),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      venueIds: string[];
+      degraded?: boolean;
+    };
+    expect({ ...body, venueIds: [...body.venueIds].sort() }).toEqual({ venueIds: [first, last].sort() });
+    expect(JSON.stringify(body)).not.toContain("priceGbp");
   });
 
   it("budgets the provisional base read like the paths that write (429)", async () => {
@@ -1063,6 +1387,24 @@ describe("GET /api/price-submit", () => {
     );
   });
 
+  it("rejects curated ids and an over-limit provisional base request", async () => {
+    expect(
+      (
+        await GET(
+          get("?scope=provisional-base&venueId=venue-xjf3n0"),
+        )
+      ).status,
+    ).toBe(400);
+
+    const query = Array.from(
+      { length: MAX_BASE_VENUE_IDS_PER_REQUEST + 1 },
+      (_, index) => `venueId=venue-uk-n${index}`,
+    ).join("&");
+    expect(
+      (await GET(get(`?scope=provisional-base&${query}`))).status,
+    ).toBe(400);
+  });
+
   it("records soft-drink, alcohol-free and coffee on the same venue", async () => {
     const venueId = "venue-xjf3n0";
     for (const entry of [
@@ -1094,6 +1436,50 @@ describe("GET /api/price-submit", () => {
     // the Confirmed standing, the Pint Index). None of these non-beer
     // submissions may pair into it.
     expect(listVisiblePintDrops(venueId)).toHaveLength(0);
+  });
+
+  it("returns the no-alcohol category index without beer rows", async () => {
+    const venueId = "venue-xjf3n0";
+    await POST(post({
+      venueId,
+      drinkCategory: "soft-drink",
+      priceGbp: 3.2,
+    }));
+    await POST(post({
+      venueId,
+      drinkCategory: "beer",
+      priceGbp: 6.2,
+    }));
+
+    const response = await GET(get("?lens=no-alcohol"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      prices: Array<{ venueId: string; drinkCategory: string }>;
+      degraded?: boolean;
+      truncated?: boolean;
+    };
+    expect(body.prices).toEqual([
+      expect.objectContaining({ venueId, drinkCategory: "soft-drink" }),
+    ]);
+    expect(body.truncated).toBe(false);
+    expect(JSON.stringify(body)).not.toContain("actor");
+  });
+
+  it("returns only the requested drink category across venues", async () => {
+    const venueId = "venue-xjf3n0";
+    await POST(post({ venueId, drinkCategory: "whisky", priceGbp: 6 }));
+    await POST(post({ venueId, drinkCategory: "wine", priceGbp: 8 }));
+
+    const response = await GET(get("?drinkCategory=whisky"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      prices: Array<{ venueId: string; drinkCategory: string }>;
+      truncated?: boolean;
+    };
+    expect(body.prices).toEqual([
+      expect.objectContaining({ venueId, drinkCategory: "whisky" }),
+    ]);
+    expect(body.truncated).toBe(false);
   });
 
   it("reads back the freshest community price per drink category", async () => {
@@ -1133,6 +1519,101 @@ describe("GET /api/price-submit", () => {
 
     expect((await send(jpegFile("bill.jpg"))).status).toBe(201);
   });
+
+  it("reads venue signals beside prices from the same route", async () => {
+    await POST(
+      post({
+        kind: "venue-signal",
+        venueId: "venue-xjf3n0",
+        signalKey: "people-eating",
+        signalValue: "eating",
+      }),
+    );
+
+    const response = await GET(get("?venueId=venue-xjf3n0"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as PriceBody;
+    expect(body.signals).toEqual([
+      expect.objectContaining({
+        venueId: "venue-xjf3n0",
+        signalKey: "people-eating",
+        signalValue: "eating",
+        source: "community",
+        corroborations: 1,
+      }),
+    ]);
+    // The id rides along so a wrong answer has a flag handle, the same way a
+    // wrong figure does. Hiding it stays a moderator's call.
+    expect(body.signals?.[0]?.id).toBeTruthy();
+  });
+
+  it("takes a reader's flag on a venue signal, and hides nothing", async () => {
+    await POST(
+      post({
+        kind: "venue-signal",
+        venueId: "venue-xjf3n0",
+        signalKey: "step-free-venue",
+        signalValue: "step-free",
+      }),
+    );
+    const listed = (await (
+      await GET(get("?venueId=venue-xjf3n0"))
+    ).json()) as PriceBody;
+    const id = listed.signals?.[0]?.id;
+    expect(id).toBeTruthy();
+
+    const flagged = await POST(post({ action: "report", id, reason: "wrong" }));
+    expect(flagged.status).toBe(200);
+
+    const after = (await (
+      await GET(get("?venueId=venue-xjf3n0"))
+    ).json()) as PriceBody;
+    expect(after.signals).toHaveLength(1);
+  });
+
+  it("reads a legacy venue id from its canonical storage key", async () => {
+    await POST(
+      post({ venueId: "legacy-price-pub", drinkCategory: "beer", priceGbp: 4.2 }),
+    );
+
+    const res = await GET(get("?venueId=legacy-price-pub"));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      prices: [{ drinkCategory: "beer", priceGbp: 4.2 }],
+    });
+  });
+
+  it("is honest-empty when canonical venue data is unavailable", async () => {
+    await POST(
+      post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
+    );
+    venueIndexState.unavailable = true;
+
+    const res = await GET(get("?venueId=venue-xjf3n0"));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ prices: [] });
+  });
+
+  it("is honest-empty (200) for a missing or unknown venue, never a 500", async () => {
+    expect((await GET(get(""))).status).toBe(200);
+    expect(await (await GET(get(""))).json()).toEqual({ prices: [] });
+    expect(await (await GET(get("?venueId=nobody-here"))).json()).toEqual({ prices: [] });
+  });
+
+  it("adds a degraded signal without changing the fail-soft prices payload", async () => {
+    readBackState.statusOverride = { prices: [], degraded: true };
+
+    const res = await GET(get("?venueId=venue-3h52h"));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      prices: [],
+      signals: [],
+      degraded: true,
+    });
+  });
 });
 
 // The corroboration count the POST answers with is what promotes a submission
@@ -1162,6 +1643,14 @@ describe("POST /api/price-submit corroboration", () => {
     return defined(ids[ids.length - 1 - offset]);
   }
 
+  it("answers a first report with one voice - the tap landed, the map did not move", async () => {
+    const venueId = await realVenueId(0);
+    const price = await priceOf(
+      await submitAs("one_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 }),
+    );
+    expect(price?.corroborations).toBe(1);
+  });
+
   it("answers the second independent agreeing report with two", async () => {
     const venueId = await realVenueId(1);
     await submitAs("two_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
@@ -1182,11 +1671,36 @@ describe("POST /api/price-submit corroboration", () => {
     });
   });
 
+  it("does not credit a third agreeing report with a new unlock", async () => {
+    const venueId = await realVenueId(6);
+    await submitAs("late_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
+    await submitAs("late_b", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
+    await submitAs("late_c", { venueId, drinkCategory: "beer", priceGbp: 4.3 });
+    expect(await readPriceTrustImpact("user-late_c")).toEqual({
+      status: "ready",
+      observationsLogged: 1,
+      pricesTrustedNow: 0,
+      lifetimeTrustUnlocks: 0,
+    });
+    expect(await readPriceTrustImpact("user-late_a")).toMatchObject({
+      lifetimeTrustUnlocks: 1,
+    });
+  });
+
   it("keeps one voice when the same account logs again", async () => {
     const venueId = await realVenueId(2);
     await submitAs("three_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
     const price = await priceOf(
       await submitAs("three_a", { venueId, drinkCategory: "beer", priceGbp: 4.3 }),
+    );
+    expect(price?.corroborations).toBe(1);
+  });
+
+  it("keeps one voice when a second contributor contradicts rather than agrees", async () => {
+    const venueId = await realVenueId(3);
+    await submitAs("four_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
+    const price = await priceOf(
+      await submitAs("four_b", { venueId, drinkCategory: "beer", priceGbp: 7.5 }),
     );
     expect(price?.corroborations).toBe(1);
   });
@@ -1206,6 +1720,17 @@ describe("POST /api/price-submit corroboration", () => {
     // A body that could set this could repaint the map from one account, which
     // is exactly the hole the threshold closes.
     expect(price?.corroborations).toBe(1);
+  });
+
+  it("states the count on the read path too, so a reload agrees with the tap", async () => {
+    const venueId = await realVenueId(5);
+    await submitAs("seven_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
+    await submitAs("seven_b", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
+
+    const data = (await (await GET(get(`?venueId=${venueId}`))).json()) as {
+      prices: Array<{ corroborations?: number }>;
+    };
+    expect(data.prices[0]?.corroborations).toBe(2);
   });
 
   it("keeps the corroborated figure when a third contributor disagrees", async () => {
@@ -1238,6 +1763,49 @@ describe("POST /api/price-submit corroboration", () => {
     expect(data.prices[0]?.mapCandidate?.priceGbp).toBe(4.2);
     expect(data.prices[0]?.mapCandidate?.corroborations).toBe(2);
   });
+
+  it("carries the corroborated candidate through a lost read-back race", async () => {
+    // A rival contributor's £9.00 became the freshest row between this
+    // write and the read-back. The fallback must still answer the submitter's
+    // OWN figure at one cautious voice - never the rival's price - but the
+    // corroborated candidate rides along so this client's map does not
+    // transiently un-paint.
+    const venueId = await realVenueId(7);
+    readBackState.override = [
+      {
+        venueId,
+        drinkCategory: "beer",
+        priceGbp: 9,
+        submittedAt: 5_000,
+        source: "community",
+        corroborations: 1,
+        mapCandidate: { priceGbp: 4.2, submittedAt: 4_000, corroborations: 2 },
+      },
+    ];
+    const price = await priceOf(
+      await submitAs("twelve_a", { venueId, drinkCategory: "beer", priceGbp: 4.5 }),
+    );
+    expect(price?.priceGbp).toBe(4.5);
+    expect(price?.corroborations).toBe(1);
+    expect(price?.mapCandidate).toEqual({
+      priceGbp: 4.2,
+      submittedAt: 4_000,
+      corroborations: 2,
+    });
+  });
+
+  it("invents no candidate when the read-back race ends in a degraded read", async () => {
+    const venueId = await realVenueId(8);
+    readBackState.override = [];
+    const price = await priceOf(
+      await submitAs("thirteen_a", { venueId, drinkCategory: "beer", priceGbp: 4.5 }),
+    );
+    // Absent stays absent: the submitter's own figure at one voice, and no
+    // fabricated map candidate a degraded read cannot vouch for.
+    expect(price?.priceGbp).toBe(4.5);
+    expect(price?.corroborations).toBe(1);
+    expect(price?.mapCandidate).toBeUndefined();
+  });
 });
 
 describe("POST /api/price-submit second-drinker confirmation", () => {
@@ -1265,6 +1833,46 @@ describe("POST /api/price-submit second-drinker confirmation", () => {
       dropIds?: string[];
     };
   };
+
+  it("keeps a signed-in price without a bill and shows it as unchecked", async () => {
+    const venueId = await realVenueId(22);
+    await authorizeContributor("user-noproof", "handle_noproof");
+    const res = await POST(
+      new Request("http://localhost/api/price-submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ venueId, drinkCategory: "beer", priceGbp: 4.5 }),
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ price: { venueId, priceGbp: 4.5, submittedAt: expect.any(Number) } });
+    expect(listVisiblePintDrops(venueId)).toMatchObject([{ priceGbp: 4.5, priceEvidence: "unchecked" }]);
+  });
+
+  it("tells one account reporting two figures that its pub now holds two prices", async () => {
+    const venueId = await realVenueId(20);
+    // A second REPORT, not a second tap: a different figure, so the
+    // duplicate-tap window (D10) leaves it alone. Since 7 Sept 2026 the drop
+    // lane's agreement is EXACT, so £4.50 and £4.60 are two prices rather than
+    // one repeated report, and the outcome says so - with ONE drinker behind
+    // them, because both carry this account's own authority key.
+    await submitAs("solo", { venueId, drinkCategory: "beer", priceGbp: 4.5 });
+    // The first figure's bill has been read and shows it (captain 5 Nov 2026):
+    // a split is read over a price that stands on its bill, never over two
+    // prices still waiting on theirs.
+    const { grantPintDropReceipt } = await import("@/lib/pintDrops");
+    const [first] = listVisiblePintDrops(venueId);
+    expect(grantPintDropReceipt(defined(first).id)).toBe(true);
+    const res = await submitAs("solo", { venueId, drinkCategory: "beer", priceGbp: 4.6 });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as ConfirmationBody;
+    expect(body.confirmationOutcome).toEqual({
+      status: "price_disagrees",
+      prices: [4.5, 4.6],
+      reporters: 1,
+    });
+    expect(listVisiblePintDrops(venueId).every((row) => !row.confirmation)).toBe(true);
+  });
 
   it("still tells the same account a REPEATED figure confirms nothing", async () => {
     const venueId = await realVenueId(21);
@@ -1314,6 +1922,35 @@ describe("POST /api/price-submit second-drinker confirmation", () => {
     expect(rows.map((row) => row.id)).toContain(confirming);
     expect(body.confirmationOutcome?.dropIds).toHaveLength(2);
   });
+
+  it("answers a retry with the confirmation on file, and mints no second", async () => {
+    const venueId = await realVenueId(22);
+    await submitAs("first", { venueId, drinkCategory: "beer", priceGbp: 4.5 });
+    const minted = (await (
+      await submitAs("second", { venueId, drinkCategory: "beer", priceGbp: 4.5 })
+    ).json()) as ConfirmationBody;
+    const retry = await submitAs("second", { venueId, drinkCategory: "beer", priceGbp: 4.5 });
+    expect(retry.status).toBe(201);
+    const body = (await retry.json()) as ConfirmationBody;
+    expect(body.confirmationOutcome?.status).toBe("already_confirmed");
+    expect(body.confirmationOutcome?.confirmation?.confirmationId).toBe(
+      minted.confirmationOutcome?.confirmation?.confirmationId,
+    );
+    const ids = new Set(
+      listVisiblePintDrops(venueId)
+        .map((row) => row.confirmation?.confirmationId)
+        .filter(Boolean),
+    );
+    expect(ids.size).toBe(1);
+  });
+
+  it("carries no outcome when no Pint Drop was paired", async () => {
+    const venueId = await realVenueId(23);
+    const res = await submitAs("coffee", { venueId, drinkCategory: "coffee", priceGbp: 3.2 });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as ConfirmationBody;
+    expect(body.confirmationOutcome).toBeUndefined();
+  });
 });
 
 describe("POST /api/price-submit report", () => {
@@ -1359,9 +1996,23 @@ describe("POST /api/price-submit report", () => {
     expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
   });
 
+  it("404s an id it does not know and 400s a missing one", async () => {
+    expect((await POST(reportAs("20.0.0.3", { action: "report", id: "nope" }))).status).toBe(404);
+    expect((await POST(reportAs("20.0.0.4", { action: "report" }))).status).toBe(400);
+  });
+
   it("rate-limits a second report of the same row by the same device", async () => {
     const id = await logOne("20.0.0.5");
     expect((await POST(reportAs("20.0.0.6", { action: "report", id }))).status).toBe(200);
     expect((await POST(reportAs("20.0.0.6", { action: "report", id }))).status).toBe(429);
+  });
+
+  it("never reads the report branch as a price submission", async () => {
+    const id = await logOne("20.0.0.7");
+    // No venueId, no price, no category: a report body that fell through to the
+    // submit path would 400 on the validator instead of landing as a flag.
+    const res = await POST(reportAs("20.0.0.8", { action: "report", id }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
   });
 });

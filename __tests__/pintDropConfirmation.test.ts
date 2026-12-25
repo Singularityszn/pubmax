@@ -5,7 +5,7 @@
 // unreachable. These cases hold the producer to the rules ADR 0010 already set
 // for a Community Price, read through the Pint Drop lane's own authority key.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DAY_MS } from "@/lib/dayMs";
 import {
@@ -16,7 +16,7 @@ import {
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
 import { priceStandingFor } from "@/lib/priceTier";
-import { authoritativePriceDrop } from "@/lib/venues";
+import { authoritativePriceDrop, confirmedPriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import {
   runSecondReporterPass,
@@ -106,6 +106,51 @@ describe("second independent reporter", () => {
     ).toBeNull();
   });
 
+  it("does not confirm two anonymous reports from one account", () => {
+    // #1436: an anonymous drop now carries the account's own authority key, so
+    // the anonymous lane buys a drinker no second voice. One account is one
+    // key, whichever lane each drop was posted in.
+    expect(
+      findSecondReporterConfirmation(
+        candidates(
+          drop({
+            id: "a",
+            visibility: "anonymous",
+            authorityKey: "key-one",
+            priceGbp: 4.2,
+          }),
+          drop({
+            id: "b",
+            visibility: "anonymous",
+            authorityKey: "key-one",
+            priceGbp: 4.2,
+            createdAt: new Date(NOW - 2 * DAY_MS).toISOString(),
+          }),
+        ),
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  it("confirms an anonymous report against another account's public one", () => {
+    const pair = findSecondReporterConfirmation(
+      candidates(
+        drop({
+          id: "a",
+          visibility: "anonymous",
+          authorityKey: "key-one",
+          priceGbp: 4.2,
+        }),
+        drop({ id: "b", authorityKey: "key-two", priceGbp: 4.2 }),
+      ),
+      NOW,
+    );
+    expect(pair).not.toBeNull();
+    expect(new Set([pair?.dropId, pair?.confirmingDropId])).toEqual(
+      new Set(["a", "b"]),
+    );
+  });
+
   it("does not confirm two unattributed reports", () => {
     // No authority key is no voice at all in this lane (migration 0117), which
     // is stricter than ADR 0010's single shared anonymous bucket and stays on
@@ -113,6 +158,43 @@ describe("second independent reporter", () => {
     expect(
       findSecondReporterConfirmation(
         candidates(drop({ id: "a" }), drop({ id: "b" })),
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  it("confirms when the agreeing report is old", () => {
+    expect(
+      findSecondReporterConfirmation(
+        candidates(
+          drop({ id: "a", authorityKey: "key-one" }),
+          drop({
+            id: "b",
+            authorityKey: "key-two",
+            createdAt: new Date(NOW - 400 * DAY_MS).toISOString(),
+          }),
+        ),
+        NOW,
+      ),
+    ).not.toBeNull();
+  });
+
+  it("does not re-mint over a venue that already holds a live confirmation", () => {
+    expect(
+      findSecondReporterConfirmation(
+        candidates(
+          drop({
+            id: "a",
+            authorityKey: "key-one",
+            confirmation: {
+              confirmationId: "held",
+              confirmedAt: new Date(NOW - DAY_MS).toISOString(),
+              basis: "second_reporter",
+              confirmingDropId: "b",
+            },
+          }),
+          drop({ id: "b", authorityKey: "key-two" }),
+        ),
         NOW,
       ),
     ).toBeNull();
@@ -203,6 +285,57 @@ describe("a confirmed half blocks nothing (F-7)", () => {
       new Set(["pint-a", "pint-b"]),
     );
   });
+
+  it("never answers a caller `already_confirmed` over the half's own figure", () => {
+    expect(
+      readSecondReporter(
+        candidates(
+          CONFIRMED_HALF,
+          drop({ id: "pint-a", priceGbp: 5.5, authorityKey: "key-one" }),
+        ),
+        NOW,
+        "key-two",
+      ),
+    ).toEqual({ kind: "awaiting" });
+  });
+});
+
+describe("the minted record", () => {
+  beforeEach(() => {
+    __resetPintDrops();
+    vi.restoreAllMocks();
+  });
+
+  it("mints one id across both drops of a confirmed pair", async () => {
+    addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 4.2 }));
+    addPintDrop(drop({ id: "b", authorityKey: "key-two", priceGbp: 4.2 }));
+
+    const outcome = await runSecondReporterPass(VENUE, NOW);
+    const confirmation = outcome.status === "confirmed" ? outcome.confirmation : undefined;
+    expect(confirmation?.basis).toBe("second_reporter");
+    expect(confirmation?.confirmationId).toMatch(/[0-9a-f-]{36}/);
+    expect(confirmation?.confirmingDropId).toBeTruthy();
+
+    const { pintDropsStore } = await import("@/lib/pintDropsStore");
+    const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
+    const ids = rows.map((row) => row.confirmation?.confirmationId);
+    expect(ids).toEqual([confirmation?.confirmationId, confirmation?.confirmationId]);
+  });
+
+  it("does not mint a second confirmation for a third agreeing drinker", async () => {
+    addPintDrop(drop({ id: "a", authorityKey: "key-one" }));
+    addPintDrop(drop({ id: "b", authorityKey: "key-two" }));
+    const first = await runSecondReporterPass(VENUE, NOW);
+    addPintDrop(drop({ id: "c", authorityKey: "key-three" }));
+    expect((await runSecondReporterPass(VENUE, NOW)).status).not.toBe("confirmed");
+
+    const { pintDropsStore } = await import("@/lib/pintDropsStore");
+    const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
+    expect(rows.find((row) => row.id === "c")?.confirmation).toBeUndefined();
+    expect(rows.find((row) => row.id === "a")?.confirmation?.confirmationId).toBe(
+      first.status === "confirmed" ? first.confirmation.confirmationId : "not confirmed",
+    );
+  });
 });
 
 // A pair confirmed at £4.50 five days ago, both rows carrying ONE record.
@@ -233,6 +366,27 @@ function pairAt450(): [PintDrop, PintDrop] {
 }
 
 describe("a later drinker at a confirmed pub (F12)", () => {
+  it.each([
+    { priceGbp: 5.2, drink: "Pint" },
+    { priceGbp: 4.5, drink: "Guinness" },
+  ])("does not call a new report a repeat of older reports: %o", async (current) => {
+    __resetPintDrops();
+    const rows = [
+      ...pairAt450(),
+      drop({
+        id: "repeat", authorityKey: "key-one", priceGbp: 4.5,
+        createdAt: new Date(NOW - 4 * DAY_MS).toISOString(),
+      }),
+      drop({
+        id: "current", authorityKey: "key-one", ...current,
+        createdAt: new Date(NOW).toISOString(),
+      }),
+    ];
+    rows.forEach(addPintDrop);
+    expect(await runSecondReporterPass(VENUE, NOW, "key-one", "current")).toEqual({
+      status: "awaiting_second_drinker",
+    });
+  });
 
   it("is never told that a different figure was already confirmed", () => {
     const reading = readSecondReporter(
@@ -247,6 +401,20 @@ describe("a later drinker at a confirmed pub (F12)", () => {
     );
     expect(reading.kind).not.toBe("already_confirmed");
   });
+
+  it("is told the price was already confirmed when their figure agrees with it", () => {
+    expect(
+      readSecondReporter(
+        candidates(
+          ...pairAt450(),
+          drop({ id: "c", authorityKey: "key-three", priceGbp: 4.5, createdAt: new Date(NOW).toISOString() }),
+        ),
+        NOW,
+        "key-three",
+        "c",
+      ),
+    ).toEqual({ kind: "already_confirmed", confirmation: PAIR_AT_450 });
+  });
 });
 
 describe("a confirmed pair with one drop withdrawn (F13)", () => {
@@ -260,6 +428,16 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
     expect(authoritativePriceDrop(candidates(a), NOW)).toBeNull();
     expect(authoritativePriceDrop(candidates(b), NOW)).toBeNull();
   });
+
+  it.each(["invalid", new Date(NOW + DAY_MS).toISOString()])(
+    "keeps the confirmation when the partner date is %s",
+    (createdAt) => {
+      const [a, b] = pairAt450();
+      const rows = [a, { ...b, createdAt }];
+      expect(confirmedPriceInputFor(candidates(...rows), NOW)).not.toBeNull();
+      expect(confirmedPriceDrop(rows, NOW)).toBe(a);
+    },
+  );
 
   it("stops reading Confirmed once a moderator hides the second drop", async () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 3 }));
@@ -296,6 +474,38 @@ describe("a newer agreed price at a confirmed pub (K13)", () => {
     const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
     expect(confirmedPriceInputFor(rows, NOW)?.priceGbp).toBe(5.2);
     expect(priceStandingFor({ confirmed: confirmedPriceInputFor(rows, NOW) }).priceGbp).toBe(5.2);
+  });
+
+  it("replaces the confirmed price even when more later reports repeat it", async () => {
+    [
+      ...pairAt450(),
+      drop({ id: "c", authorityKey: "key-three", priceGbp: 4.5, createdAt: at(4) }),
+      drop({ id: "d", authorityKey: "key-four", priceGbp: 4.5, createdAt: at(3) }),
+      drop({ id: "e", authorityKey: "key-five", priceGbp: 4.5, createdAt: at(2) }),
+      drop({ id: "f", authorityKey: "key-six", priceGbp: 5.2, createdAt: at(1) }),
+      drop({ id: "g", authorityKey: "key-seven", priceGbp: 5.2, createdAt: at(0) }),
+    ].forEach(addPintDrop);
+
+    const outcome = await runSecondReporterPass(VENUE, NOW, "key-seven", "g");
+    expect(outcome.status).toBe("confirmed");
+    expect(outcome.status === "confirmed" && new Set(outcome.dropIds)).toEqual(new Set(["f", "g"]));
+
+    const { pintDropsStore } = await import("@/lib/pintDropsStore");
+    const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
+    expect(confirmedPriceInputFor(rows, NOW)?.priceGbp).toBe(5.2);
+  });
+
+  it("does not re-mint when the later pair agrees with the confirmed price", () => {
+    expect(
+      findSecondReporterConfirmation(
+        candidates(
+          ...pairAt450(),
+          drop({ id: "c", authorityKey: "key-three", priceGbp: 4.5, createdAt: at(2) }),
+          drop({ id: "d", authorityKey: "key-four", priceGbp: 4.5, createdAt: at(0) }),
+        ),
+        NOW,
+      ),
+    ).toBeNull();
   });
 
   it("does not count a report made before the confirmation as newer evidence", () => {

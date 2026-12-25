@@ -133,6 +133,18 @@ function venueRows(): number {
 }
 
 describe("a suspended owner's saved list page", () => {
+  it("shows the signed-in owner their own venues and follower count", async () => {
+    session.viewer = "suspendedbob";
+    session.userId = "user-suspended";
+
+    await renderSuspendedList();
+
+    expect(venueRows()).toBe(1);
+    expect(host.textContent).not.toContain("has not saved any venues");
+    expect(host.textContent).toContain("1 venue");
+    expect(host.textContent).toContain("1 follower");
+  });
+
   it("keeps the list empty for another signed-in account", async () => {
     session.viewer = "alice";
     session.userId = "user-alice";
@@ -143,5 +155,12 @@ describe("a suspended owner's saved list page", () => {
     expect(host.textContent).toContain("@suspendedbob has not saved any venues to this list yet.");
     expect(host.textContent).toContain("0 followers");
     expect(requested).not.toContain("/api/saved-pubs");
+  });
+
+  it("keeps the list empty for a signed-out viewer", async () => {
+    await renderSuspendedList();
+
+    expect(venueRows()).toBe(0);
+    expect(requested).toEqual([]);
   });
 });

@@ -112,6 +112,7 @@ async function finishDelivery(): Promise<unknown> {
 }
 
 describe("request lifecycle delivery", () => {
+
   it("pushes a join request to the opted-in host but not an approval to the guest", async () => {
     for (const [token, platform, account] of [
       ["host-web", "web", "host-account"], ["host-phone", "android", "host-account"], ["guest-web", "web", "guest-account"],
@@ -225,6 +226,13 @@ describe("request lifecycle delivery", () => {
     expect(lifecycle.send).not.toHaveBeenCalled();
     if (kind === "join request") expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(1);
   });
+
+  it("contains a failed notice read inside the lifecycle callback", async () => {
+    deferCrewJoinNotice(async () => { throw new Error("read failed"); }, ORIGIN);
+
+    await expect(finishDelivery()).resolves.toBeUndefined();
+    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
+  });
 });
 
 describe("delivering a crew join notice", () => {
@@ -246,6 +254,29 @@ describe("delivering a crew join notice", () => {
     expect(resend.sent[0]!.idempotencyKey).toBe(`crew-join:crew_join_request:${REQUEST}`);
     expect(resend.sent[0]!.text).toContain(`${ORIGIN}/social/crews/${CREW}`);
     expect(resend.sent[0]!.html).toContain(`${ORIGIN}/social/crews/${CREW}`);
+  });
+
+  it("never throws when the address lookup or the email provider fails", async () => {
+    const failing = resendStub(500);
+    await expect(deliverCrewJoinNotice(requestNotice, deps({
+      emailProvider: () => failing.provider,
+    }))).resolves.toEqual({ inApp: true, email: "not_sent" });
+    await expect(deliverCrewJoinNotice(requestNotice, deps({
+      recipientAddress: async () => { throw new Error("auth down"); },
+    }))).resolves.toEqual({ inApp: true, email: "not_sent" });
+    await expect(deliverCrewJoinNotice(requestNotice, deps({
+      emailProvider: () => ({ send: async () => { throw new Error("boom"); } }),
+    }))).resolves.toEqual({ inApp: true, email: "not_sent" });
+  });
+
+  it("does not email a recipient with no address on file", async () => {
+    const resend = resendStub();
+    const outcome = await deliverCrewJoinNotice(
+      { ...requestNotice, recipientHandle: "no_email" },
+      deps({ emailProvider: () => resend.provider }),
+    );
+    expect(outcome).toEqual({ inApp: true, email: "not_sent" });
+    expect(resend.sent).toHaveLength(0);
   });
 
   it("escapes the crew title and handle in the email markup", async () => {
@@ -284,6 +315,11 @@ describe("who each notice goes to", () => {
     expect(await crewJoinRequestNotice(async () => preview, { handle: "new_face" }, CREW, REQUEST)).toEqual(requestNotice);
   });
 
+  it("sends nothing when the preview names no host", async () => {
+    const noHost: SocialCrewPublicPreviewSource = { ...preview, hostHandle: "" };
+    expect(await crewJoinRequestNotice(async () => noHost, { handle: "new_face" }, CREW, REQUEST)).toBeNull();
+  });
+
   it("sends an acceptance to the member the decision created, from the host", async () => {
     expect(await crewJoinAcceptedNotice(read(page), { handle: "soho_host" }, CREW, MEMBER, REQUEST)).toEqual({
       kind: "crew_join_accepted",
@@ -293,6 +329,22 @@ describe("who each notice goes to", () => {
       crewTitle: "Thursday in Soho",
       eventId: REQUEST,
     });
+  });
+
+  it("uses distinct email identities when two accepted requests reuse the same member", async () => {
+    const secondRequest = "8d6b0c1e-2a7d-4c55-9a3e-1b2c3d4e5f64";
+    const resend = resendStub();
+    for (const requestId of [REQUEST, secondRequest]) {
+      const notice = await crewJoinAcceptedNotice(read(page), { handle: "soho_host" }, CREW, MEMBER, requestId);
+      expect(notice).not.toBeNull();
+      await deliverCrewJoinNotice(notice!, deps({ emailProvider: () => resend.provider }));
+    }
+
+    expect(resend.sent.map((message) => ({ to: message.to, key: message.idempotencyKey }))).toEqual([
+      { to: "guest@example.com", key: `crew-join:crew_join_accepted:${REQUEST}` },
+      { to: "guest@example.com", key: `crew-join:crew_join_accepted:${secondRequest}` },
+    ]);
+    expect(resend.bodies).toHaveLength(2);
   });
 
   it("sends nothing when the new member is not on the page, or the read fails", async () => {

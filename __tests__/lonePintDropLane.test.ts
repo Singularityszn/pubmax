@@ -18,9 +18,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
+import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
+import { drinkLaneLogActionLabel, drinkLaneLogInvite } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import {
   confirmPintActionLabel,
@@ -28,6 +30,7 @@ import {
 } from "@/lib/pintDropSecondDrinker";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
+  PRICE_PENDING_LINE,
   venuePriceLane,
   venueBundlePrices,
   venueSourcedPrice,
@@ -191,6 +194,32 @@ describe("the second drinker's door on a logged-once price", () => {
       confirmPintActionName(4.5, "The Sir Christopher Hatton"),
     );
   });
+
+  it("is offered on an old report too, over its figure", () => {
+    const html = renderSelectedVenue(
+      [drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() })],
+      venue(),
+      null,
+      noop,
+    );
+    expect(html).toContain('data-pint-trust="logged-once"');
+    expect(html).toContain('data-testid="confirm-pint-cta"');
+    expect(html).toContain(confirmPintActionLabel(4.5));
+  });
+
+  it("is absent where the map already holds the pub's price", () => {
+    const html = renderSelectedVenue(
+      [drop({ authorityKey: "key-a" }), drop({ authorityKey: "key-b" })],
+      venue(),
+      null,
+      noop,
+    );
+    expect(html).not.toContain('data-testid="confirm-pint-cta"');
+  });
+
+  it("is absent when the sheet was handed no door", () => {
+    expect(renderSelectedVenue([drop()])).not.toContain('data-testid="confirm-pint-cta"');
+  });
 });
 
 describe("a lone public Pint Drop on the venue Overview", () => {
@@ -198,6 +227,52 @@ describe("a lone public Pint Drop on the venue Overview", () => {
     const html = renderSelectedVenue([drop()]);
     expect(html).toContain("£4.50");
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+  });
+
+  it("shows over a pub the curated dataset already priced, above the baseline", () => {
+    const html = renderSelectedVenue([drop()], venue({ cheapestPrice: 6.2 }));
+    expect(html).toContain("£4.50");
+    expect(html).not.toContain("Baseline on record");
+  });
+
+  it("two drops from ONE drinker stay provisional, because that is still one report", () => {
+    const drops = [
+      drop({ priceGbp: 4.5, handle: "tester", authorityKey: "account-tester" }),
+      drop({
+        priceGbp: 4.6,
+        handle: "tester",
+        authorityKey: "account-tester",
+        createdAt: new Date(NOW - 2 * DAY_MS).toISOString(),
+      }),
+    ];
+    expect(corroboratedPriceDrop(drops)).toBeNull();
+    const html = renderSelectedVenue(drops);
+    expect(html).toContain("£4.50");
+  });
+
+  it("two independent drinkers take the contributor lane and drop the line", () => {
+    const drops = [
+      drop({ priceGbp: 4.5, handle: "tester", authorityKey: "account-tester" }),
+      drop({
+        priceGbp: 4.5,
+        handle: "second_drinker",
+        authorityKey: "account-second",
+        createdAt: new Date(NOW - 2 * DAY_MS).toISOString(),
+      }),
+    ];
+    const html = renderSelectedVenue(drops);
+    expect(html).not.toContain("Latest price from a drinker");
+    expect(html).toContain("£4.50");
+  });
+
+  it("an old report keeps its figure and standing without its date", () => {
+    const html = renderSelectedVenue([
+      drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
+    ]);
+    expect(html).toContain("£4.50");
+    expect(html).not.toContain("Price reported 6 Jun");
+    expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+    expect(html).toContain('data-pint-trust="logged-once"');
   });
 
   it("never moves the map: the projection and the corroboration gate are untouched", () => {
@@ -217,8 +292,30 @@ describe("a lone public Pint Drop on the venue Overview", () => {
 
 /** The exact absence wording the prices-by-drink block owns, in beer. */
 const BEER_ABSENCE_NOTE = drinkLensEmptyVenueNote("regular beer", "ready");
+const BEER_LOG_INVITE = drinkLaneLogInvite("beer", "ready") as string;
 
 describe("the prices-by-drink block over a lone Pint Drop", () => {
+  it("says nothing is logged here only when nothing is", () => {
+    expect(renderSelectedVenue([])).toContain(BEER_ABSENCE_NOTE);
+  });
+
+  it("prints a price on record without an absence line", () => {
+    const html = renderSelectedVenue([], venue({ cheapestPrice: 6, cheapestPint: "Lager" }));
+    expect(html).toContain("£6.00");
+    expect(html).not.toContain(BEER_ABSENCE_NOTE);
+  });
+
+  it("holds that line over a drinker's own report, which IS a log", () => {
+    const html = renderSelectedVenue([drop()]);
+    expect(html).not.toContain(BEER_ABSENCE_NOTE);
+    expect(html).not.toContain(BEER_LOG_INVITE);
+    expect(html).not.toContain(drinkLaneLogActionLabel("beer"));
+  });
+
+  it("prints the figure ONCE: the block above never repeats the lane's own", () => {
+    expect(renderSelectedVenue([drop()]).split("£4.50").length - 1).toBe(1);
+  });
+
   it("words no absence anywhere in the sheet while the lane answers", () => {
     const html = renderSelectedVenue([drop()]);
     for (const absence of [
@@ -229,6 +326,13 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
     ]) {
       expect(html, absence).not.toContain(absence);
     }
+  });
+
+  it("still says so for a drink the report is not about", () => {
+    // A pint report answers nothing about coffee, so the coffee lane keeps its
+    // own honest absence.
+    const html = renderSelectedVenue([drop()], venue(), "coffee");
+    expect(html).toContain(drinkLensEmptyVenueNote("regular coffee", "ready"));
   });
 });
 
@@ -265,6 +369,19 @@ describe("the phone peek chip over a lone Pint Drop", () => {
     });
   });
 
+  it("answers null only when the pub has no price at all, which is the ONE branch that may say so", () => {
+    expect(peekChipFor([])).toBeNull();
+    // An old report is still a visible public drop, so the chip keeps it.
+    expect(
+      peekChipFor([drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() })]),
+    ).toEqual({
+      figure: "£4.50",
+      priceGbp: 4.5,
+      observed: true,
+      trust: "logged-once",
+    });
+  });
+
   it("keeps the baseline figure for a published price", () => {
     const published = venue({
       cheapestPrice: 6.2,
@@ -285,4 +402,41 @@ describe("the phone peek chip over a lone Pint Drop", () => {
       trust: null,
     });
   });
+
+  it("keeps the baseline figure for a price nobody published", () => {
+    expect(peekChipFor([], venue({ cheapestPrice: 6.2 }))).toEqual({
+      figure: "£6.20",
+      priceGbp: 6.2,
+      observed: true,
+      trust: null,
+    });
+  });
+
+  it.each(["ready", "idle", "unavailable"] as const)(
+    "keeps a lone logged price in the peek during a %s read",
+    (dropReadStatus) => {
+      const base = venue();
+      const provisional = provisionalPriceDrop([drop()], NOW);
+      if (!provisional) throw new Error("The fixture must contain one provisional price.");
+      const html = renderToStaticMarkup(createElement(VenuePeekPintPrice, {
+        venueId: base.id,
+        isPub: true,
+        lane: venuePriceLane(base, null, null, {}, {
+          priceGbp: provisional.priceGbp as number,
+          observedAt: provisional.createdAt,
+        }),
+        bundle: {},
+        pintTrust: "logged-once",
+        detailLoading: false,
+        priceReadStatus: "ready",
+        dropReadStatus,
+        onLog: noop,
+      }));
+      expect(html).toContain("£4.50");
+        expect(html).not.toContain("No price yet");
+      expect(html).not.toContain("Be the first");
+      expect(html).not.toContain(PRICE_PENDING_LINE);
+      expect(html).not.toContain("could not read");
+    },
+  );
 });

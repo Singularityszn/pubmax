@@ -11,11 +11,15 @@ import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
 import CoffeePilotSheet from "@/components/map/CoffeePilotSheet";
 import { TodayCoffee } from "@/components/today/TodayDaytimeSections";
 import OpenTableCard from "@/components/social/OpenTableCard";
+import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
 import MapOpeningEarly from "@/components/map/MapOpeningEarly";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
+import { OgPintReceipt } from "@/lib/ogPintReceipt";
+import { buildPintReceipt, buildReceiptShareText, buildPersonalReceiptShareText } from "@/lib/pintReceipt";
 import type { Filters, Venue } from "@/lib/venues";
 import { encodeDrinkLensSearch } from "@/lib/crawlUrl";
 import { venueShareLens } from "@/lib/venueShareLens";
+import { summonShareText, summonText } from "@/lib/summonMates";
 import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
 
 const SOURCE = "https://example.com/price-evidence";
@@ -58,6 +62,65 @@ describe("price views omit evidence while preserving their answer", () => {
       expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(false);
       expect(host.querySelector('button[popovertarget="early-venue-0"]')).not.toBeNull();
       expect(host.querySelector('a[href="/map?sel=v"]')).not.toBeNull();
+    }
+  });
+
+  it("keeps the price and map link in shares without evidence text", () => {
+    const map = "https://pubmaxxing.com/map?sel=v";
+    for (const text of [summonText("The Dog", "20:00", price), summonShareText("The Dog", "20:00", price, map)]) {
+      expect(text).toContain("Lager (pint): £5.20.");
+      expect(text).not.toMatch(/Evidence publisher|price-evidence|2026|October|Source:/);
+    }
+    expect(summonShareText("The Dog", "20:00", price, map)).toContain(map);
+  });
+
+  it("shares the Pint Line total without price evidence", async () => {
+    const share = vi.fn<(payload: ShareData) => Promise<void>>(async () => undefined);
+    vi.stubGlobal("navigator", { share });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () => { root.render(<PintLine crawl={crawl} />); });
+      const button = [...host.querySelectorAll("button")].find((node) => node.textContent === "Share the line");
+      expect(button).toBeDefined();
+      await act(async () => { button!.click(); });
+      expect(share).toHaveBeenCalledOnce();
+      const payload = share.mock.calls[0]?.[0];
+      expect(payload).toMatchObject({ title: "Test route", text: "Test route: 1 stop, about 0 min on foot, £5.20 subtotal for a pint at every stop." });
+      expect(JSON.stringify(payload)).not.toMatch(/Evidence publisher|2026-10-09|9 October 2026/);
+    } finally {
+      await act(async () => { root.unmount(); });
+      canvas.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the cafe location credit", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(surfaces.coffee);
+    expect(host.querySelector('a[href="https://www.openstreetmap.org/copyright"]')).not.toBeNull();
+  });
+
+  it.each(["full", "stub", "image"] as const)("omits price evidence from the %s receipt", (variant) => {
+    const receipt = buildPintReceipt({
+      venueName: "The Dog", drink: "Lager", measure: "pint", priceGbp: 5.2,
+      createdAt: READ, handle: "host", priceEvidence: "receipt",
+    });
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(variant === "image"
+      ? <OgPintReceipt receipt={receipt} top={0} left={0} />
+      : <PintReceiptPaper receipt={receipt} variant={variant} />);
+    expect(host.textContent).toContain("£5.20");
+    expect(host.textContent).toContain("Lager");
+    expect(host.querySelector("time")).toBeNull();
+    expect(host.textContent).not.toContain(receipt.loggedOn);
+    expect(host.textContent).not.toMatch(/Checked against the bill|Logged by a drinker/);
+    for (const text of [buildReceiptShareText(receipt), buildPersonalReceiptShareText(receipt)]) {
+      expect(text).toContain("Lager at The Dog, £5.20.");
+      expect(text).not.toContain(receipt.loggedOn);
+      expect(text).not.toContain(receipt.bill);
     }
   });
 

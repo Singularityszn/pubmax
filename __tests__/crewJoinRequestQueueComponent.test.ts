@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { liveShareSnapshot } from "@/lib/planLiveLocationShare";
+import { liveShareSnapshot, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
@@ -349,6 +349,109 @@ it.each([403, 404, "preview"] as const)("keeps account Stop after the Crew refre
   expect(button("Stop sharing")).toBeUndefined();
 });
 
+it.each([403, 404, "preview"] as const)("restores account Stop after navigation with a %s Crew read", async (result) => {
+  state.liveLocationEnabled = true;
+  setProviderIdentity("supabase", "crew-location-owner");
+  let fix!: PositionCallback;
+  const geolocation = { watchPosition: vi.fn((success: PositionCallback) => { fix = success; return 7; }), clearWatch: vi.fn(), getCurrentPosition: vi.fn() };
+  Object.defineProperty(navigator, "geolocation", { configurable: true, value: geolocation });
+  const button = (text: string) => Array.from(container.querySelectorAll("button")).find((node) => node.textContent === text);
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  await act(async () => button("Share my location tonight")!.click());
+  await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+  expect(state.sharing).toBe(true);
+  await act(async () => root.render(null));
+  state.crewReadResult = result;
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  expect(container.textContent).not.toContain("Private mate");
+  expect(button("Stop sharing")).toBeDefined();
+  await act(async () => root.render(null));
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 503 }));
+  await stopLiveLocationShare({ planId: "60000000-0000-4000-8000-000000000001", via: "crew" });
+  expect(liveShareSnapshot("60000000-0000-4000-8000-000000000001").status).toBe("failed");
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  expect(container.textContent).not.toContain("Private mate");
+  expect(button("Stop sharing")).toBeDefined();
+  await act(async () => button("Stop sharing")!.click());
+  expect(state.sharing).toBe(false);
+  expect(liveShareSnapshot("60000000-0000-4000-8000-000000000001").status).toBe("off");
+  expect(button("Stop sharing")).toBeUndefined();
+  expect(geolocation.watchPosition).toHaveBeenCalledTimes(1);
+});
+
+it("lets an open-crawl member recover from failure and mark Here once", async () => {
+  state.arrival = { open: true, here: false, refreshAt: null };
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  const button = () => Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "I'm here");
+  await vi.waitFor(() => expect(button()).toBeDefined());
+  state.arrivalFails = true;
+  await act(async () => button()!.click());
+  expect(button()!.getAttribute("aria-pressed")).toBe("false");
+  expect(arrivalsTracked).not.toHaveBeenCalled();
+  state.arrivalFails = false;
+  await act(async () => button()!.click());
+  const arrived = container.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+  expect(arrived?.disabled).toBe(true);
+  expect(arrivalsTracked).toHaveBeenCalledWith([{ deliveryToken: "signed", guestsArrived: "1" }]);
+  await act(async () => arrived!.click());
+  expect(arrivalsTracked).toHaveBeenCalledTimes(1);
+  expect(state.arrival?.here).toBe(true);
+});
+
+it("refreshes the arrival control at the server's opening and closing boundaries", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  const opensAt = Date.parse("2026-08-23T23:00:00Z");
+  const closesAt = Date.parse("2026-08-25T06:30:00Z");
+  vi.setSystemTime(opensAt - 1_000);
+  state.arrival = { open: false, here: false, refreshAt: opensAt };
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  const button = () => container.querySelector<HTMLButtonElement>('button[aria-pressed]');
+  expect(button()?.disabled).toBe(true);
+
+  state.arrival = { open: true, here: false, refreshAt: closesAt };
+  await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+  expect(button()?.disabled).toBe(false);
+
+  state.arrival = { open: false, here: false, refreshAt: null };
+  await act(async () => { await vi.advanceTimersByTimeAsync(closesAt - opensAt); });
+  expect(button()?.disabled).toBe(true);
+});
+
+it.each([false, true])("rechecks an unchanged arrival boundary when open=%s", async (open) => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  const boundary = Date.parse("2026-08-23T23:00:00Z");
+  vi.setSystemTime(boundary - 1_000);
+  state.arrival = { open, here: false, refreshAt: boundary };
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  const button = () => container.querySelector<HTMLButtonElement>('button[aria-pressed]');
+  expect(button()?.disabled).toBe(!open);
+  const readsBeforeBoundary = state.crewReadCount;
+
+  await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+  expect(state.crewReadCount).toBe(readsBeforeBoundary + 1);
+  expect(button()?.disabled).toBe(!open);
+
+  state.arrival = { open: !open, here: false, refreshAt: null };
+  await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+  expect(state.crewReadCount).toBe(readsBeforeBoundary + 2);
+  expect(button()?.disabled).toBe(open);
+});
+
+it.each(["focus", "visibilitychange"])("refreshes arrival availability on %s", async (event) => {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  state.arrival = { open: false, here: false, refreshAt: null };
+  await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
+  const button = () => container.querySelector<HTMLButtonElement>('button[aria-pressed]');
+  expect(button()?.disabled).toBe(true);
+  state.arrival = { open: true, here: false, refreshAt: null };
+  await act(async () => {
+    (event === "focus" ? window : document).dispatchEvent(new Event(event));
+  });
+  expect(button()?.disabled).toBe(false);
+  await act(async () => button()!.click());
+  expect(state.arrival?.here).toBe(true);
+});
+
 describe("host join-request queue", () => {
   it.each([false, true])("adds attendance controls after accepting a guest, pending mark=%s", async (pendingMark) => {
     state.attendanceEnabled = true;
@@ -402,6 +505,41 @@ describe("host join-request queue", () => {
     expect(document.activeElement?.id).toBe("crew-join-requests-title");
   });
 
+  it("opens the host queue for a friends-only crew", async () => {
+    state.visibility = "friends";
+    await act(async () => {
+      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.textContent).toContain("Requests to join");
+    expect(container.querySelector('a[href="/u/bob"]')).not.toBeNull();
+  });
+
+  it("loads the next request after a decision at the 50-row boundary", async () => {
+    state.queue = Array.from({ length: 51 }, (_, index) => ({
+      requestId: `80000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      requesterHandle: `bob${index + 1}`,
+    }));
+    await act(async () => {
+      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.textContent).toContain("More requests are waiting.");
+    expect(container.textContent).not.toContain("@bob51");
+    const firstAccept = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Approve @bob1"]',
+    );
+    expect(firstAccept).not.toBeNull();
+
+    await act(async () => firstAccept!.click());
+    await settle();
+
+    expect(container.textContent).toContain("@bob51");
+    expect(container.textContent).not.toContain("More requests are waiting.");
+  });
+
   it("hides a loaded private queue while identity is unresolved", async () => {
     await act(async () => {
       root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
@@ -415,6 +553,48 @@ describe("host join-request queue", () => {
     });
 
     expect(container.textContent).not.toContain("@bob");
+  });
+
+  it("does not carry a host decision notice into a resolved sign-out", async () => {
+    await act(async () => {
+      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
+    });
+    await settle();
+
+    const accept = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Approve @bob"]',
+    );
+    expect(accept).not.toBeNull();
+    await act(async () => accept!.click());
+    await settle();
+    expect(container.textContent).toContain("@bob joined the crew.");
+
+    state.provider = "signed-out";
+    state.accountRevision = 2;
+    await act(async () => {
+      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.textContent).not.toContain("@bob");
+  });
+
+  it("does not show protected feedback above a failed crew refresh", async () => {
+    await act(async () => {
+      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
+    });
+    await settle();
+    state.crewUnavailableAfterFirst = true;
+
+    const accept = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Approve @bob"]',
+    );
+    expect(accept).not.toBeNull();
+    await act(async () => accept!.click());
+    await settle();
+
+    expect(container.textContent).toContain("Could not load this crew.");
+    expect(container.textContent).not.toContain("@bob joined the crew.");
   });
 
   it("does not restore the previous host queue before a new identity refresh", async () => {
@@ -499,6 +679,25 @@ describe("host join-request queue", () => {
 
     expect(container.textContent).toContain("@dave");
     expect(container.textContent).not.toContain("@bob-from-old-account");
+  });
+
+  it("refreshes a request that another manager decided first", async () => {
+    state.decisionFails = true;
+    await act(async () => {
+      root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
+    });
+    await settle();
+
+    const accept = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Approve @bob"]',
+    );
+    expect(accept).not.toBeNull();
+    await act(async () => accept!.click());
+    await settle();
+
+    expect(container.querySelector('a[href="/u/bob"]')).toBeNull();
+    expect(container.textContent).toContain("Social Crew changed before this request.");
+    expect(document.activeElement?.id).toBe("crew-join-requests-title");
   });
 
   it("drops a stale manager queue when crew authority changes", async () => {

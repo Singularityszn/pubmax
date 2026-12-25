@@ -72,6 +72,20 @@ beforeEach(() => {
 });
 
 describe("GET /api/profiles/[handle]/following", () => {
+  it("returns no follow graph during the full Social rollback", async () => {
+    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
+    await memoryFollowStore.follow("ken", "sam");
+
+    const res = await following("ken");
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "Social is in preview right now.",
+      code: "SOCIAL_PREVIEW",
+      retryable: false,
+    });
+  });
+
   it("returns enriched rows for handles a profile follows", async () => {
     await memoryFollowStore.follow("ken", "sam");
     await memoryFollowStore.follow("ken", "lee");
@@ -86,6 +100,27 @@ describe("GET /api/profiles/[handle]/following", () => {
     }
   });
 
+  it("projects an owned avatar onto a followee when one exists", async () => {
+    // An owned avatar only exists on a CLAIMED handle - the upload is bound to
+    // the owner's own session - so the followee is seeded linked, the way the
+    // rest of the public avatar reads already require.
+    __seedMemoryOwnedProfile("sam", "user-sam");
+    await memoryFollowStore.follow("ken", "sam");
+    const profile = await memoryProfileStore.getByHandle("sam");
+    await memoryProfileStore.setOwnedImage("sam", "avatar", {
+      objectKey: profileImageServingKey("avatar", profile!.id, AVATAR_GENERATION),
+      generation: AVATAR_GENERATION,
+      moderationState: "approved",
+    });
+
+    const body = await (await following("ken")).json();
+    expect(body.following).toEqual([
+      followEntry("sam", {
+        avatarUrl: `/api/avatar/${profile!.id}/${AVATAR_GENERATION}`,
+      }),
+    ]);
+  });
+
   it.each([
     ["following", GET, "listFollowing"],
     ["followers", getFollowers, "listFollowers"],
@@ -98,10 +133,10 @@ describe("GET /api/profiles/[handle]/following", () => {
   });
 
   describe.each([
-    ["following", GET],
-    ["followers", getFollowers],
-    ["lot", getLot],
-  ] as const)("/%s and a withdrawn handle", (relation, get) => {
+    ["following", GET, "listFollowing"],
+    ["followers", getFollowers, "listFollowers"],
+    ["lot", getLot, "listMutuals"],
+  ] as const)("/%s and a withdrawn handle", (relation, get, list) => {
     const read = async (handle: string) => {
       const profileReads = vi.spyOn(memoryProfileStore, "getByHandle");
       const before = profileReads.mock.calls.length;
@@ -125,6 +160,55 @@ describe("GET /api/profiles/[handle]/following", () => {
       expect(unknown).toMatchObject({ status: 200, body: { [relation]: [] } });
       expect(await read("gone_bob")).toEqual(unknown);
     });
+
+    it.each([
+      ["the profile read", () => vi.spyOn(memoryProfileStore, "getByHandle").mockRejectedValue(new Error("down"))],
+      ["the whole list read", () => vi.spyOn(memoryFollowStore, list).mockRejectedValue(new Error("down"))],
+      ["only the follow rows, which an unknown handle never reaches", () => {
+        const real = memoryFollowStore[list];
+        vi.spyOn(memoryFollowStore, list).mockImplementation(async (handle) => {
+          if (await memoryProfileStore.getByHandle(handle)) throw new Error("down");
+          return real.call(memoryFollowStore, handle);
+        });
+      }],
+    ])("gives the same answer as an unknown handle when %s fails", async (_case, fail) => {
+      fail();
+      expect(await read("gone_bob")).toEqual(await read("nobody_here"));
+    });
+  });
+
+  it("returns { following: [] } for a handle that follows nobody", async () => {
+    await memoryFollowStore.follow("sam", "ken");
+
+    const res = await following("ken");
+    expect(res.status).toBe(200);
+    expectNoStore(res);
+    expect(await res.json()).toEqual({ following: [] });
+  });
+
+  it("returns { following: [] } for an unknown handle with no profile at all", async () => {
+    const res = await following("ghost");
+    expect(res.status).toBe(200);
+    expectNoStore(res);
+    expect(await res.json()).toEqual({ following: [] });
+  });
+
+  it("normalizes the queried handle before resolving its followees", async () => {
+    await memoryFollowStore.follow("ken", "sam");
+
+    const atKen = await following("@Ken");
+    expect(await atKen.json()).toEqual({ following: [followEntry("sam")] });
+
+    const upperKen = await following("KEN");
+    expect(await upperKen.json()).toEqual({ following: [followEntry("sam")] });
+  });
+
+  it("never 500s on a blank / junk handle that normalizes to empty", async () => {
+    for (const junk of ["   ", "@", "@@@", "!!!", "###"]) {
+      const res = await following(junk);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ following: [] });
+    }
   });
 
   it("isolates one follower's followees from another's", async () => {
@@ -137,6 +221,15 @@ describe("GET /api/profiles/[handle]/following", () => {
     expect(await (await following("lee")).json()).toEqual({
       following: [followEntry("zoe")],
     });
+  });
+
+  it("reflects an unfollow — the dropped followee leaves the list", async () => {
+    await memoryFollowStore.follow("ken", "sam");
+    await memoryFollowStore.follow("ken", "lee");
+    await memoryFollowStore.unfollow("ken", "sam");
+
+    const res = await following("ken");
+    expect(await res.json()).toEqual({ following: [followEntry("lee")] });
   });
 
   it("returns a JSON body of exactly { following } and leaks no profile_id / actor_hash / raw id", async () => {
@@ -152,6 +245,31 @@ describe("GET /api/profiles/[handle]/following", () => {
     expect(blob).not.toMatch(/follower_?id/i);
     expect(blob).not.toMatch(/followee_?id/i);
     expect(blob).not.toMatch(/actor_?hash/i);
+  });
+
+  it("reads every followee in ONE store round trip, not one per handle", async () => {
+    // The route is public, unpaginated and unauthenticated, so a point read per
+    // follower fans out one backend call per row on a well-followed profile.
+    for (const followee of ["sam", "lee", "zoe", "ash"]) {
+      await memoryFollowStore.follow("ken", followee);
+    }
+    const batch = vi.spyOn(memoryProfileStore, "getPublicCardsByHandles");
+    const point = vi.spyOn(memoryProfileStore, "getByHandle");
+
+    const body = await (await following("ken")).json();
+    expect(followingHandles(body)).toEqual(new Set(["sam", "lee", "zoe", "ash"]));
+    expect(batch).toHaveBeenCalledTimes(1);
+    expect(batch).toHaveBeenCalledWith(
+      expect.arrayContaining(["sam", "lee", "zoe", "ash"]),
+    );
+    // The follow store resolves the FOLLOWER itself; no followee is point-read.
+    const pointReads = point.mock.calls.map(([handle]) => handle);
+    expect(pointReads).not.toContain("sam");
+    expect(pointReads).not.toContain("lee");
+    expect(pointReads).not.toContain("zoe");
+    expect(pointReads).not.toContain("ash");
+    batch.mockRestore();
+    point.mockRestore();
   });
 
   it("keeps the whole list when the profile read for its names and faces fails", async () => {

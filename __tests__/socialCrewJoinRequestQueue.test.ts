@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import * as socialCrewsUi from "@/lib/socialCrewsUi";
 import {
   createSocialCrewStore,
   type SocialCrewStoreDependencies,
@@ -68,5 +69,22 @@ describe("Social Crew host join-request queue", () => {
       code: "UNAVAILABLE",
       status: 503,
     });
+  });
+
+  it("parses only the private display contract used by the host UI", () => {
+    const parse = (socialCrewsUi as unknown as {
+      parseCrewJoinRequestQueue(value: unknown): unknown;
+    }).parseCrewJoinRequestQueue;
+
+    expect(parse(queue)).toEqual(queue);
+    expect(
+      parse({ items: [{ ...queue.items[0], requesterHandle: "" }], hasMore: false }),
+    ).toBeNull();
+    expect(
+      parse({
+        items: [{ ...queue.items[0], requesterAccountId: ACCOUNT_ID }],
+        hasMore: false,
+      }),
+    ).toBeNull();
   });
 });

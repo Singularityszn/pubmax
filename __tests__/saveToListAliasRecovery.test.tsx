@@ -122,6 +122,25 @@ describe("SaveToListControl when the alias lookup fails and then recovers", () =
     expect(ui.toast()).toBe(`Saved to "${LIST}" on this device`);
   });
 
+  it("keeps the old save and its note when Create & save names the list it is in, twice", async () => {
+    window.localStorage.setItem(STORAGE_KEY, ORIGINAL_RAW);
+    const ui = await openAfterFailedAliasRead();
+    expect(ui.chip(LIST).getAttribute("aria-pressed")).toBe("false");
+
+    aliasReadsFail = false;
+    await ui.createWith(LIST);
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(ORIGINAL_RAW);
+    expect(ui.chip(LIST).getAttribute("aria-pressed")).toBe("true");
+    expect(ui.toast()).toBe(`Saved to "${LIST}" on this device`);
+
+    await ui.createWith(LIST);
+
+    expect(ui.chip(LIST).getAttribute("aria-pressed")).toBe("true");
+    expect(ui.toast()).toBe(`Saved to "${LIST}" on this device`);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(ORIGINAL_RAW);
+  });
+
   it("removes the old save, then saves the pub again, once a read has recovered the lookup", async () => {
     window.localStorage.setItem(STORAGE_KEY, ORIGINAL_RAW);
     const ui = await openAfterFailedAliasRead();

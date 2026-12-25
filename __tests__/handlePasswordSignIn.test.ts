@@ -51,9 +51,40 @@ describe("resolveAuthEmailForHandle", () => {
       expect(getByHandle).toHaveBeenCalledWith("karan");
     }
   });
+
+  it("answers null for a handle nobody owns, and never throws it back", async () => {
+    const { resolveAuthEmailForHandle } = await import("@/lib/handlePasswordSignIn");
+    getByHandle.mockResolvedValue(null);
+    await expect(resolveAuthEmailForHandle("ghost")).resolves.toBeNull();
+    expect(getUserById).not.toHaveBeenCalled();
+  });
+
+  it("answers null for a profile with no linked account", async () => {
+    const { resolveAuthEmailForHandle } = await import("@/lib/handlePasswordSignIn");
+    getByHandle.mockResolvedValue({ userId: null });
+    await expect(resolveAuthEmailForHandle("legacy")).resolves.toBeNull();
+  });
+
+  it("answers null for an empty handle without asking the store", async () => {
+    const { resolveAuthEmailForHandle } = await import("@/lib/handlePasswordSignIn");
+    await expect(resolveAuthEmailForHandle("!!!")).resolves.toBeNull();
+    expect(getByHandle).not.toHaveBeenCalled();
+  });
 });
 
 describe("accountHasPassword", () => {
+  it("reports the boolean the read answered with", async () => {
+    const { accountHasPassword } = await import("@/lib/handlePasswordSignIn");
+    rpc.mockResolvedValueOnce({ data: true, error: null });
+    await expect(accountHasPassword("user-1")).resolves.toBe(true);
+    expect(rpc).toHaveBeenCalledWith("account_has_password", {
+      p_user_id: "user-1",
+    });
+
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    await expect(accountHasPassword("user-1")).resolves.toBe(false);
+  });
+
   it("says it could not tell rather than guessing", async () => {
     const { accountHasPassword } = await import("@/lib/handlePasswordSignIn");
 
@@ -115,6 +146,20 @@ describe("signInWithEmailPassword", () => {
     });
   });
 
+  it("reads a refused grant's body to its end rather than leaving it open", async () => {
+    const { signInWithEmailPassword } = await import("@/lib/handlePasswordSignIn");
+    const refused = Response.json(
+      { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" },
+      { status: 400 },
+    );
+    vi.stubGlobal("fetch", vi.fn(async () => refused));
+
+    await expect(
+      signInWithEmailPassword("owner@example.com", "Pubmaxx1!"),
+    ).resolves.toBe("invalid");
+    expect(refused.bodyUsed).toBe(true);
+  });
+
   it("answers null, not invalid, when GoTrue fails for any other reason", async () => {
     const { signInWithEmailPassword } = await import("@/lib/handlePasswordSignIn");
     vi.stubGlobal(
@@ -136,6 +181,33 @@ describe("signInWithEmailPassword", () => {
     await expect(
       signInWithEmailPassword("owner@example.com", "Pubmaxx1!"),
     ).resolves.toBeNull();
+  });
+
+  it("answers banned when GoTrue refuses a banned account", async () => {
+    const { signInWithEmailPassword } = await import("@/lib/handlePasswordSignIn");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { code: 400, error_code: "user_banned", msg: "User is banned" },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(
+      signInWithEmailPassword("owner@example.com", "Pubmaxx1!"),
+    ).resolves.toBe("banned");
+  });
+
+  it("does not spend a request on a password below the length floor", async () => {
+    const { signInWithEmailPassword } = await import("@/lib/handlePasswordSignIn");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      signInWithEmailPassword("owner@example.com", "short"),
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("accepts a password that predates the character rules", async () => {

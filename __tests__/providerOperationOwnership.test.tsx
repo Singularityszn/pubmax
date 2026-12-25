@@ -26,6 +26,7 @@ type Result = { error: string | null; navigating?: boolean };
 let root: Root;
 let host: HTMLDivElement;
 let updateAccount: (user: User | null) => void;
+let setMounted: (mounted: boolean) => void;
 let start: ReturnType<typeof vi.fn<() => Promise<Result>>>;
 let signOut: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let cancel: ReturnType<typeof vi.fn<AuthContextValue["cancelAuthAttempt"]>>;
@@ -36,8 +37,8 @@ const account: User = {
 
 function Fixture({ surface, initialUser = null, addAccount = false }: { surface: "page" | "nav"; initialUser?: User | null; addAccount?: boolean }) {
   const [user, setUser] = useState(initialUser);
-  const [mounted] = useState(true);
-  useEffect(() => { updateAccount = setUser; }, []);
+  const [mounted, mount] = useState(true);
+  useEffect(() => { updateAccount = setUser; setMounted = mount; }, []);
   const session: Session | null = user ? {
     user, access_token: `ownership-access-${user.id}`, refresh_token: `ownership-refresh-${user.id}`,
     expires_in: 3600, token_type: "bearer",
@@ -73,6 +74,9 @@ function alertText(): string | null {
   return host.querySelector('[role="alert"]')?.textContent ?? null;
 }
 async function click(button: HTMLButtonElement) { await act(async () => button.click()); }
+async function pageShow(persisted = true) {
+  await act(async () => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted })));
+}
 async function mount(surface: "page" | "nav", user: User | null = null, addAccount = false) {
   setProviderIdentity("supabase", user?.id ?? null);
   await act(async () => root.render(createElement(Fixture, { surface, initialUser: user, addAccount })));
@@ -110,7 +114,103 @@ describe.each(["page", "nav"] as const)("%s provider operation ownership", (surf
     expect(alertText()?.trim() ?? null).toBe(settlement === "success" ? null : settlement === "error"
       ? "Provider refused this attempt." : "Sign-in could not be started. Try again.");
   });
+
+  // The page is leaving for the provider, so a second tap must not start a
+  // second attempt; a back-forward cache restore still releases the controls.
+  it("keeps controls busy while the browser navigates to the provider", async () => {
+    const result = deferred<Result>(); start.mockReturnValue(result.promise);
+    await mount(surface); await click(google());
+    await act(async () => result.resolve({ error: null, navigating: true }));
+    expect(google().disabled).toBe(true);
+    expect(alertText()).toBeNull();
+    await pageShow();
+    expect(google().disabled).toBe(false);
+  });
+
+  it("keeps a newer same-provider attempt busy after BFCache resets and stale completion", async () => {
+    const old = deferred<Result>(); const current = deferred<Result>();
+    start.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
+    await mount(surface); await click(google());
+    await pageShow(false);
+    expect(google().disabled).toBe(true); expect(cancel).not.toHaveBeenCalled();
+    await pageShow();
+    expect(cancel).toHaveBeenCalledOnce(); expect(google().disabled).toBe(false);
+    await click(google()); expect(start).toHaveBeenCalledTimes(2);
+    await act(async () => old.resolve({ error: "Obsolete provider error." }));
+    expect(google().disabled).toBe(true); expect(alertText()).toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
+    await act(async () => current.resolve({ error: null }));
+    expect(google().disabled).toBe(false);
+  });
+
+  it.each(["return", "refresh"] as const)("uses the captured account generation for %s", async (change) => {
+    const pending = deferred<Result>(); start.mockReturnValue(pending.promise);
+    await mount(surface); await click(google());
+    const captured = readProviderAccountSignal();
+    await act(async () => {
+      if (change === "return") { transition(account); transition(null); }
+      else transition(null);
+    });
+    expect(captured.aborted).toBe(change === "return");
+    await act(async () => pending.resolve({ error: "Provider refused this attempt." }));
+    expect(google().disabled).toBe(false);
+    expect(alertText()?.trim() ?? null).toBe(change === "return" ? null : "Provider refused this attempt.");
+  });
+
+  it("releases only the old provider busy state after an account transition", async () => {
+    const pending = deferred<Result>(); start.mockReturnValue(pending.promise);
+    await mount(surface); await click(google());
+    await act(async () => transition(account));
+    const signOutButton = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === "Sign out")!;
+    expect(signOutButton.disabled).toBe(true);
+    await act(async () => pending.resolve({ error: "Obsolete provider error." }));
+    expect(signOutButton.disabled).toBe(false); expect(alertText()).toBeNull();
+  });
+
+  it("does not release a sign-out operation when an earlier provider settles", async () => {
+    const provider = deferred<Result>(); const leaving = deferred<void>();
+    start.mockReturnValue(provider.promise); signOut.mockReturnValue(leaving.promise);
+    await mount(surface); await click(google());
+    await act(async () => transition(account));
+    await pageShow();
+    const out = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === "Sign out")!;
+    await click(out); expect(signOut).toHaveBeenCalledOnce();
+    await act(async () => transition(null));
+    expect(google().disabled).toBe(true);
+    await act(async () => provider.resolve({ error: "Obsolete provider error." }));
+    expect(google().disabled).toBe(true); expect(alertText()).toBeNull();
+    await act(async () => leaving.resolve());
+    expect(google().disabled).toBe(false);
+  });
+
+  it("does not release a new provider operation when a reset sign-out settles", async () => {
+    const leaving = deferred<void>(); const provider = deferred<Result>();
+    start.mockReturnValue(provider.promise); signOut.mockReturnValue(leaving.promise);
+    await mount(surface, account);
+    const out = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === "Sign out")!;
+    await click(out); await act(async () => transition(null));
+    await pageShow(); await click(google());
+    await act(async () => leaving.resolve());
+    expect(google().disabled).toBe(true);
+    await act(async () => provider.resolve({ error: null }));
+    expect(google().disabled).toBe(false);
+  });
+
+  it("does not publish a rejection or release a remounted operation after unmount", async () => {
+    const old = deferred<Result>(); const current = deferred<Result>();
+    start.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
+    await mount(surface); await click(google());
+    await act(async () => setMounted(false));
+    await act(async () => setMounted(true));
+    await click(google());
+    await act(async () => old.reject(new Error("obsolete rejection")));
+    expect(google().disabled).toBe(true); expect(alertText()).toBeNull();
+    expect(cancel).not.toHaveBeenCalled();
+    await act(async () => current.resolve({ error: null }));
+    expect(google().disabled).toBe(false);
+  });
 });
+
 
 describe("signed-in Add account operation generation", () => {
   it.each(["return", "refresh"] as const)("retains the original account signal after %s", async (change) => {

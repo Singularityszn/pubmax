@@ -42,6 +42,7 @@ vi.mock("@/lib/adminAuth", () => ({
 }));
 
 import { GET as adminGET, POST as adminPOST } from "@/app/api/admin/profile-avatars/route";
+import { POST as reportPOST } from "@/app/api/profiles/[handle]/avatar/report/route";
 import {
   __resetMemoryProfiles,
   listHiddenProfileImages,
@@ -54,6 +55,7 @@ import {
 import {
   __resetProfileCoverPhotos,
   memoryProfileCoverPhotoStore,
+  profileCoverPhotoStore,
 } from "@/lib/profileCoverPhotoStore";
 import { profileImageServingKey } from "@/lib/profileImageSlots";
 
@@ -125,6 +127,76 @@ describe("profile avatar moderation (memory backend)", () => {
     } else {
       process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL_SUPABASE_SERVICE_ROLE_KEY;
     }
+  });
+
+  it("exposes and moderates rotation-only cover reports in the admin queue", async () => {
+    await profileStore().createOwned("rotation", "user-rotation");
+    const profile = await profileStore().getByHandle("rotation");
+    expect(profile).toBeTruthy();
+    const coverId = "77777777-7777-4777-8777-777777777771";
+    const generation = "55555555-5555-4555-8555-555555555555";
+    await memoryProfileCoverPhotoStore.create({
+      id: coverId,
+      profileId: profile!.id,
+      generation,
+      objectKey: profileImageServingKey("cover", profile!.id, generation),
+    });
+    await memoryProfileCoverPhotoStore.report(coverId, "wrong backdrop", "actor-rotation");
+
+    const reported = await adminGET(new Request(`${ADMIN_URL}?status=reported&slot=cover`));
+    expect(reported.status).toBe(200);
+    const reportedBody = (await reported.json()) as {
+      rotationCovers: Array<Record<string, unknown>>;
+    };
+    expect(reportedBody.rotationCovers).toHaveLength(1);
+    expect(reportedBody.rotationCovers[0]).toMatchObject({
+      id: coverId,
+      handle: "rotation",
+      reportReason: "wrong backdrop",
+      rotationOnly: true,
+    });
+    expect(reportedBody.rotationCovers[0]).not.toHaveProperty("objectKey");
+    expect(reportedBody.rotationCovers[0]).not.toHaveProperty("reportActors");
+
+    const hidden = await adminPost({
+      action: "hide",
+      handle: "rotation",
+      slot: "cover",
+      coverId,
+      category: "terrorism",
+    });
+    expect(hidden.status).toBe(200);
+    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toEqual([]);
+    expect((await profileCoverPhotoStore().listHidden())[0]?.id).toBe(coverId);
+
+    const restored = await adminPost({
+      action: "restore",
+      handle: "rotation",
+      slot: "cover",
+      coverId,
+    });
+    expect(restored.status).toBe(200);
+    expect((await profileCoverPhotoStore().listApproved(profile!.id))[0]?.id).toBe(coverId);
+  });
+
+  it("hides only the reported mirrored cover and permits another upload", async () => {
+    const profile = await seedApprovedCover("twocovers");
+    const first = "77777777-7777-4777-8777-777777777771";
+    const second = "77777777-7777-4777-8777-777777777772";
+    const firstGeneration = profile.coverGeneration!;
+    const secondGeneration = "55555555-5555-4555-8555-555555555555";
+    for (const [id, generation] of [[first, firstGeneration], [second, secondGeneration]] as const) {
+      await memoryProfileCoverPhotoStore.create({ id, profileId: profile.id, generation, objectKey: profileImageServingKey("cover", profile.id, generation) });
+    }
+    await memoryProfileCoverPhotoStore.report(first, "report", "reporter");
+    const queue = await (await adminGET(new Request(`${ADMIN_URL}?status=reported&slot=cover`))).json();
+    expect(queue.rotationCovers[0].id).toBe(first);
+    expect((await adminPost({ action: "hide", handle: "twocovers", slot: "cover", coverId: first, category: "terrorism" })).status).toBe(200);
+    expect((await memoryProfileCoverPhotoStore.listApproved(profile.id)).map((photo) => photo.id)).toEqual([second]);
+    expect((await profileStore().getByHandle("twocovers"))?.coverModerationState).toBe("hidden");
+    const generation = "66666666-6666-4666-8666-666666666666";
+    await memoryProfileCoverPhotoStore.create({ id: "77777777-7777-4777-8777-777777777773", profileId: profile.id, generation, objectKey: profileImageServingKey("cover", profile.id, generation) });
+    expect(await memoryProfileCoverPhotoStore.listApproved(profile.id)).toHaveLength(2);
   });
 
   it("keeps mirror covers in the profile queue and restores them without a cover id", async () => {
@@ -265,6 +337,16 @@ describe("profile avatar moderation (memory backend)", () => {
     expect(JSON.stringify(queue)).not.toContain("actor-1");
   });
 
+  it("counts one report per actor, so a single reader cannot inflate the queue", async () => {
+    await seedApprovedAvatar("cara");
+    await reportProfileImage("cara", "avatar", "wrong", "actor-1");
+    await reportProfileImage("cara", "avatar", "still wrong", "actor-1");
+    expect((await listReportedProfileImages("avatar"))[0]?.reportCount).toBe(1);
+
+    await reportProfileImage("cara", "avatar", "agreed", "actor-2");
+    expect((await listReportedProfileImages("avatar"))[0]?.reportCount).toBe(2);
+  });
+
   it("never exposes reporter actors in the moderator DTO", async () => {
     await seedApprovedAvatar("dave");
     await reportProfileImage("dave", "avatar", "wrong", "secret-reporter-token");
@@ -276,6 +358,66 @@ describe("profile avatar moderation (memory backend)", () => {
     );
   });
 
+  it("returns unreported, visible avatars to nobody's queue", async () => {
+    await seedApprovedAvatar("elsie");
+    expect(await listReportedProfileImages("avatar")).toEqual([]);
+    expect(await listHiddenProfileImages("avatar")).toEqual([]);
+  });
+
+  it("moves a hidden avatar into the hidden lane and keeps restore reversible", async () => {
+    await seedApprovedAvatar("frank");
+    await reportProfileImage("frank", "avatar", "abuse", "actor-1");
+    expect(await listReportedProfileImages("avatar")).toHaveLength(1);
+
+    expect(await moderateProfileImage("frank", "avatar", "hide", "terrorism")).toBe(true);
+    expect(await listReportedProfileImages("avatar")).toEqual([]);
+    expect(await listHiddenProfileImages("avatar")).toHaveLength(1);
+    expect((await listHiddenProfileImages("avatar"))[0]?.handle).toBe("frank");
+
+    expect(await moderateProfileImage("frank", "avatar", "restore")).toBe(true);
+    expect(await listHiddenProfileImages("avatar")).toEqual([]);
+    // Restore stamps moderatedAt, so the old reports leave the reported lane
+    // until a new distinct reporter re-opens them.
+    expect(await listReportedProfileImages("avatar")).toEqual([]);
+  });
+
+  describe("POST /api/profiles/[handle]/avatar/report", () => {
+    it("queues a flag and never auto-hides", async () => {
+      const profile = await seedApprovedAvatar("gina");
+      const res = await reportPOST(
+        new Request("http://localhost/api/profiles/gina/avatar/report", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10" },
+          body: JSON.stringify({ reason: "somebody else" }),
+        }),
+        { params: Promise.resolve({ handle: "gina" }) },
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(await res.json()).toEqual({ ok: true });
+
+      const after = await profileStore().getByHandle("gina");
+      expect(after?.avatarModerationState).toBe("approved");
+      expect(publicOwnedImageUrl(after!, "avatar")).toBe(
+        `/api/avatar/${profile.id}/${profile.avatarGeneration}`,
+      );
+      expect(await listReportedProfileImages("avatar")).toHaveLength(1);
+    });
+
+    it("404s when there is no approved owned avatar to report", async () => {
+      await profileStore().createOwned("ghost", "user-ghost");
+      const res = await reportPOST(
+        new Request("http://localhost/api/profiles/ghost/avatar/report", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({}),
+        }),
+        { params: Promise.resolve({ handle: "ghost" }) },
+      );
+      expect(res.status).toBe(404);
+    });
+  });
+
   describe("POST /api/admin/profile-avatars", () => {
     it("refuses to hide an image without a report and an illegal-content decision", async () => {
       await seedApprovedAvatar("illegal-check");
@@ -285,6 +427,14 @@ describe("profile avatar moderation (memory backend)", () => {
       expect(publicOwnedImageUrl((await profileStore().getByHandle("illegal-check"))!, "avatar")).toBeTruthy();
       expect((await adminPost({ action: "hide", handle: "illegal-check", category: "terrorism" })).status).toBe(200);
       expect((await profileStore().getByHandle("illegal-check"))?.avatarModeratorNote).toBe("terrorism");
+    });
+    it("hides an avatar reported as spam when the moderator identifies illegal content", async () => {
+      await seedApprovedAvatar("spam-check");
+      await reportProfileImage("spam-check", "avatar", "spam", "actor-1");
+      expect((await adminPost({ action: "hide", handle: "spam-check", category: "terrorism" })).status).toBe(200);
+      const profile = (await profileStore().getByHandle("spam-check"))!;
+      expect(publicOwnedImageUrl(profile, "avatar")).toBeUndefined();
+      expect(profile.avatarModeratorNote).toBe("terrorism");
     });
 
     it("hides an avatar for a moderator and 404s an unknown handle", async () => {
@@ -316,6 +466,20 @@ describe("profile avatar moderation (memory backend)", () => {
       ).toBe("approved");
     });
 
+    it("restores a hidden avatar", async () => {
+      await seedApprovedAvatar("ivan");
+      await reportProfileImage("ivan", "avatar", "report", "actor-1");
+      await adminPost({ action: "hide", handle: "ivan", category: "terrorism" });
+      expect((await adminPost({ action: "restore", handle: "ivan" })).status).toBe(200);
+      expect(publicOwnedImageUrl((await profileStore().getByHandle("ivan"))!, "avatar")).toBeTruthy();
+    });
+
+    it("rejects an unknown action and a missing handle", async () => {
+      await seedApprovedAvatar("jane");
+      expect((await adminPost({ action: "delete", handle: "jane" })).status).toBe(400);
+      expect((await adminPost({ action: "hide" })).status).toBe(400);
+    });
+
     it("refuses a non-moderator", async () => {
       await seedApprovedAvatar("kate");
       process.env.ADMIN_TOKEN = "s3cret";
@@ -334,6 +498,25 @@ describe("profile avatar moderation (memory backend)", () => {
         { "x-admin-token": "s3cret" },
       );
       expect(allowed.status).toBe(200);
+    });
+
+    it("lists reported and hidden lanes for a moderator", async () => {
+      await seedApprovedAvatar("leo");
+      await reportProfileImage("leo", "avatar", "wrong", "actor-1");
+
+      const reported = await adminGET(new Request(`${ADMIN_URL}?status=reported`));
+      expect(reported.status).toBe(200);
+      const reportedBody = (await reported.json()) as {
+        avatars: Array<{ handle: string; reportCount: number }>;
+      };
+      expect(reportedBody.avatars.map((row) => row.handle)).toEqual(["leo"]);
+      expect(reportedBody.avatars[0]?.reportCount).toBe(1);
+
+      await adminPost({ action: "hide", handle: "leo", category: "terrorism" });
+      const hidden = await adminGET(new Request(`${ADMIN_URL}?status=hidden`));
+      expect(hidden.status).toBe(200);
+      const hiddenBody = (await hidden.json()) as { avatars: Array<{ handle: string }> };
+      expect(hiddenBody.avatars.map((row) => row.handle)).toEqual(["leo"]);
     });
   });
 });

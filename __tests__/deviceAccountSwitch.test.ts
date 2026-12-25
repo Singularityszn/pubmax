@@ -190,6 +190,46 @@ describe("activating a remembered account", () => {
     expect(exchanged).toEqual([STORED_TOKEN, ROTATED_TOKEN]);
   });
 
+  it("switches to a remembered account after a pending account is banned", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", AUTH_CONFIG.url);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", AUTH_CONFIG.key);
+    let online = false;
+    const exchanged: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/auth/session") {
+        if (!online) throw new TypeError("offline");
+        return jsonResponse({ code: "ACCOUNT_BANNED" }, 403);
+      }
+      exchanged.push(JSON.parse(String(init?.body)).refresh_token);
+      return jsonResponse(mintedBody());
+    });
+    const pending = browserResumePersistence.persist({
+      access_token: "access-a", refresh_token: "refresh-a", user: { id: "a" },
+    }, null);
+    await vi.runAllTimersAsync();
+    await expect(pending).resolves.toBe(false);
+
+    online = true;
+    const setSession = vi.fn(async () => ({ ok: true }));
+    const switched = activateDeviceAccount("b", {
+      ...browserDeviceAccountSwitchDeps(), storage: local, setSession,
+    });
+    await vi.runAllTimersAsync();
+    await expect(switched).resolves.toEqual({ status: "switched", userId: "b" });
+    expect(exchanged).toEqual([STORED_TOKEN]);
+    expect(setSession).toHaveBeenCalledWith(mintedBody());
+    expect(readDeviceAccounts(local)[0]?.refreshToken).toBe(ROTATED_TOKEN);
+  });
+
+  it("installs the minted session and lets the auth event do the rest", async () => {
+    const setSession = vi.fn(async () => ({ ok: true }));
+    const outcome = await activateDeviceAccount("b", deps({ storage: local, setSession }));
+
+    expect(outcome).toEqual({ status: "switched", userId: "b" });
+    expect(setSession).toHaveBeenCalledWith(mintedBody());
+  });
+
   it("writes the rotated token before installing it", async () => {
     // GoTrue spends a refresh token on use. A crash between the exchange and the
     // install would otherwise leave this device holding a token that can never
@@ -209,6 +249,69 @@ describe("activating a remembered account", () => {
 
     expect(tokenAtInstall).toBe(ROTATED_TOKEN);
     expect(local.values.get("pubmax_device_sessions_v1")).not.toContain(STORED_TOKEN);
+  });
+
+  it("retires a refused token and asks its owner to sign in", async () => {
+    const outcome = await activateDeviceAccount(
+      "b",
+      deps({
+        storage: local,
+        fetchImpl: (async () => jsonResponse({ error: "invalid" }, 400)) as typeof fetch,
+      }),
+    );
+
+    expect(outcome).toEqual({ status: "needs_sign_in", userId: "b" });
+    const [row] = readDeviceAccounts(local);
+    expect(row?.userId).toBe("b");
+    expect(row?.refreshToken).toBeNull();
+  });
+
+  it("says when the refused account is banned, so the switcher can show the ban notice", async () => {
+    const outcome = await activateDeviceAccount(
+      "b",
+      deps({
+        storage: local,
+        fetchImpl: (async () => jsonResponse({ code: 403, error_code: "user_banned", msg: "User is banned" }, 403)) as typeof fetch,
+      }),
+    );
+
+    expect(outcome).toEqual({ status: "needs_sign_in", userId: "b", banned: true });
+    expect(readDeviceAccounts(local)[0]?.refreshToken).toBeNull();
+  });
+
+  it.each([
+    ["a server fault", () => jsonResponse({}, 503)],
+    ["a limit", () => jsonResponse({ code: 429, error_code: "over_request_rate_limit", msg: "Request rate limit reached" }, 429)],
+    ["the page of a network login", () => new Response("<html>Sign in to this network</html>", { status: 403 })],
+  ])("keeps a token it could not ask about after %s, and installs nothing", async (_, answer) => {
+    const setSession = vi.fn(async () => ({ ok: true }));
+    const outcome = await activateDeviceAccount(
+      "b",
+      deps({
+        storage: local,
+        setSession,
+        fetchImpl: (async () => answer()) as typeof fetch,
+      }),
+    );
+
+    // None of these is evidence a credential died, and the live session is
+    // untouched either way: only a successful mint ever reaches `setSession`.
+    expect(outcome).toEqual({ status: "unavailable" });
+    expect(setSession).not.toHaveBeenCalled();
+    expect(readDeviceAccounts(local)[0]?.refreshToken).toBe(STORED_TOKEN);
+  });
+
+  it("answers needs-sign-in for an account this device does not hold", async () => {
+    expect(await activateDeviceAccount("nobody", deps({ storage: local }))).toEqual({
+      status: "needs_sign_in",
+      userId: "nobody",
+    });
+
+    rememberDeviceAccount(local, { userId: "c", refreshToken: null }, 3_000);
+    expect(await activateDeviceAccount("c", deps({ storage: local }))).toEqual({
+      status: "needs_sign_in",
+      userId: "c",
+    });
   });
 
   it("reports a refused install rather than claiming a switch", async () => {
@@ -237,5 +340,24 @@ describe("the switch never binds identity itself", () => {
     // which a switch reaches through the SIGNED_IN that `setSession` fires.
     expect([...local.values.keys()]).toEqual(before);
     for (const key of DEVICE_IDENTITY_LOCAL_KEYS) expect(local.values.has(key)).toBe(false);
+  });
+
+  it("asks only the token endpoint, never the durable resume cookie route", async () => {
+    // The cookie mirrors the ACTIVE account only, and it follows a switch the
+    // way it follows every sign-in: AuthProvider re-persists on SIGNED_IN.
+    const fetchImpl = vi.fn(async () => jsonResponse(mintedBody()));
+    const globalFetch = vi.spyOn(globalThis, "fetch");
+    try {
+      await activateDeviceAccount(
+        "b",
+        deps({ storage: local, fetchImpl: fetchImpl as unknown as typeof fetch }),
+      );
+      expect(fetchImpl.mock.calls.map((call) => String((call as unknown[])[0]))).toEqual([
+        "https://project.supabase.co/auth/v1/token?grant_type=refresh_token",
+      ]);
+      expect(globalFetch).not.toHaveBeenCalled();
+    } finally {
+      globalFetch.mockRestore();
+    }
   });
 });

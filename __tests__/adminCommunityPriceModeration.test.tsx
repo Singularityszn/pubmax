@@ -61,6 +61,19 @@ const reportedPrice: CommunityPriceRow = {
   priceGbp: 5.5,
 };
 
+const hiddenSignal: CommunityPriceRow = {
+  id: "signal-1",
+  venueId: "venue-2",
+  submittedAt: Date.parse("2026-08-21T18:00:00.000Z"),
+  hidden: true,
+  reportCount: 1,
+  reportedAt: Date.parse("2026-08-22T09:00:00.000Z"),
+  reportReason: "Access detail is wrong",
+  kind: "signal",
+  signalKey: "step-free-venue",
+  signalValue: "steps",
+};
+
 let communityPrices: CommunityPriceRow[];
 let reportedDrops: Record<string, unknown>[];
 let hiddenDrops: Record<string, unknown>[];
@@ -208,6 +221,61 @@ afterEach(() => {
 });
 
 describe("admin moderation queues", () => {
+  it("shows reported and hidden Pint Drop evidence with their distinct decisions", async () => {
+    const base = {
+      venueId: "venue-xjf3n0",
+      handle: "Tester",
+      drink: "pint",
+      priceGbp: 5.5,
+      passedDownNote: "Menu price checked",
+      era: "tonight",
+      status: "reported",
+      pintPhotoUrl: "/pint.jpg",
+      venuePhotoUrl: "/venue.jpg",
+      reportReason: "Wrong price",
+      reportCount: 2,
+      reportedAt: "2026-09-28T18:00:00.000Z",
+    };
+    reportedDrops = [{ ...base, id: "reported-drop" }];
+    hiddenDrops = [{ ...base, id: "hidden-drop", status: "hidden" }];
+
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    const sections = ["Reported Pint Drops", "Hidden Pint Drops"].map((heading) => {
+      const title = [...host.querySelectorAll("h3")].find((node) => node.textContent === heading);
+      return title?.nextElementSibling;
+    });
+    expect(sections.every(Boolean)).toBe(true);
+    for (const section of sections) {
+      expect(section?.textContent).toContain("Menu price checked");
+      expect(section?.textContent).toContain("Verified reports: 2");
+      expect(section?.textContent).toContain("Report evidence received");
+      expect(section?.textContent).toContain("Arnos Arms");
+      expect(section?.querySelectorAll("img")).toHaveLength(2);
+    }
+    expect(sections[0]?.textContent).toContain("Keep visible");
+    expect(sections[0]?.textContent).toContain("Hide");
+    expect(sections[1]?.textContent).toContain("Restore");
+    expect(sections[1]?.textContent).toContain("Keep hidden");
+  });
+
+  it("renders reported and hidden observations from the shared queue", async () => {
+    communityPrices = [reportedPrice, hiddenSignal];
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    expect(host.textContent).toContain("Reported Community Prices");
+    expect(host.textContent).toContain("£5.50");
+    expect(host.textContent).toContain("Wrong price on the menu");
+    expect(host.textContent).toContain("Hidden Community Prices");
+    expect(host.textContent).toContain("Entrance: Has steps");
+    expect(host.textContent).not.toContain("step-free-venue: steps");
+    expect(host.textContent).toContain("Access detail is wrong");
+    expect(host.textContent).not.toContain("Review reported prices and venue signals");
+    expect(host.textContent).not.toContain("Observation:");
+  });
+
   it("sends hide and restore actions, then refreshes only the community queue", async () => {
     communityPrices = [reportedPrice];
     await renderAdmin();
@@ -321,6 +389,81 @@ describe("admin moderation queues", () => {
           (init as RequestInit | undefined)?.method === "POST",
       ),
     ).toHaveLength(2);
+  });
+
+  it("cancels a non-JSON moderation failure body", async () => {
+    communityPrices = [reportedPrice];
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    moderationFailure = "text";
+    await click(findButton("Hide"));
+
+    expect(moderationFailureResponse?.bodyUsed).toBe(true);
+    expect(
+      [...host.querySelectorAll('[role="alert"]')].some((alert) =>
+        alert.textContent?.includes("Action failed. Try again."),
+      ),
+    ).toBe(true);
+    expect(communityCard("price-1").textContent).toContain("Hide");
+  });
+
+  it("keeps the previous queues when a later refresh cannot load them", async () => {
+    communityPrices = [reportedPrice];
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    communityPriceFailure = true;
+    await click(findButton("Load reported drops"));
+
+    expect(communityCard("price-1").textContent).toContain("£5.50");
+    expect(host.textContent).toContain("Could not load community prices.");
+  });
+
+  it("moves a successfully hidden row before a refresh failure reports stale data", async () => {
+    communityPrices = [reportedPrice];
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    communityPriceFailure = true;
+    await click(findButton("Hide"));
+
+    expect(communityCard("price-1").textContent).toContain("Restore");
+    expect(host.textContent).toContain("Refresh unavailable. Reload to confirm.");
+  });
+
+  it("disables every community decision while an action refresh is pending", async () => {
+    const secondPrice = { ...reportedPrice, id: "price-2", venueId: "venue-2" };
+    communityPrices = [reportedPrice, secondPrice];
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    let resolveRefresh!: (response: Response) => void;
+    let queueReads = 0;
+    const refresh = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    fetchMock.mockImplementation((input: string, init?: RequestInit) => {
+      if (input === "/api/admin/community-prices" && !init?.method) {
+        queueReads += 1;
+        if (queueReads === 1) return refresh;
+      }
+      return responseFor(input, init);
+    });
+
+    communityPrices = [{ ...reportedPrice, hidden: true }, secondPrice];
+    await click(communityCard("price-1").querySelector<HTMLButtonElement>("button")!);
+    expect(communityCard("price-2").querySelector<HTMLButtonElement>("button")?.disabled).toBe(
+      true,
+    );
+
+    await act(async () => {
+      resolveRefresh(jsonResponse({ prices: communityPrices }));
+      await refresh;
+    });
+    expect(communityCard("price-2").querySelector<HTMLButtonElement>("button")?.disabled).toBe(
+      false,
+    );
   });
 });
 

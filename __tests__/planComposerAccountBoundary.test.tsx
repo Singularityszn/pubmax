@@ -235,7 +235,124 @@ describe("mounted Plan wizard area ownership", () => {
   });
 });
 
+describe("a newer area choice wins over a waiting Plan response", () => {
+  const generateCalls = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) =>
+    fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
+  async function chooseWholeAreaInTune() {
+    for (const area of ["camden", "piccadilly-soho"]) {
+      await act(async () => {
+        const select = document.querySelector<HTMLSelectElement>("#plan-context-area")!;
+        select.value = area;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+  }
+  async function chooseSohoInWizard() {
+    await openPlanWizard();
+    await act(async () => {
+      [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Choose an area"] button')]
+        .find((candidate) => candidate.textContent?.trim() === "Soho")!.click();
+    });
+    await act(async () => { document.querySelector<HTMLButtonElement>(".planIntake__continue")!.click(); });
+  }
+  async function planAgain() {
+    await act(async () => { document.querySelector<HTMLButtonElement>(".planResult__tune")!.click(); });
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__resort")).not.toBeNull());
+    await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__resort")!.click(); });
+  }
+
+  it.each([
+    { sent: "the whole area", answeredFocus: null, newer: "a wizard Soho pick", expectedFocus: "soho" },
+    { sent: "Soho", answeredFocus: "soho", newer: "a whole-area Tune pick", expectedFocus: null },
+  ])("keeps $newer when a response for $sent arrives later", async ({ answeredFocus, newer, expectedFocus }) => {
+    writePlanIntakeDraft(skipRemainingPlanIntake(createPlanIntakeDraft({ kind: "patch", id: "soho" })));
+    let release: () => void = () => {};
+    const waiting = new Promise<void>((resolve) => { release = resolve; });
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      if (!String(input).includes("/api/plans/generate")) return Response.json([]);
+      if (generateCalls(fetchMock).length === 1) await waiting;
+      return Response.json({ ...GENERATED, inferredContext: { ...GENERATED.inferredContext, nightArea: "piccadilly-soho", areaFocus: answeredFocus } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await mountComposer();
+    if (answeredFocus === null) await chooseWholeAreaInTune();
+    else await chooseSohoInWizard();
+    await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__conciergeInput button")!.click(); });
+    await vi.waitFor(() => expect(generateCalls(fetchMock)).toHaveLength(1));
+    expect(JSON.parse(String(generateCalls(fetchMock)[0]![1]?.body)).context).toMatchObject({ areaFocus: answeredFocus });
+    if (newer === "a wizard Soho pick") await chooseSohoInWizard();
+    else await chooseWholeAreaInTune();
+    await act(async () => { release(); await waiting; });
+    await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
+    await vi.waitFor(() => expect(document.body.textContent).toContain("This route needs a refresh"));
+    await planAgain();
+    await vi.waitFor(() => expect(generateCalls(fetchMock)).toHaveLength(2));
+    expect(JSON.parse(String(generateCalls(fetchMock)[1]![1]?.body)).context).toMatchObject({
+      nightArea: "piccadilly-soho", areaFocus: expectedFocus,
+    });
+  });
+});
+
 describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
+  it.each([
+    ["Plan it", "account"],
+    ["Plan it", "form"],
+    ["Lock it in", "account"],
+    ["Lock it in", "form"],
+  ] as const)("starts %s without AbortSignal.any and cancels when the %s changes", async (action, boundary) => {
+    if (action === "Lock it in") authFixture.user = ACCOUNT_A;
+    const anyDescriptor = Object.getOwnPropertyDescriptor(AbortSignal, "any");
+    Object.defineProperty(AbortSignal, "any", { configurable: true, value: undefined });
+    try {
+      let finish!: (response: Response) => void;
+      const pending = new Promise<Response>((resolve) => { finish = resolve; });
+      let requestSignal: AbortSignal | null | undefined;
+      const created = {
+        created: true, grounded: true, memberToken: "plan-capability",
+        plan: { plan: { id: "cancelled-plan", status: "draft" }, stops: GENERATED.stops },
+      };
+      const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+        if (String(input).includes("/api/plans/generate")) {
+          if (action === "Lock it in") return Response.json(GENERATED);
+          requestSignal = init?.signal;
+          return pending;
+        }
+        if (String(input) === "/api/plans" && init?.method === "POST") {
+          requestSignal = init.signal;
+          return pending;
+        }
+        return Response.json([]);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      await mountComposer();
+      await editInput(QUERY, "Three pubs in Soho");
+      await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
+      if (action === "Lock it in") {
+        await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
+        await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
+      }
+      await vi.waitFor(() => expect(requestSignal).toBeInstanceOf(AbortSignal));
+      expect(requestSignal?.aborted).toBe(false);
+      await act(async () => {
+        if (boundary === "account") setProviderIdentity("supabase", ACCOUNT_B.id);
+        else {
+          root!.unmount();
+          root = null;
+        }
+      });
+      expect(requestSignal?.aborted).toBe(true);
+      await act(async () => { finish(Response.json(action === "Plan it" ? GENERATED : created)); });
+      await settle();
+      expect(navigation.push).not.toHaveBeenCalled();
+      expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+      if (action === "Plan it") expect(document.querySelectorAll(".planStop")).toHaveLength(0);
+    } finally {
+      if (anyDescriptor) Object.defineProperty(AbortSignal, "any", anyDescriptor);
+      else Reflect.deleteProperty(AbortSignal, "any");
+    }
+  });
+
   it.each([
     ["keeps the route when the session settles to the account that tapped", [ACCOUNT_A.id], 3],
     ["drops the route when the settled account then hands the device to B", [ACCOUNT_A.id, ACCOUNT_B.id], 0],
@@ -605,6 +722,14 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(document.body.textContent).not.toContain("Add your name");
     expect(fetchMock.mock.calls.some(([input, init]) => String(input) === "/api/plans" && init?.method === "POST")).toBe(false);
     expect(storedRequest()).toBe("Three pubs in Soho");
+  });
+  it("keeps the request through a re-render that stays on account A", async () => {
+    await accountADrafts();
+    authFixture.handle = "account_a";
+    await rerender();
+
+    expect(queryValue()).toBe(A_REQUEST);
+    expect(storedRequest()).toBe(A_REQUEST);
   });
 
   it("keeps a signed-out request when that person signs in", async () => {

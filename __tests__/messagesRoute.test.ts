@@ -24,6 +24,7 @@ import {
 } from "@/app/api/messages/[id]/route";
 import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import * as pintDrops from "@/lib/pintDrops";
 import {
   __resetMemoryProfiles,
   __seedMemoryLegacyProfile,
@@ -35,6 +36,32 @@ import {
 import { treatEveryoneAsMates } from "@/__tests__/helpers/messageMates";
 
 const BASE = "http://localhost/api/messages";
+
+it("limits inbox writes before reading the request", async () => {
+  const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
+  const request = new Request(BASE, { method: "POST", body: "{" });
+  try {
+    expect((await POST_INBOX(request)).status).toBe(429);
+    expect(request.bodyUsed).toBe(false);
+  } finally { limit.mockRestore(); }
+});
+
+it("rejects an oversized inbox write", async () => {
+  expect((await postInbox({ handle: "x".repeat(65536) })).status).toBe(413);
+});
+
+it("limits thread writes before reading the request", async () => {
+  const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
+  const request = new Request(`${BASE}/example`, { method: "POST", body: "{" });
+  try {
+    expect((await POST_THREAD(request, { params: Promise.resolve({ id: "example" }) })).status).toBe(429);
+    expect(request.bodyUsed).toBe(false);
+  } finally { limit.mockRestore(); }
+});
+
+it("rejects an oversized thread write", async () => {
+  expect((await postThread("example", { handle: "x".repeat(65536) })).status).toBe(413);
+});
 
 function expectNoStore(res: Response): void {
   expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -84,6 +111,31 @@ beforeEach(async () => {
 });
 
 describe("GET /api/messages — inbox", () => {
+  it.each([undefined, "handle=ken", "handle=mallory"])(
+    "returns retryable 503 when ownership lookup fails with query %s",
+    async (query) => {
+      asUser("user-ken");
+      const lookup = vi
+        .spyOn(memoryProfileStore, "getByHandle")
+        .mockRejectedValueOnce(new Error("profile store unavailable"));
+      try {
+        const res = await getInbox(query);
+        expect(res.status).toBe(503);
+        expectNoStore(res);
+        expect(await res.json()).toEqual({
+          error: "Profile storage is unavailable.",
+          code: "UNAVAILABLE",
+          retryable: true,
+        });
+      } finally {
+        lookup.mockRestore();
+      }
+      const recovered = await getInbox(query);
+      expect(recovered.status).toBe(200);
+      expect(await recovered.json()).toEqual({ conversations: [], status: "ready" });
+    },
+  );
+
   it("reports a profile lookup outage instead of an empty ready inbox", async () => {
     asUser("user-ken");
     const lookup = vi
@@ -100,6 +152,13 @@ describe("GET /api/messages — inbox", () => {
     const recovered = await getInbox();
     expect(recovered.status).toBe(200);
     expect(await recovered.json()).toEqual({ conversations: [], status: "ready" });
+  });
+
+  it("returns an empty inbox for a missing handle (never 500)", async () => {
+    const res = await getInbox();
+    expect(res.status).toBe(200);
+    expectNoStore(res);
+    expect(await res.json()).toEqual({ conversations: [], status: "ready" });
   });
 
   it("401s when a handle is asserted without a signed-in actor (Wave I2)", async () => {
@@ -163,6 +222,16 @@ describe("POST /api/messages — open + send validation", () => {
     }
   });
 
+  it("rejects a malformed body", async () => {
+    asUser("user-ken");
+    const res = await POST_INBOX(new Request(BASE, { method: "POST", body: "not json" }));
+    expect(res.status).toBe(400);
+  });
+
+  it("401s without a signed-in actor", async () => {
+    expect((await postInbox({ action: "open", handle: "ken", other: "sam" })).status).toBe(401);
+  });
+
   it("rejects a missing handle / recipient / self-message", async () => {
     // An account that owns no handle has none to fall back on. A LINKED account
     // resolves its own, which is the documented preference.
@@ -189,6 +258,27 @@ describe("POST /api/messages — open + send validation", () => {
       body: "hello?",
     });
     expect(send.status).toBe(404);
+  });
+
+  it("returns retryable 503 when recipient lookup is unavailable", async () => {
+    asUser("user-ken");
+    const original = memoryProfileStore.getByHandle.bind(memoryProfileStore);
+    const spy = vi
+      .spyOn(memoryProfileStore, "getByHandle")
+      .mockImplementation((handle) =>
+        handle === "sam" ? Promise.reject(new Error("store down")) : original(handle),
+      );
+    try {
+      const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({
+        error: "Profile storage is unavailable.",
+        code: "UNAVAILABLE",
+        retryable: true,
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("rate-limits `open` the way it rate-limits `send`", async () => {
@@ -225,6 +315,27 @@ describe("POST /api/messages — open + send validation", () => {
     const blank = await postInbox({ action: "send", handle: "ken", other: "sam", body: "   " });
     expect(blank.status).toBe(400);
   });
+
+  it("503s when the store fails to send after validation", async () => {
+    asUser("user-ken");
+    const { messagesStore } = await import("@/lib/messagesStore");
+    const store = messagesStore();
+    const openSpy = vi.spyOn(store, "openConversation").mockResolvedValue("conv-fail");
+    const sendSpy = vi.spyOn(store, "send").mockResolvedValue(null);
+    try {
+      const res = await postInbox({
+        action: "send",
+        handle: "ken",
+        other: "sam",
+        body: "should fail soft",
+      });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: "Couldn't send that message.", code: "UNAVAILABLE", retryable: true });
+    } finally {
+      openSpy.mockRestore();
+      sendSpy.mockRestore();
+    }
+  });
 });
 
 describe("GET /api/messages/[id] — participant gating (the leak test)", () => {
@@ -242,6 +353,15 @@ describe("GET /api/messages/[id] — participant gating (the leak test)", () => 
     expectNoStore(res);
     const body = await res.json();
     expect(body.messages.map((m: { body: string }) => m.body)).toEqual(["secret"]);
+  });
+
+  it("returns 404 to a NON-participant — never leaks the thread", async () => {
+    const id = await seed();
+    asUser("user-mallory");
+    const res = await getThread(id, "handle=mallory");
+    expect(res.status).toBe(404);
+    expectNoStore(res);
+    expect(await res.json()).not.toHaveProperty("messages");
   });
 
   it("refuses a stranger the thread the same way for an owned handle, an unowned handle and a tombstone", async () => {
@@ -282,6 +402,18 @@ describe("GET /api/messages/[id] — participant gating (the leak test)", () => 
     expect((await getThread("nope", "handle=ken")).status).toBe(404);
     authState.userId = null;
     expect((await getThread("nope")).status).toBe(401);
+  });
+
+  it("surfaces a 503 from the ownership gate instead of collapsing to 404", async () => {
+    const id = await seed();
+    asUser("user-ken");
+    const spy = vi
+      .spyOn(memoryProfileStore, "getByHandle")
+      .mockRejectedValueOnce(new Error("store down"));
+    const res = await getThread(id, "handle=ken");
+    spy.mockRestore();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "Profile storage is unavailable.", code: "UNAVAILABLE", retryable: true });
   });
 });
 

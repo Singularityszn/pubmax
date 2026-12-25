@@ -131,9 +131,30 @@ describe("a rename keeps the author's own tag checks true", () => {
     await expect(store.propose(impostor, DROP, ["sam"])).rejects.toMatchObject({ kind: "not_owner" });
     expect((await store.summaries([DROP], impostor)).size).toBe(0);
   });
+
+  it("never reads the Social account record id as the auth owner", async () => {
+    const store = createPintDropWithTagsStore(deps());
+    const wrongDomain = { ...actor(alice), accountId: alice.socialAccountId };
+    await expect(store.propose(wrongDomain, DROP, ["sam"])).rejects.toMatchObject({ kind: "not_owner" });
+  });
 });
 
 describe("editing a diary entry's tags after it was saved", () => {
+  it("publishes a newly added handle and takes a removed one off", async () => {
+    const store = createPintDropWithTagsStore(deps());
+    await store.proposeOnDiary(actor(alice), ENTRY, ["sam"]);
+    const [samTag] = (await store.diaryTagList(alice.authUserId, [ENTRY])).get(ENTRY)!;
+    expect(samTag).toMatchObject({ handle: "sam", state: "approved" });
+
+    await store.editDiaryTags(actor(alice), ENTRY, { add: ["priya"], remove: [samTag!.id] });
+
+    // Priya's tag appears. Sam's tag has left his inbox.
+    const priyaInbox = await store.inbox(actor(priya), { lane: "approved", limit: 10 });
+    expect(priyaInbox.proposals.map((item) => item.subject)).toEqual(["diary"]);
+    expect((await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals).toEqual([]);
+    expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toEqual({ approved: ["priya"], pending: 0 });
+  });
+
   it("withdraws an approved tag the owner takes off, so the handle stops printing", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam"]);

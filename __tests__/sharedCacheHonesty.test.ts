@@ -156,6 +156,7 @@ describe("a viewer point is bucketed before it reaches a cached URL", () => {
 // by asking it.
 describe("What's-On shares only the answer with no viewer point", () => {
   const NOW = Date.parse("2026-12-20T21:00:00.000Z");
+  const CAPPED = "public, max-age=0, s-maxage=120, stale-while-revalidate=30";
   const row: WhatsOnRow = {
     id: "q1",
     placeName: "The Test Arms",
@@ -191,6 +192,19 @@ describe("What's-On shares only the answer with no viewer point", () => {
     );
     return { status: res.status, header: res.headers.get("Cache-Control") };
   }
+
+  it("caches every URL the clients send without a point", async () => {
+    for (const query of [
+      "",
+      "?window=tonight&limit=60",
+      "?window=tonight&limit=60&pubOnly=1",
+      "?kind=music&window=tonight&limit=6",
+      "?kind=deal&window=tonight&limit=8",
+      "?kind=sport&window=tonight&limit=100",
+    ]) {
+      expect(await cacheControl(query), query).toEqual({ status: 200, header: CAPPED });
+    }
+  });
 
   it("keeps near, a raw point and any rewritten query no-store", async () => {
     for (const query of [

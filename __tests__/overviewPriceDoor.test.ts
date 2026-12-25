@@ -20,18 +20,24 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
+import VenueOverviewTab, {
+  drinkInviteOwnedByPriceArea,
+  overviewComposerOpen,
+} from "@/components/map/inspector/VenueOverviewTab";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import { useCommunityPrices, type CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/components/map/usePintDrops";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
+import { drinkLaneLogActionLabel } from "@/lib/drinkLanes";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import {
   confirmPintActionLabel,
+  secondDrinkerDoorOffered,
 } from "@/lib/pintDropSecondDrinker";
-import { CHOOSE_PRICE_DOOR_LABEL, dropLaneInput, overviewPriceDoor, pintTrustFor, pintTrustSignalFields, splitLaneInput, type PintTrustState } from "@/lib/pintTrust";
+import { CHOOSE_PRICE_DOOR_LABEL, OVERVIEW_PRICE_DOOR_KIND, PINT_TRUST_STATES, dropLaneInput, overviewPriceDoor, pintTrustFor, pintTrustSignalFields, splitLaneInput, type PintTrustState } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import {
   venueBundlePrices,
   venuePriceFallbackPending,
@@ -337,6 +343,29 @@ describe("renewed venue price reads", () => {
     vi.unstubAllGlobals();
   });
 
+  it("holds the estimate on reselection until the new drop arrives, then shows both", async () => {
+    await loadInitial();
+    expect(output().pending).toBe(false);
+    expect(output().html).toContain("£6.50");
+    await select(otherId);
+    await answer(takeRead("/api/price-submit", otherId));
+    await answer(takeRead("/api/pint-drops", otherId));
+    await select(VENUE_ID);
+    expect(prices.venuePriceStatus.get(VENUE_ID)).toBe("ready");
+    expect(prices.byVenueId.get(VENUE_ID)).toEqual([]);
+    expect(output().pending).toBe(true);
+    expect(output().html).toContain("Loading prices…");
+    expect(output().html).not.toContain("£6.50");
+    await answer(takeRead("/api/pint-drops"), [observed()]);
+    expect(output().pending).toBe(false);
+    expect(output().html).toContain("£6.50");
+    expect(output().html).toContain("A drinker logged £4.70.");
+    await act(async () => { drops.refreshVenueDrops(VENUE_ID); });
+    expect(output().pending).toBe(false);
+    expect(output().html).toContain("£4.70");
+    expect(drops.dropsByVenueId.get(VENUE_ID)).toEqual([observed()]);
+  });
+
   it.each(["http", "network", "json"] as const)("settles %s failures without losing held observations or claiming an empty pub", async (kind) => {
     await loadInitial([observed()]);
     await act(async () => { drops.refreshVenueDrops(VENUE_ID); });
@@ -401,9 +430,61 @@ describe("renewed venue price reads", () => {
     await answer(current, [observed()]);
     expect(output().html).toContain("£4.70");
   });
+
+  it("cancels only its own request and settles concurrent reads for different venues", async () => {
+    await loadInitial();
+    let cancel: () => void = noop;
+    await act(async () => { cancel = drops.refreshVenueDrops(VENUE_ID); });
+    const canceled = takeRead("/api/pint-drops");
+    await act(async () => { cancel(); });
+    await act(async () => {
+      drops.refreshVenueDrops(otherId);
+      drops.refreshVenueDrops(VENUE_ID);
+    });
+    const other = takeRead("/api/pint-drops", otherId);
+    const current = takeRead("/api/pint-drops");
+    await answer(canceled, [observed()]);
+    await answer(other, [{ ...observed(), venueId: otherId }]);
+    expect(drops.venueDropStatus.get(VENUE_ID)).toBe("idle");
+    expect(drops.dropsByVenueId.get(VENUE_ID)).toEqual([]);
+    expect(drops.venueDropStatus.get(otherId)).toBe("ready");
+    expect(drops.dropsByVenueId.get(otherId)).toEqual([{ ...observed(), venueId: otherId }]);
+    await answer(current, [observed()]);
+    expect(output().html).toContain("£4.70");
+  });
 });
 
+/** Every price action the battle test counted, none of which may return. */
+const RETIRED_DOORS = [
+  "Or leave a Pint Drop",
+  "Add a price at",
+  drinkLaneLogActionLabel("beer"),
+  ">Log it<",
+  "vpsubQuickChip",
+];
+
 describe("overviewPriceDoor: one door per trust state", () => {
+  it("names a door for every state in the closed set, and only the second-drinker states ask one", () => {
+    expect(Object.keys(OVERVIEW_PRICE_DOOR_KIND).sort()).toEqual([...PINT_TRUST_STATES].sort());
+    expect(OVERVIEW_PRICE_DOOR_KIND).toEqual({
+      confirmed: "log",
+      corroborated: "log",
+      disputed: "choose",
+      "logged-once": "confirm",
+      unchecked: "confirm",
+      none: "log",
+    });
+    // The states that ASK a second drinker something - one figure to confirm or
+    // a choice between the recorded ones - are exactly the second-drinker
+    // states, so the two tables (this one and lib/pintDropSecondDrinker.ts)
+    // cannot drift apart.
+    for (const state of PINT_TRUST_STATES) {
+      const asks =
+        OVERVIEW_PRICE_DOOR_KIND[state] === "confirm" ||
+        OVERVIEW_PRICE_DOOR_KIND[state] === "choose";
+      expect(asks, state).toBe(secondDrinkerDoorOffered(state));
+    }
+  });
 
   it("asks WHICH over a split, offering every recorded figure and naming none of them the answer", () => {
     const split: VenuePriceLane = {
@@ -436,6 +517,29 @@ describe("overviewPriceDoor: one door per trust state", () => {
     });
   });
 
+  it("offers the log door on every other state and on every non-drop lane, with one label", () => {
+    const log = { kind: "log", label: LOG_PRICE_DOOR_LABEL };
+    expect(overviewPriceDoor("confirmed", { lane: "contributor", contributorPrice: 4.5 })).toEqual(log);
+    expect(overviewPriceDoor("corroborated", { lane: "contributor", contributorPrice: 4.5 })).toEqual(log);
+    expect(overviewPriceDoor("none", null)).toEqual(log);
+    expect(overviewPriceDoor(null, null)).toEqual(log);
+    expect(overviewPriceDoor(null, { lane: "baseline", standing: "none", publisher: null, observedOn: null, cheapestPrice: 6.2 })).toEqual(log);
+    expect(
+      overviewPriceDoor(null, {
+        lane: "listed",
+        listed: { priceGbp: 6, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(1), publisher: "Pub menu" },
+      }),
+    ).toEqual(log);
+    expect(
+      overviewPriceDoor(null, {
+        lane: "estimate",
+        estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden" },
+      } as VenuePriceLane),
+    ).toEqual(log);
+    expect(LOG_PRICE_DOOR_LABEL).toBe("Log what you paid");
+    expect(firstDropNudgeCopy(VENUE_ID).cta).toBe(LOG_PRICE_DOOR_LABEL);
+  });
+
   it("offers no door over an anchor lane, because a cocktail or a course is not a pint", () => {
     expect(
       overviewPriceDoor(null, { lane: "anchor", anchorLabel: "Negroni", cheapestPrice: 11 }),
@@ -444,6 +548,14 @@ describe("overviewPriceDoor: one door per trust state", () => {
 });
 
 describe("the rendered Overview carries exactly one price door", () => {
+  it.each(PINT_TRUST_STATES)("%s: one door, none of the retired ones", (state) => {
+    const html = renderOverview(FIXTURES[state]());
+    expect(doorCount(html), `${state}: door count`).toBe(1);
+    expect(html).toContain(`data-price-door="${OVERVIEW_PRICE_DOOR_KIND[state]}"`);
+    for (const retired of RETIRED_DOORS) {
+      expect(html, `${state}: ${retired}`).not.toContain(retired);
+    }
+  });
 
   it("an unchecked price is offered the same confirm door, over its own figure", () => {
     // Captain decision 9: a second drinker's agreeing report is the only way a
@@ -453,15 +565,130 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(html).toContain('data-price-door="confirm"');
     expect(html).toContain(confirmPintActionLabel(4.5));
   });
+
+  it("a listed-only and a baseline-only pub each get the one log door beside their figure", () => {
+    const listed = venue({
+      bundlePrices: {
+        listed: { priceGbp: 6, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(1), publisher: "Pub menu" },
+      },
+    } as Partial<Venue>);
+    const listedHtml = renderOverview([], listed);
+    expect(listedHtml).not.toContain("Published price");
+    expect(doorCount(listedHtml)).toBe(1);
+    expect(listedHtml).toContain('data-price-door="log"');
+    expect(listedHtml).toContain("£6.00");
+    expect(listedHtml).not.toContain('href="https://pub.example/menu"');
+    expect(listedHtml).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+
+    const baselineHtml = renderOverview([], venue({ cheapestPrice: 6.2 }));
+    expect(baselineHtml).not.toContain("Baseline on record");
+    expect(doorCount(baselineHtml)).toBe(1);
+    expect(baselineHtml).toContain('data-price-door="log"');
+    expect(baselineHtml).toContain("£6.20");
+    expect(baselineHtml).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+  });
+
+  it("prints the sourced figure without attribution ahead of the baseline", () => {
+    const sourced: PricedVenue = {
+      ...venue({ cheapestPrice: 5.9 }),
+      sourcedPrice: { provenance: "sourced", sourceLabel: "Test menu", sourceUrl: "https://pub.example/current-menu", observedAt: "2026-09-04" },
+    };
+    const html = renderOverview([], sourced);
+    expect(html).not.toContain("Sourced price");
+    expect(html).toContain("£5.90");
+    expect(html).not.toContain('href="https://pub.example/current-menu"');
+    expect(html).not.toContain("Test menu");
+    expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+    expect(doorCount(html)).toBe(1);
+  });
+
+  it("holds an estimate during either read, then renders it after settlement", () => {
+    const estimated = venue({
+      bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } },
+    });
+    for (const options of [{ priceReadStatus: "loading" as const }, { dropReadStatus: "idle" as const }]) {
+      const html = renderOverview([], estimated, options);
+      expect(html).toContain("Loading prices…");
+      expect(html).not.toContain("£6.50");
+      expect(doorCount(html)).toBe(0);
+    }
+    const html = renderOverview([], estimated, { dropReadStatus: "ready" });
+    expect(html).toContain("£6.50");
+    expect(html).not.toContain("/how-we-estimate");
+    expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+    expect(doorCount(html)).toBe(1);
+  });
+
+  it("retains a drinker's figure during refresh and distinguishes failed reads from an empty pub", () => {
+    const held = renderOverview(FIXTURES.corroborated(), venue(), { dropReadStatus: "idle", priceReadStatus: "loading" });
+    expect(held).toContain("£4.50");
+    expect(held).not.toContain("Loading prices…");
+    expect(held).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+    const failed = renderOverview([], venue(), { dropReadStatus: "unavailable" });
+    expect(failed).toContain("could not read");
+    expect(failed).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
+    expect(doorCount(failed)).toBe(1);
+  });
+
+  it("a sheet handed no confirm handler still offers one door, the log door", () => {
+    const html = renderOverview([drop()], venue(), { withConfirm: false });
+    expect(doorCount(html)).toBe(1);
+    expect(html).toContain('data-price-door="log"');
+    expect(html).not.toContain('data-testid="confirm-pint-cta"');
+  });
+
+  it("does not wait for a pub price read on a recordless café", () => {
+    const html = renderOverview([], venue({ kind: "cafe" } as Partial<Venue>), { priceReadStatus: "idle" });
+    expect(html).not.toContain("Loading prices…");
+    expect(doorCount(html)).toBe(0);
+  });
+
+  it("a venue that is not a pub carries no door and no composer", () => {
+    const bar = venue({ kind: "bar", anchorLabel: "Negroni", cheapestPrice: 11 } as Partial<Venue>);
+    const html = renderOverview([], bar);
+    expect(doorCount(html)).toBe(0);
+    expect(html).not.toContain("venuePriceSubmit");
+    expect(html).toContain("£11.00");
+  });
 });
 
 describe("the composer is folded until the door opens it", () => {
+  it("renders no form, no Log it and no chips before the door is taken", () => {
+    const html = renderOverview([]);
+    expect(html).not.toContain("venuePriceSubmit");
+    expect(html).not.toContain(">Log it<");
+    expect(html).not.toContain("vpsubQuickChip");
+  });
 
   it("the door opens the form and folds away, so the form is then the one price action", () => {
     const html = renderOverview([], venue(), { priceFocusRequest: 1 });
     expect(html).toContain("venuePriceSubmit");
     expect(html).toContain(">Log it<");
     expect(doorCount(html)).toBe(0);
+  });
+
+  it("is one pure reading of the three flags the sheet owns", () => {
+    expect(overviewComposerOpen({ focusRequest: 0, signInRequested: false, missionPresent: false })).toBe(false);
+    expect(overviewComposerOpen({ focusRequest: 1, signInRequested: false, missionPresent: false })).toBe(true);
+    expect(overviewComposerOpen({ focusRequest: 0, signInRequested: true, missionPresent: false })).toBe(true);
+    expect(overviewComposerOpen({ focusRequest: 0, signInRequested: false, missionPresent: true })).toBe(true);
+    // The latch: a mission opens the composer and a logged price takes the
+    // mission away (L02), so the form has to stay for the receipt it earned.
+    expect(overviewComposerOpen({
+      focusRequest: 0,
+      signInRequested: false,
+      missionPresent: false,
+      priceLogged: true,
+    })).toBe(true);
+  });
+
+  it("the prices-by-drink invite folds whenever the price area owns the door or the form is open", () => {
+    expect(drinkInviteOwnedByPriceArea(true, true, false)).toBe(true);
+    expect(drinkInviteOwnedByPriceArea(false, true, true)).toBe(true);
+    // Under a drink lens the price area is hidden, so the block keeps the lane's door.
+    expect(drinkInviteOwnedByPriceArea(false, true, false)).toBe(false);
+    // A bar's price area renders no door, so its block keeps its own line.
+    expect(drinkInviteOwnedByPriceArea(true, false, false)).toBe(false);
   });
 });
 

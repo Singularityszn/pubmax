@@ -5,8 +5,10 @@ import { join } from "node:path";
 import {
   PRICED_INDEX_EXCLUSIONS_FILE,
   findExcludedPricedRows,
+  isValidExclusionEntry,
   pricedRowExclusionMatch,
 } from "../scripts/lib/pricedIndexExclusions.mjs";
+import { defined } from "@/__tests__/helpers/defined";
 
 const ROOT_DIR = join(__dirname, "..");
 
@@ -25,6 +27,30 @@ describe("priced index exclusions", () => {
   it("does not match a same-named row at a different address", () => {
     const row = { pub_name: "Liberty London", address: "Somewhere else, London" };
     expect(pricedRowExclusionMatch(row, [EXCLUSION])).toBeNull();
+  });
+
+  it("does not match an ordinary pub row", () => {
+    const row = { pub_name: "Hope & Anchor", address: "207 Upper Street, N1 1RL" };
+    expect(pricedRowExclusionMatch(row, [EXCLUSION])).toBeNull();
+  });
+
+  it("finds every excluded row across a dataset by index", () => {
+    const rows = [
+      { pub_name: "Hope & Anchor", address: "207 Upper Street, N1 1RL" },
+      { pub_name: "Liberty London", address: "Regent St., Carnaby, London W1B 5AH" },
+    ];
+    const found = findExcludedPricedRows(rows, [EXCLUSION]);
+    expect(found).toHaveLength(1);
+    expect(defined(found[0]).index).toBe(1);
+    expect(defined(found[0]).exclusion).toEqual(EXCLUSION);
+  });
+
+  it("requires a non-empty name, address and reason", () => {
+    expect(isValidExclusionEntry(EXCLUSION)).toBe(true);
+    expect(isValidExclusionEntry({ name: "", address: "x", reason: "y" })).toBe(false);
+    expect(isValidExclusionEntry({ name: "x", address: "", reason: "y" })).toBe(false);
+    expect(isValidExclusionEntry({ name: "x", address: "y", reason: "" })).toBe(false);
+    expect(isValidExclusionEntry(null)).toBe(false);
   });
 
   // Regression: Liberty London (a department store) shipped in the priced

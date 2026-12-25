@@ -160,3 +160,16 @@ it("publishes one badge at three independently confirmed pubs and follows modera
   expect((await publicProfile()).profile.verifiedContributor).toBeUndefined();
   expect((await publicContribution("third-pair")).drop.verifiedContributor).toBeUndefined();
 });
+
+it("reports a failed profile read separately from a missing profile", async () => {
+  const read = vi.spyOn(memoryProfileStore, "getByHandle").mockRejectedValueOnce(new Error("offline"));
+  try {
+    const response = await getProfile(new Request("http://localhost/api/profiles/missing"), {
+      params: Promise.resolve({ handle: "missing" }),
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
+  } finally {
+    read.mockRestore();
+  }
+});

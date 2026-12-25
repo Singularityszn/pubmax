@@ -66,6 +66,35 @@ afterEach(async () => {
 });
 
 describe("a reopened pub's pending price read", () => {
+  it("asks for the city's drops again before it reports a failed first read", async () => {
+    let cityReads = 0;
+    vi.mocked(fetch).mockImplementation(async (input) => String(input).includes("city=") && ++cityReads === 1
+      ? { ok: false } as Response
+      : { ok: true, json: async () => ({ drops: [] }) } as Response);
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    expect(cityReads).toBe(2);
+    expect(drops.cityDropStatus).toBe("ready");
+  });
+
+  it("reports a failed city read and retries without losing a verified pub read", async () => {
+    const held = pricedDrop("held");
+    let cityAvailable = false;
+    vi.mocked(fetch).mockImplementation(async (input) => String(input).includes("venueId=A")
+      ? { ok: true, json: async () => ({ drops: [held] }) } as Response
+      : cityAvailable
+        ? { ok: true, json: async () => ({ drops: [] }) } as Response
+        : { ok: false } as Response);
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    expect(drops.cityDropStatus).toBe("unavailable");
+    expect(drops.dropsByVenueId.get("A")).toEqual([held]);
+    cityAvailable = true;
+    vi.mocked(fetch).mockClear();
+    await act(async () => { drops.retryCityDrops(); });
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual(["/api/pint-drops?city=london"]);
+    expect(drops.cityDropStatus).toBe("ready");
+    expect(drops.dropsByVenueId.get("A")).toEqual([held]);
+  });
+
   it.each(["ready", "unavailable", "cancelled"] as const)("withholds the estimate during a reopened read (%s)", async (previous) => {
     await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
     expect(container.textContent).toBe("est. £6.50");
@@ -87,6 +116,62 @@ describe("a reopened pub's pending price read", () => {
     await act(async () => answer({ ok: true, json: async () => ({ drops: [row] }) } as Response));
     expect(drops.dropsByVenueId.get("A")).toEqual(previous === "cancelled" ? [] : [row]);
     if (previous !== "cancelled") expect(container.textContent).toBe("£4.70");
+  });
+
+  it("settles a hung venue read without accepting a late answer", async () => {
+    vi.useFakeTimers();
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    let answer!: (value: Response) => void;
+    let signal: AbortSignal | undefined;
+    vi.mocked(fetch).mockImplementationOnce((_input, init) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>((resolve) => { answer = resolve; });
+    });
+    await act(async () => { drops.refreshVenueDrops("A"); });
+    expect(container.textContent).toBe("Checking pub prices");
+    await act(async () => { await vi.advanceTimersByTimeAsync(8_000); });
+    expect(drops.venueDropStatus.get("A")).toBe("unavailable");
+    expect(signal?.aborted).toBe(true);
+    expect(container.textContent).toBe("est. £6.50");
+    await act(async () => answer({ ok: true, json: async () => ({ drops: [pricedDrop("late")] }) } as Response));
+    expect(drops.venueDropStatus.get("A")).toBe("unavailable");
+    expect(drops.dropsByVenueId.get("A")).toEqual([]);
+  });
+
+  it("keeps an observed price when its refresh times out", async () => {
+    vi.useFakeTimers();
+    const row = pricedDrop("held-price");
+    vi.mocked(fetch).mockImplementation(async (input) => ({
+      ok: true, json: async () => ({ drops: String(input).includes("venueId=A") ? [row] : [] }),
+    } as Response));
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>(() => {}));
+    await act(async () => { drops.refreshVenueDrops("A"); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(8_000); });
+    expect(drops.venueDropStatus.get("A")).toBe("unavailable");
+    expect(drops.dropsByVenueId.get("A")).toEqual([row]);
+    expect(container.textContent).toBe("£4.70");
+  });
+
+  it("settles a cancelled read without accepting a late answer", async () => {
+    vi.useFakeTimers();
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    let signal: AbortSignal | undefined;
+    let answer!: (value: Response) => void;
+    vi.mocked(fetch).mockImplementationOnce((_input, init) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>((resolve) => { answer = resolve; });
+    });
+    let cancel!: () => void;
+    await act(async () => { cancel = drops.refreshVenueDrops("A"); });
+    await act(async () => { cancel(); });
+    expect(signal?.aborted).toBe(true);
+    expect(drops.venueDropStatus.get("A")).toBe("unavailable");
+    expect(container.textContent).toBe("est. £6.50");
+    await act(async () => answer({ ok: true, json: async () => ({ drops: [pricedDrop("late")] }) } as Response));
+    await act(async () => { await vi.advanceTimersByTimeAsync(8_000); });
+    expect(drops.venueDropStatus.get("A")).toBe("unavailable");
+    expect(drops.dropsByVenueId.get("A")).toEqual([]);
   });
 
   it("does not let an older timeout or cancellation settle a newer read", async () => {

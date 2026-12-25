@@ -118,3 +118,20 @@ it("offers to keep the night after a first-name reply, and keeps the reply on th
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it("continues as a guest without an account and does not ask a decline to keep the night", async () => {
+  await guestReply("Priya", "Going");
+  await act(async () => namedButton("Continue as a guest").click());
+  expect(container!.querySelector("dialog")).toBeNull();
+  expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
+  expect(document.activeElement).toBe(container!.querySelector("h1"));
+  expect(doors.signIn).not.toHaveBeenCalled();
+
+  localStorage.clear();
+  await act(async () => root!.unmount());
+  container!.remove();
+  root = null;
+  await guestReply("Tom", "Can't go");
+  expect(container!.querySelector("h1")?.textContent).toBe("You can’t go, Tom");
+  expect(container!.querySelector("dialog")).toBeNull();
+});

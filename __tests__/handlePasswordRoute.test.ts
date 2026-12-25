@@ -68,6 +68,31 @@ afterEach(() => {
 });
 
 describe("POST /api/auth/handle-password", () => {
+  it.each([{ body: null }, { body: [] }, { body: "text" }, { body: 1 }, { body: true }])("rejects non-object JSON: $body", async ({ body }) => {
+    expect((await POST(post(body))).status).toBe(400);
+  });
+  it("rejects oversized sign-in bodies", async () => {
+    expect((await POST(post({ handle: "x".repeat(65536), password: "fake-password" }))).status).toBe(413);
+  });
+  it("returns the same generic error for unknown handle and wrong password", async () => {
+    resolveEmail.mockResolvedValueOnce(null);
+    const unknown = await POST(post({ handle: "ghost", password: "secretpass" }));
+    expect(unknown.status).toBe(401);
+    expect((await unknown.json()).error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
+
+    resolveEmail.mockResolvedValueOnce("owner@example.com");
+    passwordGrant.mockResolvedValueOnce("invalid");
+    const wrong = await POST(post({ handle: "karan", password: "secretpass" }));
+    expect(wrong.status).toBe(401);
+    expect((await wrong.json()).error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
+
+    resolveEmail.mockResolvedValueOnce("owner@example.com");
+    passwordGrant.mockResolvedValueOnce(null);
+    const failed = await POST(post({ handle: "karan", password: "secretpass" }));
+    expect(failed.status).toBe(401);
+    expect((await failed.json()).error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
+  });
+
   it("answers a banned account with the same invalid-credentials body as an unknown handle", async () => {
     resolveEmail.mockResolvedValueOnce(null);
     const unknown = await POST(post({ handle: "ghost", password: "Pubmaxx1!" }));

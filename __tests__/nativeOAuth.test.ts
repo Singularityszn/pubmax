@@ -5,6 +5,7 @@ import { beginAuthAttempt } from "@/lib/authRedirect";
 import { activateNativeDeepLinks } from "@/lib/nativeDeepLinks";
 import {
   closeSystemBrowser,
+  isOAuthCallbackPath,
   openOAuthInSystemBrowser,
 } from "@/lib/nativeOAuth";
 
@@ -38,6 +39,7 @@ afterEach(() => {
 });
 
 describe("where an OAuth start goes", () => {
+
   it("opens the provider in the system browser, full screen", async () => {
     const plugin = { open: vi.fn(async () => {}), close: vi.fn(async () => {}) };
     await expect(
@@ -51,9 +53,41 @@ describe("where an OAuth start goes", () => {
       presentationStyle: "fullscreen",
     });
   });
+
+  it("answers unavailable off the shell and when the plugin cannot load, and never throws", async () => {
+    await expect(openOAuthInSystemBrowser("https://x", { isNative: () => false })).resolves.toBe(
+      "unavailable",
+    );
+    await expect(
+      openOAuthInSystemBrowser("https://x", {
+        isNative: () => true,
+        loadPlugin: async () => {
+          throw new Error("no plugin");
+        },
+      }),
+    ).resolves.toBe("unavailable");
+    await expect(
+      openOAuthInSystemBrowser("https://x", {
+        isNative: () => true,
+        loadPlugin: async () => ({
+          open: async () => {
+            throw new Error("refused");
+          },
+          close: async () => {},
+        }),
+      }),
+    ).resolves.toBe("unavailable");
+  });
 });
 
 describe("the callback closes the system browser", () => {
+  it("recognises the callback path with and without a query", () => {
+    expect(isOAuthCallbackPath("/auth/callback")).toBe(true);
+    expect(isOAuthCallbackPath("/auth/callback?code=abc")).toBe(true);
+    expect(isOAuthCallbackPath("/auth/callbacks")).toBe(false);
+    expect(isOAuthCallbackPath("/map?sel=venue-1")).toBe(false);
+  });
+
   it("closes through the plugin inside the shell and does nothing off it", async () => {
     const plugin = { open: vi.fn(async () => {}), close: vi.fn(async () => {}) };
     await closeSystemBrowser({ isNative: () => true, loadPlugin: async () => plugin });

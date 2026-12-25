@@ -29,7 +29,7 @@ import {
 } from "@/lib/zones";
 
 /** Within this many pounds of the patch figure reads as "about average". */
-const AREA_PRICE_ABOUT_AVERAGE_GBP = 0.3;
+export const AREA_PRICE_ABOUT_AVERAGE_GBP = 0.3;
 
 export type VenueAreaPriceCompareInput = {
   /** Displayable pint at this pub, GBP. Null/undefined → no line. */

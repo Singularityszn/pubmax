@@ -84,4 +84,12 @@ describe("supabaseWeatherSnapshotStore", () => {
     const outcome = await supabaseWeatherSnapshotStore.writeSnapshot([obs("clapham")], GENERATED);
     expect(outcome.failed).toBe(true);
   });
+
+  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
+    db.schemaMiss = true;
+    const outcome = await supabaseWeatherSnapshotStore.writeSnapshot([obs("clapham")], GENERATED);
+    expect(outcome).toEqual({ written: 1 });
+    // The memory fallback holds the row; a schema-miss read also drops to memory.
+    expect((await supabaseWeatherSnapshotStore.readSnapshot())?.observations).toHaveLength(1);
+  });
 });

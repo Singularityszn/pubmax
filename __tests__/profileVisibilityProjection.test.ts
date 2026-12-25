@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicProfile } from "@/lib/profiles";
 import {
+  fullProfileProjection,
+  isLimitedProfileProjection,
+  LIMITED_PROFILE_CARD_FIELDS,
   limitedProfileCard,
   limitedProfileProjection,
   PROFILE_FIELDS_WITHHELD_WHEN_PRIVATE,
@@ -37,6 +40,15 @@ function filledProfile(): PublicProfile {
 }
 
 describe("the limited card", () => {
+  it("carries the handle, the name, the face and the founding mark", () => {
+    const card = limitedProfileCard(filledProfile());
+    expect(card.handle).toBe("night_person");
+    expect(card.displayName).toBe("Night Person");
+    expect(card.avatarUrl).toBeDefined();
+    expect(card.foundingMemberNumber).toBe(7);
+    expect(card.visibility).toBe("private");
+  });
+
   it("withholds every owner-authored field, asserted over the whole body", () => {
     const raw = JSON.stringify(limitedProfileProjection(filledProfile()));
     for (const leak of [
@@ -65,9 +77,24 @@ describe("the limited card", () => {
     expect(raw).not.toContain("07700-900000");
     expect(raw).not.toContain("phoneNumber");
   });
+
+  it("carries exactly the keys the allow list names", () => {
+    const card = limitedProfileCard(filledProfile());
+    for (const key of Object.keys(card)) {
+      expect(LIMITED_PROFILE_CARD_FIELDS as readonly string[]).toContain(key);
+    }
+  });
 });
 
 describe("the projection discriminant", () => {
+  it("reads a limited body and nothing else", () => {
+    expect(isLimitedProfileProjection(limitedProfileProjection(filledProfile()))).toBe(true);
+    expect(isLimitedProfileProjection(fullProfileProjection(filledProfile()))).toBe(false);
+    expect(isLimitedProfileProjection({ projection: "full" })).toBe(false);
+    expect(isLimitedProfileProjection(null)).toBe(false);
+    expect(isLimitedProfileProjection("limited")).toBe(false);
+  });
+
   it("takes the linked socials off the limited lane", () => {
     expect(projectionCarriesSocialLinks("full")).toBe(true);
     expect(projectionCarriesSocialLinks("limited")).toBe(false);

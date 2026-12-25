@@ -100,6 +100,7 @@ const wanted = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Wanted row controls", () => {
+
   it("does not offer a link for a saved address that is not http or https", async () => {
     authedFetch.mockResolvedValue(json({ wanteds: [wanted({ sourceUrl: "javascript:alert(1)" })] }));
     await act(async () => {
@@ -166,6 +167,24 @@ describe("Wanted row controls", () => {
     expect(container.querySelectorAll("li.wantedRow")).toHaveLength(0);
     expect(container.textContent).toContain("Nothing on your list yet.");
   });
+
+  it("says so, and keeps the row, when the removal fails", async () => {
+    authedFetch.mockResolvedValue(json({ wanteds: [wanted()] }));
+    authedActionFetch.mockResolvedValue(json({ error: "Storage is unavailable." }, 503));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await act(async () => {
+      root.render(createElement(WantedListBody));
+    });
+    await settle();
+
+    await act(async () => {
+      button("Remove").click();
+    });
+    await settle();
+
+    expect(container.querySelectorAll("li.wantedRow")).toHaveLength(1);
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("Storage is unavailable.");
+  });
 });
 
 describe("Diary entry controls", () => {
@@ -219,6 +238,60 @@ describe("Diary entry controls", () => {
     });
     expect(container.textContent).toContain("Better the second time.");
     expect(container.querySelector("[data-testid=diary-entry-edit]")).toBeNull();
+  });
+
+  it("edits your usual here with the 40 character cap, and shows the saved usual", async () => {
+    authedFetch.mockResolvedValue(json({ status: "ready", entries: [entry({ usualDrink: "Bitter" })] }));
+    authedActionFetch.mockResolvedValue(json({ entry: entry({ usualDrink: "Harvey's Best" }) }));
+    await act(async () => {
+      root.render(createElement(DiaryList));
+    });
+    await settle();
+
+    await act(async () => {
+      button("Edit").click();
+    });
+    const usual = container.querySelector<HTMLInputElement>("[data-testid=diary-edit-usual]")!;
+    expect(usual.value).toBe("Bitter");
+    await act(async () => {
+      type(usual, "x".repeat(50));
+    });
+    expect(usual.value).toHaveLength(40);
+    await act(async () => {
+      type(usual, "Harvey's Best");
+    });
+    await act(async () => {
+      button("Save changes").click();
+    });
+    await settle();
+
+    const [, init] = authedActionFetch.mock.calls[0]! as [string, { body: string }];
+    expect(JSON.parse(init.body)).toMatchObject({ action: "update", id: "entry-1", usualDrink: "Harvey's Best" });
+    expect(container.querySelector("[data-testid=diary-row-usual]")?.textContent).toContain("Harvey's Best");
+  });
+
+  it("keeps the editor open with the server's line when a correction is refused", async () => {
+    authedFetch.mockResolvedValue(json({ status: "ready", entries: [entry()] }));
+    authedActionFetch.mockResolvedValue(
+      json({ error: "You already logged this pub for that day.", code: "DIARY_ENTRY_EXISTS" }, 409),
+    );
+    await act(async () => {
+      root.render(createElement(DiaryList));
+    });
+    await settle();
+
+    await act(async () => {
+      button("Edit").click();
+    });
+    await act(async () => {
+      button("Save changes").click();
+    });
+    await settle();
+
+    expect(container.querySelector("[data-testid=diary-entry-edit]")).not.toBeNull();
+    expect(container.querySelector("[role=alert]")?.textContent).toBe(
+      "You already logged this pub for that day.",
+    );
   });
 
   it("removes an entry after the confirm", async () => {

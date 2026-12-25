@@ -39,7 +39,7 @@ import PalVoiceHost from "@/components/pubpal/PalVoiceHost";
 import { loadPalVoiceSession } from "@/components/pubpal/palVoiceSessionLoader";
 import { revokePalVoiceCall } from "@/lib/palVoiceHost";
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
-import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
+import { DEVICE_ACCOUNT_OWNER_KEY, emitDeviceIdentityChanged } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { MAP_FIRST_VISIT_ARRIVAL_KEY } from "@/lib/mapFirstVisitArrivalGate";
 
@@ -193,6 +193,14 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.querySelector("small")?.textContent).toBe("Where to tonight?");
   });
 
+  it("removes the previous account's shortcut during an account switch on the same route", async () => {
+    await render();
+    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Robin");
+    auth.user = { id: "account-b" };
+    await render();
+    expect(host.querySelector(".palSummon")).toBeNull();
+  });
+
   it("does not paint the previous account before effects process an account switch", async () => {
     const painted: string[] = [];
     function Boundary() {
@@ -229,6 +237,13 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.textContent).toContain("Sign in to talk to your Pal");
   });
 
+  it("removes the shortcut while the live account is unresolved", async () => {
+    await render();
+    auth.loading = true;
+    await render();
+    expect(host.querySelector(".palSummon")).toBeNull();
+  });
+
   it("removes a stale Pal when another tab changes the owner stamp", async () => {
     await render();
     await act(async () => {
@@ -238,9 +253,28 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.querySelector("a")).toBeNull();
   });
 
+  it("does not show an unstamped cached Pal", async () => {
+    localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
+    await render();
+    expect(host.querySelector("a")).toBeNull();
+  });
+
+  it("removes the shortcut after a same-tab identity reset", async () => {
+    await render();
+    await act(async () => { localStorage.removeItem(LOCAL_PAL_KEY); emitDeviceIdentityChanged(); });
+    expect(host.querySelector("a")).toBeNull();
+  });
+
   it("does not show another account's Pal under the current device stamp", async () => {
     savePal("account-b");
     await render();
     expect(host.querySelector("a")).toBeNull();
+  });
+
+  it("shows the map's talk button without asking the server about age", async () => {
+    route.pathname = "/map";
+    await render();
+    expect(host.querySelector('button[aria-label="Talk to Robin, your Pub Pal"]')).not.toBeNull();
+    expect(vi.mocked(authedActionFetch)).not.toHaveBeenCalledWith("/api/pub-pal", expect.anything(), expect.anything());
   });
 });

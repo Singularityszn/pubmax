@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ session: null, loading: false }) }));
@@ -58,6 +59,18 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe("Ledger price record", () => {
+  it("shows Hatton's public price and serving without attribution after the live read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => answer(report, "absent")));
+    await render();
+    expect(container.textContent).toContain("£4.70");
+    expect(container.textContent).toContain("Lager · Pint");
+    expect(container.textContent).not.toContain("a PUBMAXXER");
+    expect(container.querySelector("time")).toBeNull();
+    expect(container.textContent).not.toContain("6 September 2026");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
+    expect(container.textContent).not.toContain("Over 30 days old");
+    expect(container.textContent).not.toContain("No pint price");
+  });
   it("keeps the estimate that the map shows, with an unconfirmed report below it", async () => {
     const estimate = { priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z" };
     vi.stubGlobal("fetch", vi.fn(async () => answer(report, "absent")));
@@ -82,6 +95,49 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(null, "venue-1vle947", { estimate })));
     expect(container.textContent).toContain("£4.70");
     expect(container.textContent).not.toContain("£6.50");
+  });
+  it("keeps the cached server document neutral until public reports are read", () => {
+    const html = renderToStaticMarkup(view(null, "venue-1vle947", { estimate: {
+      priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
+    } }));
+    const document = new DOMParser().parseFromString(html, "text/html");
+    expect(document.body.textContent).toContain("Loading…");
+    expect(document.body.textContent).not.toContain("£6.50");
+    expect(document.body.textContent).not.toContain("Nobody has published");
+  });
+  it("waits for a delayed public report without flashing the estimate", async () => {
+    let resolveRead: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { resolveRead = resolve; })));
+    await act(async () => root.render(view(null, "venue-1vle947", { estimate: {
+      priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
+    } })));
+    expect(container.textContent).toContain("Loading…");
+    expect(container.textContent).not.toContain("£6.50");
+    await act(async () => resolveRead(answer(report)));
+    expect(container.textContent).toContain("£4.70");
+    expect(container.textContent).not.toContain("Over 30 days old");
+    expect(container.textContent).not.toContain("£6.50");
+  });
+  it("offers retry after a failed public read and estimates only after a successful empty read", async () => {
+    let rejectRead: (error: Error) => void = () => {};
+    let resolveRetry: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn()
+      .mockImplementationOnce(() => new Promise<Response>((_resolve, reject) => { rejectRead = reject; }))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { resolveRetry = resolve; })));
+    await act(async () => root.render(view(null, "venue-1vle947", { estimate: {
+      priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
+    } })));
+    await act(async () => rejectRead(new Error("unavailable")));
+    expect(container.textContent).toContain("did not answer");
+    expect(container.textContent).not.toContain("£6.50");
+    expect(container.textContent).not.toContain("Nobody has published");
+    await act(async () => container.querySelector("button")?.click());
+    expect(container.textContent).toContain("Loading…");
+    expect(container.textContent).not.toContain("£6.50");
+    await act(async () => resolveRetry(answer(null)));
+    expect(container.textContent).not.toContain("Estimated pint price");
+    expect(container.textContent).toContain("£6.50");
+    expect(container.textContent).not.toContain("did not answer");
   });
   it.each([undefined, "unknown", "present"])("withholds an estimate when shared price presence is %s", async (publicPricePresence) => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ pintPrice: null, publicPricePresence, claims: [], entries: [], familyEntries: [] })));
@@ -112,6 +168,11 @@ describe("Ledger price record", () => {
     await act(async () => rejectRead(new Error("unavailable")));
     expect(container.textContent).toContain("did not answer");
     expect(container.textContent).not.toContain("No pint price");
+  });
+  it("states absence only after a successful empty read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
+    await render();
+    expect(container.textContent).toContain("No pint price is on record yet");
   });
   it.each(["logged-once", "corroborated", "confirmed"] as const)("uses the %s report before the baseline, unless nobody confirmed it", async (state) => {
     const fresh = { ...report, priceGbp: 6, createdAt: "2026-10-23T16:00:00Z", state };
@@ -154,9 +215,55 @@ describe("Ledger price record", () => {
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(container.textContent).not.toContain("Publisher not recorded");
   });
+  it.each(["corroborated", "confirmed"] as const)("keeps the %s report above a published listing", async (state) => {
+    vi.stubGlobal("fetch", vi.fn(async () => answer({ ...report, priceGbp: 6, createdAt: "2026-10-23T16:00:00Z", state })));
+    const bundle = { listed: { priceGbp: 5, sourceUrl: "https://www.smallbeern8.co.uk/drinks", publisher: "smallbeern8.co.uk", observedAt: "2026-09-21T18:58:02.492Z" } };
+    await act(async () => root.render(view(null, "venue-19mn6ss", bundle)));
+    expect(container.querySelector(".priceBadge")?.textContent).toBe("£6.00");
+    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("6");
+    expect(container.textContent).toContain("£5.00");
+    expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
+  });
+  it("keeps the published price while the public read is pending or fails", async () => {
+    let rejectRead: (error: Error) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((_resolve, reject) => { rejectRead = reject; })));
+    const bundle = { listed: { priceGbp: 5, sourceUrl: "https://www.smallbeern8.co.uk/drinks", publisher: "smallbeern8.co.uk", observedAt: "2026-09-21T18:58:02.492Z" } };
+    await act(async () => root.render(view(null, "venue-19mn6ss", bundle)));
+    expect(container.querySelector(".priceBadge")?.textContent).toBe("£5.00");
+    expect(container.textContent).not.toContain("Public pint report");
+    await act(async () => rejectRead(new Error("unavailable")));
+    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("5");
+    expect(container.textContent).not.toContain("No pint price");
+  });
+  it("shows an old listed price when it is the pub's only price", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
+    const bundle = { listed: { priceGbp: 4.2, sourceUrl: "https://example.com/drinks", publisher: "example.com", observedAt: "2024-01-01" } };
+    await act(async () => root.render(view(null, "venue-19mn6ss", bundle)));
+    expect(container.querySelector(".priceBadge")?.textContent).toBe("£4.20");
+    expect(container.textContent).not.toContain("No pint price");
+  });
+  it.each(["", "not-a-date"])("keeps listed and sourced prices with an invalid date %s", (observedAt) => {
+    const bundle = { listed: { priceGbp: 4.2, drinkLabel: "Lager", sourceUrl: "https://example.com/drinks", observedAt } };
+    expect(ledgerPublishedPrice(priceVenue(null, "venue-19mn6ss"), bundle).publishedPint)
+      .toMatchObject({ priceGbp: 4.2, observedOn: null });
+    const venue = { ...priceVenue(null, "venue-1vle947"), cheapestPrice: 5.85, sourcedPrice: {
+      provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/drinks", observedAt,
+    } };
+    expect(ledgerPublishedPrice(venue, {}).publishedPint).toMatchObject({ priceGbp: 5.85, observedOn: null });
+  });
+  it("uses an unrecorded beer serving for the pub headline", () => {
+    const bundle = { listed: { priceGbp: 6, drinkLabel: "Amstel", servingSize: "unknown", sourceUrl: "https://example.com/drinks", observedAt: "2024-01-01" } };
+    expect(ledgerPublishedPrice(priceVenue(null, "venue-1137z1c"), bundle).publishedPint).toMatchObject({ priceGbp: 6, pintName: "Amstel" });
+  });
   it("does not use an old half-pint price for the pub headline", () => {
     const bundle = { listed: { priceGbp: 3, drinkLabel: "Lager", servingSize: "half pint", sourceUrl: "https://example.com/drinks", observedAt: "2024-01-01" } };
     expect(ledgerPublishedPrice(priceVenue(null, "venue-19mn6ss"), bundle).publishedPint).toBeNull();
+  });
+  it("provides an expired sourced update for the pub headline", () => {
+    const venue = { ...priceVenue(null, "venue-1vle947"), cheapestPrice: 5.85, sourcedPrice: {
+      provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/drinks", observedAt: "2024-01-01",
+    } };
+    expect(ledgerPublishedPrice(venue, {}).publishedPint).toMatchObject({ priceGbp: 5.85, pintName: null });
   });
   it("keeps a sourced listing above a lone report and the bundle", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer({ ...report, priceGbp: 6, state: "logged-once" })));

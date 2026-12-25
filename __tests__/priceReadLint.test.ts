@@ -16,4 +16,10 @@ describe("price read lint fence", () => {
   ])("rejects an unreviewed raw read: %s", async (body) => {
     expect(await violations(`export function rank(rows) { return ${body}; }`)).not.toHaveLength(0);
   });
+  it("allows policy results without a raw read", async () => {
+    expect(await violations("function rank(rows) { return rows.map(comparableVenuePint); }")).toHaveLength(0);
+  });
+  it("does not extend an existing allowance to a different function", async () => {
+    expect(await violations("function rank(v) { return v.cheapestPrice; }", "lib/comparableVenuePint.ts")).not.toHaveLength(0);
+  });
 });

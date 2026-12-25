@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { legacyCheapestPriceEvidence } from "@/lib/legacyPriceEvidence.mjs";
+import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
 import { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
+import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { pubPintRows } from "@/lib/pubPintRows";
 
@@ -21,15 +22,56 @@ describe("opening map price evidence", () => {
     expect(openingPriceEvidence(6, [{ price_gbp: 6, pub_url: "https://pub.example/menu" }], "same", "same")).toBeNull();
     expect(openingPriceEvidence(6, [{ price_gbp: 6, pint_name: "Ale" }], "same", "same")).toBeNull();
   });
+  it.each(["", "2026-02-30", "2999-01-01"])("keeps a named, sourced price whose read date is %j", (scraped_at_values) => {
+    expect(openingPriceEvidence(6, [{ price_gbp: 6, pint_name: "Ale", pub_url: "https://pub.example/menu", scraped_at_values }], "same", "same"))
+      .toEqual({ drink: "Ale", source: "pub.example", date: null });
+  });
 });
 
 describe("listed minimum price projection", () => {
+  it("retains the minimum row's own older read and publisher", () => {
+    expect(legacyCheapestPriceEvidence([
+      { price_gbp: 6, pub_url: "https://newer.example/menu", scraped_at_values: "2026-10-02T12:00:00Z" },
+      { price_gbp: 2.95, pub_url: "https://www.pint-prices.com/pub/example", scraped_at_values: "2026-07-03T23:10:47+00:00" },
+    ], 2.95)).toEqual({ priceSource: "Pint Prices", priceObservedAt: "2026-07-03T23:10:47.000Z" });
+  });
+
   it("does not borrow a higher row's evidence for an undated or unnamed minimum", () => {
     expect(legacyCheapestPriceEvidence([
       { price_gbp: 6, pub_url: "https://newer.example/menu", scraped_at_values: "2026-10-02T12:00:00Z" },
       { price_gbp: 2.95 },
     ], 2.95)).toEqual({});
     expect(legacyCheapestPriceEvidence([{ price_gbp: 6 }], 2.95)).toEqual({});
+  });
+
+  it.each(["2026-01", "2026-02-30", "2026-02-30T12:00:00Z", "2999-01-01"])("refuses the original invalid observation %s before timestamp or London-day conversion", (scraped_at_values) => {
+    const prices = [{ price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values }];
+    expect(legacyCheapestPriceEvidence(prices, 3)).toEqual({ priceSource: "pub.example" });
+    expect(legacyCheapestPriceReadDay(prices, 3)).toBeNull();
+  });
+
+  it("keeps a valid read without turning invalid reads into newer evidence", () => {
+    const prices = [{ price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-02T23:30:00Z|2026-02-30|2026-03|2999-01-01" }];
+    expect(legacyCheapestPriceEvidence(prices, 3)).toEqual({ priceSource: "pub.example", priceObservedAt: "2026-01-02T23:30:00.000Z" });
+    expect(legacyCheapestPriceReadDay(prices, 3)).toBe("2026-01-02");
+  });
+
+  it("uses one matching record on a tie without merging unrelated reads", () => {
+    expect(legacyCheapestPriceEvidence([
+      { price_gbp: 3, pub_url: "https://old.example/menu", scraped_at_values: "2026-07-03T23:10:47+00:00" },
+      { price_gbp: 3, pub_url: "https://new.example/menu", scraped_at_values: "2026-10-02T12:00:00Z" },
+    ], 3)).toEqual({ priceSource: "old.example", priceObservedAt: "2026-07-03T23:10:47.000Z" });
+    expect(legacyCheapestPriceReadDay([
+      { price_gbp: 3, pub_url: "https://old.example/menu", scraped_at_values: "2026-07-03T23:10:47+00:00" },
+      { price_gbp: 3, pub_url: "https://new.example/menu", scraped_at_values: "2026-10-02T12:00:00Z" },
+    ], 3)).toBe("2026-07-04");
+  });
+
+  it("names the kept row when a beer's older row ties the cheapest pint", () => {
+    const row = (pint_name: string, price_gbp: number, day: string) => ({ pub_name: "Test Arms", address: "1 Test St", latitude: 51.5, longitude: -0.1,
+      pint_name, price_gbp, pub_url: `https://${pint_name}-${day}.example/menu`, scraped_at_values: `${day}T12:00:00Z` }) as VenuePrice;
+    const [venue] = groupVenuePrices([row("amstel", 5, "2026-10-01"), row("amstel", 7, "2026-12-01"), row("guinness", 5, "2026-11-01")]);
+    expect(selectedVenuePintEvidence(venue!)).toMatchObject({ cheapestPint: "guinness", priceSource: "guinness-2026-11-01.example" });
   });
 
   it("on one read day, keeps the beer's row the pub's own page showed, then the dearer, never the cheaper", () => {

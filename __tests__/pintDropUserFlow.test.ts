@@ -5,6 +5,22 @@ import { describe, expect, it } from "vitest";
 import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
 
 describe("venue-sheet Pint Drop author", () => {
+
+  it("keeps keyless demo drafts available when no account handle exists", () => {
+    expect(
+      pintDropAuthorValue({
+        accountHandle: null,
+        draftHandle: "demo_drinker",
+        signedIn: false,
+        identityReady: false,
+      }),
+    ).toEqual({
+      handle: "demo_drinker",
+      accountOwned: false,
+      canSubmit: true,
+    });
+  });
+
   it("blocks a signed-out Pint Drop when account auth is configured", () => {
     const configuredAuthInput = {
       accountHandle: null,
@@ -33,6 +49,21 @@ describe("venue-sheet Pint Drop author", () => {
       handle: "night_owl",
       accountOwned: true,
       canSubmit: true,
+    });
+  });
+
+  it("does not expose a stale local handle while signed-in identity is unresolved", () => {
+    expect(
+      pintDropAuthorValue({
+        accountHandle: null,
+        draftHandle: "old_device_handle",
+        signedIn: true,
+        identityReady: false,
+      }),
+    ).toEqual({
+      handle: "",
+      accountOwned: false,
+      canSubmit: false,
     });
   });
 

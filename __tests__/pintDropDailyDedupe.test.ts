@@ -51,6 +51,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import {
+  isPintDropDailyCapError,
   supabasePintDropStore,
 } from "@/lib/pintDropsStore";
 import { londonDayKey } from "@/lib/pintContributions";
@@ -88,6 +89,13 @@ const NO_PHOTOS = { pint: null, venue: null, receipt: null };
 // unless it says otherwise.
 const CAPPED = { underDailyPriceCap: true } as const;
 
+const CAP_VIOLATION = {
+  code: "23505",
+  message:
+    'duplicate key value violates unique constraint "pint_drops_priced_day_unique_idx"',
+  details: "Key (venue_id, handle, price_day)=(venue-x, reg, 2026-09-04) already exists.",
+};
+
 describe("supabasePintDropStore.hasPricedDropToday", () => {
   it("returns true when the newest priced row is on the current London day", async () => {
     const today = londonDayKey(new Date(NOW));
@@ -100,6 +108,16 @@ describe("supabasePintDropStore.hasPricedDropToday", () => {
     expect(filters["eq:handle"]).toBe("reg");
     expect(filters["not:price_gbp"]).toBe("is:null");
     expect(filters["neq:status"]).toBe("hidden");
+  });
+
+  it("returns false when the newest priced row is from an earlier day", async () => {
+    scriptedRows = [{ created_at: "2020-01-01T12:00:00Z" }];
+    expect(await supabasePintDropStore.hasPricedDropToday("venue-x", "reg", NOW)).toBe(false);
+  });
+
+  it("returns false when the contributor has no priced rows here", async () => {
+    scriptedRows = [];
+    expect(await supabasePintDropStore.hasPricedDropToday("venue-x", "reg")).toBe(false);
   });
 });
 
@@ -121,6 +139,27 @@ describe("supabasePintDropStore.create - the daily cap guard", () => {
       CAPPED,
     );
     expect(defined(insertedRows[0]).price_day).toBeNull();
+  });
+
+  it("turns the index's refusal into the daily-cap refusal, not a storage fault", async () => {
+    scriptedInsertErrors = [CAP_VIOLATION];
+    await expect(supabasePintDropStore.create(drop(), NO_PHOTOS, CAPPED)).rejects.toSatisfy(
+      isPintDropDailyCapError,
+    );
+    // One attempt: a cap refusal is the rule, so nothing is retried around it.
+    expect(insertedRows).toHaveLength(1);
+  });
+
+  it("leaves any OTHER unique collision as the fault it is", async () => {
+    scriptedInsertErrors = [
+      {
+        code: "23505",
+        message: 'duplicate key value violates unique constraint "pint_drops_pkey"',
+      },
+    ];
+    const failure = await supabasePintDropStore.create(drop(), NO_PHOTOS, CAPPED).catch((err) => err);
+    expect(isPintDropDailyCapError(failure)).toBe(false);
+    expect(failure).toBeInstanceOf(Error);
   });
 });
 

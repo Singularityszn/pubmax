@@ -16,6 +16,14 @@ describe("Round composer ownership", () => {
     );
   });
 
+  it("keeps scope across token refresh for one account", () => {
+    expect(
+      roundComposerOwnerKey({ userId: "user-a", accessToken: "token-a" }),
+    ).toBe(
+      roundComposerOwnerKey({ userId: "user-a", accessToken: "token-new" }),
+    );
+  });
+
   it("clears authenticated scope on sign-out", () => {
     expect(
       roundComposerOwnerKey({ userId: "user-a", accessToken: "token-a" }),
@@ -46,6 +54,23 @@ describe("Round composer ownership", () => {
         "account:user-a",
       ),
     ).toBe("");
+  });
+
+  it("uses only a viewer projection tagged to the current account", () => {
+    const accountB: RoundRequestIdentity = {
+      kind: "account",
+      auth: { userId: "user-b", accessToken: "token-b" },
+    };
+
+    expect(
+      roundViewerHandle(
+        "round-member-b",
+        "account:user-b",
+        accountB,
+        "stored-anonymous-handle",
+        "anonymous",
+      ),
+    ).toBe("round-member-b");
   });
 
   it("does not restore an account handle after sign-out", () => {

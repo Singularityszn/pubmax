@@ -1,11 +1,39 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  buildPriceEvidenceMissionUrl,
   parsePriceEvidenceMissionResponse,
   readPriceEvidenceMissionWithDeadline,
   type PriceEvidenceMissionRead,
   type PriceEvidenceMissionRequest,
 } from "@/lib/priceEvidenceMissionClient";
+import { MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS } from "@/lib/priceEvidenceMissions";
+
+describe("buildPriceEvidenceMissionUrl", () => {
+  it("asks only for bounded venue IDs", () => {
+    expect(buildPriceEvidenceMissionUrl(["venue-a", "venue-b", "venue-a"]))
+      .toBe("/api/price-missions?venueId=venue-a&venueId=venue-b");
+  });
+
+  it("sends no price, handle, or coordinates", () => {
+    const url = buildPriceEvidenceMissionUrl(["venue-a"]);
+    expect(url).not.toMatch(/handle|lat=|lng=|coord|priceGbp/i);
+  });
+
+  it("does not request an empty or over-bound list", () => {
+    expect(buildPriceEvidenceMissionUrl([])).toBeNull();
+    const tooMany = Array.from(
+      { length: MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS + 1 },
+      (_, index) => `venue-${index}`,
+    );
+    expect(buildPriceEvidenceMissionUrl(tooMany)).toBe(
+      "/api/price-missions?" +
+        tooMany.slice(0, MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS)
+          .map((id) => `venueId=${id}`)
+          .join("&"),
+    );
+  });
+});
 
 describe("parsePriceEvidenceMissionResponse", () => {
   it("accepts a ready DTO without a price or handle", () => {
@@ -26,6 +54,32 @@ describe("parsePriceEvidenceMissionResponse", () => {
         observedAt: 1,
       },
     });
+  });
+
+  it("accepts a degraded empty read without turning it into an empty-market claim", () => {
+    expect(parsePriceEvidenceMissionResponse({
+      status: "degraded",
+      mission: null,
+    })).toEqual({ status: "degraded", mission: null });
+  });
+
+  it("rejects smuggled price, handle, or coordinate fields", () => {
+    expect(parsePriceEvidenceMissionResponse({
+      status: "ready",
+      mission: {
+        venueId: "venue-a",
+        reason: "missing",
+        priceGbp: 4.2,
+      },
+    })).toBeNull();
+    expect(parsePriceEvidenceMissionResponse({
+      status: "ready",
+      mission: {
+        venueId: "venue-a",
+        reason: "missing",
+        handle: "night_owl",
+      },
+    })).toBeNull();
   });
 });
 
@@ -84,6 +138,76 @@ describe("readPriceEvidenceMissionWithDeadline", () => {
       await vi.advanceTimersByTimeAsync(0);
       await expect(read.settled).resolves.toEqual({ outcome: "read", read: READY });
       expect(source.aborted()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("degrades a read that is still in flight at the deadline, and aborts it", async () => {
+    vi.useFakeTimers();
+    try {
+      const source = pending();
+      const read = readPriceEvidenceMissionWithDeadline(source.request, 2000);
+
+      vi.advanceTimersByTime(1999);
+      expect(source.aborted()).toBe(false);
+
+      vi.advanceTimersByTime(1);
+      await expect(read.settled).resolves.toEqual({ outcome: "degraded" });
+      expect(source.aborted()).toBe(true);
+
+      // A late answer after the deadline cannot re-settle the race.
+      source.resolve(READY);
+      await expect(read.settled).resolves.toEqual({ outcome: "degraded" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("degrades a failed read once and stops the deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const source = pending();
+      const read = readPriceEvidenceMissionWithDeadline(source.request, 2000);
+
+      source.reject(new Error("price evidence mission read failed"));
+      await expect(read.settled).resolves.toEqual({ outcome: "degraded" });
+
+      vi.advanceTimersByTime(5000);
+      expect(source.aborted()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("abandons on cancel and aborts the request in flight", async () => {
+    vi.useFakeTimers();
+    try {
+      const source = pending();
+      const read = readPriceEvidenceMissionWithDeadline(source.request, 2000);
+
+      read.cancel();
+      await expect(read.settled).resolves.toEqual({ outcome: "abandoned" });
+      expect(source.aborted()).toBe(true);
+
+      vi.advanceTimersByTime(5000);
+      await expect(read.settled).resolves.toEqual({ outcome: "abandoned" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a landed answer alone when the caller cancels afterwards", async () => {
+    vi.useFakeTimers();
+    try {
+      const source = pending();
+      const read = readPriceEvidenceMissionWithDeadline(source.request, 2000);
+
+      source.resolve(READY);
+      await expect(read.settled).resolves.toEqual({ outcome: "read", read: READY });
+
+      read.cancel();
+      await expect(read.settled).resolves.toEqual({ outcome: "read", read: READY });
     } finally {
       vi.useRealTimers();
     }

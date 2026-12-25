@@ -19,6 +19,9 @@
 // runs, so the coverage claim is remeasured in the same commit rather than a
 // release later.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
@@ -26,7 +29,28 @@ import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
 import {
   crawlableOverlayMenuUrls,
   selectMenuUrls,
+  ukBaseVenueId,
 } from "../scripts/harvest/uk-prices/menu-urls.mjs";
+
+const ROOT = process.cwd();
+const INPUT_PATH = "data/uk_prices/overlay_menu_urls.json";
+
+const input = JSON.parse(readFileSync(join(ROOT, INPUT_PATH), "utf8"));
+
+describe("the committed overlay menu-url input", () => {
+
+  it("holds no URL that was not read out of the table", () => {
+    // Every row carries the OSM identity the overlay keys on. A hand-typed URL
+    // has no OSM id to carry, which is what makes this checkable rather than a
+    // matter of trust.
+    for (const target of input.urls) {
+      expect(typeof target.osmId).toBe("string");
+      expect(target.osmId).toMatch(/^(node|way|relation)\/\d+$/);
+      expect(target.venueId).toBe(ukBaseVenueId(target.osmRef));
+      expect(target.menuUrl.startsWith("https://")).toBe(true);
+    }
+  });
+});
 
 describe("the permission gate over an overlay menu url", () => {
   it("drops a refused host before a URL is ever written down, and counts it", () => {

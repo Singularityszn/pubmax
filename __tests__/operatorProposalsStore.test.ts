@@ -129,6 +129,27 @@ afterEach(() => {
 });
 
 describe("supabaseOperatorProposalStore", () => {
+  it.each([501, 1000, 1001])("returns every accepted screening among %i proposals", async (count) => {
+    db.rows = Array.from({ length: count }, (_, index) => ({
+      id: `proposal-${index}`, venue_id: `venue-${index}`, type: "event", status: "accepted",
+      payload: { screening: "chosen-fixture" }, created_at: "2026-06-29T12:00:00.000Z",
+    }));
+    db.rows.push({ id: "pending", venue_id: "pending-pub", type: "event", status: "pending", payload: { screening: "chosen-fixture" } });
+    db.rows.push({ id: "other", venue_id: "other-pub", type: "event", status: "accepted", payload: { screening: "other-fixture" } });
+    const screenings = await supabaseOperatorProposalStore.listScreenings("chosen-fixture");
+    expect(screenings).toHaveLength(count);
+    expect(screenings).toContainEqual({ venueId: `venue-${count - 1}`, confirmedAt: "2026-06-29T12:00:00.000Z" });
+  });
+
+  it("refuses a partial confirmation list when a later page fails", async () => {
+    db.rows = Array.from({ length: 501 }, (_, index) => ({
+      id: `proposal-${index}`, venue_id: `venue-${index}`, type: "event", status: "accepted",
+      payload: { screening: "chosen-fixture" }, created_at: "2026-06-29T12:00:00.000Z",
+    }));
+    db.failReadsFrom = 500;
+    await expect(supabaseOperatorProposalStore.listScreenings("chosen-fixture")).rejects.toThrow("Could not check pub confirmations");
+  });
+
   it("inserts, lists, and accepts", async () => {
     const dto = await supabaseOperatorProposalStore.create(fields());
     expect(db.rows).toHaveLength(1);
@@ -137,11 +158,24 @@ describe("supabaseOperatorProposalStore", () => {
     expect(await supabaseOperatorProposalStore.listAcceptedForVenue("venue-1")).toHaveLength(1);
   });
 
+  it("throws on a hard write failure (route maps that to 503)", async () => {
+    db.failWrites = true;
+    await expect(supabaseOperatorProposalStore.create(fields())).rejects.toThrow();
+  });
+
   it("refuses moderation when the durable RPC is unavailable", async () => {
     const proposal = await memoryOperatorProposalStore.create(fields());
     db.schemaMiss = true;
     await expect(supabaseOperatorProposalStore.decide(proposal.id, "accepted")).rejects.toThrow("decision unavailable");
     expect(await memoryOperatorProposalStore.listForReview("pending")).toMatchObject([{ id: proposal.id }]);
     expect((await memoryOperatorFactsStore.listPublishedForVenue("venue-1")).facts).toEqual([]);
+  });
+
+  it("fails soft to memory on a schema miss", async () => {
+    db.schemaMiss = true;
+    const dto = await supabaseOperatorProposalStore.create(fields());
+    expect(dto.status).toBe("pending");
+    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
+    expect(await supabaseOperatorProposalStore.listForReview("pending")).toHaveLength(1);
   });
 });

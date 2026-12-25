@@ -90,3 +90,29 @@ it("the public Plan page withholds an accepted anchor from client inputs", async
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it("the server head of a finished Plan never says how the night ended", async () => {
+  const created = await planStore().create({
+    title: "Finished night head fixture",
+    startTime: "2026-10-02T21:00:00.000Z",
+    creatorName: "Preview host",
+    stops: [
+      { venueId: "venue-head-first", venueName: "Head First" },
+      { venueId: "venue-head-second", venueName: "Head Second" },
+    ],
+  });
+  if (!created.ok) throw new Error("Synthetic Plan creation failed.");
+  const id = created.plan.plan.id;
+  const arrived = await planStore().addAction(id, created.memberToken, { type: "arrived", stopPosition: 1, idempotencyKey: "head-arrival" });
+  expect(arrived.ok).toBe(true);
+  const completed = await planStore().complete(id, created.memberToken, {
+    expectedRouteRevision: 1,
+    ending: "get_home",
+    endingSelection: { kind: "get_home", optionId: "transport:nearest-station", evidenceSnapshot: { label: "Nearest station", confidence: "unknown" } },
+  });
+  expect(completed.ok).toBe(true);
+  const html = renderToStaticMarkup(await PlanPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+  expect(html).toContain("That was the night");
+  expect(html).not.toContain("headed home");
+  expect(html).not.toContain("Open your recap");
+});

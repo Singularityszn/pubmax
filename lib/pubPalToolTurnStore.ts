@@ -10,7 +10,7 @@ import { createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend"
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
 /** Two minutes after the user's last line. See docs/CRON_PLANE_RUNBOOK.md for scheduled deletion. */
-const PUB_PAL_TOOL_TURN_TTL_MS = PUB_PAL_CONVERSATION_IDLE_MS;
+export const PUB_PAL_TOOL_TURN_TTL_MS = PUB_PAL_CONVERSATION_IDLE_MS;
 
 
 export class PubPalToolTurnAccessError extends Error {

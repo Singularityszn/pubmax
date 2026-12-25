@@ -191,7 +191,7 @@ const seeds: SeedSpec[] = [
 ];
 
 /** London heritage demo seeds only (excludes Manchester). */
-const londonDemoPintDrops: PintDrop[] = seeds.map((seed) => ({
+export const londonDemoPintDrops: PintDrop[] = seeds.map((seed) => ({
   id: seed.id,
   venueId: seed.venueId,
   handle: seed.handle,

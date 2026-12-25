@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, Component, useState, type ComponentType, type ReactNode } from "react";
+import { act, Component, createContext, useContext, useState, type ComponentType, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -68,6 +68,26 @@ it("contains a rejected chunk and requests fresh code on retry while keeping the
   expect(host.querySelector("h1")?.textContent).toBe("Primary Pint answer");
 });
 
+it("uses the latest venue props and current owner when a held import arrives", async () => {
+  const Owner = createContext("owner-one");
+  function Mission(props: MissionProps) {
+    const owner = useContext(Owner);
+    return <p>{owner}: {props.cards[0]?.id}</p>;
+  }
+  let resolve!: (module: MissionModule) => void;
+  const Panel = createNearPriceEvidencePanel(() => new Promise<MissionModule>((done) => { resolve = done; }));
+  host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
+  await act(async () => root!.render(<Owner value="owner-one"><Panel cards={cards} enabled /></Owner>));
+  await act(async () => root!.render(<Owner value="owner-two"><Panel cards={laterCards} enabled /></Owner>));
+  await act(async () => resolve({ default: Mission }));
+  await settle();
+
+  expect(host.textContent).toContain("owner-two: pub-two");
+  expect(host.textContent).not.toContain("owner-one");
+  expect(host.textContent).not.toContain("pub-one");
+  expect(host.querySelector('[role="status"]')).toBeNull();
+});
+
 it("preserves a loaded receipt draft and focus through an ordinary prop update", async () => {
   const submitted = vi.fn();
   function Mission(props: MissionProps) {
@@ -94,6 +114,52 @@ it("preserves a loaded receipt draft and focus through an ordinary prop update",
   expect(submitted).toHaveBeenCalledWith("pub-one", "Held receipt draft");
 });
 
+it("requests fresh code when an eligible panel reopens after failure", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  function Mission(props: MissionProps) { return <p>Price check for {props.cards[0]?.name}</p>; }
+  const load = vi.fn<() => Promise<MissionModule>>()
+    .mockRejectedValueOnce(new Error("ChunkLoadError"))
+    .mockResolvedValue({ default: Mission });
+  const Panel = createNearPriceEvidencePanel(load);
+  host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
+  await act(async () => root!.render(<Panel cards={cards} enabled />));
+  await settle();
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  act(() => root!.render(<p>No eligible card</p>));
+  await act(async () => root!.render(<Panel cards={laterCards} enabled />));
+  await settle();
+
+  expect(host.textContent).toContain("Price check for The Second Pub");
+  expect(host.textContent).not.toContain("The First Pub");
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+it("keeps the Pint answer visible and announces a held price-check import", async () => {
+  const Panel = createNearPriceEvidencePanel(() => new Promise<MissionModule>(() => {}));
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<><h1>Primary Pint answer</h1><Panel cards={cards} enabled /></>));
+
+  expect(host.querySelector("h1")?.textContent).toBe("Primary Pint answer");
+  expect(host.querySelector('[role="status"]')?.textContent).toBe("Loading price check.");
+});
+
+it("does not request optional code or show its status before verified sign-in", async () => {
+  const load = vi.fn(() => new Promise<MissionModule>(() => {}));
+  const Panel = createNearPriceEvidencePanel(load);
+  host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
+  auth.identityResolved = false;
+  await act(async () => root!.render(<><h1>Primary Pint answer</h1><Panel cards={cards} enabled /></>));
+  expect(load).not.toHaveBeenCalled();
+  expect(host.querySelector('[role="status"]')).toBeNull();
+  auth.identityResolved = true; auth.user = null;
+  await act(async () => root!.render(<><h1>Primary Pint answer</h1><Panel cards={cards} enabled /></>));
+  expect(load).not.toHaveBeenCalled();
+  expect(host.querySelector("h1")?.textContent).toBe("Primary Pint answer");
+});
+
 it("hides a held mission immediately on sign-out and resets a loaded receipt for another owner", async () => {
   function Mission() { const [draft, setDraft] = useState(""); return <button onClick={() => setDraft("Private draft")}>{draft || "New receipt"}</button>; }
   let resolve!: (module: MissionModule) => void;
@@ -113,6 +179,35 @@ it("hides a held mission immediately on sign-out and resets a loaded receipt for
   await act(async () => root!.render(<Panel cards={laterCards} enabled />));
   expect(host.querySelector("button")?.textContent).toBe("New receipt");
   expect(host.textContent).not.toContain("Private draft");
+});
+
+
+it("discards retry focus when verified identity disappears", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  let resolve!: (module: MissionModule) => void;
+  const load = vi.fn<() => Promise<MissionModule>>()
+    .mockRejectedValueOnce(new Error("ChunkLoadError"))
+    .mockImplementation(() => new Promise<MissionModule>((done) => { resolve = done; }));
+  const Panel = createNearPriceEvidencePanel(load);
+  const view = () => <><button type="button" id="outside">Change area</button><Panel cards={cards} enabled /></>;
+  host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
+  await act(async () => root!.render(view()));
+  await settle();
+  const retry = host.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+  retry.focus();
+  act(() => retry.click());
+  await settle();
+  auth.user = null;
+  await act(async () => root!.render(view()));
+  const outside = host.querySelector<HTMLButtonElement>("#outside")!;
+  outside.focus();
+  auth.user = { id: "owner-one" };
+  await act(async () => root!.render(view()));
+  expect(document.activeElement).toBe(outside);
+  function Mission() { return <button type="button">Log a price</button>; }
+  await act(async () => resolve({ default: Mission }));
+  await settle();
+  expect(document.activeElement).toBe(outside);
 });
 
 async function retryWithPendingMissionRead() {
@@ -184,4 +279,25 @@ it("retains the named retry position when real mission controls arrive after the
   expect(document.activeElement).toBe(host!.querySelector('[role="alert"] button'));
   expect(document.activeElement?.textContent).toBe("Try again");
   expect(host!.querySelector("h1")?.textContent).toBe("Primary Pint answer");
+});
+
+it.each(["signed-out", "unverified", "different-owner", "disabled"] as const)("discards the data-pending focus position on %s", async (transition) => {
+  const pending = await retryWithPendingMissionRead();
+  const anchor = document.activeElement;
+  if (transition === "signed-out") auth.user = null;
+  if (transition === "unverified") auth.identityResolved = false;
+  if (transition === "different-owner") auth.user = { id: "owner-two" };
+  await act(async () => root!.render(pending.view(cards, transition !== "disabled")));
+  expect(anchor?.isConnected).toBe(false);
+  const outside = host!.querySelector<HTMLButtonElement>("#outside")!;
+  outside.focus();
+  await act(async () => pending.succeed());
+  await settle();
+  expect(document.activeElement).toBe(outside);
+  pending.request.mockResolvedValue(Response.json({ status: "ready", mission: { venueId: "pub-one", reason: "missing" } }));
+  auth.user = { id: "owner-one" }; auth.identityResolved = true;
+  await act(async () => root!.render(pending.view()));
+  await settle();
+  expect(host!.querySelector(".pemOpen")?.textContent).toBe("Log it");
+  expect(document.activeElement).toBe(outside);
 });

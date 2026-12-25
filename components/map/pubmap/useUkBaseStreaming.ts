@@ -251,7 +251,7 @@ export async function fetchUkBasePubById(id: string): Promise<{
  * Cold resolve a restore id: hint-scoped shard first, then the server lookup.
  * Extracted for unit tests so the order (and fail-closed miss) is pinned.
  */
-async function resolveUkBaseRestorePub(
+export async function resolveUkBaseRestorePub(
   loader: UkBaseLoader,
   id: string,
   hint: UkBaseRestoreHint,

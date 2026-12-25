@@ -76,6 +76,21 @@ describe("/plan/[id], the public invitation card", () => {
     expect(serialized).not.toContain("The Anchor");
   });
 
+  it("renders only the safe fallback for a plan with no area and no route", async () => {
+    const metadata = await metadataFor(
+      planState({ context: null, stops: [], crew: [] }),
+    );
+    expect(String(metadata.openGraph?.title)).toBe("Your night out");
+    expect(JSON.stringify(metadata)).not.toContain("SECRET ROUTE");
+  });
+
+  it("answers a plan that is gone without describing one", async () => {
+    const metadata = await metadataFor(null);
+    expect(String(metadata.title)).toContain("Plan not found");
+    expect(metadata.openGraph).toBeUndefined();
+    expect(metadata.robots).toMatchObject({ index: false });
+  });
+
   it("is noindex and follow: one crew's night is not a search result", async () => {
     const metadata = await metadataFor(planState());
     expect(metadata.robots).toMatchObject({ index: false, follow: true });

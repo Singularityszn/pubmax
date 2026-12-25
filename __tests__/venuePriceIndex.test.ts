@@ -2,7 +2,8 @@ import { promises as fs } from "fs";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPricedVenues, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
+import { getPricedVenues, getVenuePriceDataset, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
+import { loadGroupedVenues } from "@/lib/venueDataset";
 import type { VenuePrice } from "@/lib/venues";
 
 function priceRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
@@ -62,8 +63,29 @@ afterEach(() => {
 
 // Fails every read of the bundled price dataset while `failing()` holds and
 // passes every other file, and the dataset once it stops, to the real read.
+function failPriceReadsWhile(failing: () => boolean) {
+  const realReadFile = fs.readFile.bind(fs) as (...args: unknown[]) => Promise<unknown>;
+  return vi.spyOn(fs, "readFile").mockImplementation(((file: unknown, ...rest: unknown[]) =>
+    failing() && String(file).endsWith("pint_prices_app_dataset.json")
+      ? Promise.reject(new Error("EIO: price read failed"))
+      : realReadFile(file, ...rest)) as never);
+}
 
 describe("getPricedVenues", () => {
+  it("shares the cold dataset read across concurrent callers", async () => {
+    let finish!: (value: string) => void;
+    const readFile = vi.spyOn(fs, "readFile").mockImplementation(() => new Promise<string>((resolve) => { finish = resolve; }) as never);
+    const reads = [getPricedVenues(), getPricedVenues(), loadGroupedVenues()];
+    await Promise.resolve();
+    expect(readFile).toHaveBeenCalledTimes(1);
+    finish(JSON.stringify([priceRow()]));
+    const results = await Promise.all(reads);
+    expect(results.map((venues) => venues[0]?.name)).toEqual(["The Retry Arms", "The Retry Arms", "The Retry Arms"]);
+    const dataset = await getVenuePriceDataset();
+    expect(dataset.rows).toHaveLength(1);
+    for (const result of results) expect(result).toBe(dataset.venues);
+    expect(readFile).toHaveBeenCalledTimes(1);
+  });
   it("reconsiders cached closures after their evidence expires", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
@@ -87,5 +109,21 @@ describe("getPricedVenues", () => {
     expect(retried).toHaveLength(1);
     expect(retried[0]?.name).toBe("The Retry Arms");
     expect(readFile).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a page cache over the price read", () => {
+  it("gives /about real figures on the request after a failed read", async () => {
+    let failing = true;
+    failPriceReadsWhile(() => failing);
+    const { loadAboutStats } = await import("@/lib/aboutStats");
+
+    await expect(loadAboutStats()).rejects.toThrow();
+
+    failing = false;
+    const retried = await loadAboutStats();
+    expect(retried.pintPricesObserved).toBeGreaterThan(0);
+    expect(retried.pubsTracked).toBeGreaterThan(0);
+    expect(retried.averagePint).not.toBeNull();
   });
 });

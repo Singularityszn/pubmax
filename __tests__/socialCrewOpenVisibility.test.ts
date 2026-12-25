@@ -7,6 +7,7 @@ vi.mock("next/server", async (importOriginal) => ({
 
 import type { PlanState } from "@/lib/plan";
 import type { SocialPostActor } from "@/lib/socialPostStore";
+import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 
 const ALICE_ACCOUNT_ID = "10000000-0000-4000-8000-000000000001";
 const ALICE_PROFILE_ID = "20000000-0000-4000-8000-000000000001";
@@ -210,6 +211,47 @@ describe("open crew create", () => {
     );
   });
 
+  it("creates an open crew when Stop 1 is a named public place", async () => {
+    state.plan = {
+      ...planState,
+      stops: [
+        {
+          venueId: "place:tube-kings-cross-st-pancras",
+          venueName: "King's Cross",
+          position: 0,
+        },
+      ],
+    };
+    const response = await createCrew(
+      mutationRequest("http://localhost/api/social/crews", "POST", {
+        planId: PLAN_ID,
+        visibility: "open",
+      }),
+    );
+    expect(response.status).toBe(201);
+    expect(store.create).toHaveBeenCalled();
+  });
+
+  it("refuses free-text Stop 1 with the house line", async () => {
+    state.plan = {
+      ...planState,
+      stops: [
+        { venueId: "by the canal near the bridge", venueName: "Somewhere", position: 0 },
+      ],
+    };
+    const response = await createCrew(
+      mutationRequest("http://localhost/api/social/crews", "POST", {
+        planId: PLAN_ID,
+        visibility: "open",
+      }),
+    );
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toMatchObject({
+      error: OPEN_PLAN_PLACE_REFUSED_LINE,
+    });
+    expect(store.create).not.toHaveBeenCalled();
+  });
+
   it("refuses a place Stop 1 the POI layer does not hold", async () => {
     state.plan = {
       ...planState,
@@ -224,6 +266,22 @@ describe("open crew create", () => {
       }),
     );
     expect(response.status).toBe(422);
+    expect(store.create).not.toHaveBeenCalled();
+  });
+
+  it("says unavailable rather than refused when the venue index cannot be read", async () => {
+    state.venueIndexReadable = false;
+    const response = await createCrew(
+      mutationRequest("http://localhost/api/social/crews", "POST", {
+        planId: PLAN_ID,
+        visibility: "open",
+      }),
+    );
+    // A listed pub the index could not answer for is not an unlisted pub.
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.not.toMatchObject({
+      error: OPEN_PLAN_PLACE_REFUSED_LINE,
+    });
     expect(store.create).not.toHaveBeenCalled();
   });
 
@@ -284,6 +342,20 @@ describe("open crew join, decide, and close", () => {
 
     expect(response.status).toBe(403);
     expect(store.listJoinRequests).not.toHaveBeenCalled();
+  });
+
+  it("marks a failed private queue read as retryable", async () => {
+    store.listJoinRequests.mockRejectedValueOnce(new Error("database unavailable"));
+    const response = await listJoinRequests(
+      new Request(
+        `http://localhost/api/social/crews/${CREW_ID}/join-requests`,
+      ),
+      context({ crewId: CREW_ID }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    await expect(response.json()).resolves.toMatchObject({ retryable: true });
   });
 
   it("requests a join on an open crew", async () => {

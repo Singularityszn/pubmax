@@ -33,6 +33,12 @@ describe("Clean-URL hold — what a restored session may write", () => {
     expect(mergeCrawlUrlSearch("sel=pub", "?sel=pub")).toBe("sel=pub");
   });
 
+  it("never copies a table ask onto another pub or a selection-free address", () => {
+    expect(mergeCrawlUrlSearch("sel=pub-b", "?sel=pub-a&table=8")).toBe("sel=pub-b");
+    expect(mergeCrawlUrlSearch("", "?table=8")).toBe("");
+    expect(mergeCrawlUrlSearch("sel=pub-b", "?table=8")).toBe("sel=pub-b");
+  });
+
   it("writes nothing while the map still holds only what was restored", () => {
     expect(crawlUrlWriteAllowed(hold, restored)).toBe(false);
   });
@@ -45,6 +51,13 @@ describe("Clean-URL hold — what a restored session may write", () => {
     const priced = encodeCrawl(state({ maxPrice: 6 }));
     expect(crawlUrlWriteAllowed(hold, priced)).toBe(true);
     expect(priced).toContain("q=Camden");
+  });
+
+  it("never holds an arrival that carried its own address", () => {
+    // No hold: the reader's URL and the map already agree, so every state
+    // change writes as before.
+    expect(crawlUrlWriteAllowed(null, restored)).toBe(true);
+    expect(crawlUrlWriteAllowed(null, "")).toBe(true);
   });
 
   it("keeps a pending curated crawl id in the address", () => {

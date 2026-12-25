@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { planStopPrice } from "@/components/plan/planStopPrice";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { planStopDrinkPence } from "@/lib/planStopDrinkPrice";
@@ -22,6 +23,12 @@ describe("a made plan prices a stop only in the plan's drink", () => {
     expect(planStopDrinkPence({ listedPint }, null)).toBe(590);
   });
 
+  it("uses the builder's area estimate after the listed pint and before no price", () => {
+    expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, pints)).toBe(530);
+    expect(planStopDrinkPence({ listedPint, estimatedPintPricePence: 530 }, pints)).toBe(590);
+    expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, wine)).toBeNull();
+  });
+
   it("never shows a pint price on a wine plan", () => {
     expect(planStopDrinkPence({ listedPint }, wine)).toBeNull();
     expect(planStopDrinkPence({ listedPint, selectedDrinkPriceEvidence: wineEvidence }, wine)).toBe(725);
@@ -31,6 +38,18 @@ describe("a made plan prices a stop only in the plan's drink", () => {
     expect(planStopDrinkPence({ selectedDrinkPriceEvidence: wineEvidence }, { drinkCategory: "gin", zeroProof: false })).toBeNull();
     expect(planStopDrinkPence({ listedPint, selectedDrinkPriceEvidence: wineEvidence }, { drinkCategory: null, zeroProof: true }))
       .toBeNull();
+  });
+});
+
+describe("the builder prices a stop only in the plan's drink", () => {
+  const stop: DraftStop = {
+    key: 1, venueId: "a", venueName: "A", alternatives: [], estimatedPintPricePence: 560, priceKind: "listed",
+  };
+
+  it("drops a generated pint price once the plan is not priced in pints", () => {
+    expect(planStopPrice(stop, undefined, null, true)?.pence).toBe(560);
+    expect(planStopPrice(stop, undefined, null, false)).toBeNull();
+    expect(planStopPrice({ ...stop, selectedDrinkPriceEvidence: wineEvidence }, undefined, null, false)?.pence).toBe(725);
   });
 });
 

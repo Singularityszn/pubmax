@@ -44,6 +44,17 @@ describe("Social post store visibility and feeds", () => {
     expect(privatePost.visibility).toBe("private");
   });
 
+  it("dates an author's memories when they publish and removes them when deleted", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields());
+    await store.create(alice, fields({ kind: "feature_request" }));
+    const otherPost = await store.create(bob, fields({ body: "Another post" }));
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([post.createdAt]);
+    expect(await store.approvedMemoryDates(bob.profileId)).toEqual([otherPost.createdAt]);
+    expect(await store.remove(post.id, alice, 0, "remove-memory-1234")).toBe(true);
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([]);
+  });
+
   it("preserves legacy dual media on edits but refuses a new photo beside a video", async () => {
     const post = await createMemorySocialPostStore().create(alice, fields());
     const photo = { mediaId: "legacy-photo", altText: "A pub" };
@@ -58,6 +69,30 @@ describe("Social post store visibility and feeds", () => {
     expect(() => mergedEditFields({ ...legacy, photo: null }, { photo }, undefined))
       .toThrow("Choose photos or one video.");
   });
+
+  it("fences keyless removal by mutation version and request key, then removes the post", async () => {
+    const store = createMemorySocialPostStore();
+    const first = await store.create(alice, fields({ body: "First" }));
+    const second = await store.create(alice, fields({ body: "Second" }));
+    await expect(store.remove(first.id, alice, 9, "remove-key-123456")).resolves.toBe(false);
+    await expect(store.remove(first.id, alice, 0, "remove-key-123456")).resolves.toBe(true);
+    await expect(store.remove(second.id, alice, 0, "remove-key-123456"))
+      .rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
+    await expect(store.read(first.id, alice)).resolves.toBeNull();
+    await expect(store.read(second.id, bob)).resolves.toMatchObject({ id: second.id });
+  });
+
+  it("publishes text and edits without waiting for screening", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields({ hashtags: ["#Camden", "Night_Out"] }));
+
+    await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "A post" });
+    await store.edit(post.id, alice, post.mutationVersion, { body: "Edited" }, true);
+    await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "Edited" });
+  });
+
+
+
 
   it("applies public, mutual-friend, private, hidden, and removed gates on direct reads", async () => {
     const store = createMemorySocialPostStore({
@@ -202,6 +237,32 @@ describe("Social post store visibility and feeds", () => {
     expect(JSON.stringify(edited)).not.toContain(alice.accountId);
     await expect(store.read(post.id, bob)).resolves.toBeNull();
   });
+
+  it("does not mark an unchanged content value as an edit", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields({ body: "Same words" }));
+
+    const unchanged = await store.edit(post.id, alice, 0, { body: "Same words" }, true);
+    expect(unchanged).toMatchObject({
+      revision: 0,
+      mutationVersion: 0,
+      editedAt: null,
+      moderationState: "approved",
+    });
+    await expect(store.read(post.id, bob)).resolves.not.toBeNull();
+  });
+
+  it("edits an existing photo description through CAS", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, {
+      ...fields(),
+      photo: { mediaId: "11111111-1111-4111-8111-111111111111", altText: "Old description" },
+    });
+    const edited = await store.edit(post.id, alice, 0, {}, true, { existingPhotoAltText: "Corrected description" });
+    expect(edited).toMatchObject({ photo: { altText: "Corrected description" }, revision: 1, mutationVersion: 1, moderationState: "approved" });
+  });
+
+
 });
 
 describe("Social post backend selection", () => {
@@ -237,6 +298,21 @@ describe("Social post owner list (the account export's read)", () => {
     expect(mine.map((post) => post.id)).toEqual([third.id, first.id]);
     expect(mine.map((post) => post.visibility)).toEqual(["friends", "private"]);
     expect(await store.listOwned(carol, 10)).toEqual([]);
+  });
+
+  it("honours the limit and leaves out a post the author removed", async () => {
+    let tick = 0;
+    const store = createMemorySocialPostStore({ now: () => new Date(Date.UTC(2026, 8, 1, 12, tick++)) });
+    const first = await store.create(alice, fields({ body: "First" }));
+    const second = await store.create(alice, fields({ body: "Second" }));
+    await store.create(alice, fields({ body: "Third" }));
+
+    expect(await store.listOwned(alice, 2)).toHaveLength(2);
+    await store.remove(second.id, alice, 0, "remove-key-owner-list");
+    const rest = await store.listOwned(alice, 10);
+    expect(rest.map((post) => post.body)).toEqual(["Third", "First"]);
+    expect(rest.map((post) => post.id)).not.toContain(second.id);
+    expect(rest.map((post) => post.id)).toContain(first.id);
   });
 });
 

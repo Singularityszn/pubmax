@@ -42,6 +42,7 @@ import {
   submitCommunityVenueSignal,
 } from "@/lib/communityPriceStore";
 import * as communityPriceStoreModule from "@/lib/communityPriceStore";
+import * as priceTrustImpactModule from "@/lib/priceTrustImpact.server";
 import {
   __resetMemoryPriceTrustEvents,
   priceTrustEventStore,
@@ -118,6 +119,16 @@ describe("community price moderation (memory backend)", () => {
     expect(restored[0]?.priceGbp).toBe(4.2);
   });
 
+  it("uncovers the next-freshest price when the freshest one is hidden", async () => {
+    await logPrice("v1", 4.2, 1_000, "a");
+    const newer = await logPrice("v1", 9.99, 2_000, "b");
+
+    expect((await readCommunityPrices("v1", 2_000))[0]?.priceGbp).toBe(9.99);
+    await moderateCommunityPrice(newer, true);
+    // Not "no price" - the honest older observation is still on record.
+    expect((await readCommunityPrices("v1", 2_000))[0]?.priceGbp).toBe(4.2);
+  });
+
   it("stops a hidden row corroborating a figure or driving the map", async () => {
     await logPrice("v1", 4.2, 1_000, "a");
     const second = await logPrice("v1", 4.2, 2_000, "b");
@@ -151,6 +162,17 @@ describe("community price moderation (memory backend)", () => {
       hidden: false,
       reportReason: "way off",
     });
+
+  });
+
+  it("counts one report per actor, so a single reader cannot inflate the queue", async () => {
+    const id = await logPrice("v1", 4.2, 1_000);
+    await reportCommunityPrice(id, "wrong", "actor-1");
+    await reportCommunityPrice(id, "still wrong", "actor-1");
+    expect((await listCommunityPricesForReview())[0]?.reportCount).toBe(1);
+
+    await reportCommunityPrice(id, "agreed", "actor-2");
+    expect((await listCommunityPricesForReview())[0]?.reportCount).toBe(2);
   });
 
   it("never exposes the submitter's actor token in the moderation queue", async () => {
@@ -159,6 +181,11 @@ describe("community price moderation (memory backend)", () => {
     expect(JSON.stringify(await listCommunityPricesForReview())).not.toContain(
       "secret-actor-token",
     );
+  });
+
+  it("returns unreported, visible prices to nobody's queue", async () => {
+    await logPrice("v1", 4.2, 1_000);
+    expect(await listCommunityPricesForReview()).toEqual([]);
   });
 
   describe("POST /api/admin/community-prices", () => {
@@ -171,6 +198,27 @@ describe("community price moderation (memory backend)", () => {
       expect(await readCommunityPrices("v1", 1_000)).toEqual([]);
 
       expect((await adminPost({ action: "hide", id: "nope" })).status).toBe(404);
+    });
+
+    it("restores a hidden price", async () => {
+      const id = await logPrice("v1", 4.2, 1_000);
+      await adminPost({ action: "hide", id });
+      expect((await adminPost({ action: "restore", id })).status).toBe(200);
+      expect(await readCommunityPrices("v1", 1_000)).toHaveLength(1);
+    });
+
+    it("reconciles the current visible state without changing moderation", async () => {
+      const id = await logPrice("v1", 4.2, 1_000);
+      const moderate = vi.spyOn(
+        communityPriceStoreModule,
+        "moderateCommunityPriceWithState",
+      );
+
+      const response = await adminPost({ action: "reconcile", id });
+
+      expect(response.status).toBe(200);
+      expect(moderate).not.toHaveBeenCalled();
+      expect(await readCommunityPrices("v1", 1_000)).toHaveLength(1);
     });
 
     it("reconciles the current hidden state without changing moderation", async () => {
@@ -208,6 +256,28 @@ describe("community price moderation (memory backend)", () => {
       expect(degraded.status).toBe(503);
       expect(await degraded.json()).toMatchObject({ code: "UNAVAILABLE" });
       expect(moderate).not.toHaveBeenCalled();
+    });
+
+    it("delegates retry to one bounded reconciliation operation without pre-reading state", async () => {
+      const find = vi
+        .spyOn(communityPriceStoreModule, "findCommunityPriceObservation")
+        .mockRejectedValue(new Error("route must not pre-read observation state"));
+      const reconcile = vi
+        .spyOn(
+          priceTrustImpactModule as typeof priceTrustImpactModule & {
+            reconcilePriceTrustForObservation: (
+              observationId: string,
+            ) => Promise<{ status: "synced" | "not-found" | "unavailable" }>;
+          },
+          "reconcilePriceTrustForObservation",
+        )
+        .mockResolvedValue({ status: "synced" });
+
+      const response = await adminPost({ action: "reconcile", id: "price-1" });
+
+      expect(response.status).toBe(200);
+      expect(reconcile).toHaveBeenCalledWith("price-1");
+      expect(find).not.toHaveBeenCalled();
     });
 
     it("returns retryable unavailable when durable moderation cannot decide", async () => {
@@ -370,6 +440,26 @@ describe("community venue signal moderation (memory backend)", () => {
     expect(
       (await readCommunityVenueSignals("v1", 2_000))[0]?.corroborations,
     ).toBe(2);
+  });
+
+  it("hides a signal through the existing admin route", async () => {
+    const id = await logSignal("v1", "step-free", 1_000, "device-a");
+    expect((await adminPost({ action: "hide", id })).status).toBe(200);
+    expect(await readCommunityVenueSignals("v1", 1_000)).toEqual([]);
+
+    expect((await adminPost({ action: "restore", id })).status).toBe(200);
+    expect(await readCommunityVenueSignals("v1", 1_000)).toHaveLength(1);
+  });
+
+  it("does not run price trust reconciliation for a venue signal", async () => {
+    const id = await logSignal("v1", "step-free", 1_000, "device-a");
+    const sync = vi
+      .spyOn(priceTrustImpactModule, "syncTrustAfterPriceHidden")
+      .mockResolvedValue({ status: "unavailable" });
+
+    expect((await adminPost({ action: "hide", id })).status).toBe(200);
+    expect(sync).not.toHaveBeenCalled();
+    expect(await readCommunityVenueSignals("v1", 1_000)).toEqual([]);
   });
 });
 

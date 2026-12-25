@@ -151,6 +151,15 @@ describe.each([
     expect(await store.listMismatchesForReview()).toHaveLength(1);
   });
 
+  it("checks separate Round lines even when their price and timestamp are equal", async () => {
+    const first = { ...MISMATCH, roundSource: { spendId: "spend-1", lineIndex: 0 } };
+    const second = { ...MISMATCH, roundSource: { spendId: "spend-1", lineIndex: 1 } };
+    await store.record(first);
+    expect(await store.reuseChecked(second)).toBeNull();
+    await store.record(second);
+    expect(await store.reuseChecked(second)).toMatchObject({ roundSource: second.roundSource });
+  });
+
   it("does not confuse an unbilled drop or a different bill with a stored bill check", async () => {
     expect(await store.reuseChecked(MATCH)).toBeNull();
     await store.record(MATCH);
@@ -158,10 +167,30 @@ describe.each([
     expect(await store.reuseChecked({ ...MATCH, billHash: "b".repeat(64) })).toBeNull();
   });
 
+  it("reuses the same paired observation and bill", async () => {
+    const stored = await store.record(MISMATCH);
+    const retry = { ...MISMATCH };
+    expect(await store.reuseChecked(retry)).toMatchObject({ id: stored.id, result: "mismatch", communityPriceSubmittedAt: SUBMITTED_AT });
+    expect(await store.listMismatchesForReview()).toMatchObject([{ id: stored.id, communityPriceSubmittedAt: SUBMITTED_AT }]);
+    expect(await store.reuseChecked({ ...retry, billHash: "b".repeat(64) })).toBeNull();
+    expect(await store.reuseChecked({ ...retry, priceGbp: 6.2 })).toBeNull();
+    expect(await store.reuseChecked({ ...retry, pintDropId: "different-drop" })).toBeNull();
+    expect(await store.reuseChecked({ ...retry, pintDropId: undefined })).toMatchObject({ id: stored.id });
+    expect(await store.reuseChecked({ ...MISMATCH, communityPriceId: undefined, communityPriceSubmittedAt: undefined })).toMatchObject({ id: stored.id });
+  });
+
   it("keeps a later community-only observation separate even at the same price", async () => {
     const first = { ...MISMATCH, pintDropId: undefined };
     await store.record(first);
     expect(await store.reuseChecked({ ...first, communityPriceSubmittedAt: SUBMITTED_AT + 1000 })).toBeNull();
+  });
+
+  it.each(["hidden", "kept"] as const)("reuses the same observation without changing its %s review", async (decision) => {
+    const stored = await store.record(MISMATCH);
+    const reviewed = await store.review(stored.id, decision);
+    expect(await store.reuseChecked(MISMATCH)).toEqual(reviewed);
+    expect(await store.listMismatchesForReview()).toEqual([]);
+    expect(await store.review(stored.id, "hidden")).toBeNull();
   });
 
   it("releases only the failed hide claim and allows another decision", async () => {
@@ -206,6 +235,30 @@ describe("the Supabase bill check store", () => {
       },
     ]);
     expect(stored).toMatchObject({ id: "check-1", priceGbp: 4.5, lines: [{ name: "Guinness", priceGbp: 6.2 }] });
+  });
+
+  it("refuses a second check of one bill as already checked", async () => {
+    db.uniqueViolation = true;
+    await expect(supabaseBillCheckStore.record(MATCH)).rejects.toThrow(/already checked/);
+  });
+
+  it("throws on a hard write failure so the run can say it did not land", async () => {
+    db.failWrites = true;
+    await expect(supabaseBillCheckStore.record(MATCH)).rejects.toThrow(/insert boom/);
+  });
+
+  it("reviews only an unreviewed mismatch, by stamp, and never deletes", async () => {
+    const stored = await supabaseBillCheckStore.record(MISMATCH);
+
+    const reviewed = await supabaseBillCheckStore.review(stored.id, "kept", 1_793_900_000_000);
+
+    expect(reviewed).toMatchObject({ id: stored.id, reviewDecision: "kept" });
+    expect(db.updates[0]?.filters).toEqual([`id=${stored.id}`, "result=mismatch", "reviewed_at is null"]);
+    expect(db.updates[0]?.patch).toEqual({
+      reviewed_at: new Date(1_793_900_000_000).toISOString(),
+      review_decision: "kept",
+    });
+    expect(db.rows).toHaveLength(1);
   });
 
   it("reads the queue as unreviewed mismatches and drops a row it cannot read", async () => {

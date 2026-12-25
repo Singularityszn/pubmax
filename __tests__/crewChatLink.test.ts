@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 import { cleanCrewChatLink, parseCrewChat } from "@/lib/crewChatLink";
 
 describe("crew chat links", () => {
+  it("preserves the invite fragment and query in a normal HTTPS link", () => {
+    expect(cleanCrewChatLink("  https://chat.example.test/join?group=example#fake-invite  "))
+      .toBe("https://chat.example.test/join?group=example#fake-invite");
+  });
+
   it.each([
     "http://chat.example.test/join",
     "//chat.example.test/join",

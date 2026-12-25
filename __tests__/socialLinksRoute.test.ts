@@ -23,6 +23,7 @@ import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 import { __resetMemorySocialConnections } from "@/lib/socialConnectionStore";
 import type { PublicSocialLink } from "@/lib/socialConnections";
+import { defined } from "@/__tests__/helpers/defined";
 
 function linkRequest(provider: string, value: string): [Request, { params: Promise<{ provider: string }> }] {
   return [
@@ -66,6 +67,18 @@ beforeEach(async () => {
 });
 
 describe("linking a social", () => {
+  it("does not report Social counts or links during rollback", async () => {
+    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
+
+    const card = await readCard("night_person");
+
+    expect(card.socialLinks).toEqual([]);
+    expect(JSON.parse(card.raw)).toMatchObject({
+      counts: null,
+      socialLinks: [],
+    });
+  });
+
   it("adds, publishes on the card, and removes again", async () => {
     expect((await readCard("night_person")).socialLinks).toEqual([]);
 
@@ -89,6 +102,48 @@ describe("linking a social", () => {
     );
     expect(removed.status).toBe(204);
     expect((await readCard("night_person")).socialLinks).toEqual([]);
+  });
+
+  it("replaces the link for a provider rather than stacking a second one", async () => {
+    expect((await link(...linkRequest("x", "@first_handle"))).status).toBe(201);
+    expect((await link(...linkRequest("x", "@second_handle"))).status).toBe(201);
+
+    const card = await readCard("night_person");
+    expect(card.socialLinks).toHaveLength(1);
+    expect(defined(card.socialLinks[0]).profileUrl).toBe("https://x.com/second_handle");
+  });
+
+  it("accepts every provider a person may link", async () => {
+    const values: Array<[string, string]> = [
+      ["x", "@nightowl"],
+      ["instagram", "@night.owl"],
+      ["tiktok", "@nightowl"],
+      ["youtube", "@nightowl"],
+      ["letterboxd", "nightowl"],
+      ["spotify", "https://open.spotify.com/user/nightowl"],
+      ["snapchat", "night.owl"],
+      ["strava", "https://www.strava.com/athletes/12345678"],
+      ["linkedin", "https://www.linkedin.com/in/night-owl"],
+      ["website", "https://nightowl.co.uk"],
+    ];
+    for (const [provider, value] of values) {
+      const response = await link(...linkRequest(provider, value));
+      expect([provider, response.status]).toEqual([provider, 201]);
+    }
+
+    const card = await readCard("night_person");
+    expect(card.socialLinks.map((entry) => entry.provider)).toEqual(values.map(([p]) => p));
+  });
+
+  it("refuses a link the platform could not hold, and stores nothing", async () => {
+    const rejected = await link(...linkRequest("x", "https://www.instagram.com/night.owl/"));
+    expect(rejected.status).toBe(400);
+    expect((await readCard("night_person")).socialLinks).toEqual([]);
+  });
+
+  it("refuses a service outside the closed set", async () => {
+    const response = await link(...linkRequest("myspace", "nightowl"));
+    expect(response.status).toBe(404);
   });
 
   it("needs a signed-in owner", async () => {

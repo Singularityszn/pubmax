@@ -62,3 +62,12 @@ it("refuses cross-site requests and malformed addresses", async () => {
   expect((await POST(request("not an email"))).status).toBe(400);
   expect(send).not.toHaveBeenCalled();
 });
+
+it("bounds accepted request bodies and does not parse an IP-limited body", async () => {
+  const large = new Request("http://localhost/api/auth/password-recovery", {
+    method: "POST", body: JSON.stringify({ email: "known@example.com", extra: "x".repeat(2048) }),
+  });
+  expect((await POST(large)).status).toBe(413);
+  limited.mockResolvedValue(true);
+  expect((await POST(new Request("http://localhost/api/auth/password-recovery", { method: "POST", body: "{" }))).status).toBe(200);
+});

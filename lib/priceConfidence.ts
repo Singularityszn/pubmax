@@ -28,7 +28,7 @@ import { DAY_MS } from "@/lib/dayMs";
 export type PriceConfidenceState = "fresh" | "aging" | "stale";
 
 export const FRESH_WITHIN_DAYS = 14;
-const STALE_AFTER_DAYS = 60;
+export const STALE_AFTER_DAYS = 60;
 
 export type PriceConfidenceInput = {
   /** Epoch ms the displayed price itself was observed, when known. */

@@ -110,6 +110,19 @@ describe("bounded moderation queues", () => {
     expect(host.querySelectorAll("article")).toHaveLength(100);
   });
 
+  it.each(["Close report", "Mark reviewed"])("shows a reload failure after %s instead of an empty queue", async (label) => {
+    await render();
+    reloadFails = true;
+    await decide(label);
+    expect(host.querySelector("[role=alert]")).not.toBeNull();
+    expect(host.querySelectorAll("article")).toHaveLength(0);
+    expect(host.textContent).not.toContain("No open reports");
+    expect(host.textContent).not.toContain("No flagged DMs to review");
+    reloadFails = false;
+    await decide("Try again");
+    expect(host.textContent).toContain(label === "Close report" ? "Incident 51" : "Message 51");
+  });
+
   it.each(["Close report", "Mark reviewed"])("keeps the queue when %s fails", async (label) => {
     await render();
     decisionFails = true;
@@ -145,6 +158,24 @@ describe("moderation of returning senders and attachments", () => {
     expect(host.querySelector("[role=alert]")).not.toBeNull();
   });
 
+  it.each(["comment", "quote"] as const)("loads the reported %s in full without its parent or siblings", async (kind) => {
+    reports = [{ ...reports[0]!, kind, excerpt: "A harmless prefix" }];
+    messages = [];
+    await render();
+    expect(host.textContent).not.toContain(`Full reported ${kind}. `);
+    await decide(`View reported ${kind}`);
+    expect(host.querySelector(`[aria-label="Reported ${kind} evidence"] p`)?.textContent)
+      .toBe(`Full reported ${kind}. `.repeat(30));
+    expect(host.querySelector("img")).toBeNull();
+    expect(host.querySelector("video")).toBeNull();
+    await decide(`View reported ${kind}`);
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
+    decisionFails = true;
+    await decide(`View reported ${kind}`);
+    expect(host.querySelector(`[aria-label="Reported ${kind} evidence"]`)).toBeNull();
+    expect(host.querySelector("[role=alert]")).not.toBeNull();
+  });
+
   it.each(["report", "message"])("suspends a linked person without a Social account from a %s", async (kind) => {
     reports = [{ ...reports[0]!, targetProfileId: id(100), targetHandle: "returning", targetAccountState: null }];
     messages = [{ ...messages[0]!, senderProfileId: id(100), senderHandle: "returning", senderAccountState: null }];
@@ -157,5 +188,17 @@ describe("moderation of returning senders and attachments", () => {
     await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     const calls = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(calls[0]?.[1]?.body))).toMatchObject({ action: "suspend", profileId: id(100), reportId: kind === "report" ? reports[0]!.reportId : null });
+  });
+
+  it("loads a reported poll on demand without exposing evidence in the queue", async () => {
+    reports = [];
+    messages = [{ ...messages[0]!, hasAttachment: true }];
+    await render();
+    expect(host.textContent).not.toContain("Who should we threaten?");
+    await decide("View reported attachment");
+    expect(host.textContent).toContain("Who should we threaten?");
+    expect([...host.querySelectorAll("li")].map((row) => row.textContent)).toEqual(["Alice", "Bob"]);
+    await decide("View reported attachment");
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
   });
 });

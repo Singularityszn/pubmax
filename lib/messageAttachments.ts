@@ -57,7 +57,7 @@ import { normalizeHandle } from "@/lib/handleNormalize";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 /** The closed set. One message carries at most one of these. */
-const MESSAGE_ATTACHMENT_KINDS = [
+export const MESSAGE_ATTACHMENT_KINDS = [
   "photo",
   "venue",
   "contact",
@@ -80,7 +80,7 @@ export function isMessageAttachmentKind(
 /** Sentence noun for reader-facing copy, so one wording serves every message. */
 export const MESSAGE_PHOTO_NOUN = "Photo";
 /** Fallback aspect ratio for photos without usable stored dimensions. */
-const MESSAGE_PHOTO_ASPECT_RATIO = 4 / 5;
+export const MESSAGE_PHOTO_ASPECT_RATIO = 4 / 5;
 /** Server re-encode quality for message photos (mozjpeg). */
 export const MESSAGE_PHOTO_JPEG_QUALITY = 85;
 

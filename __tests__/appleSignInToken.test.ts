@@ -37,6 +37,12 @@ describe("Apple's refresh token on this device", () => {
     expect(local.values.size).toBe(0);
   });
 
+  it.each([undefined, null, "", "has space", "x".repeat(4097)])("keeps nothing for a malformed token %#", (refreshToken) => {
+    const local = storage();
+    keepAppleSignInToken(local, { provider: "apple", userId: "account-a", refreshToken });
+    expect(keptAppleSignInToken(local, "account-a")).toBeNull();
+  });
+
   it("keeps one token per account, and one account leaving takes only its own", () => {
     const local = storage();
     keepAppleSignInToken(local, { provider: "apple", userId: "account-a", refreshToken: "apple-refresh-a" });
@@ -78,6 +84,10 @@ describe("the web return's sign-in provider", () => {
     markAppleSignInAttempt(local, ATTEMPT_A);
     expect(webSignInProvider(local, captured)).toBeNull();
   });
+
+  it("is not Apple when no Apple sign-in started here", () => {
+    expect(webSignInProvider(storage(), owned(ATTEMPT_A))).toBeNull();
+  });
 });
 
 describe("the account deletion request", () => {
@@ -87,5 +97,11 @@ describe("the account deletion request", () => {
     const init = accountDeletionRequestInit(local, "account-a");
     expect(init.method).toBe("DELETE");
     expect(JSON.parse(String(init.body))).toEqual({ appleToken: { value: "apple-refresh-a", type: "refresh_token" } });
+  });
+
+  it("sends no body for an account with no Apple token here", () => {
+    const local = storage();
+    keepAppleSignInToken(local, { provider: "apple", userId: "account-b", refreshToken: "apple-refresh-b" });
+    expect(accountDeletionRequestInit(local, "account-a")).toEqual({ method: "DELETE" });
   });
 });

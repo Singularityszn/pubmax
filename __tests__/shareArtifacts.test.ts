@@ -1,12 +1,40 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildCrawlShareText,
+  buildHistoricPubShareText,
+  buildPassportShareText,
   buildPlanInviteShareText,
   buildVenueShareText,
+  formatPlanInviteSpendBand,
   planInviteSpendBandFromListedPrices,
+  whatsappShareHref,
 } from "@/lib/shareArtifacts";
 
 describe("buildPlanInviteShareText", () => {
+
+  it("omits the start clause when the start time is unknown — never invented", () => {
+    const text = buildPlanInviteShareText({ title: "Friday in Soho", stopCount: 2, startClock: null });
+    expect(text).toBe("Friday in Soho · 2 stops. Can you make it?");
+    expect(text).not.toContain("starts");
+  });
+
+  it("carries an honest spend band when every stop price is listed", () => {
+    expect(
+      buildPlanInviteShareText({
+        title: "Friday in Soho",
+        stopCount: 3,
+        startClock: "19:00",
+        spendBand: { minGbp: 4.5, maxGbp: 6 },
+      }),
+    ).toBe(
+      "Friday in Soho · 19:00 · 3 stops · £4.50–£6.00 per pint. Can you make it?",
+    );
+  });
+
+  it("collapses a single-price band to one figure", () => {
+    expect(formatPlanInviteSpendBand({ minGbp: 4.5, maxGbp: 4.5 })).toBe("£4.50 per pint");
+  });
 
   it("omits the spend band when any stop price is missing", () => {
     expect(planInviteSpendBandFromListedPrices([4.5, null, 6])).toBeNull();
@@ -21,7 +49,47 @@ describe("buildPlanInviteShareText", () => {
   });
 });
 
+describe("buildCrawlShareText", () => {
+  it("includes the round total when the stops carry prices", () => {
+    expect(buildCrawlShareText({ title: "Soho Loop", stopCount: 4, totalGbp: 21.4 })).toBe(
+      "Soho Loop. 4 stops, £21.40 a round. Listed on PUBMAXX.",
+    );
+  });
+
+  it("drops the money line when no stop was priced", () => {
+    expect(buildCrawlShareText({ title: "Soho Loop", stopCount: 1, totalGbp: 0 })).toBe(
+      "Soho Loop. 1 stop. Listed on PUBMAXX.",
+    );
+  });
+});
+
 describe("buildVenueShareText", () => {
+  it("leads with the curated cheapest pint when no logged price", () => {
+    expect(buildVenueShareText({ name: "The Red Lion", cheapestPintGbp: 4.2 })).toBe(
+      "The Red Lion. Pints from £4.20. On the PUBMAXX map.",
+    );
+  });
+
+  it("prefers the map-authority price without printing its day", () => {
+    expect(
+      buildVenueShareText({
+        name: "The Red Lion",
+        cheapestPintGbp: 5.5,
+        loggedPintGbp: 4.2,
+        loggedDay: "today",
+      }),
+    ).toBe("The Red Lion. £4.20 a pint. On the PUBMAXX map.");
+  });
+
+  it("omits calendar dates from logged pint shares", () => {
+    expect(
+      buildVenueShareText({
+        name: "The Crown",
+        loggedPintGbp: 5.1,
+        loggedDay: "3 Jul",
+      }),
+    ).toBe("The Crown. £5.10 a pint. On the PUBMAXX map.");
+  });
 
   it("falls back to curated when a logged figure arrives without a day", () => {
     expect(
@@ -37,6 +105,40 @@ describe("buildVenueShareText", () => {
   it("stays honest with no price", () => {
     expect(buildVenueShareText({ name: "The Red Lion" })).toBe(
       "The Red Lion, on the PUBMAXX map.",
+    );
+  });
+});
+
+describe("buildPassportShareText", () => {
+  it("shares the City without calling it a borough", () => {
+    expect(buildPassportShareText({
+      displayName: "Local", pubs: 1, boroughs: 1, cityVisited: true, pints: 1, isEmpty: false,
+    })).toBe("Local · 1 pub · the City of London · 1 pint on PUBMAXX");
+    expect(buildPassportShareText({
+      displayName: "Local", pubs: 2, boroughs: 2, cityVisited: true, pints: 2, isEmpty: false,
+    })).toBe("Local · 2 pubs · 1 borough + the City of London · 2 pints on PUBMAXX");
+  });
+});
+
+describe("buildHistoricPubShareText", () => {
+
+  it("falls back honestly when the hook is blank", () => {
+    expect(buildHistoricPubShareText({ name: "Ye Olde Mitre", hook: "   " })).toBe(
+      "Ye Olde Mitre. A historic London pub.",
+    );
+  });
+});
+
+describe("whatsappShareHref", () => {
+  it("encodes text plus url in the wa.me idiom", () => {
+    expect(whatsappShareHref("A proper pint.", "https://pubmaxxing.com/p/abc")).toBe(
+      `https://wa.me/?text=${encodeURIComponent("A proper pint. https://pubmaxxing.com/p/abc")}`,
+    );
+  });
+
+  it("supports self-contained messages with no url", () => {
+    expect(whatsappShareHref("Last train home: 23:42.")).toBe(
+      `https://wa.me/?text=${encodeURIComponent("Last train home: 23:42.")}`,
     );
   });
 });
@@ -74,5 +176,24 @@ describe("friend link sharing", () => {
     });
     expect(handoffs).toEqual([]);
     expect(outcome).toBe("cancelled");
+  });
+
+  it("records one content_shared for each share that left, and none for a cancel or a failure", async () => {
+    const { shareNightObject } = await import("@/lib/shareSheet");
+    const input = { title: "The Lamb", text: "Come to The Lamb.", url: "https://pubmaxxing.com/map?sel=pub-lamb", surface: "summon" as const };
+    const events: unknown[][] = [];
+    const track = (...args: unknown[]) => { events.push(args); };
+    let sheetPayload: unknown;
+    await shareNightObject(input, { track, shareNatively: async () => "shared" });
+    await shareNightObject(input, { track, shareNatively: async () => "unavailable", nav: { share: async (payload) => { sheetPayload = payload; } } });
+    await shareNightObject(input, { track, shareNatively: async () => "unavailable", nav: {}, openWindow: () => ({}) });
+    await shareNightObject(input, { track, shareNatively: async () => "cancelled" });
+    await shareNightObject(input, { track, shareNatively: async () => "unavailable", nav: {}, openWindow: () => null });
+    expect(events).toEqual([
+      ["content_shared", { channel: "native", surface: "summon" }],
+      ["content_shared", { channel: "native", surface: "summon" }],
+      ["content_shared", { channel: "whatsapp", surface: "summon" }],
+    ]);
+    expect(sheetPayload).not.toHaveProperty("surface");
   });
 });

@@ -70,6 +70,20 @@ describe("roundPresence — intersection of members × presence at the current s
     expect(result.crewSize).toBe(3);
   });
 
+  it("intersects multiple present crew members and dedupes", () => {
+    const rows = [presence("ken", "v2"), presence("mo", "v2"), presence("ken", "v2")];
+    const result = roundPresence(members, stops, rows, NOW);
+    expect(result.count).toBe(2);
+    expect(result.presentHandles.has("ken")).toBe(true);
+    expect(result.presentHandles.has("mo")).toBe(true);
+  });
+
+  it("matches handles case-insensitively (normalized both sides)", () => {
+    const result = roundPresence([member("Ken")], stops, [presence("KEN", "v2")], NOW);
+    expect(result.count).toBe(1);
+    expect(result.presentHandles.has("ken")).toBe(true);
+  });
+
   it("never counts a non-member even if they're present at the stop", () => {
     const result = roundPresence(members, stops, [presence("gatecrasher", "v2")], NOW);
     expect(result.count).toBe(0);
@@ -83,6 +97,22 @@ describe("roundPresence — defensive TTL (honesty: never claim past the window)
   it("drops a presence row older than the TTL", () => {
     const stale = presence("ken", "v2", PRESENCE_TTL_MS + 1_000);
     expect(roundPresence(members, stops, [stale], NOW).count).toBe(0);
+  });
+});
+
+describe("roundPresence — empty / degraded cases collapse to zero", () => {
+  it("no stops → zero, stop null", () => {
+    const result = roundPresence([member("ken")], [], [presence("ken", "v2")], NOW);
+    expect(result.count).toBe(0);
+    expect(result.stop).toBeNull();
+  });
+
+  it("no members → zero, but stop is still surfaced", () => {
+    const stops = [stop("s1", "v2", "The Crown")];
+    const result = roundPresence([], stops, [presence("ken", "v2")], NOW);
+    expect(result.count).toBe(0);
+    expect(result.crewSize).toBe(0);
+    expect(result.stop?.venueId).toBe("v2");
   });
 });
 

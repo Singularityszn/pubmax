@@ -105,7 +105,7 @@ function isDropNotificationPermitted(drop: PintDrop, recipientHandle: string): b
 }
 
 /** Parent-child visibility gate for drop-linked inbox rows. Pure over resolved drops. */
-function filterDropLinkedNotifications(
+export function filterDropLinkedNotifications(
   dtos: NotificationDTO[],
   resolved: ReadonlyMap<string, PintDrop>,
   recipientHandle: string,

@@ -84,6 +84,16 @@ describe("the moderator confirm door", () => {
     expect(body.confirmation.confirmationId).toMatch(/[0-9a-f-]{36}/);
     expect(body.confirmation.confirmingDropId).toBeUndefined();
   });
+
+  it("refuses a second confirmation and an unknown drop the same way", async () => {
+    addPintDrop(drop({ id: "solo", authorityKey: "key-one" }));
+    const headers = { "x-admin-token": "moderator-token" };
+    expect((await post({ action: "confirm", id: "solo" }, headers)).status).toBe(200);
+    // Nothing left to decide is a 409, not a silent 200 that would read as a
+    // fresh decision in the moderator's own log.
+    expect((await post({ action: "confirm", id: "solo" }, headers)).status).toBe(409);
+    expect((await post({ action: "confirm", id: "nobody" }, headers)).status).toBe(409);
+  });
 });
 
 describe("the confirmed review lane", () => {

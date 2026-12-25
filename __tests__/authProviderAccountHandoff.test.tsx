@@ -12,6 +12,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContextValue } from "@/components/auth/authContext";
+import { defined } from "./helpers/defined";
 
 const h = vi.hoisted(() => ({
   session: null as Session | null,
@@ -236,9 +237,70 @@ describe("an account sign-out that hands the device to the next account", () => 
       .toEqual([["next", NEXT_ROTATED]]);
     expect(h.refreshSession).not.toHaveBeenCalled();
   });
+
+  it("leaves a refused session signed out, so that account can sign in again", async () => {
+    await mountProvider();
+    await act(async () => {
+      const pending = actions.signOut("refused-session");
+      finishDelete();
+      await pending;
+    });
+
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(h.log).not.toContain("token exchange");
+    expect(container.textContent).toBe("signed-out");
+    expect(readDeviceAccounts(localStorage).map((row) => row.userId)).toEqual(["next"]);
+  });
 });
 
 describe("remembered-account refusal feedback", () => {
+  it.each([true, false])("shows ban feedback on the guidelines page with onboarding complete: %s", async (complete) => {
+    // G14 requires refused switches to show feedback while the rules stay readable.
+    window.history.replaceState(null, "", "/terms");
+    h.onboardingComplete = complete;
+    h.refusal = "user_banned";
+    await mountProvider();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    await act(async () => { await actions.switchAccount("next"); });
+
+    const alerts = document.querySelectorAll<HTMLElement>('[role="alert"]');
+    expect(alerts).toHaveLength(1);
+    const alert = defined(alerts[0], "ban alert");
+    expect(alert.textContent).toContain("This account has been banned");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    const dismiss = alert.querySelector<HTMLButtonElement>("button")!;
+    dismiss.focus();
+    expect(document.activeElement).toBe(dismiss);
+    expect(h.session?.user.id).toBe("leaving");
+    expect(readDeviceAccounts(localStorage).find((account) => account.userId === "next")?.refreshToken).toBeNull();
+    await act(async () => dismiss.click());
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it.each(["switch", "handoff"] as const)("shows a dismissible ban notice after a refused %s", async (path) => {
+    h.refusal = "user_banned";
+    await mountProvider();
+
+    await act(async () => {
+      if (path === "switch") await actions.switchAccount("next");
+      else {
+        const pending = actions.signOut("account");
+        finishDelete();
+        await pending;
+      }
+    });
+
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"] a[href="/terms"]')).not.toBeNull());
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(h.session?.user.id ?? null).toBe(path === "switch" ? "leaving" : null);
+    expect(readDeviceAccounts(localStorage).find((account) => account.userId === "next")?.refreshToken).toBeNull();
+    const dismiss = document.querySelector<HTMLButtonElement>('[role="alert"] button');
+    expect(dismiss).not.toBeNull();
+    await act(async () => dismiss?.click());
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("keeps ban feedback and its controls inside the active onboarding modal", async () => {
     window.history.replaceState(null, "", "/social");
     h.refusal = "user_banned";
@@ -276,7 +338,24 @@ describe("remembered-account refusal feedback", () => {
     expect(deviceAccountOwner(localStorage)).toBe("next");
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
+
+  it.each(["switch", "handoff"] as const)("does not label an expired credential as a ban after a %s", async (path) => {
+    h.refusal = "invalid_grant";
+    await mountProvider();
+    await act(async () => {
+      if (path === "switch") await actions.switchAccount("next");
+      else {
+        const pending = actions.signOut("account");
+        finishDelete();
+        await pending;
+      }
+    });
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(readDeviceAccounts(localStorage).find((account) => account.userId === "next")?.refreshToken).toBeNull();
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
 });
+
 
 it.each(["sign-out", "switch"] as const)("clears an abandoned draft on a provider %s event", async (transition) => {
   await mountProvider();

@@ -59,6 +59,7 @@ vi.mock("@/lib/authedFetch", () => ({
 
 import MessagesNewGroup from "@/components/messages/MessagesNewGroup";
 import { RECIPIENT_SEARCH_DEBOUNCE_MS } from "@/components/messages/useMessageRecipientSearch";
+import { defined } from "@/__tests__/helpers/defined";
 
 type Recipient = { handle: string; displayName?: string; avatarUrl?: string };
 type PickerProps = {
@@ -123,6 +124,15 @@ function searchInput(): HTMLInputElement | null {
     ? document.getElementById(label.htmlFor) as HTMLInputElement | null
     : null;
 }
+
+it("renders handle search without keyboard correction or capitalization", async () => {
+  await mount();
+  const field = searchInput();
+  expect(field).not.toBeNull();
+  expect(field!.getAttribute("autocapitalize")).toBe("none");
+  expect(field!.getAttribute("autocorrect")).toBe("off");
+  expect(field!.getAttribute("spellcheck")).toBe("false");
+});
 
 function buttonNamed(name: string): HTMLButtonElement | null {
   return (
@@ -218,6 +228,16 @@ afterEach(async () => {
 });
 
 describe("message recipient picker", () => {
+  it("opens a direct conversation with one tap on a person", async () => {
+    const onOpened = vi.fn();
+    await mount({ onOpened, suggestedRecipients: [{ handle: "hari", displayName: "Hari" }] });
+    const message = buttonNamed("Message @hari");
+    expect(message).not.toBeNull();
+    await click(message!);
+    expect(postBodies()).toEqual([{ action: "open", handle: "ken", other: "hari" }]);
+    expect(onOpened).toHaveBeenCalledWith("conversation-direct");
+  });
+
   it("searches public profiles, starts a selected direct message, and ignores unselected text", async () => {
     const onOpened = vi.fn();
     await mount({ onOpened });
@@ -298,6 +318,218 @@ describe("message recipient picker", () => {
     expect(onOpened).toHaveBeenCalledWith("conversation-direct");
   });
 
+  it("aborts an old account search and never renders its late response for the next account", async () => {
+    const pending: Array<{
+      url: string;
+      resolve: (response: Response) => void;
+      signal?: AbortSignal;
+    }> = [];
+    requests.searchRespond = (url, init) =>
+      new Promise<Response>((resolve) =>
+        pending.push({ url, resolve, signal: init?.signal ?? undefined }),
+      );
+
+    await mount();
+    await typeInto(searchInput()!, "hari");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(pending).toHaveLength(1);
+
+    authState.current = {
+      user: { id: "user-lee" },
+      handle: "lee",
+      accountRevision: 2,
+    };
+    await renderPicker(
+      {
+        handle: "lee",
+        onOpened: vi.fn(),
+        open: true,
+        allowDirect: true,
+      },
+      "picker",
+    );
+    expect(defined(pending[0]).signal?.aborted).toBe(true);
+
+    await typeInto(searchInput()!, "jane");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(pending).toHaveLength(2);
+    await act(async () => {
+      defined(pending[1]).resolve(
+        Response.json({
+          matches: [{ id: "profile-jane", handle: "jane", displayName: "Jane" }],
+        }),
+      );
+    });
+    await settle();
+    expect(buttonNamed("Add @jane")).not.toBeNull();
+
+    await act(async () => {
+      defined(pending[0]).resolve(
+        Response.json({
+          matches: [{ id: "profile-hari", handle: "hari", displayName: "Hari" }],
+        }),
+      );
+    });
+    await settle();
+    expect(buttonNamed("Add @hari")).toBeNull();
+    expect(buttonNamed("Add @jane")).not.toBeNull();
+  });
+
+  it("ignores stale results when same-account search returns to an earlier prefix", async () => {
+    const pending: Array<{
+      url: string;
+      resolve: (response: Response) => void;
+      signal?: AbortSignal;
+    }> = [];
+    requests.searchRespond = (url, init) =>
+      new Promise<Response>((resolve) =>
+        pending.push({ url, resolve, signal: init?.signal ?? undefined }),
+      );
+
+    await mount();
+    const search = searchInput()!;
+    await typeInto(search, "ha");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    await typeInto(search, "har");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    await typeInto(search, "ha");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(pending).toHaveLength(3);
+
+    await act(async () => {
+      defined(pending[2]).resolve(
+        Response.json({
+          matches: [{ id: "profile-hannah", handle: "hannah", displayName: "Hannah" }],
+        }),
+      );
+    });
+    await settle();
+    expect(buttonNamed("Add @hannah")).not.toBeNull();
+
+    await act(async () => {
+      defined(pending[0]).resolve(
+        Response.json({
+          matches: [{ id: "profile-harriet", handle: "harriet", displayName: "Harriet" }],
+        }),
+      );
+    });
+    await settle();
+    await act(async () => {
+      defined(pending[1]).resolve(
+        Response.json({
+          matches: [{ id: "profile-hari", handle: "hari", displayName: "Hari" }],
+        }),
+      );
+    });
+    await settle();
+    expect(buttonNamed("Add @harriet")).toBeNull();
+    expect(buttonNamed("Add @hari")).toBeNull();
+    expect(buttonNamed("Add @hannah")).not.toBeNull();
+  });
+
+  it("keeps unknown prefixes disabled and retries directory failure without showing an empty result", async () => {
+    let searchAttempts = 0;
+    requests.searchRespond = async (url) => {
+      searchAttempts += 1;
+      if (searchAttempts === 1) {
+        return Response.json({ error: "directory unavailable" }, { status: 503 });
+      }
+      const query = new URL(url, "http://local").searchParams.get("q");
+      return Response.json({
+        matches:
+          query === "hari"
+            ? [{ id: "profile-hari", handle: "hari", displayName: "Hari" }]
+            : [],
+      });
+    };
+
+    await mount();
+    await typeInto(searchInput()!, "hari");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("No people found");
+    expect(buttonNamed("Add @hari")).toBeNull();
+
+    await click(buttonNamed("Retry search")!);
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(searchAttempts).toBe(2);
+    expect(buttonNamed("Add @hari")).not.toBeNull();
+
+    await typeInto(searchInput()!, "unknown-prefix");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(buttonNamed("Chat")).toBeNull();
+    expect(buttonNamed("Message @unknown-prefix")).toBeNull();
+    expect(postBodies()).toEqual([]);
+  });
+
+  it("keeps selection after a failed create and permits a deliberate retry", async () => {
+    let postAttempts = 0;
+    requests.searchRespond = async () =>
+      Response.json({
+        matches: [{ id: "profile-hari", handle: "hari", displayName: "Hari" }],
+      });
+    requests.postRespond = async () => {
+      postAttempts += 1;
+      if (postAttempts === 1) {
+        return Response.json({ error: "try again" }, { status: 503 });
+      }
+      return Response.json({ conversationId: "conversation-retry" }, { status: 201 });
+    };
+    const onOpened = vi.fn();
+    await mount({ onOpened });
+    const search = searchInput()!;
+    await typeInto(search, "hari");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    await click(buttonNamed("Add @hari")!);
+    await click(buttonNamed("Chat")!);
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(buttonNamed("Remove @hari")).not.toBeNull();
+
+    await click(buttonNamed("Chat")!);
+    expect(postAttempts).toBe(2);
+    expect(onOpened).toHaveBeenCalledWith("conversation-retry");
+  });
+
+  it("notifies close and aborts an in-flight search", async () => {
+    let resolveSearch: ((response: Response) => void) | undefined;
+    let searchSignal: AbortSignal | undefined;
+    requests.searchRespond = (url, init) =>
+      new Promise<Response>((resolve) => {
+        if (url.startsWith("/api/profiles/search")) {
+          resolveSearch = resolve;
+          searchSignal = init?.signal ?? undefined;
+        } else {
+          resolve(Response.json({ conversationId: "conversation-unused" }));
+        }
+      });
+    const onClose = vi.fn();
+    const props: PickerProps = {
+      handle: "ken",
+      onOpened: vi.fn(),
+      onClose,
+      open: true,
+      allowDirect: true,
+    };
+    await mount(props);
+    await typeInto(searchInput()!, "hari");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(resolveSearch).toBeDefined();
+
+    await click(buttonNamed("Close new message")!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await renderPicker({ ...props, open: false });
+    expect(searchSignal?.aborted).toBe(true);
+    await act(async () => {
+      resolveSearch?.(
+        Response.json({
+          matches: [{ id: "profile-hari", handle: "hari", displayName: "Hari" }],
+        }),
+      );
+    });
+    await settle();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it("does not open a late create result after account changes", async () => {
     let resolveCreate: ((response: Response) => void) | undefined;
     const oldOnOpened = vi.fn();
@@ -337,5 +569,44 @@ describe("message recipient picker", () => {
 
     expect(oldOnOpened).not.toHaveBeenCalled();
     expect(newOnOpened).not.toHaveBeenCalled();
+  });
+
+  it("does not open a late create result after the reader cancels", async () => {
+    let resolveCreate: ((response: Response) => void) | undefined;
+    let createSignal: AbortSignal | undefined;
+    const onOpened = vi.fn();
+    const onClose = vi.fn();
+    requests.postRespond = (_url, init) =>
+      new Promise<Response>((resolve) => {
+        resolveCreate = resolve;
+        createSignal = init?.signal ?? undefined;
+      });
+    const props: PickerProps = {
+      handle: "ken",
+      onOpened,
+      onClose,
+      open: true,
+      allowDirect: true,
+    };
+
+    await mount(props);
+    await typeInto(searchInput()!, "hari");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    await click(buttonNamed("Add @hari")!);
+    await click(buttonNamed("Chat")!);
+    expect(resolveCreate).toBeDefined();
+
+    await click(buttonNamed("Close new message")!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await renderPicker({ ...props, open: false });
+    expect(createSignal?.aborted).toBe(true);
+    await act(async () => {
+      resolveCreate?.(
+        Response.json({ conversationId: "cancelled-conversation" }, { status: 201 }),
+      );
+    });
+    await settle();
+
+    expect(onOpened).not.toHaveBeenCalled();
   });
 });

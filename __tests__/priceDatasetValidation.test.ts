@@ -4,6 +4,10 @@ import { priceDatasetErrors } from "../scripts/lib/priceDatasetValidation.mjs";
 describe("published price validation", () => {
   const valid = { app_price_id: "fake-id", price_gbp: 5, pub_url: "https://example.org/menu", scraped_at_values: "2026-10-01T12:00:00Z" };
 
+  it("accepts a positive price with its own source and read date", () => {
+    expect(priceDatasetErrors([valid])).toEqual([]);
+  });
+
   it("rejects invalid prices, missing evidence and duplicate price IDs", () => {
     const errors = priceDatasetErrors([
       { ...valid, price_gbp: 0 },

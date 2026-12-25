@@ -42,6 +42,7 @@ afterEach(() => {
 });
 
 describe("externally trusted signing keys", () => {
+
   it("injects a fresh strong signing secret into each production-style Playwright server", async () => {
     const playwrightConfig = await playwrightConfigLoader.importConfig();
     const configuredWebServers = playwrightConfig.webServer as {
@@ -85,6 +86,20 @@ describe("externally trusted signing keys", () => {
     );
   });
 
+  it("fails closed when a Supabase-backed process has no signing secret", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    clearSigningEnv();
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    const analytics = await import("@/lib/verifiedAnalytics.server");
+    const grounding = await import("@/lib/planGrounding.server");
+
+    expect(() => analytics.mintVerifiedAnalyticsToken(analyticsEvent, "plan:one", occurredAt))
+      .toThrow(/signing secret/i);
+    expect(() => grounding.mintPlanGroundingProof(candidates, "operation-one", issuedAt))
+      .toThrow(/signing secret/i);
+  });
+
   it("fails closed in every production runtime even when the storage E2E escape is set", async () => {
     vi.stubEnv("NODE_ENV", "production");
     clearSigningEnv();
@@ -97,6 +112,30 @@ describe("externally trusted signing keys", () => {
     process.env.PLAN_IDEMPOTENCY_SECRET = "production-e2e-signing-key-0123456789abcdef";
     const token = production.mintVerifiedAnalyticsToken(analyticsEvent, "plan:production", occurredAt);
     expect(production.verifyAnalyticsDeliveryToken(token, analyticsEvent, issuedAt + 1_000)).not.toBeNull();
+  });
+
+  it("uses RATE_LIMIT_SALT as the configured trusted fallback", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    clearSigningEnv();
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.RATE_LIMIT_SALT = "configured-random-rate-salt-0123456789abcdef";
+    const analytics = await import("@/lib/verifiedAnalytics.server");
+
+    const token = analytics.mintVerifiedAnalyticsToken(analyticsEvent, "plan:rate-salt", occurredAt);
+    expect(analytics.verifyAnalyticsDeliveryToken(token, analyticsEvent, issuedAt + 1_000)).not.toBeNull();
+  });
+
+  it("uses one process-local key for keyless mode and rotates it on a new process", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    clearSigningEnv();
+    const firstProcess = await import("@/lib/verifiedAnalytics.server");
+    const token = firstProcess.mintVerifiedAnalyticsToken(analyticsEvent, "plan:one", occurredAt);
+
+    expect(firstProcess.verifyAnalyticsDeliveryToken(token, analyticsEvent, issuedAt + 1_000)).not.toBeNull();
+    vi.resetModules();
+    const secondProcess = await import("@/lib/verifiedAnalytics.server");
+    expect(secondProcess.verifyAnalyticsDeliveryToken(token, analyticsEvent, issuedAt + 1_000)).toBeNull();
   });
 
   it("rejects tokens forged with the former public development constants", async () => {
@@ -132,5 +171,14 @@ describe("externally trusted signing keys", () => {
       "operation-one",
       issuedAt + 1_000,
     )).toBe(false);
+  });
+
+  it("rejects a short configured secret instead of treating it as trusted", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    process.env.PLAN_IDEMPOTENCY_SECRET = "too-short";
+    const analytics = await import("@/lib/verifiedAnalytics.server");
+
+    expect(() => analytics.mintVerifiedAnalyticsToken(analyticsEvent, "plan:one", occurredAt))
+      .toThrow(/at least 32/i);
   });
 });

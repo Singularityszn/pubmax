@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   kitchenReportOwnerFields,
+  parseKitchenReading,
   planKitchenTap,
 } from "@/lib/kitchenReports";
 import { __resetKitchenReports, memoryKitchenReportsStore } from "@/lib/kitchenReportsStore";
@@ -17,6 +18,15 @@ const T0 = Date.parse("2026-10-30T19:00:00.000Z");
 const MIN = 60_000;
 
 describe("the kitchen vocabulary and copy", () => {
+
+  it("drops a stale or malformed read before it reaches a surface", () => {
+    const report = { id: "k1", venueId: VENUE, state: "open", reportedAt: new Date(T0).toISOString(), handle: "alice", confirmed: true };
+    expect(parseKitchenReading({ report }, T0 + MIN)).toEqual({ ...report, confirmed: true });
+    expect(parseKitchenReading({ report }, T0 + 91 * MIN)).toBeNull();
+    expect(parseKitchenReading({ report: { ...report, state: "maybe" } }, T0 + MIN)).toBeNull();
+    expect(parseKitchenReading({ report: null }, T0)).toBeNull();
+  });
+
   it("exports the word, the minute and whether it was confirmed, never the confirmer", () => {
     const fields = kitchenReportOwnerFields({
       id: "k1",
@@ -34,6 +44,11 @@ describe("the kitchen vocabulary and copy", () => {
 
 describe("the tap rule", () => {
   const latest = { id: "k1", state: "open" as const, reporterUserId: ALICE, confirmedAt: null };
+  it("starts a report with no fresh one, or with the other word", () => {
+    expect(planKitchenTap(null, "open", BOB)).toEqual({ kind: "report" });
+    expect(planKitchenTap(latest, "closed", BOB)).toEqual({ kind: "report" });
+    expect(planKitchenTap(latest, "closed", ALICE)).toEqual({ kind: "report" });
+  });
   it("refuses the reporter's own confirmation, confirms another's once, and takes no third", () => {
     expect(planKitchenTap(latest, "open", ALICE)).toEqual({ kind: "own" });
     expect(planKitchenTap(latest, "open", BOB)).toEqual({ kind: "confirm", id: "k1" });

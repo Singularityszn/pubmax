@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
+import { SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
 
 const NOW = Date.now();
 
@@ -95,6 +96,46 @@ describe("price contribution auth destination", () => {
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("One drinker called it rough.");
     expect(html).toContain("Sign in to add what you noticed.");
+    expect(html).not.toContain("Add what you noticed");
+  });
+
+  it("takes an injected signed-in state to the existing price form", () => {
+    authState.current = {
+      user: { id: "signed-in-drinker" },
+      loading: false,
+      configured: true,
+    };
+    const html = renderEntry({
+      canSubmitPrice: true,
+      showSignInGate: true,
+    });
+
+    expect(html).toContain("venuePriceSubmit");
+    expect(html).toContain("What’s it tonight?");
+    expect(html).toContain(
+      'aria-label="Price of a beer at Fixture Arms, in pounds"',
+    );
+    // Coffee is a first-class submit chip beside soft-drink / alcohol-free.
+    expect(SUBMITTABLE_DRINK_CATEGORIES).toContain("coffee");
+    expect(html).toContain(">Coffee<");
+    expect(html).toContain(">Soft drinks<");
+    expect(html).toContain(">Alcohol-free<");
+    expect(html).toContain("What drinkers noticed");
+    expect(html).toContain("Add what you noticed");
+    expect(html).not.toContain("What did you pay?");
+    expect(html).not.toContain("Sign in to add what you noticed.");
+  });
+
+  it("keeps public signal reads but no composer before price contribution", () => {
+    const html = renderEntry({
+      canSubmitPrice: false,
+      showSignInGate: false,
+    });
+
+    expect(html).toContain("What drinkers noticed");
+    expect(html).toContain("One drinker called it rough.");
+    expect(html).not.toContain("venuePriceSubmit");
+    expect(html).not.toContain("What did you pay?");
     expect(html).not.toContain("Add what you noticed");
   });
 });

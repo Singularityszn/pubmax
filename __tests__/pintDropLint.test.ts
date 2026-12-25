@@ -23,4 +23,12 @@ describe("the drop lane is read once", () => {
   ])("refuses a lane of its own: %s", async (code) => {
     expect(await imports(code)).toHaveLength(1);
   });
+
+  it("lets a caller take the rest of the venue module", async () => {
+    expect(await imports('import venues, { mergeVenueDrops } from "@/lib/venues";')).toEqual([]);
+  });
+
+  it("lets the one reading take every lane", async () => {
+    expect(await imports('import { provisionalPriceDrop } from "@/lib/venues";', "lib/pintTrust.ts")).toEqual([]);
+  });
 });

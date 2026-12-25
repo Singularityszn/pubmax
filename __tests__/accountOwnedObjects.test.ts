@@ -14,6 +14,7 @@ import {
   ownedObjectFolders,
   ownedObjectKeysFromRows,
   removalBatches,
+  stagingTwinOf,
   STORAGE_REMOVE_BATCH,
 } from "@/lib/accountOwnedObjects";
 import { PROFILE_IMAGE_SLOT_SPECS } from "@/lib/profileImageSlots";
@@ -51,6 +52,20 @@ describe("nightMomentKeyBelongsToOwner", () => {
     expect(nightMomentKeyBelongsToOwner(".", `night-moments/./${USER}/photo.jpg`)).toBe(false);
     expect(nightMomentKeyBelongsToOwner("..", "night-moments/../victim/photo.jpg")).toBe(false);
     expect(nightMomentKeyBelongsToOwner(USER, `night-moments/${USER}/mem-1/photo.jpg`)).toBe(true);
+  });
+});
+
+describe("stagingTwinOf", () => {
+  it("names the staging object beside a serving key, the way the trigger's replace did", () => {
+    expect(stagingTwinOf("venue-photos/venue-1/photo.jpg")).toBe(
+      "venue-photos/venue-1/photo.staging.jpg",
+    );
+    expect(stagingTwinOf("messages/conv/msg.jpg")).toBe("messages/conv/msg.staging.jpg");
+  });
+
+  it("answers null for a staging key and for a key with no jpg tail", () => {
+    expect(stagingTwinOf("messages/conv/msg.staging.jpg")).toBeNull();
+    expect(stagingTwinOf("night-moments/u/m/photo.webp")).toBeNull();
   });
 });
 

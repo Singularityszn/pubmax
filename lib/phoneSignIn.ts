@@ -27,12 +27,12 @@ export const PHONE_NUMBER_INVALID_MESSAGE =
   "Enter a UK mobile number, like 07700 900123.";
 export const PHONE_CODE_SENT_MESSAGE =
   "If that number can get texts, a code is on its way.";
-const PHONE_CODE_RATE_LIMIT_MESSAGE =
+export const PHONE_CODE_RATE_LIMIT_MESSAGE =
   "Too many codes asked for. Wait a few minutes, then try again.";
-const PHONE_CODE_SEND_ERROR_MESSAGE =
+export const PHONE_CODE_SEND_ERROR_MESSAGE =
   "We could not send a code right now. Try again shortly.";
-const PHONE_CODE_FORMAT_MESSAGE = "Enter the code from the text.";
-const PHONE_CODE_WRONG_MESSAGE =
+export const PHONE_CODE_FORMAT_MESSAGE = "Enter the code from the text.";
+export const PHONE_CODE_WRONG_MESSAGE =
   "That code did not work. Check it, or send a new one.";
 export const PHONE_CODE_CHECK_ERROR_MESSAGE =
   "We could not check that code right now. Try again shortly.";
@@ -93,7 +93,7 @@ export function displayPhoneNumber(e164: string): string {
 }
 
 /** A code is 6 to 10 digits; Supabase sends 6 unless the dashboard says more. */
-function parsePhoneCode(input: string): string | null {
+export function parsePhoneCode(input: string): string | null {
   if (typeof input !== "string") return null;
   const digits = input.replace(/\s/g, "");
   return /^\d{6,10}$/.test(digits) ? digits : null;

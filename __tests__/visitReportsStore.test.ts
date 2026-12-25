@@ -200,6 +200,18 @@ describe("supabaseVisitReportStore", () => {
     }
   });
 
+  it("inserts, upserts per night, and reads back", async () => {
+    const first = await supabaseVisitReportStore.create(fields({ busyness: "quiet" }));
+    expect(db.rows).toHaveLength(1);
+    // Same night again → update in place (no second row), same id.
+    const second = await supabaseVisitReportStore.create(fields({ busyness: "rammed" }));
+    expect(db.rows).toHaveLength(1);
+    expect(second.id).toBe(first.id);
+    const read = await supabaseVisitReportStore.readForVenue("venue-1");
+    expect(read.reports).toHaveLength(1);
+    expect(defined(read.reports[0]).busyness).toBe("rammed");
+  });
+
   it("report dedupes per actor and waits for a moderator decision", async () => {
     const dto = await supabaseVisitReportStore.create(fields());
     await supabaseVisitReportStore.report(dto.id, "spam", "a");
@@ -226,6 +238,28 @@ describe("supabaseVisitReportStore", () => {
     expect(await supabaseVisitReportStore.listForReview()).toHaveLength(0);
   });
 
+  it("reads a venue by the night, with the submission time only as a tie-break", async () => {
+    // Disagreeing keys again, this time through the durable read's ORDER BY.
+    await supabaseVisitReportStore.create(
+      fields({ handle: "later-night", visitedAt: "2026-07-21" }),
+      1_000,
+    );
+    await supabaseVisitReportStore.create(
+      fields({ handle: "older-night", visitedAt: "2026-07-19" }),
+      2_000,
+    );
+    await supabaseVisitReportStore.create(
+      fields({ handle: "same-night-newer", visitedAt: "2026-07-21" }),
+      3_000,
+    );
+    const read = await supabaseVisitReportStore.readForVenue("venue-1");
+    expect(read.reports.map((r) => r.handle)).toEqual([
+      "same-night-newer",
+      "later-night",
+      "older-night",
+    ]);
+  });
+
   it("lists hidden rows so a moderator can restore one", async () => {
     const dto = await supabaseVisitReportStore.create(fields());
     await supabaseVisitReportStore.moderate(dto.id, "hidden", "abuse");
@@ -236,6 +270,35 @@ describe("supabaseVisitReportStore", () => {
     await supabaseVisitReportStore.moderate(dto.id, "visible");
     expect(await supabaseVisitReportStore.listHidden()).toHaveLength(0);
     expect((await supabaseVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
+  });
+
+  it("counts visible rows for a contributor", async () => {
+    await supabaseVisitReportStore.create(fields({ visitedAt: "2026-07-19" }));
+    const hidden = await supabaseVisitReportStore.create(fields({ visitedAt: "2026-07-20" }));
+    await supabaseVisitReportStore.moderate(hidden.id, "hidden");
+    expect(await supabaseVisitReportStore.countForContributor("SAM")).toEqual({
+      status: "ready",
+      count: 1,
+    });
+  });
+
+  it("throws on a hard write failure (route maps that to 503)", async () => {
+    db.failWrites = true;
+    await expect(supabaseVisitReportStore.create(fields())).rejects.toThrow();
+  });
+
+  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    db.schemaMiss = true;
+    const dto = await supabaseVisitReportStore.create(fields());
+    expect(dto.handle).toBe("sam");
+    // The memory fallback holds the row.
+    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
+    // A read also fails soft to memory.
+    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
+      status: "degraded",
+      reports: [{ handle: "sam" }],
+    });
   });
 
   it("refuses all schema-miss write fallbacks in deployed production", async () => {
@@ -256,5 +319,16 @@ describe("supabaseVisitReportStore", () => {
     );
     expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
     expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
+  });
+
+  it("keeps schema-miss reads fail-soft in deployed production", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    await memoryVisitReportStore.create(fields());
+    db.schemaMiss = true;
+
+    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
+      status: "degraded",
+      reports: [{ handle: "sam" }],
+    });
   });
 });

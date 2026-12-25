@@ -1,11 +1,11 @@
 import { normalizeHandle } from "@/lib/profiles";
 import { HANDLE_MAX } from "@/lib/handleNormalize";
 
-const HANDLE_RENAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1_000;
+export const HANDLE_RENAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1_000;
 
 const HANDLE_MIN = 3;
 const HANDLE_PATTERN = new RegExp(`^[a-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`);
-const RESERVED_CONTRIBUTOR_HANDLES = [
+export const RESERVED_CONTRIBUTOR_HANDLES = [
   "karan",
   "sarah",
   "carol",

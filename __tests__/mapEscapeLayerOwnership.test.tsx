@@ -10,6 +10,7 @@ import MapToolbar from "@/components/map/MapToolbar";
 import MapLayersControl from "@/components/map/MapLayersControl";
 import SiteNavMore from "@/components/nav/SiteNavMore";
 import { useMapKeyboardShortcuts } from "@/components/map/pubmap/useMapKeyboardShortcuts";
+import { dispatchDismissKey } from "@/lib/nativeBackGesture";
 import { POI_CATEGORIES, type PoiCategory } from "@/lib/pois";
 import { SPOONS_VALUE_LENS_OFF } from "@/lib/spoonsValue";
 import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
@@ -97,6 +98,17 @@ function StrictModal() {
 // A modal that takes the whole screen, like Summon or Table Request: opening
 // it dismisses the transient popovers beneath, so the reader never faces a
 // stack of chrome they cannot reach.
+function ExclusiveModal() {
+  const [open, setOpen] = useState(true);
+  const modalRef = useRef<HTMLElement>(null);
+  useFocusTrap(open, modalRef, "strict-modal");
+  useDismissOnEscape(open, () => setOpen(false), modalRef, false, true);
+  return open ? (
+    <section ref={modalRef} className="escapeOwnershipModal" role="dialog" aria-modal="true" aria-label="Summon mates">
+      <button type="button">Send</button>
+    </section>
+  ) : null;
+}
 
 // A panel whose dismissal records a decision - the first-visit card's "not
 // now" or a prompt's dismissal - survives an exclusive takeover.
@@ -188,5 +200,107 @@ describe("one Escape leaves one map layer", () => {
       act(() => modalRoot.unmount());
       modalHost.remove();
     }
+  });
+
+  it("a screen-covering modal closes the open popovers beneath it, not just the one", () => {
+    openTray();
+    const trigger = control<HTMLButtonElement>(".mapLayersFab");
+    activateWithKeyboard(trigger);
+    expect(document.querySelector(".mapLayersPanel")).not.toBeNull();
+
+    const modalHost = document.body.appendChild(document.createElement("div"));
+    const modalRoot = createRoot(modalHost);
+    try {
+      act(() => modalRoot.render(<ExclusiveModal />));
+      expect(document.querySelector(".mapLayersPanel")).toBeNull();
+      expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
+      expectHeldJourney();
+    } finally {
+      act(() => modalRoot.unmount());
+      modalHost.remove();
+    }
+  });
+
+  it.each([
+    { label: "Filters", trigger: ".mapVenueKindFilterBtn", panel: ".mapVenueKindFilterPanel" },
+    { label: "City", trigger: ".citySwitcherTrigger", panel: ".citySwitcherList" },
+    { label: "Layers", trigger: ".mapLayersFab", panel: ".mapLayersPanel" },
+    { label: "More", trigger: ".siteNavMoreBtn", panel: ".siteNavMoreMenu" },
+  ])("closes keyboard-opened $label before the drink tray", ({ trigger: selector, panel }) => {
+    const drink = openTray();
+    const trigger = control<HTMLButtonElement>(selector);
+    activateWithKeyboard(trigger);
+    expect(document.querySelector(panel)).not.toBeNull();
+    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
+
+    pressEscape(trigger);
+
+    expect(document.querySelector(panel)).toBeNull();
+    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expectHeldJourney();
+    pressEscape(trigger);
+    expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
+    expect(document.activeElement).toBe(drink);
+    expectHeldJourney();
+  });
+
+  it.each([
+    { label: "Filters", trigger: ".mapVenueKindFilterBtn", panel: ".mapVenueKindFilterPanel" },
+    { label: "City", trigger: ".citySwitcherTrigger", panel: ".citySwitcherList" },
+    { label: "Layers", trigger: ".mapLayersFab", panel: ".mapLayersPanel" },
+    { label: "More", trigger: ".siteNavMoreBtn", panel: ".siteNavMoreMenu" },
+  ])("native window Back closes keyboard-opened $label before the tray", ({ trigger: selector, panel }) => {
+    openTray();
+    const trigger = control<HTMLButtonElement>(selector);
+    activateWithKeyboard(trigger);
+    expect(document.querySelector(panel)).not.toBeNull();
+    let consumed = false;
+    act(() => { consumed = dispatchDismissKey(); });
+    expect(consumed).toBe(true);
+    expect(document.querySelector(panel)).toBeNull();
+    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expectHeldJourney();
+  });
+
+  it("closes the drink tray before the previously registered drawer shortcut", () => {
+    const trigger = openTray();
+    pressEscape(trigger);
+    expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expectHeldJourney();
+    pressEscape(trigger);
+    expect(host.querySelector(".mapDrawer.right.open")).toBeNull();
+  });
+
+  it("native Back leaves the nested persona picker before the tray and drawer", () => {
+    const trigger = openTray();
+    const persona = control<HTMLButtonElement>(".personaLensTrigger");
+    act(() => persona.click());
+    expect(host.querySelector(".personaLensPanel")).not.toBeNull();
+    let dismissed = false;
+    act(() => { dismissed = dispatchDismissKey(); });
+    expect(dismissed).toBe(true);
+    expect(host.querySelector(".personaLensPanel")).toBeNull();
+    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
+    expect(document.activeElement).toBe(persona);
+    expectHeldJourney();
+    act(() => { dismissed = dispatchDismissKey(); });
+    expect(dismissed).toBe(true);
+    expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expectHeldJourney();
+  });
+
+  it("dismisses the nested picker when its trigger owns keyboard focus", () => {
+    openTray();
+    const persona = control<HTMLButtonElement>(".personaLensTrigger");
+    act(() => { persona.click(); persona.focus(); });
+    pressEscape(persona);
+    expect(host.querySelector(".personaLensPanel")).toBeNull();
+    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
+    expect(document.activeElement).toBe(persona);
+    expectHeldJourney();
   });
 });

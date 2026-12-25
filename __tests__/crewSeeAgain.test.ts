@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSeeAgainView } from "@/lib/crewSeeAgain";
+import { nextSeeAgainView, parseSeeAgain } from "@/lib/crewSeeAgain";
 
 describe("private see-again policy and view", () => {
   it("drops prior account data immediately and rejects stale completion", () => {
@@ -9,5 +9,9 @@ describe("private see-again policy and view", () => {
     const switched = nextSeeAgainView(ready, { type: "reset", scope: "b" });
     expect(switched).toEqual({ phase: "loading", scope: "b" });
     expect(nextSeeAgainView(switched, { type: "loaded", scope: "a", data: { open: true, closesAt: "2026-11-20T00:00:00Z", items: [] } })).toBe(switched);
+  });
+  it("treats malformed data as unavailable rather than an empty result", () => {
+    expect(parseSeeAgain({ open: true, closesAt: "invalid", items: [] })).toBeNull();
+    expect(parseSeeAgain({ open: true, closesAt: "2026-11-20T00:00:00Z", items: [{ memberId: "bad", handle: "bob", choice: "none", mutual: true }] })).toBeNull();
   });
 });

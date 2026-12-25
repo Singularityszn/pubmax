@@ -79,6 +79,9 @@ describe("PATCH /api/profiles/[handle] — ownership gate", () => {
     try { expect((await PATCH(request, { params: Promise.resolve({ handle: "target" }) })).status).toBe(429); expect(request.bodyUsed).toBe(false); }
     finally { limit.mockRestore(); }
   });
+  it("rejects an oversized profile edit", async () => {
+    expect((await patch("target", { bio: "x".repeat(65536) })).status).toBe(413);
+  });
   it("stores no row when an anonymous PATCH names a handle nobody holds", async () => {
     const res = await patch("ken", { displayName: "Cheap Pint Ken" });
     expect(res.status).toBe(404);
@@ -87,6 +90,25 @@ describe("PATCH /api/profiles/[handle] — ownership gate", () => {
     const claimed = await memoryProfileStore.createOwned("ken", "user-real");
     expect(claimed.userId).toBe("user-real");
   });
+
+  it("still edits an existing unlinked row without minting another", async () => {
+    await memoryProfileStore.ensure("ken");
+    const res = await patch("ken", { displayName: "Cheap Pint Ken" });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.profile.displayName).toBe("Cheap Pint Ken");
+    expect((await memoryProfileStore.getByHandle("ken"))?.userId).toBeUndefined();
+  });
+
+  it.each(["karan", "admin"])(
+    "REJECTS anonymous edit of reserved handle %s",
+    async (handle) => {
+      const res = await patch(handle, { displayName: "Impostor" });
+
+      expect(res.status).toBe(409);
+      expect(await memoryProfileStore.getByHandle(handle)).toBeNull();
+    },
+  );
 
   it("allows the owner to PATCH a reserved handle they already own", async () => {
     await __seedMemoryOwnedProfile("karan", "founder-user");
@@ -97,6 +119,15 @@ describe("PATCH /api/profiles/[handle] — ownership gate", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.profile.displayName).toBe("Karan");
+  });
+
+  it("REJECTS a different signed-in user claiming a reserved handle", async () => {
+    await __seedMemoryOwnedProfile("karan", "founder-user");
+    authState.userId = "impostor-user";
+
+    const res = await patch("karan", { displayName: "Impostor" });
+
+    expect(res.status).toBe(403);
   });
 
   it("REJECTS an anonymous edit of a handle LINKED to a user (403, no hijack)", async () => {
@@ -111,6 +142,13 @@ describe("PATCH /api/profiles/[handle] — ownership gate", () => {
     expect(row?.displayName).toBeUndefined();
   });
 
+  it("never leaks the internal user_id on the write response", async () => {
+    await memoryProfileStore.ensure("sam");
+    const res = await patch("sam", { bio: "hello" });
+    const blob = JSON.stringify(await res.json());
+    expect(blob).not.toMatch(/user_?id/i);
+  });
+
   it("503s in production when the durable store is unconfigured (no fake persistence)", async () => {
     // Locks in the guard the cases above deliberately bypass: in a production
     // build with Supabase unconfigured, a write must fail loudly rather than
@@ -122,6 +160,22 @@ describe("PATCH /api/profiles/[handle] — ownership gate", () => {
 });
 
 describe("DELETE /api/profiles/[handle] — soft-delete ownership gate", () => {
+  it("soft-deletes an UNLINKED handle anonymously (clears editable fields)", async () => {
+    await memoryProfileStore.ensure("ken");
+    await memoryProfileStore.update("ken", { displayName: "Ken", bio: "hi" });
+
+    const res = await del("ken");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.profile.handle).toBe("ken");
+    expect(body.profile.displayName).toBeUndefined();
+    expect(body.profile.bio).toBeUndefined();
+
+    const row = await memoryProfileStore.getByHandle("ken");
+    expect(row).not.toBeNull();
+    expect(row!.displayName).toBeUndefined();
+  });
+
   it("REJECTS anonymous delete of a LINKED handle (403)", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
     await memoryProfileStore.update("ken", { displayName: "Ken" });
@@ -130,6 +184,44 @@ describe("DELETE /api/profiles/[handle] — soft-delete ownership gate", () => {
     expect(res.status).toBe(403);
     const row = await memoryProfileStore.getByHandle("ken");
     expect(row?.displayName).toBe("Ken");
+  });
+
+  it("keeps deletion available when a concurrent legacy ownership claim is refused", async () => {
+    await memoryProfileStore.ensure("racy");
+    await memoryProfileStore.update("racy", { displayName: "Victim" });
+
+    const readProfile = memoryProfileStore.getByHandle.bind(memoryProfileStore);
+    vi.spyOn(memoryProfileStore, "getByHandle").mockImplementationOnce(async (handle) => {
+      const unlinkedSnapshot = await readProfile(handle);
+      await expect(
+        memoryProfileStore.linkUser(handle, "victim-user"),
+      ).rejects.toThrow("not available");
+      return unlinkedSnapshot;
+    });
+
+    const res = await del("racy");
+
+    expect(res.status).toBe(200);
+    const row = await readProfile("racy");
+    expect(row).toMatchObject({
+      handle: "racy",
+      displayName: undefined,
+    });
+    expect(row?.userId).toBeUndefined();
+  });
+
+  it("REJECTS anonymous delete of a reserved handle before unlinked allowance", async () => {
+    await memoryProfileStore.ensure("admin");
+    await memoryProfileStore.update("admin", { displayName: "Reserved" });
+
+    const res = await del("admin");
+
+    expect(res.status).toBe(409);
+    expect((await memoryProfileStore.getByHandle("admin"))?.displayName).toBe("Reserved");
+  });
+
+  it("404s when the handle has no profile row", async () => {
+    expect((await del("ghost")).status).toBe(404);
   });
 });
 
@@ -146,9 +238,28 @@ describe("profileStore account ownership", () => {
     });
   });
 
+  it("is idempotent for the same user", async () => {
+    await memoryProfileStore.createOwned("ken", "user-abc");
+    const again = await memoryProfileStore.linkUser("ken", "user-abc");
+    expect(again.userId).toBe("user-abc");
+  });
+
   it("refuses to re-link a handle owned by a different user", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
     await expect(memoryProfileStore.linkUser("ken", "user-xyz")).rejects.toThrow();
+  });
+
+  it("creates an absent handle already owned in one operation", async () => {
+    const linked = await memoryProfileStore.createOwned("fresh", "user-new");
+    expect(linked.handle).toBe("fresh");
+    expect(linked.userId).toBe("user-new");
+  });
+
+  it("refuses linkUser when the handle is absent", async () => {
+    await expect(
+      memoryProfileStore.linkUser("fresh", "user-new"),
+    ).rejects.toThrow("not available");
+    expect(await memoryProfileStore.getByHandle("fresh")).toBeNull();
   });
 });
 
@@ -170,6 +281,13 @@ describe("a deleted account's profile", () => {
       displayName: "Carla",
       bio: "Gone now",
     });
+  });
+
+  it("answers 404 to an anonymous DELETE and keeps its fields", async () => {
+    await departed();
+    const res = await del("carla");
+    expect(res.status).toBe(404);
+    expect(await memoryProfileStore.getByHandle("carla")).toMatchObject({ displayName: "Carla" });
   });
 
   it("is refused by the store as well, whoever asks", async () => {

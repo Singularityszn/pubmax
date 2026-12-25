@@ -22,4 +22,35 @@ describe("/api/social/access", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ state: "sign_in_required" });
   });
+
+  it("returns verified viewer fields only for verified access", async () => {
+    state.access = {
+      available: true,
+      state: "verified",
+      actor: { profileId: "profile-1", handle: "alice" },
+    };
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      state: "verified",
+      viewerHandle: "alice",
+      draftScope: expect.any(String),
+    });
+  });
+
+  it("fails closed with honest unavailable semantics", async () => {
+    state.access = {
+      available: false,
+      state: "preview",
+      code: "SOCIAL_ACCESS_UNAVAILABLE",
+      error: "Social access checks are unavailable right now.",
+      retryable: true,
+    };
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toEqual(state.access);
+  });
 });

@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+
+import { errorMessageFrom } from "@/lib/apiErrorMessage";
+
+describe("errorMessageFrom", () => {
+  it("turns generic rate-limit errors into retry guidance across API envelopes", () => {
+    expect(errorMessageFrom({ error: "Too Many Requests" }, "fallback"))
+      .toBe("Please wait a moment before trying again.");
+    expect(errorMessageFrom({ error: { message: "Too many requests." } }, "fallback"))
+      .toBe("Please wait a moment before trying again.");
+  });
+  it("returns a non-empty string error", () => {
+    expect(errorMessageFrom({ error: "Could not save that." }, "fallback")).toBe(
+      "Could not save that.",
+    );
+  });
+
+  it("returns a legacy nested error message", () => {
+    expect(
+      errorMessageFrom({ error: { code: "FAILED", message: "Try again." } }, "fallback"),
+    ).toBe("Try again.");
+  });
+
+  it("uses fallback for an object error without a message", () => {
+    expect(errorMessageFrom({ error: { code: "FAILED" } }, "fallback")).toBe("fallback");
+  });
+
+  it("uses fallback for a null body", () => {
+    expect(errorMessageFrom(null, "fallback")).toBe("fallback");
+  });
+
+  it("uses the generic fallback when the fallback is empty", () => {
+    expect(errorMessageFrom(null, "")).toBe(
+      "Something went wrong. Try again.",
+    );
+  });
+});

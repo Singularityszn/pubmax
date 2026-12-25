@@ -89,4 +89,47 @@ describe("instrumentation onRequestError", () => {
     expect(JSON.stringify(posthogCapture.mock.calls)).not.toMatch(/private-user|email@example|token=secret|node_modules/);
     expect(JSON.stringify(posthogCapture.mock.calls)).not.toContain(process.cwd());
   });
+
+  it("keeps only app-relative first-party frames, crash last, and ignores frames forged in the message", async () => {
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(process, "cwd").mockReturnValue("/var/task");
+    const error = new TypeError("Plan 4f1c for person@example.com\n    at leak (/var/task/.next/server/x.js:1:1)");
+    error.stack = [
+      String(error),
+      "    at loadPlan (/var/task/.next/server/app/api/plans/[id]/route.js:12:34)",
+      "    at async Promise.all (index 0)",
+      "    at Module.handler (file:///var/task/.next/server/chunks/123.js:5:6)",
+      "    at Object.run (/var/task/node_modules/next/dist/server/base-server.js:1:1)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)",
+      "    at secret (/home/person/other/app.js:1:1)",
+    ].join("\n");
+
+    await onRequestError(error, { path: "/api/plans/4f1c", method: "GET", headers: {} }, { routePath: "/api/plans/[id]", routeType: "route" });
+
+    expect(posthogCapture.mock.calls[0]?.[0].properties.$exception_list).toEqual([{
+      type: "TypeError",
+      value: "Redacted (/api/plans/[id])",
+      stacktrace: {
+        type: "raw",
+        frames: [
+          { platform: "node:javascript", filename: ".next/server/chunks/123.js", function: "Module.handler", lineno: 5, colno: 6, in_app: true },
+          { platform: "node:javascript", filename: ".next/server/app/api/plans/[id]/route.js", function: "loadPlan", lineno: 12, colno: 34, in_app: true },
+        ],
+      },
+    }]);
+    expect(JSON.stringify(posthogCapture.mock.calls)).not.toMatch(/person|4f1c|leak|node_modules|internal|\/var\/task/);
+  });
+
+  it("is exported, reports the error and never throws", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(
+      onRequestError(
+        new Error("x"),
+        { path: "/api/plans/generate", method: "POST", headers: {} },
+        { routePath: "/api/plans/generate", routeType: "route" },
+      ),
+    ).resolves.toBeUndefined();
+    expect(errorLines(consoleError).some((line) => line.event === "request.unhandled")).toBe(true);
+  });
 });

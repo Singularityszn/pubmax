@@ -5,14 +5,31 @@ import { describe, expect, it } from "vitest";
 // linkifier.
 import {
   cleanBody,
+  linkifyMentions,
   linkifyMessageBody,
   normalizePair,
+  otherHandleFromThreadRead,
+  conversationRowHandle,
+  conversationRowMatches,
+  conversationAcceptsMessages,
+  conversationRowName,
+  threadCardHandle,
+  threadHeaderPrimaryLine,
+  threadHeaderSecondaryLine,
   threadIdentityFromInboxRow,
+  unreadForViewer,
 } from "@/lib/messages";
 import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
 
 describe("league invitations in messages", () => {
+  it("opens a canonical invitation inside the app and keeps mentions", () => {
+    expect(linkifyMessageBody("@sam join https://pubmaxxing.com/social/leagues/join/ABCDEFGH")).toEqual([
+      { type: "mention", handle: "sam", raw: "@sam" },
+      { type: "text", text: " join " },
+      { type: "league-invite", href: "/social/leagues/join/ABCDEFGH", text: "https://pubmaxxing.com/social/leagues/join/ABCDEFGH" },
+    ]);
+  });
 
   it.each([
     "https://evil.test/social/leagues/join/ABCDEFGH",
@@ -27,6 +44,15 @@ describe("league invitations in messages", () => {
 describe("plan invites in messages", () => {
   const token = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
   const link = `https://pubmaxxing.com/invite/${token}`;
+  it("opens the invite page and keeps the words and mentions around it", () => {
+    expect(linkifyMessageBody(`Pint with @sam? ${link} see you`)).toEqual([
+      { type: "text", text: "Pint with " },
+      { type: "mention", handle: "sam", raw: "@sam" },
+      { type: "text", text: "? " },
+      { type: "plan-invite", href: `/invite/${token}`, text: link },
+      { type: "text", text: " see you" },
+    ]);
+  });
 
   it.each([
     `/invite/${token}`,
@@ -52,6 +78,16 @@ describe("Social posts in messages", () => {
       { type: "mention", handle: "sam", raw: "@sam" },
     ]);
   });
+
+  it.each([
+    `https://elsewhere.example${postPath}`,
+    `https://pubmaxxing.com.elsewhere.example${postPath}`,
+    `${postPath}&next=//elsewhere.example`,
+    `${postPath}#anything`,
+    "/social?post=not-a-post",
+  ])("keeps an unsupported destination as text: %s", (text) => {
+    expect(linkifyMessageBody(text)).toEqual([{ type: "text", text }]);
+  });
 });
 
 describe("normalizePair — lexicographic order + validity", () => {
@@ -61,11 +97,37 @@ describe("normalizePair — lexicographic order + validity", () => {
     expect(a).toEqual({ handleA: "ken", handleB: "sam" });
     expect(a).toEqual(b);
   });
+
+  it("normalises handles (strips @, lowercases) before ordering", () => {
+    expect(normalizePair("@Sam", "KEN")).toEqual({ handleA: "ken", handleB: "sam" });
+  });
+
+  it("rejects a self-pair (can't DM yourself)", () => {
+    expect(normalizePair("ken", "ken")).toBeNull();
+    expect(normalizePair("@Ken", "ken")).toBeNull();
+  });
+
+  it("rejects a blank/invalid handle on either side", () => {
+    expect(normalizePair("", "sam")).toBeNull();
+    expect(normalizePair("ken", "   ")).toBeNull();
+    expect(normalizePair("!!!", "sam")).toBeNull();
+  });
 });
 
 describe("cleanBody — free-text trust boundary + cap", () => {
   it("strips angle brackets and collapses whitespace", () => {
     expect(cleanBody("  hi   <script>there</script>  ")).toBe("hi scriptthere/script");
+  });
+});
+
+describe("unreadForViewer — per-viewer unread count", () => {
+  it("counts only unread messages NOT sent by the viewer", () => {
+    const rows = [
+      { senderHandle: "sam", read: false }, // received, unread → counts
+      { senderHandle: "sam", read: true }, // received, read → no
+      { senderHandle: "ken", read: false }, // my own → never counts
+    ];
+    expect(unreadForViewer(rows, "ken")).toBe(1);
   });
 });
 
@@ -79,9 +141,58 @@ describe("a deleted person in a shared row", () => {
     expect(personLabel(marker)).toBe(DELETED_USER_LABEL);
     expect(profileHref(marker)).toBeNull();
   });
+
+  it("keeps a live handle as its @handle and its profile link", () => {
+    for (const live of ["x0123456789abcdef012", "x0123456789abcdef01234", "x0123456789abcdef012g", "sam"]) {
+      expect(isDeletedUserHandle(live)).toBe(false);
+      expect(personLabel(live)).toBe(`@${live}`);
+      expect(profileHref(live)).toBe(`/u/${live}`);
+    }
+  });
+});
+
+describe("a direct thread with a deleted person", () => {
+  const marker = "x0123456789abcdef0123";
+  const row = { id: "c1", otherHandle: marker, otherDisplayName: null, lastMessageAt: "", unread: 0 } as unknown as Parameters<typeof conversationRowName>[0];
+
+  it("is named Deleted user everywhere, with no handle line and no profile card", () => {
+    const identity = { kind: "direct" as const, members: ["karan", marker], title: null };
+    expect(conversationRowName(row, "karan")).toBe("Deleted user");
+    expect(conversationRowHandle(row)).toBeNull();
+    expect(threadHeaderPrimaryLine(identity, marker, "karan")).toBe("Deleted user");
+    expect(threadHeaderSecondaryLine(identity, marker, null)).toBeNull();
+    expect(threadCardHandle(identity, marker)).toBeNull();
+  });
+
+  it("takes no new messages, while a live direct thread and a group with the marker still do", () => {
+    expect(conversationAcceptsMessages(row)).toBe(false);
+    expect(conversationAcceptsMessages({ kind: "direct", otherHandle: marker })).toBe(false);
+    expect(conversationAcceptsMessages({ kind: "direct", otherHandle: "sam" })).toBe(true);
+    expect(conversationAcceptsMessages({ otherHandle: "sam" })).toBe(true);
+    expect(conversationAcceptsMessages({ kind: "group", otherHandle: marker })).toBe(true);
+  });
 });
 
 describe("thread header naming", () => {
+  it("uses direct membership before message senders when naming the other person", () => {
+    expect(
+      otherHandleFromThreadRead(
+        { kind: "direct", members: ["@Karan", "sam"], title: null },
+        [{ senderHandle: "maisie" }],
+        "karan",
+      ),
+    ).toBe("sam");
+  });
+
+  it("keeps a group identity instead of choosing one member as the other person", () => {
+    expect(
+      otherHandleFromThreadRead(
+        { kind: "group", members: ["karan", "sam", "maisie"], title: null },
+        [{ senderHandle: "sam" }],
+        "karan",
+      ),
+    ).toBe("");
+  });
 
   it("builds group identity from an inbox row only for group rows", () => {
     expect(
@@ -105,5 +216,38 @@ describe("thread header naming", () => {
         unread: 0,
       })?.kind,
     ).toBe("group");
+  });
+});
+
+describe("linkifyMentions — light @-mention linkify", () => {
+
+  it("does NOT treat an email's @host as a mention", () => {
+    const segs = linkifyMentions("mail me at ken@host.com");
+    expect(segs.every((s) => s.type === "text")).toBe(true);
+  });
+});
+
+describe("a person with a display name", () => {
+  const row = {
+    id: "c1",
+    otherHandle: "qa_bob",
+    lastAt: "2026-10-06T12:00:00Z",
+    lastFromMe: false,
+  } as const;
+
+  it("is found in the inbox search by the handle printed under the name", () => {
+    const named = { ...row, otherDisplayName: "Bob Baker" };
+    expect(conversationRowMatches(named, "alice", "qa_bob")).toBe(true);
+    expect(conversationRowMatches(named, "alice", "@QA")).toBe(true);
+    expect(conversationRowMatches(named, "alice", "baker")).toBe(true);
+    expect(conversationRowMatches(named, "alice", "")).toBe(true);
+    expect(conversationRowMatches(named, "alice", "carol")).toBe(false);
+  });
+
+  it("asks for the card of the other person on a direct thread and of nobody on a group", () => {
+    const group = { kind: "group" as const, members: ["alice", "qa_bob"], title: null };
+    expect(threadCardHandle(null, "qa_bob")).toBe("qa_bob");
+    expect(threadCardHandle(group, "qa_bob")).toBeNull();
+    expect(threadCardHandle(null, "")).toBeNull();
   });
 });

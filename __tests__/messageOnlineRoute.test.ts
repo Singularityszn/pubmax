@@ -46,3 +46,15 @@ it("does not expose online state to an anonymous caller", async () => {
   expect(response.status).toBe(401);
   expect(fakes.readOnlineHandles).not.toHaveBeenCalled();
 });
+
+
+it("refuses a limited heartbeat before reading or writing online state", async () => {
+  fakes.limited.mockResolvedValueOnce(true);
+  const response = await POST(new Request("http://localhost/api/message-online", {
+    method: "POST", headers: { authorization: "Bearer alice", "content-type": "application/json" },
+    body: '{"action":"beat"}',
+  }));
+  expect(response.status).toBe(429);
+  expect(fakes.beat).not.toHaveBeenCalled();
+  expect(fakes.readOnlineHandles).not.toHaveBeenCalled();
+});

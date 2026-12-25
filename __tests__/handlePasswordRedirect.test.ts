@@ -66,4 +66,9 @@ describe("where a handle and password sign-in lands", () => {
       expect(calls[0]?.startsWith("//"), redirectTo).toBe(false);
     }
   });
+
+  it("stays put when the page named no destination", () => {
+    expect(assignedBy(null).calls).toEqual([]);
+    expect(assignedBy("").calls).toEqual([]);
+  });
 });

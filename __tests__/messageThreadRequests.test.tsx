@@ -321,6 +321,35 @@ describe("message thread request budget", () => {
     expect(container.querySelectorAll(".messagePhotoSending")).toHaveLength(2);
   });
 
+  it("keeps the selected photo readable while sending and after a refused upload", async () => {
+    fetchLog.holdPosts = true;
+    const revoke = vi.fn();
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL() { return "blob:photo"; }
+      static revokeObjectURL = revoke;
+    });
+    photoSelection.file = new File([new Uint8Array([1, 2, 3])], "photo.jpg", { type: "image/jpeg" });
+    Object.defineProperty(photoSelection.file, "arrayBuffer", { value: async () => new Uint8Array([1, 2, 3]).buffer });
+    await mount();
+    await act(async () => { container.querySelector<HTMLButtonElement>("[data-photo]")!.click(); });
+    await typeAndSend("photo caption");
+    expect(container.querySelector(".messagePhotoSending")?.getAttribute("src")).toBe("blob:photo");
+    expect(revoke).not.toHaveBeenCalled();
+    await act(async () => {
+      fetchLog.pendingPosts[0]!(Response.json({ error: "Upload interrupted." }, { status: 503 }));
+    });
+    expect(container.querySelector(".composerPendingThumb")?.getAttribute("src")).toBe("blob:photo");
+    expect(revoke).not.toHaveBeenCalled();
+  });
+
+  it("opens a thread on ONE gated read", async () => {
+    await mount();
+    const gets = fetchLog.calls.filter((c) => c.method === "GET");
+    expect(gets).toHaveLength(1);
+    expect(defined(gets[0]).url).toBe("/api/messages/c1?handle=ken");
+    expect(container.querySelectorAll(".messageRow")).toHaveLength(1);
+  });
+
   it("draws the outbox before the POST answers and keeps the stored row while refreshing", async () => {
     fetchLog.holdPosts = true;
     await mount();
@@ -416,6 +445,42 @@ describe("the send is latched and carries an idempotency key", () => {
     }
   });
 
+  it("reuses identical photo bytes after reselection and rotates for changed bytes or media type", async () => {
+    fetchLog.holdPosts = true;
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL() { return "blob:photo"; }
+      static revokeObjectURL() {}
+    });
+    await mount();
+
+    const variants = [
+      { bytes: [1, 2, 3], name: "first.jpg", type: "image/jpeg" },
+      { bytes: [1, 2, 3], name: "reselected.jpg", type: "image/jpeg" },
+      { bytes: [1, 2, 4], name: "reselected.jpg", type: "image/jpeg" },
+      { bytes: [1, 2, 4], name: "reselected.jpg", type: "image/png" },
+    ];
+    for (const [index, variant] of variants.entries()) {
+      const bytes = new Uint8Array(variant.bytes);
+      const file = new File([bytes], variant.name, { type: variant.type });
+      Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.slice().buffer });
+      photoSelection.file = file;
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>("[data-photo]")!.click();
+      });
+      await typeAndSend("same caption");
+      await act(async () => {
+        await expect.poll(() => posts().length).toBe(index + 1);
+        fetchLog.pendingPosts[index]!(Response.json({ error: "unavailable" }, { status: 503 }));
+      });
+    }
+
+    const keys = posts().map((call) => (JSON.parse(call.body) as { clientMessageId: string }).clientMessageId);
+    expect(keys[0]).toEqual(expect.any(String));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[1]);
+    expect(keys[3]).not.toBe(keys[2]);
+  });
+
   it("posts ONCE when the control is tapped twice in a single task", async () => {
     fetchLog.holdPosts = true;
     await mount();
@@ -431,6 +496,17 @@ describe("the send is latched and carries an idempotency key", () => {
     });
 
     expect(posts()).toHaveLength(1);
+  });
+
+  it("carries the same clientMessageId the outbox bubble was minted with", async () => {
+    fetchLog.holdPosts = true;
+    await mount();
+    await typeAndSend("Keyed");
+
+    const sent = JSON.parse(defined(posts()[0]).body) as { clientMessageId?: string };
+    expect(sent.clientMessageId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
   });
 
   it("sends a failed message again under its first key, and edited words under a new one", async () => {
@@ -565,6 +641,127 @@ describe("a refused send never eats the message", () => {
   });
 });
 
+describe("an empty thread still knows whose it is", () => {
+  function head(): string {
+    return container.querySelector(".threadWithHandle")?.textContent ?? "";
+  }
+
+  function inboxReads(): number {
+    return fetchLog.calls.filter(
+      (call) => call.method === "GET" && call.url.startsWith("/api/messages?"),
+    ).length;
+  }
+
+  async function refocus(): Promise<void> {
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await flush();
+    await flush();
+  }
+
+  it("names the head off the inbox row, and asks the inbox ONCE however often the thread refreshes", async () => {
+    fetchLog.threadRows = [];
+    await mount();
+    expect(head()).toBe("@sam");
+    expect(inboxReads()).toBe(1);
+
+    await refocus();
+    await refocus();
+
+    // The thread is read again on each focus; the inbox is not.
+    expect(inboxReads()).toBe(1);
+    expect(head()).toBe("@sam");
+  });
+
+  it("keeps a name it already learned when a later read carries none", async () => {
+    fetchLog.threadRows = [];
+    await mount();
+    expect(head()).toBe("@sam");
+
+    fetchLog.inboxRows = [];
+    fetchLog.inboxFails = true;
+    await refocus();
+
+    expect(head()).toBe("@sam");
+  });
+
+  it("stays READY when the inbox read throws, and asks again next time", async () => {
+    fetchLog.threadRows = [];
+    fetchLog.inboxThrows = true;
+    await mount();
+
+    // A head with no name is a cosmetic gap, never a thread that failed.
+    expect(container.querySelector(".threadEmpty")).not.toBeNull();
+    expect(container.textContent).not.toContain("With you in a sec");
+    expect(head()).toBe("Conversation");
+
+    fetchLog.inboxThrows = false;
+    await refocus();
+
+    expect(head()).toBe("@sam");
+  });
+});
+
+describe("a group thread is named by the group, never by one of its people", () => {
+  function head(): string {
+    return container.querySelector(".threadWithHandle")?.textContent ?? "";
+  }
+
+  it("reads its title off the thread read, and asks the inbox for nothing", async () => {
+    fetchLog.threadRows = [];
+    fetchLog.threadConversation = {
+      kind: "group",
+      members: ["ken", "sam", "maisie"],
+      title: "Friday crew",
+    };
+    await mount();
+
+    expect(head()).toBe("Friday crew");
+    expect(container.querySelector(".threadWithMembers")?.textContent).toBe("3 people");
+    expect(
+      fetchLog.calls.filter((call) => call.url.startsWith("/api/messages?")),
+    ).toHaveLength(0);
+  });
+
+  it("falls back to the people in it when it has no title", async () => {
+    fetchLog.threadRows = [];
+    fetchLog.threadConversation = {
+      kind: "group",
+      members: ["ken", "sam", "maisie"],
+    };
+    await mount();
+
+    expect(head()).toBe("@sam, @maisie");
+  });
+
+  it("names a direct thread by the other person from the same read", async () => {
+    fetchLog.threadRows = [];
+    fetchLog.threadConversation = { kind: "direct", members: ["ken", "sam"] };
+    await mount();
+
+    expect(head()).toBe("@sam");
+    expect(
+      fetchLog.calls.filter((call) => call.url.startsWith("/api/messages?")),
+    ).toHaveLength(0);
+  });
+});
+
+describe("group conversation sender labels", () => {
+  it("names each incoming run by its sender and leaves own messages unlabelled", async () => {
+    fetchLog.threadConversation = { kind: "group", members: ["ken", "sam", "maisie"], title: "Friday regulars" };
+    fetchLog.threadRows = [
+      { ...ONE_ROW[0], id: "m1", senderHandle: "sam" },
+      { ...ONE_ROW[0], id: "m2", senderHandle: "sam", createdAt: "2026-09-05T10:00:10Z" },
+      { ...ONE_ROW[0], id: "m3", senderHandle: "maisie", createdAt: "2026-09-05T10:00:20Z" },
+      { ...ONE_ROW[0], id: "m4", senderHandle: "ken", createdAt: "2026-09-05T10:00:30Z" },
+    ];
+    await mount();
+    expect(Array.from(container.querySelectorAll(".messageSender"), (label) => label.textContent)).toEqual(["@sam", "@maisie"]);
+  });
+});
+
+
 describe("council photo send regressions", () => {
   beforeEach(() => {
     fetchLog.holdPosts = true;
@@ -588,6 +785,38 @@ describe("council photo send regressions", () => {
     expect(posts()).toHaveLength(1);
     expect(JSON.parse(posts()[0]!.body)).toMatchObject({ handle: "ken", body: "fallback handle" });
   });
+  it("refuses an over-budget batch before decoding any photo", async () => {
+    await mount(); await choose(Array.from({ length: 13 }, (_, index) => photo(index)));
+    expect(photoSelection.prepare).not.toHaveBeenCalled();
+    expect(container.querySelector(".threadError")?.textContent).toContain("12 photos");
+    expect(container.querySelectorAll(".composerPendingThumb")).toHaveLength(0);
+  });
+  it("shows the server's photo budget error instead of a text-message error", async () => {
+    await mount(); await choose([photo()]); await typeAndSend("");
+    await act(async () => fetchLog.pendingPosts[0]!(Response.json({ error: "Too many photos, slow down." }, { status: 429 })));
+    expect(container.querySelector(".threadError")?.textContent).toContain("Too many photos");
+  });
+  it("keeps replacement preparation active when a message report fails", async () => {
+    await mount(); await choose([photo(0)]);
+    let finish!: (value: { file: File; width: number; height: number }) => void;
+    photoSelection.prepare.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    const replacement = photo(1); await choose([replacement]);
+    await act(async () => container.querySelector<HTMLButtonElement>(".messageReportBtn")!.click());
+    await act(async () => fetchLog.pendingPosts[0]!(Response.json({ error: "Report unavailable" }, { status: 503 })));
+    expect(container.querySelector(".composerPreparing")).not.toBeNull();
+    expect(container.querySelector<HTMLButtonElement>(".composerSend")!.disabled).toBe(true);
+    await act(async () => finish({ file: replacement, width: 1200, height: 800 }));
+    expect(container.querySelector(".composerPendingThumb")?.getAttribute("src")).toBe("blob:photo-1.jpg");
+  });
+  it("closes the venue picker before sending and retains a failed photo", async () => {
+    await mount(); await choose([photo()]);
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-attach="venue"]')!.click());
+    expect(container.querySelector("[data-pick]")).not.toBeNull();
+    await typeAndSend("");
+    expect(container.querySelector("[data-pick]")).toBeNull();
+    await act(async () => fetchLog.pendingPosts[0]!(Response.json({ error: "Upload interrupted" }, { status: 503 })));
+    expect(container.querySelector(".composerPendingThumb")).not.toBeNull();
+  });
   it("recovers queued photos and the uncertain send key after leaving the thread", async () => {
     await mount(); await choose([photo(0), photo(1), photo(2)]); await typeAndSend("our photos");
     const key = JSON.parse(posts()[0]!.body).clientMessageId;
@@ -608,6 +837,7 @@ describe("council photo send regressions", () => {
   });
 });
 
+
 describe("council pending recovery ownership", () => {
   beforeEach(() => {
     fetchLog.holdPosts = true;
@@ -622,6 +852,23 @@ describe("council pending recovery ownership", () => {
     await typeAndSend("caption");
     await act(async () => fetchLog.pendingPosts[0]!(Response.json({ error: "Upload interrupted" }, { status: 503 })));
   }
+  it("restores an untouched selection as a draft through repeated navigation", async () => {
+    await mount();
+    await act(async () => container.querySelector<HTMLButtonElement>("[data-photo]")!.click());
+    await type("Unsent caption");
+    for (const visit of [1, 2]) {
+      await act(async () => root.unmount()); container.remove();
+      await mount();
+      expect(container.querySelectorAll(".composerPendingThumb"), `visit ${visit}`).toHaveLength(1);
+      expect(composerValue()).toBe("Unsent caption");
+      expect(container.querySelector(".threadError")).toBeNull();
+      expect(container.querySelector(".composerPhotoRetry")).toBeNull();
+      expect(container.querySelector<HTMLButtonElement>(".composerSend")!.disabled).toBe(false);
+      expect(posts()).toHaveLength(0);
+    }
+    await typeAndSend("Unsent caption");
+    expect(JSON.parse(posts()[0]!.body)).toMatchObject({ body: "Unsent caption", clientMessageId: expect.any(String) });
+  });
   it("releases recovery and the reload warning after a confirmed send", async () => {
     await mount();
     await act(async () => container.querySelector<HTMLButtonElement>("[data-photo]")!.click());
@@ -656,7 +903,19 @@ describe("council pending recovery ownership", () => {
     expect(container.querySelector(".threadError")).toBeNull();
     expect(container.querySelector(".composerPhotoRetry")).toBeNull();
   });
+  it.each(["replace", "remove"] as const)("clears the old photo error on %s", async action => {
+    await failPhoto();
+    if (action === "replace") {
+      await act(async () => container.querySelector<HTMLButtonElement>('[data-attach="venue"]')!.click());
+      await act(async () => container.querySelector<HTMLButtonElement>("[data-pick]")!.click());
+    } else await act(async () => container.querySelector<HTMLButtonElement>(".composerPendingRemove")!.click());
+    expect(container.querySelector(".threadError")).toBeNull();
+    expect(container.querySelector(".composerPhotoRetry")).toBeNull();
+    expect(container.querySelector(".composerPendingThumb")).toBeNull();
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
+  });
 });
+
 
 describe("terminal conversation photo cleanup", () => {
   beforeEach(() => {

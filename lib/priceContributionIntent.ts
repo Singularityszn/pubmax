@@ -82,7 +82,7 @@ export function priceContributionMapHref(from: string, fallbackMapHref: string):
   return withPriceContributionIntent(url.href);
 }
 
-function withoutPriceContributionIntent(input: string): string {
+export function withoutPriceContributionIntent(input: string): string {
   const url = parseUrl(input);
   if (!url) return input;
   url.searchParams.delete(PRICE_CONTRIBUTION_INTENT_PARAM);

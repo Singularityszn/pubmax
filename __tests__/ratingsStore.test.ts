@@ -34,4 +34,10 @@ describe("memory store — rate() upsert semantics", () => {
     expect(await memoryRatingsStore.countPubReviews("new_reviewer")).toBe(2);
     expect(await memoryRatingsStore.countPubReviews("someone_else")).toBe(0);
   });
+
+  it("counts an old and current venue id as one pub rating", async () => {
+    await cast("venue-7dqmn6", "review_owner", 4);
+    await cast("venue-cnzol4", "review_owner", 5);
+    expect(await memoryRatingsStore.countPubReviews("review_owner")).toBe(1);
+  });
 });

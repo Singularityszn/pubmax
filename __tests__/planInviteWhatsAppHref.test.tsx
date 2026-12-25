@@ -7,7 +7,7 @@
 // with no host. Both paths now carry the site origin, and never a viewer
 // coordinate.
 
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const viewer = vi.hoisted(() => ({
@@ -86,6 +86,7 @@ import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { openExternalTab } from "@/lib/openExternalTab";
+import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 
@@ -134,6 +135,16 @@ afterEach(async () => {
 });
 
 describe("Send on WhatsApp carries the absolute invite page URL", () => {
+  it("opens sign-in when the host session expires on the sharing page", async () => {
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    viewer.socialProviders = { google: true, apple: false, microsoft: false };
+    viewer.user = null;
+    viewer.state = "unavailable";
+    await renderShare();
+    await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
+    expect(container.querySelector('[role="dialog"][aria-label="Sign in to send"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("Still checking your sign-in");
+  });
 
   it("keeps sign-in blocked when the retained owner changes", async () => {
     bindDeviceAccountOwner("other", localStorage, sessionStorage);
@@ -194,10 +205,44 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(payload.startsWith("Friday sorted ")).toBe(true);
   });
 
+  it("opens the same absolute URL on click", () => {
+    const open = vi.fn().mockReturnValue({} as Window);
+    vi.stubGlobal("open", open);
+
+    const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp");
+    act(() => {
+      anchor!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+
+    expect(open).toHaveBeenCalledTimes(1);
+    const payload = sharedPayload(String(open.mock.calls[0]?.[0]));
+    expect(payload).toContain(`https://pubmaxxing.com/invite/${TOKEN}`);
+  });
+
   it("never carries a viewer coordinate in the share URL", () => {
     const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp");
     const payload = sharedPayload(anchor!.href);
     expect(payload).not.toMatch(/lat=|lng=|lon=|near=/);
+  });
+});
+
+function SignInFixture() {
+  const { requireAccount, dialog } = usePlanActionSignIn("save", () => {});
+  return createElement(Fragment, null, createElement("button", { onClick: requireAccount }, "Save fixture"), dialog);
+}
+
+describe("the open Plan sign-in dialog follows the viewer session", () => {
+  it.each(["unresolved", "unavailable", "authenticated"] as const)("hides the dialog when the session becomes %s", async (state) => {
+    viewer.user = null;
+    viewer.socialProviders = { google: true, apple: true, microsoft: false };
+    await act(async () => root.render(createElement(SignInFixture)));
+    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect([...container.querySelectorAll('[role="dialog"] button[aria-label]')].map((button) => button.getAttribute("aria-label")))
+      .toEqual(["Continue with Apple", "Continue with Google"]);
+    viewer.state = state;
+    await act(async () => root.render(createElement(SignInFixture)));
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 
@@ -348,6 +393,34 @@ describe("inviting particular mates", () => {
     await act(async () => writePlanInviteToken(PLAN, "0".repeat(32)));
     await inviteTom();
     expect(new Set(sends.map((sent) => sent.clientMessageId)).size).toBe(3);
+  });
+
+  it("sends a new message when the mate's earlier invite was unsent", async () => {
+    answer = () => Response.json({ message: { id: `m${sends.length}`, unsent: sends.length === 1 } }, { status: 201 });
+    await renderMember();
+    await inviteTom();
+    expect(sends).toHaveLength(2);
+    expect(sends[1]!.clientMessageId).not.toBe(sends[0]!.clientMessageId);
+    expect(container.textContent).toContain("Invited @tom.");
+  });
+
+  it("offers every mate again once a new link retires the one they hold", async () => {
+    failTom = false;
+    await renderMember();
+    await inviteTom();
+    expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(2);
+    await act(async () => writePlanInviteToken(PLAN, "0".repeat(32)));
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+  });
+
+  it("writes the invite from the plan as it stands when the sheet opens", async () => {
+    await renderMember();
+    const moved = { ...night, plan: { ...night.plan, startTime: "2099-01-09T20:30:00Z" } };
+    const before = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => String(input).startsWith("/api/plans/") ? Response.json(moved) : before(input, init));
+    failTom = false;
+    await inviteTom();
+    expect(sends[0]!.body).toContain("Friday 9 January at 8:30pm");
   });
 
   it("comes back from sign-in to the sheet, with nothing sent", async () => {

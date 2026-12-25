@@ -44,6 +44,13 @@ describe("pint drop broadcast", () => {
     expect(JSON.stringify(body)).not.toContain("handle");
   });
 
+  it("sends nothing and answers false when keyless", async () => {
+    const { calls, fetchImpl } = capture();
+    await expect(broadcastPintDropLanded({ fetchImpl, config: null })).resolves.toBe(false);
+    await expect(broadcastPintDropLanded({ fetchImpl })).resolves.toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
   it("never throws: a refused or failed send is false, and the request is bounded", async () => {
     const refused = vi.fn(async () => new Response("no", { status: 500 })) as unknown as typeof fetch;
     await expect(broadcastPintDropLanded({ fetchImpl: refused, config })).resolves.toBe(false);

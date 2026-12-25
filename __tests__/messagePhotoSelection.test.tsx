@@ -65,6 +65,33 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("choosing a DM photo preserves its frame and the composer's focus", () => {
+
+  it.each(["cancel", "account", "replacement", "failure"])("discards partial batch progress and bytes after %s", async boundary => {
+    const files = ["first.jpg", "second.jpg"].map(name => new File([name], name, { type: "image/jpeg" }));
+    let finish!: () => void;
+    let fail!: () => void;
+    state.prepare.mockResolvedValueOnce({ file: files[0], width: 1200, height: 600 }).mockImplementationOnce(() => new Promise((resolve, reject) => {
+      finish = () => resolve({ file: files[1], width: 1200, height: 600 });
+      fail = () => reject(new Error("Unreadable photo"));
+    }));
+    createUrl.mockReturnValueOnce("blob:partial").mockReturnValue("blob:replacement");
+    await mount(); await choosePhoto(files);
+    expect(container.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow")).toBe("1");
+    if (boundary === "cancel" || boundary === "replacement") {
+      await act(async () => container.querySelector<HTMLButtonElement>(".composerPreparing button")!.click());
+    }
+    if (boundary === "account") {
+      state.auth = { user: { id: "sam-id" }, handle: "sam", accountRevision: 2 };
+      await mount();
+    }
+    if (boundary === "replacement") await choosePhoto();
+    await act(async () => boundary === "failure" ? fail() : finish());
+    expect(container.querySelector('[role="progressbar"]')).toBeNull();
+    expect(container.querySelectorAll(".composerPendingThumb")).toHaveLength(boundary === "replacement" ? 1 : 0);
+    expect(revoke).toHaveBeenCalledWith("blob:partial");
+    expect(container.querySelector('[role="alert"]') !== null).toBe(boundary === "failure");
+  });
+
   it("discards preparation that completes after the reader changes", async () => {
     let finish!: (value: { file: File; width: number; height: number }) => void;
     state.prepare.mockReturnValue(new Promise(resolve => { finish = resolve; }));
@@ -94,6 +121,18 @@ describe("private media demand", () => {
     });
   });
   const photo = (handle = "alice", previewUrl?: string) => createElement(MessagePhoto, { url: "/api/messages/c1/photo/history", width: 1200, height: 600, senderHandle: "bridget", handle, previewUrl });
+
+  it("loads a deferred frame when reached by keyboard and keeps retry in that frame", async () => {
+    state.request.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValue(new Response("photo"));
+    await act(async () => root.render(photo()));
+    const frame = container.querySelector("figure")!;
+    await act(async () => frame.focus());
+    expect(container.querySelector('[aria-label="Retry photo"]')).not.toBeNull();
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Retry photo"]')!.click());
+    await act(async () => container.querySelector("img[hidden]")!.dispatchEvent(new Event("load")));
+    expect(container.querySelector("figure")).toBe(frame);
+    expect(container.querySelector(".messagePhotoButton")).not.toBeNull();
+  });
 
   it("aborts an admitted request and ignores its bytes after the reader changes", async () => {
     const releases: Array<(response: Response) => void> = [];
@@ -135,6 +174,24 @@ describe("successful photo handoff", () => {
     await act(async () => container.querySelector<HTMLButtonElement>(".composerSend")!.click());
   }
   const visiblePhoto = () => container.querySelector<HTMLImageElement>(".messagePhotoButton .messagePhoto");
+  it.each(["request", "decode"])("keeps the sender's preview readable after a stored %s failure and retry", async failure => {
+    await sendPhoto();
+    if (failure === "request") await act(async () => release(new Response(null, { status: 503 })));
+    else {
+      await act(async () => release(new Response("broken", { headers: { "Content-Type": "image/jpeg" } })));
+      await act(async () => container.querySelector<HTMLImageElement>("img[hidden]")!.dispatchEvent(new Event("error")));
+    }
+    expect(visiblePhoto()?.getAttribute("src")).toBe("blob:local");
+    expect(revoke).not.toHaveBeenCalledWith("blob:local");
+    const retry = container.querySelector<HTMLButtonElement>('[aria-label="Retry photo"]')!;
+    await act(async () => retry.click());
+    expect(visiblePhoto()?.getAttribute("src")).toBe("blob:local");
+    await act(async () => release(new Response("stored", { headers: { "Content-Type": "image/jpeg" } })));
+    await act(async () => container.querySelector<HTMLImageElement>("img[hidden]")!.dispatchEvent(new Event("load")));
+    expect(visiblePhoto()?.getAttribute("src")).toBe("blob:stored");
+    expect(revoke).toHaveBeenCalledWith("blob:local");
+    expect(container.querySelector('[aria-label="Retry photo"]')).toBeNull();
+  });
   it.each(["account", "revision", "handle", "conversation", "unmount"])("drops borrowed bytes on %s without accepting a stale media response", async boundary => {
     await sendPhoto();
     const finish = release;

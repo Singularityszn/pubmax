@@ -1,18 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  SUBMITTABLE_DRINK_CATEGORIES,
   type CommunityPrice,
 } from "@/lib/communityPrice";
-import { type DrinkCategory } from "@/lib/drinks";
+import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import {
+  MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS,
   effectiveSubmitCategory,
   holdSubmitCategory,
+  missionNamedCategory,
   missionReceiptFromReadback,
+  parsePriceEvidenceMissionVenueIds,
   rankPriceEvidenceMission,
   toPriceEvidenceMissionDto,
   type PriceEvidenceMission,
   type VenueMissionRows,
 } from "@/lib/priceEvidenceMissions";
+
+const THIRTY_DAYS_MS = 30 * 86_400_000;
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 
@@ -36,7 +42,123 @@ function venues(entries: VenueMissionRows[]): VenueMissionRows[] {
   return entries;
 }
 
+describe("an undated pub comes first inside its own reason", () => {
+  it("prefers the pub without a confirmed price", () => {
+    const provisional = (venueId: string): CommunityPrice[] => [
+      row(venueId, "beer", { corroborations: 1 }),
+    ];
+    const mission = rankPriceEvidenceMission(
+      venues([
+        { venueId: "venue-dated", prices: provisional("venue-dated"), undated: false },
+        { venueId: "venue-undated", prices: provisional("venue-undated"), undated: true },
+      ]),
+      NOW,
+    );
+    expect(mission?.venueId).toBe("venue-undated");
+  });
+
+  it("is a tie-break and never a promotion over a stronger reason", () => {
+    // An undated pub with nothing logged is still a weaker task than a dated
+    // pub whose price is one independent check away from trust.
+    const mission = rankPriceEvidenceMission(
+      venues([
+        { venueId: "venue-missing", prices: [], undated: true },
+        {
+          venueId: "venue-provisional",
+          prices: [row("venue-provisional", "beer", { corroborations: 1 })],
+          undated: false,
+        },
+      ]),
+      NOW,
+    );
+    expect(mission).toMatchObject({ venueId: "venue-provisional", reason: "provisional" });
+  });
+});
+
 describe("rankPriceEvidenceMission", () => {
+  it("keeps the undated tie-break after excluding an actor-covered category", () => {
+    const mission = rankPriceEvidenceMission([
+      { venueId: "venue-own", prices: [row("venue-own", "beer")], actorCoveredCategories: ["beer"], undated: true },
+      { venueId: "venue-dated", prices: [row("venue-dated", "beer")], undated: false },
+      { venueId: "venue-undated", prices: [row("venue-undated", "wine")], undated: true },
+    ], NOW);
+    expect(mission).toEqual({
+      venueId: "venue-undated", reason: "provisional", drinkCategory: "wine", observedAt: NOW - 3_600_000,
+    });
+  });
+
+  it("ranks a current provisional category first", () => {
+    const mission = rankPriceEvidenceMission(
+      venues([
+        { venueId: "venue-stale", prices: [row("venue-stale", "beer", {
+          submittedAt: NOW - THIRTY_DAYS_MS - 1,
+        })] },
+        { venueId: "venue-missing", prices: [] },
+        { venueId: "venue-live", prices: [row("venue-live", "wine")] },
+      ]),
+      NOW,
+    );
+    expect(mission).toEqual({
+      venueId: "venue-live",
+      reason: "provisional",
+      drinkCategory: "wine",
+      observedAt: NOW - 3_600_000,
+    });
+  });
+
+  it("ranks an expired category before a venue with no observations", () => {
+    const mission = rankPriceEvidenceMission(
+      venues([
+        { venueId: "venue-missing", prices: [] },
+        { venueId: "venue-stale", prices: [row("venue-stale", "coffee", {
+          submittedAt: NOW - THIRTY_DAYS_MS - 1,
+        })] },
+      ]),
+      NOW,
+    );
+    expect(mission).toEqual({
+      venueId: "venue-stale",
+      reason: "stale",
+      drinkCategory: "coffee",
+      observedAt: NOW - THIRTY_DAYS_MS - 1,
+    });
+  });
+
+  it("keeps already-ranked venue order inside the same reason", () => {
+    const mission = rankPriceEvidenceMission(
+      venues([
+        { venueId: "venue-second", prices: [row("venue-second", "beer")] },
+        { venueId: "venue-first", prices: [row("venue-first", "beer")] },
+      ]),
+      NOW,
+    );
+    expect(mission?.venueId).toBe("venue-second");
+  });
+
+  it("names every submittable drink category for a provisional mission", () => {
+    for (const drinkCategory of SUBMITTABLE_DRINK_CATEGORIES) {
+      const mission = rankPriceEvidenceMission(
+        venues([{ venueId: "venue-cat", prices: [row("venue-cat", drinkCategory)] }]),
+        NOW,
+      );
+      expect(mission, drinkCategory).toMatchObject({
+        reason: "provisional",
+        drinkCategory,
+      });
+    }
+  });
+
+  it("skips a trusted in-window category and uses the next reason", () => {
+    const mission = rankPriceEvidenceMission(
+      venues([{
+        venueId: "venue-trusted",
+        prices: [row("venue-trusted", "beer", { corroborations: 2 })],
+      }]),
+      NOW,
+    );
+    expect(mission).toBeNull();
+  });
+
   it("does not invent a mission when every venue read failed", () => {
     const mission = rankPriceEvidenceMission(
       venues([
@@ -46,6 +168,54 @@ describe("rankPriceEvidenceMission", () => {
       NOW,
     );
     expect(mission).toBeNull();
+  });
+
+  it("skips dismissed missions and returns the next ranked one", () => {
+    const dismissed = new Set(["venue-live\u0000provisional\u0000wine"]);
+    const mission = rankPriceEvidenceMission(
+      venues([
+        { venueId: "venue-live", prices: [row("venue-live", "wine")] },
+        { venueId: "venue-next", prices: [] },
+      ]),
+      NOW,
+      dismissed,
+    );
+    expect(mission).toEqual({
+      venueId: "venue-next",
+      reason: "missing",
+    });
+  });
+
+  it("never puts a price, handle, or coordinates on the candidate", () => {
+    const mission = rankPriceEvidenceMission(
+      venues([{ venueId: "venue-live", prices: [row("venue-live", "beer", {
+        priceGbp: 9.99,
+      })] }]),
+      NOW,
+    );
+    expect(mission).not.toBeNull();
+    expect(Object.keys(mission as PriceEvidenceMission).sort()).toEqual([
+      "drinkCategory",
+      "observedAt",
+      "reason",
+      "venueId",
+    ]);
+  });
+});
+
+describe("parsePriceEvidenceMissionVenueIds", () => {
+  it("accepts a bounded unique list", () => {
+    expect(parsePriceEvidenceMissionVenueIds([" venue-a ", "venue-b", "venue-a"]))
+      .toEqual({ ok: true, venueIds: ["venue-a", "venue-b"] });
+  });
+
+  it("refuses an empty list and a list past the bound", () => {
+    expect(parsePriceEvidenceMissionVenueIds([])).toEqual({ ok: false });
+    const tooMany = Array.from(
+      { length: MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS + 1 },
+      (_, index) => `venue-${index}`,
+    );
+    expect(parsePriceEvidenceMissionVenueIds(tooMany)).toEqual({ ok: false });
   });
 });
 
@@ -116,6 +286,18 @@ describe("missionReceiptFromReadback", () => {
     ).toEqual({ outcome: "logged", line: "Logged." });
   });
 
+  it("says nothing stronger than logged over an unchecked or empty pint lane", () => {
+    for (const trust of ["unchecked", "none"] as const) {
+      expect(
+        missionReceiptFromReadback({
+          price: row("venue-live", "beer", { corroborations: 2 }),
+          pintTrust: trust,
+          now: NOW,
+        }),
+      ).toEqual({ outcome: "logged", line: "Logged." });
+    }
+  });
+
   it("leaves every other drink category on its own community reading", () => {
     // Wine has no pint lane to read, so the community corroboration count is
     // still the honest answer there and this change narrows nothing.
@@ -132,9 +314,58 @@ describe("missionReceiptFromReadback", () => {
       }).outcome,
     ).toBe("needs_check");
   });
+
+  it("does not claim map impact for a category the map will not paint", () => {
+    const other = row("venue-live", "other", { corroborations: 2 });
+    expect(isMapLensDrinkCategory("other")).toBe(false);
+    expect(missionReceiptFromReadback({ price: other, now: NOW })).toEqual({
+      outcome: "logged",
+      line: "Logged.",
+    });
+  });
+
+  it("never infers trust from the client mission reason", () => {
+    expect(
+      missionReceiptFromReadback({ price: null, pintTrust: "confirmed", now: NOW }),
+    ).toEqual({ outcome: "logged", line: "Logged." });
+  });
+});
+
+describe("missionNamedCategory", () => {
+  it("names the locked drink for a provisional or stale mission", () => {
+    expect(missionNamedCategory({ reason: "provisional", drinkCategory: "wine" })).toBe("wine");
+    expect(missionNamedCategory({ reason: "stale", drinkCategory: "other" })).toBe("other");
+  });
+
+  it("leaves the choice open when nothing is logged", () => {
+    expect(missionNamedCategory({ reason: "missing", drinkCategory: "wine" })).toBeNull();
+    expect(missionNamedCategory({ reason: "provisional" })).toBeNull();
+  });
 });
 
 describe("the drink a typed price is submitted under", () => {
+  it("holds the visible drink from the first keystroke", () => {
+    expect(
+      holdSubmitCategory({ held: null, nextPrice: "", visible: "beer" }),
+    ).toBeNull();
+    expect(
+      holdSubmitCategory({ held: null, nextPrice: "5", visible: "beer" }),
+    ).toBe("beer");
+    // Still the drink of the FIRST keystroke, not of the latest one.
+    expect(
+      holdSubmitCategory({ held: "beer", nextPrice: "5.20", visible: "wine" }),
+    ).toBe("beer");
+  });
+
+  it("lets go when the field is cleared", () => {
+    expect(
+      holdSubmitCategory({ held: "beer", nextPrice: "", visible: "wine" }),
+    ).toBeNull();
+    expect(
+      holdSubmitCategory({ held: "beer", nextPrice: "   ", visible: "wine" }),
+    ).toBeNull();
+  });
+
   it("refuses a mission that arrives after typing began", () => {
     // The reported race: the sheet mounts on the beer lane with the mission
     // read still in flight, the drinker types 5.20, and the mission then
@@ -159,6 +390,19 @@ describe("the drink a typed price is submitted under", () => {
     const released = holdSubmitCategory({ held, nextPrice: "", visible: "beer" });
     expect(
       effectiveSubmitCategory({ held: released, mission: "wine", chosen: "beer" }),
+    ).toBe("wine");
+  });
+
+  it("takes the mission's drink when it was there before any typing", () => {
+    const visible = effectiveSubmitCategory({
+      held: null,
+      mission: "wine",
+      chosen: "beer",
+    });
+    expect(visible).toBe("wine");
+    const held = holdSubmitCategory({ held: null, nextPrice: "7", visible });
+    expect(
+      effectiveSubmitCategory({ held, mission: "wine", chosen: "beer" }),
     ).toBe("wine");
   });
 });

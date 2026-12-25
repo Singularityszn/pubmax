@@ -31,6 +31,10 @@ import {
   selectPlanGenerationCandidates,
   type ScoredPlanCandidate,
 } from "@/lib/planGenerationSelection.server";
+import {
+  MAX_PLAN_GENERATION_BODY_BYTES,
+  parsePlanGenerationRequest,
+} from "@/lib/planGenerationRequest";
 import type { PlanIntakeHandoff } from "@/lib/planIntake";
 import {
   assessOpeningSchedule,
@@ -146,6 +150,24 @@ function openSchedule(ranges: PlanOpeningSchedule["ranges"]): PlanOpeningSchedul
 }
 
 describe("strict Plan generation request boundary", () => {
+  it.each(["soho", "shoreditch", "camden", "london-bridge", "brixton", "clapham", "islington"])(
+    "maps %s without treating readiness metadata as an availability gate",
+    (patch) => {
+      const parsed = parsePlanGenerationIntake(intake({
+        area: { kind: "night-patch", id: patch as NonNullable<PlanIntakeHandoff["area"]>["id"] },
+      }), NOW);
+      expect(parsed).toMatchObject({ ok: true, value: { unsupportedPatch: null } });
+    },
+  );
+
+  it("keeps Hackney honestly unmapped instead of coercing it to Shoreditch", () => {
+    expect(parsePlanGenerationIntake(intake({
+      area: { kind: "night-patch", id: "hackney" },
+      timeWindow: null,
+      skipped: ["time-window"],
+    }), NOW)).toMatchObject({ ok: true, value: { exactNightArea: null, unsupportedPatch: "hackney" } });
+  });
+
   it.each([
     ["null", null],
     ["unknown top-level key", { ...intake(), extra: true }],
@@ -158,6 +180,31 @@ describe("strict Plan generation request boundary", () => {
 		["missing answer not marked skipped", { ...intake(), groupSize: null }],
   ])("rejects %s", (_label, value) => {
     expect(parsePlanGenerationIntake(value, NOW)).toMatchObject({ ok: false, code: "PLAN_INTAKE_MALFORMED" });
+  });
+
+  it("rejects far-future intake but accepts a canonical DST-transition instant", () => {
+    expect(parsePlanGenerationIntake(intake({
+      timeWindow: { ...intake().timeWindow!, exactStartIso: "2026-08-20T16:30:00.000Z" },
+    }), NOW)).toMatchObject({ ok: false, code: "INTAKE_START_OUT_OF_RANGE" });
+    const dst = parsePlanGenerationIntake(intake({
+      timeWindow: { ...intake().timeWindow!, exactStartIso: "2026-10-25T17:30:00.000Z" },
+    }), new Date("2026-10-24T12:00:00.000Z"));
+    expect(dst).toMatchObject({ ok: true, value: { routeWindow: { endsAt: "2026-10-25T20:30:00.000Z" } } });
+  });
+
+  it("rejects null, oversized and unknown-key request bodies before semantic work", async () => {
+    const nullResult = await parsePlanGenerationRequest(new Request("http://test", { method: "POST", body: "null" }), NOW);
+    expect(nullResult).toMatchObject({ ok: false, code: "MALFORMED_REQUEST" });
+    const oversized = await parsePlanGenerationRequest(new Request("http://test", {
+      method: "POST",
+      body: JSON.stringify({ query: "x".repeat(MAX_PLAN_GENERATION_BODY_BYTES) }),
+    }), NOW);
+    expect(oversized).toMatchObject({ ok: false, code: "REQUEST_TOO_LARGE", status: 413 });
+    const unknown = await parsePlanGenerationRequest(new Request("http://test", {
+      method: "POST",
+      body: JSON.stringify({ query: "Clapham", constructor: {} }),
+    }), NOW);
+    expect(unknown).toMatchObject({ ok: false, code: "MALFORMED_REQUEST" });
   });
 });
 
@@ -198,6 +245,17 @@ describe("ordered grounded route optimization", () => {
     ], constraints({ routeWindow: { startsAt: "2026-07-20T16:30:00.000Z", endsAt: "2026-07-20T19:30:00.000Z" } }));
     expect(selection.ok).toBe(true);
     if (selection.ok) expect(defined(selection.stops[0]).venueId).toBe("a");
+  });
+
+  it("ties by score, then route distance, then lexicographic route key", () => {
+    const selection = selectGroundedPlanRoute([
+      candidate("a", { score: 10, lat: 51.5, lng: -0.13 }),
+      candidate("b", { score: 10, lat: 51.501, lng: -0.13 }),
+      candidate("c", { score: 10, lat: 51.502, lng: -0.13 }),
+      candidate("far", { score: 10, lat: 51.51, lng: -0.13 }),
+    ], constraints());
+    expect(selection.ok).toBe(true);
+    if (selection.ok) expect(selection.stops.map((stop) => stop.venueId)).toEqual(["a", "b", "c"]);
   });
 
   it("derives visit windows from each leg's walking estimate and uncertainty", () => {
@@ -247,6 +305,42 @@ describe("hard evidence fences", () => {
     });
   });
 
+  it("rejects unknown access when free text has no intake", async () => {
+    const context = reconcilePlanContext(
+      "Step-free in Camden",
+      null,
+      null,
+      NOW,
+    ).context;
+
+    await expect(selectPlanGenerationCandidates(
+      [1, 2, 3, 4].map((number) => scoredCandidate(`unknown-${number}`)),
+      context,
+      null,
+      NOW.getTime(),
+    )).resolves.toMatchObject({
+      ok: false,
+      selection: { rejected: { accessibility: 4 } },
+    });
+  });
+
+  it("rejects unknown price evidence for a context ceiling with no intake", async () => {
+    const context = {
+      ...reconcilePlanContext("Camden", null, null, NOW).context,
+      budgetLimitPence: 1_200,
+    };
+
+    await expect(selectPlanGenerationCandidates(
+      [1, 2, 3, 4].map((number) => scoredCandidate(`unknown-${number}`)),
+      context,
+      null,
+      NOW.getTime(),
+    )).resolves.toMatchObject({
+      ok: false,
+      selection: { rejected: { budgetEvidence: 4 } },
+    });
+  });
+
   // A transport word is a preference, never a refusal (launch review, 30 Oct 2026).
   it("never refuses a route for a context transport word with no intake", async () => {
     const context = {
@@ -260,6 +354,71 @@ describe("hard evidence fences", () => {
       null,
       NOW.getTime(),
     )).resolves.toMatchObject({ ok: true });
+  });
+
+  it("keeps a value preference without a numeric ceiling on the soft legacy path", async () => {
+    const context = reconcilePlanContext("Cheap in Camden", null, null, NOW).context;
+
+    await expect(selectPlanGenerationCandidates(
+      [1, 2, 3, 4].map((number) => scoredCandidate(`unknown-${number}`)),
+      context,
+      null,
+      NOW.getTime(),
+    )).resolves.toMatchObject({ ok: true, legacy: true });
+  });
+
+  it("ignores unsupported context access values when intake skipped access", async () => {
+    const parsed = parsePlanGenerationIntake(intake({
+      area: { kind: "night-patch", id: "camden" },
+      timeWindow: null,
+      accessibilityNeeds: [],
+      skipped: ["time-window", "accessibility"],
+    }), NOW);
+    if (!parsed.ok) throw new Error("expected intake");
+    const context = {
+      ...reconcilePlanContext("Step-free in Camden", null, parsed.value, NOW).context,
+      accessibility: ["step-free", "maybe-step-free"],
+    };
+
+    await expect(selectPlanGenerationCandidates(
+      [1, 2, 3, 4].map((number) => scoredCandidate(`accessible-${number}`, {
+        name: "The Ice Wharf - JD Wetherspoon",
+      })),
+      context,
+      parsed.value,
+      NOW.getTime(),
+    )).resolves.toMatchObject({ ok: true, accessibilityEnforced: true });
+  });
+
+  it("does not equate seated service with reliable seating", () => {
+    const selection = selectGroundedPlanRoute([
+      candidate("a", { access: { seatedService: { confirmed: true, source: SOURCE } } } as never),
+      candidate("b"), candidate("c"), candidate("d"),
+    ], constraints({ accessibilityNeeds: ["seating"] }));
+    expect(selection).toMatchObject({ ok: false, rejected: { accessibility: 4 } });
+  });
+
+  it("time-matches structured low-noise evidence and rejects prose-shaped substitutes", () => {
+    const quiet = { ranges: [{ weekday: "Monday", startsAt: "17:00", endsAt: "21:00" }], source: SOURCE };
+    const allEvening = openSchedule([{ weekday: "Monday", startsAt: "16:00", endsAt: "23:00" }]);
+    const rows = ["a", "b", "c"].map((id) => candidate(id, {
+      access: { lowNoise: quiet },
+      openingSchedule: allEvening,
+    }));
+    const matching = selectGroundedPlanRoute(rows, constraints({
+      accessibilityNeeds: ["low-noise"],
+      routeWindow: { startsAt: "2026-07-20T16:30:00.000Z", endsAt: "2026-07-20T20:30:00.000Z" },
+    }));
+    expect(matching.ok).toBe(true);
+    const prose = selectGroundedPlanRoute([
+      candidate("a", { access: { quietHours: "Usually quiet" } as never, openingSchedule: allEvening }),
+      candidate("b", { openingSchedule: allEvening }),
+      candidate("c", { openingSchedule: allEvening }),
+    ], constraints({
+      accessibilityNeeds: ["low-noise"],
+      routeWindow: { startsAt: "2026-07-20T16:30:00.000Z", endsAt: "2026-07-20T20:30:00.000Z" },
+    }));
+    expect(prose.ok).toBe(false);
   });
 
   it.each([

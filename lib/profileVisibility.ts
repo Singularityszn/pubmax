@@ -57,7 +57,7 @@ export type ProfileProjectionKind = "full" | "limited";
  * `createdAt` and `updatedAt` stay because the type needs them and neither is
  * content: they date the row, not what is in it.
  */
-const LIMITED_PROFILE_CARD_FIELDS = [
+export const LIMITED_PROFILE_CARD_FIELDS = [
   "id",
   "handle",
   "displayName",

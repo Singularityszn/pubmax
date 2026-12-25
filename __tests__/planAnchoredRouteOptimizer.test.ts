@@ -55,6 +55,7 @@ function ids(stops: readonly { venueId: string }[]): string[] {
 }
 
 describe("selectAnchoredGroundedPlanRoute", () => {
+
   it("keeps the anchor as Stop 1 even when it has the lowest score", () => {
     const result = selectAnchoredGroundedPlanRoute(
       [candidate("a", { score: 1 }), candidate("b", { score: 10 }), candidate("c", { score: 9 }), candidate("d", { score: 8 })],
@@ -66,6 +67,44 @@ describe("selectAnchoredGroundedPlanRoute", () => {
       // Highest-scoring companions fill Stops 2 and 3; the anchor never moves.
       expect(ids(result.stops)).toEqual(["a", "b", "c"]);
     }
+  });
+
+  it("gives Stop 1 no alternatives and offers companion swaps elsewhere", () => {
+    const result = selectAnchoredGroundedPlanRoute(
+      [candidate("a", { score: 10 }), candidate("b", { score: 5 }), candidate("c", { score: 4 }), candidate("d", { score: 3 })],
+      constraints(),
+      "a",
+    );
+    expect(result).toMatchObject({ ok: true, outcome: "route" });
+    if (!result.ok || result.outcome !== "route") return;
+    expect(result.alternatives[0]).toEqual([]);
+    const swaps = [...defined(result.alternatives[1]), ...defined(result.alternatives[2])].map((stop) => stop.venueId);
+    expect(swaps).toContain("d");
+    expect(swaps).not.toContain("a");
+  });
+
+  it("picks the shorter companion ordering when scores tie", () => {
+    // A and C share a point; B sits ~0.55km north. [A,C,B] walks less than [A,B,C].
+    const result = selectAnchoredGroundedPlanRoute(
+      [
+        candidate("a", { lat: 51.5, lng: -0.1 }),
+        candidate("b", { lat: 51.505, lng: -0.1 }),
+        candidate("c", { lat: 51.5, lng: -0.1 }),
+      ],
+      constraints(),
+      "a",
+    );
+    expect(result.ok && result.outcome === "route" && ids(result.stops)).toEqual(["a", "c", "b"]);
+  });
+
+  it("uses the lexical route key when score and distance tie", () => {
+    const result = selectAnchoredGroundedPlanRoute(
+      [candidate("a"), candidate("d"), candidate("c"), candidate("b")],
+      constraints(),
+      "a",
+    );
+
+    expect(result.ok && result.outcome === "route" && ids(result.stops)).toEqual(["a", "b", "c"]);
   });
 
   it("keeps the anchor score in the pruning bound", () => {
@@ -85,6 +124,15 @@ describe("selectAnchoredGroundedPlanRoute", () => {
     // but the search reaches that branch after it has an incumbent. Dropping
     // the fixed anchor score from the upper bound would prune c + d unsafely.
     expect(result.ok && result.outcome === "route" && ids(result.stops)).toEqual(["a", "c", "d"]);
+  });
+
+  it("never duplicates the anchor when a stray candidate reuses its id", () => {
+    const result = selectAnchoredGroundedPlanRoute(
+      [candidate("a", { score: 10 }), candidate("a", { score: 2 }), candidate("b", { score: 5 }), candidate("c", { score: 4 })],
+      constraints(),
+      "a",
+    );
+    expect(result.ok && result.outcome === "route" && ids(result.stops)).toEqual(["a", "b", "c"]);
   });
 
   it("excludes promoted and avoided companions but keeps the anchor", () => {
@@ -172,6 +220,19 @@ describe("selectAnchoredGroundedPlanRoute", () => {
     });
   });
 
+  it("returns anchor-only when companions are beyond walking distance", () => {
+    const result = selectAnchoredGroundedPlanRoute(
+      [
+        candidate("a", { lat: 51.5, lng: -0.1 }),
+        candidate("b", { lat: 51.52, lng: -0.1 }),
+        candidate("c", { lat: 51.48, lng: -0.1 }),
+      ],
+      constraints(),
+      "a",
+    );
+    expect(result).toMatchObject({ ok: true, outcome: "anchor-only" });
+  });
+
   it.each([
     { startsAt: null, expected: false },
     { startsAt: "2026-07-20T12:00:00.000Z", expected: false },
@@ -192,5 +253,14 @@ describe("selectAnchoredGroundedPlanRoute", () => {
       expect(result).toMatchObject({ ok: false, reason: "ANCHOR_INELIGIBLE",
         failure: { requirement: "accessibility", need: "low-noise" } });
     }
+  });
+
+  it("reports ANCHOR_MISSING when the anchor is not among candidates", () => {
+    const result = selectAnchoredGroundedPlanRoute(
+      [candidate("b"), candidate("c"), candidate("d")],
+      constraints(),
+      "a",
+    );
+    expect(result).toEqual({ ok: false, reason: "ANCHOR_MISSING" });
   });
 });

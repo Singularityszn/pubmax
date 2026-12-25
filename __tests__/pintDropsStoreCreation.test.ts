@@ -83,6 +83,9 @@ import type { PersistableDrop } from "@/lib/pintDropsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { defined } from "@/__tests__/helpers/defined";
 
+
+
+
 afterEach(() => {
   __resetPintDrops();
   reviewRowsRef.rows = [];
@@ -142,6 +145,52 @@ describe("Pint Drop creation ownership", () => {
     }
   });
 
+  it.each([
+    ["pint", "pint_photo_key"],
+    ["venue", "venue_photo_key"],
+    ["receipt", "receipt_photo_key"],
+  ] as const)("matches %s photo presence in memory and durable replay paths", async (slot, column) => {
+    const input = drop({ id: "photo-retry", authorityKey: "account-a" });
+    const photos = { ...noPhotos, [slot]: new File(["first bytes"], "first.jpg") };
+    const retryPhotos = { ...noPhotos, [slot]: new File(["other bytes"], "other.jpg") };
+    await memoryPintDropStore.create(input, photos);
+    expect(await memoryPintDropStore.findCreated(input, retryPhotos)).toMatchObject({ id: input.id });
+    await expect(memoryPintDropStore.create(input, retryPhotos, { underDailyPriceCap: true }))
+      .resolves.toMatchObject({ created: false });
+    expect(await memoryPintDropStore.findCreated(input, noPhotos)).toBe("conflict");
+    await expect(memoryPintDropStore.create(input, noPhotos, { underDailyPriceCap: true }))
+      .rejects.toThrow(PintDropReplayConflictError);
+    const bare = { ...input, id: "bare-retry", priceGbp: null };
+    await memoryPintDropStore.create(bare, noPhotos);
+    expect(await memoryPintDropStore.findCreated(bare, photos)).toBe("conflict");
+    await expect(memoryPintDropStore.create(bare, photos)).rejects.toThrow(PintDropReplayConflictError);
+
+    const stored = {
+      id: input.id, venue_id: input.venueId, handle: input.handle, authority_key: input.authorityKey,
+      price_gbp: input.priceGbp, status: "visible", created_at: input.createdAt,
+      [column]: `the-crown/photo-retry/${slot}.jpg`,
+    };
+    const lookup = vi.spyOn(selectChain, "maybeSingle").mockResolvedValue({ data: stored, error: null });
+    insertMock.mockReset();
+    insertMock.mockResolvedValue({ error: { code: "23505", message: "duplicate key" } });
+    try {
+      expect(await supabasePintDropStore.findCreated(input, retryPhotos)).toMatchObject({ id: input.id });
+      expect(await supabasePintDropStore.findCreated(input, noPhotos)).toBe("conflict");
+      await expect(supabasePintDropStore.create(input, noPhotos)).rejects.toThrow(PintDropReplayConflictError);
+      reviewRowsRef.rows = [{ created_at: input.createdAt }];
+      await expect(supabasePintDropStore.create(input, noPhotos, { underDailyPriceCap: true }))
+        .rejects.toThrow(PintDropReplayConflictError);
+      await expect(supabasePintDropStore.create(input, retryPhotos, { underDailyPriceCap: true }))
+        .resolves.toMatchObject({ created: false });
+      lookup.mockResolvedValue({ data: { ...stored, [column]: null }, error: null });
+      expect(await supabasePintDropStore.findCreated(input, photos)).toBe("conflict");
+      await expect(supabasePintDropStore.create(input, photos, { underDailyPriceCap: true }))
+        .rejects.toThrow(PintDropReplayConflictError);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it("matches durable defaults and equivalent timestamps on a retry", async () => {
     const input = drop({
       id: "normalised-retry", authorityKey: "account-a", vibeTags: ["cheap", "riverside"],
@@ -182,6 +231,24 @@ describe("Pint Drop creation ownership", () => {
       }
     },
   );
+
+  it("recognises a durable replay after the cap read sees the first save", async () => {
+    const input = drop({ id: "cap-read-race", authorityKey: "account-a" });
+    reviewRowsRef.rows = [{ created_at: input.createdAt }];
+    const lookup = vi.spyOn(selectChain, "maybeSingle").mockResolvedValueOnce({
+      data: {
+        id: input.id, venue_id: input.venueId, handle: input.handle, authority_key: input.authorityKey,
+        price_gbp: 4.2, status: "visible", created_at: input.createdAt,
+      }, error: null,
+    });
+    try {
+      await expect(supabasePintDropStore.create(input, noPhotos, { underDailyPriceCap: true }))
+        .resolves.toMatchObject({ id: input.id, created: false });
+      expect(insertMock).not.toHaveBeenCalled();
+    } finally {
+      lookup.mockRestore();
+    }
+  });
 
   it.each(["pint_drops_pkey", "visit_reports_pkey", "pint_drops_priced_day_unique_idx"])("returns the stored durable drop and bill after a %s conflict", async (constraint) => {
     insertMock.mockReset();
@@ -241,12 +308,75 @@ describe("Pint Drop creation ownership", () => {
     }
   });
 
+  it("stores stars in the drop insert and returns those stars on a durable replay", async () => {
+    let stored: Record<string, unknown> | null = null;
+    insertMock.mockImplementation(async (row: Record<string, unknown>) => {
+      stored = structuredClone(row);
+      return { error: null };
+    });
+    const lookup = vi.spyOn(selectChain, "maybeSingle").mockImplementation(async () => ({ data: stored, error: null }));
+    try {
+      const input = drop({ id: "rated-drop", rating: 4 });
+      expect(await supabasePintDropStore.create(input, noPhotos)).toMatchObject({ rating: 4, created: true });
+      expect(stored).toMatchObject({ rating: 4 });
+      expect(await supabasePintDropStore.findCreated(input, noPhotos)).toMatchObject({ id: "rated-drop", rating: 4 });
+      expect(await supabasePintDropStore.findCreated({ ...input, rating: 2 }, noPhotos)).toBe("conflict");
+    } finally {
+      lookup.mockRestore();
+      insertMock.mockReset();
+    }
+  });
+
+  it.each(["42703", "PGRST204"])("reports stored stars honestly during schema lag (%s)", async (code) => {
+    const rows: Record<string, unknown>[] = [];
+    insertMock.mockImplementation(async (row: Record<string, unknown>) => {
+      if ("rating" in row) return { error: { code, message: 'column "rating" does not exist' } };
+      rows.push(structuredClone(row));
+      return { error: null };
+    });
+    const lookup = vi.spyOn(selectChain, "maybeSingle").mockImplementation(async () => ({ data: rows[0] ?? null, error: null }));
+    try {
+      const input = drop({ id: "lagged-stars", rating: 4 });
+      const saved = await supabasePintDropStore.create(input, noPhotos);
+      expect(saved.rating).toBeUndefined();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).not.toHaveProperty("rating");
+      const replay = await supabasePintDropStore.findCreated(input, noPhotos);
+      expect(replay).toMatchObject({ id: "lagged-stars" });
+      expect(replay).not.toHaveProperty("rating");
+    } finally {
+      lookup.mockRestore();
+      insertMock.mockReset();
+    }
+  });
+
   it("fails the whole rated drop on an insert outage", async () => {
     insertMock.mockResolvedValue({ error: { code: "08006", message: "connection lost" } });
     try {
       await expect(supabasePintDropStore.create(drop({ rating: 4 }), noPhotos)).rejects.toThrow("connection lost");
     } finally {
       insertMock.mockReset();
+    }
+  });
+
+  it("finds a keyed durable drop for a retry, and names a changed one a conflict", async () => {
+    const stored = {
+      id: "bound-drop", venue_id: "the-crown", handle: "ale", authority_key: "account-a",
+      price_gbp: 4.2, status: "visible", drink: "Beer", provenance: "contributor",
+      created_at: "2026-01-01T00:00:00.000Z",
+    };
+    const lookup = vi.spyOn(selectChain, "maybeSingle")
+      .mockResolvedValueOnce({ data: stored, error: null })
+      .mockResolvedValueOnce({ data: stored, error: null })
+      .mockResolvedValueOnce({ data: null, error: null });
+    try {
+      const input = drop({ id: "bound-drop", authorityKey: "account-a", handle: "new-handle", drink: "Beer" });
+      expect(await supabasePintDropStore.findCreated(input, noPhotos)).toMatchObject({ id: "bound-drop", priceGbp: 4.2 });
+      expect(await supabasePintDropStore.findCreated({ ...input, priceGbp: 7 }, noPhotos)).toBe("conflict");
+      expect(await supabasePintDropStore.findCreated(input, noPhotos)).toBeNull();
+      expect(insertMock).not.toHaveBeenCalled();
+    } finally {
+      lookup.mockRestore();
     }
   });
 
@@ -268,6 +398,22 @@ describe("Pint Drop creation ownership", () => {
       await expect(supabasePintDropStore.create(
         drop({ id: "bound-drop", authorityKey: "account-a" }), noPhotos,
       )).rejects.toThrow(PintDropReplayConflictError);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("refuses a durable demo replay under another handle", async () => {
+    insertMock.mockReset();
+    insertMock.mockResolvedValue({ error: { code: "23505", message: "duplicate key" } });
+    const lookup = vi.spyOn(selectChain, "maybeSingle").mockResolvedValue({
+      data: { id: "demo-retry", venue_id: "the-crown", handle: "ale", price_gbp: 4.2, status: "visible" },
+      error: null,
+    });
+    try {
+      const input = drop({ id: "demo-retry", handle: "another-drinker" });
+      expect(await supabasePintDropStore.findCreated(input, noPhotos)).toBe("conflict");
+      await expect(supabasePintDropStore.create(input, noPhotos)).rejects.toThrow(PintDropReplayConflictError);
     } finally {
       lookup.mockRestore();
     }

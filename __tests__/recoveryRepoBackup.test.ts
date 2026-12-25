@@ -5,7 +5,22 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { writeParts } from "@/scripts/lib/recoveryRepoBackup.mjs";
+import { keptBackups, writeParts } from "@/scripts/lib/recoveryRepoBackup.mjs";
+
+describe("keptBackups", () => {
+  it("keeps every run through 56 days, including same-day runs", () => {
+    const existing = ["2026-10-11T03-30-00.000Z", "2026-10-11T03-29-59.999Z", "2026-12-06T02-00-00.000Z", "2026-12-06T03-00-00.000Z"];
+    expect(keptBackups(existing, "2026-12-06T03-30-00.000Z")).toEqual([
+      "2026-12-06T03-30-00.000Z", "2026-12-06T03-00-00.000Z", "2026-12-06T02-00-00.000Z", "2026-10-11T03-30-00.000Z",
+    ]);
+  });
+
+  it("ignores unrelated names and preserves future backups", () => {
+    expect(keptBackups(["README.md", "2026-11-29.partial", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z", "2026-11-21"], "2026-12-06T03-30-00.000Z")).toEqual([
+      "2026-12-06T03-30-00.000Z", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z",
+    ]);
+  });
+});
 
 describe("writeParts", () => {
   let dir: string;

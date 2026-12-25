@@ -158,6 +158,14 @@ describe("readMatesPrices", () => {
     ...extra,
   });
 
+  it("asks nothing of the pub when the reader has no mutuals", async () => {
+    const listVenueDrops = vi.fn(async () => []);
+    await expect(
+      readMatesPrices(viewer, VENUE, { listMutuals: async () => [], listVenueDrops }),
+    ).resolves.toEqual([]);
+    expect(listVenueDrops).not.toHaveBeenCalled();
+  });
+
   it("leaves out demo drops and a mate whose pair check does not answer mutual", async () => {
     const prices = await readMatesPrices(viewer, VENUE, {
       listMutuals: async () => ["@Mate_Ann_28", "mate_bo_28"],
