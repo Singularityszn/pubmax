@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 
@@ -28,21 +29,7 @@ type WindowLike = {
   dispatchEvent?: (event: Event) => boolean;
 };
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
-function installWindow(session: Storage, local = makeMemoryStorage()): void {
+function installWindow(session: Storage, local = memoryStorage()): void {
   setWindow({
     sessionStorage: session,
     localStorage: local,
@@ -69,7 +56,7 @@ afterEach(() => {
 
 describe("CitySuggestBanner opt-in geo", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("does not call getCurrentPosition when the module is imported", async () => {
@@ -93,7 +80,7 @@ describe("CitySuggestBanner opt-in geo", () => {
   });
 
   it("persists dismiss in sessionStorage via the known key", () => {
-    const session = makeMemoryStorage();
+    const session = memoryStorage();
     installWindow(session);
     expect(session.getItem(DISMISS_KEY)).toBeNull();
     session.setItem(DISMISS_KEY, "1");
@@ -116,8 +103,8 @@ describe("CitySuggestBanner opt-in geo", () => {
     "keeps the location prompt out of an explicit map arrival %s",
     async (search) => {
       setWindow({
-        sessionStorage: makeMemoryStorage(),
-        localStorage: makeMemoryStorage(),
+        sessionStorage: memoryStorage(),
+        localStorage: memoryStorage(),
         location: { pathname: "/map", search },
         matchMedia: () => ({
           matches: true,
@@ -134,14 +121,14 @@ describe("CitySuggestBanner opt-in geo", () => {
   );
 
   it("releases prompt priority after dismiss when sessionStorage rejects writes", async () => {
-    const session = makeMemoryStorage();
+    const session = memoryStorage();
     session.setItem = () => {
       throw new Error("storage unavailable");
     };
     const events = new EventTarget();
     setWindow({
       sessionStorage: session,
-      localStorage: makeMemoryStorage(),
+      localStorage: memoryStorage(),
       location: { pathname: "/map", search: "" },
       matchMedia: () => ({
         matches: true,

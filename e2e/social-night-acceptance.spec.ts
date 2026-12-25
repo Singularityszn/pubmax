@@ -34,7 +34,7 @@ const crews = ["planning", "live"].map((phase, index) => ({
   viewer: { memberId: "30000000-0000-4000-8000-000000000001", role: "member" },
 }));
 
-test("crew phase filters cover complete lists and disappear for incomplete lists", async ({ page }, info) => {
+test("crew phase filters cover complete lists and disappear for incomplete lists", async ({ page }) => {
   await social(page);
   let partial = false;
   await page.route("**/api/social/crews", route => route.fulfill({ json: {
@@ -49,15 +49,13 @@ test("crew phase filters cover complete lists and disappear for incomplete lists
   await expect(panel.getByText("No crews match this filter.")).toBeVisible();
   await panel.getByRole("button", { name: "Show all crews" }).click();
   await expect(panel.getByRole("link")).toHaveCount(2);
-  await panel.screenshot({ path: info.outputPath("crew-complete.png") });
   partial = true;
   await page.reload();
   await expect(panel.getByRole("link")).toHaveCount(2);
   await expect(panel.getByRole("group", { name: "Filter your crews" })).toHaveCount(0);
-  await panel.screenshot({ path: info.outputPath("crew-incomplete.png") });
 });
 
-test("handle search shows loading and refusal, retries, and clears without following", async ({ page }, info) => {
+test("handle search shows loading and refusal, retries, and clears without following", async ({ page }) => {
   await social(page);
   let attempts = 0;
   let writes = 0;
@@ -84,7 +82,6 @@ test("handle search shows loading and refusal, retries, and clears without follo
   await expect(panel.getByRole("alert")).toContainText("search right now");
   await panel.getByRole("button", { name: "Try search again" }).click();
   await expect(panel.getByRole("link", { name: /alex/ })).toBeVisible();
-  await panel.screenshot({ path: info.outputPath("search-recovered.png") });
   await panel.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(field).toHaveValue("");
   await expect(field).toBeFocused();
@@ -93,7 +90,7 @@ test("handle search shows loading and refusal, retries, and clears without follo
   expect(writes).toBe(0);
 });
 
-test("composer traps keyboard focus, names public audience, and restores scroll and focus", async ({ page }, info) => {
+test("composer traps keyboard focus, names public audience, and restores scroll and focus", async ({ page }) => {
   await social(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/social");
@@ -112,14 +109,13 @@ test("composer traps keyboard focus, names public audience, and restores scroll 
   await expect(controls.first()).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(controls.last()).toBeFocused();
-  await page.screenshot({ path: info.outputPath("composer-public-focus.png") });
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(scroll);
 });
 
-test("inbox distinguishes delayed, failed, degraded and empty reads with recovery", async ({ page }, info) => {
+test("inbox distinguishes delayed, failed, degraded and empty reads with recovery", async ({ page }) => {
   await signedIn(page);
   let mode = "held";
   let release!: () => void;
@@ -134,23 +130,20 @@ test("inbox distinguishes delayed, failed, degraded and empty reads with recover
   try { await expect(page.getByText("With you in a sec.", { exact: true })).toBeVisible(); }
   finally { release(); }
   await expect(page.getByRole("complementary", { name: "Inbox", exact: true }).getByRole("alert")).toContainText("load your conversations");
-  await page.screenshot({ path: info.outputPath("inbox-error.png") });
   mode = "degraded";
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.locator(".conversationLink")).toHaveCount(1);
   await page.getByRole("button", { name: "Unread", exact: true }).click();
   await expect(page.getByText("Some unread counts couldn't be checked. Your conversations are in All.")).toBeVisible();
   await expect(page.getByText("You're up to date.", { exact: false })).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("inbox-degraded-unread.png") });
   await page.getByRole("button", { name: "Show all chats" }).click();
   await expect(page.locator(".conversationLink")).toHaveCount(1);
   mode = "empty";
   await page.reload();
   await expect(page.getByText("No messages yet.", { exact: true })).toBeVisible();
-  await page.screenshot({ path: info.outputPath("inbox-empty.png") });
 });
 
-test("switching accounts clears inbox search and filter without exposing the previous list", async ({ page }, info) => {
+test("switching accounts clears inbox search and filter without exposing the previous list", async ({ page }) => {
   const auth = await signedIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/messages?**", route => {
@@ -174,10 +167,9 @@ test("switching accounts clears inbox search and filter without exposing the pre
   await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('.conversationLink[href="/messages/bob-only"]')).toHaveCount(0);
   await expect(page.locator(".conversationLink")).toHaveCount(1);
-  await page.screenshot({ path: info.outputPath("inbox-account-switched.png") });
 });
 
-test("rapid cheer and save actions cannot race and confirmed changes retain both states", async ({ page }, info) => {
+test("rapid cheer and save actions cannot race and confirmed changes retain both states", async ({ page }) => {
   await social(page);
   const at = "2026-10-26T18:00:00.000Z";
   await page.route("**/api/social/posts**", route => route.fulfill({ json: { posts: [{
@@ -219,10 +211,9 @@ test("rapid cheer and save actions cannot race and confirmed changes retain both
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Cheers 4", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(writes).toBe(2);
-  await page.locator(".socialPostCard").screenshot({ path: info.outputPath("reactions-confirmed.png") });
 });
 
-test("hiding the author keeps the public projection anonymous and removes pub fields from the composer", async ({ page }, info) => {
+test("hiding the author keeps the public projection anonymous and removes pub fields from the composer", async ({ page }) => {
   await social(page);
   const at = "2026-10-26T18:00:00.000Z";
   await page.route("**/api/social/posts**", route => route.fulfill({ json: { posts: [{
@@ -242,10 +233,9 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("public");
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toBeDisabled();
   await expect(dialog.getByRole("textbox", { name: "Venue, friends only", exact: true })).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("hidden-name-composer.png") });
 });
 
-test("inbox search matches names, handles and group titles and combines with the selected filter", async ({ page }, info) => {
+test("inbox search matches names, handles and group titles and combines with the selected filter", async ({ page }) => {
   await signedIn(page);
   await page.route("**/api/messages?**", route => route.fulfill({ json: { conversations: [
     { id: "maisie", otherHandle: "maisie_s", otherDisplayName: "Maisie", unread: 2 },
@@ -272,5 +262,4 @@ test("inbox search matches names, handles and group titles and combines with the
   await page.getByRole("button", { name: "Clear search", exact: true }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveAttribute("href", "/messages/friday");
-  await page.screenshot({ path: info.outputPath("inbox-search-and-filter.png") });
 });

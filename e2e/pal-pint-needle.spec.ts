@@ -1,14 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // The pint price needle (components/map/VenuePintNeedle.tsx) on a pub's
-// Overview, with the reader's own Pal at the pivot. Shots land in
-// artifacts/pal-pint-needle/ (gitignored).
+// Overview, with the reader's own Pal at the pivot.
 
-const SHOTS = "artifacts/pal-pint-needle";
 const VENUE_ID = "venue-xjf3n0";
 
 for (const theme of ["light", "dark"] as const) {
@@ -43,10 +40,5 @@ for (const theme of ["light", "dark"] as const) {
     await expect(needle.locator(".venuePintNeedleBand")).toHaveText(band![0]!.toUpperCase() + band!.slice(1));
     await expect(needle.locator("svg")).toHaveAttribute("aria-label", new RegExp(`^£\\d+\\.\\d\\d is ${band} against `));
     await expect.poll(() => needle.locator(".venuePintNeedlePal img").evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-
-    await page.waitForTimeout(1_800);
-    await mkdir(SHOTS, { recursive: true });
-    const box = (await needle.boundingBox())!;
-    await page.screenshot({ path: `${SHOTS}/needle-390-${theme}.png`, clip: { x: 0, y: Math.max(0, box.y - 120), width: 390, height: box.height + 200 } });
   });
 }

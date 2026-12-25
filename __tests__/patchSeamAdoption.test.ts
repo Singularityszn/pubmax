@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { loadWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import {
   NIGHT_PATCHES,
@@ -61,24 +62,11 @@ describe("nearestWeatherArea", () => {
 });
 
 // Node test environment: install a window + in-memory Storage.
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 describe("remembered map area", () => {
   beforeEach(() => {
     (globalThis as { window?: { localStorage: Storage } }).window = {
-      localStorage: makeMemoryStorage(),
+      localStorage: memoryStorage(),
     };
   });
 

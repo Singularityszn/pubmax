@@ -6,8 +6,7 @@
 //  1. FAIL CLOSED WITHOUT A KEY. `createFirecrawlClient` returns `null` when
 //     FIRECRAWL_API_KEY is absent, so a keyless caller SKIPS its source and says
 //     so in the run report. It never falls back to a bare fetch, a cached copy,
-//     or an invented row — the same posture eventsRefresh.mjs takes for an
-//     absent provider key.
+//     or an invented row.
 //
 //  2. A PER-RUN REQUEST BUDGET, so a run cannot burn the account. The budget
 //     counts EVERY request the client sends, retries included: a retry storm

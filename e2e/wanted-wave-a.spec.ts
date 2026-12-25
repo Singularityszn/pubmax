@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
-import path from "node:path";
-
-import { runnerShotDir } from "./helpers/runnerShotDir";
 
 test.use({ viewport: { width: 390, height: 844 } });
-
-const SHOTS = runnerShotDir("pubmax-wanted-wave-a");
 
 test.describe("Wanted Wave A phone chrome", () => {
   test.beforeEach(async ({ page }) => {
@@ -30,10 +25,6 @@ test.describe("Wanted Wave A phone chrome", () => {
       timeout: 20_000,
     });
     await expect(page.getByText(/Sign in to keep a list of pubs to try/i)).toHaveCount(0);
-    await page.screenshot({
-      path: path.join(SHOTS, "wanted-wave-a-you-390.png"),
-      fullPage: true,
-    });
   });
 
   test("signed-out Plan asks for a sign-in and reads no Wanted list", async ({
@@ -56,9 +47,5 @@ test.describe("Wanted Wave A phone chrome", () => {
     await expect(page.getByLabel("Your pubs to try")).toHaveCount(0);
     await page.waitForTimeout(500);
     expect(wantedReads).toEqual([]);
-    await page.screenshot({
-      path: path.join(SHOTS, "wanted-wave-a-plan-390.png"),
-      fullPage: true,
-    });
   });
 });

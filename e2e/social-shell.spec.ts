@@ -1,10 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { addSessionHint } from "@/e2e/helpers/authDoubles";
-import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
 import { storeThemeChoice } from "@/e2e/helpers/themeClock";
 
@@ -125,7 +122,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test("pub prompts keep composition deliberate and preserve the chosen audience", async ({ page }, testInfo) => {
+test("pub prompts keep composition deliberate and preserve the chosen audience", async ({ page }) => {
   await mockAccess(page, "verified");
   await mockActivity(page);
   await page.route("**/api/social/posts**", (route) => fulfil(route, [post("night-plan", "Anyone know a pub garden worth the walk?", "2026-10-26T18:00:00.000Z")]));
@@ -136,9 +133,7 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await page.goto("/social");
   await expect(page.getByText("Anyone know a pub garden worth the walk?", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
-  await page.screenshot({ path: testInfo.outputPath("feed-390.png") });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: testInfo.outputPath("feed-1440.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Write a post", exact: true }).click();
   const composer = page.getByRole("dialog", { name: "New post", exact: true });
@@ -146,7 +141,6 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await expect.poll(() => composer.evaluate((dialog) =>
     dialog.contains(document.elementFromPoint(window.innerWidth - 42, window.innerHeight - 109))),
   { message: "The composer must cover the floating create button" }).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("composer-390.png") });
   await composer.getByRole("button", { name: "Who's about?", exact: true }).click();
   await expect(composer.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Who's about? ");
   await expect(composer.getByText("Only people you follow who follow you back can see this.")).toBeVisible();
@@ -271,10 +265,6 @@ test("verified lanes stay chronological, wait for Nearby area, paginate explicit
   await expect(
     page.locator(".socialPostBody").allTextContents(),
   ).resolves.toEqual(["Newest first", "Older second"]);
-  await page.screenshot({
-    path: join(runnerShotDir("pubmax-social-shell"), "verified-feed-390.png"),
-    fullPage: true,
-  });
 
   await page.getByRole("button", { name: "Load more" }).click();
   await expect(page.locator(".socialPostCard")).toHaveCount(3);
@@ -402,26 +392,6 @@ test("Discover embeds one body and passes keyboard and axe checks", async ({ pag
   expect(results.violations).toEqual([]);
   expect(accessReads).toBe(0);
 
-  if (process.env.PW_SOCIAL_PROOF === "1") {
-    const proofDirectory = join(process.cwd(), "artifacts", "proof", "social-shell");
-    mkdirSync(proofDirectory, { recursive: true });
-    await page.evaluate(() =>
-      (document.activeElement as HTMLElement | null)?.blur(),
-    );
-    await page.screenshot({
-      path: join(proofDirectory, "1280-discover-dark.png"),
-      fullPage: false,
-    });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-      .toBeLessThanOrEqual(390);
-    await page.screenshot({
-      path: join(proofDirectory, "390-discover-dark.png"),
-      fullPage: false,
-    });
-  }
-
   await page.setViewportSize({ width: 390, height: 844 });
   const discoverControls = page.locator(
     ".socialDiscoverBody a:visible, .socialDiscoverBody button:visible, .socialDiscoverBody select:visible",
@@ -446,50 +416,6 @@ test("Discover embeds one body and passes keyboard and axe checks", async ({ pag
       (controlBox?.y ?? 0) + (controlBox?.height ?? 0),
       name,
     ).toBeLessThanOrEqual((navBox?.y ?? 0) - 8);
-    if (process.env.PW_SOCIAL_PROOF === "1") {
-      await page.screenshot({
-        path: join(
-          process.cwd(),
-          "docs",
-          "proof",
-          "social-shell",
-          `390-discover-dark-focus-${name}.png`,
-        ),
-        fullPage: false,
-      });
-    }
-  }
-
-  if (process.env.PW_SOCIAL_PROOF === "1") {
-    for (const target of [
-      { width: 320, height: 760, theme: "light" },
-      { width: 430, height: 932, theme: "dark" },
-      { width: 1440, height: 1000, theme: "light" },
-    ] as const) {
-      await page.setViewportSize({
-        width: target.width,
-        height: target.height,
-      });
-      await page.evaluate((theme) => {
-        document.documentElement.dataset.theme = theme;
-        window.localStorage.setItem("pubmax-theme", theme);
-        window.scrollTo(0, 0);
-        (document.activeElement as HTMLElement | null)?.blur();
-      }, target.theme);
-      await expect
-        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-        .toBeLessThanOrEqual(target.width);
-      await page.screenshot({
-        path: join(
-          process.cwd(),
-          "docs",
-          "proof",
-          "social-shell",
-          `${target.width}-discover-${target.theme}.png`,
-        ),
-        fullPage: false,
-      });
-    }
   }
 });
 
@@ -567,7 +493,7 @@ test("comment failures stay distinct from an empty conversation and can be retri
   expect(attempts).toBe(2);
 });
 
-test("a reader can report a post and separately confirm a block on its author", async ({ page }, testInfo) => {
+test("a reader can report a post and separately confirm a block on its author", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockAccess(page, "verified");
   await mockActivity(page);
@@ -589,13 +515,11 @@ test("a reader can report a post and separately confirm a block on its author", 
   });
   await page.goto("/social");
   const report = page.getByRole("button", { name: "Report this post" });
-  const reportedPost = page.getByRole("article").filter({ has: report });
   await report.click();
   const reasons = page.getByRole("group", { name: "Why are you reporting this post?" });
   await expect(reasons).toBeVisible();
   await reasons.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(reasons).toBeInViewport({ ratio: 1 });
-  await reportedPost.screenshot({ path: testInfo.outputPath("report-options.png") });
   await report.click();
   await expect(reasons).toBeHidden();
   expect(writes).toHaveLength(0);
@@ -605,12 +529,10 @@ test("a reader can report a post and separately confirm a block on its author", 
   };
   await send();
   await expect(page.getByText("That report did not send. Try again.")).toBeVisible();
-  await reportedPost.screenshot({ path: testInfo.outputPath("report-retry.png") });
   await send();
   await expect(page.getByText("Reported. The team reads every report.")).toBeVisible();
   const submission = { method: "POST", payload: { action: "report", kind: "post", id: item.id, reason: "harassment" } };
   expect(writes).toEqual([submission, submission]);
-  await reportedPost.screenshot({ path: testInfo.outputPath("report-sent.png") });
 
   await page.getByRole("link", { name: `@${author}`, exact: true }).click();
   await expect(page).toHaveURL(`/u/${author}`);
@@ -622,11 +544,9 @@ test("a reader can report a post and separately confirm a block on its author", 
   await block.click();
   const confirm = page.getByRole("button", { name: `Yes, block @${author}` });
   await confirm.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: testInfo.outputPath("block-confirm.png") });
   await confirm.click();
   await expect(page.getByRole("button", { name: `Unblock @${author}` })).toBeVisible();
   expect(writes).toEqual([submission, submission, { method: "PUT", payload: { action: "block", targetHandle: author } }]);
-  await page.screenshot({ path: testInfo.outputPath("block-done.png") });
 });
 
 test("post reactions wait for confirmation and recover a refused change", async ({ page }) => {

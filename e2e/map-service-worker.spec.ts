@@ -487,9 +487,4 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
     .toBe(true);
   await expect(page.locator(".mapFallback")).toHaveCount(0);
   await expect(page.locator(".mapSoftRetry")).toHaveCount(0);
-  if (process.env.PW_MAP_EVIDENCE === "1") {
-    await page.screenshot({
-      path: "artifacts/evidence/map-blank-basemap/after-quota-update-390.png",
-    });
-  }
 });

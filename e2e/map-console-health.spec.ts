@@ -183,7 +183,6 @@ test("/map stays console-healthy across repeated /map↔/feed navigation", async
     await expect(page.locator("html")).toHaveAttribute("data-theme", themeBefore === "dark" ? "light" : "dark");
     await expect(page.locator(".maplibreMap canvas").first()).toBeVisible();
     await page.waitForTimeout(2_000);
-    await page.screenshot({ path: test.info().outputPath(`map-theme-${index}.png`), animations: "disabled" });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   // A phone has no map-edge compass: its reset is "Reset view" in the Layers tab

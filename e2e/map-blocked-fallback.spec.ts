@@ -1,5 +1,4 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
@@ -19,7 +18,6 @@ import { interceptMapEngine } from "./helpers/mapEngineRequests";
 const PHONE = { width: 390, height: 844 };
 const TABLET = { width: 768, height: 1024 };
 const DESKTOP = { width: 1440, height: 900 };
-const PROOF = "artifacts/proof/map-blocked-fallback";
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const MISSING_VENUE_ID = "venue-does-not-exist";
@@ -62,25 +60,13 @@ const centreOwner = (control: Locator) =>
   });
 const spilled = (page: Page) => page.getByText("Spilled.", { exact: true });
 
-/**
- * Proof shots are for the design pass, not for every run: capturing one is a
- * CDP call that can fail under parallel load, and a spec that fails on a
- * screenshot is reporting on the harness rather than on the product. The
- * assertions above each call are what hold the behaviour.
- */
-async function shot(page: Page, name: string): Promise<void> {
-  if (!process.env.PUBMAX_MAP_BLOCKED_SHOTS) return;
-  await mkdir(PROOF, { recursive: true });
-  await page.screenshot({ path: `${PROOF}/${name}.png` });
-}
-
 test.describe("a blocked map library keeps the pubs reachable", () => {
   for (const [label, viewport] of [
     ["390", PHONE],
     ["768", TABLET],
     ["1440", DESKTOP],
   ] as const) {
-    test(`/map falls back to the venue view at ${label}`, async ({ page }, testInfo) => {
+    test(`/map falls back to the venue view at ${label}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await quietFirstRun(page);
@@ -123,7 +109,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       const retry = page.locator(".mapFallbackRetry");
       await expect(retry).toBeVisible();
       if (viewport.width <= 640) {
-        await page.screenshot({ path: testInfo.outputPath("fallback-before-scroll.png") });
         await fallback(page).locator("strong").hover();
         await page.mouse.wheel(0, viewport.height);
       }
@@ -134,7 +119,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       if (viewport.width <= 640) {
         const peekBox = (await page.locator(".exploreMapDock").boundingBox())!;
         expect(retryBox.y + retryBox.height).toBeLessThanOrEqual(peekBox.y);
-        await page.screenshot({ path: testInfo.outputPath("fallback-retry-clear.png") });
       }
       expect(await centreOwner(retry)).toContain("mapFallbackRetry");
       // The card owns the surface, so no ambient banner lands on its rows: at
@@ -149,7 +133,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
         "data-map-canvas",
         "unavailable-module",
       );
-      await shot(page, `after-library-blocked-${label}`);
     });
   }
 
@@ -174,7 +157,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     expect(name).not.toBe("");
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     await expect(sheet.getByRole("heading", { name, exact: true })).toBeVisible();
-    await shot(page, "after-library-blocked-venue-sheet-390");
   });
 
   test("a deep-linked pub still opens its sheet with no map at all", async ({ page }) => {
@@ -187,7 +169,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await expect(
       page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'),
     ).toBeVisible({ timeout: 45_000 });
-    await shot(page, "after-library-blocked-sel-390");
   });
 
   test("the log intent still opens the composer with no map at all", async ({ page }) => {
@@ -202,7 +183,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await expect(page.getByTestId("spill-price-step")).toBeVisible({
       timeout: 60_000,
     });
-    await shot(page, "after-library-blocked-log-390");
   });
 
   test("a silent engine request times out within thirty seconds and Retry recovers the map", async ({ page }) => {
@@ -288,7 +268,6 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
     expect(box!.y + box!.height).toBeLessThanOrEqual(PHONE.height);
     expect(box!.x).toBeGreaterThanOrEqual(8);
     expect(box!.width).toBeLessThan(PHONE.width);
-    await shot(page, "after-bad-id-390");
   });
 
   test("an unknown ?sel= recovers with no map at all", async ({ page }) => {
@@ -302,6 +281,5 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
     // Never a permanent spinner: the frame let go and the pubs are listed.
     await expect(page.locator(".mapLoading")).toHaveCount(0);
     await expect(fallback(page).locator(".mapFallbackVenue").first()).toBeVisible();
-    await shot(page, "after-bad-id-library-blocked-390");
   });
 });

@@ -123,7 +123,6 @@ test("a voice session can end, restart, recover from transport loss, and start a
   await expect(end).toHaveCount(0);
   await expect(page.locator(".palVoiceError")).toContainText("The voice line dropped");
   await expect.poll(() => released).toEqual(["conv_recovery1", "conv_recovery2"]);
-  await page.screenshot({ path: test.info().outputPath("transport-loss-recovered.png") });
 
   await begin();
   sockets[2]!.send(JSON.stringify({
@@ -167,7 +166,6 @@ test("a friendly provider close keeps Carry on ready for the next call", async (
     await expect(page.locator(".palVoiceError")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeEnabled();
     await expect.poll(() => released.length).toBe(number);
-    await page.screenshot({ path: test.info().outputPath(`friendly-${reason}.png`) });
     expect(sessions()).toBe(number);
     await page.getByRole("button", { name: "Carry on", exact: true }).click();
     await expect(end).toBeVisible();
@@ -200,7 +198,6 @@ async function checkMapClose(page: Page, socket: WebSocketRoute, width: number, 
     agent_response_event: { agent_response: "The map is open.", event_id: 6 },
   }));
   await expect(bar).toContainText("The map is open.");
-  await page.screenshot({ path: test.info().outputPath("map-before-friendly-close.png") });
   socket.close({ code: 1000, reason: "end_call" });
   await expect(bar.getByRole("status")).toHaveText("Recovery Pal ended the call");
   await expect(bar.getByRole("button", { name: "Carry on", exact: true })).toBeEnabled();
@@ -221,7 +218,6 @@ async function checkMapClose(page: Page, socket: WebSocketRoute, width: number, 
     __pubmaxPaintedMapTapPoints?: () => unknown[];
   }).__pubmaxPaintedMapTapPoints?.().length ?? 0)).toBeGreaterThan(0);
   await expect(bar.getByRole("status")).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath(`friendly-map-${width}-${theme}.png`) });
   await bar.getByRole("button", { name: "Close voice chat", exact: true }).click();
   await expect(bar).toHaveCount(0);
 }
