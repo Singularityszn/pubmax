@@ -3,12 +3,12 @@
 import { ArrowLeft, Beer, CalendarDays, ChevronRight, MapPin, Minus, Plus, Users, X, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import type { PlanNightPlace } from "@/components/map/PlanNightMap";
-import { PLAN_EARLY_ROW_SCRIPT, takePlanEarlyRow } from "@/components/plan/planEarlyChoice";
-import { Button } from "@/components/ui/button";
+import { PLAN_EARLY_PEOPLE_CLASS, PLAN_EARLY_PEOPLE_SCRIPT, PLAN_EARLY_ROW_SCRIPT, takePlanEarlyPeople, takePlanEarlyRow } from "@/components/plan/planEarlyChoice";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { formatPence } from "@/lib/formatGbp";
@@ -62,8 +62,8 @@ function TimeEditor({ value, onSave }: { value: string; onSave: (value: string) 
   );
 }
 
-function PeopleEditor({ value, onSave }: { value: number | null; onSave: (value: number) => void }) {
-  const [draft, setDraft] = useState(value ?? 2);
+function PeopleEditor({ value, draft: start = null, onSave }: { value: number | null; draft?: number | null; onSave: (value: number) => void }) {
+  const [draft, setDraft] = useState(start ?? value ?? 2);
   return (
     <Editor onDone={() => onSave(draft)}>
       <div className="planNight__stepper" role="group" aria-label="People">
@@ -72,6 +72,33 @@ function PeopleEditor({ value, onSave }: { value: number | null; onSave: (value:
         <IconButton type="button" aria-label="One more" disabled={draft >= PLAN_NIGHT_MAX_PEOPLE} onClick={() => setDraft(draft + 1)}><Plus size={20} aria-hidden="true" /></IconButton>
       </div>
     </Editor>
+  );
+}
+
+/**
+ * The same editor, painted with the form for a tap before the planner code arrives. Its script holds the count.
+ * Plain buttons with the primitives' look, because a Button waits for React before it takes a tap.
+ */
+function EarlyPeopleEditor({ value, keep }: { value: number; keep: (editor: HTMLDivElement | null) => void }) {
+  const icon = (variant: "ghost" | "secondary") => buttonVariants({ variant, size: "icon", shape: "pill", className: "shrink-0" });
+  return (
+    <>
+      <div ref={keep} className={PLAN_EARLY_PEOPLE_CLASS} hidden data-value={value} data-max={PLAN_NIGHT_MAX_PEOPLE} suppressHydrationWarning>
+        <div className="planNight__heading">
+          <button type="button" className={icon("ghost")} aria-label="Back"><ArrowLeft size={20} aria-hidden="true" /></button>
+          <h1 tabIndex={-1}>{EDITOR_TITLES.people}</h1>
+        </div>
+        <div className="planNight__editor">
+          <div className="planNight__stepper" role="group" aria-label="People">
+            <button type="button" className={icon("secondary")} aria-label="One fewer" disabled={value <= 1} suppressHydrationWarning><Minus size={20} aria-hidden="true" /></button>
+            <output aria-live="polite" suppressHydrationWarning>{value}</output>
+            <button type="button" className={icon("secondary")} aria-label="One more" disabled={value >= PLAN_NIGHT_MAX_PEOPLE} suppressHydrationWarning><Plus size={20} aria-hidden="true" /></button>
+          </div>
+          <button type="button" className={buttonVariants({ shape: "pill", className: "planNight__done" })}>Done</button>
+        </div>
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_PEOPLE_SCRIPT }} />
+    </>
   );
 }
 
@@ -131,21 +158,51 @@ export default function PlanNightForm({
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState<Row | null>(null);
+  const [peopleDraft, setPeopleDraft] = useState<number | null>(null);
   const returnTo = useRef<Row | null>(null);
+  const focusAfter = useRef<string | null>(null);
+  const earlyPeople = useRef<ReturnType<typeof takePlanEarlyPeople>>(null);
+  const earlyHandOff = useRef<number | null | undefined>(undefined);
+  // Read as React removes the painted editor, which is before the hydration commit's effects run.
+  const keepEarlyPeople = useCallback((editor: HTMLDivElement | null) => {
+    if (editor) return () => { earlyPeople.current = takePlanEarlyPeople(editor); };
+  }, []);
   useLayoutEffect(() => {
     if (!live) return;
+    const people = earlyPeople.current;
+    earlyPeople.current = null;
     const pressed = takePlanEarlyRow(root.current);
-    const early = ROWS.find((row) => row === pressed);
+    const early = ROWS.find((row) => row === pressed && !(row === "people" && people));
     if (pressed === "own") onPickOwn();
-    if (early) { onUse(); setEditing(early); }
+    if (people?.open) { returnTo.current = "people"; focusAfter.current = people.focus; setPeopleDraft(people.draft); setEditing("people"); }
+    earlyHandOff.current = people ? people.saved : undefined;
+    if (early) { onUse(); returnTo.current = early; setEditing(early); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hydration commit only
   }, [live]);
+  const latest = useRef({ onUse, onChange });
+  useEffect(() => { latest.current = { onUse, onChange }; });
   useEffect(() => {
-    if (editing) heading.current?.focus();
-    else if (returnTo.current) root.current?.querySelector<HTMLElement>(`[data-night-row="${returnTo.current}"]`)?.focus();
-  }, [editing]);
+    if (earlyHandOff.current === undefined) return;
+    // After the planner's own first effects, as a tap would be: they would overwrite an earlier change.
+    const timer = window.setTimeout(() => {
+      const saved = earlyHandOff.current;
+      earlyHandOff.current = undefined;
+      latest.current.onUse();
+      if (saved) latest.current.onChange({ groupSize: saved });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [live]);
+  useEffect(() => {
+    const control = focusAfter.current;
+    focusAfter.current = null;
+    if (editing) {
+      const same = control ? [...(root.current?.querySelectorAll<HTMLButtonElement>(".planNight__editor button") ?? [])]
+        .find((button) => (button.getAttribute("aria-label") ?? button.textContent) === control && !button.disabled) : null;
+      (same ?? heading.current)?.focus();
+    } else if (returnTo.current) root.current?.querySelector<HTMLElement>(`[data-night-row="${returnTo.current}"]`)?.focus();
+  }, [editing, peopleDraft]);
 
-  const open = (row: Row) => { onUse(); returnTo.current = row; setEditing(row); };
+  const open = (row: Row) => { onUse(); returnTo.current = row; setPeopleDraft(null); setEditing(row); };
   const close = () => setEditing(null);
   const area = areas.find(({ slug }) => slug === answers.area);
   const start = pub?.venueName ? `Start at ${pub.venueName}` : pub ? "Start at this pub" : area ? `Start in ${area.name}` : null;
@@ -186,16 +243,17 @@ export default function PlanNightForm({
             </div>
           </div>
         ) : editing === "time" ? <TimeEditor value={startInput} onSave={(value) => { onTime(value); close(); }} />
-          : editing === "people" ? <PeopleEditor value={answers.groupSize} onSave={(groupSize) => { onChange({ groupSize }); close(); }} />
+          : editing === "people" ? <PeopleEditor key={peopleDraft ?? ""} value={answers.groupSize} draft={peopleDraft} onSave={(groupSize) => { onChange({ groupSize }); close(); }} />
           : editing === "budget" ? <BudgetEditor value={answers.budgetLimitPence} onSave={(budgetLimitPence) => { onChange({ budgetLimitPence }); close(); }} />
           : null}
+        {live ? null : <EarlyPeopleEditor value={answers.groupSize ?? 2} keep={keepEarlyPeople} />}
         <div className="planNight__body" hidden={editing !== null}>
           {notice}
           <div className="planNight__rows">
             {rows.map(({ row, icon: Icon, value, ask }) => (
               <button key={row} type="button" data-night-row={row} disabled={live && busy} onClick={() => open(row)}>
                 <Icon size={22} aria-hidden="true" />
-                <span data-unset={value === null ? "" : undefined}>{value ?? ask}</span>
+                <span data-unset={value === null ? "" : undefined} suppressHydrationWarning={row === "people"}>{value ?? ask}</span>
                 <ChevronRight size={20} aria-hidden="true" />
               </button>
             ))}
