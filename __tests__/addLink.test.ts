@@ -23,7 +23,6 @@ import {
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
-import { inviteReturnToFromUrl } from "@/lib/inviteReturnTo";
 
 /** The login page's own call, so this walks the shipped thread. */
 function loginDestination(intent: "signin" | "signup", from: string | null): string {
@@ -229,7 +228,7 @@ describe("the add link survives account creation", () => {
     const destination = loginDestination("signup", from);
     expect(destination).toBe("/u/you?returnTo=%2Fadd%2Fkaran%3Fauto%3D1");
     expect(
-      inviteReturnToFromUrl(`https://pubmaxxing.com${destination}`),
+      accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`),
     ).toBe("/add/karan?auto=1");
   });
 

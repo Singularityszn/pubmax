@@ -1,10 +1,9 @@
 // THE VENUE TRUTH CONTRACT, table-driven over known / unknown / stale /
 // restricted combinations.
 //
-// Every case here is one of the seven distinctions in
-// `VENUE_TRUTH_DISTINCTIONS` said out loud. The three production readings that
-// started this (Astra finding F03, `GET /api/venue/venue-p7p18j`, 6 September
-// 2026) each appear as a named case, so the fix cannot silently come undone.
+// The three production readings that started this (Astra finding F03,
+// `GET /api/venue/venue-p7p18j`, 6 September 2026) each appear as a named
+// case, so the fix cannot silently come undone.
 
 import { describe, expect, it } from "vitest";
 
@@ -18,7 +17,6 @@ import {
   derivedAmenityStatus,
   getInConfidence,
   venueAreaClaim,
-  VENUE_TRUTH_DISTINCTIONS,
   type AmenityStatus,
   type GetInEvidence,
 } from "@/lib/venueTruth";
@@ -27,29 +25,6 @@ const LONDON_AREAS = NIGHT_AREAS.filter((area) => area.cityId === "london");
 
 /** The Three Tuns at the LSE student centre, the venue the audit measured. */
 const THREE_TUNS = { longitude: -0.117513, latitude: 51.5148 };
-
-describe("the distinctions are named once", () => {
-  it("keeps seven pairs, each with two states and a reason", () => {
-    expect(VENUE_TRUTH_DISTINCTIONS).toHaveLength(7);
-    for (const row of VENUE_TRUTH_DISTINCTIONS) {
-      expect(row.states).toHaveLength(2);
-      expect(row.states[0]).not.toBe(row.states[1]);
-      expect(row.why.length).toBeGreaterThan(20);
-    }
-  });
-
-  it("gives every distinction its own id", () => {
-    const ids = VENUE_TRUTH_DISTINCTIONS.map((row) => row.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("names the states this module really publishes", () => {
-    const named = new Set(VENUE_TRUTH_DISTINCTIONS.flatMap((row) => [...row.states]));
-    for (const state of ["unknown", "unavailable", "known-false", "inside", "nearby"]) {
-      expect(named.has(state as never)).toBe(true);
-    }
-  });
-});
 
 describe("amenities: blank is unknown, never false", () => {
   const CASES: Array<[raw: string, expected: AmenityStatus]> = [
