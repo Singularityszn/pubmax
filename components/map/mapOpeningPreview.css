@@ -127,9 +127,15 @@ html[data-theme="dark"] .mapOpeningGroundPicture {
   background-image: var(--ground-dark);
 }
 
-html:not([data-map-ground="wide"]) .mapOpeningGroundPicture[data-wide],
+html:not([data-map-ground="wide"], [data-map-panned]) .mapOpeningGroundPicture[data-wide],
 html[data-map-ground="wide"] .mapOpeningGroundPicture:not([data-wide]) {
   display: none;
+}
+
+/* A finger on the opening map before the engine is here (public/map-engine-boot.js).
+   The wide picture then fills in past the phone's own, under it. */
+html[data-map-panned]:not([data-map-ground="wide"]) .mapOpeningGroundPicture[data-wide] {
+  z-index: -1;
 }
 
 @media (min-width: 641px) {
@@ -266,7 +272,7 @@ html[data-map-preview="last"] .mapLoading .pintLoaderBubble {
   transform-origin: 0 0;
   /* MapLibre's bearing turns the map anticlockwise; CSS turns clockwise. The
      bearing is set on the preview layers while the arrival turn runs (MapOpeningPreview). */
-  transform: rotateX(var(--map-preview-pitch)) rotateZ(calc(-1 * var(--map-preview-bearing, 0deg)));
+  transform: rotateX(var(--map-preview-pitch)) rotateZ(calc(-1 * var(--map-preview-bearing, 0deg))) translate(var(--map-pan-x, 0), var(--map-pan-y, 0));
   transform-style: preserve-3d;
 }
 

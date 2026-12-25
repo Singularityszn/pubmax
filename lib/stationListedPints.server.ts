@@ -1,19 +1,64 @@
 import "server-only";
 
+import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { stationBasePints } from "@/lib/stationBasePints.server";
-import { nearbyStationPubs, stationPintVenues, type Station } from "@/lib/stationPages";
+import { stationMapPubs } from "@/lib/stationMapPubs.server";
+import {
+  FEW_LISTED_PINTS, nearbyStationPubs, STATION_RADIUS_METRES, stationPintVenues, stationsByDistance, type Station,
+} from "@/lib/stationPages";
 import type { IndexedVenue } from "@/lib/venueIndex";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import type { Venue } from "@/lib/venues";
 
+const FURTHER_OUT_METRES = 3000;
+const FURTHER_OUT_PUBS = 5;
+const NEXT_STATIONS = 3;
+const NEXT_STATION_METRES = 5000;
+
+type Index = ReadonlyMap<string, IndexedVenue> | null;
+
+function curatedPints(station: Station, details: readonly Venue[], index: Index, withinMetres?: number) {
+  return nearbyStationPubs(station, stationPintVenues(details, index), withinMetres)
+    .map((row) => ({ ...row, evidence: venuePriceEvidence(row.venue, row.price, true) }));
+}
+
+function straightMetres(station: Station, venue: Venue | { lat: number; lng: number }) {
+  return "lat" in venue
+    ? haversineMeters(station.lat, station.lng, venue.lat, venue.lng)
+    : haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
+}
+
+async function pintsWithin(station: Station, details: readonly Venue[], index: Index, metres: number) {
+  const mapPubs = await stationMapPubs(station, details, metres);
+  const found = mapPubs.filter((pub) => pub.listedPint).map((pub) => pub.id);
+  return [...curatedPints(station, details, index, metres), ...await stationBasePints(station, found, metres)];
+}
+
 /** The listed pints within the station radius, cheapest first, as the station page prints them. */
-export async function stationListedPints(
-  station: Station,
-  details: readonly Venue[],
-  index: ReadonlyMap<string, IndexedVenue> | null,
-) {
-  const local = nearbyStationPubs(station, stationPintVenues(details, index));
-  return local.length
-    ? local.map((row) => ({ ...row, evidence: venuePriceEvidence(row.venue, row.price, true) }))
-    : await stationBasePints(station);
+export async function stationListedPints(station: Station, details: readonly Venue[], index: Index) {
+  const local = curatedPints(station, details, index);
+  if (local.length > FEW_LISTED_PINTS) return local;
+  return (await pintsWithin(station, details, index, STATION_RADIUS_METRES))
+    .sort((a, b) => a.price - b.price || a.venue.name.localeCompare(b.venue.name) || a.venue.id.localeCompare(b.venue.id));
+}
+
+/** The closest listed pints outside the station radius, nearest first. Never part of the guide's own list. */
+export async function pintsFurtherOut(station: Station, details: readonly Venue[], index: Index) {
+  return (await pintsWithin(station, details, index, FURTHER_OUT_METRES))
+    .map((row) => ({ ...row, distanceMetres: straightMetres(station, row.venue) }))
+    .filter((row) => row.distanceMetres > STATION_RADIUS_METRES)
+    .sort((a, b) => a.distanceMetres - b.distanceMetres)
+    .slice(0, FURTHER_OUT_PUBS);
+}
+
+/** The nearest other stations whose guides list a pint, close enough to call nearby. */
+export async function nextPricedStations(station: Station, details: readonly Venue[], index: Index) {
+  const next = [];
+  for (const other of stationsByDistance(station)) {
+    if (other.distanceMetres > NEXT_STATION_METRES) break;
+    const pubs = await stationListedPints(other.station, details, index);
+    if (pubs[0]) next.push({ ...other, pubCount: pubs.length });
+    if (next.length === NEXT_STATIONS) break;
+  }
+  return next;
 }

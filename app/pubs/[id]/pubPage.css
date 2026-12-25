@@ -690,6 +690,31 @@
   scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
 }
 
+.pubPage__next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+/* A pub outside London has no borough guide, and may have nothing cheaper close by. */
+.pubPage__next:empty {
+  display: none;
+}
+
+.pubPage__next li {
+  min-width: 0;
+  min-height: var(--control-height);
+}
+
+.pubPage__next a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .pubPage__nearby {
   list-style: none;
   margin: 0;
@@ -725,8 +750,4 @@
   color: var(--ink-soft);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-}
-
-.pubPage__nearby strong {
-  color: var(--ink);
 }

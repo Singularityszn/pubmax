@@ -1,10 +1,11 @@
 import { MercatorCoordinate, type ImageSource, type Map as LiveMap, type MapSourceDataEvent } from "maplibre-gl";
 import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose, type OpeningCameraPose } from "@/lib/mapOpeningPreview";
 import snapshot from "@/lib/mapOpeningSnapshot.json";
-import { bootPicture } from "./bootMap";
+import { bootPictures } from "./bootMap";
 import { resolveOpeningGround, type MapOpeningSnapshotMeta } from "@/lib/mapOpeningSnapshot";
 
 const ID = "opening-streets";
+const WIDE_ID = "opening-streets-wide";
 const active = new WeakMap<LiveMap, () => void>();
 
 function corners(rect: typeof snapshot.ground): [[number, number], [number, number], [number, number], [number, number]] {
@@ -26,7 +27,8 @@ function pictureUp(root: HTMLElement): boolean {
 export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): void {
   const root = document.documentElement;
   if (!pictureUp(root) || !root.dataset.mapGround) return;
-  let image = bootPicture(map);
+  const boot = bootPictures(map);
+  let image = boot?.picture;
   // An adopted map already drew this image at its geographic corners.
   // A pan changes the viewport, not the source coordinates.
   const sourcePose = image ? MAP_OPENING_PREVIEW_CAMERA : pose;
@@ -60,6 +62,11 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
       // tiles arrive, but never stretch a city picture to street detail.
       if (Math.abs(map.getZoom() - sourcePose.zoom) > 1.01) removeOpeningStreets(map);
     }
+    function draw(id: string, picture: HTMLImageElement, rect: typeof snapshot.ground, below?: string) {
+      map.addSource(id, { type: "image", coordinates: corners(rect) });
+      (map.getSource(id) as ImageSource).updateImage({ image: picture });
+      map.addLayer({ id, type: "raster", source: id, paint: { "raster-fade-duration": 0 } }, below);
+    }
     function onDraw() {
       map.off("render", onDraw);
       if (map.getLayer(ID) && map.isSourceLoaded(ID)) container.dataset.openingStreets = "drawn";
@@ -74,9 +81,14 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
       map.on("remove", clear);
       map.on("zoom", onZoom);
       map.once("style.load", clear);
-      map.addSource(ID, { type: "image", coordinates: corners(ground.rect) });
-      (map.getSource(ID) as ImageSource).updateImage({ image });
-      map.addLayer({ id: ID, type: "raster", source: ID, paint: { "raster-fade-duration": 0 } });
+      draw(ID, image, ground.rect);
+      // The wide streets a drag asked for, under the screen's own.
+      const more = boot?.more;
+      const drawMore = () => {
+        if (active.get(map) === clear && map.getLayer(ID)) draw(WIDE_ID, more!, pictures.wide.rect, ID);
+      };
+      if (more?.complete && more.naturalWidth) drawMore();
+      else more?.addEventListener("load", drawMore, { once: true });
     } catch {
       removeOpeningStreets(map);
     }
@@ -87,6 +99,8 @@ export function removeOpeningStreets(map: LiveMap): void {
   const clear = active.get(map);
   if (!clear) return;
   clear();
-  if (map.getLayer(ID)) map.removeLayer(ID);
-  if (map.getSource(ID)) map.removeSource(ID);
+  for (const id of [ID, WIDE_ID]) {
+    if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource(id)) map.removeSource(id);
+  }
 }

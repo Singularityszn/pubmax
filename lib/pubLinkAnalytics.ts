@@ -6,7 +6,7 @@ export const pubLinkConfig = {
   allowBot: process.env.NEXT_PUBLIC_POSTHOG_E2E_ALLOW_BOT === "1",
 };
 
-type PubLinkTracker = (name: "pub_map_clicked" | "pub_price_list_clicked" | "pub_menu_clicked") => void;
+type PubLinkTracker = (name: "pub_map_clicked" | "pub_price_list_clicked" | "pub_menu_clicked" | "pub_cheaper_clicked" | "pub_guide_clicked") => void;
 type PubClickWindow = Window & {
   __pubmaxPubClickInstalled?: boolean;
   __pubmaxTrackPubClick?: PubLinkTracker;
@@ -23,7 +23,9 @@ export function installPubLinkAnalytics(config: typeof pubLinkConfig): void {
     const action = event.target.closest<HTMLAnchorElement>("a[data-pub-action]")?.dataset.pubAction;
     const name = action === "map" ? "pub_map_clicked"
       : action === "prices" ? "pub_price_list_clicked"
-      : action === "menu" ? "pub_menu_clicked" : null;
+      : action === "menu" ? "pub_menu_clicked"
+      : action === "cheaper" ? "pub_cheaper_clicked"
+      : action === "guide" ? "pub_guide_clicked" : null;
     if (!name) return;
     try {
       if (win.__pubmaxTrackPubClick) return win.__pubmaxTrackPubClick(name);

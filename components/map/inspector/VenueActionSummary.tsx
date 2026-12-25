@@ -115,7 +115,7 @@ export default function VenueActionSummary({
                 ? "mobileVenuePeekNearMe"
                 : walkMinutes === "far"
                   ? "mobileVenuePeekNearMe isPhrase isFar"
-                  : "mobileVenuePeekNearMe isPhrase"
+                  : walkMinutes === "rough" ? "mobileVenuePeekNearMe isPhrase" : "mobileVenuePeekNearMe isPhrase isUnlocated"
             }
           >
             {typeof walkMinutes === "number" ? `${walkMinutes} min` : walkMinutes === "far" ? "Over an hour" : "Near me"}

@@ -80,6 +80,8 @@ import LinkedDetails from "./LinkedDetails";
 import NoiseNote from "./NoiseNote";
 import PriceRecordSection from "./PriceRecordSection";
 import SearchPageLinks from "./SearchPageLinks";
+import NextPubs, { topCheaper } from "./NextPubs";
+import { pricedTitle } from "./pricedTitle";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl, venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
@@ -292,6 +294,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
+        <NextPubs borough={page?.borough} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubDeals venueId={pub.id} />
         <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor />
@@ -342,11 +345,12 @@ function plainDrinkName(name: string) {
 
 async function pubSearchDetails(venue: Venue, location: string) {
   const [{ shownPints, publishedPrice, prices, zero, branchMenu }, read] = await Promise.all([
-    resolvePublishedPrice(venue), readForRobot(shownPint(venue.id)),
+    resolvePublishedPrice(venue), shownPint(venue.id),
   ]);
   const pint = publishedPrice.publishedPint;
-  const shown = read?.answered ? read.pint : null;
+  const shown = read.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
+  const listed = day ? listedPintShown(pint, read) : null;
   const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
   const hasPints = shownPints.length > 0 || Boolean(pint) || shown?.estimated === false;
   const labels = branchMenu ? [] : shownPints.map((row) => row.name);
@@ -354,7 +358,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
   const summary = [`${location}.`];
-  if (pint && day && listedPintShown(pint, read)) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -371,6 +375,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const action = alternatives.format(actions.slice(0, description.length < 75 ? 3 : 2));
   return {
     description: description.length < 105 ? `${description} ${action.charAt(0).toUpperCase()}${action.slice(1)}.` : description,
+    listed,
     hasPints,
     hasDrinks: rows.length > 0,
   };
@@ -394,14 +399,16 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
     title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
   };
-  const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), readForRobot(basePint(pub))]);
+  const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), basePint(pub)]);
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);
   const drinks = [...beers, ...menuExamples(rows)];
-  const listed = listedPintShown(pint, read)
+  const shown = listedPintShown(pint, read);
+  const listed = shown
     ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
   return {
-    title: `${pub.name}, ${area} ${postcode} | Pint & drink prices`,
+    title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })
+      : `${pub.name}, ${area} ${postcode} | Pint & drink prices`,
     description: `${searchLocation(basePubVenue(pub, page), area, postcode)}.${listed} See ${
       drinks.length ? `prices for ${englishList.format(drinks)}` : "drink prices"}.`,
   };
@@ -464,8 +471,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   }
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
-  const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description: summary, hasPints, hasDrinks } = await pubSearchDetails(venue, searchLocation(venue, area, postcode));
+  const [newArea, newPostcode] = [area, postcode].map(part => part && !venue.name.toLowerCase().includes(part.toLowerCase()) ? part : undefined);
+  const location = [newArea, newPostcode].filter(Boolean).join(" ");
+  const { description: summary, listed, hasPints, hasDrinks } = await pubSearchDetails(venue, searchLocation(venue, area, postcode));
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
   const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
@@ -477,7 +485,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = [venue.imageUrl ? { url: venue.imageUrl, alt: venue.name } : pintCardImage(venue)];
   return {
-    title: `${branch} | ${subject}`,
+    title: listed ? pricedTitle({
+      name: venue.name, area: newArea, postcode: newPostcode, priceGbp: listed.priceGbp, before: venue.menuUrl ? "Menu & " : "",
+    }) : `${branch} | ${subject}`,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
@@ -565,6 +575,7 @@ async function renderPub(venue: Venue) {
   const shown = shownPint(venue.id);
   const nearby = nearbyPubs(venue);
   const priced = pricedNearbyPubs(venue, nearby);
+  const guides = pubGuides(venue);
   const [listed, record, nearest, finished, finishedNearby] = await Promise.all([
     getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced),
   ]);
@@ -575,6 +586,7 @@ async function renderPub(venue: Venue) {
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
   const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const { publishedPint: listedPint, publishedLane } = publishedPrice;
+  const cheaper = topCheaper(listedPint, nearest, { priced, finished: finishedNearby });
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -638,8 +650,9 @@ async function renderPub(venue: Venue) {
           </div>
           <PubPlanLink venue={venue} />
         </nav>
+        <NextPubs borough={guides.borough} cheaper={cheaper} />
         <div className="pubPage__lead">
-          <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} guides={pubGuides(venue)} />
+          <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
           <PubDeals venueId={venue.id} />
           {isPub ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage

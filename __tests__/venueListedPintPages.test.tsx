@@ -66,10 +66,10 @@ describe("the pint price on a pub page is the price on the map", () => {
       heading: heading?.textContent ?? null,
       prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
       searches: buttons.some((button) => button.textContent === "Find cheaper nearby"),
-      saving: Array.from(root.querySelectorAll(".pubPage__nearby strong")).at(-1)?.textContent ?? null,
+      saving: Array.from(root.querySelectorAll('[data-pub-action="cheaper"], .pubPage__nearby strong')).at(-1)?.textContent ?? null,
       heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
-      description: (await pubMetadata(props)).description,
+      ...await pubMetadata(props).then(({ title, description }) => ({ title, description })),
     };
   }
 
@@ -92,6 +92,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
     expect(before.description).toContain("Listed pint £4.19");
+    expect(before.title).toContain("| £4.19 pint");
     expect((await pubPage(PRICED, "Googlebot/2.1")).schema).toContain('"price":"4.19"');
     twoDrinkersLog(PRICED);
     try {
@@ -99,10 +100,11 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(after.heading).toBe("£5.55Pint price");
       expect(before.heading).toBe(`£4.19${after.heldLines}`);
       expect(after.prices).toEqual(["£4.19", "£5.55"]);
-      // The title and description of a person come at once, from the stored price.
-      expect(after.description).toBe(before.description);
+      expect(after.title).toContain("| Pint prices");
+      expect(after.description).not.toContain("£");
       const robot = await pubPage(PRICED, "Googlebot/2.1");
       expect(robot.prices).toEqual(["£5.55"]);
+      expect(robot.title).toBe(after.title);
       expect(robot.description).not.toContain("£");
       expect(robot.schema).toContain("BarOrPub");
       expect(robot.schema).not.toMatch(/price|offer/i);
@@ -137,6 +139,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(page.heading).toMatch(/^£\d+\.\d\dPint price$/);
     expect(page.schema).toContain("BarOrPub");
     expect(page.schema).not.toMatch(/price|offer|£/i);
+    expect(page.title).not.toContain("£");
     expect(page.description).not.toContain("£");
   });
 

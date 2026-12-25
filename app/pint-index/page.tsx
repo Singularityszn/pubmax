@@ -6,6 +6,7 @@ import { SITE_ORGANIZATION_ID } from "@/lib/siteJsonLd";
 import DutyComparisons, { DutyCard, dutyCardCopy, dutyCardKey } from "@/components/census/DutyComparisons";
 import { loadDutyAreas } from "@/lib/dutyComparison.server";
 import SiteNav from "@/components/nav/SiteNav";
+import FaqBlock from "@/components/seo/FaqBlock";
 import JsonLd from "@/components/seo/JsonLd";
 import RegionalPintIndex from "@/components/pintindex/RegionalPintIndex";
 import { loadPintIndexFigures } from "@/lib/pintIndexFigures.server";
@@ -19,32 +20,22 @@ import ZonePintIndexStrip from "@/components/zones/ZonePintIndexStrip";
 import { loadSeedBoroughCoverage } from "@/lib/boroughCoverageStatus.server";
 import { citableNationalBenchmarks, NATIONAL_PINT_BENCHMARKS } from "@/lib/nationalPintBenchmarks";
 import { buildLeagueTable, dearestFirst, formatPintIndexDate, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady, type PintIndexSnapshot } from "@/lib/pintIndex";
+import { PINT_INDEX_QUESTION, pintIndexAnswer } from "@/lib/pintIndexAnswer";
 import { londonMonthOf, pintIndexMonthCloseDay, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { arrivalAreas } from "@/lib/pintIndexArrival";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
+import { faqPageJsonLd } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { zonePintSummary } from "@/lib/mapPricesReadLine.server";
 import { computeZonePintIndex } from "@/lib/zones";
 import PintIndexScreen from "./PintIndexScreen";
 
 import "@/components/listing/listing.css";
+import "@/components/seo/factLayer.css";
 import "./pint-index.css";
 
 const SITE_URL = "https://pubmaxxing.com";
-const PAGE_TITLE = "London pint prices by borough and fare zone";
-
-function indexDescription(snapshot: PintIndexSnapshot): string {
-  const { averageGbp, pubCount, cheapestBorough: low, dearestBorough: high } = indexSummary(buildLeagueTable(snapshot));
-  if (averageGbp === null) {
-    return "Compare London pint prices by borough and fare zone. See how the index uses one dated pint price per pub and leaves out estimates.";
-  }
-  const range = low && high && low.averageGbp < high.averageGbp
-    ? ` Borough averages range from ${formatPrice(low.averageGbp)} in ${low.name} to ${formatPrice(high.averageGbp)} in ${high.name}.`
-    : "";
-  const pubs = `${pubCount.toLocaleString("en-GB")} ${pubCount === 1 ? "pub" : "pubs"}`;
-  return `The London Pint Index for ${formatPintIndexDate(snapshot.generatedAt)} averages ${formatPrice(averageGbp)} across ${pubs}.${range} Compare fare zones.`;
-}
+const NO_AVERAGE_LEDE = "We don't have a London average to show right now.";
 
 type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
 
@@ -66,21 +57,24 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     };
   }
   // A valid empty snapshot is indexable. A failed read must still reject publication.
-  const description = indexDescription(await loadPublicPintIndexSnapshotOrThrow());
+  const answer = pintIndexAnswer(await loadPublicPintIndexSnapshotOrThrow(), null);
+  const title = answer?.title ?? PINT_INDEX_QUESTION;
+  const description = answer?.text
+    ?? "Compare London pint prices by borough and fare zone. The index uses one dated pint price per pub and leaves out estimates.";
   return {
-    title: PAGE_TITLE,
+    title,
     description,
     alternates: { canonical: "/pint-index" },
     robots: { index: true, follow: true },
     openGraph: {
-      title: PAGE_TITLE,
+      title,
       description,
       type: "website",
       url: "/pint-index",
     },
     twitter: {
       card: "summary_large_image",
-      title: PAGE_TITLE,
+      title,
       description,
     },
   };
@@ -134,8 +128,10 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
   const seedBoroughCoverage = await loadSeedBoroughCoverage(figures.seedPubs);
   const rows = buildLeagueTable(snapshot);
   const summary = indexSummary(rows);
-  const jsonLd = datasetJsonLd(snapshot, summary.boroughCount, summary.pubCount);
-  const nonce = jsonLd ? (await headers()).get("x-nonce") ?? undefined : undefined;
+  const answer = pintIndexAnswer(snapshot, zoneIndex);
+  const dataset = datasetJsonLd(snapshot, summary.boroughCount, summary.pubCount);
+  const jsonLd = [...(dataset ? [dataset] : []), ...(answer ? [faqPageJsonLd(answer.faq)] : [])];
+  const nonce = jsonLd.length > 0 ? (await headers()).get("x-nonce") ?? undefined : undefined;
   // The month currently filling, and the day it closes and gets its own dated
   // page. Read at render time on purpose: this is the one live claim on the
   // page, and it must move with the calendar rather than harden into a stale
@@ -148,9 +144,6 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
   const national = citableNationalBenchmarks(NATIONAL_PINT_BENCHMARKS);
   const dearestPint = summary.dearestPint;
 
-  const ledeZones = zonePintSummary(zoneIndex);
-  const lede = ledeZones || undefined;
-
   // London's own figures come first, then the reader's own patch, then the
   // league and its history; the national yardstick follows them, because it is
   // context for London's numbers rather than the answer. A section with no
@@ -159,12 +152,12 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
   // empty, ONE line says so, in the words /about uses (lib/pintIndex.ts).
   return (
     <main id="main" className="pintIndexPage listingShell">
-      {jsonLd ? <JsonLd data={jsonLd} nonce={nonce} /> : null}
+      {jsonLd.length > 0 ? <JsonLd data={jsonLd} nonce={nonce} /> : null}
       <SiteNav />
 
       <PintIndexScreen
-        title={PAGE_TITLE}
-        lede={lede}
+        title={PINT_INDEX_QUESTION}
+        lede={answer?.text ?? (zoneIndex?.ranked.length ? `${NO_AVERAGE_LEDE} Fare zone prices are below.` : NO_AVERAGE_LEDE)}
         csvHref={rows.length > 0 ? "/pint-index/data.csv" : undefined}
       >
         {summary.averageGbp !== null ? (
@@ -172,7 +165,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             <div className="pintIndexStat"><dt>Average pint</dt><dd>{formatPrice(summary.averageGbp)}</dd></div>
             <div className="pintIndexStat"><dt>Cheapest borough</dt><dd>{formatPrice(summary.cheapestBorough?.averageGbp ?? null)}<small>{summary.cheapestBorough?.name}</small></dd></div>
             <div className="pintIndexStat"><dt>Dearest borough</dt><dd>{formatPrice(summary.dearestBorough?.averageGbp ?? null)}<small>{summary.dearestBorough?.name}</small></dd></div>
-            <div className="pintIndexStat"><dt>Pubs in the league</dt><dd>{summary.pubCount}<small>across {summary.boroughCount} boroughs</small></dd></div>
+            <div className="pintIndexStat"><dt>Pubs in the league</dt><dd>{summary.pubCount.toLocaleString("en-GB")}<small>across {summary.boroughCount} boroughs</small></dd></div>
           </dl>
         ) : null}
 
@@ -254,6 +247,8 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
           </p>
           <PintIndexEditions editions={editions} />
         </section>
+
+        <FaqBlock items={answer?.faq ?? []} headingId="pintIndexFaqHeading" title="Quick answers" />
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
           <h2 id="methodHeading" className="listingSectionTitle">How the rankings work</h2>

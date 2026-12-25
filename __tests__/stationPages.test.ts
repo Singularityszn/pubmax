@@ -35,8 +35,9 @@ describe("station pages", () => {
       { ...place("local", 51.5005), kind: "pub" as const },
     ];
     const ids = new Set(places.map(({ id }) => id).filter((id) => id !== "missing"));
-    const ranked = nearbyStationPubs(station, [pub("ranked", 5, 51.501)]);
+    const ranked = nearbyStationPubs(station, ["ranked", "a", "b", "c"].map((id) => pub(id, 5, 51.501)));
     expect(nearbyStationPlaces(station, places, ids, ranked).map((p) => p.venue.id)).toEqual(["first", "second"]);
+    expect(nearbyStationPlaces(station, places, ids, ranked.slice(0, 3)).map((p) => p.venue.id)).toEqual(["local", "ranked", "first", "second"]);
     expect(nearbyStationPlaces(station, places, null, [])).toEqual([]);
     expect(nearbyStationPlaces(station, places, ids, [])[0]?.venue.id).toBe("local");
   });

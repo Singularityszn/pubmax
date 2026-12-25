@@ -46,6 +46,8 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
         <a data-pub-action="prices" href="#pub-drinks-title"><span>Drink prices</span></a>
         <a data-pub-action="prices" href="#pub-pints-title">Pint prices</a>
         <a data-pub-action="menu">Menu</a>
+        <a data-pub-action="cheaper">Cheaper nearby</a>
+        <a data-pub-action="guide">All Camden pints by price</a>
         <a data-pub-action="map">Open on the map</a>
         <a data-pub-action="directions">Directions</a>
         <a data-pub-action="plan">Plan</a>
@@ -56,7 +58,7 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
     expect(vi.mocked(trackEvent).mock.calls).toEqual([
       ["plan_sign_in_shown"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_plan_clicked"], ["guide_pub_clicked"],
       ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_price_list_clicked"],
-      ["pub_price_list_clicked"], ["pub_menu_clicked"], ["pub_map_clicked"],
+      ["pub_price_list_clicked"], ["pub_menu_clicked"], ["pub_cheaper_clicked"], ["pub_guide_clicked"], ["pub_map_clicked"],
       ["pub_directions_clicked"], ["pub_plan_clicked"],
     ]);
     for (const [name] of vi.mocked(trackEvent).mock.calls) {

@@ -63,7 +63,8 @@ function datasetFrom(html: string): Record<string, unknown> {
   const scripts = document.querySelectorAll('script[type="application/ld+json"]');
   expect(scripts).toHaveLength(1);
   expect(scripts[0]?.getAttribute("nonce")).toBe("dataset-request-nonce");
-  return JSON.parse(scripts[0]?.textContent ?? "null");
+  const nodes = [JSON.parse(scripts[0]?.textContent ?? "null")].flat() as Record<string, unknown>[];
+  return nodes.find((node) => node["@type"] === "Dataset") ?? {};
 }
 
 describe("dataset organization identity", () => {
@@ -83,5 +84,7 @@ describe("dataset organization identity", () => {
 
     expect(document.querySelector("main")).not.toBeNull();
     expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);
+    expect(document.querySelector("h1")?.textContent).toBe("How much is a pint in London?");
+    expect(document.querySelector(".screenHead")?.textContent).not.toContain("£");
   });
 });

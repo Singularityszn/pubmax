@@ -1,17 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/venueIndex", () => ({ readCityVenueIndex: vi.fn() }));
-vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: vi.fn() }));
+vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: vi.fn(), ukBasePubsInBounds: vi.fn() }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleReader: vi.fn() }));
 
 import { fiverLine } from "@/lib/stationFiverLine.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { stationBasePints } from "@/lib/stationBasePints.server";
 import { stationFromSlug } from "@/lib/stationPages";
-import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import { stationMapPubs } from "@/lib/stationMapPubs.server";
+import { lookupUkBasePubs, ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import type { Venue } from "@/lib/venues";
 
 const station = stationFromSlug("acton-main-line")!;
 const pub: UkBasePub = {
@@ -82,5 +84,18 @@ describe("national map pints in a station guide", () => {
     for (const change of [
       { id: "another" }, { curatedVenueId: "venue-123" }, { name: "Members Only Bar" }, { lat: 52 },
     ]) expect(await guide({ ...pub, ...change }, pint)).toEqual([]);
+  });
+
+  it("lists a pub once when two pins could be the same premises", async () => {
+    const pin = (id: string, name: string, metresNorth: number, listedPint?: UkBasePub["listedPint"]): UkBasePub =>
+      ({ ...pub, id: `venue-uk-n${id}`, name, lat: station.lat + metresNorth / 111_000, listedPint });
+    vi.mocked(ukBasePubsInBounds).mockResolvedValue([
+      pin("1", "Old Name", 300), pin("2", "New Name", 310, [500, "2026-01-02"]),
+      pin("3", "On A Curated Pub", 505, [300, "2026-01-02"]), pin("4", "The Railway", 800, [300, "2026-01-02"]),
+      pin("5", "Alone", -400), pin("6", "Too Far", 1100),
+      pin("7", "The Railway and Arms", 580, [300, "2026-01-02"]),
+    ]);
+    const curated = [{ id: "a", name: "Railway", latitude: station.lat + 500 / 111_000, longitude: station.lng }] as Venue[];
+    expect((await stationMapPubs(station, curated, 1000)).map(({ name }) => name)).toEqual(["New Name", "Alone"]);
   });
 });

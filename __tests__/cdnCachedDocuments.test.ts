@@ -22,6 +22,7 @@ const PUBLIC_DOCUMENTS: DocumentCase[] = [
   { pathname: "/drink/guinness", load: () => import("@/app/drink/[slug]/page"), maxAge: 3600 },
   { pathname: "/area/piccadilly-soho", load: () => import("@/app/area/[slug]/page"), maxAge: 3600 },
   { pathname: "/area/clapham/drink/guinness", load: () => import("@/app/area/[slug]/drink/[brand]/page"), maxAge: 3600 },
+  { pathname: "/stations/hornchurch", load: () => import("@/app/stations/[slug]/page"), maxAge: 3600 },
   { pathname: "/routes/victorian-soho", load: () => import("@/app/routes/[slug]/page"), maxAge: 3600 },
 ];
 
