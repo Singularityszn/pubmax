@@ -148,10 +148,8 @@ function cheaperFirst(a: PalHopStop, b: PalHopStop): number {
 export function palHopRoute(
   stops: readonly PalHopStop[],
   marks: readonly PalHopPoint[],
-  options: { maxHops?: number } = {},
 ): PalHopRoute | null {
   if (stops.length === 0) return null;
-  const maxHops = options.maxHops ?? PAL_HOP_MAX_HOPS;
   const sorted = [...stops].sort(cheaperFirst);
   const winnerStop = sorted[0]!;
   const winner = { stop: winnerStop, anchor: palHopAnchor(winnerStop, marks) };
@@ -161,7 +159,7 @@ export function palHopRoute(
     .reverse();
   const pinned = dearer.filter((leg) => leg.anchor.reach === PILL_REACH_PX);
   const pool = pinned.length >= 2 ? pinned : dearer;
-  const wanted = Math.max(0, Math.min(maxHops - 1, pool.length));
+  const wanted = Math.max(0, Math.min(PAL_HOP_MAX_HOPS - 1, pool.length));
   const picked: PalHopLeg[] = [];
   const clear = (leg: PalHopLeg) =>
     [...picked, winner].every(

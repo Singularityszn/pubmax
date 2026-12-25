@@ -447,11 +447,7 @@ type OpeningFrameWindow = Window & { __pubmaxOpeningFrame?: MapOpeningFrame };
 export function publishMapOpeningFrame(frame: MapOpeningFrame): void {
   if (typeof window === "undefined") return;
   (window as OpeningFrameWindow).__pubmaxOpeningFrame = frame;
-  try {
-    window.dispatchEvent(new CustomEvent<MapOpeningFrame>(MAP_OPENING_FRAME_EVENT, { detail: frame }));
-  } catch {
-    // An environment with no CustomEvent still kept the frame on the window.
-  }
+  window.dispatchEvent(new CustomEvent<MapOpeningFrame>(MAP_OPENING_FRAME_EVENT, { detail: frame }));
 }
 
 /** The last frame the canvas published, or null before it has published one. */

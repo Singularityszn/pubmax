@@ -10,6 +10,7 @@ import {
   socialInteractionStore,
 } from "@/lib/socialInteractionStore";
 import { normalizeHandle } from "@/lib/handleNormalize";
+import { asRecord } from "@/lib/isRecord";
 import { profileStore } from "@/lib/profileStore";
 import {
   SOCIAL_REPORT_KINDS,
@@ -38,12 +39,6 @@ function privateJson(body: unknown, init: ResponseInit = {}): Response {
 
 function accessError(access: Exclude<Awaited<ReturnType<typeof requireVerifiedSocialActor>>, { ok: true }>): Response {
   return publicApiError(access.error, access.code, access.status, { retryable: access.retryable === true, headers: { "Cache-Control": "private, no-store" } });
-}
-
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
 }
 
 function allowedKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -125,7 +120,7 @@ async function verified(request: Request): Promise<{ actor: Actor } | { response
 
 async function body(request: Request): Promise<Record<string, unknown> | null> {
   try {
-    return record(await boundedJson(request));
+    return asRecord(await boundedJson(request));
   } catch {
     return null;
   }

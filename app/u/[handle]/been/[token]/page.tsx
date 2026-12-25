@@ -8,6 +8,7 @@ import ShareCardUnavailable from "@/components/profile/ShareCardUnavailable";
 import SiteNav from "@/components/nav/SiteNav";
 import { BEEN_CARD_COPY, beenCardCountedLine, beenCardTitle } from "@/lib/beenCard";
 import { readBeenCard } from "@/lib/beenCardShare.server";
+import { decodeShareParam } from "@/lib/shareCardPresence.server";
 
 import "../../profile.css";
 import "@/components/profile/beenCard.css";
@@ -22,15 +23,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ handle: string; token: string }> };
 
-function decode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-const readCard = cache((handle: string, token: string) => readBeenCard(handle, decode(token)));
+const readCard = cache((handle: string, token: string) => readBeenCard(handle, decodeShareParam(token)));
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;

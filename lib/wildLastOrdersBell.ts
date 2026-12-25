@@ -146,12 +146,7 @@ export function lastOrdersBell(input: {
  * screenshot can show the bell at 22:40 whatever the hour.
  */
 export function wildClockFromSearch(search: string, today: Date): Date | null {
-  let value: string | null = null;
-  try {
-    value = new URLSearchParams(search).get("wildclock");
-  } catch {
-    return null;
-  }
+  const value = new URLSearchParams(search).get("wildclock");
   const match = value ? /^(\d{1,2}):(\d{2})$/.exec(value.trim()) : null;
   if (!match) return null;
   const hour = Number(match[1]);

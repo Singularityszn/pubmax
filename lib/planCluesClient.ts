@@ -37,11 +37,10 @@ async function publicJson(url: string, parentSignal: AbortSignal, request: typeo
 export async function loadPlanClueLegs(
   stops: readonly PlanStopDTO[],
   signal: AbortSignal,
-  request: typeof fetch = fetch,
 ): Promise<WalkLeg[]> {
   if (stops.length < 2 || stops.length > PLAN_STOP_MAX || signal.aborted) return [];
   const coordinates = await Promise.all(stops.map(async (stop): Promise<LngLat | null> => {
-    const body = await publicJson(`/api/venue/${encodeURIComponent(stop.venueId)}`, signal, request);
+    const body = await publicJson(`/api/venue/${encodeURIComponent(stop.venueId)}`, signal, fetch);
     if (!body?.venue || typeof body.venue !== "object" || Array.isArray(body.venue)) return null;
     const venue = body.venue as Record<string, unknown>;
     const coordinate = [venue.longitude, venue.latitude];
@@ -51,7 +50,7 @@ export async function loadPlanClueLegs(
   const legs = await Promise.all(coordinates.slice(1).map(async (to, fromIndex): Promise<WalkLeg | null> => {
     const from = coordinates[fromIndex];
     if (!from || !to || signal.aborted) return null;
-    const body = await publicJson(`/api/walk-route?stops=${encodeURIComponent(stopsParam([from, to]))}`, signal, request);
+    const body = await publicJson(`/api/walk-route?stops=${encodeURIComponent(stopsParam([from, to]))}`, signal, fetch);
     if (body?.source !== "ors" || signal.aborted) return null;
     const path = lineCoordsFromFeatureCollection(body.line);
     if (path.length < 2 || !path.every(isValidLngLat)) return null;

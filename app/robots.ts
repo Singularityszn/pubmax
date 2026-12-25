@@ -78,10 +78,8 @@ const ALLOW = [
   "/api/year-card",
 ];
 
-function isProductionDeployment(
-  vercelEnv: string | undefined = process.env.VERCEL_ENV,
-): boolean {
-  return vercelEnv === "production";
+function isProductionDeployment(): boolean {
+  return process.env.VERCEL_ENV === "production";
 }
 
 export default function robots(): MetadataRoute.Robots {

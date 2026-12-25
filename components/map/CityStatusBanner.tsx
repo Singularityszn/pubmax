@@ -276,11 +276,9 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
         freshForMs: SURFACE_JUST_READ_MS,
       },
       (body) => {
-        void Promise.resolve().then(() => {
-          if (!aborted.current) {
-            setData(body);
-          }
-        });
+        if (!aborted.current) {
+          setData(body);
+        }
       },
     );
     return () => {

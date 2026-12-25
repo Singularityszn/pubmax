@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
+import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import type { PalCard } from "@/lib/palChat";
 import { palRecommendationPoints, type PalRecommendationPoint } from "@/lib/palRecommendationMap";
@@ -14,25 +15,6 @@ const MapCanvas = dynamic(() => import("@/components/map/PalRecommendationMapCan
   ssr: false,
   loading: () => <div className="palChatMapCanvas"><p className="palChatMapStatus">Loading the pub map…</p></div>,
 });
-
-class RecommendationMapBoundary extends Component<
-  { children: ReactNode; onUnavailable: () => void },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch() {
-    this.props.onUnavailable();
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 /** These are choices, so the map draws pins without inventing a walking route. */
 export default function PalRecommendationMap({ cards }: { cards: PalCard[] }) {
@@ -67,9 +49,9 @@ export default function PalRecommendationMap({ cards }: { cards: PalCard[] }) {
         {points?.map((point) => `${point.number}. ${point.name}`).join(" · ") ?? "Locating the pubs in this answer…"}
       </p>
       {points?.length ? (
-        <RecommendationMapBoundary onUnavailable={onUnavailable}>
+        <CrawlPresentationBoundary fallback={null} onError={onUnavailable}>
           <MapCanvas points={points} onUnavailable={onUnavailable} />
-        </RecommendationMapBoundary>
+        </CrawlPresentationBoundary>
       ) : <div className="palChatMapCanvas"><p className="palChatMapStatus" role="status">Loading the pub map…</p></div>}
     </section>
   );

@@ -188,7 +188,6 @@ export async function reconcileSocialPhotoUpload(
   ownerProfileId: string,
   mediaId: string,
   generation: string,
-  storage: SocialPhotoStorage = supabaseSocialPhotoStorage,
 ): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
   const admin = requireSupabaseAdmin();
@@ -200,7 +199,7 @@ export async function reconcileSocialPhotoUpload(
   const claim = Array.isArray(claimRows) ? claimRows[0] : null;
   if (!claim || typeof claim.object_key !== "string" || typeof claim.cleanup_token !== "string" ||
     typeof claim.generation !== "string") return false;
-  await storage.remove([claim.object_key]);
+  await supabaseSocialPhotoStorage.remove([claim.object_key]);
   const { data: finalized, error: finalizeError } = await admin.rpc(
     "finalize_social_post_media_upload_cleanup",
     { p_media_id: mediaId, p_generation: claim.generation, p_cleanup_token: claim.cleanup_token },

@@ -1,10 +1,7 @@
 import type { PlanningConfidence, PlanningEvidenceSource, PlanRouteTotals } from "@/lib/planIntelligence";
 import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanNightContext, type NightContext } from "@/lib/nightPlanning";
-import {
-  PLANNING_INTENT_SOURCES,
-  type PlanningIntentSource,
-} from "@/lib/planningIntent";
+import { canonicalTimestamp, hasExactKeys, PLANNING_INTENT_SOURCES, type PlanningIntentSource } from "@/lib/planningIntent";
 import { DAY_MS } from "@/lib/dayMs";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -130,11 +127,6 @@ const CONFIDENCE_KEYS = [
   "provenance",
 ] as const;
 
-function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  const actual = Object.keys(value);
-  return actual.length === keys.length && actual.every((key) => keys.includes(key));
-}
-
 function byteLength(value: string): number {
   return new TextEncoder().encode(value).byteLength;
 }
@@ -146,13 +138,6 @@ function text(value: unknown, max: number): string | null {
 function nullableText(value: unknown, max: number): string | null | undefined {
   if (value === null) return null;
   return text(value, max) ?? undefined;
-}
-
-function canonicalTimestamp(value: unknown): { value: string; time: number } | null {
-  if (typeof value !== "string") return null;
-  const time = Date.parse(value);
-  if (!Number.isFinite(time) || new Date(time).toISOString() !== value) return null;
-  return { value, time };
 }
 
 function revision(value: unknown): RouteRevision | null | undefined {

@@ -66,11 +66,7 @@ function hasSession(): boolean {
 
 function notify(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(MORNING_REENTRY_EVENT));
-  } catch {
-    // Older environments without an Event ctor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(MORNING_REENTRY_EVENT));
 }
 
 function shownKey(planId: string): string {

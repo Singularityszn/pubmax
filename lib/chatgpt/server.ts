@@ -7,6 +7,7 @@ import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@model
 import { z } from "zod";
 import { canonicalBorough } from "@/lib/boroughs";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory } from "@/lib/drinks";
+import { asRecord } from "@/lib/isRecord";
 import { PLAN_SERVINGS, planServing } from "@/lib/planDrinkServing";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { buildPriceEvidence, priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
@@ -64,13 +65,9 @@ function publicVenue(pub: PublicPub) {
   return { ...pub, href, prices: pub.prices.map(publicPrice),
     history: pub.history.map(fact => ({ ...fact, sourceRef: href })) };
 }
-function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
-}
-
 function routeWalking(venues: PublicPub[], generated: Record<string, unknown> | null) {
   const fallbackWalking = estimateStraightLinePlanWalking(venues.map((pub) => ({ lng: pub.longitude, lat: pub.latitude })));
-  const totals = record(generated?.routeTotals);
+  const totals = asRecord(generated?.routeTotals);
   const hasWalkingEvidence = typeof totals?.estimatedWalkingMinutes === "number"
     && Number.isFinite(totals.estimatedWalkingMinutes) && totals.estimatedWalkingMinutes >= 0
     && ["routed", "street", "straight-line"].includes(String(totals.distanceBasis));
@@ -85,8 +82,8 @@ function routePricing(
   venues: PublicPub[], input: RouteInput,
   generated: Record<string, unknown> | null,
 ) {
-  const stops = Array.isArray(generated?.stops) ? generated.stops.map(record) : [];
-  const context = record(generated?.inferredContext);
+  const stops = Array.isArray(generated?.stops) ? generated.stops.map(asRecord) : [];
+  const context = asRecord(generated?.inferredContext);
   const budgetPence = input.budgetPence ?? (typeof context?.budgetLimitPence === "number" ? context.budgetLimitPence : undefined);
   const category = generated ? context?.drinkCategory ?? null : "drinkCategory" in input ? input.drinkCategory : null;
   const zeroProof = generated ? context?.zeroProof === true : "zeroProof" in input && input.zeroProof;
@@ -147,7 +144,7 @@ async function routeResult(
   if (!generated && !pintCosts) warnings.push("Prices for your selected drink are unavailable after this replacement. Pint prices are not used for its budget.");
   if (missingPrices) warnings.push("Some stop prices are missing. The known total is not the cost of the whole evening.");
   if (budgetPence !== undefined && knownPence > budgetPence) throw new NightArchitectError("The known prices exceed your budget. Try another route.");
-  const confidence = record(generated?.planningConfidence);
+  const confidence = asRecord(generated?.planningConfidence);
   if (Array.isArray(confidence?.warnings)) warnings.push(...confidence.warnings.filter((item): item is string => typeof item === "string").slice(0, 24));
   const cards = venues.map((pub, index) => {
     if (pintCosts) return publicVenue(pub);
@@ -232,7 +229,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     inputSchema: draftSchema, annotations: { ...annotations, title: "Preview a three-stop pub walk", idempotentHint: false, openWorldHint: true }, _meta: meta,
   }, (input: z.infer<typeof draftSchema>) => safely(async () => {
     const generated = await data.generate(input);
-    const stops = Array.isArray(generated.stops) ? generated.stops.map(record) : [];
+    const stops = Array.isArray(generated.stops) ? generated.stops.map(asRecord) : [];
     const ids = stops.map((stop) => stop?.venueId);
     if (generated.grounded !== true || ids.length !== 3 || !ids.every((id): id is string => typeof id === "string" && venueId.safeParse(id).success)) {
       throw new NightArchitectError("There is not enough supported information for this three-stop route. Try another area.");

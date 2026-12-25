@@ -6,6 +6,7 @@ import {
   verifyAuthReadCredential,
 } from "@/lib/authReadCredential.server";
 import { verifyCallerAuth } from "@/lib/authServer";
+import { asRecord } from "@/lib/isRecord";
 import {
   decideFriendsLaunchSocialAccess,
   type SocialAccessState,
@@ -98,12 +99,6 @@ async function verifySupabaseSessionFromRequest(
   return userId ? { status: "verified", userId } : { status: "absent" };
 }
 
-function rowObject(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
 async function provisionSocialAccount(
   supabaseUserId: string,
 ): Promise<ProvisionStoreResult> {
@@ -113,7 +108,7 @@ async function provisionSocialAccount(
       { p_supabase_user_id: supabaseUserId },
     );
     if (error) return { ok: false, reason: "storage" };
-    const result = rowObject(Array.isArray(data) ? data[0] : data);
+    const result = asRecord(Array.isArray(data) ? data[0] : data);
     if (result?.ok === true && typeof result.product_account_id === "string") {
       return {
         ok: true,
@@ -155,7 +150,7 @@ async function readFriendsLaunchAccess(
     .eq("id", provision.productAccountId)
     .limit(1);
   if (accountError) throw new Error(accountError.message);
-  const accountRow = rowObject((accountRows ?? [])[0]);
+  const accountRow = asRecord((accountRows ?? [])[0]);
   if (
     !accountRow ||
     typeof accountRow.id !== "string" ||
@@ -178,7 +173,7 @@ async function readFriendsLaunchAccess(
     .eq("id", accountRow.profile_id)
     .limit(1);
   if (profileError) throw new Error(profileError.message);
-  const profileRow = rowObject((profileRows ?? [])[0]);
+  const profileRow = asRecord((profileRows ?? [])[0]);
   if (
     !profileRow ||
     profileRow.id !== accountRow.profile_id ||
@@ -196,12 +191,10 @@ async function readFriendsLaunchAccess(
   return { account, profile };
 }
 
-function readDefaultDependencies(
-  env: Record<string, string | undefined> = process.env,
-): SocialAccessServerDependencies {
+function readDefaultDependencies(): SocialAccessServerDependencies {
   return {
     friendsLaunchEnabled: isSocialFriendsLaunchEnabled(
-      env[SOCIAL_FRIENDS_LAUNCH_ENV],
+      process.env[SOCIAL_FRIENDS_LAUNCH_ENV],
     ),
     verifySupabaseSession: verifySupabaseSessionFromRequest,
     readFriendsLaunchAccess,

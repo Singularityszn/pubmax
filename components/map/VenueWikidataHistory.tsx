@@ -48,9 +48,7 @@ export default function VenueWikidataHistory({ venueId, venueName }: Props) {
       try {
         const next = await fetchHistory(venueId, venueName, controller.signal);
         if (controller.signal.aborted || next.length === 0) return;
-        void Promise.resolve().then(() => {
-          if (generationRef.current === generation) setFacts(next);
-        });
+        if (generationRef.current === generation) setFacts(next);
       } catch {
         // Fail-soft: no history is fine.
       }

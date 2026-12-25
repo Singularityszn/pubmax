@@ -67,9 +67,8 @@ type Ctx = { params: Promise<{ code: string }> };
 async function roundStateResponse(
   request: Request,
   state: RoundState,
-  status = 200,
 ): Promise<Response> {
-  return jsonNoStore(await projectRoundView(request, state), { status });
+  return jsonNoStore(await projectRoundView(request, state));
 }
 
 // Map a store write-error to an HTTP status + a grounded message.

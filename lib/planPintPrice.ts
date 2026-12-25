@@ -1,6 +1,7 @@
 import { beerPintServing } from "@/lib/beerPintServing";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { firstHttp } from "@/lib/httpUrl";
+import { asRecord } from "@/lib/isRecord";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 export type PlanPintPriceEvidence = {
@@ -31,12 +32,6 @@ export type RawPlanPintPriceFields = {
 
 export type PlanPintPriceOrigin = "generated" | "stored";
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
 function observation(value: unknown, now: number): string | null {
   if (typeof value !== "string" || value.length > 24) return null;
   const time = pintObservationTime(value, now);
@@ -45,7 +40,7 @@ function observation(value: unknown, now: number): string | null {
 }
 
 function cleanSource(value: unknown, now: number): PlanPintPriceEvidence["source"] {
-  const source = record(value);
+  const source = asRecord(value);
   const label = typeof source?.label === "string" && source.label.length <= 200
     ? source.label.trim() || null
     : null;
@@ -68,7 +63,7 @@ export function cleanPlanPintPrice(
 
   const listed = { estimatedPintPricePence: pence, priceKind: "listed" as const };
   if (origin === "generated") {
-    const quote = record(row.priceEvidence);
+    const quote = asRecord(row.priceEvidence);
     if (quote?.pence !== pence) return estimate;
     const source = cleanSource(quote.source, now);
     if (!source.label && !source.observedAt) return estimate;
@@ -81,7 +76,7 @@ export function cleanPlanPintPrice(
 
   if (row.priceKind !== "listed") return estimate;
   if (row.pintPriceEvidence !== undefined) {
-    const quote = record(row.pintPriceEvidence);
+    const quote = asRecord(row.pintPriceEvidence);
     if (quote?.venueId !== venueId || quote.pence !== pence) return estimate;
     const source = cleanSource(quote.source, now);
     const serving = quote.serving === "pint" ? "pint" : null;

@@ -123,12 +123,11 @@ export function osmRefFromLayerId(id: string): string | null {
 export function matchRectangle(
   lat: number,
   lng: number,
-  radiusMeters = PLACES_MATCH_RADIUS_METERS,
 ): {
   low: { latitude: number; longitude: number };
   high: { latitude: number; longitude: number };
 } {
-  const half = radiusMeters / Math.SQRT2;
+  const half = PLACES_MATCH_RADIUS_METERS / Math.SQRT2;
   const latDelta = (half / EARTH_RADIUS_M) * (180 / Math.PI);
   const lngDelta = latDelta / Math.max(Math.cos((lat * Math.PI) / 180), 0.2);
   return {

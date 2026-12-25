@@ -14,7 +14,6 @@ export type CheaperNowRow = PriceFall & { name: string };
 export function cheaperNowRows(
   venues: readonly { id: string; name: string }[],
   signals: CheaperNowSignals | null,
-  limit = CHEAPER_NOW_LIST_LIMIT,
 ): CheaperNowRow[] {
   if (!signals || signals.size === 0) return [];
   const rows: CheaperNowRow[] = [];
@@ -24,5 +23,5 @@ export function cheaperNowRows(
   }
   return rows
     .sort((a, b) => Date.parse(b.loggedAt) - Date.parse(a.loggedAt) || a.name.localeCompare(b.name))
-    .slice(0, limit);
+    .slice(0, CHEAPER_NOW_LIST_LIMIT);
 }

@@ -50,7 +50,7 @@ import MessageVenuePicker from "@/components/messages/MessageVenuePicker";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
-import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { discardBody } from "@/lib/responseBody";
 import {
   MESSAGE_ATTACH_PHOTO_LABEL,
@@ -143,18 +143,6 @@ function useEnterSends(): boolean {
     return () => query.removeEventListener("change", apply);
   }, []);
   return enterSends;
-}
-
-function subscribeMobileViewport(onStoreChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const query = window.matchMedia(MOBILE_MEDIA_QUERY);
-  query.addEventListener("change", onStoreChange);
-  return () => query.removeEventListener("change", onStoreChange);
-}
-
-function getMobileViewportSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
 }
 
 /** Which picker is open. One at a time, because one attachment rides at a time. */
@@ -304,11 +292,7 @@ export default function MessageThread({
   }, [accountRevision]);
   const attachmentPickerRef = useRef<MessageAttachmentPickerHandle | null>(null);
   const enterSends = useEnterSends();
-  const isMobileViewport = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
+  const isMobileViewport = usePhoneLayout();
   const keyboardOpen = useSyncExternalStore(
     subscribeSoftKeyboard,
     readSoftKeyboardOpen,

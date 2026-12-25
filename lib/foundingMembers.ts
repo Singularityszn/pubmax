@@ -143,10 +143,8 @@ const DISCORD_INVITE_HOSTS = new Set([
  * member expression on purpose: that is what Next inlines into a browser bundle
  * at build time. Reading it through a computed key would ship `undefined`.
  */
-export function foundersDiscordInviteUrl(
-  raw: string | undefined = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL,
-): string | null {
-  const candidate = typeof raw === "string" ? raw.trim() : "";
+export function foundersDiscordInviteUrl(): string | null {
+  const candidate = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL?.trim() ?? "";
   if (!candidate) return null;
   let url: URL;
   try {
