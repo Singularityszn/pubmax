@@ -60,7 +60,10 @@ export const BEERS: Beer[] = [
     ],
   },
   { id: "birra-moretti", label: "Birra Moretti", aliases: ["moretti"], abv: 4.6, pintNames: ["Moretti", "Birra Moretti Lager", "Moretti (pint)"] },
-  { id: "madri", label: "Madrí", aliases: ["madri"], abv: 4.6, pintNames: ["Madri", "Madri Lager", "Madrí Lager"] },
+  {
+    id: "madri", label: "Madrí", aliases: ["madri"], abv: 4.6,
+    pintNames: ["Madri", "Madri Lager", "Madrí Lager", "Madrí Excepcional", "Madri Excepcional", "Madrí Excepcional Lager", "Madri Excepcional Lager"],
+  },
   { id: "pravha", label: "Pravha", abv: 4.0, pintNames: ["Pravha 4%"] },
   { id: "carling", label: "Carling", abv: 4.0, pintNames: ["Carling Lager"] },
   { id: "fosters", label: "Fosters", aliases: ["foster's"], abv: 4.0, pintNames: ["Foster's", "Foster’s"] },

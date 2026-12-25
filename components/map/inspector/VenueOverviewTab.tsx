@@ -1175,7 +1175,7 @@ export default function VenueOverviewTab({
             contributor. The flag is recorded for a human - it does not hide
             the row. */}
         {drinkPrices(phonePrice ? "lane" : "all")}
-        {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} /> : null}
+        {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={namedPintView ? null : drinkLensCategory} /> : null}
         <MatesPricesLine venueId={venue.id} />
         {/* The shared price lane owns precedence. Never imply a live feed.
             Non-pub venues carry a type-specific anchor (a cocktail, a doner).

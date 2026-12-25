@@ -22,6 +22,8 @@ describe("pub order comparison", () => {
 
   it.each([
     ["Madrí", "MADRI", "Madrí 0.0"],
+    ["Madrí", "MADRÍ EXCEPCIONAL", "Madri Excepcional 0.0%"],
+    ["Madrí", "Madri Excepcional", "Madrí Excepcional Alcohol Free"],
     ["Stella Artois", "STELLA ARTOIS LAGER", "Stella Artois Unfiltered"],
     ["Guinness", "Guinness Draught", "Guinness Foreign Extra Stout"],
     ["Camden Hells", "Camden Hells Lager", "Camden Pale Ale"],
