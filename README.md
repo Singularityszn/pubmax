@@ -261,6 +261,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.
   This opens the pub's form with that size prefilled.
+  The form suggests 19:00 today if it is before 19:00 in London. From 19:00 onwards, it suggests 19:00 tomorrow.
   If sign-in or handle setup is required, the table request link preserves the pub and group size through those steps.
   Opening the form sends nothing and confirms no booking.
   Keep the form open when you retry after a connection error.

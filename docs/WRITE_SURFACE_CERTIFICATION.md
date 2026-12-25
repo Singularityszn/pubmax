@@ -971,7 +971,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   the form: a cleaned name, an integer party of 6 to 20, a real London day from
   today to 120 days ahead, an HH:MM time, a note of at most 300 characters,
   and a contact that parses as an email (`lib/emailAddress.ts`) or a telephone
-  number (`parsePhoneNumber`). The venue must be a curated pub in the index.
+  number (`parsePhoneNumber`). For today, the time must be later than the
+  current minute in London (GMT or BST). The venue must be a curated pub in the index.
   The body is capped at 2 KB. The [table request schema rules](rules/supabase-migrations-and-rls.md)
   describe the database constraints and access.
 - **Rate limit (boundary):** durable `isLimited` per profile + hashed IP
