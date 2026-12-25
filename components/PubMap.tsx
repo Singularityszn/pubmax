@@ -811,7 +811,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setRouteMapped, mapRoute, hideRoute, routeRequestToken,
     planningOpen,
     setPlanningOpen,
-    plannedNightArea, activateGeneratedPlan, unpricedPlan, selectMapDrink,
+    plannedNightArea, plannedLegs, activateGeneratedPlan, unpricedPlan, selectMapDrink,
     walkRequest, altStyle, setAltStyle, closedStops, dismissClosedStops,
   } = useMapPlanCoordinator({
     mode: seed.mode,
@@ -1307,7 +1307,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     suggestedRoute,
     activePlanRoute,
     venueById,
-    settledBuiltStopIds, activeCrawl,
+    settledBuiltStopIds, activeCrawl, plannedLegs,
   });
   // Tonight's plan is the route on the map, not a crawl the reader is building,
   // and the Pal waits at its next stop.
@@ -2443,10 +2443,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     () => activeNightArea ?? nearestRouteReadyNightArea(cityId, mapViewport.center),
     [activeNightArea, cityId, mapViewport.center],
   );
-  const venuesById = useMemo(
-    () => new Map(filteredPubVenues.map((venue) => [venue.id, venue])),
-    [filteredPubVenues],
-  );
   // The Area button's live label: the Night Area whose region holds the map
   // centre. Recomputes only when the viewport settles (moveend drives
   // mapViewport), so panning updates it without a separate debounce timer.
@@ -2722,7 +2718,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     if (lane !== DEFAULT_DRINK_LANE) setFavoritePintState(null);
     setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true }));
     setAltStyle("pint");
-    loadPlan(ids, () => activateGeneratedPlan(generated.context.nightArea, ids, unpricedPlanDrink(generated.context)));
+    loadPlan(ids, () => activateGeneratedPlan(generated.context.nightArea, generated.stops, unpricedPlanDrink(generated.context)));
     markPalRouteActivation();
     setActiveCrawl(null);
     if (generated.context.nightArea) {
@@ -3335,7 +3331,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         crawls: cityCuratedCrawls,
         onLoadCrawl: loadCuratedCrawl,
         cityId,
-        venuesById,
         onGenerated: applyGeneratedMobilePlan,
       }}
       controls={{
@@ -3829,7 +3824,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); loadPlan(ids, () => { activateGeneratedPlan(area, ids); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : null}
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
         <MapArrivalCard onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}
