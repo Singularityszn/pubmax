@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ admin: null as ReturnType<typeof createClient> | null }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/supabase")>(),
+  isSupabaseConfigured: () => true,
   requireSupabaseAdmin: () => {
     if (!state.admin) throw new Error("missing fixture client");
     return state.admin;
@@ -17,6 +18,7 @@ import { deleteOwnAccount } from "@/lib/accountDeletion.server";
 
 const TABLES = ["social_post_media", "social_post_media_uploads", "social_video_uploads", "social_post_extra_photos", "social_stories"];
 const USER = "00000000-0000-4000-8000-000000000259";
+const OTHER = "00000000-0000-4000-8000-000000000260";
 
 beforeEach(() => {
   state.admin = null;
@@ -32,12 +34,18 @@ function storageFixture(table: string, failLaterPage = false) {
   });
   const removed = new Set<string>();
   let authDeleted = false;
+  const recapDrafts = { owners: [USER, USER, OTHER], refuseDelete: false, ownersAtAuthDelete: [] as string[] };
   state.admin = createClient("https://deletion.example.test", "service-fixture-key", {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
       fetch: async (input, init) => {
         const url = new URL(String(input));
         if (url.pathname.startsWith("/rest/v1/rpc/")) return Response.json({ ok: true, crews: 0, released: 0 });
+        if (url.pathname === "/rest/v1/pending_plan_recaps" && init?.method === "DELETE") {
+          if (recapDrafts.refuseDelete) return Response.json({ message: "drafts unavailable" }, { status: 500 });
+          recapDrafts.owners = recapDrafts.owners.filter((owner) => url.searchParams.get("owner_id") !== `eq.${owner}`);
+          return new Response(null, { status: 204 });
+        }
         if (url.pathname.startsWith("/rest/v1/")) {
           if (url.pathname !== `/rest/v1/${table}`) return Response.json([]);
           const filter = url.searchParams.get(table === "social_stories" ? "id" : "object_key");
@@ -55,12 +63,15 @@ function storageFixture(table: string, failLaterPage = false) {
           return Response.json(ordered.filter((key) => cursor === undefined || key > cursor).slice(0, limit).map((object_key) => ({ object_key })));
         }
         if (url.pathname.startsWith("/auth/v1/admin/users/")) {
-          authDeleted = true;
+          if (init?.method === "DELETE") {
+            authDeleted = true;
+            recapDrafts.ownersAtAuthDelete = recapDrafts.owners;
+          }
           return Response.json({ id: USER });
         }
         if (url.pathname.startsWith("/storage/v1/object/list/")) return Response.json([]);
         if (url.pathname.startsWith("/storage/v1/object/") && init?.method === "DELETE") {
-          expect(authDeleted).toBe(true);
+          expect(authDeleted).toBe(false);
           const body = JSON.parse(String(init.body)) as { prefixes: string[] };
           for (const key of body.prefixes) removed.add(key);
           return Response.json([]);
@@ -69,7 +80,7 @@ function storageFixture(table: string, failLaterPage = false) {
       },
     },
   });
-  return { keys, removed, authDeleted: () => authDeleted };
+  return { keys, removed, recapDrafts, authDeleted: () => authDeleted };
 }
 
 describe("account deletion with the hosted 1000-row response cap", () => {
@@ -92,5 +103,19 @@ describe("account deletion with the hosted 1000-row response cap", () => {
     expect(fixture.authDeleted()).toBe(false);
     expect(fixture.removed.size).toBe(0);
   });
+});
 
+describe("the Plan recap drafts of a deleted account", () => {
+  it("go before the account does, and a refused clear keeps the account for a retry", async () => {
+    const { recapDrafts, authDeleted } = storageFixture("social_post_media");
+    recapDrafts.refuseDelete = true;
+
+    expect(await deleteOwnAccount(USER)).toBe("unavailable");
+    expect(authDeleted()).toBe(false);
+
+    recapDrafts.refuseDelete = false;
+    expect(await deleteOwnAccount(USER)).toBe("deleted");
+    expect(authDeleted()).toBe(true);
+    expect(recapDrafts.ownersAtAuthDelete).toEqual([OTHER]);
+  });
 });

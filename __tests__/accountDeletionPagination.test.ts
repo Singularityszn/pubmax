@@ -8,6 +8,7 @@ vi.mock("@/lib/supabase", () => ({
 vi.mock("@/lib/profileStore", () => ({
   profileStore: () => ({ getByUserId: async () => ({ id: "profile", handle: "person" }) }),
 }));
+vi.mock("@/lib/pendingPlanRecapStore", () => ({ pendingPlanRecapStore: () => ({ clearOwner: async () => {} }) }));
 vi.mock("@/lib/profileCoverCleanup.server", () => ({ evidenceCoverKeys: async () => [] }));
 
 import { deleteOwnAccount } from "@/lib/accountDeletion.server";
