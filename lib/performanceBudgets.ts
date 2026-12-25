@@ -769,7 +769,7 @@ export function resolveCountBoundary(input: PerfBoundaryInput): PerfBoundary {
   return { boundaryMs: Math.max(load, harnessReadyAtMs), source: "harness-ready" };
 }
 
-export type SampleSpread = {
+type SampleSpread = {
   min: number;
   max: number;
   /** How far the widest sample sits from the median, as a whole percentage. */
@@ -780,7 +780,7 @@ export type SampleSpread = {
  * How far apart one route's own samples sat. NaN in, NaN out: an unmeasurable
  * sample is not a narrow one.
  */
-export function perfSampleSpread(values: readonly number[]): SampleSpread {
+function perfSampleSpread(values: readonly number[]): SampleSpread {
   if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
     return { min: Number.NaN, max: Number.NaN, spreadPct: Number.NaN };
   }

@@ -14,7 +14,7 @@ import { discardBody } from "@/lib/responseBody";
  * could not run is a fact about us and says so rather than blaming the browser.
  */
 
-export const ADMIN_SESSION_UNREACHABLE_MESSAGE =
+const ADMIN_SESSION_UNREACHABLE_MESSAGE =
   "Could not reach the server. Try again.";
 const ADMIN_SESSION_REFUSED_FALLBACK = "Not authorised.";
 // The route's own 403 body is the bare "Not authorised.", which tells a
@@ -27,7 +27,7 @@ export const ADMIN_SESSION_NOT_KEPT_MESSAGE =
   "Sign-in did not stick - this page needs HTTPS.";
 export const ADMIN_SESSION_UNCONFIRMED_MESSAGE =
   "Could not confirm the sign-in. Try again.";
-export const ADMIN_SESSION_MISSING_TOKEN_MESSAGE = "Enter the admin token.";
+const ADMIN_SESSION_MISSING_TOKEN_MESSAGE = "Enter the admin token.";
 
 const ADMIN_SESSION_PATH = "/api/admin/session";
 const LEGACY_ADMIN_TOKEN_KEY = "pubmax_admin_token";

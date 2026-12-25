@@ -17,7 +17,7 @@ import type { Venue } from "@/lib/venues";
 // come up.
 
 /** The dated label a historic record may lend the card, or null. */
-export function historicAgeLabel(pub: Pick<HistoricPub, "era" | "dateLabel" | "sourced">): string | null {
+function historicAgeLabel(pub: Pick<HistoricPub, "era" | "dateLabel" | "sourced">): string | null {
   if (pub.sourced !== true || !pub.era) return null;
   const label = typeof pub.dateLabel === "string" ? pub.dateLabel.trim() : "";
   return label || null;

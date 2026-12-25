@@ -8,7 +8,7 @@ export type GetHomeHandoffVenue = {
   addressLine: string;
 };
 
-export type GetHomeHandoffLinkKind = "uber" | "citymapper" | "google_transit";
+type GetHomeHandoffLinkKind = "uber" | "citymapper" | "google_transit";
 
 export type GetHomeHandoffLink = {
   kind: GetHomeHandoffLinkKind;
@@ -78,7 +78,7 @@ export function uberRideHref(venue: GetHomeHandoffVenue): string | null {
   return `https://m.uber.com/looking?${params.toString()}`;
 }
 
-export function citymapperDirectionsHref(venue: GetHomeHandoffVenue): string {
+function citymapperDirectionsHref(venue: GetHomeHandoffVenue): string {
   const resolved = requireVenue(venue);
   const params = new URLSearchParams({
     startcoord: `${resolved.latitude},${resolved.longitude}`,
@@ -89,7 +89,7 @@ export function citymapperDirectionsHref(venue: GetHomeHandoffVenue): string {
 }
 
 /** Venue is the ORIGIN the user leaves from; the rider picks home in Google Maps. */
-export function googleMapsTransitHref(venue: GetHomeHandoffVenue): string {
+function googleMapsTransitHref(venue: GetHomeHandoffVenue): string {
   const resolved = requireVenue(venue);
   const params = new URLSearchParams({
     api: "1",
@@ -99,7 +99,7 @@ export function googleMapsTransitHref(venue: GetHomeHandoffVenue): string {
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-export function orderGetHomeLinkKinds(
+function orderGetHomeLinkKinds(
   decision: LastPintDecisionKind | null | undefined,
 ): GetHomeHandoffLinkKind[] {
   if (decision === "train_risk") {

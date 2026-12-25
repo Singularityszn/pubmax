@@ -104,7 +104,7 @@ export async function loadLondonFoodPlaces(
  * states; nothing about the row is inferred from it, it only decides which
  * counters the Lucia lens lists.
  */
-export function isMcDonaldsName(name: string): boolean {
+function isMcDonaldsName(name: string): boolean {
   return /^mc\s?donald['’]?s\b/i.test(name.trim());
 }
 

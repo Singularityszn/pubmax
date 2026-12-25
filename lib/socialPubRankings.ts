@@ -42,7 +42,7 @@ export function isSocialPubBand(value: unknown): value is SocialPubBand {
 }
 
 /** The score at a place inside a band of `count`: the top of the band first, its floor last. */
-export function socialPubBandScore(band: SocialPubBand, indexInBand: number, count: number): number {
+function socialPubBandScore(band: SocialPubBand, indexInBand: number, count: number): number {
   const { top, bottom } = BAND_RANGE[band];
   if (count <= 1) return top;
   const step = (top - bottom) / (count - 1);

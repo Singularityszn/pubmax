@@ -106,7 +106,7 @@ export function referralSignupClaimFromUrl(
 }
 
 /** A milestone this product recognises. Anything else is not one. */
-export function isReferralMilestone(value: unknown): value is ReferralMilestone {
+function isReferralMilestone(value: unknown): value is ReferralMilestone {
   return REFERRAL_MILESTONES.some((milestone) => milestone === value);
 }
 
@@ -155,7 +155,7 @@ export function nextReferralMilestone(
  * The mark itself. One line, said the same way on every surface it appears on.
  * An invalid milestone gets no mark rather than a broken one.
  */
-export function referralMark(value: unknown): string | null {
+function referralMark(value: unknown): string | null {
   const milestone = parseReferralMilestone(value);
   return milestone === null ? null : REFERRAL_MARKS[milestone].mark;
 }

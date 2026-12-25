@@ -394,10 +394,10 @@ export function trustChipStateFor(
 // ---------------------------------------------------------------------------
 
 /** The three door kinds. A surface renders the one it is handed and no other. */
-export type OverviewPriceDoorKind = "log" | "confirm" | "choose";
+type OverviewPriceDoorKind = "log" | "confirm" | "choose";
 
 /** ONE door per state. Written once so the sheet, the tests and the PR body agree. */
-export const OVERVIEW_PRICE_DOOR_KIND: Record<PintTrustState, OverviewPriceDoorKind> = {
+const OVERVIEW_PRICE_DOOR_KIND: Record<PintTrustState, OverviewPriceDoorKind> = {
   confirmed: "log",
   corroborated: "log",
   disputed: "choose",

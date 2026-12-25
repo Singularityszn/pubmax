@@ -19,7 +19,7 @@ export type PintDropWithSummary = {
   pending: number;
 };
 
-export const EMPTY_WITH_SUMMARY: PintDropWithSummary = { approved: [], pending: 0 };
+const EMPTY_WITH_SUMMARY: PintDropWithSummary = { approved: [], pending: 0 };
 
 const WITH_SEPARATOR_RE = /[,\s]+/;
 

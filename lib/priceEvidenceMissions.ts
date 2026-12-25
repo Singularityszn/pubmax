@@ -21,7 +21,7 @@ import { MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS } from "@/lib/priceEvidenceMission
 
 export { MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS } from "@/lib/priceEvidenceMissionLimits";
 
-export const PRICE_EVIDENCE_MISSION_REASONS = [
+const PRICE_EVIDENCE_MISSION_REASONS = [
   "provisional",
   "stale",
   "missing",

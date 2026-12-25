@@ -34,7 +34,6 @@ import {
 import { __resetPintDrops } from "@/lib/pintDrops";
 import {
   __resetMemoryProfiles,
-  __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
   profileStore,
 } from "@/lib/profileStore";

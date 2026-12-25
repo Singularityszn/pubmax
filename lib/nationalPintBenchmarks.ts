@@ -77,7 +77,7 @@ function isHttpsUrl(value: unknown): value is string {
 }
 
 /** A real calendar day, `YYYY-MM-DD`, that has already happened. */
-export function isPublishedDay(value: unknown, now: number = Date.now()): value is string {
+function isPublishedDay(value: unknown, now: number = Date.now()): value is string {
   if (!isNonEmptyString(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const ms = Date.parse(`${value}T00:00:00.000Z`);
   if (!Number.isFinite(ms)) return false;
@@ -208,16 +208,3 @@ export function nationalPintArc(row: NationalPintBenchmark): NationalPintArc | n
   };
 }
 
-const PUBLISHED_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-/** "21 May 2026" - the day a citation is checked against. */
-export function formatPublishedDay(publishedOn: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(publishedOn);
-  if (!match) return publishedOn;
-  const month = PUBLISHED_MONTHS[Number(match[2]) - 1];
-  if (!month) return publishedOn;
-  return `${Number(match[3])} ${month} ${match[1]}`;
-}

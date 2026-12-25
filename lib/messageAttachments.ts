@@ -57,7 +57,7 @@ import { normalizeHandle } from "@/lib/handleNormalize";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 /** The closed set. One message carries at most one of these. */
-export const MESSAGE_ATTACHMENT_KINDS = [
+const MESSAGE_ATTACHMENT_KINDS = [
   "photo",
   "venue",
   "contact",
@@ -80,7 +80,7 @@ export function isMessageAttachmentKind(
 /** Sentence noun for reader-facing copy, so one wording serves every message. */
 export const MESSAGE_PHOTO_NOUN = "Photo";
 /** Fallback aspect ratio for photos without usable stored dimensions. */
-export const MESSAGE_PHOTO_ASPECT_RATIO = 4 / 5;
+const MESSAGE_PHOTO_ASPECT_RATIO = 4 / 5;
 /** Server re-encode quality for message photos (mozjpeg). */
 export const MESSAGE_PHOTO_JPEG_QUALITY = 85;
 
@@ -184,17 +184,6 @@ export function messageContactProfileUrl(handle: string): Route {
   return profilePath(handle);
 }
 
-/**
- * A handle a message may carry. The SAME alphabet every other handle in the
- * product runs through, so a contact card can never name something the profile
- * routes could not look up.
- */
-export function isMessageContactHandle(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const normalized = normalizeHandle(value);
-  return normalized.length > 0 && normalized === value.trim().toLowerCase().replace(/^@+/, "");
-}
-
 /** The stored form: normalised once, at the door. */
 export function readMessageContactHandle(value: unknown): string | null {
   const normalized = normalizeHandle(value);
@@ -239,7 +228,7 @@ export function messageEventPlanUrl(planId: string): Route {
 const PLAN_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function isMessageEventPlanId(value: unknown): value is string {
+function isMessageEventPlanId(value: unknown): value is string {
   return typeof value === "string" && PLAN_ID.test(value.trim());
 }
 
@@ -279,12 +268,6 @@ export type MessageAttachmentWrite =
   | { kind: "event"; planId: string }
   | ({ kind: "poll" } & MessagePollWrite);
 
-/**
- * Which kinds a card is RESOLVED for on the read path (rule 5). A poll carries
- * its own ballot and a photo carries its own bytes, so neither is in here.
- */
-export const MESSAGE_RESOLVED_CARD_KINDS = ["venue", "contact", "event"] as const;
-
 // ── Copy ─────────────────────────────────────────────────────────────────────
 // Empty, refused and unreadable states say what happened and hand the reader
 // the next move. None of them leaks plumbing, and none of them slams the door.
@@ -311,7 +294,6 @@ export const MESSAGE_CONTACT_SEARCH_LABEL = "Whose handle?";
 export const MESSAGE_CONTACT_SEARCH_PLACEHOLDER = "handle";
 export const MESSAGE_EVENT_PICK_LABEL = "Which plan?";
 export const MESSAGE_EVENT_PICK_PLACEHOLDER = "Paste a plan link";
-
 
 export const MESSAGE_PHOTO_FAILED_LINE = "Could not send that photo. Try again.";
 
@@ -363,8 +345,8 @@ export const MESSAGE_EVENT_CARD_UNRESOLVED_LINE =
 export const MESSAGE_EVENT_CARD_PRIVACY_LINE =
   "The route shows to the crew. Open it to see if you're on it.";
 
-export const MESSAGE_EVENT_OPEN_LABEL = "Open the plan";
-export const MESSAGE_CONTACT_OPEN_LABEL = "Open profile";
+const MESSAGE_EVENT_OPEN_LABEL = "Open the plan";
+const MESSAGE_CONTACT_OPEN_LABEL = "Open profile";
 
 /** The accessible name of one contact card. Names the person, then the door. */
 export function messageContactCardLabel(card: MessageContactCard): string {

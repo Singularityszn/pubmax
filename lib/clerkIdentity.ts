@@ -48,14 +48,6 @@ function readClerkPublishableKey(): string | undefined {
   return key && key.trim() ? key.trim() : undefined;
 }
 
-/** True when the publishable key is a Clerk development instance (`pk_test_*`). */
-export function isClerkDevelopmentPublishableKey(
-  publishableKey: string | undefined = readClerkPublishableKey(),
-): boolean {
-  const key = publishableKey?.trim();
-  return Boolean(key?.startsWith("pk_test_"));
-}
-
 /**
  * Production deploys must not load Clerk with a development publishable key.
  * Preview and local dev keep the current behaviour so Social beta can still

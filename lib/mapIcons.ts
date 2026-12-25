@@ -30,16 +30,16 @@ import {
 
 export {
   PILL_BAND_PIPS,
-  PILL_BAND_RING_PX,
+  
   PILL_BOX,
   PILL_ICON_KEY_PREFIX,
   PILL_PIP,
-  PILL_RADIUS,
-  PILL_STRETCH,
+  
+  
   SELECTED_PILL_ICON_KEY_PREFIX,
   UNPRICED_PIN_FILL,
   VENUE_PIN_EDGE_WIDTH,
-  drinkPinKindFromCategories,
+  
   iconId,
   pillBandPipCount,
   pillIconKey,
@@ -934,15 +934,4 @@ export const MAP_ICON_SPECS: IconSpec[] = [
 
 // The landmark / TfL key lists, derived from the registry so they can never drift
 // out of sync with MAP_ICON_SPECS. Frozen readonly to signal they are lookup data.
-export const LANDMARK_ICON_KEYS: readonly string[] = MAP_ICON_SPECS.filter(
-  (s) => s.ns === "lm",
-).map((s) => s.key);
-
-export const TFL_ICON_KEYS: readonly string[] = MAP_ICON_SPECS.filter(
-  (s) => s.ns === "tfl",
-).map((s) => s.key);
-
-export const VENUE_PIN_ICON_KEYS: readonly string[] = MAP_ICON_SPECS.filter(
-  (s) => s.ns === "drink",
-).map((s) => s.key);
 

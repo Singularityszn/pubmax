@@ -163,7 +163,7 @@ const MAX_SLUG_BASE = 60;
  * Generate a deterministic slug candidate. See createCrawlStory for collision
  * handling and request-key retry guarantees.
  */
-export function slugify(title: string, stopIds: string[] = [], salt = 0): string {
+function slugify(title: string, stopIds: string[] = [], salt = 0): string {
   const base = String(title ?? "")
     .toLowerCase()
     .normalize("NFKD")

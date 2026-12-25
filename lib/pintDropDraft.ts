@@ -115,7 +115,7 @@ export function seededPintDropDraftForm(
   return { ...draftForm, price: priceSeed };
 }
 
-export function pintDropDraftStorageKey(venueId: string): string {
+function pintDropDraftStorageKey(venueId: string): string {
   return `${DRAFT_KEY_PREFIX}${encodeURIComponent(venueId)}`;
 }
 

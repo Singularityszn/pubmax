@@ -37,7 +37,7 @@ import type {
 
 const TABLE = "weather_recommendations";
 
-export const MAX_WEATHER_RECOMMENDATIONS_PER_VENUE = 20;
+const MAX_WEATHER_RECOMMENDATIONS_PER_VENUE = 20;
 
 export type WeatherRecommendationWrite = WeatherRecommendationInput & {
   actorHash: string;

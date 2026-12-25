@@ -75,7 +75,7 @@ function isHttps(url: string): boolean {
 // plain superscript number so the honest sourcing survives without a dead link.
 const CITATION_RE = /\[(\d+)\]/g;
 
-export function renderBuzzSummary(
+function renderBuzzSummary(
   summary: string,
   mentions: CityBuzzMention[],
 ): ReactNode[] {

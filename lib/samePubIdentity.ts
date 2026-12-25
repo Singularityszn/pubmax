@@ -10,7 +10,6 @@ import { systemOne, typesafeConfigured } from "@/lib/ai/typesafe";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import {
   cheapSamePubNameCandidate,
-  namesLikelySamePub,
   postcodeOutward,
 } from "../scripts/lib/venueCanonicalization.mjs";
 
@@ -143,11 +142,6 @@ export async function judgeSamePubPair(
     return { probability: Number.NaN, band: "refuse", model };
   }
   return { probability: answered, band: bandFromSamePubProbability(answered), model };
-}
-
-/** Keyless rule used by unit tests and `npm run dev` with no secrets. */
-export function keylessSamePubMatch(aNorm: string, bNorm: string): boolean {
-  return namesLikelySamePub(aNorm, bNorm);
 }
 
 export function requiresTypesafeKeyMessage(): string {

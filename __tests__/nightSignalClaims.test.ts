@@ -8,7 +8,7 @@ import {
 // The scheduled importer is JavaScript by design; this test keeps its trust
 // checks locked to the runtime validator.
 // @ts-expect-error no declaration file for the scheduled ingestion script
-import { approvedClaimsUnchanged, isValidNightSignalClaim, nightSignalBranchName } from "@/scripts/refresh_night_signal_claims.mjs";
+import { isValidNightSignalClaim } from "@/scripts/refresh_night_signal_claims.mjs";
 
 const claim = {
   id: "opening:venue-1:20260716",

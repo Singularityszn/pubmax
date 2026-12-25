@@ -22,7 +22,7 @@ export type VenueAccessibility = {
 
 // The three boolean facets the filter checkboxes map to. quietHours is a
 // display-only free-text note, not a filter, so it isn't in this set.
-export type AccessibilityFacet = "stepFree" | "accessibleToilet" | "seatedService";
+type AccessibilityFacet = "stepFree" | "accessibleToilet" | "seatedService";
 
 export type AccessibilityFilters = {
   stepFree: boolean;
@@ -38,7 +38,7 @@ export const EMPTY_ACCESSIBILITY_FILTERS: AccessibilityFilters = {
 
 // Human labels for each facet — shared by the filter checkboxes and the venue
 // chips so copy never drifts between the two surfaces.
-export const ACCESSIBILITY_FACET_LABELS: Record<AccessibilityFacet, string> = {
+const ACCESSIBILITY_FACET_LABELS: Record<AccessibilityFacet, string> = {
   stepFree: "Step-free entry",
   accessibleToilet: "Accessible toilet",
   seatedService: "Seated service",
@@ -70,19 +70,6 @@ const FACET_PREDICATES: Record<AccessibilityFacet, (venue: Venue) => boolean> = 
 
 // True when a venue has at least one KNOWN-true accessibility fact worth showing
 // as a chip (quietHours counts — a published quiet-hours note is a real fact).
-export function hasKnownAccessibility(venue: Venue): boolean {
-  return (
-    isKnownStepFree(venue) ||
-    isKnownAccessibleToilet(venue) ||
-    isKnownSeatedService(venue) ||
-    hasQuietHours(venue)
-  );
-}
-
-export function hasQuietHours(venue: Venue): boolean {
-  return typeof venue.accessibility?.quietHours === "string" &&
-    venue.accessibility.quietHours.trim().length > 0;
-}
 
 // ---------------------------------------------------------------------------
 // The core filter contract: an UNKNOWN field FAILS a positive filter. Filtering
@@ -110,7 +97,7 @@ export function anyAccessibilityFilterActive(filters: AccessibilityFilters): boo
 // The known-true accessibility facets on a venue, as facet keys — for rendering
 // the chip row (unknown/known-false facets are simply omitted, never shown as a
 // "No", per the honesty rule).
-export function knownAccessibilityFacets(venue: Venue): AccessibilityFacet[] {
+function knownAccessibilityFacets(venue: Venue): AccessibilityFacet[] {
   return (Object.keys(FACET_PREDICATES) as AccessibilityFacet[]).filter((facet) =>
     FACET_PREDICATES[facet](venue),
   );

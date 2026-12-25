@@ -27,7 +27,7 @@ import { isPlanId } from "@/lib/plan";
 export const MORNING_REENTRY_VERSION = 1 as const;
 
 /** Eligibility window after completion — long enough for the morning after. */
-export const MORNING_REENTRY_TTL_MS = 36 * 60 * 60 * 1000;
+const MORNING_REENTRY_TTL_MS = 36 * 60 * 60 * 1000;
 
 const PENDING_KEY = "pubmax:morning-reentry:pending:v1";
 const SHOWN_PREFIX = "pubmax:morning-reentry:shown:v1:";
@@ -99,7 +99,7 @@ export function parseCompletedNight(raw: string | null | undefined): CompletedNi
   return { version: MORNING_REENTRY_VERSION, planId: row.planId, title, completedAt: row.completedAt };
 }
 
-export function serializeCompletedNight(night: CompletedNight): string {
+function serializeCompletedNight(night: CompletedNight): string {
   return JSON.stringify({
     version: MORNING_REENTRY_VERSION,
     planId: night.planId,
@@ -108,7 +108,7 @@ export function serializeCompletedNight(night: CompletedNight): string {
   });
 }
 
-export type MorningReentryGateState = {
+type MorningReentryGateState = {
   /** The stored pending night, or null. */
   night: CompletedNight | null;
   /** Current epoch ms. */
@@ -126,7 +126,7 @@ export type MorningReentryGateState = {
  * only when a pending night exists, it has not been shown before, completion was
  * not this same session, and `now` sits inside [completedAt, completedAt + TTL].
  */
-export function shouldShowMorningCard(state: MorningReentryGateState): CompletedNight | null {
+function shouldShowMorningCard(state: MorningReentryGateState): CompletedNight | null {
   const { night } = state;
   if (!night) return null;
   if (state.alreadyShown) return null;

@@ -32,7 +32,6 @@ describe("venueMatch integrity", () => {
   });
 });
 
-import { __resetAreaNewsCache } from "@/lib/areaNews.server";
 import { defined } from "@/__tests__/helpers/defined";
 
 const FIXTURES: AreaNewsEntry[] = [

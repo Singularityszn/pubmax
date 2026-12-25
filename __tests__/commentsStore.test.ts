@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   cleanComment,
   memoryCommentsStore,
-  __addMemoryCommentForTest,
   __resetMemoryComments,
 } from "@/lib/commentsStore";
 

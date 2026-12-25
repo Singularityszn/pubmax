@@ -45,7 +45,7 @@ export type EntryDecision =
   | { kind: "route"; href: Route; reason: "native-first-run" | "shell-cold-start" };
 
 /** Whether this visit runs inside a native shell or an installed PWA. */
-export function isAppShell(ctx: Pick<EntryContext, "isNativeShell" | "isStandaloneDisplay">): boolean {
+function isAppShell(ctx: Pick<EntryContext, "isNativeShell" | "isStandaloneDisplay">): boolean {
   return ctx.isNativeShell || ctx.isStandaloneDisplay;
 }
 

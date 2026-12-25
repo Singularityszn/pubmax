@@ -15,7 +15,7 @@ import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 /** What a reader sees where a hidden-name post's handle would be. */
 export const HIDDEN_NAME_AUTHOR_LABEL = ANON_HANDLE_LABEL;
 
-export const HIDDEN_NAME_PUBLIC_ONLY_MESSAGE =
+const HIDDEN_NAME_PUBLIC_ONLY_MESSAGE =
   "A post with your name hidden is public. Choose Public to post it.";
 
 /** The composer's switch and the line under it. */

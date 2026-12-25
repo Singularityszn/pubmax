@@ -40,7 +40,7 @@ export const STREET_WALK_TRANSPORT_BASIS = `street walk at ${WALK_KMH} km/h alon
 
 // Cheap "runner" toggle (story 25 nicety): a steady easy-run pace. One extra
 // constant, no new distance math — the same leg distances, a different pace.
-export const RUN_KMH = 9;
+const RUN_KMH = 9;
 
 export type RoutePace = "walk" | "run";
 

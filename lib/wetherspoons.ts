@@ -108,7 +108,7 @@ function titleCase(value: string): string {
 }
 
 // Extract the slug from a /pub-menus/{slug}/ URL. Returns null for anything else.
-export function slugFromMenuUrl(url: string): string | null {
+function slugFromMenuUrl(url: string): string | null {
   try {
     const u = new URL(url);
     const m = u.pathname.match(MENU_PATH_RE);
@@ -123,7 +123,7 @@ export function slugFromMenuUrl(url: string): string | null {
 // a single trailing segment as locality. Best-effort — locality is only a
 // matching hint (name carries the weight), so a wrong split never fabricates a
 // match, it just weakens one.
-export function splitPubSlug(slug: string): { name: string; locality: string } {
+function splitPubSlug(slug: string): { name: string; locality: string } {
   const clean = slug.trim().toLowerCase();
   for (const tail of MULTIWORD_LOCALITY_TAILS) {
     if (clean.endsWith(`-${tail}`)) {
@@ -215,7 +215,7 @@ const CATEGORY_RULES: Array<{ test: RegExp; category: DrinkCategory }> = [
 
 // Map a Wetherspoons section label to our DrinkCategory, or null if unmappable
 // (caller DROPS the row — an unmappable section is never guessed at).
-export function mapSectionToCategory(section: string): DrinkCategory | null {
+function mapSectionToCategory(section: string): DrinkCategory | null {
   if (typeof section !== "string" || section.trim() === "") return null;
   for (const rule of CATEGORY_RULES) {
     if (rule.test.test(section)) return rule.category;

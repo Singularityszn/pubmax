@@ -43,7 +43,7 @@ export function canSendStepOutNudge(
 }
 
 /** Refuse any payload that smuggles pressure or streak language. */
-export function isAllowedStepOutNudgeCopy(text: string): boolean {
+function isAllowedStepOutNudgeCopy(text: string): boolean {
   return !BANNED_BODY.test(text);
 }
 

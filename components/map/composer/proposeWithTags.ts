@@ -58,7 +58,7 @@ async function postTags(dropId: string, handles: readonly string[]): Promise<{ o
  * nothing about that person. A transient failure is tried once more.
  * A handle already sent for this drop is skipped.
  */
-export async function proposeWithTags(dropId: string, handles: readonly unknown[]): Promise<boolean> {
+async function proposeWithTags(dropId: string, handles: readonly unknown[]): Promise<boolean> {
   if (!dropId || !Array.isArray(handles)) return false;
   const wanted: string[] = [];
   for (const raw of handles) {

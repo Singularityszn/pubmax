@@ -16,7 +16,7 @@ export function hasFoodWords(text: string): boolean {
 }
 
 /** Why a candidate figure on a permitted page did not become a row. */
-export const UK_PRICE_DROP_REASONS = [
+const UK_PRICE_DROP_REASONS = [
   "not-verbatim-on-page",
   "outside-category-band",
   "no-drink-word-nearby",
@@ -2444,7 +2444,7 @@ export function sitemapLocations(xml: string): string[] {
  * Getting this wrong in either direction costs one request and never a wrong
  * price: the answer only decides whether to ask again, never what a figure means.
  */
-export const EMPTY_RENDER_MAX_CHARS = 400;
+const EMPTY_RENDER_MAX_CHARS = 400;
 
 /** What a page that has not finished assembling itself says about itself. */
 const STILL_LOADING_MARKERS = ["content is loading", "loading..."] as const;

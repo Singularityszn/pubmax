@@ -60,7 +60,7 @@ export type PriceHistoryObservation = {
  * A calendar day, `YYYY-MM-DD`, that really exists and is not in the future.
  * A future historical price is a data error by definition.
  */
-export function isValidObservedOn(value: unknown, now: number = Date.now()): value is string {
+function isValidObservedOn(value: unknown, now: number = Date.now()): value is string {
   if (!isNonBlankString(value)) return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const ms = Date.parse(`${value}T00:00:00.000Z`);
@@ -262,11 +262,3 @@ export function formatObservedMonth(observedOn: string): string {
   return month ? `${month} ${match[1]}` : (match[1] ?? observedOn);
 }
 
-/** "14 July 2013" — the full day, for the source line and the accessible name. */
-export function formatObservedDay(observedOn: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(observedOn);
-  if (!match) return observedOn;
-  const month = MONTHS[Number(match[2]) - 1];
-  if (!month) return observedOn;
-  return `${Number(match[3])} ${month} ${match[1]}`;
-}

@@ -53,7 +53,7 @@ import { PATCH, POST } from "@/app/api/identity/onboarding/route";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
-import { __resetMemoryProfiles, __tombstoneMemoryProfile } from "@/lib/profileStore";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
 
 function onboard(userId: string, handle: string): Promise<Response> {
   authState.userId = userId;

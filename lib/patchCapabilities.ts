@@ -39,7 +39,7 @@ import {
  * street), wider than the 12-min "near me" ring (lib/nearMeAnswer.ts). Evidence
  * within ~1.2 km of the patch centre counts toward that patch's footprint.
  */
-export const PATCH_FOOTPRINT_KM = 1.2;
+const PATCH_FOOTPRINT_KM = 1.2;
 
 /**
  * Evidence floors, per capability: the count at or above which a capability is
@@ -164,7 +164,7 @@ export function countPatchEvidence(
 }
 
 /** Map a count to an availability against a capability's evidence floor. */
-export function availabilityForCount(
+function availabilityForCount(
   count: number,
   floors: { available: number; limited: number },
 ): CapabilityAvailability {

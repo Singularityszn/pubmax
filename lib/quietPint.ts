@@ -31,11 +31,11 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvidence";
 
 /** The calm cohort sees a tight handful, not a wall. Between MIN and LIMIT. */
-export const QUIET_PINT_LIMIT = 5;
+const QUIET_PINT_LIMIT = 5;
 /** Below this the module fails soft: a lone pick is Pub of the Day's job, not a
  *  "quiet pint" set. With 346 cited historic pubs this floor is only ever hit
  *  in tests or a stripped dataset. */
-export const QUIET_PINT_MIN = 3;
+const QUIET_PINT_MIN = 3;
 
 // The structural candidate shape — deliberately the subset of a cited historic
 // pub this derivation needs, so any surface with heritage-cited venues can build

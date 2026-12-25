@@ -402,11 +402,11 @@ export function drinkPinKindFromCategories(
 }
 
 export const PILL_BOX = { width: 44, height: 26 } as const;
-export const PILL_RADIUS = 10;
-export const PILL_BAND_RING_PX = 1.5;
+const PILL_RADIUS = 10;
+const PILL_BAND_RING_PX = 1.5;
 export const PILL_BAND_PIPS: readonly [number, number, number, number] = [1, 2, 3, 0];
 export const PILL_PIP = { x: 7.5, radius: 1.35, pitch: 4.2 } as const;
-export const PILL_STRETCH: IconStretch = {
+const PILL_STRETCH: IconStretch = {
   x: [[14, 34]],
   y: [[10, 16]],
   content: [12, 5, 35, 21],

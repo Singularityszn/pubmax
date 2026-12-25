@@ -2,7 +2,7 @@ import { serializeInlineScriptJson } from "@/lib/inlineScriptJson";
 
 const SAFE_FALLBACK_MESSAGE = "Something went wrong. Try again.";
 
-export const OFFLINE_RETRY_MESSAGE = "You look offline. Reconnect, then try again.";
+const OFFLINE_RETRY_MESSAGE = "You look offline. Reconnect, then try again.";
 export const INVITE_LINK_FALLBACK_MESSAGE = "Could not mint an invite link.";
 export const RATE_LIMIT_RETRY_MESSAGE = "Please wait a moment before trying again.";
 

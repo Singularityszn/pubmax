@@ -108,7 +108,7 @@ function toState(
 
 // Pub-voice copy for each decision state (user story 21) — this is the whole
 // point: it should read like PUBMAXX, not a transit dashboard.
-export function lastRideLabelForVenue(
+function lastRideLabelForVenue(
   rideLabel: string,
   venueKind: VenueKind | undefined,
 ): string {
@@ -117,7 +117,7 @@ export function lastRideLabelForVenue(
     : rideLabel;
 }
 
-export function lastRideDecisionCopy(
+function lastRideDecisionCopy(
   kind: LastPintDecisionKind,
   modeLabel: string,
   provider: string | undefined,
@@ -157,7 +157,7 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
-export function provenanceCopyForDepartures(
+function provenanceCopyForDepartures(
   departures: LastTrainResult["departures"] | undefined,
 ): string {
   const hasLiveDepartures = (departures ?? []).some((d) => d.live);
@@ -166,7 +166,7 @@ export function provenanceCopyForDepartures(
     : "Scheduled times from TfL, not a live feed.";
 }
 
-export function provenanceCopyForResult(
+function provenanceCopyForResult(
   data: Partial<LastRideResult> | LastTrainResult,
 ): string {
   const ride = data as Partial<LastRideResult>;
@@ -180,7 +180,7 @@ export function provenanceCopyForResult(
 // (lib/stationWalkAccess) prints the minutes the leave-by clock was built
 // from, because that is what the reader is budgeting. Anything else keeps the
 // distance TfL reported, which is a straight line, so it stays approximate.
-export function stationWalkCopy(
+function stationWalkCopy(
   result: Pick<LastTrainResult, "station" | "decision" | "walkBasis">,
 ): string | null {
   const minutes = result.decision?.walkMinutesEstimate;

@@ -52,7 +52,7 @@ export function guestBrowseHref(from: string | null): Route {
  * borrowed the sign-in door title told first-timers they had been here.
  */
 
-export const LOGIN_FIRST_TIME_TITLE = "Sign in or create your account";
+const LOGIN_FIRST_TIME_TITLE = "Sign in or create your account";
 
 /** The browser tab's title for each door. */
 export function loginPageTitle(intent: ArrivalIntent): string {
@@ -107,7 +107,7 @@ export function loginPageHasSessionHint({
  * not-configured notice is the whole answer there and a skeleton would
  * promise something that never comes.
  */
-export function loginPageShowsSkeleton({
+function loginPageShowsSkeleton({
   sessionKnown,
   hasAuthSurface,
   hasSessionHint,

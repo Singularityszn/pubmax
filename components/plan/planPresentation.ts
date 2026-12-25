@@ -42,7 +42,7 @@ export function shareCopyForPlan(
   });
 }
 
-export function stopsFromConcierge(
+function stopsFromConcierge(
   venues: ReadonlyArray<{ id: string; name: string }>,
 ): Array<{ venueId: string; venueName: string }> {
   return venues.slice(0, 8).flatMap((venue) => {

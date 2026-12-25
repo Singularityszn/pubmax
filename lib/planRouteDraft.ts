@@ -20,7 +20,7 @@ const PLAN_ROUTE_DRAFT_STORAGE_VERSION = 2 as const;
 const PLAN_ROUTE_DRAFT_MAX_RAW_BYTES = 40 * 1024;
 // Older responses can contain eleven separate checks plus price and dietary notices.
 const MAX_ROUTE_WARNINGS = 13;
-export const PLAN_ROUTE_DRAFT_TTL_MS = DAY_MS;
+const PLAN_ROUTE_DRAFT_TTL_MS = DAY_MS;
 const PLAN_ROUTE_DRAFT_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 const PLAN_ROUTE_DRAFT_ORIGINS = [

@@ -27,7 +27,7 @@ export function planAcceptanceTelemetry(value: unknown, anchor: GeneratedPlanAnc
  * The unsigned lock count. It needs the server's attribution and nothing else,
  * and stays inside the one-to-ten band the sanitizer accepts.
  */
-export function crawlLockedTelemetry(value: unknown, stops: number): { stops: number } | null {
+function crawlLockedTelemetry(value: unknown, stops: number): { stops: number } | null {
   if (!serverPlanCreationAttribution(value) || !Number.isInteger(stops) || stops < 1 || stops > 10) return null;
   return { stops };
 }

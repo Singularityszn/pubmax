@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { __resetPintDrops } from "@/lib/pintDrops";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 import {
   buildPintReceipt,

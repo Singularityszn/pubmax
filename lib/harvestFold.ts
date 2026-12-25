@@ -405,7 +405,7 @@ export function loreNameTownGate(
   return "pass";
 }
 
-export function loreMayFold(input: {
+function loreMayFold(input: {
   text: string;
   name: string;
   town: string | null;

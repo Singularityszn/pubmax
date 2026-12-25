@@ -61,13 +61,6 @@ export function retireMapOpeningLocation(storage?: Storage | null): void {
   }
 }
 
-export function resolveMapOpeningLocation(
-  lastKnown: MapOpeningLocation | null,
-  cityDefault: MapOpeningLocation,
-): MapOpeningLocation {
-  return validLocation(lastKnown) ? lastKnown : cityDefault;
-}
-
 export function resolveMapOpeningView(
   cityView: MapOpeningView,
   location: MapOpeningLocation | null,

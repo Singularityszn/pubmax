@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export async function openHeaderMore(page: Page): Promise<Locator> {
+async function openHeaderMore(page: Page): Promise<Locator> {
   const trigger = page.getByRole("navigation", { name: "Site navigation", exact: true })
     .getByRole("button", { name: "More pages", exact: true });
   await expect(trigger).toBeEnabled();

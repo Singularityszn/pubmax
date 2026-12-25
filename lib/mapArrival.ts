@@ -14,7 +14,7 @@ export function isDrinkShapeArrival(search: string): boolean {
  * Curated / featured crawl deep-links (`?crawl=` or `?pubs=` + `mode=build`).
  * Map-first: show the polyline + mapped-route chip; keep the planner closed.
  */
-export function isCuratedCrawlArrival(search: string): boolean {
+function isCuratedCrawlArrival(search: string): boolean {
   return /[?&]crawl=/.test(search) || (/[?&]pubs=/.test(search) && /[?&]mode=build/.test(search));
 }
 
@@ -45,9 +45,9 @@ export function shouldFitQueryVenuesOnArrival(search: string): boolean {
  * opening a venue sheet. Only an explicit `sel` restores a sheet. A query
  * with no matches leaves the camera still.
  */
-export type QueryRestoreFit = "fit-matches" | "none";
+type QueryRestoreFit = "fit-matches" | "none";
 
-export function resolveQueryRestoreFit(matchCount: number): QueryRestoreFit {
+function resolveQueryRestoreFit(matchCount: number): QueryRestoreFit {
   if (matchCount <= 0) return "none";
   return "fit-matches";
 }

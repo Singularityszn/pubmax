@@ -13,7 +13,7 @@
 // A plain-node CLI imports this module, so it imports nothing.
 
 /** A chain may never become a crawl. Five hops covers www, https and a slash. */
-export const HARVEST_REDIRECT_HOP_LIMIT = 5;
+const HARVEST_REDIRECT_HOP_LIMIT = 5;
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 

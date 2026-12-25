@@ -129,7 +129,7 @@ type PubOfTheDayRefusalId =
   | "unnamed-subject"
   | "taxonomy-only";
 
-export type PubOfTheDayRefusal = { id: PubOfTheDayRefusalId; why: string };
+type PubOfTheDayRefusal = { id: PubOfTheDayRefusalId; why: string };
 
 /**
  * Compare a name and a sentence the way a reader does, not the way a string
@@ -371,17 +371,3 @@ export function pickPubOfTheDay(
   return eligible[londonDayIndex(now) % eligible.length] ?? null;
 }
 
-/**
- * Why each candidate was refused, for a person fixing the source record. Never
- * rendered.
- */
-export function pubOfTheDayRefusals(
-  candidates: readonly PubOfTheDayCandidate[],
-): { name: string; refusal: PubOfTheDayRefusal }[] {
-  const refusals: { name: string; refusal: PubOfTheDayRefusal }[] = [];
-  for (const candidate of candidates ?? []) {
-    const verdict = judgePubOfTheDay(candidate);
-    if (!verdict.ok) refusals.push({ name: candidate.name, refusal: verdict.refusal });
-  }
-  return refusals;
-}

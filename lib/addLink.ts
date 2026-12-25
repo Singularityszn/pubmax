@@ -110,7 +110,7 @@ export function addLinkAwareDestination(
 export type AddLinkStorage = DoorMarkerStorage;
 
 /** How long a taken door still counts as this device's own return (lib/doorMarker.ts). */
-export const ADD_LINK_DOOR_TTL_MS = 30 * 60_000;
+const ADD_LINK_DOOR_TTL_MS = 30 * 60_000;
 
 function doorMarkerKey(target: string): string | null {
   const handle = normalizeHandle(target);
@@ -180,13 +180,6 @@ export function shouldAutoAdd(input: {
   if (!viewer || !target) return false;
   return viewer !== target;
 }
-
-/**
- * What the analytics rail is told. Never a handle, only which door was taken
- * and how the add went. Both sets are in the registry's own closed value list.
- */
-export type AddLinkDoorOutcome = "create" | "signin";
-export type AddLinkAddOutcome = "added" | "failed" | "unavailable";
 
 export const ADD_LINK_SURFACE = "add-link";
 

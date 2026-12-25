@@ -49,22 +49,22 @@ import {
 } from "./buildPubsScene";
 export {
   buildPubs,
-  CLUSTER_CASING_PX,
-  CLUSTER_COLLISION_PADDING,
-  CLUSTER_DISC_SMALL_FROM_ZOOM,
+  
+  
+  
   CLUSTER_FILL_OPACITY,
-  CLUSTER_LABEL_HALF_HEIGHT_EM,
-  CLUSTER_MAX_RADIUS_PX,
-  CLUSTER_MIN_RADIUS_PX,
-  CLUSTER_RING_PX,
+  
+  
+  
+  
   CLUSTER_STROKE_OPACITY,
-  CONFIRMED_BADGE_STROKE_PX,
-  PIN_HALO_ENVELOPE_PX,
-  PIN_PRICE_LABEL_PADDING,
+  
+  
+  
   PROVISIONAL_BADGE_OFFSET_PX,
   PROVISIONAL_BADGE_RADIUS_MAX_PX,
-  SELECTED_PRICE_PILL_SCALE,
-  clusterCaptionTopPx,
+  
+  
 } from "./buildPubsScene";
 import { raisePalPicksScrim } from "./palPicksScrim";
 import { buildLegRoute } from "./legRouteScene";
@@ -112,7 +112,7 @@ const UK_BASE_MIN_ZOOM = PIN_MIN_ZOOM;
 // A pub OSM maps with no name (UkBasePub.unnamed) is a bare "Pub" pin, and a
 // city full of them says nothing. They wait for street level, on a layer of
 // their own because they wear the generic name rather than the units tag.
-export const UK_BASE_UNNAMED_MIN_ZOOM = 16;
+const UK_BASE_UNNAMED_MIN_ZOOM = 16;
 
 /** Every base pin that has a name; the unnamed ones ride `uk-base-unnamed-point`. */
 const UK_BASE_NAMED_FILTER: maplibregl.ExpressionSpecification = [
@@ -150,7 +150,7 @@ export function ukBaseUnnamedBadgeFilter(
 // Base pins are visibly second-class: roughly half a curated pin's footprint
 // and never fully opaque, so a street with both reads as "priced pubs, plus
 // some we know nothing about" rather than as two equal pin families.
-export const UK_BASE_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = [
+const UK_BASE_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["zoom"],
@@ -161,7 +161,7 @@ export const UK_BASE_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = [
   17,
   0.8,
 ];
-export const UK_BASE_ICON_OPACITY = 0.85;
+const UK_BASE_ICON_OPACITY = 0.85;
 
 /**
  * Recorded pints and the Spoons ranking use the existing pint sprites.
@@ -225,7 +225,7 @@ const ROUTE_CASING_WIDTH: maplibregl.ExpressionSpecification = [
 // symbols. Below it a landmark icon gives way where a pub cluster or pin
 // already occupies the spot; at/above it (the landmark-inspector camera flies
 // to 15) the curated icon is the hero and always draws.
-export const LANDMARK_ICON_PRIORITY_ZOOM = 14;
+const LANDMARK_ICON_PRIORITY_ZOOM = 14;
 
 // A landmark is information about the place, not a mark to find a pint by, so
 // it sits at 22px (0.73 of the 30px box) from the overview to street level and
@@ -234,8 +234,8 @@ export const LANDMARK_ICON_PRIORITY_ZOOM = 14;
 // pictogram is the hero (Piccadilly Circus must read like the London Eye). It
 // used to be 0.9 at z12 and 1.35 at z15, 27px and 40px, which out-weighed the
 // 28px pins the map exists to show.
-export const LANDMARK_ICON_SIZE_PX = 22;
-export const LANDMARK_INSPECTOR_ICON_SIZE_PX = 36;
+const LANDMARK_ICON_SIZE_PX = 22;
+const LANDMARK_INSPECTOR_ICON_SIZE_PX = 36;
 const LANDMARK_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = [
   "interpolate",
   ["linear"],
@@ -1043,7 +1043,7 @@ export function buildUkBase(ctx: SceneCtx) {
  * base pubs, so a base pub, and every curated pin above both, wins the
  * collision and a restaurant never hides a pub.
  */
-export const LONDON_RESTAURANT_ICON = iconId("drink", venuePinIconKey("fork", 3));
+const LONDON_RESTAURANT_ICON = iconId("drink", venuePinIconKey("fork", 3));
 
 export function buildLondonRestaurants(ctx: SceneCtx) {
   const { map, tokens, dark, addLayerOnce, londonRestaurantData, selectedId } = ctx;

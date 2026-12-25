@@ -50,7 +50,7 @@ const CONTEXT_DEV_REQUEST_TIMEOUT_MS = 60_000;
  * hour per retry. Past this ceiling the answer is that we are rate limited,
  * which the next scheduled run can act on, rather than a job that hangs.
  */
-export const CONTEXT_DEV_MAX_RETRY_AFTER_MS = 30_000;
+const CONTEXT_DEV_MAX_RETRY_AFTER_MS = 30_000;
 
 /**
  * Requests ONE run may send, counting retries, so a retry storm spends the run
@@ -92,7 +92,7 @@ export function createContextDevBudget(limit: number = CONTEXT_DEV_RUN_REQUEST_B
   };
 }
 
-export type ContextDevFailure = {
+type ContextDevFailure = {
   code: string;
   message: string;
   retryable: boolean;
@@ -207,7 +207,7 @@ export type ContextDevCallOptions = {
   robots?: RobotsChecker;
 };
 
-export function contextDevApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
+function contextDevApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
   const key = env.CONTEXT_DEV_API_KEY?.trim();
   return key ? key : null;
 }
@@ -391,7 +391,7 @@ async function attempt<Raw, Value>(
  * gate that can never be turned off: a host `lib/harvest/sourcePolicy.ts`
  * refuses is refused here whatever else a caller passes.
  */
-export function contextDevUrlRefusal(url: string, options: ContextDevCallOptions = {}): ContextDevFailure | null {
+function contextDevUrlRefusal(url: string, options: ContextDevCallOptions = {}): ContextDevFailure | null {
   if (!isHarvestableOperatorUrl(url)) {
     return {
       code: "SOURCE_REFUSED",

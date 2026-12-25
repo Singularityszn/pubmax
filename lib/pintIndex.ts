@@ -285,11 +285,6 @@ const PUBLISHED_EDITION_CSV_COLUMNS = LEAGUE_CSV_COLUMNS.filter(
 /** The live export's columns, in order. */
 export const LEAGUE_CSV_HEADER = LEAGUE_CSV_COLUMNS.map((column) => column.name);
 
-/** The columns every published edition was frozen with. */
-export const PUBLISHED_EDITION_CSV_HEADER = PUBLISHED_EDITION_CSV_COLUMNS.map(
-  (column) => column.name,
-);
-
 function toCsv(
   columns: readonly LeagueCsvColumn[],
   snapshot: PintIndexSnapshot,

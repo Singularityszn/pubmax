@@ -24,7 +24,7 @@ function notifyActiveRoundChange(): void {
 }
 
 /** Trim + uppercase alphabet filter via normalizeRoundCode (canonical storage form). */
-export function normalizeRoundCodeForStorage(code: string): string {
+function normalizeRoundCodeForStorage(code: string): string {
   return normalizeRoundCode(code);
 }
 

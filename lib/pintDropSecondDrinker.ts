@@ -95,15 +95,6 @@ export type PintDropConfirmationOutcome =
   | { status: "awaiting_second_drinker" }
   | { status: "unavailable" };
 
-export const PINT_DROP_CONFIRMATION_OUTCOMES = [
-  "confirmed",
-  "already_confirmed",
-  "same_reporter",
-  "price_disagrees",
-  "awaiting_second_drinker",
-  "unavailable",
-] as const;
-
 function isConfirmationRecord(value: unknown): value is PintDropConfirmation {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;

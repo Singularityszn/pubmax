@@ -54,7 +54,7 @@ export type HapticOccasion =
    */
   | "heading-aligned";
 
-export type HapticEngine =
+type HapticEngine =
   | { kind: "impact"; style: "Light" | "Medium" | "Heavy" }
   | { kind: "notification"; style: "Success" | "Warning" | "Error" };
 
@@ -74,15 +74,12 @@ const OCCASION_ENGINE: Record<HapticOccasion, HapticEngine> = {
   "heading-aligned": { kind: "impact", style: "Light" },
 };
 
-/** Every occasion, in table order. The fence reads this rather than a copy. */
-export const HAPTIC_OCCASIONS = Object.keys(OCCASION_ENGINE) as HapticOccasion[];
-
 /** The engine an occasion plays on. Pure; exported for the contract test. */
-export function hapticEngineFor(occasion: HapticOccasion): HapticEngine {
+function hapticEngineFor(occasion: HapticOccasion): HapticEngine {
   return OCCASION_ENGINE[occasion];
 }
 
-export type HapticGateState = {
+type HapticGateState = {
   /** Native shell only - always false (never buzz) on web/SSR. */
   isNative: boolean;
   /** The device has asked for reduced motion. */
@@ -93,7 +90,7 @@ export type HapticGateState = {
  * Pure gate - exported for unit testing. No plugin, storage or DOM access.
  * Both conditions are hard: web never buzzes, and reduced motion never buzzes.
  */
-export function shouldPlayHaptic(state: HapticGateState): boolean {
+function shouldPlayHaptic(state: HapticGateState): boolean {
   if (!state.isNative) return false;
   if (state.reducedMotion) return false;
   return true;
@@ -104,7 +101,7 @@ export function shouldPlayHaptic(state: HapticGateState): boolean {
  * played it, false when skipped or unavailable - and NEVER rejects, so a
  * caller may fire it beside a receipt without a catch and without an await.
  */
-export async function playHaptic(occasion: HapticOccasion): Promise<boolean> {
+async function playHaptic(occasion: HapticOccasion): Promise<boolean> {
   if (!shouldPlayHaptic({ isNative: isNativeApp(), reducedMotion: prefersReducedMotion() })) {
     return false;
   }

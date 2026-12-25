@@ -40,7 +40,7 @@ export function lastRideProviderForCity(cityId: CityId): LastRideProviderId | nu
 }
 
 /** API path for the city's last-ride provider. */
-export function lastRideApiPath(cityId: CityId): string | null {
+function lastRideApiPath(cityId: CityId): string | null {
   switch (cityId) {
     case "manchester":
       return "/api/last-tram";

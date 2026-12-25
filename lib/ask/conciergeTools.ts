@@ -18,7 +18,6 @@ import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import {
   OCCUPANCY_LEVEL_LABELS,
-  OCCUPANCY_LEVELS,
   parseOccupancyLevel,
   type OccupancyLevel,
 } from "@/lib/occupancy";
@@ -27,8 +26,8 @@ import { rowEffectiveEnd } from "@/lib/whatsOn";
 
 export {
   OCCUPANCY_LEVEL_LABELS,
-  OCCUPANCY_LEVELS,
-  parseOccupancyLevel,
+  
+  
 };
 
 // ---------------------------------------------------------------------------
@@ -340,7 +339,7 @@ export function isWorkFriendlyVenueKind(
  * Nothing in the London pack carries a seat, a plug or a wifi fact today, so
  * the tool says so rather than handing back a pub and calling it a desk.
  */
-export const FIND_DESK_NO_SEAT_DATA =
+const FIND_DESK_NO_SEAT_DATA =
   "No seat data yet. Nobody has logged a desk-friendly seat, a plug or wifi anywhere, so I won't point you at one.";
 
 /**

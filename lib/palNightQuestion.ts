@@ -88,7 +88,7 @@ export function palNightInviteText(palName: string): string {
   return `${name}'s got a plan for tonight. Can you make it?`;
 }
 
-export function palNightChoice(id: unknown): PalNightChoice | null {
+function palNightChoice(id: unknown): PalNightChoice | null {
   return PAL_NIGHT_CHOICES.find((choice) => choice.id === id) ?? null;
 }
 

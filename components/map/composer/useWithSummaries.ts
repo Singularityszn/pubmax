@@ -24,7 +24,7 @@ const EMPTY: WithSummaryMap = new Map();
  * The ids worth asking about: stored drops only (an optimistic row has no id
  * the server knows), each once, in list order, at most one batch.
  */
-export function withSummaryIds(drops: ReadonlyArray<{ id: string; optimistic?: unknown }>): string[] {
+function withSummaryIds(drops: ReadonlyArray<{ id: string; optimistic?: unknown }>): string[] {
   const ids: string[] = [];
   for (const drop of drops) {
     if (drop.optimistic || !DROP_ID.test(drop.id) || ids.includes(drop.id)) continue;
@@ -39,7 +39,7 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 const defaultFetcher: Fetcher = (url, init) => authedFetch(url, init, { requiresIdentity: false });
 
 /** Read the summaries for these drops in one request. Any failure is no lines. */
-export async function fetchWithSummaries(
+async function fetchWithSummaries(
   ids: readonly string[],
   fetcher: Fetcher = defaultFetcher,
   signal?: AbortSignal,

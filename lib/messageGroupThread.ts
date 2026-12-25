@@ -38,13 +38,6 @@ import { cleanText } from "@/lib/textClean";
 const CONVERSATION_KINDS = ["direct", "group"] as const;
 export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
 
-export function isConversationKind(value: unknown): value is ConversationKind {
-  return (
-    typeof value === "string" &&
-    (CONVERSATION_KINDS as readonly string[]).includes(value)
-  );
-}
-
 /**
  * Opening needs THREE people, counting the creator (see rule 2). The
  * ceiling is a room, not a broadcast: past a dozen people a thread stops being

@@ -65,7 +65,7 @@ export function resolvePubPalToolQuery(input: {
   return refineVenueLocalityFollowUp(query, priorUsers?.at(-1), priorUsers) ?? query;
 }
 
-export function enrichPubPalToolArgs(
+function enrichPubPalToolArgs(
   toolName: string,
   args: AskToolArgs,
   query: string,

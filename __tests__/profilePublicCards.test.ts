@@ -29,8 +29,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({
 import {
   supabaseProfileStore,
   __resetMemoryProfiles,
-  __seedMemoryOwnedProfile,
-  __tombstoneMemoryProfile,
 } from "@/lib/profileStore";
 
 type Row = Record<string, unknown>;

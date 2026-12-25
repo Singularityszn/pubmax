@@ -12,7 +12,7 @@ import { WEB_ONBOARDING_START_HREF } from "@/lib/firstRunRoute";
 import { isNativeApp } from "@/lib/nativePlatform";
 
 /** The words on the chip. Exported so the pins read the same string. */
-export const NEAR_ONBOARDING_CHIP_LABEL = "New here? Set a budget and choose an area";
+const NEAR_ONBOARDING_CHIP_LABEL = "New here? Set a budget and choose an area";
 
 /**
  * The first-run setup, OFFERED rather than imposed (owner decision 16 Oct

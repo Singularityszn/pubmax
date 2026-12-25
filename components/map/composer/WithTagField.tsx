@@ -19,13 +19,13 @@ type Props = {
 const TOKEN_SPLIT = /([,\s]+)/;
 
 /** The token the writer is typing now: the text after the last separator. */
-export function currentWithToken(value: string): string {
+function currentWithToken(value: string): string {
   const parts = value.split(TOKEN_SPLIT);
   return parts.at(-1) ?? "";
 }
 
 /** Replace the token being typed with a picked handle and a separator. */
-export function pickWithHandle(value: string, handle: string): string {
+function pickWithHandle(value: string, handle: string): string {
   const token = currentWithToken(value);
   const head = value.slice(0, value.length - token.length);
   return `${head}@${handle}, `;

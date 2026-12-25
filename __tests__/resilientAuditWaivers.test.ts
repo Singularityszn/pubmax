@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // map. CLI cases exercise the current configuration.
 
 // @ts-expect-error - plain .mjs build script, no type declarations
-import { auditFailureExitCode, classifyFindings } from "../scripts/resilient-audit.mjs";
+import { classifyFindings } from "../scripts/resilient-audit.mjs";
 
 const WAIVED_URL = "https://github.com/advisories/GHSA-xxxx-waived-zzzz";
 const OTHER_URL = "https://github.com/advisories/GHSA-xxxx-yyyy-zzzz";

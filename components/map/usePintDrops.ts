@@ -192,7 +192,7 @@ function rereadLaneOnMint(
  */
 export type DropReceiptWait = "bill" | "unchecked" | null;
 
-export function dropReceiptWait(data: { drop?: unknown; billCheck?: unknown }): DropReceiptWait {
+function dropReceiptWait(data: { drop?: unknown; billCheck?: unknown }): DropReceiptWait {
   if (data.billCheck === "reading") return "bill";
   return isUncheckedPrice(data.drop as Parameters<typeof isUncheckedPrice>[0]) ? "unchecked" : null;
 }

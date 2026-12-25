@@ -34,7 +34,7 @@ export function isRatingKind(value: unknown): value is RatingKind {
 }
 
 /** The closed set of legal star values: 1–5 in half-star steps. */
-export const RATING_VALUES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
+const RATING_VALUES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
 export type RatingValue = (typeof RATING_VALUES)[number];
 
 /** Ratings are hidden (shown: false) under this many votes — a handful of
@@ -44,14 +44,14 @@ export const MIN_VOTES_TO_SHOW = 10;
 /** The Bayesian prior weight C: the aggregate behaves as if C phantom votes at
  *  the prior mean were already cast. C = 10 matches the vote floor — an item
  *  at the floor is weighted half by its own votes, half by the prior. */
-export const PRIOR_WEIGHT = 10;
+const PRIOR_WEIGHT = 10;
 
 /** Stand-in for the global/site mean until enough site-wide votes exist to
  *  measure one. 3.5 reflects the well-documented positive skew of consumer
  *  star ratings (people mostly rate things they liked) without flattering:
  *  midpoint 3, nudged up half a star. Callers should inject the MEASURED site
  *  mean via `priorMean` once the corpus supports it. */
-export const DEFAULT_PRIOR_MEAN = 3.5;
+const DEFAULT_PRIOR_MEAN = 3.5;
 
 import { DAY_MS } from "@/lib/dayMs";
 

@@ -21,7 +21,7 @@ const STREET_ROUND_ACTIONS = [
 export type StreetRoundAction = (typeof STREET_ROUND_ACTIONS)[number];
 
 // Allowed prop keys per event. An empty list means none. The emitter fence rejects unused events.
-export const ANALYTICS_EVENTS = {
+const ANALYTICS_EVENTS = {
   street_round_interaction: ["roundAction"],
   pub_comparison_viewed: [],
   pub_comparison_ready: [],
@@ -509,7 +509,7 @@ export type LateFoodAnalyticsConfidence = (typeof LATE_FOOD_CONFIDENCES)[number]
  * vocabulary is the story's own visibility (the same two values
  * `story_published` carries) rather than a second word for the same fact.
  */
-export const RECAP_VISIBILITIES = ["public", "unlisted"] as const;
+const RECAP_VISIBILITIES = ["public", "unlisted"] as const;
 export type RecapVisibility = (typeof RECAP_VISIBILITIES)[number];
 
 /** The closed set of area codes a Pint Index arrival tap may report. */
@@ -520,7 +520,7 @@ const PINT_INDEX_AREA_CODES = LONDON_BOROUGH_NAMES.map(boroughCode);
  * (section 5.10 of docs/analytics/TRACKING_PLAN.md). Written down HERE rather
  * than restated per surface, because the rule below is about the whole set.
  */
-export const LOOP_MOMENT_EVENTS = [
+const LOOP_MOMENT_EVENTS = [
   "late_food_viewed",
   "late_food_added",
   "briefing_viewed",
@@ -529,7 +529,7 @@ export const LOOP_MOMENT_EVENTS = [
   "recap_viewed",
 ] as const satisfies readonly AnalyticsEventName[];
 
-export type LoopMomentEvent = (typeof LOOP_MOMENT_EVENTS)[number];
+type LoopMomentEvent = (typeof LOOP_MOMENT_EVENTS)[number];
 
 /**
  * NONE of the six loop moments is a Weekly Meaningful core action, and the type
@@ -544,7 +544,7 @@ export type LoopMomentEvent = (typeof LOOP_MOMENT_EVENTS)[number];
  * night in the roll-up (components/night/NightModeCard.tsx). Adding the food
  * ending beside it would count one night twice.
  */
-export const WEEKLY_MEANINGFUL_CORE_ACTIONS = [
+const WEEKLY_MEANINGFUL_CORE_ACTIONS = [
   "plan_accepted",
   "plan_saved",
   "plan_completed",

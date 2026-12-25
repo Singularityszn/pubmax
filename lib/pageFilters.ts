@@ -111,13 +111,6 @@ export function pubsIndexHref(filters: PubsFilterQuery, page: number): Route {
   return query ? `/pubs?${query}` : "/pubs";
 }
 
-/** Byte count for the intentionally small object crossing a client boundary. */
-export function clientFilterPayloadBytes(value: unknown): number {
-  const json = JSON.stringify(value);
-  if (typeof TextEncoder === "undefined") return json.length;
-  return new TextEncoder().encode(json).byteLength;
-}
-
 /**
  * The count line above the historic list. A filter that matches nothing used to
  * print "Showing 0-0 of 0 matches", a range over nothing. It says how many of

@@ -835,7 +835,7 @@ export function postcodeOf(address: string): string | null {
 }
 
 /** Whether page text states this postcode, with or without its space. */
-export function pageStatesPostcode(text: string, postcode: string): boolean {
+function pageStatesPostcode(text: string, postcode: string): boolean {
   const [outward, inward] = postcode.toUpperCase().split(" ");
   return new RegExp(`\\b${outward}\\s*${inward}\\b`, "i").test(text);
 }
@@ -878,7 +878,7 @@ export function streetOf(address: string): string[] | null {
 }
 
 /** Whether page text names this street, its suffix spelled out or abbreviated. */
-export function pageStatesStreet(text: string, street: readonly string[]): boolean {
+function pageStatesStreet(text: string, street: readonly string[]): boolean {
   const abbreviations = Object.fromEntries(Object.entries(STREET_SUFFIXES).map(([short, long]) => [long, short]));
   const pattern = street
     .map((word) => (abbreviations[word] ? `(?:${word}|${abbreviations[word]}\\.?)` : word.replace(/'/g, "['’]?")))

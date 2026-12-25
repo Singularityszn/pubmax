@@ -207,7 +207,7 @@ export function uniqueExactVenueNameMatch<T extends VenueNameMatchInput>(
  * A judged answer is only a probability when it is a real number in [0, 1].
  * `"0.95"`, `95` and `true` all satisfy `>= 0.55` under JavaScript coercion.
  */
-export function isVenueResolutionProbability(value: unknown): value is number {
+function isVenueResolutionProbability(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 

@@ -28,7 +28,7 @@ import { isNonBlankString } from "@/lib/priceUpdateRowShape";
 const PRICE_PULSE_SCHEMA_VERSION = 1;
 
 /** A short attributed quote, never more. Longer than this is copying a post. */
-export const MAX_QUOTE_WORDS = 15;
+const MAX_QUOTE_WORDS = 15;
 const MAX_QUOTE_CHARS = 110;
 
 /** Who said it. Closed, and each kind has one plain label. */
@@ -101,7 +101,7 @@ const USERNAME_RE = /(?:^|[^A-Za-z0-9])(?:\/?u\/[A-Za-z0-9_-]{2,}|@[A-Za-z0-9_]{
 const LOADED_WORDS_RE =
   /\b(?:rip[\s-]?offs?|ripoffs?|scams?|scammers?|daylight robbery|extortionate|extortion|fleeced?|fleecing|greedy|con artists?)\b/i;
 
-export function isCalendarDay(value: unknown): value is string {
+function isCalendarDay(value: unknown): value is string {
   if (typeof value !== "string" || !DAY_RE.test(value)) return false;
   const ms = Date.parse(`${value}T00:00:00Z`);
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;

@@ -86,7 +86,7 @@ export function ownedObjectFolders(input: {
  * write that failed between the two leaves the staging object behind. The
  * tombstone trigger removed both with the same replace; this is that rule.
  */
-export function stagingTwinOf(key: string): string | null {
+function stagingTwinOf(key: string): string | null {
   return key.endsWith(".jpg") && !key.endsWith(".staging.jpg")
     ? `${key.slice(0, -".jpg".length)}.staging.jpg`
     : null;

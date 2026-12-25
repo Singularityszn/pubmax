@@ -57,7 +57,7 @@ type Fixture = {
   failure?: { operation: "write" | "rename"; path: string; occurrence?: number } | null;
 };
 export type RunResult = { status: number | null; stdout: string; stderr: string; error?: Error };
-export type EvidenceRow = {
+type EvidenceRow = {
   osmId: string;
   sourceUrl: string;
   verifiedAt: string;

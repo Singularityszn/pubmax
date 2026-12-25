@@ -28,9 +28,9 @@
 // EXPOSED as a live conflict, exactly as a declared-but-not-yet fact would be.
 // Renamed from the reserved `operator-future` slot (#483): the only consumer was
 // this module, so the token change is additive; the rank-0 semantics are unchanged.
-export type FactAuthority = "official" | "scraped" | "community" | "operator";
+type FactAuthority = "official" | "scraped" | "community" | "operator";
 
-export const FACT_AUTHORITY_RANK: Record<FactAuthority, number> = {
+const FACT_AUTHORITY_RANK: Record<FactAuthority, number> = {
   official: 3,
   scraped: 2,
   community: 1,

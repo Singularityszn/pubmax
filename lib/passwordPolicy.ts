@@ -22,7 +22,7 @@ export const PASSWORD_HINT =
   "At least 8 characters, with one capital letter, one number and one special character.";
 
 /** The single line a refused password gets. Same words as the hint. */
-export const PASSWORD_POLICY_ERROR =
+const PASSWORD_POLICY_ERROR =
   "Use at least 8 characters, with one capital letter, one number and one special character.";
 
 /** Sign-in says nothing about WHICH half was wrong. */
@@ -72,14 +72,14 @@ export function passwordUpdateErrorMessage(error: {
 
 type PasswordRuleId = "length" | "capital" | "number" | "special";
 
-export type PasswordRule = {
+type PasswordRule = {
   id: PasswordRuleId;
   /** The tick's own label. Reads on its own, because a tick is read on its own. */
   label: string;
   test: (value: string) => boolean;
 };
 
-export const PASSWORD_RULES: readonly PasswordRule[] = [
+const PASSWORD_RULES: readonly PasswordRule[] = [
   {
     id: "length",
     label: `${MIN_PASSWORD_LENGTH} characters or more`,

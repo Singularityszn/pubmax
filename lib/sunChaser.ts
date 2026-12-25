@@ -171,7 +171,7 @@ function polygonContains(rings: readonly Point[][], p: Point): boolean {
  * when its own midpoint is inside, so a corner touch or a courtyard never
  * flips inside and outside.
  */
-export function occupiedStretches(rings: readonly Point[][], d: Point, reach: number): Array<[number, number]> {
+function occupiedStretches(rings: readonly Point[][], d: Point, reach: number): Array<[number, number]> {
   const cuts = [0, ...wallCrossings(rings, d, reach), reach];
   const out: Array<[number, number]> = [];
   for (let i = 0; i + 1 < cuts.length; i += 1) {
@@ -272,7 +272,7 @@ export type SunTimeline = {
  * Sample from `from` every step to the horizon, then find each change to the
  * minute by halving the gap between the two samples either side of it.
  */
-export function buildSunTimeline(
+function buildSunTimeline(
   surroundings: SunSurroundings,
   from: Date,
   options: { stepMinutes?: number; horizonMinutes?: number } = {},

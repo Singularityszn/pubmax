@@ -41,7 +41,7 @@ import {
   selectStore,
 } from "@/lib/storeBackend";
 
-export { isRatingKind } from "@/lib/ratings";
+
 
 type RateInput = {
   kind: RatingKind;

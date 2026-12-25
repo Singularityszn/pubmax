@@ -64,7 +64,7 @@ export const ARRIVAL_INTENT_TTL_MS = 30 * 60_000;
  * abandoned mid-hop would greet the person on some unrelated page later in the
  * same tab, which reads as a glitch rather than a welcome.
  */
-export const ARRIVAL_WELCOME_TTL_MS = 90_000;
+const ARRIVAL_WELCOME_TTL_MS = 90_000;
 
 /** How long the line stays before it retires itself. Long enough to read once. */
 export const ARRIVAL_WELCOME_VISIBLE_MS = 4_200;

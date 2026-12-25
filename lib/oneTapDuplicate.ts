@@ -20,7 +20,7 @@ import { normalizeViewerHandle, type PintDrop } from "@/lib/pintDrops";
  * honest correction of an evening. Six seconds refuses a duplicate tap and a
  * lost-response retry, and refuses nothing a drinker meant twice.
  */
-export const ONE_TAP_DUPLICATE_WINDOW_MS = 6_000;
+const ONE_TAP_DUPLICATE_WINDOW_MS = 6_000;
 
 /**
  * The row an identical earlier tap already wrote, or null. Pure, so the window

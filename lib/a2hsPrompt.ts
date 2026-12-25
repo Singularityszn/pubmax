@@ -188,7 +188,7 @@ export function webPushNeedsHomeScreenInstall(env: PlatformSnapshot): boolean {
 // ---------------------------------------------------------------------------
 
 /** Defensive parse of the persisted state; anything malformed → empty state. */
-export function parseA2hsState(raw: string | null): A2hsState {
+function parseA2hsState(raw: string | null): A2hsState {
   if (!raw || raw.trim() === "") return { ...EMPTY_A2HS_STATE };
   try {
     const parsed = JSON.parse(raw) as Partial<A2hsState>;
@@ -233,7 +233,7 @@ export function hasProvenValue(state: A2hsState, planCompleted: boolean): boolea
 }
 
 /** May we (re-)offer today, given the cooldown from the last decline or show? */
-export function canReoffer(
+function canReoffer(
   state: A2hsState,
   todayBucket: number,
   cooldownDays: number = A2HS_DECLINE_COOLDOWN_DAYS,

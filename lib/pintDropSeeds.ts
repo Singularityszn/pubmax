@@ -191,7 +191,7 @@ const seeds: SeedSpec[] = [
 ];
 
 /** London heritage demo seeds only (excludes Manchester). */
-export const londonDemoPintDrops: PintDrop[] = seeds.map((seed) => ({
+const londonDemoPintDrops: PintDrop[] = seeds.map((seed) => ({
   id: seed.id,
   venueId: seed.venueId,
   handle: seed.handle,
@@ -206,7 +206,7 @@ export const londonDemoPintDrops: PintDrop[] = seeds.map((seed) => ({
   ...(seed.lastTrainDecision ? { lastTrainDecision: seed.lastTrainDecision } : {}),
 }));
 
-export { manchesterDemoPintDrops };
+
 
 /**
  * All city demo seeds — used for per-venue lookups (`demoDropsFor`) and

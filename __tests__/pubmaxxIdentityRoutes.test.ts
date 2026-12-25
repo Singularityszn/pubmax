@@ -27,7 +27,6 @@ import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import { GET as getProfile } from "@/app/api/profiles/[handle]/route";
 import {
   __resetMemoryProfiles,
-  __seedMemoryLegacyProfile,
   __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
   memoryProfileStore,

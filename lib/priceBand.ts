@@ -248,13 +248,6 @@ export function priceBandClass(band: PriceBand | null | undefined): string {
   return band ? `priceBand-${band}` : "";
 }
 
-/** The design token each band's hue is read from. */
-export const PRICE_BAND_TOKEN: Record<PriceBand, `--price-band-${PriceBand}`> = {
-  cheap: "--price-band-cheap",
-  average: "--price-band-average",
-  expensive: "--price-band-expensive",
-};
-
 /** The word a legend or a title prints beside the colour. */
 export function priceBandLabel(band: PriceBand): string {
   switch (band) {
@@ -290,7 +283,7 @@ export function priceBandLegendLabel(band: PriceBand, area?: PriceBandArea): str
  * The comparison must name its actual area so a dataset fallback cannot imply
  * that the thresholds came from the pub's own city. See docs/PRICE_BANDS.md.
  */
-export function priceBandBasisNoun(area?: PriceBandArea): string {
+function priceBandBasisNoun(area?: PriceBandArea): string {
   return priceBandBasisFor(area).basis === "city"
     ? "priced pubs"
     : "priced pubs across every city we hold";

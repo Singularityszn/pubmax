@@ -109,7 +109,7 @@ export function latestDiaryVisitedOn(now: Date = new Date()): string {
  * the server's window, so a hand-written POST meets the same bound as the date
  * input. Pure.
  */
-export function resolveDiaryVisitedOn(value: unknown, now: Date = new Date()): string | null {
+function resolveDiaryVisitedOn(value: unknown, now: Date = new Date()): string | null {
   const today = latestDiaryVisitedOn(now);
   if (value === undefined || value === null || value === "") return today;
   return storedVisitDay(value, today);

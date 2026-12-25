@@ -26,7 +26,7 @@ export type AuthClientLoadOutcome<TClient> =
  * broken deployment settles rather than retrying for the life of the tab.
  */
 export const AUTH_CLIENT_LOAD_RETRY_DELAYS_MS: readonly number[] = [400, 1_600, 4_000];
-export const AUTH_CLIENT_LOAD_TIMEOUT_MS = 15_000;
+const AUTH_CLIENT_LOAD_TIMEOUT_MS = 15_000;
 
 export type AuthClientLoadDeps = {
   /** Resolve after `ms`. Injected so the policy is testable without timers. */

@@ -39,9 +39,9 @@ export type LocationAskSurface =
  * London. /privacy states that range; a prompt says the round number a person
  * can picture. Both describe the same rounding, and neither may drift from it.
  */
-export const LOCATION_ROUNDING_LABEL = "about 100 metres";
+const LOCATION_ROUNDING_LABEL = "about 100 metres";
 
-export type LocationDisclosure = {
+type LocationDisclosure = {
   /** Worked out here and never sent. Null where nothing is. */
   onPage: string | null;
   /** What leaves, how coarse, and which of our own routes takes it. */
@@ -62,7 +62,7 @@ const STORAGE_LINE = "We do not store your location.";
  * than composed from flags, so the difference between two asks is readable
  * here instead of being reconstructed from a branch.
  */
-export const LOCATION_DISCLOSURES: Readonly<
+const LOCATION_DISCLOSURES: Readonly<
   Record<LocationAskSurface, LocationDisclosure>
 > = Object.freeze({
   "today-last-train": {

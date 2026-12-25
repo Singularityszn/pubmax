@@ -121,7 +121,3 @@ export function routePackMapHref(pack: RoutePack): Route {
   return primary ? curatedCrawlMapHref(primary) : "/map";
 }
 
-/** Every curated crawl id that appears in at least one pack. */
-export function allPackCrawlIds(): string[] {
-  return [...new Set(routePacks.flatMap((p) => p.crawlIds))];
-}

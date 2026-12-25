@@ -31,7 +31,7 @@ export function parseFollowListEntry(row: unknown): FollowListEntry | null {
 }
 
 /** Handles only, for callers that still think in sets (the feed lane, /lot). */
-export function followListHandle(row: unknown): string {
+function followListHandle(row: unknown): string {
   return parseFollowListEntry(row)?.handle ?? "";
 }
 

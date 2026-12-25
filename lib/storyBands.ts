@@ -175,7 +175,7 @@ export const STORY_BANDS: StoryBand[] = [
 // doesn't match a real landmark (keeps the map from drawing to a ghost point).
 // Pass `catalog` for non-London cities (Manchester anchors live in a separate
 // landmark list); defaults to London's curated set for back-compat.
-export function bandAnchors(
+function bandAnchors(
   band: StoryBand,
   catalog: readonly Landmark[] = landmarks,
 ): Landmark[] {
@@ -188,7 +188,7 @@ export function bandAnchors(
 // present and coherent: real anchors, a positive radius, grounded copy, at
 // least one source, and a non-empty colour token. Returns the list of problems
 // (empty = valid) so the build-time check can report exactly what's wrong.
-export function validateStoryBand(
+function validateStoryBand(
   band: StoryBand,
   catalog: readonly Landmark[] = landmarks,
 ): string[] {
@@ -253,7 +253,7 @@ export function validateAllStoryBands(
 // to the nearest anchor and sorted nearest-first. Only story pubs are eligible
 // so a band highlights heritage, not every boozer on the block. Pure — pass the
 // already-filtered venue list and the result reflects the live map filters.
-export function bandMemberPubs(
+function bandMemberPubs(
   band: StoryBand,
   venues: Venue[],
   catalog: readonly Landmark[] = landmarks,

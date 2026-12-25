@@ -17,15 +17,8 @@
 import {
   drinkSubtypeFromText,
   drinkBrandCategoryAtStart,
-  haystackIsTopShelf,
 } from "@/lib/drinkSubtypes";
 import type { DrinkCategory } from "@/lib/drinks";
-
-export type DrinkTextTaxonomy = {
-  category: DrinkCategory;
-  subtype: string | null;
-  topShelf: boolean;
-};
 
 export const COFFEE_KEYWORDS: readonly string[] = [
   "coffee",
@@ -269,20 +262,3 @@ export function drinkCategoriesInText(
   return found;
 }
 
-/**
- * Classify a free-text drink into its backward-compatible category plus at
- * most one subtype and an orthogonal top-shelf signal.
- */
-export function drinkTaxonomyFromText(
-  drink: string | null | undefined,
-): DrinkTextTaxonomy | null {
-  if (typeof drink !== "string" || !drink.trim()) return null;
-  const category = drinkCategoryFromText(drink);
-  if (!category) return null;
-  const subtype = drinkSubtypeFromText(drink, category);
-  return {
-    category,
-    subtype: subtype?.id ?? null,
-    topShelf: haystackIsTopShelf(drink),
-  };
-}

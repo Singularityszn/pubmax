@@ -262,7 +262,7 @@ export type ProfileStats = {
  * is to make somebody want an account. One formatter, one absence, no dash of
  * either width.
  */
-export const NO_CHEAPEST_PINT = "None yet";
+const NO_CHEAPEST_PINT = "None yet";
 
 export function formatCheapestPint(gbp: number | null): string {
   return gbp == null ? NO_CHEAPEST_PINT : formatGbp(gbp);

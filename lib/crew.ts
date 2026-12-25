@@ -117,7 +117,7 @@ const CREW_ARRIVED_BAND_FLOORS: Record<CrewArrivedBand, number> = { "1": 1, "2-3
  * seat by join order, the same rule `planMemberIdentity` uses to name the host,
  * so a host who taps "Here" never counts as a guest who turned up.
  */
-export function guestsArrived(crew: readonly Pick<CrewMemberDTO, "status">[]): number {
+function guestsArrived(crew: readonly Pick<CrewMemberDTO, "status">[]): number {
   return crew.slice(1).filter((member) => crewPresence(member.status).arrived).length;
 }
 

@@ -4,7 +4,6 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { __resetKitchenReports } from "@/lib/kitchenReportsStore";
 import { createMemorySocialPostReviewStore, reviewsOnCurrentPubs } from "@/lib/socialPostReviewStore";
 import { createMemorySocialPubRankingStore, onePlacePerPub } from "@/lib/socialPubRankingStore";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";

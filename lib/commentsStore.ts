@@ -88,9 +88,9 @@ export type CommentsStore = {
 // The body is untrusted. Cleaning is the shared cleanText (lib/textClean): strip
 // anything that could be inline HTML, drop control chars, collapse whitespace,
 // cap length — the same trust boundary every write path uses.
-export const MAX_BODY = 500;
+const MAX_BODY = 500;
 // Public reads are hard-capped so one busy drop can't return an unbounded thread.
-export const MAX_COMMENTS = 100;
+const MAX_COMMENTS = 100;
 
 export type CleanResult =
   | { ok: true; handle: string; body: string }

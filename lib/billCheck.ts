@@ -49,7 +49,7 @@ const BILL_SERVING_LABELS = [
 const BILL_SERVING_PATTERN = new RegExp(String.raw`\b((?:(?:a|one|two|three)[\s-]+)?(?:half|thirds?|quarters?)(?:[\s-]+(?:of[\s-]+)?(?:a[\s-]+)?pint)?|\d+\/\d+(?:[\s-]+pint)?|\d+(?:\.\d+)?\s*(?:ml|cl|litres?|l)|bottles?|bottled|cans?|canned|${BILL_SERVING_LABELS.join("|")})\b|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞](?:[\s-]+pint)?`, "gi");
 
 /** The three answers a bill check can give. */
-export const BILL_CHECK_RESULTS = ["match", "mismatch", "unreadable"] as const;
+const BILL_CHECK_RESULTS = ["match", "mismatch", "unreadable"] as const;
 export type BillCheckResult = (typeof BILL_CHECK_RESULTS)[number];
 
 const BILL_CHECK_RESULT_SET: ReadonlySet<string> = new Set(BILL_CHECK_RESULTS);

@@ -58,10 +58,6 @@ export function cleanCrewName(value: unknown): string {
   return value.replace(/\s+/g, " ").trim().slice(0, CREW_NAME_MAX);
 }
 
-export function isUsableCrewName(value: unknown): boolean {
-  return cleanCrewName(value).length > 0;
-}
-
 /**
  * Every crew write demands an Idempotency-Key of 16 to 128 characters
  * (socialCrewIdempotencyKey). Mint one per attempt so a retry after a timeout
@@ -109,14 +105,12 @@ export function canLeaveCrew(role: SocialCrewRole): boolean {
 export const CREW_OWNER_LEAVE_NOTE =
   "A host can't leave their own night. Hand the crew to somebody else first.";
 
-
 /** Why a stranger cannot be invited. The database refuses it, so the copy owns it. */
 export const CREW_MUTUALS_ONLY_NOTE =
   "You can only bring in mates who follow you back.";
 
 export const CREW_INVITE_LINK_NOTE =
   "Your mate can reply in Activity. You can also send this link. It only works for them.";
-
 
 export const CREW_LIST_UNAVAILABLE_COPY =
   "Couldn't load your crews. That's us, not you.";

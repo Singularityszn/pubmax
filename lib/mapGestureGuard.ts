@@ -37,7 +37,7 @@ export const GESTURE_CAMERA_HOLD_MS = 2_000;
  * somebody reading the map, and a reader who has already taken hold of the
  * camera has said what attitude they want.
  */
-export const REACTIVE_CAMERA_INTENTS: readonly CameraIntentKind[] = [
+const REACTIVE_CAMERA_INTENTS: readonly CameraIntentKind[] = [
   "arrival",
   "route",
   "query",
@@ -56,7 +56,7 @@ export function idleGestureCameraState(): GestureCameraState {
   return { active: false, endedAt: null };
 }
 
-export function isReactiveCameraIntent(kind: CameraIntentKind): boolean {
+function isReactiveCameraIntent(kind: CameraIntentKind): boolean {
   return REACTIVE_CAMERA_INTENTS.includes(kind);
 }
 

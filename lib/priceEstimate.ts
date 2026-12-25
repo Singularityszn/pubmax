@@ -25,7 +25,7 @@
 import type { EstimatedPriceInput } from "@/lib/priceTier";
 
 /** The baseline engine's bases. London zone estimates use lib/zonePriceEstimate.ts. */
-export const ESTIMATE_BASES = ["chain_menu", "regional_baseline"] as const;
+const ESTIMATE_BASES = ["chain_menu", "regional_baseline"] as const;
 type EstimateBasis = (typeof ESTIMATE_BASES)[number];
 
 /**
@@ -133,7 +133,7 @@ export type PriceEstimate = EstimatedPriceInput & {
   operatorCount?: number;
 };
 
-export function normaliseOperator(value: string): string {
+function normaliseOperator(value: string): string {
   return value
     .normalize("NFKC")
     .toLowerCase()
@@ -144,7 +144,7 @@ export function normaliseOperator(value: string): string {
     .trim();
 }
 
-export function hostOf(website: string): string | null {
+function hostOf(website: string): string | null {
   try {
     const url = new URL(website.includes("//") ? website : `https://${website}`);
     return url.hostname.toLowerCase().replace(/^www\./, "");
@@ -158,7 +158,7 @@ export function hostOf(website: string): string | null {
  * A malformed postcode answers null rather than a plausible-looking prefix,
  * because a wrong region is a wrong estimate with a confident label on it.
  */
-export function postcodeArea(postcode: string): string | null {
+function postcodeArea(postcode: string): string | null {
   const match = /^([A-Z]{1,2})\d/.exec(postcode.trim().toUpperCase());
   return match?.[1] ?? null;
 }
@@ -267,21 +267,6 @@ export function estimateForPub(
     };
   }
   return null;
-}
-
-/** What an estimate's basis is called in front of a reader. */
-function estimateBasisLabel(basis: EstimateBasis): string {
-  return basis === "chain_menu" ? "chain menu prices" : "prices nearby";
-}
-
-/**
- * The sentence under an estimate. It names the basis and the sample, because a
- * figure modelled from four pubs and one modelled from four hundred are not the
- * same claim and should not read the same.
- */
-export function estimateBasisNote(estimate: PriceEstimate): string {
-  const noun = estimate.sampleSize === 1 ? "price" : "prices";
-  return `Modelled from ${estimate.sampleSize} published ${noun} (${estimateBasisLabel(estimate.basis)}).`;
 }
 
 export function isEstimateBaselines(value: unknown): value is EstimateBaselines {

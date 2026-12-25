@@ -20,7 +20,6 @@ import { gateHandleAction } from "@/lib/profileOwnership";
 import {
   memoryProfileStore,
   __resetMemoryProfiles,
-  __seedMemoryLegacyProfile,
   __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
 } from "@/lib/profileStore";

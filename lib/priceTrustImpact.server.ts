@@ -30,7 +30,7 @@ import {
   type TrustObservation,
 } from "@/lib/priceTrustEvents";
 
-export type PriceTrustImpactReady = {
+type PriceTrustImpactReady = {
   status: "ready";
   observationsLogged: number;
   pricesTrustedNow: number;
@@ -63,7 +63,7 @@ export type PriceTrustReconciliationDrain = {
  * raises one error (migration 0193). A new price write for the pair starts a
  * fresh budget. The cap is sent to the database, so this is its one source.
  */
-export const MAX_PRICE_TRUST_ATTEMPTS = 5;
+const MAX_PRICE_TRUST_ATTEMPTS = 5;
 
 const STORE_TAG = "price-trust-events";
 const TRUST_SYNCED: PriceTrustReconciliation = { status: "synced" };
@@ -193,7 +193,7 @@ async function repairEventCredits(
   return ensured.failed ? TRUST_UNAVAILABLE : TRUST_SYNCED;
 }
 
-export async function reconcilePendingPriceTrust(
+async function reconcilePendingPriceTrust(
   task: PriceTrustReconciliationTask,
   now: number = Date.now(),
 ): Promise<PriceTrustReconciliation> {

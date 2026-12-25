@@ -24,13 +24,13 @@ import { cleanText } from "@/lib/textClean";
  * pulls the UK base pub graph, and this leaf rides the share page's first
  * paint. `__tests__/nativeShareTarget.test.ts` holds the two equal.
  */
-export const SHARED_PASTE_MAX = 500;
+const SHARED_PASTE_MAX = 500;
 const MAX_WANTED_RAW_PASTE = SHARED_PASTE_MAX;
 
 export const SHARE_TARGET_PATH = "/share";
 
 /** The `share_target.params` names in public/manifest.webmanifest. */
-export const SHARE_TARGET_PARAMS = ["title", "text", "url"] as const;
+const SHARE_TARGET_PARAMS = ["title", "text", "url"] as const;
 type ShareTargetParam = (typeof SHARE_TARGET_PARAMS)[number];
 
 const SHARED_PASTE_STORAGE_KEY = "pubmax_shared_wanted_paste_v1";

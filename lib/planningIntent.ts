@@ -14,9 +14,9 @@ import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
  * event is a no-op on the server.
  */
 export const PLANNING_INTENT_CHANGED_EVENT = "pubmax:planning-intent-changed";
-export const PLANNING_INTENT_MAX_RAW_BYTES = 4 * 1024;
+const PLANNING_INTENT_MAX_RAW_BYTES = 4 * 1024;
 export const PLANNING_INTENT_TTL_MS = 2 * 60 * 60 * 1000;
-export const PLANNING_INTENT_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
+const PLANNING_INTENT_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 export const PLANNING_INTENT_SOURCES = [
   "near",

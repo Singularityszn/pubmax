@@ -23,7 +23,7 @@ import { cleanText } from "@/lib/textClean";
 const CHECK_IN_VISIBILITIES = ["friends", "area"] as const;
 export type CheckInVisibility = (typeof CHECK_IN_VISIBILITIES)[number];
 
-export const DEFAULT_CHECK_IN_VISIBILITY: CheckInVisibility = "friends";
+const DEFAULT_CHECK_IN_VISIBILITY: CheckInVisibility = "friends";
 
 // Share the presence window. Reads also cap legacy rows with a longer stored
 // expiry, so an older write cannot extend today's privacy promise.

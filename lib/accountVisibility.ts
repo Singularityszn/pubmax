@@ -101,10 +101,3 @@ export const ACCOUNT_VISIBILITY_COPY = {
   },
 } as const;
 
-/** The heading and body a limited card prints, as one pair. */
-export function accountPrivateNotice(): { title: string; body: string } {
-  return {
-    title: ACCOUNT_VISIBILITY_COPY.strangerTitle,
-    body: ACCOUNT_VISIBILITY_COPY.strangerBody,
-  };
-}

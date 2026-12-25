@@ -66,16 +66,6 @@ export interface PushProvider {
   send(tokens: readonly string[], payload: PushPayload): Promise<PerTokenResult[]>;
 }
 
-/** Every APNs credential and an explicit target environment must be valid. */
-export function isApnsConfigured(): boolean {
-  return Boolean(
-    process.env.APNS_KEY_ID
-      && process.env.APNS_TEAM_ID
-      && process.env.APNS_PRIVATE_KEY
-      && isApnsEnvironment(process.env.APNS_ENV),
-  );
-}
-
 /** Distinguish an empty local setup from a broken partial production setup. */
 function isApnsConfigurationPresent(): boolean {
   return Boolean(
@@ -398,7 +388,7 @@ export function createApnsPushProvider(deps: ApnsProviderDeps = {}): PushProvide
  * an explicit APNS_ENV exist; speaks HTTP/2 to Apple with an ES256 provider
  * JWT. Uses real node:http2 transport, wall clock, and env credentials.
  */
-export const apnsPushProvider: PushProvider = createApnsPushProvider();
+const apnsPushProvider: PushProvider = createApnsPushProvider();
 
 // ── Web Push / VAPID transport ──────────────────────────────────────────────
 

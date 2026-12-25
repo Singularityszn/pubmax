@@ -17,7 +17,7 @@ import { formatGbp } from "@/lib/formatGbp";
  * never restates it, because a standing added in one place and missed in
  * another is how an estimate starts reading as a published price.
  */
-export const PRICE_STANDINGS = ["confirmed", "listed", "estimate", "none"] as const;
+const PRICE_STANDINGS = ["confirmed", "listed", "estimate", "none"] as const;
 export type PriceStanding = (typeof PRICE_STANDINGS)[number];
 
 /** Why a pub landed on the standing it did. Surfaces may word this; none may re-derive it. */

@@ -12,7 +12,7 @@ type SpecialOfferBranch = {
 
 // Only the participating weekly branches advertise these untimed deals.
 // A pub with just the alcohol-free pair must never inherit the other offers.
-export const specialOfferEntries: [string, SpecialOfferBranch][] = [
+const specialOfferEntries: [string, SpecialOfferBranch][] = [
   ...Object.entries(independent.branches),
   ...chain.weekly.map(({ venueId, name, address, source, checkedAt }): [string, SpecialOfferBranch] => [
     venueId, { name, address, source, checkedAt, offers: chain.bottleAndSpiritOffers },

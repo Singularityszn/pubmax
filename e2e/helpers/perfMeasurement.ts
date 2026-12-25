@@ -113,7 +113,7 @@ type PerfGate = {
  */
 export const ROUTE_READY_TIMEOUT_MS = 120_000;
 
-export function aggregatePerfMetric(values: readonly number[]): number {
+function aggregatePerfMetric(values: readonly number[]): number {
   if (values.some((value) => !Number.isFinite(value))) return Number.NaN;
   return median(values);
 }

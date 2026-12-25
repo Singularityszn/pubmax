@@ -97,7 +97,7 @@ function rowsOf(raw: unknown): unknown[] {
 // says July. Nothing here invents a time: every candidate is a date somebody
 // wrote into an artifact, and an empty sidecar contributes nothing because it
 // serves no rows.
-export function baselineSourceObservedAt(now: number = Date.now()): string | null {
+function baselineSourceObservedAt(now: number = Date.now()): string | null {
   const generated = BASELINE_DATASETS.flatMap((raw) => {
     if (rowsOf(raw).length === 0) return [];
     const value = canonicalPastIso((raw as { generatedAt?: unknown }).generatedAt, now);
@@ -190,8 +190,8 @@ export type LoadWhatsOnParams = {
   venueMatchIndex?: OutVenueMatchIndex;
 };
 
-export type FetchLiveArgs = { now: number; area?: string; limit?: number };
-export type FetchLiveResult = {
+type FetchLiveArgs = { now: number; area?: string; limit?: number };
+type FetchLiveResult = {
   rows: WhatsOnRow[];
   sourceObservedAt: string | null;
   stale?: boolean;
@@ -219,7 +219,7 @@ export type LoadWhatsOnDeps = {
 // Default live layer: CityMCP things_to_do mapped to whats-on rows. Final user
 // limits are deliberately NOT forwarded to the provider call: the complete
 // inventory must survive through grouping before the response limit is applied.
-export function cityMcpFetchLive(fetchImpl?: typeof fetch): FetchLive {
+function cityMcpFetchLive(fetchImpl?: typeof fetch): FetchLive {
   return async ({ now, area }) => {
     const result: ThingsToDoResult = await fetchThingsToDo({
       window: "tonight",
@@ -234,7 +234,7 @@ export function cityMcpFetchLive(fetchImpl?: typeof fetch): FetchLive {
   };
 }
 
-export const defaultFetchLive: FetchLive = cityMcpFetchLive();
+const defaultFetchLive: FetchLive = cityMcpFetchLive();
 
 /**
  * How long a PAGE RENDER may wait for the live What's-On top-up before it
@@ -332,7 +332,7 @@ export function __resetWhatsOnLiveTopUp(): void {
   inFlightLive.clear();
 }
 
-export type WhatsOnReadStatus = "ready" | "degraded";
+type WhatsOnReadStatus = "ready" | "degraded";
 
 export type LoadWhatsOnResult = {
   rows: WhatsOnRow[];

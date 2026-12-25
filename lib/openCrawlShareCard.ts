@@ -81,7 +81,7 @@ export function openCrawlShareTime(startsAt: string): string | null {
 }
 
 /** "Thu 12 Nov, 19:00", or null on a start we cannot read. */
-export function openCrawlShareWhen(startsAt: string): string | null {
+function openCrawlShareWhen(startsAt: string): string | null {
   const day = openCrawlShareDay(startsAt);
   const time = openCrawlShareTime(startsAt);
   return day && time ? `${day}, ${time}` : null;

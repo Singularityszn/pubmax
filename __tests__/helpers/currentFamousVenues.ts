@@ -8,14 +8,11 @@ const FAMOUS_DIR = path.join(ROOT, "data", "famous_venues");
 const ALIASES_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
 const SLIM_PATH = path.join(ROOT, "public", "data", "venues_slim.json");
 
-/** Two weeks before the seed window closes, the freshness gate should already be stale. */
-const FAMOUS_VENUE_LEAD_MS = 14 * 24 * 60 * 60 * 1000;
-
 /**
  * The clock the committed slim was built with. Counts in this suite follow it,
  * so a calendar day after the seed's expiresAt cannot turn the file red.
  */
-export function slimPayloadGeneratedAt(): Date {
+function slimPayloadGeneratedAt(): Date {
   const payload = JSON.parse(readFileSync(SLIM_PATH, "utf8")) as { generatedAt?: string };
   const parsed = Date.parse(payload.generatedAt ?? "");
   if (!Number.isFinite(parsed)) {
@@ -63,12 +60,3 @@ export function currentFamousVenueIds(asOf: Date = slimPayloadGeneratedAt()) {
   return new Set(currentFamousVenueRows(asOf).map((row) => row.id));
 }
 
-/** Hours from the slim stamp until two weeks before the earliest row still in that build expires. */
-export function famousVenueLeadBudgetHours(asOf: Date = slimPayloadGeneratedAt()): number {
-  const expires = currentFamousVenueRows(asOf).map((row) => Date.parse(row.expiresAt));
-  const earliest = Math.min(...expires);
-  if (!Number.isFinite(earliest)) {
-    throw new Error("famous venue seed has no current expiry");
-  }
-  return Math.floor((earliest - FAMOUS_VENUE_LEAD_MS - asOf.getTime()) / 3_600_000);
-}

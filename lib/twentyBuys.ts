@@ -33,11 +33,6 @@ export function twentyBuysUnits(drink: DrinkCategory): readonly [string, string]
   return UNITS[drink];
 }
 
-export function twentyBuysLabel(count: number, drink: DrinkCategory): string {
-  const [one, many] = UNITS[drink];
-  return `${count} ${count === 1 ? one : many}`;
-}
-
 export const TWENTY_BUYS_BUDGET_PENCE = BUDGET_PENCE;
 
 // ---- The lens switch: off by default, remembered for the browser session.

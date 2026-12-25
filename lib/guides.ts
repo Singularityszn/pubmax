@@ -61,7 +61,7 @@ function storyFact(pub: HistoricPub): HistoricPub["facts"][number] | null {
  * The London week, counted from the week of 1 January 1970. Weeks start on
  * Monday. 1 January 1970 was a Thursday, so week 0 starts three days before it.
  */
-export function londonWeekNumber(now: Date): number {
+function londonWeekNumber(now: Date): number {
   return londonWeekOfDay(londonDayKey(now));
 }
 

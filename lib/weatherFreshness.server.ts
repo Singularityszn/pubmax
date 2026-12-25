@@ -44,7 +44,7 @@ import { weatherSnapshotStore, type WeatherSnapshotStore } from "@/lib/weatherSn
 // ~90 minutes. Comfortably inside the cron's 6h cadence and the 12h observation
 // TTL, but tight enough that a page view between cron runs triggers a live
 // top-up rather than serving readings that are already hours old.
-export const WEATHER_READTHROUGH_MAX_AGE_MS = 90 * 60_000;
+const WEATHER_READTHROUGH_MAX_AGE_MS = 90 * 60_000;
 
 // How long a PAGE RENDER may wait for that live top-up before it serves the
 // cached reading instead. The top-up is a fan-out across every night area to a

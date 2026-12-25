@@ -6,7 +6,7 @@ import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 type Question = { id: string; question: string; answer: string; link?: { href: Route; label: string } };
 
-export const LANDING_FAQ: readonly Question[] = [
+const LANDING_FAQ: readonly Question[] = [
   {
     id: "how-it-works",
     question: `How does ${BRAND_NAME} work?`,

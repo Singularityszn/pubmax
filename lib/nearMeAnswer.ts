@@ -493,7 +493,7 @@ export function boroughsWithPrices(venues: PricedPoint[]): string[] {
 // as compact tuples (lib/nearGuinness.server.ts); this half is pure.
 
 /** The walk the Guinness line answers inside, in whole minutes. */
-export const NEAR_GUINNESS_WALK_MINUTES = 15;
+const NEAR_GUINNESS_WALK_MINUTES = 15;
 
 /** Where the Guinness line links: the governed brand page. */
 export const NEAR_GUINNESS_HREF = "/drink/guinness" as const;

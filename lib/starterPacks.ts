@@ -32,10 +32,10 @@ import { isFoundingMemberNumber } from "@/lib/foundingMembers";
 import { normalizeHandle } from "@/lib/profiles";
 
 /** Below this many real members a pack does not show. An empty pack is worse than none. */
-export const STARTER_PACK_MEMBER_FLOOR = 3;
+const STARTER_PACK_MEMBER_FLOOR = 3;
 
 /** The most accounts one tap may follow. A pack is an introduction, not a mailing list. */
-export const STARTER_PACK_MAX_MEMBERS = 12;
+const STARTER_PACK_MAX_MEMBERS = 12;
 
 /** How many faces a pack card shows before the count carries the rest. */
 export const STARTER_PACK_PREVIEW_FACES = 5;
@@ -264,7 +264,7 @@ export function starterPackShows(memberCount: number): boolean {
  * the follow count has not answered yet, and a read that could not answer may
  * never tell somebody with a full lot that they have nobody.
  */
-export function viewerNeedsStarterPacks(followingCount: number | null): boolean {
+function viewerNeedsStarterPacks(followingCount: number | null): boolean {
   return followingCount !== null && followingCount < STARTER_PACK_FOLLOW_FLOOR;
 }
 

@@ -33,7 +33,7 @@ export function isPosterLandingSrc(
 }
 
 /** Keep src=poster and every utm_* tag; drop free-form junk. */
-export function shouldKeepPosterLandingParam(key: string): boolean {
+function shouldKeepPosterLandingParam(key: string): boolean {
   return KEPT_QUERY_KEYS.has(key) || key.startsWith("utm_");
 }
 

@@ -54,16 +54,6 @@ export function normalizePair(a: string, b: string): HandlePair | null {
 }
 
 /**
- * True when `handle` is one of the pair — the courtesy participant check the read
- * side leans on. Both sides are normalised so "@Ken" matches a stored "ken".
- */
-export function isParticipant(pair: HandlePair, handle: string): boolean {
-  const h = normalizeHandle(handle);
-  if (!h) return false;
-  return h === pair.handleA || h === pair.handleB;
-}
-
-/**
  * WHO IS IN A CONVERSATION, whatever kind it is.
  *
  * This is what replaced `HandlePair` at every seam that asked "who is in this"
@@ -386,7 +376,7 @@ export function unreadForViewer(
 // notification is emitted for a mention in v1 — that's the documented seam (a
 // future emitNotification({kind:"mention"}) hooks in at the send path).
 
-export type MessageSegment =
+type MessageSegment =
   | { type: "text"; text: string }
   | { type: "mention"; handle: string; raw: string };
 
@@ -403,7 +393,7 @@ const MENTION_RE = /(^|[^a-zA-Z0-9_@])@([a-zA-Z0-9_]{1,30})/g;
  * plain text (never a broken link). Order + all characters are preserved so
  * concatenating the segment text reproduces the input.
  */
-export function linkifyMentions(body: string): MessageSegment[] {
+function linkifyMentions(body: string): MessageSegment[] {
   if (typeof body !== "string" || body === "") return [];
   const segments: MessageSegment[] = [];
   let lastIndex = 0;

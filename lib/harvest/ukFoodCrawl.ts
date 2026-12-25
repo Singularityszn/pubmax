@@ -301,7 +301,7 @@ const FOOD_LINK_EXCLUSIONS =
 
 const READABLE_ENDINGS = /(\.pdf|\.html?|\/)$/i;
 
-export function isLikelyFoodMenuUrl(candidate: string, siteOrigin: string): boolean {
+function isLikelyFoodMenuUrl(candidate: string, siteOrigin: string): boolean {
   let url: URL;
   let origin: URL;
   try {

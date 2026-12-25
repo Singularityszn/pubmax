@@ -14,7 +14,7 @@ export type TabKey = "overview" | "pints" | "menu" | "story";
 /** A section a caller may ask the sheet to open on: a tab, or the getting-home fold. */
 export type VenueTabRequest = TabKey | "getting-home";
 
-export const BASE_TABS: { key: TabKey; label: string }[] = [
+const BASE_TABS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Overview" },
   // `pints` holds the price story and the Pint Drop door, so it reads Prices;
   // `story` holds the heritage, the visit reports and Ask, so it reads Lore.

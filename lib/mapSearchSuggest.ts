@@ -52,7 +52,7 @@ export { UK_BASE_SEARCH_GROUP_LABEL } from "@/lib/ukBasePubSearch";
 
 /** How many pub name-matches the panel shows at most. Kept tight so the popup
  *  stays scannable on a phone; the map itself already narrows to every match. */
-export const SUGGEST_PUB_LIMIT = 6;
+const SUGGEST_PUB_LIMIT = 6;
 /** Cap on the Areas group while a query is being typed. */
 const SUGGEST_AREA_LIMIT = 6;
 /** Cap on the "nearby areas" shown on an empty query (taste-first, minimal). */

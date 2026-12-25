@@ -16,7 +16,7 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 // Official TfL Colour Standard (Issue 10) line colours, keyed by TfL lineId.
 // Used to draw the small line dot in LastTrainCard so it reads like the real map.
-export const LINE_COLOURS: Record<string, string> = {
+const LINE_COLOURS: Record<string, string> = {
   bakerloo: "#B26300",
   central: "#DC241F",
   circle: "#FFC80A",
@@ -211,7 +211,7 @@ export type LastPintDecision = {
 // train can be a "doors closing" time, platforms aren't instant, and a drinker
 // needs a moment to settle up and get moving. Documented here (not a magic
 // number in the route) so the threshold story is legible in one place.
-export const BUFFER_MINUTES = 5;
+const BUFFER_MINUTES = 5;
 
 export function walkMinutesForKm(distanceKm: number): number {
   // Last-train leave-by must not invent a walk when distance is missing.

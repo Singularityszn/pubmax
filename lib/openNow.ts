@@ -34,7 +34,7 @@ const WEEKDAY_INDEX: Record<string, number> = {
 };
 
 /** Convert directory regular opening rows into the busyness weekly shape. */
-export function weeklyHoursFromWetherspoons(
+function weeklyHoursFromWetherspoons(
   rows: WetherspoonsPub["regularOpeningTimes"] | null | undefined,
 ): WeeklyOpeningHours | undefined {
   if (!Array.isArray(rows) || rows.length === 0) return undefined;
@@ -97,14 +97,3 @@ export function openNowStatesForVenues(
     [venue.id, openStateForWetherspoonsPub(match(venue), now, timeZone)]));
 }
 
-/**
- * Filter predicate: when Open now is on, drop only known-closed pubs.
- * Known-open and unknown both stay.
- */
-export function matchesOpenNowFilter(
-  openNow: boolean,
-  state: OpenNowState,
-): boolean {
-  if (!openNow) return true;
-  return state !== false;
-}

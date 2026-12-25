@@ -25,7 +25,7 @@ export const SOCIAL_FREEZE_ENV = "PUBMAX_SOCIAL_FREEZE";
  */
 type FreezeScope = "off" | "social";
 
-export type SocialFreezeState = {
+type SocialFreezeState = {
   /** True only when the social write surfaces should refuse mutations. */
   frozen: boolean;
   /** The scope the env var selected; `off` whenever not frozen. */
@@ -38,7 +38,7 @@ export type SocialFreezeState = {
  * values fail safe to `off` — the switch only ever freezes on the exact,
  * documented `social` value.
  */
-export function readSocialFreeze(
+function readSocialFreeze(
   env: Record<string, string | undefined> = process.env,
 ): SocialFreezeState {
   const raw = (env[SOCIAL_FREEZE_ENV] ?? "").trim().toLowerCase();

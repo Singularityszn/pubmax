@@ -60,7 +60,7 @@ import { mapReadChunkSize, singleGroupRetry } from "@/lib/mapReadChunks";
 // An optimistic entry cannot establish account ownership or corroboration.
 // The server response supplies both before the map can use either.
 
-export type CommunitySubmissionFailure = {
+type CommunitySubmissionFailure = {
   ok: false;
   error: string;
   reason: PriceSubmitFailureReason;
@@ -104,7 +104,7 @@ export type CommunityVenueSignalSubmitResult =
   | { ok: true }
   | CommunitySubmissionFailure;
 
-export function rejectedCommunitySubmission(
+function rejectedCommunitySubmission(
   status: number,
   error: unknown,
   fallback: string,
@@ -214,7 +214,7 @@ export type CommunityPricesState = {
 };
 
 /** Freshest-wins merge of one observation into a venue's per-category list. */
-export function upsertPrice(rows: CommunityPrice[], next: CommunityPrice): CommunityPrice[] {
+function upsertPrice(rows: CommunityPrice[], next: CommunityPrice): CommunityPrice[] {
   const current = rows.find((row) => row.drinkCategory === next.drinkCategory);
   const freshest =
     current && current.submittedAt > next.submittedAt ? current : next;
@@ -229,7 +229,7 @@ export function upsertPrice(rows: CommunityPrice[], next: CommunityPrice): Commu
  * ahead of the server keep the optimistic stamp forever; the server record
  * for a category always wins here.
  */
-export function replacePrice(rows: CommunityPrice[], next: CommunityPrice): CommunityPrice[] {
+function replacePrice(rows: CommunityPrice[], next: CommunityPrice): CommunityPrice[] {
   const others = rows.filter((row) => row.drinkCategory !== next.drinkCategory);
   return [next, ...others].sort((a, b) => b.submittedAt - a.submittedAt);
 }
@@ -409,12 +409,12 @@ export function readVenueSignalLoad(value: unknown): VenueSignalLoad {
   return { status: "ready", signals };
 }
 
-export type CategoryPriceIndexLoad =
+type CategoryPriceIndexLoad =
   | { status: "ready"; prices: CommunityPrice[]; truncated: boolean }
   | { status: "degraded"; prices: CommunityPrice[]; truncated: boolean }
   | { status: "invalid"; prices: []; truncated: false };
 
-export function readCategoryPriceIndexLoad(
+function readCategoryPriceIndexLoad(
   value: unknown,
 ): CategoryPriceIndexLoad {
   const prices = readPrices(value);
@@ -429,7 +429,7 @@ export function readCategoryPriceIndexLoad(
   return { status: "ready", prices, truncated };
 }
 
-export type ProvisionalVenueIdsLoad =
+type ProvisionalVenueIdsLoad =
   | { status: "ready"; venueIds: string[] }
   | { status: "degraded"; venueIds: string[] }
   | { status: "invalid"; venueIds: [] };
@@ -440,7 +440,7 @@ export type ProvisionalVenueIdsLoad =
  * durable limiter RECORDS a hit even when it refuses one: a client that retries
  * inside the window keeps its own bucket saturated and never gets back in.
  */
-export const PROVISIONAL_BASE_BACKOFF_MS = 60_000;
+const PROVISIONAL_BASE_BACKOFF_MS = 60_000;
 const PROVISIONAL_BASE_BACKOFF_MAX_MS = 300_000;
 
 /**
@@ -450,7 +450,7 @@ const PROVISIONAL_BASE_BACKOFF_MAX_MS = 300_000;
  * flattening it into the same "unreadable" lane as a dropped connection is what
  * turns one refusal into a session-long lockout.
  */
-export function provisionalBaseBackoffMs(
+function provisionalBaseBackoffMs(
   status: number,
   retryAfter: string | null,
   now: number = Date.now(),
@@ -468,7 +468,7 @@ export function provisionalBaseBackoffMs(
   return PROVISIONAL_BASE_BACKOFF_MS;
 }
 
-export function planProvisionalBaseVenueRead(
+function planProvisionalBaseVenueRead(
   venueIds: readonly string[],
   alreadyRead: ReadonlySet<string>,
 ): { visible: string[]; unread: string[] } {
@@ -481,7 +481,7 @@ export function planProvisionalBaseVenueRead(
   };
 }
 
-export function readProvisionalVenueIdsLoad(
+function readProvisionalVenueIdsLoad(
   value: unknown,
   requestedVenueIds: ReadonlySet<string>,
 ): ProvisionalVenueIdsLoad {
@@ -564,7 +564,7 @@ function sameVenueSignal(
   );
 }
 
-export function rollbackOptimisticVenueSignal(
+function rollbackOptimisticVenueSignal(
   current: CommunityVenueSignal[] | undefined,
   optimistic: CommunityVenueSignal,
   loaded: CommunityVenueSignal[] | undefined,

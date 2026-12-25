@@ -156,19 +156,3 @@ export function parseLondonVenueManifest(value: unknown): ShardManifest | null {
   return parseShardManifest({ ...manifest, shards });
 }
 
-/**
- * Narrow a decoded shard to the kinds a caller asked for. A caller that wants
- * pubs is better served by the curated layer and the base layer; this exists so
- * a work-spot reader can ask for cafes, coworking and libraries without every
- * such reader restating the set.
- */
-export function londonVenuesOfKind(
-  venues: readonly LondonVenue[],
-  kinds: readonly VenueKind[],
-): LondonVenue[] {
-  const wanted = new Set(kinds);
-  return venues.filter((venue) => wanted.has(venue.kind));
-}
-
-/** The work-spot kinds: somewhere with a table, a socket and a reason to stay. */
-export const WORK_SPOT_KINDS: readonly VenueKind[] = ["cafe", "coworking", "library"];

@@ -30,10 +30,10 @@ import {
 // re-exported here so server callers (route, tests) keep one import site and the
 // UI ↔ validation source of truth can never drift.
 export {
-  REACTION_KEYS,
+  
   isReactionKey,
   type ReactionKey,
-  type ReactionSummary,
+  
 } from "@/lib/reactions";
 import { isReactionKey, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
 
@@ -71,7 +71,7 @@ function summarizeRows(
 }
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-export const supabaseReactionsStore: ReactionsStore = {
+const supabaseReactionsStore: ReactionsStore = {
   async toggle(dropId, actorHash, reaction) {
     // Is this actor's reaction already present? Select decides insert vs delete.
     const { data: existing, error: readError } = await admin()
@@ -164,7 +164,7 @@ function memorySummarize(dropId: string, actorHash: string): ReactionSummary {
   return summarizeRows(rows, actorHash);
 }
 
-export const memoryReactionsStore: ReactionsStore = {
+const memoryReactionsStore: ReactionsStore = {
   async toggle(dropId, actorHash, reaction) {
     const key = rowKey(dropId, actorHash, reaction);
     if (memoryRows.has(key)) memoryRows.delete(key);
