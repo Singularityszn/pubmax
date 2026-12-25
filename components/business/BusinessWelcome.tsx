@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 
-/** Each line is something the product does today. Looks and directions count taps, never separate people. */
+/** Each line is something the product does today. Looks, directions and plans are counts of each, never of separate people. */
 const HELP: readonly { title: string; text: string }[] = [
   {
     title: "People find you",
@@ -22,7 +22,7 @@ const HELP: readonly { title: string; text: string }[] = [
   },
   {
     title: "You see if it’s working",
-    text: "Your page shows how often people looked at your pub, asked for directions, planned a night with you and came in. You see this week and last week.",
+    text: "Your page shows how often people looked at your pub, asked for directions and put you in a plan, and how many guests came. You see this week and last week.",
   },
 ];
 
@@ -41,7 +41,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
       "Everything in Free",
       "Table requests from groups",
       "Rewards for your regulars",
-      "How many people planned a night with you, and how many came",
+      "How many plans include your pub, and how many guests came",
     ],
   },
   {
