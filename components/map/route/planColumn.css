@@ -1,0 +1,240 @@
+/* The reader's own plan in the list column (components/map/route/PlanColumn.tsx).
+   mapSplitList.css puts its drawer in the list's place. */
+
+.planColumn {
+  display: grid;
+  gap: var(--space-5);
+  padding: 0 18px var(--space-6);
+  color: var(--ink);
+}
+
+:where(.planColumn) p {
+  margin: 0;
+}
+
+.planColumnHead {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.planColumnHead h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.planColumnHead h2:focus {
+  outline: none;
+}
+
+.planColumnFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.planColumnBlurb {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.planColumnStops {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planColumnStop {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+/* Remove keeps its column when a stop has no price. */
+.planColumnRemove {
+  grid-column: 4;
+}
+
+.planColumnNumber {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--color-surface);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.planColumnPub {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  align-content: center;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+button.planColumnPub {
+  cursor: pointer;
+}
+
+.planColumnPub:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+.planColumnName {
+  font-family: var(--font-display);
+  font-size: 0.97rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.planColumnPub:hover .planColumnName {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.planColumnPlace {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.planColumnEstimate {
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+}
+
+/* The walk sits on a line from one number to the next. */
+.planColumnStop > .planColumnLeg {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: 40px;
+  margin-left: 13px;
+  padding-left: 26px;
+  border-left: 2px solid var(--line-soft);
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+.planColumnTransit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.planColumnLeg a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-left: auto;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.planColumnRemoved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  font-size: var(--text-sm);
+}
+
+.planColumnEmpty,
+.planColumnActions,
+.planColumnQuestion {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.planColumnActions > p,
+.planColumnQuestion > p {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.planColumnMore {
+  border-top: 1px solid var(--line-soft);
+}
+
+.planColumnMore > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.planColumnMore > summary::-webkit-details-marker {
+  display: none;
+}
+
+.planColumnMore > summary:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+.planColumnMore[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+/* The older route tools, quietened to sit under one main button. */
+.planColumnTools {
+  display: grid;
+}
+
+.planColumnTools > * {
+  margin: 0 0 var(--space-3);
+}
+
+.planColumnTools .addStopBtn {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.planColumnTools .routeHeader {
+  justify-content: stretch;
+}
+
+.planColumnTools .shareBtn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  border-radius: var(--control-radius);
+  font-size: var(--text-sm);
+}

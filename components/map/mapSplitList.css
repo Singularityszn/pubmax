@@ -12,8 +12,9 @@
    app/globals.css so the document's opening prices (mapOpeningPreview.css) can
    stand on the same map before this stylesheet has loaded.
 
-   The planner and landmark story open beside the list. A venue replaces the
-   list in the same column while the mounted list retains its own state. */
+   A suggested route, a walk and a landmark story open beside the list. A venue
+   or the reader's own plan replaces the list in the same column while the
+   mounted list retains its own state. */
 
 .mapSplitList {
   display: none;
@@ -107,6 +108,28 @@
 
   .appShell:has(> .mapSplitList) > .mapDrawer.left {
     left: var(--desktop-split-list-width);
+  }
+
+  /* The reader's own plan takes the list's place, as an open pub does. */
+  .appShell.plan-column-open > .mapSplitList {
+    visibility: hidden;
+  }
+
+  .appShell:has(> .mapSplitList) > .mapDrawer.left.planColumnDrawer {
+    left: 0;
+    width: var(--desktop-split-list-width);
+    max-width: none;
+    z-index: calc(var(--z-map-panel) + 2);
+    background: var(--color-surface);
+  }
+
+  .planColumnDrawer .mapDrawerHead {
+    z-index: 2;
+    background: var(--color-surface);
+  }
+
+  .planColumnDrawer .mapDrawerHead > .surfaceNavBack--desktop-list {
+    display: inline-flex;
   }
 
   /* Two members of the stage sized themselves on the WINDOW, which is the map

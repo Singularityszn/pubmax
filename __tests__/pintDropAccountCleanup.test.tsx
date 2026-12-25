@@ -34,6 +34,7 @@ import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import CommentThread from "@/components/pintdrop/CommentThread";
 import { readCommentDraft } from "@/lib/socialDrafts";
+import { holdPrice } from "@/lib/heldPrice";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
@@ -669,4 +670,28 @@ it.each(["", "Lager"])("preserves price edits while the latest drink fills an un
   await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.20", note: "My note", drink: editedDrink })));
   await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: "Pale ale" }), { status: 200 })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
+});
+
+it("never leaves one account's saved price to the next, and sign-out takes every one", () => {
+  const row = (id: string, owner: string | null) => ({ id, owner, venueId: "venue-1", category: "beer", priceGbp: "4.80", typedAt: Date.now() });
+  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+  localStorage.setItem("pubmax:held-price:v1", JSON.stringify([row("a", "user-a"), row("b", "user-b"), row("guest", null)]));
+  bindDeviceAccountOwner("user-b", localStorage);
+  expect(JSON.parse(localStorage.getItem("pubmax:held-price:v1")!).map((held: { id: string }) => held.id)).toEqual(["b", "guest"]);
+  releaseDeviceAccountOwner(localStorage);
+  expect(localStorage.getItem("pubmax:held-price:v1")).toBeNull();
+});
+
+it.each(["Stout", ""])("restores a saved half of %j whole over the cached drink, once, and keeps later edits", async (drink) => {
+  bindDeviceAccountOwner(auth.id, localStorage);
+  writeLastLoggedDrink(localStorage, auth.id, "Lager");
+  await act(async () => drops.seedComposerPrice("3.50"));
+  holdPrice({ venueId: "venue-1", drinkCategory: "beer", priceGbp: 3.5 }, { owner: auth.id, serving: { drink, measure: "half", measureLabel: "" } });
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  expect(drops.dropForm).toMatchObject({ price: "3.50", drink, measure: "half" });
+
+  await act(async () => drops.setDropForm((form) => ({ ...form, price: "4.10", drink: "Porter" })));
+  await act(async () => root.render(createElement(Probe, {})));
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  expect(drops.dropForm).toMatchObject({ price: "4.10", drink: "Porter", measure: "half" });
 });

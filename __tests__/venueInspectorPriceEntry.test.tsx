@@ -14,7 +14,6 @@ const account = vi.hoisted(() => ({
 const missions = vi.hoisted(() => ({ current: null as PriceEvidenceMission | null }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => account }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => account }));
-vi.mock("@/components/auth/SignInButton", () => ({ default: ({ next }: { next?: string }) => createElement("button", { "data-next": next }, "Sign in") }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/map",
   useSearchParams: () => new URLSearchParams(),
@@ -132,8 +131,14 @@ describe("the inspector opens the price-first composer", () => {
 
 it("returns a signed-out wine contributor to the chosen pub after sign-in", async () => {
   window.history.replaceState(null, "", "/map/bristol?drink=wine&sel=synthetic-price-entry");
-  await render();
+  await render({ drinkLensCategory: "wine" });
   await click(".venueHeroLog");
-  const signIn = [...host.querySelectorAll("button")].find((button) => button.textContent === "Sign in");
-  expect(signIn?.getAttribute("data-next")).toBe("/map/bristol?sel=synthetic-price-entry&drink=wine&contribute=price");
+  const field = host.querySelector<HTMLInputElement>(".vpsubInput")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "5.20");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => { [...host.querySelectorAll("button")].find((button) => button.textContent === "Log it")!.click(); });
+  const signIn = [...host.querySelectorAll("a")].find((link) => link.textContent === "Sign in");
+  expect(new URL(signIn!.href).searchParams.get("from")).toBe("/map/bristol?sel=synthetic-price-entry&drink=wine&contribute=price");
 });

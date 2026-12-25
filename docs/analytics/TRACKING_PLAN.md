@@ -414,18 +414,20 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
 | `pint_drop_price_opened` | The price step in the full Pint Drop composer became visible. Count separately from the quick form. |
-| `pub_price_sign_in_started` | Someone chooses a provider or submits a valid email in the inline price prompt. |
+| `pub_price_saved_on_phone` | A signed-out person logged a price and it is only on their own device. It is not a submission. Do not add it to price counts. |
+| `pub_price_posted_after_sign_in` | A price saved on the device went through the signed-in route. It fires beside `price_submitted` or `pint_drop_price_submitted`, once per saved price. |
+| `pub_price_sign_in_started` | Someone taps Sign in on their saved price. |
 | `pub_price_selected` | The first valid price edit in a quick pub price form. |
 | `pub_price_attempted` | The quick form passes validation, confirmation and the contribution gate and calls submit. |
 | `pint_drop_price_selected` | The first positive price edit in the Pint Drop form. Prefills do not count. |
-| `pint_drop_price_sign_in_clicked` | A guest chooses Sign in to post with a positive price. |
+| `pint_drop_price_sign_in_clicked` | A guest chooses to sign in from the Pint Drop form with a positive price. |
 | `pint_drop_price_restored` | A signed-in reader recovers the priced draft through the matching one-use handoff. |
 | `pint_drop_price_attempted` | A Pint Drop with a positive price reaches its first send. An in-place retry does not count again. |
 | `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |
 | `price_impact_opened` | A credited submitter opened their own impact. |
-| `contribution_gate` | Where identity added friction, and which step. On a pub, `sign_in_required` needs a tap on the price button or a price link: the panel does not mount while a person only browses. It can fire again when the same panel opens again, so count people. |
+| `contribution_gate` | Where identity added friction, and which step. On a pub, `sign_in_required` fires when a saved price offers sign-in, after the person has logged it. It can fire again when the pub opens again, so count people. |
 | `mission_viewed` | A ranked price mission was shown. |
 | `mission_opened` | It was opened. |
 | `mission_dismissed` | It was skipped. |

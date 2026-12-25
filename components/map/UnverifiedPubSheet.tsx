@@ -79,6 +79,7 @@ type UnverifiedPubSheetProps = {
   pub: UkBasePub;
   priceRequested?: boolean;
   onPlan?: () => boolean;
+  inPlan?: boolean;
   communityPrices: CommunityPricesState;
   /** This pub's Pint Drops, read once by `usePintDrops`. */
   dropPrice?: Partial<PintTrustSignalFields> | null;
@@ -400,6 +401,7 @@ export default function UnverifiedPubSheet({
   pub,
   priceRequested = false,
   onPlan,
+  inPlan,
   communityPrices,
   dropPrice = null,
   dropReadStatus = "ready",
@@ -488,7 +490,7 @@ export default function UnverifiedPubSheet({
             <MapPin size={14} aria-hidden="true" /> Directions
           </a>
         </Button>
-        <MapPlanAction key={pub.id} linkedId={pub.curatedVenueId} onPlan={onPlan} />
+        <MapPlanAction key={pub.id} linkedId={pub.curatedVenueId} onPlan={onPlan} inPlan={inPlan} />
         {canInvite ? (
           <Button type="button" variant="secondary" aria-expanded={inviteOpen}
             onClick={() => {

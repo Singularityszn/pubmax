@@ -582,6 +582,8 @@ export function venueEntranceOvershootFor(input: {
  */
 export function mapShellClassName(input: {
   planningOpen: boolean;
+  /** The plan stands in the list column, so the map keeps its whole lane. */
+  planColumnOpen?: boolean;
   detailOpen: boolean;
   /**
    * The landmark story is in the LEFT drawer, the planner's frame, so the
@@ -598,6 +600,7 @@ export function mapShellClassName(input: {
 }): string {
   const {
     planningOpen,
+    planColumnOpen = false,
     detailOpen,
     storyOpen = false,
     sheetSnap,
@@ -610,7 +613,7 @@ export function mapShellClassName(input: {
     (detailOpen && sheetSnap === "full") || (planningOpen && plannerSheetSnap === "full");
   return (
     "appShell dark" +
-    (planningOpen ? " planning-open" : "") +
+    (planningOpen ? (planColumnOpen ? " plan-column-open" : " planning-open") : "") +
     (detailOpen ? " detail-open" : "") +
     (storyOpen ? " story-open" : "") +
     (sheetFull ? " sheet-full" : "") +

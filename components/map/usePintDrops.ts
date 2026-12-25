@@ -39,6 +39,7 @@ import {
   type VenueDropReadStatus,
 } from "@/lib/venueDropRead";
 import { clearPintDropDraft, pintDropDraftToHold, restorePintDropDraft, takeBackPintDropDraft, writeLastLoggedDrink } from "@/lib/pintDropDraft";
+import { heldPricePosted } from "@/components/map/heldPricePost";
 import { appendPintDropStopToActiveRound } from "@/components/map/pintDropRoundStop";
 import { usePintDropResend } from "@/components/map/usePintDropResend";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -589,6 +590,7 @@ export function usePintDrops(
     event: FormEvent,
     venueId: string,
     options?: { venueName?: string; lastTrainDecision?: LastPintDecision | null },
+    heldPriceId?: string,
   ) {
     event.preventDefault();
     if (submitting) return;
@@ -603,7 +605,7 @@ export function usePintDrops(
       return;
     }
     const resend = resendOf(venueId);
-    return resend?.send ? resend.send() : submitDropRequest(venueId, options, resend?.requestId);
+    return resend?.send ? resend.send() : submitDropRequest(venueId, options, resend?.requestId ?? heldPriceId);
   }
 
   async function submitDropRequest(
@@ -828,6 +830,7 @@ export function usePintDrops(
 
     // The key is on the server with other details, so the first try did arrive.
     const markAlreadyPosted = () => {
+      heldPricePosted(clientRequestId);
       if (publishToFeed) updateOptimisticFeedStorage((current) => current.filter((entry) => entry.clientRequestId !== clientRequestId));
       setDropsByVenueId((current) => new Map(current).set(venueId, (current.get(venueId) ?? []).filter((drop) => drop.id !== optimisticDrop.id)));
       forget(clientRequestId);
@@ -903,6 +906,7 @@ export function usePintDrops(
           else markFailed(answered.message);
           return;
         }
+        heldPricePosted(clientRequestId);
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
         const unsaved = unsavedPartLine(submittedRating, data);
         if (data.communityPriceSaved) onPubPriceSaved(venueId);

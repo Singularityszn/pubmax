@@ -180,6 +180,8 @@ describe("bounded pub price source", () => {
       "pint_drop_price_attempted",
       "pub_price_selected",
       "pub_price_sign_in_started",
+      "pub_price_saved_on_phone",
+      "pub_price_posted_after_sign_in",
       "pub_price_attempted",
       "pint_drop_price_submitted",
     ]) {

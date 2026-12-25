@@ -63,6 +63,20 @@ describe("the add link survives account creation", () => {
     }
   });
 
+  it.each([
+    "log=1&price=5.20",
+    "log=1&price=5.20&pintDropReturn=daea85e1-3307-492c-9c64-294533f770bc",
+    "drink=wine&contribute=price",
+  ])("routes a sign-up from a price form back to the pub: %s", (form) => {
+    // The composer's "Sign in to post" opens the sign-in door, and a stranger
+    // reads "New here" as theirs. Both doors must end on the same composer.
+    const door = `/map?sel=venue-12ino21&${form}`;
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
   it("routes a sign-up from a tapped one-pub night back to that night", () => {
     const door = "/social/crews/50000000-0000-4000-8000-000000000001?there=1";
     expect(loginDestination("signin", door)).toBe(door);

@@ -3,7 +3,8 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
-import { forgetTabSignIn, noteTabSignIn, tokenAddress } from "@/lib/guestPlanProof";
+import { forgetTabSignIn, noteTabSignIn, tokenAddress, tokenUserId } from "@/lib/guestPlanProof";
+import { claimHeldPrices, heldPriceTicket } from "@/lib/heldPrice";
 import { holdGuestPlanForTabSignIn, keepTabPlanForSignIn } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -291,6 +292,8 @@ function sessionInstalled(result: InstalledSession): boolean {
 export async function withTabSignIn<T extends InstalledSession>(accessToken: string, install: () => Promise<T>, returned = false): Promise<T> {
   return withPlanPushAccount(accessToken, async () => {
     if (!returned) keepTabPlanForSignIn(safeLocalStorage(), safeSessionStorage());
+    // Read before the install, which clears this tab. A sign-in that came back carries its own ticket.
+    const heldPrices = returned ? undefined : heldPriceTicket();
     const address = await tokenAddress(accessToken);
     noteTabSignIn(safeSessionStorage(), accessToken, address);
     const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken, address);
@@ -298,6 +301,7 @@ export async function withTabSignIn<T extends InstalledSession>(accessToken: str
     try {
       const result = await install();
       installed = sessionInstalled(result);
+      if (installed) claimHeldPrices(heldPrices, tokenUserId(accessToken));
       return result;
     } finally {
       if (!installed) {
