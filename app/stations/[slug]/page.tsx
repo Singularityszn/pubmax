@@ -82,7 +82,7 @@ const stationGuide = cache(async (slug: string) => {
     ...mapPubs.filter((pub) => !pub.listedPint && !pub.loggedPint).map((pub) => ({ ...pub, borough: "" })),
   ];
   const openable = selectable && new Set([...selectable, ...mapPubs.map((pub) => pub.id)]);
-  const places = nearbyStationPlaces(station, unpriced, openable, pubs);
+  const places = nearbyStationPlaces(station, unpriced, openable, pubs, further);
   const first = pubs[0];
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
   const hasPubs = places.some(({ venue }) => venue.kind !== "bar");
