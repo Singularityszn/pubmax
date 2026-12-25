@@ -5,6 +5,8 @@ import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 // Night Tube, so a clock from the feed could leave somebody without a way home.
 const DAYS_OFF_THE_TIMETABLE: ReadonlySet<string> = new Set(["12-24", "12-25", "12-26", "01-01"]);
 
+export const HOLIDAY_TIMETABLE_NOTE = "Holiday timetable. Check TfL for tonight's last train.";
+
 /** Whether the normal timetable covers this service day. `londonWall` has London wall-clock local fields. */
 export function tflTimetableApplies(londonWall: Date): boolean {
   const day = new Date(londonWall.getTime());

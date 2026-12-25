@@ -67,7 +67,7 @@ import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
-import { tflTimetableApplies } from "@/lib/tflTimetableDays";
+import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import { cachedLastTrainValue } from "@/lib/lastTrainStableCache.server";
 import { lastTrainServiceRank } from "@/lib/tonightGetHome";
@@ -466,7 +466,14 @@ type LineDisruptions = {
 };
 const NO_DISRUPTIONS: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
 // "Service Closed" is not here: TfL also says it every night after the last train.
+// A suspended line can reopen before its last train, but its clock is no longer safe to rely on.
 const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
+
+/** On a holiday no line's timetable clock holds, whatever its status says. */
+function holidayDisruptions(status: LineDisruptions, lineIds: string[]): LineDisruptions {
+  const all = new Set(lineIds);
+  return { summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
+}
 
 // Disruption summary for the served lines (user stories 21, 24): TfL Line
 // Status, one call for all lineIds at once. Returns null when every line is
@@ -698,7 +705,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   }
   const lineIds = lines.map((l) => l.id as string);
 
-  const [lastTrainResults, departureResults, disruption] = await Promise.all([
+  const [lastTrainResults, departureResults, status] = await Promise.all([
     Promise.all(
         lines.map((line) =>
         lastTrainForLine(
@@ -749,8 +756,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // Keep only lines we actually resolved; sort earliest-departing first so the
   // most urgent "leave now" line is at the top. Ranked in the service-day frame:
   // a string sort puts "00:15" before "23:50".
-  const timetableApplies = tflTimetableApplies(now);
-  const onTimetable = (lineId: string) => timetableApplies && !disruption.closedLineIds.has(lineId);
+  const disruption = tflTimetableApplies(now) ? status : holidayDisruptions(status, lineIds);
+  const onTimetable = (lineId: string) => !disruption.closedLineIds.has(lineId);
   const trains: LastTrain[] = lastTrainResults
     .filter((t): t is LastTrain => t !== null && onTimetable(t.lineId))
     .sort((a, b) => lastTrainServiceRank(a) - lastTrainServiceRank(b));

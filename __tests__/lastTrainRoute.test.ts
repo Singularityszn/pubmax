@@ -196,6 +196,11 @@ describe("GET /api/last-train when trains are not running", () => {
       expect(body).toMatchObject({ trains: [], departures: [] });
       if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
     }
+    vi.setSystemTime(new Date("2026-12-24T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
+    const eve = await read(scope);
+    expect(eve.trains).toEqual([]);
+    if (!scope) expect(eve.decision).toMatchObject({ decision: "train_risk", disruptionSummary: "Holiday timetable. Check TfL for tonight's last train." });
     vi.setSystemTime(new Date("2026-12-27T18:00:00.000Z"));
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday");
     expect((await read(scope)).trains).toMatchObject([{ clock: "00:10" }]);

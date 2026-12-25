@@ -572,7 +572,9 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
   const mode = modeWord || "train";
   const lines: string[] = [];
 
-  if (decision === "live_data_unavailable" || !leaveByClock) {
+  if (decision === "train_risk" && !leaveByClock) {
+    lines.push(`No last ${mode} time from ${stationName} tonight. Check TfL and sort a backup way home.`);
+  } else if (decision === "live_data_unavailable" || !leaveByClock) {
     lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
     lines.push(shareToneTag("live_data_unavailable"));
   } else {
