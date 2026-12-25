@@ -146,6 +146,8 @@
     "harvest:uk-exa-sites": "tsx scripts/harvest/uk-prices/exa-sites.mjs",
     "harvest:uk-record-publications": "tsx scripts/harvest/uk-prices/record-later-publications.mjs",
     "harvest:uk-prices-rendered": "tsx scripts/harvest/uk-prices/render.mjs",
+    "harvest:uk-prices-contextdev": "node --conditions=react-server --import tsx scripts/harvest/uk-prices/context-dev-batch.mjs",
+    "harvest:ie-prices-contextdev": "node --conditions=react-server --import tsx scripts/harvest/uk-prices/context-dev-batch.mjs --country ie",
     "harvest:uk-prices-ocr": "tsx scripts/harvest/uk-prices/ocr.mjs",
     "harvest:uk-prices-tavily": "node --conditions=react-server --import tsx scripts/harvest/uk-prices/tavily.mjs",
     "harvest:uk-food": "node --conditions=react-server --import tsx scripts/harvest/uk-food/run.mjs",

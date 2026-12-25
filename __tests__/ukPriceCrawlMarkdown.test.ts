@@ -36,6 +36,24 @@ describe("published menu markdown", () => {
     expect(readVenueDrinkPrices(menu).kept.map(({ priceGbp }) => priceGbp)).toEqual([4.5, 5, 6]);
   });
 
+  it("rejects dish names beside a whisky word in the same menu block", () => {
+    const menu = [
+      "## Our Menu",
+      "#### Trio of Oysters £12.00",
+      "Trio of Oysters with shallot vinaigrette, Edradour whisky, tabasco and lemon",
+      "#### Garlic & parsley focaccia £6.50",
+      "#### Shetland Mussels £12.95",
+      "#### Haggis, neeps & tatties £10.95",
+      "#### King prawns £11.95",
+      "#### Seafood linguine £19.95",
+      "#### Peppercorn / whisky sauce £3.00",
+      "#### Garlic & spring onion mash £5.00",
+      "#### Tiramisu Semifreddo £9.50",
+      "#### Honey and malt whisky dark chocolate ganache £9.50",
+    ].join("\n");
+    expect(readVenueDrinkPrices(menu).kept).toEqual([]);
+  });
+
   it("rejects dish prices even when a garnish or the next dish names a drink", () => {
     const menu = `**Sausage rolls |** BBQ sauce … £8
 
