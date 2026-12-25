@@ -63,7 +63,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/social/crews/[crewId]/members/[memberId]`
 - `DELETE app/api/social/interactions`
 - `DELETE app/api/social/rankings`
-- `PATCH app/api/admin/import-notes`
 - `PATCH app/api/admin/venue-corrections`
 - `PATCH app/api/crawls/[slug]`
 - `PATCH app/api/profiles/[handle]/covers/[coverId]`
@@ -82,10 +81,8 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `PATCH app/api/social/crews/[crewId]/members/[memberId]`
 - `PATCH app/api/social/posts/[postId]`
 - `POST app/api/admin/bill-checks`
-- `POST app/api/admin/city-enrichment`
 - `POST app/api/admin/comments`
 - `POST app/api/admin/community-prices`
-- `POST app/api/admin/import-notes`
 - `POST app/api/admin/profile-avatars`
 - `POST app/api/admin/session`
 - `POST app/api/admin/social-safety`
@@ -110,7 +107,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/identity/handle/claim`
 - `POST app/api/identity/handle/rename`
 - `POST app/api/identity/onboarding`
-- `POST app/api/invite/[token]/reactions`
 - `POST app/api/invite/[token]/rsvp`
 - `POST app/api/invite/[token]/vote`
 - `POST app/api/leagues`
@@ -256,7 +252,7 @@ or resolves an identity the exemption fails instead of covering for it.
 | Durable rate limit | Public/keyless abuse and provider-cost control | Events, discovery proxies, Pint Drops, crawl contributions, Plan creation, area-demand requests |
 | Account | Supabase-authenticated ownership | Night Memories/Stories, Pub Pal, profiles, social connections |
 | Capability | Narrow possession-based authority plus server validation | Plan actions, completion, invites, constraints, proposals, recap |
-| Moderator | Staff-only operational mutation | Import notes and moderation |
+| Moderator | Staff-only operational mutation | Moderation |
 | Confirmation | One-use confirmation for a consequential proposal | Night Story publication |
 | Session revocation | Safe removal of caller-held authority | Admin session cookie removal |
 
@@ -1370,7 +1366,7 @@ The public GET requires one known area, destination or city and a UK date in the
 
 - **Authority:** Both `GET` and `POST` require `isModerator` and allow 60 requests per hashed IP per minute. The queue includes hidden deals and reports newer than their last review.
 - **Actions:** `hide`, `restore` and `keep` require a deal ID and the reviewed revision. A changed revision returns 409 and requires another review. A decision advances the revision and review timestamp. A later report can reopen review.
-- **Evidence:** `__tests__/dealPriceRoute.test.ts` covers report and moderation requests. `__tests__/dealPricesMigrationEffective.test.ts` covers browser denial, report deduplication, revision matching and rollback on PostgreSQL.
+- **Evidence:** `__tests__/dealPriceRoute.test.ts` covers report and moderation requests. `__tests__/permissionMatrixEffective.test.ts` covers browser denial, report deduplication and revision matching on PostgreSQL.
 
 ### `app/api/admin/community-prices` - community observation moderation (route 71)
 
@@ -1485,11 +1481,10 @@ The public GET requires one known area, destination or city and a UK date in the
   [identity policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap)
   owns how a details save creates or updates the row.
 
-### `app/api/invite/[token]/rsvp`, `app/api/invite/[token]/reactions`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP, reactions, and link rotation (route 89)
+### `app/api/invite/[token]/rsvp`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP and link rotation (route 89)
 
 - **Route / method:** `POST` on `app/api/invite/[token]/rsvp/route.ts`,
-  `GET` + `POST` on `app/api/invite/[token]/reactions/route.ts`, host-only
-  `DELETE` on `app/api/plans/[id]/invite-rsvp/route.ts`, and host-only `POST`
+  host-only `DELETE` on `app/api/plans/[id]/invite-rsvp/route.ts`, and host-only `POST`
   on `app/api/plans/[id]/invite-rotate/route.ts`. Public guest writes stay on
   the invite bearer URL; host removal and rotation live under
   `/api/plans/[id]/…` so the path-scoped HttpOnly member cookie can authorize
@@ -1508,12 +1503,11 @@ The public GET requires one known area, destination or city and a UK date in the
 - **Token boundary:** public invite writes resolve the token through
   `resolveClassicInvitePlan` (`lib/planInviteResolve.ts`), which requires the
   classic-plan `planStateResult` gate. Crew-bound plans return 404 for these
-  writes. Neither public write route accepts a plan id from the client.
+  writes. The public write route does not accept a plan id from the client.
 - **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
   No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP
-  writes per account hash and 32 per invite-token hash per 60 seconds, plus
-  40 reaction writes per submitter-hash per 60 seconds.
+  writes per account hash and 32 per invite-token hash per 60 seconds.
 - **Freeze gate:** mutating invite routes call `socialFreezeResponse`
   (`lib/opsFreeze.ts`) first, the same ops-freeze posture as every other social write.
 - **Host-only removal:** RSVP `DELETE` on `/api/plans/[id]/invite-rsvp`
@@ -1531,8 +1525,9 @@ The public GET requires one known area, destination or city and a UK date in the
   implementations: a brand-new guest is refused with `RsvpCapExceededError`,
   surfaced as a 409, once a plan already holds that many RSVP rows; an
   existing guest may still change Going/Maybe at the ceiling.
-- **Rollback / kill:** durable rows live in `plan_invite_rsvps` and
-  `plan_invite_reactions` (migration 0081, shipped not applied). RLS denies
+- **Rollback / kill:** durable rows live in `plan_invite_rsvps` (migration 0081).
+  `plan_invite_reactions` from the same migration has no reader or writer
+  since invite reactions were removed; closing a Plan still clears it. RLS denies
   `anon`/`authenticated` outright; every access is service-role only, the same
   posture as the Social interaction tables. A missing migration falls back to
   memory outside deployed production; production writes fail closed. Truncating
@@ -1595,39 +1590,6 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   variable definitions. Values are sensitive and are never printed or committed.
 - Route and limiter tests prove the fail-closed option returns the documented 429
   path before a Plan or paid-provider request proceeds.
-
-### `app/api/admin/city-enrichment` - enrichment checkpoint and retry path (route 93)
-
-- **Route / method:** `POST app/api/admin/city-enrichment/route.ts`
-  (`fm/enrich-city-resilience`), action `requeue` on ONE city's REFUSED venues.
-  The receiving side of the nightly enrichment cron: a venue whose official-page
-  search failed `MAX_VENUE_ATTEMPTS` times is recorded as terminal and stops
-  costing queries, and this is the way back for it. Until this existed a failed
-  venue was neither retried nor recorded at all (production 502, 2026-09-05).
-  The route also exports a read-only `GET` (each city's cursor, the venues owed
-  a bounded retry, the venues refused) which is NOT a mutating verb and is not
-  counted.
-- **Auth stance:** moderator-gated by `isModerator` (`lib/adminAuth.ts`) on BOTH
-  verbs - the `x-admin-token` header or the httpOnly admin session cookie, never
-  a query-string token; with `ADMIN_TOKEN` unset the gate opens only in dev and
-  test, so a preview deploy is never wide open. Same gate as the community
-  price and comment queues.
-- **Abuse boundary:** one per-IP budget through `isLimited` (`lib/pintDrops.ts`)
-  on both verbs, keyed `admin-city-enrichment:<hashed ip>`.
-- **Validation:** `action` restricted to `requeue` (anything else 400s, and
-  there is deliberately no `delete` and no cursor write), `city` must be one of
-  the rotation cities in `ENRICHMENT_CITIES` (400 otherwise, never a free-text
-  key), and `osmIds` is an optional list of strings naming which refused venues
-  to move; absent, every refused venue in that city moves.
-- **What it may not do:** the checkpoint is operational state, never a price
-  lane. Migration 0142 stores a cursor, a retry queue and one run summary, and
-  the table carries no price, drink or observation column
-  (`__tests__/cityEnrichmentProgressMigration.test.ts` holds it to that). This
-  route therefore cannot publish, hide or alter any figure a reader sees.
-- **Failure honesty:** a requeue whose write could not run answers 503
-  `CHECKPOINT_UNAVAILABLE`, never `ok` over a checkpoint that never moved. A
-  city that has refused nothing is a 200 with an empty `requeued` list, because
-  nothing to do is not an error.
 
 ### `app/api/venue-photos` - pub photo walls (route 73)
 

@@ -21,7 +21,7 @@ describe("routeAskDeterministically", () => {
     "keeps complete map price metadata outside discovery: %s", async (query) => {
       expect(unsupportedPriceComparison(query)).toBeNull();
       expect(routeAskDeterministically(query)).toEqual([{ name: "search_venues", args: { query, limit: 3 } }]);
-      expect((await parseConciergeIntent(query, { skipModel: true })).intent).toEqual({ mood: ["quiet"], area: "Soho", groupSize: 2 });
+      expect(parseConciergeIntent(query)).toEqual({ mood: ["quiet"], area: "Soho", groupSize: 2 });
     },
   );
 
@@ -95,7 +95,7 @@ describe("routeAskDeterministically", () => {
       for (const query of serviceBesideMap(service, map)) {
         expect(palVoiceMapIntent(query, false)).toBeNull();
         expect(routeAskDeterministically(query)).toEqual([{ name: "search_venues", args: { query, limit: 4 } }]);
-        const { intent } = await parseConciergeIntent(query, { skipModel: true });
+        const intent = parseConciergeIntent(query);
         if (service === "Date night") expect(intent.mood).toContain("date");
         if (service === "Garden") expect(intent.mood).toContain("garden");
         if (service === "For four") expect(intent.groupSize).toBe(4);
@@ -150,7 +150,7 @@ describe("routeAskDeterministically", () => {
   ])("keeps the area of the last ask for a counted requirement follow-up: %s", async (followUp, prior, area) => {
     const refined = refineRoutedAskQuery(followUp, prior, [prior]);
     expect(refined).toContain(followUp);
-    expect((await parseConciergeIntent(refined, { skipModel: true })).intent.area).toBe(area);
+    expect(parseConciergeIntent(refined).area).toBe(area);
   });
 
   it.each([
@@ -171,7 +171,7 @@ describe("routeAskDeterministically", () => {
     const query = "Five pubs with a beer garden";
     for (const refined of [refineRoutedAskQuery(query, null), refineRoutedAskQuery(query, "Hello mate", ["Hello mate"])]) {
       expect(refined).toBe(query);
-      expect((await parseConciergeIntent(refined, { skipModel: true })).intent.area).toBeUndefined();
+      expect(parseConciergeIntent(refined).area).toBeUndefined();
     }
   });
 
@@ -309,7 +309,7 @@ describe("routeAskDeterministically", () => {
       const followUp = wrap("somewhere quiet");
       const refined = refineRoutedAskQuery(followUp, wrap("pubs in Camden"));
       expect(refined).toContain(followUp);
-      expect((await parseConciergeIntent(refined, { skipModel: true })).intent).toMatchObject({ area: "Camden", mood: ["quiet"] });
+      expect(parseConciergeIntent(refined)).toMatchObject({ area: "Camden", mood: ["quiet"] });
       expect(routeAskDeterministically(refined)).toEqual([{ name: "search_venues", args: { query: refined, limit: 4 } }]);
       const budget = wrap("Same area, under £6.50 a pint.");
       expect(refineRoutedAskQuery(budget, wrap("Find four pubs in Soho."))).toBe(wrap("pubs in Soho, under £6.50 a pint."));
@@ -849,7 +849,7 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
         expect(refined).toContain(query);
         expect(unsupportedPriceComparison(refined)).toBeNull();
         expect(routeAskDeterministically(refined)).toEqual([{ name: "search_venues", args: { query: refined, limit: 4 } }]);
-        expect((await parseConciergeIntent(refined, { skipModel: true })).intent).toEqual({ area: "Camden", mood, maxPintPrice, groupSize: 2 });
+        expect(parseConciergeIntent(refined)).toEqual({ area: "Camden", mood, maxPintPrice, groupSize: 2 });
       }
     }
   });
@@ -878,7 +878,7 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
     const refined = refineRoutedAskQuery(query, prior);
     expect(refined).toContain(query);
     if (!area) expect(refined).toContain(prior);
-    expect((await parseConciergeIntent(refined, { skipModel: true })).intent).toEqual({ area, mood: [mood], groupSize: 2 });
+    expect(parseConciergeIntent(refined)).toEqual({ area, mood: [mood], groupSize: 2 });
     expect(unsupportedPriceComparison(refined)).toBeNull();
     expect(routeAskDeterministically(refined)).toEqual([{ name: "search_venues", args: { query: refined, limit: 4 } }]);
   });

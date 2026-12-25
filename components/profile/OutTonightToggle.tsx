@@ -6,8 +6,7 @@
 // to show the current state, and writes POST/DELETE /api/check-ins to flip
 // it - always through the check-in stack on the server (lib/socialFeed.ts for
 // reads), never a direct table read. Turning off ends
-// every check-in the handle currently has - the same "we're out" state the
-// /we-are-out page reads and writes.
+// every check-in the handle currently has.
 
 import { useEffect, useState } from "react";
 

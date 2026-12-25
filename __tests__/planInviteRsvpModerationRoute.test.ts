@@ -43,13 +43,12 @@ import { GET as GET_PLAN } from "@/app/api/plans/[id]/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
-import { GET as GET_REACTIONS, POST as TOGGLE_REACTION } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore";
-import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
@@ -65,7 +64,6 @@ beforeEach(() => {
   __resetMemoryPushTokens();
   __resetMemoryPlans();
   __resetMemoryRsvps();
-  __resetMemoryReactions();
   __resetPlanCollaboration();
   __resetMemoryProfiles();
   vi.restoreAllMocks();
@@ -116,9 +114,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const id = host.plan.plan.id;
     const token = await ownInviteToken(id, host.memberToken);
     const body = JSON.stringify({ displayName: "x".repeat(65536) });
-    for (const handler of [RSVP, TOGGLE_REACTION]) {
-      expect((await handler(new Request(`http://localhost/api/invite/${token}/rsvp`, { method: "POST", body }), tokenCtx(token))).status).toBe(413);
-    }
+    expect((await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, { method: "POST", body }), tokenCtx(token))).status).toBe(413);
     for (const [method, handler] of [["POST", UPDATE_RSVP], ["DELETE", REMOVE_RSVP]] as const) {
       expect((await handler(new Request(`${PLANS_URL}/${id}/invite-rsvp`, { method, body }), ctx(id))).status).toBe(413);
     }
@@ -512,32 +508,5 @@ describe("an invite reply belongs to an account with a handle", () => {
       counts: { going: 1, maybe: 0 },
       guests: [{ displayName: "@priya", status: "going" }],
     });
-  });
-});
-
-describe("invite reactions hydrate + toggle", () => {
-  it("GET returns mine for the asking device after a toggle", async () => {
-    const host = await createPlan();
-    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
-    const account = await accountWithHandle("reaction_guest");
-
-    const toggle = await TOGGLE_REACTION(
-      new Request(`http://localhost/api/invite/${inviteToken}/reactions`, {
-        method: "POST",
-        headers: account,
-        body: JSON.stringify({ reaction: "cheers", submitterId: "device-hydrate" }),
-      }),
-      tokenCtx(inviteToken),
-    );
-    expect(toggle.status).toBe(200);
-
-    const hydrate = await GET_REACTIONS(
-      new Request(`http://localhost/api/invite/${inviteToken}/reactions?submitterId=device-hydrate`, { headers: account }),
-      tokenCtx(inviteToken),
-    );
-    expect(hydrate.status).toBe(200);
-    const body = (await hydrate.json()) as { summary: { mine: string[]; counts: Record<string, number> } };
-    expect(body.summary.mine).toContain("cheers");
-    expect(body.summary.counts.cheers).toBe(1);
   });
 });

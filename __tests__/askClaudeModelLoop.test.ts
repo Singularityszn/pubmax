@@ -77,8 +77,6 @@ function sentResults(body: Anthropic.MessageStreamParams): Anthropic.ToolResultB
 beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
   vi.stubEnv("PUB_PAL_CLAUDE_MODEL", undefined);
-  vi.stubEnv("ARIZE_API_KEY", undefined);
-  vi.stubEnv("ARIZE_SPACE_KEY", undefined);
   capturePosthogAiGeneration.mockClear();
   runAskToolMock.mockReset().mockImplementation(async (name: AskToolName) => toolResult(name, `${name} ran.`));
 });
@@ -261,7 +259,7 @@ describe("Ask model loop on Claude", () => {
     expect(outcome?.toolResults.map((result) => result.tool)).toEqual(["search_venues"]);
   });
 
-  it("reports each round's model and usage through tracing without Arize", async () => {
+  it("reports each round's model and usage to PostHog", async () => {
     const { client } = fakeClaude([
       { content: [toolUse("tu_1", "search_venues", {})], stop_reason: "tool_use" },
       { content: [text("Fine.")], stop_reason: "end_turn" },

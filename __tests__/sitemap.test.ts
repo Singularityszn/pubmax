@@ -270,7 +270,7 @@ describe("sitemap()", () => {
   });
 
   it("uses editorial dates for legal pages and omits unknown dates", () => {
-    for (const [path, date] of [["/terms", "2026-12-12"], ["/privacy", "2026-12-23"], ["/account/delete", "2026-12-05"]]) {
+    for (const [path, date] of [["/terms", "2026-12-12"], ["/privacy", "2026-12-24"], ["/account/delete", "2026-12-05"]]) {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(new Date(entry!.lastModified!).toISOString().slice(0, 10)).toBe(date);
     }
@@ -287,23 +287,14 @@ describe("sitemap()", () => {
   });
 
   it("uses an appended newer release to date the updates page", async () => {
-    vi.resetModules();
-    vi.doMock("@/lib/publicUpdates", async (importOriginal) => {
-      const actual = await importOriginal<typeof import("@/lib/publicUpdates")>();
-      return {
-        PUBLIC_UPDATES: [
-          ...actual.PUBLIC_UPDATES,
-          { id: "appended-release", date: DAY_AFTER_NEWEST_UPDATE, title: "A newer release", changes: ["A verified change."] },
-        ],
-      };
-    });
+    // sitemap() reads the list on each call, so the loaded packs can be reused.
+    const updates = PUBLIC_UPDATES as unknown as { id: string; date: string; title: string; changes: string[] }[];
+    updates.push({ id: "appended-release", date: DAY_AFTER_NEWEST_UPDATE, title: "A newer release", changes: ["A verified change."] });
     try {
-      const { default: appendedSitemap } = await import("@/app/sitemap");
-      const update = (await appendedSitemap()).find((entry) => entry.url === `${SITE}/updates`);
+      const update = (await sitemap()).find((entry) => entry.url === `${SITE}/updates`);
       expect(new Date(update!.lastModified!).toISOString()).toBe(`${DAY_AFTER_NEWEST_UPDATE}T00:00:00.000Z`);
     } finally {
-      vi.doUnmock("@/lib/publicUpdates");
-      vi.resetModules();
+      updates.pop();
     }
   });
 

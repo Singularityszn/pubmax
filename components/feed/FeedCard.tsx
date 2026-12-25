@@ -19,14 +19,13 @@ import { computeChaosScore } from "@/lib/chaosScore";
 import { categoryLabel, type DrinkCategory } from "@/lib/drinks";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
-import type { FeedItem, OptimisticSpillState } from "@/lib/feed";
+import type { FeedItem } from "@/lib/feed";
 import { CHEERS_GATE_PROMPT } from "@/lib/optimisticToggle";
 import { dropAuthorLabel } from "@/lib/handleDisplay";
 import { REACTION_KEYS, REACTION_META, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
 import prefetchVenue from "@/lib/prefetchVenue";
 // Shared chip vocabulary — seeded content always reads "Demo", never "Sample".
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
-import { relativeTime } from "@/lib/relativeTime";
 import { lastTrainBadge } from "@/lib/lastTrainBadge";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { formatGbp } from "@/lib/formatGbp";
@@ -36,10 +35,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import "./cheersButton.css";
 // The card's own chrome (.feedCard, .feedSpill, reaction row, provenance…) lives
 // in feed.css. Co-locate the import here so a FeedCard renders styled wherever it
-// mounts — /feed and /we-are-out import feed.css too, but the profile Timeline
-// (ProfileTimeline) and any future consumer did not, so those cards painted raw.
-// Placed AFTER cheersButton.css so the feed route's cascade order is byte-identical
-// (feed.css already loads via FeedPageClient after cheersButton; the dupe dedupes).
+// mounts.
 import "@/app/feed/feed.css";
 
 // Pub-native reactions — chip labels/emoji live in lib/reactions.ts REACTION_META.
@@ -99,7 +95,6 @@ function useCheersGatePrompt(): { gatePrompt: string | null; showGatePrompt: () 
 
 function feedCardClassName(
   hero: string | undefined,
-  optimistic: OptimisticSpillState | undefined,
   hasCategory: boolean,
   entered: boolean,
 ): string {
@@ -109,7 +104,6 @@ function feedCardClassName(
     // Only paint the coloured left accent stripe when we honestly know the
     // category — an unknown drink falls back to the plain (brass-neutral) card.
     hasCategory ? "feedCardCat" : "",
-    optimistic ? `feedCard-${optimistic.state}` : "",
     // Wave L1 — mount-only entrance (see the `entered` effect below): starts
     // scaled/faded, settles once. Never replays on a prop-only re-render.
     entered ? "feedCardEntered" : "feedCardEnter",
@@ -140,48 +134,10 @@ function feedPriceLabel(item: FeedItem): string | null {
     : null;
 }
 
-function FeedOptimisticStatus({
-  optimistic,
-  onRetryPost,
-}: {
-  optimistic?: OptimisticSpillState;
-  onRetryPost?: (clientRequestId: string) => void;
-}) {
-  if (!optimistic) return null;
-  const canRetry = optimistic.state === "failed" && optimistic.canRetry && onRetryPost;
-  return (
-    <div
-      className={`feedCardStatus feedCardStatus-${optimistic.state}`}
-      role={optimistic.state === "failed" ? "alert" : "status"}
-      aria-live={optimistic.state === "failed" ? "assertive" : "polite"}
-    >
-      <span className="feedCardStatusText">{optimistic.message}</span>
-      {optimistic.state === "uploading" && optimistic.uploadProgress !== null ? (
-        <span
-          className="feedUploadProgress"
-          aria-label={`Photo upload ${optimistic.uploadProgress}% complete`}
-        >
-          <span style={{ width: `${optimistic.uploadProgress}%` }} />
-        </span>
-      ) : null}
-      {canRetry ? (
-        <button
-          className="feedRetryPost"
-          type="button"
-          onClick={() => onRetryPost(optimistic.clientRequestId)}
-        >
-          Retry
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 export default function FeedCard({
   item,
   summary,
   onToggleReaction,
-  onRetryPost,
 }: {
   item: FeedItem;
   summary: ReactionSummary;
@@ -190,10 +146,8 @@ export default function FeedCard({
   // reaction row consumes it to show the claim-a-handle prompt (see
   // handleReaction below) — a gated tap must never fail silently.
   onToggleReaction: (dropId: string, reaction: ReactionKey) => Promise<boolean | void> | void;
-  onRetryPost?: (clientRequestId: string) => void;
 }) {
   const hero = item.photoUrls[0];
-  const ago = relativeTime(item.createdAt);
   const mine = new Set(summary.mine);
 
   // Wave L1 — mount-only entrance. `entered` starts false so the card's FIRST
@@ -254,8 +208,6 @@ export default function FeedCard({
 
   // A price in the feed shows no source. Only seeded sample content says so.
   const sampleLabel = item.provenance === "demo" ? PROVENANCE_LABEL.demo : null;
-  const optimistic = item.optimistic;
-  const isOptimistic = Boolean(optimistic);
 
   // E5 colour language — "every drink has a colour". Derived honestly from the
   // free-text drink label; `resolved` is false when the text gave no signal (we
@@ -279,31 +231,12 @@ export default function FeedCard({
     item.lastTrainDecision,
   );
 
-  // "We're out" check-in — a lightweight, area-level presence post (Social Loop
-  // v1). It has no photo, price, reactions or bar-tab: it renders its own compact
-  // card and returns early. All hooks above have already run, so this branch is
-  // rules-of-hooks safe.
-  if (item.type === "check_in") {
-    return (
-      <CheckInCard
-        handle={shownHandle}
-        avatarUrl={item.avatarUrl}
-        areaName={item.areaName ?? null}
-        note={item.caption}
-        createdAt={item.createdAt}
-        ago={ago}
-        entered={entered}
-      />
-    );
-  }
-
   return (
     <article
-      className={feedCardClassName(hero, optimistic, categoryResolved, entered)}
+      className={feedCardClassName(hero, categoryResolved, entered)}
       style={catStyle}
-      aria-label={`${optimistic ? `${optimistic.message}. ` : ""}Pint drop from ${shownHandle}`}
+      aria-label={`Pint drop from ${shownHandle}`}
     >
-      <FeedOptimisticStatus optimistic={optimistic} onRetryPost={onRetryPost} />
       {hero ? (
         // Vertical 9:16 full-bleed "Spill" card (issue #36): the photo IS the
         // card (IG-Stories ratio) with the handle, venue, note, price stamp and
@@ -391,15 +324,13 @@ export default function FeedCard({
             {item.caption ? <p className="feedSpillNote">{item.caption}</p> : null}
             {/* Cheers lives ONCE per card, as the first chip of the reaction
                 row below — a second standalone button here duplicated it. */}
-            {!isOptimistic ? (
-              <Link<string>
-                className="feedSpillBarTab"
-                href={barTabPath(item.venueId)}
-                prefetch={samplePrefetch}
-              >
-                See the bar tab
-              </Link>
-            ) : null}
+            <Link<string>
+              className="feedSpillBarTab"
+              href={barTabPath(item.venueId)}
+              prefetch={samplePrefetch}
+            >
+              See the bar tab
+            </Link>
           </div>
         </div>
       ) : (
@@ -503,57 +434,55 @@ export default function FeedCard({
             `compact`), and the comment count becomes a small tappable pill
             (CommentThread `variant="compact"`) instead of an always-open bar.
             Every action is still one honest tap away. */}
-        {!isOptimistic ? (
-          <div className="feedActionRow">
-            <div className="feedReactions" role="group" aria-label="React to this pint">
-              {REACTION_KEYS.map((key) => (
-                <ReactionChip
-                  key={key}
-                  meta={REACTION_META[key]}
-                  on={mine.has(key)}
-                  count={summary.counts[key] ?? 0}
-                  onClick={() => handleReaction(key)}
-                />
-              ))}
-            </div>
-
-            <span className="feedActionSpacer" aria-hidden="true" />
-
-            <div className="feedMoreWrap">
-              <button
-                type="button"
-                className="feedActionIconBtn"
-                aria-expanded={moreOpen}
-                aria-label={moreOpen ? "Hide pub actions" : "More pub actions"}
-                title="More"
-                onClick={() => setMoreOpen((v) => !v)}
-              >
-                <MoreGlyph />
-              </button>
-            </div>
-
-            <Link
-              className="feedPermalink feedPermalinkIcon"
-              href={`/p/${item.id}`}
-              prefetch={samplePrefetch}
-              aria-label="Open pint"
-              title="Open pint"
-            >
-              <OpenGlyph />
-            </Link>
-
-            <ShareBar
-              compact
-              url={`/p/${item.id}`}
-              title={`${shownHandle}'s pint at ${item.venueName}`}
-              text={`${shownHandle} found a pint at ${item.venueName}${
-                typeof item.priceGbp === "number" ? `, ${formatGbp(item.priceGbp)}` : ""
-              }. Logged on PUBMAXX.`}
-            />
-
-            <CommentThread dropId={item.id} variant="compact" />
+        <div className="feedActionRow">
+          <div className="feedReactions" role="group" aria-label="React to this pint">
+            {REACTION_KEYS.map((key) => (
+              <ReactionChip
+                key={key}
+                meta={REACTION_META[key]}
+                on={mine.has(key)}
+                count={summary.counts[key] ?? 0}
+                onClick={() => handleReaction(key)}
+              />
+            ))}
           </div>
-        ) : null}
+
+          <span className="feedActionSpacer" aria-hidden="true" />
+
+          <div className="feedMoreWrap">
+            <button
+              type="button"
+              className="feedActionIconBtn"
+              aria-expanded={moreOpen}
+              aria-label={moreOpen ? "Hide pub actions" : "More pub actions"}
+              title="More"
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              <MoreGlyph />
+            </button>
+          </div>
+
+          <Link
+            className="feedPermalink feedPermalinkIcon"
+            href={`/p/${item.id}`}
+            prefetch={samplePrefetch}
+            aria-label="Open pint"
+            title="Open pint"
+          >
+            <OpenGlyph />
+          </Link>
+
+          <ShareBar
+            compact
+            url={`/p/${item.id}`}
+            title={`${shownHandle}'s pint at ${item.venueName}`}
+            text={`${shownHandle} found a pint at ${item.venueName}${
+              typeof item.priceGbp === "number" ? `, ${formatGbp(item.priceGbp)}` : ""
+            }. Logged on PUBMAXX.`}
+          />
+
+          <CommentThread dropId={item.id} variant="compact" />
+        </div>
 
         {/* U2 — honest failure feedback for a signed-out / gated reaction tap:
             the toggle rolled back, so say why instead of silently un-ticking. */}
@@ -565,64 +494,13 @@ export default function FeedCard({
 
         {/* Map / Drop / Pub — the second-tier venue actions, reached through
             the row's "…" toggle rather than a permanent full-width bar. */}
-        {!isOptimistic && moreOpen ? (
+        {moreOpen ? (
           <PubOverflowActions
             venueId={item.venueId}
             venueMapUrl={item.venueMapUrl}
             onPrefetch={() => prefetchVenue(item.venueId)}
           />
         ) : null}
-      </div>
-    </article>
-  );
-}
-
-// "We're out" check-in card (Social Loop v1) — a calm, area-level presence post.
-// Deliberately minimal: who is out, WHERE at area level (never a coordinate), an
-// optional line, and when. No photo, price, reactions or bar tab — a check-in is
-// a signal, not a collectible. Shares the mount-once entrance with the drop card.
-function CheckInCard({
-  handle,
-  avatarUrl,
-  areaName,
-  note,
-  createdAt,
-  ago,
-  entered,
-}: {
-  handle: string;
-  avatarUrl?: string;
-  areaName: string | null;
-  note: string;
-  createdAt: string;
-  ago: string;
-  entered: boolean;
-}) {
-  return (
-    <article
-      className={`feedCard feedCheckIn ${entered ? "feedCardEntered" : "feedCardEnter"}`}
-      aria-label={areaName ? `${handle} is out in ${areaName}` : `${handle} is out tonight`}
-    >
-      <div className="feedCheckInBody">
-        <HandleAvatar
-          handle={handle}
-          avatarUrl={avatarUrl}
-          className="feedAvatar feedCheckInAvatar"
-          imageClassName="feedAvatar feedCheckInAvatar"
-          size={40}
-        />
-        <div className="feedCheckInText">
-          <p className="feedCheckInLine">
-            <span className="feedCheckInHandle">{handle}</span>
-            <span className="feedCheckInVerb"> is out</span>
-            {areaName ? <span className="feedCheckInWhere"> in {areaName}</span> : null}
-          </p>
-          {note ? <p className="feedCheckInNote">{note}</p> : null}
-          <span className="feedCheckInMeta">
-            <span className="feedCheckInTag" aria-hidden="true">I&rsquo;m here</span>
-            {ago ? <time dateTime={createdAt}>{ago}</time> : null}
-          </span>
-        </div>
       </div>
     </article>
   );

@@ -15,14 +15,6 @@ updates:
       - dependencies
       - security
     ignore:
-      # Keep the coordinated OpenTelemetry API/SDK upgrade on hold:
-      # @vercel/otel accepts API 1.10, but its logs and instrumentation peers
-      # still require versions below 0.300. Remove these entries when those
-      # peer ranges accept the 0.300 SDK line.
-      - dependency-name: "@opentelemetry/api"
-        versions: [">=1.10.0"]
-      - dependency-name: "@opentelemetry/exporter-trace-otlp-proto"
-        versions: [">=0.300.0"]
       # jsdom 31.3 moved a file that Vitest reads for the bytes of a Blob, so
       # photo tests fail on Node 24 and 26. Issue #5315 says when to remove this.
       - dependency-name: "jsdom"

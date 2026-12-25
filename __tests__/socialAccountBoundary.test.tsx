@@ -269,7 +269,6 @@ async function flushAccountA(): Promise<void> {
   await act(async () => {
     root.render(createElement(SocialPageClient, {
       initialState,
-      rivalry: [],
       heritageCrawls: [],
     }));
     await Promise.resolve();
@@ -292,7 +291,6 @@ describe("Social account boundary", () => {
     await act(async () => {
       root.render(createElement(SocialPageClient, {
         initialState,
-        rivalry: [],
         heritageCrawls: [],
       }));
       await Promise.resolve();
@@ -349,7 +347,6 @@ describe("Social account boundary", () => {
     act(() => {
       root.render(createElement(SocialPageClient, {
         initialState,
-        rivalry: [],
         heritageCrawls: [],
       }));
     });
@@ -510,7 +507,6 @@ describe("Social account boundary", () => {
     await act(async () => {
       root.render(createElement(SocialPageClient, {
         initialState,
-        rivalry: [],
         heritageCrawls: [],
       }));
       await Promise.resolve();
@@ -534,7 +530,6 @@ describe("Social account boundary", () => {
     await act(async () => {
       root.render(createElement(SocialPageClient, {
         initialState,
-        rivalry: [],
         heritageCrawls: [],
       }));
       await Promise.resolve();

@@ -540,9 +540,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If the drop saved without stars, the form keeps your selection and says the stars were not saved. Retrying returns the saved drop without creating another one. It cannot add missing stars to an already saved drop.
 
-  On the [configured Product Hunt log in public day](lib/logInPublicDay.ts), **Logged in public** follows the main layout on both Social tabs. The section lists public London prices logged that calendar day, newest first, with each pub, serving and price. Demo drops, unpriced drops and other days' drops are excluded. The section shows its date and refreshes its day selection at London midnight and when the browser page resumes.
-
-  Results come from a capped public read and can omit eligible drops. **Show more prices from today** expands the returned rows. An empty result does not establish that nobody logged a price. A failed read offers **Try again**. **Log a pint** opens the map's pub picker.
 
   After a lost response, open **Social**. If your drop appears under **Unsent Pint Drops**, choose **Retry**. The app can return the saved drop. If the message says an earlier try saved other details, choose **Retry** again to submit a new drop.
 
@@ -707,8 +704,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   Private tools show placeholders during download, including a disabled **Edit post** button on post cards. The [Social loading rule](docs/rules/components-design-system-and-launch-primitives.md) explains when downloads start. The reel viewer downloads when you open a reel. If a download fails, **Try again** retries that tool while the rest of Social stays available. Closing a reel returns focus to its opening button if that button remains on the page.
 
   If another tab updates your identity for the same account, the composer stays open while Social checks access again. A failed check or a changed access result can still close it.
-
-  At `/we-are-out`, a failed account check says **We couldn't check your account.** Choose **Try again** to repeat the check.
 
   **A pub worth sharing** and **Who's about?** add text to an empty new draft without publishing it. Failed comment and reaction reads have separate retry controls. **Find your lot** can retry a failed handle search without a new query. Crew phase filters and counts appear only when the complete list contains more than one crew.
 

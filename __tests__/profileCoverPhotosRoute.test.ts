@@ -654,15 +654,18 @@ describe("the reader flag lane", () => {
     expect(two.covers).toHaveLength(2);
 
     authState.userId = null;
-    const flagged = await reportCover(
+    const flag = (target: ReturnType<typeof coverParams>) => reportCover(
       new Request("http://localhost/x", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason: "not their photo" }),
       }),
-      coverParams(second.id),
+      target,
     );
-    expect(flagged.status).toBe(200);
+    // A reader knows a cover by the generation in its public path.
+    expect((await flag(coverParams(second.generation))).status).toBe(200);
+    // A cover is reported on its own profile only.
+    expect((await flag({ params: Promise.resolve({ handle: "someoneelse", coverId: stored[0]!.id }) })).status).toBe(404);
 
     // Still public, still two, and only one of them is in the queue.
     expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(2);

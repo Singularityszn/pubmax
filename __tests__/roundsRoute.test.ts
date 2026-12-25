@@ -66,7 +66,7 @@ vi.mock("@/lib/venueIndex", () => ({
         },
       };
     }
-    // A curated heritage pub that carries a seeded demo menu (lib/drinkSeeds).
+    // A curated heritage pub.
     if (canonicalId === "venue-16pnwmm") {
       return {
         status: "found" as const,
@@ -1704,7 +1704,7 @@ describe("POST /api/rounds/[code] — actions", () => {
   ];
 
   it("keeps a demo-menu line in the diary and out of the community store", async () => {
-    // A figure lifted off the seeded demo menu (lib/drinkSeeds) is nobody's
+    // A figure lifted off a seeded demo menu is nobody's
     // observation, so two independent accounts echoing it must never corroborate
     // it, while a price each of them typed corroborates normally.
     for (const drinker of drinkers) {

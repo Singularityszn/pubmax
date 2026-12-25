@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type Drink } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
-import { menuBasketItems, quoteMenuBasket } from "@/lib/menuBasket";
+import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
 
 import "./menuBasket.css";
 
@@ -20,7 +20,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
     return quantity === "" || quantity > 0;
   });
   const pending = selected.some((item) => quantities[item.id] === "");
-  const quote = selected.length && !pending ? quoteMenuBasket(venueId, rows, Object.fromEntries(Object.entries(quantities).map(([id, quantity]) => [id, Number(quantity)])), new Date().toISOString()) : null;
+  const subtotal = pending ? null : menuBasketSubtotalPence(rows, Object.fromEntries(Object.entries(quantities).map(([id, quantity]) => [id, Number(quantity)])));
   if (!rows.length) return null;
   const drinksOnly = rows.every((item) => item.kind === "drink");
   return (
@@ -63,7 +63,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
         </div>
         <div role="status" aria-live="polite" aria-atomic="true" className="menuBasketResult">
           {selected.length ? <>
-            <p>Menu subtotal: <strong>{quote?.menuSubtotalPence == null ? "Incomplete" : money(quote.menuSubtotalPence)}</strong></p>
+            <p>Menu subtotal: <strong>{subtotal === null ? "Incomplete" : money(subtotal)}</strong></p>
             {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
             <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>
             <Button variant="ghost" type="button" onClick={() => setQuantities({})}>Clear items</Button>

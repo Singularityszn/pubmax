@@ -10,7 +10,6 @@ import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { MobilePlanActivation } from "@/components/plan/MobilePlanActivation";
 import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { inferNightContext } from "@/lib/nightPlanning";
-import { writePlannerHandoff } from "@/lib/onboardingFlow";
 import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
 import { mirrorAccountNightProfileToDevice, readDeviceNightDrink, writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -99,13 +98,6 @@ describe("map drink default in the phone planner", () => {
     await generate();
     expect(container.querySelector(".mobilePlannerConfidence strong")).toBeNull();
     expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("No total for this drink.");
-  });
-  it("keeps an onboarding pint cap separate from the night budget", async () => {
-    writePlannerHandoff({ patch: null, budget: "six" });
-    await render();
-    await generate();
-    expect(requests[0]?.context.budgetLimitPence).toBeUndefined();
-    expect(requests[0]?.query).toContain("maximum £6 per pint");
   });
   it("keeps the device Wine choice after sign-out and a default-drink response", async () => {
     writeDeviceNightContext({ ...DEFAULT_NIGHT_PROFILE_INPUT.context, drinkCategory: "wine" }, "london");
@@ -258,63 +250,15 @@ describe("map drink default in the phone planner", () => {
   });
 });
 
-describe("first-run handoff in the phone planner", () => {
-  it("opens on the chosen patch's checked area and carries the budget", async () => {
-    // The Clapham patch and a £5 pint cap are separate from a night budget.
-    writePlannerHandoff({ patch: { lat: 51.462, lng: -0.138 }, budget: "five" });
-    await render(wine);
-    const area = container.querySelector<HTMLSelectElement>("select")!;
-    expect(area.value).toBe("clapham");
-    const maxEach = container.querySelector<HTMLInputElement>('input[placeholder="£"]')!;
-    expect(maxEach.value).toBe("");
-    await generate();
-    expect(requests[0]!.context).toMatchObject({ nightArea: "clapham" });
-    expect(requests[0]!.context.budgetLimitPence).toBeUndefined();
-    expect(requests[0]!.query).toContain("maximum £5 per pint");
-  });
-
-
-  it("is read once: a second planner opens on its own defaults", async () => {
-    writePlannerHandoff({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "five" });
-    await render(wine);
-    await act(async () => root.unmount());
-    root = createRoot(container);
-    await render(wine);
-    expect(container.querySelector<HTMLSelectElement>("select")!.value).toBe("clapham");
-    expect(container.querySelector<HTMLInputElement>('input[placeholder="£"]')!.value).toBe("");
-  });
-
-  it("carries no budget for No limit", async () => {
-    writePlannerHandoff({ patch: null, budget: "any" });
-    await render(wine);
-    expect(container.querySelector<HTMLInputElement>('input[placeholder="£"]')!.value).toBe("");
-  });
-
-  it("keeps the pint cap separate when the reader changes Stops", async () => {
-    writePlannerHandoff({ patch: null, budget: "five" });
-    await render(wine);
-    const stops = [...container.querySelectorAll<HTMLSelectElement>("select")].find((select) => [...select.options].some((option) => option.value === "5"))!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(stops, "5");
-      stops.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(container.querySelector<HTMLInputElement>('input[placeholder="£"]')!.value).toBe("");
-    await generate();
-    expect(requests[0]!.query).toContain("maximum £5 per pint");
-    expect(requests[0]!.context.budgetLimitPence).toBeUndefined();
-  });
-});
-
 describe("phone planner with no crawl-ready area", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("preselects nothing, even for the chosen patch, and asks the reader to pick", async () => {
+  it("preselects nothing and asks the reader to pick", async () => {
     // Every seeded area's review has lapsed, so none is crawl-ready.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-02-01T12:00:00.000Z"));
-    writePlannerHandoff({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "five" });
     await act(async () => root.render(createElement(MobilePlanActivation, {
       cityId: "london", initialNightArea: null, defaultDrinkSelection: wine, onGenerated: vi.fn(),
       currentRoute: { stopIds: [], style: "pint", drink: wine },

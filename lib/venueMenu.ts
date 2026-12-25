@@ -1,9 +1,8 @@
-import { venueDrinkMenu } from "@/lib/drinkMenu";
 import {
   applyDrinkPriceUpdatesToMenu,
   type DrinkPriceUpdate,
 } from "@/lib/drinkPriceUpdates";
-import type { Drink } from "@/lib/drinks";
+import { legacyPricesToDrinks, type Drink } from "@/lib/drinks";
 import { newestMenuBeerPrices, newestPintRowPrices } from "@/lib/newestBeerPrice";
 import {
   venueCoordsGroupingKey,
@@ -12,7 +11,7 @@ import {
 } from "@/lib/venues";
 
 // The seam between the venue sheet (VenueInspector) and the all-drinks menu
-// (lib/drinkMenu.ts). Venue.prices (VenuePrice[]) structurally satisfies
+// (lib/drinks.ts). Venue.prices (VenuePrice[]) structurally satisfies
 // LegacyPintPrice[] — app_price_id, pint_name, price_gbp all line up — so no
 // mapping is needed here, just composition.
 //
@@ -20,7 +19,7 @@ import {
 // ~2 MB) are NOT imported here: a static import bundled the whole file into the
 // map's client JS. GET /api/venue/[id] scopes them to one pub
 // (lib/priceUpdates.server.ts) and the Drinks tab passes that venue's own rows
-// in (lib/venuePriceUpdates.ts); the menu renders seed/app-dataset rows until
+// in (lib/venuePriceUpdates.ts); the menu renders app-dataset rows until
 // the detail lands.
 
 function applyDrinkUpdatesForKeys(
@@ -47,7 +46,7 @@ export function venueMenuForInspector(
 ): Drink[] {
   // The dataset rows pick their one row per beer by the map pin's rule first:
   // a menu drink no longer knows which row the pub's own page showed.
-  const base = venueDrinkMenu(venue.id, newestPintRowPrices(venue.prices));
+  const base = legacyPricesToDrinks(newestPintRowPrices(venue.prices));
   return newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
 }
 

@@ -142,7 +142,7 @@ describe("the always-mounted plan outbox chunk", () => {
   });
 });
 
-// The held frames a cold /map, /feed and /social paint first, and the map's own
+// The held frames a cold /map and /social paint first, and the map's own
 // loading frame. Every reader sees the pint loader there, so whatever it reaches
 // through STATIC imports rides those routes' first load. The wild pour
 // (components/wild/PourLoader.tsx and its stylesheet) is for readers who turned
@@ -152,7 +152,6 @@ describe("the loading frames' eager import graph", () => {
   const FRAMES = [
     "app/map/[city]/loading.tsx",
     "app/map/arrival/loading.tsx",
-    "app/feed/loading.tsx",
     "app/social/loading.tsx",
     "components/map/MapLoadingFrame.tsx",
   ];

@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import DrinkMenu from "@/components/drinks/DrinkMenu";
-import { hasMenuBeyondPints } from "@/lib/drinkMenu";
 import { parseDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import type { VenuePrice } from "@/lib/venues";
@@ -37,20 +36,6 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
-
-// Seeded menus and the overlay's demo lane are opt-in (#1427). The cases that
-// exercise a demo row ask for one by name; everything else reads the
-// production default.
-afterEach(() => {
-  delete process.env.NEXT_PUBLIC_DEMO_DRINKS;
-});
-
-function withDemoDrinks(): void {
-  process.env.NEXT_PUBLIC_DEMO_DRINKS = "on";
-}
-
-// A seeded heritage venue id (Prospect of Whitby).
-const SEEDED_VENUE_ID = "venue-16pnwmm";
 
 /** Pinned Manchester OSM pub: empty prices[], coords-keyed overlay target. */
 const MANCHESTER_GEORGE_DRAGON = {
@@ -138,39 +123,7 @@ function prospectPrice(
 }
 
 describe("venueMenuForInspector", () => {
-  it("returns only the venue's own beer for a seeded venue by default", () => {
-    const prices = [
-      fabricatedPrice("p1", "London Pride", 6.4),
-      fabricatedPrice("p2", "Guinness", 6.1),
-    ];
-    const menu = venueMenuForInspector({ id: SEEDED_VENUE_ID, prices });
-
-    expect(menu).toHaveLength(prices.length);
-    expect(menu.every((d) => d.category === "beer")).toBe(true);
-    expect(menu.some((d) => d.provenance.source === "seed")).toBe(false);
-    expect(hasMenuBeyondPints(menu)).toBe(false);
-  });
-
-  it("returns beer first then seeded non-beer drinks for a seeded venue", () => {
-    withDemoDrinks();
-    const prices = [
-      fabricatedPrice("p1", "London Pride", 6.4),
-      fabricatedPrice("p2", "Guinness", 6.1),
-    ];
-    const menu = venueMenuForInspector({ id: SEEDED_VENUE_ID, prices });
-
-    expect(menu.length).toBeGreaterThan(prices.length);
-    expect(defined(menu[0]).category).toBe("beer");
-    expect(defined(menu[1]).category).toBe("beer");
-    const nonBeer = menu.filter((d) => d.category !== "beer");
-    expect(nonBeer.length).toBeGreaterThan(0);
-    for (const drink of nonBeer) {
-      expect(drink.provenance.source).toBe("seed");
-    }
-    expect(hasMenuBeyondPints(menu)).toBe(true);
-  });
-
-  it("returns only beer for a non-seeded venue with pint rows", () => {
+  it("returns only beer for a venue with pint rows", () => {
     const prices = [
       fabricatedPrice("p1", "London Pride", 6.4),
       fabricatedPrice("p2", "Guinness", 6.1),
@@ -178,7 +131,6 @@ describe("venueMenuForInspector", () => {
     const menu = venueMenuForInspector({ id: "venue-not-seeded", prices });
 
     expect(menu.every((d) => d.category === "beer")).toBe(true);
-    expect(hasMenuBeyondPints(menu)).toBe(false);
     for (const drink of menu) {
       expect(drink.provenance.source).toBe("app-dataset");
     }
@@ -218,7 +170,7 @@ describe("venueMenuForInspector", () => {
     expect(venueMenuForInspector(venue).map((drink) => drink.priceGbp)).toEqual([2.49]);
   });
 
-  it("returns an empty menu for null-priced rows with no seeds", () => {
+  it("returns an empty menu for null-priced rows", () => {
     const prices = [
       fabricatedPrice("p1", "Unknown", null),
       fabricatedPrice("p2", "Unknown 2", null),
@@ -228,34 +180,15 @@ describe("venueMenuForInspector", () => {
     expect(menu).toEqual([]);
   });
 
-  it("applies demo drink-price overlays to the real Prospect menu", () => {
-    withDemoDrinks();
+  it("applies the shipped publisher rows to the real Prospect menu", () => {
     const menu = venueMenuForInspector(
       {
-        id: SEEDED_VENUE_ID,
+        id: "venue-16pnwmm",
         prices: [prospectPrice("p1", "Amstel", 6.1)],
       },
       drinkUpdates,
     );
 
-    const luckySaint = menu.find((drink) => drink.name === "Lucky Saint 0.5%");
-    expect(luckySaint).toBeDefined();
-    expect(luckySaint!.category).toBe("beer");
-    expect(luckySaint!.priceGbp).toBe(4.6);
-    expect(luckySaint!.alcoholType).toBe("low-no");
-    expect(luckySaint!.provenance.source).toBe("PUBMAXXING demo menu fixture");
-
-    const oldFashioned = menu.find(
-      (drink) => drink.name === "Wapping Old Fashioned",
-    );
-    expect(oldFashioned).toBeDefined();
-    expect(oldFashioned!.priceGbp).toBe(10.95);
-    expect(oldFashioned!.provenance.source).toBe(
-      "PUBMAXXING demo menu fixture",
-    );
-
-    // Scraped Greene King Prospect drink rows land alongside the demo rows,
-    // carrying honest attribution (never presented as community/organic).
     const pinot = menu.find((drink) => drink.name.includes("Pinot Grigio"));
     expect(pinot).toMatchObject({
       category: "wine",
@@ -298,7 +231,7 @@ describe("venueMenuForInspector", () => {
         observedAt: "2026-07-11T12:13:09.496Z",
       },
     });
-    expect(hasMenuBeyondPints(menu)).toBe(true);
+    expect(menu.some((drink) => drink.category !== "beer")).toBe(true);
   });
 
   it("does not invent a pint row for a price-free city pub without an overlay", () => {
@@ -332,8 +265,7 @@ describe("venueMenuForInspector", () => {
     vi.useRealTimers();
   });
 
-  it("drops demo drink overlays for price-free city pubs when demo content is off", () => {
-    process.env.NEXT_PUBLIC_DEMO_CONTENT = "off";
+  it("drops demo drink overlays for price-free city pubs", () => {
     const menu = venueMenuForInspector(MANCHESTER_GEORGE_DRAGON, [
       ...MANCHESTER_DRINK_OVERLAYS,
       {
@@ -353,13 +285,12 @@ describe("venueMenuForInspector", () => {
 
     expect(menu.some((drink) => drink.name === "Fixture Spritz")).toBe(false);
     expect(menu).toHaveLength(2);
-    delete process.env.NEXT_PUBLIC_DEMO_CONTENT;
   });
 
   it("attaches Prospect food updates from the food price layer", () => {
     const food = venueFoodMenuForInspector(
       {
-        id: SEEDED_VENUE_ID,
+        id: "venue-16pnwmm",
         prices: [prospectPrice("p1", "Amstel", 6.1)],
       },
       foodUpdates,

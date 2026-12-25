@@ -21,11 +21,11 @@ function pictureUp(root: HTMLElement): boolean {
   return root.dataset.mapPreview === "on" || Boolean(root.dataset.mapBoot);
 }
 
-// Carry the phone's existing picture through the handoff. It contains only
+// Carry the document's existing picture through the handoff. It contains only
 // streets. Prices, gestures and hit testing all belong to the live map.
 export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): void {
   const root = document.documentElement;
-  if (!pictureUp(root) || root.dataset.mapGround !== "on") return;
+  if (!pictureUp(root) || !root.dataset.mapGround) return;
   let image = bootPicture(map);
   // An adopted map already drew this image at its geographic corners.
   // A pan changes the viewport, not the source coordinates.
@@ -33,8 +33,9 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
   if (!sameCameraPose(sourcePose, MAP_OPENING_PREVIEW_CAMERA) || Math.abs(pose.zoom - sourcePose.zoom) > 1.01) return;
   const element = document.querySelector<HTMLElement>(".mapOpeningGround");
   if (!element?.getClientRects().length) return;
-  const ground = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, sourcePose);
-  if (!ground) return;
+  const pictures = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, sourcePose);
+  if (!pictures) return;
+  const ground = root.dataset.mapGround === "wide" ? pictures.wide : pictures;
   const theme = root.dataset.theme === "dark" ? "dark" : "light";
   const url = new URL(ground[theme], location.href).href;
   if (image?.src !== url) {

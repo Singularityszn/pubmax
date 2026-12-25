@@ -32,7 +32,7 @@ export async function swapDraftStop(
   const asksNearReader = needsReaderPlace(ctx.query);
   const reader = asksNearReader ? ctx.nearReader : undefined;
   if (asksNearReader && !reader) return { answer: READER_PLACE_UNKNOWN, proposals: [] };
-  const { intent } = await askIntent(ctx.query, Boolean(reader));
+  const intent = askIntent(ctx.query, Boolean(reader));
   const requirements = venueRequirementsInText(ctx.query);
   const context = await requirementContext(requirements, ctx, ctx.query);
   const proofs = new Map<string, RequirementProof[]>();
