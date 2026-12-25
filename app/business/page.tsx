@@ -8,7 +8,7 @@ const TITLE = "PubMaxx for Business";
 
 export const metadata: Metadata = {
   ...infoPageMetadata(BUSINESS_PATH, TITLE,
-    "Get more people into your pub. Answer table requests from groups, reward your regulars and see how many came. First month of Pro free."),
+    "Get more people into your pub. Reward your regulars and see how often people look you up, ask for directions and plan a night with you. First month of Pro free."),
   // The tab and the desktop app show this name alone.
   title: { absolute: TITLE },
 };
