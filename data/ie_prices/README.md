@@ -14,7 +14,16 @@ Ireland prices are stored separately from the UK price bundle.
 - `2026-12-25-friend.jsonl` holds the approved friend-supplied rows: public
   official pub websites and PDF menus only. Each row keeps `sourceType`
   (`official_menu` or `pdf_menu`), `confidence`, `sourceUrl` and `observedAt`.
-  GetPint and Exa rows were refused as third-party sources and removed.
+- `2026-12-25-getpint.jsonl` holds the friend-supplied GetPint reports that
+  the captain approved on 2026-12-25, and the Exa reads that came from a pub's
+  own site or PDF menu. A GetPint row is kept only when:
+  - GetPint's own coordinates put the pub at the mapped pub of the same name.
+  - The report is dated 2025 or later. 2024-01-01 is GetPint's placeholder day.
+  - It names a drink that is poured as a pint. GetPint tracks pints only.
+  - The pub's own menu gives no pint price. The menu wins.
+  - The figure is plausible for that pub and place.
+- GetPint pubs with no mapped pub, and its Northern Ireland pubs, stay out.
+  Other Exa reads stay out: they file one pub's price under another.
 - Batch cleaning drops boilerplate, food, add-on and ambiguous labels. It
   repairs a category when the printed drink name clearly names another
   category, such as Bushmills or Jameson filed as beer.

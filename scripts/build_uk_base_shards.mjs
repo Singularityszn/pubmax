@@ -85,7 +85,7 @@ import { planUkBaseJoinedIds } from "./lib/ukBaseJoinedIds.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
-import { encodeUkBaseListedPint } from "../lib/ukBaseListedPrice.mjs";
+import { encodeUkBaseListedPint, packUkBaseListedPints } from "../lib/ukBaseListedPrice.mjs";
 import { priceRowReadDay } from "../lib/priceReadDay.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
@@ -603,7 +603,7 @@ async function main() {
         version: UK_BASE_SHARD_VERSION,
         cell: key,
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
-        ...(Object.keys(listedPints).length ? { listedPints } : {}),
+        ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
         pubs: cell.rows,
       });
       const bytes = Buffer.byteLength(body);

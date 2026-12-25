@@ -4,7 +4,7 @@ import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } fro
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 import { expandFairPintPin } from "../lib/slimListingPrices.mjs";
-import { ukBaseListedPintsMatchShard } from "../lib/ukBaseListedPrice.mjs";
+import { ukBaseListedPintsMatchShard, unpackUkBaseListedPints } from "../lib/ukBaseListedPrice.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
 // CI checks the same bundled files that the keyless app reads at runtime.
 // Run: node scripts/validate-data.mjs
@@ -2238,10 +2238,11 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk, manifestEstimateCompu
     );
   }
   if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length, manifestEstimateComputedAt));
-  if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
+  const listedPints = unpackUkBaseListedPints(body);
+  if (listedPints !== undefined && !ukBaseListedPintsMatchShard(listedPints, rows)) {
     errors.push(`shard "${shard.id}": listed pints must match shard pubs and carry a valid price and date`);
   }
-  return { errors, rows, listedPints: body.listedPints };
+  return { errors, rows, listedPints };
 }
 
 // A shard's estimates run parallel to its pub rows, each one null or a tuple
