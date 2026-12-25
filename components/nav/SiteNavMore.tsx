@@ -3,16 +3,6 @@
 import { useAuth } from "@/components/auth/authContext";
 import { useClientReady } from "@/lib/useClientReady";
 
-// SiteNav "More" overflow. navigationModel.ts owns primary destinations.
-// Social is a primary tab
-// (captain, 16 Oct 2026), so it is never repeated here.
-// Link and action items share one implementation. Esc closes; ArrowUp/Down
-// move focus.
-//
-// Menu is portaled to document.body with position:fixed. The siteNavBar uses
-// backdrop-filter + pill border-radius, which clips absolutely positioned
-// descendants (design-gate: Historic/Pal were cut off). Portaling escapes that.
-
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -101,6 +91,7 @@ export default function SiteNavMore({
 }: SiteNavMoreProps = {}): React.JSX.Element {
   const { user } = useAuth();
   const ready = useClientReady();
+  const native = includeUtilities && (!ready || typeof HTMLElement.prototype.showPopover === "function");
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const theme = useThemeChoice();
@@ -108,7 +99,7 @@ export default function SiteNavMore({
   const utilities: SiteNavMoreItem[] = includeUtilities ? [
     { href: momentHref(ready ? returnToFromLocation(window.location, pathname) : pathname), label: "Share a Moment", description: "Share a photo or update" },
     { id: "search", label: "Search", description: "Find a page or action", onSelect: openPalette },
-    { id: "theme", label: themeSwitchLabel(theme), description: "Change the appearance on this device", onSelect: toggleThemeChoice },
+    { id: "theme", label: ready ? themeSwitchLabel(theme) : "Theme", description: "Change the appearance on this device", onSelect: toggleThemeChoice },
   ] : [];
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -120,10 +111,24 @@ export default function SiteNavMore({
   const hasPhotos = usePublicWallContent(open, openGeneration);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
 
+  // A native toggle can finish before React attaches its listener.
+  const syncPopover = useCallback((menu: HTMLDivElement) => {
+    const visible = menu.matches(":popover-open");
+    if (visible) setOpenGeneration((value) => value + 1);
+    else pendingFocusRef.current = null;
+    setOpen(visible);
+  }, []);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (native && menu && typeof menu.showPopover === "function" && menu.matches(":popover-open")) syncPopover(menu);
+  }, [native, syncPopover]);
+
   const close = useCallback(() => {
+    if (native) menuRef.current?.hidePopover();
     pendingFocusRef.current = null;
     setOpen(false);
-  }, []);
+  }, [native]);
   useDismissOnEscape(open, () => {
     close();
     buttonRef.current?.focus();
@@ -169,7 +174,7 @@ export default function SiteNavMore({
     function onReposition() {
       measure();
     }
-    document.addEventListener("mousedown", onPointerDown);
+    if (!native) document.addEventListener("mousedown", onPointerDown);
     window.addEventListener("resize", onReposition);
     // Capture scroll from any ancestor so fixed coords stay aligned.
     window.addEventListener("scroll", onReposition, true);
@@ -178,7 +183,7 @@ export default function SiteNavMore({
       window.removeEventListener("resize", onReposition);
       window.removeEventListener("scroll", onReposition, true);
     };
-  }, [open, measure]);
+  }, [open, measure, native]);
 
   function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (!open) return;
@@ -225,6 +230,10 @@ export default function SiteNavMore({
       item?.focus();
       return;
     }
+    if (native) {
+      menuRef.current?.showPopover();
+      return;
+    }
     if (!open) setOpenGeneration((value) => value + 1);
     setOpen(true);
   }
@@ -235,7 +244,7 @@ export default function SiteNavMore({
     openFromTrigger(event.key === "ArrowUp" ? "last" : "first");
   }
 
-  const menuStyle: CSSProperties | undefined = coords
+  const menuStyle: CSSProperties | undefined = open && coords
     ? {
         top: coords.top,
         right: coords.right,
@@ -244,105 +253,109 @@ export default function SiteNavMore({
       }
     : undefined;
 
-  // Portal only in the browser (document exists after hydration). Avoid a
-  // mounted-flag effect — house lint forbids setState in effect bodies.
-  const menu =
-    open && coords && typeof document !== "undefined"
-      ? createPortal(
-          <div
-            {...{ [FOCUS_TRAP_EXEMPT_ATTRIBUTE]: "" }}
-            ref={menuRef}
-            className="siteNavMoreMenu siteNavMoreMenuPortaled"
-            id={menuId}
-            role="menu"
-            aria-label={ariaLabel}
-            style={menuStyle}
-            onKeyDown={onMenuKeyDown}
+  const menu = native || (open && coords) ? (
+    <div
+      {...{ [FOCUS_TRAP_EXEMPT_ATTRIBUTE]: "" }}
+      ref={menuRef}
+      className="siteNavMoreMenu"
+      popover={native ? "auto" : undefined}
+      onToggle={native ? (event) => syncPopover(event.currentTarget) : undefined}
+      id={menuId}
+      role="menu"
+      aria-label={ariaLabel}
+      style={menuStyle}
+      onKeyDown={onMenuKeyDown}
+    >
+      {[...items, ...utilities]
+        .filter((item) => (item.href !== "/wall" || hasPhotos) &&
+          !(user && (item.href === "/messages" || item.href === "/activity" || item.href === "/help")))
+        .map((item, index) => {
+        const contents = (
+          <>
+            <span className="siteNavMoreLabel">{item.label}</span>
+            <span className="siteNavMoreDescription">
+              {item.description}
+            </span>
+          </>
+        );
+        if (!ready && (!item.href || item.label === "Share a Moment")) {
+          return <button key={item.label} type="button" role="menuitem" disabled className="siteNavMoreItem">{contents}</button>;
+        }
+        if (item.href) {
+          const active = navPathMatches(pathname, item.match ?? [item.href]);
+          return (
+          <Link<string>
+            // Share a Moment's href is recomputed once the client is
+            // ready; keying by it would remount the focused item and
+            // drop the press it was about to take. Identity is the item.
+            key={item.id ?? item.label}
+            ref={(el) => {
+              itemRefs.current[index] = el;
+            }}
+            href={item.href}
+            role="menuitem"
+            className={active ? "siteNavMoreItem isActive" : "siteNavMoreItem"}
+            aria-current={active ? "page" : undefined}
+            onPointerDown={(event) => {
+              if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+            }}
+            onContextMenu={(event) => {
+              if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+            }}
+            onClick={(event) => {
+              if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+              close();
+            }}
+            onNavigate={(event) => {
+              if (!includeUtilities || item.label !== "Share a Moment") return;
+              event.preventDefault();
+              router.push<string>(momentHref(returnToFromLocation(window.location, pathname)));
+            }}
           >
-            {[...items, ...utilities]
-              .filter((item) => (item.href !== "/wall" || hasPhotos) &&
-                !(user && (item.href === "/messages" || item.href === "/activity" || item.href === "/help")))
-              .map((item, index) => {
-              const contents = (
-                <>
-                  <span className="siteNavMoreLabel">{item.label}</span>
-                  <span className="siteNavMoreDescription">
-                    {item.description}
-                  </span>
-                </>
-              );
-              if (item.href) {
-                const active = navPathMatches(pathname, item.match ?? [item.href]);
-                return (
-                <Link<string>
-                  // Share a Moment's href is recomputed once the client is
-                  // ready; keying by it would remount the focused item and
-                  // drop the press it was about to take. Identity is the item.
-                  key={item.id ?? item.label}
-                  ref={(el) => {
-                    itemRefs.current[index] = el;
-                  }}
-                  href={item.href}
-                  role="menuitem"
-                  className={active ? "siteNavMoreItem isActive" : "siteNavMoreItem"}
-                  aria-current={active ? "page" : undefined}
-                  onPointerDown={(event) => {
-                    if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
-                  }}
-                  onContextMenu={(event) => {
-                    if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
-                  }}
-                  onClick={(event) => {
-                    if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
-                    close();
-                  }}
-                  onNavigate={(event) => {
-                    if (!includeUtilities || item.label !== "Share a Moment") return;
-                    event.preventDefault();
-                    router.push<string>(momentHref(returnToFromLocation(window.location, pathname)));
-                  }}
-                >
-                  {contents}
-                </Link>
-                );
-              }
-              return (
-                <button
-                  key={item.id}
-                  ref={(el) => {
-                    itemRefs.current[index] = el;
-                  }}
-                  type="button"
-                  role="menuitem"
-                  className="siteNavMoreItem"
-                  onClick={() => {
-                    close();
-                    buttonRef.current?.focus();
-                    void item.onSelect?.();
-                  }}
-                >
-                  {contents}
-                </button>
-              );
-            })}
-          </div>,
-          document.body,
-        )
-      : null;
+            {contents}
+          </Link>
+          );
+        }
+        return (
+          <button
+            key={item.id}
+            ref={(el) => {
+              itemRefs.current[index] = el;
+            }}
+            type="button"
+            role="menuitem"
+            className="siteNavMoreItem"
+            onClick={() => {
+              close();
+              buttonRef.current?.focus();
+              void item.onSelect?.();
+            }}
+          >
+            {contents}
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
 
   return (
     <div className={className ? `siteNavMore ${className}` : "siteNavMore"}>
       <button
         ref={buttonRef}
         type="button"
-        disabled={!ready}
+        disabled={!ready && !native}
+        popoverTarget={native ? menuId : undefined}
         className={open ? "siteNavMoreBtn isOpen" : "siteNavMoreBtn"}
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={ready ? open : undefined}
         aria-controls={menuId}
         aria-label={ariaLabel}
         onKeyDown={onTriggerKeyDown}
         onClick={() => {
+          if (native) {
+            pendingFocusRef.current = "first";
+            return;
+          }
           if (open) {
             close();
             return;
@@ -353,7 +366,7 @@ export default function SiteNavMore({
         <span>{label}</span>
         <Ellipsis size={18} aria-hidden="true" className="siteNavMoreChevron" />
       </button>
-      {menu}
+      {native || !menu ? menu : createPortal(menu, document.body)}
     </div>
   );
 }

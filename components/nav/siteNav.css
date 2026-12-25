@@ -355,35 +355,6 @@
   transform: rotate(180deg);
 }
 
-.siteNavMoreMenu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  width: 17.5rem;
-  max-width: calc(100vw - 16px);
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--panel-raised);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Portaled menu (body): escapes .siteNavBar backdrop-filter + pill radius
-   clipping that cut Historic/Pal off the absolute dropdown. top/right come
-   from the button's getBoundingClientRect in SiteNavMore.tsx. */
-.siteNavMoreMenuPortaled {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: calc(var(--z-tabbar) + 1);
-  /* Never clipped by page columns (today/feed reading shells). */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .siteNavMoreItem {
   display: flex;
   flex-shrink: 0;

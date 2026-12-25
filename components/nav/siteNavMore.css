@@ -1,0 +1,47 @@
+/* Both the top layer and the portal escape the bar's backdrop filter. */
+.siteNavMoreMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: calc(var(--z-tabbar) + 1);
+  display: flex;
+  flex-direction: column;
+  width: 17.5rem;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  box-shadow: var(--shadow-sm);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.siteNavMoreMenu[popover] {
+  display: none;
+}
+
+.siteNavMoreMenu:popover-open {
+  display: flex;
+}
+
+/* Until React measures the trigger, use its implicit popover anchor. */
+.siteNavMoreMenu[popover]:not([style]) {
+  top: calc(var(--topbar-inset) + var(--topbar-h) + 8px);
+  right: 8px;
+  max-height: calc(100dvh - var(--topbar-inset) - var(--topbar-h) - 16px - var(--chrome-bottom-clearance, 0px));
+}
+
+@supports (top: anchor(bottom)) {
+  .siteNavMoreMenu[popover]:not([style]) {
+    inset: calc(anchor(bottom) + 8px) max(8px, anchor(right)) calc(8px + var(--chrome-bottom-clearance, 0px)) 8px;
+    margin: 0 0 auto auto;
+    width: auto;
+    max-width: 17.5rem;
+    max-height: max-content;
+  }
+}
+
+.siteNavMoreMenu button:disabled {
+  cursor: default;
+}
