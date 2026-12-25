@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForUsualPint, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -36,6 +36,23 @@ describe("storedFiltersFromView", () => {
     const next = storedFiltersFromView(stored, { ...filtersForSearchView(stored), requireBeerGarden: true });
     expect(next).toMatchObject({ drinkCategory: "cocktail", requireCocktails: true, requireBeerGarden: true, query: "wine" });
     expect(filtersForSearchView({ ...next, query: "" })).toMatchObject({ drinkCategory: "cocktail", requireCocktails: true });
+  });
+});
+
+describe("a saved usual on return", () => {
+  it("opens the same beer in the picker and on the map without overriding an existing choice", () => {
+    const saved = filtersForUsualPint(initialFilters, "stella-artois");
+    expect(saved).toMatchObject({ drinkBrand: "stella-artois", drinkCategory: "beer" });
+    for (const chosen of [
+      filtersForMapDrinkChip(initialFilters, "guinness"),
+      filtersForMapDrinkChip(initialFilters, "cider"),
+      applyMapDrinkPick(initialFilters, "wine"),
+      { ...initialFilters, query: "cheapest pint" },
+      { ...initialFilters, maxPrice: 5 },
+    ]) {
+      expect(filtersForUsualPint(chosen, "stella-artois")).toBe(chosen);
+    }
+    expect(filtersForUsualPint(initialFilters, "unknown")).toBe(initialFilters);
   });
 });
 

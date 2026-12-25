@@ -34,17 +34,16 @@ export default function PhoneDrinkSheet({
   return (
     <>
       {clear}
-      <DrinkLanePicker {...picker} variant="sheet" />
-      {pintLane ? (
+      <DrinkLanePicker {...picker} pintBrand={namesBeers ? filters.drinkBrand : undefined} variant="sheet" />
+      {pintLane && namesBeers ? (
         <FavoritePintPicker
           value={favoritePint}
           onChange={onFavoritePintChange}
           drinkBrand={filters.drinkBrand}
           onDrinkBrandChange={onBrand}
-          compare={!namesBeers}
         />
       ) : null}
-      {namesBeers ? (
+      {pintLane && namesBeers ? (
         <div className="phoneDrinkBeers" role="group" aria-label="Compare one beer">
           <h3>Compare one beer</h3>
           {DRINK_BRANDS.beer.filter((beer) => beer.id !== "guinness").map((beer) => (

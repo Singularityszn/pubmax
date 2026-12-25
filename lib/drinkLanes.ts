@@ -1,3 +1,5 @@
+import { BEERS } from "@/lib/beers";
+import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import {
@@ -198,6 +200,13 @@ export function filtersForPintBrand(
     drinkBrand,
     drinkSubtype: current.drinkCategory === DEFAULT_DRINK_LANE ? pints.drinkSubtype : "",
   };
+}
+
+/** Only a plain map opens on the saved pint. A link or a restored choice wins. */
+export function filtersForUsualPint(filters: Filters, usual: string | null): Filters {
+  if (!usual || filters.drinkCategory || filters.drinkSubtype || filters.drinkBrand ||
+      filters.query || filters.topShelfOnly || filters.requireCocktails || hasPintPriceCap(filters.maxPrice)) return filters;
+  return BEERS.some((beer) => beer.id === usual) ? filtersForPintBrand(filters, usual) : filters;
 }
 
 /** A link with its own drink displaces any drink word borrowed from search. */

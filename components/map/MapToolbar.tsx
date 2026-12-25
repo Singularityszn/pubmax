@@ -493,7 +493,7 @@ export default function MapToolbar({
   // Every drink control is stood down while an experience view owns the map,
   // and brand is a pint-only refinement on top of that.
   const laneAvailable = experienceLens === "all";
-  const showPintBrand = laneAvailable && activeLane === "beer";
+  const showPintBrand = laneAvailable && activeLane === "beer" && cityId === DEFAULT_CITY_ID && !outsideCurated;
   const trimmedQuery = query.trim();
   const noVenueMatches = !detailOpen && !searchPicked && !UK_BASE_UNREAD.has(ukBaseStatus) && searchFoundNothing({
     searchSettled,
@@ -624,6 +624,7 @@ export default function MapToolbar({
         <div ref={drinkChoicesRef} className="mapToolbarDrinkChoices" role="region" aria-label="Drink choices">
           <DrinkLanePicker
             lane={activePick}
+            pintBrand={showPintBrand ? drinkBrand : undefined}
             status={drinkLaneStatus}
             coverage={drinkCoverage}
             onClose={closeDrinkChoices}

@@ -137,7 +137,7 @@ test.describe("Guinness landing cross-surface journey", () => {
     const filtersSheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]:visible');
     await expect(filtersSheet).toBeVisible();
     await expect(
-      filtersSheet.locator('select[aria-label="Favourite pint or beer brand"]'),
+      filtersSheet.getByRole("combobox", { name: "Compare a pint" }),
     ).toHaveValue(BRAND_SLUG);
     await filtersSheet.locator(".surfaceNavHome").click();
     await expect(filtersSheet).toHaveCount(0);

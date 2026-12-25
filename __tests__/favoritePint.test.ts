@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // state — all state lives in the (stubbed) storage.
 
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
-import { favoritePintOnArrival, getFavoritePint, setFavoritePint, clearFavoritePint } from "@/lib/favoritePint";
+import { getFavoritePint, setFavoritePint, clearFavoritePint } from "@/lib/favoritePint";
 
 type WindowLike = { localStorage: Storage };
 
@@ -43,17 +43,6 @@ describe("favoritePint — storage present (browser case)", () => {
   it("clear removes the value so get returns null again", () => {
     setFavoritePint("guinness");
     clearFavoritePint();
-    expect(getFavoritePint()).toBeNull();
-  });
-
-  it("keeps the saved usual when a shared link names another beer", () => {
-    setFavoritePint("estrella");
-    expect(favoritePintOnArrival({ stored: getFavoritePint(), linkedBrand: "guinness" })).toBe("estrella");
-    expect(getFavoritePint()).toBe("estrella");
-  });
-
-  it("does not invent a usual from a shared brand link", () => {
-    expect(favoritePintOnArrival({ stored: getFavoritePint(), linkedBrand: "guinness" })).toBeNull();
     expect(getFavoritePint()).toBeNull();
   });
 });

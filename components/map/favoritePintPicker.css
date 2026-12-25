@@ -30,12 +30,12 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 6px 10px;
+  padding-inline: var(--space-3);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--control-radius);
   background: var(--panel-raised);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.2;
 }
 
@@ -50,7 +50,9 @@
 
 .favoritePintSelect {
   max-width: 12.5rem;
-  min-height: 32px;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
   padding: 0;
   border: none;
   background: transparent;

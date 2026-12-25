@@ -13,7 +13,7 @@ import { usePintDrops } from "@/components/map/usePintDrops";
 import { useCommunityPrices } from "@/components/map/useCommunityPrices";
 import { EMPTY_MAP_RENDERED_STATE, sameMapRenderedState, type MapRenderedState } from "@/lib/mapRenderedState";
 import { useLiveDrops } from "@/components/map/useLiveDrops";
-import { favoritePintOnArrival, getFavoritePint } from "@/lib/favoritePint";
+import { getFavoritePint } from "@/lib/favoritePint";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { getSaved } from "@/lib/savedPubs";
 import { type MapBounds, type SlimShardLoader } from "@/lib/slimShards";
@@ -30,7 +30,7 @@ import { isMapLensDrinkCategory, trustedNoAlcoholLensPrices, type CategoryPriceI
 import { loadSpoonsValueLane } from "@/lib/spoonsValueLane";
 import { spoonsValueLensRequested, spoonsValueLensView, spoonsValueReadForToggle, type SpoonsValueLensState, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { type DrinkCategory } from "@/lib/drinks";
-import { activeDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { activeDrinkLane, DEFAULT_DRINK_LANE, filtersForUsualPint } from "@/lib/drinkLanes";
 import { defaultPoiHiddenForViewport } from "@/lib/poiToggleGroups";
 import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { withCityCameraAttitude, type MapViewportSnapshot, type NearbyMapResult } from "@/lib/mobileShell";
@@ -52,11 +52,12 @@ export function useMapPriceInputs(
     invalidatePrivateCamera, restoredSession, pinsRevealed, mapSoftRetryActive, slimPins, openingViewport,
     locationFirstMapView, detailById, setDetailById,
   } = session;
-  // `/map?lastOrders=1` (the door off Tonight's Last orders) arrives with that
-  // filter on, over whatever the restored session held.
-  const { storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence } = useDrinkBudgetFilters(() =>
-    lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters, seed.drinkMaxPence, cityId,
-  );
+  const [favoritePint, setFavoritePintState] = useState(getFavoritePint);
+  const { storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence } = useDrinkBudgetFilters(() => {
+    const initial = restoredSession.filters;
+    if (lastOrdersMapRequested(currentSearch())) return { ...initial, lastOrders: true };
+    return isLondon && !arrivalSearch ? filtersForUsualPint(initial, favoritePint) : initial;
+  }, seed.drinkMaxPence, cityId);
   const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
@@ -176,16 +177,6 @@ export function useMapPriceInputs(
   // and synced back so a band link reproduces. The band overlay + picker live
   // inside PubMapCanvas; PubMap only owns the shareable state.
   const [activeBandId, setActiveBandId] = useState<string>(seed.bandId);
-  // Saved usual: re-prices the map to one beer. Persisted per-device.
-  // A beer brand deep-link (`?drink=beer&brand=guinness`) is a view, so it
-  // never seeds or replaces this preference. The named-beer path owns that link.
-  const [favoritePint, setFavoritePintState] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return favoritePintOnArrival({
-      stored: getFavoritePint(),
-      linkedBrand: seed.filters.drinkBrand || null,
-    });
-  });
   // "Show saved only": a viewer convenience that narrows the map + list to venues
   // this device has saved. The toggle lives here (ControlRail renders it); the
   // saved-id set is read lazily and re-read on each toggle so a just-saved venue
@@ -382,9 +373,8 @@ export function useMapPriceInputs(
   // a 30s poll when realtime is unavailable). Self-contained, signal-only.
   useLiveDrops(pintDrops.refreshAllDrops);
 
-  // A beer named in the search box is the question, so the stored favourite
-  // stops deciding which pins stay lit until the box is cleared.
-  const pinFavoritePint = namedBeer || readMapSearchView(filters.query).beer ? null : favoritePint;
+  // London uses the same menu prices for a saved pint and one picked by hand.
+  const pinFavoritePint = isLondon || activeMapDrinkLane !== "beer" || readMapSearchView(filters.query).beer ? null : filters.drinkBrand || null;
 
   return {
     storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,
