@@ -45,8 +45,8 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
       <figure className="businessLook">
         {THEMES.map((theme) => (
           <picture key={theme} data-look={theme}>
-            <source media="(max-width: 640px)" srcSet={`/business/today-${theme}-phone.webp`} width={390} height={PHONE} />
-            <img src={`/business/today-${theme}.webp`} width={1024} height={WIDE} loading="lazy" decoding="async"
+            <source media="(max-width: 640px)" srcSet={`/landing/business/today-${theme}-phone.webp`} width={390} height={PHONE} />
+            <img src={`/landing/business/today-${theme}.webp`} width={1024} height={WIDE} loading="lazy" decoding="async"
               alt="A pub’s page, with table requests to answer and the last 7 days in numbers" />
           </picture>
         ))}
