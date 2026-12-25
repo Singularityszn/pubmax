@@ -10,6 +10,16 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 }
 
 describe("pub order comparison", () => {
+  it("recognises a brewery prefix on Neck Oil without matching a different Beavertown beer", () => {
+    const request = { venueIds: ["a", "b", "c"], order: [{ ...order[0]!, drinkLabel: "Neck Oil" }] };
+    const result = comparePubOrders(request, [
+      venue("a", [evidence({ drinkLabel: "BEVERTOWN NECK OIL" })]),
+      venue("b", [evidence({ drinkLabel: "Beavertown Neck Oil" })]),
+      venue("c", [evidence({ drinkLabel: "Beavertown Gamma Ray" }), evidence({ drinkLabel: "Neck Oil 0.0" })]),
+    ]);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([1000, 1000, null]);
+  });
+
   it("uses a chosen second drink only for missing prices of the same category and size", () => {
     const line = { ...order[0]!, alternativeLabel: "Amstel" };
     const request = { order: [line], venueIds: ["one", "two", "three"] };

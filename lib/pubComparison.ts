@@ -136,6 +136,7 @@ export function comparisonLabelKey(category: PubComparisonOrderLine["category"],
   const key = comparisonTextKey(label);
   if (category !== "beer") return key;
   if (key === "greene king abbot ale") return "abbot ale";
+  if (key === "beavertown neck oil" || key === "bevertown neck oil") return "neck oil";
   return key === "guinness, dublin" ? "guinness" : key;
 }
 

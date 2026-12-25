@@ -1116,7 +1116,7 @@ export default function VenueOverviewTab({
         canLog={isPubVenue(venue)}
         part={part}
       />
-      {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView} /> : null}
+      {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView || namedPintView} /> : null}
       </>
     );
   const pubPintView = restingPintView && pub && !lensPriceShown;
@@ -1162,7 +1162,7 @@ export default function VenueOverviewTab({
         venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
-        drinkNoun={drinkLensCategory ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
+        drinkNoun={drinkLensCategory && !namedPintView ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the

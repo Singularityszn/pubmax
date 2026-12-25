@@ -159,7 +159,7 @@ function StoryFootnote({ named, pair, compared }: { named: boolean; pair: boolea
 function storyFor(venue: Venue, drops: VenuePriceStoryDrop[], lens: VenuePriceStoryLens | null, emptyMessage?: string) {
   if (!lens) return { story: computeVenuePriceStory(venue, drops), emptyLine: emptyMessage };
   return {
-    story: computeDrinkLensPriceStory(venue, drops, lens.price),
+    story: computeDrinkLensPriceStory(venue, drops, lens.price, undefined, lens.category === "beer" ? lens.noun : null),
     emptyLine: emptyMessage ?? lensEmptyLine(lens.noun ?? drinkLensPriceNoun(lens.category), lens.status),
   };
 }

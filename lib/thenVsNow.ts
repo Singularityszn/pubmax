@@ -395,12 +395,16 @@ export function computeDrinkLensPriceStory(
   drops: VenuePriceStoryDrop[],
   price: MapLensPrice | null,
   now: number = Date.now(),
+  namedPint?: string | null,
 ): VenuePriceStory {
   const baseline = price ? lensPriceStamp(price, now) : null;
-  const sameDrink = baseline && drinkKey(baseline) !== null ? drops.filter((drop) => {
+  // Without a listed price, only a request for a specific pint gives both name and serving.
+  const name = baseline ? drinkKey(baseline) : drinkAgreementKey({ drink: namedPint ?? "", priceGbp: null });
+  const serving = baseline ? servingKey(baseline) : "pint";
+  const sameDrink = name !== null ? drops.filter((drop) => {
     if (drop.optimistic || drop.venueId !== venue.id) return false;
     const stamp = communityPriceStamp(drop, now);
-    return stamp !== null && drinkKey(stamp) === drinkKey(baseline) && servingKey(stamp) === servingKey(baseline);
+    return stamp !== null && drinkKey(stamp) === name && servingKey(stamp) === serving;
   }) : [];
   const nowDrop = mostRecentPricedDrop(sameDrink) as VenuePriceStoryDrop | null;
   const nowStamp = nowDrop ? communityPriceStamp(nowDrop, now) : null;
