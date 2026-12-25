@@ -51,3 +51,65 @@ it("shows Element's named alcohol-free drinks without including cocktails made w
     .map((label) => ({ ...coffee(label), category: "alcohol-free" }));
   expect(venueDisplayMenuUpdates(drinks).map((drink) => drink.drinkName)).toEqual(["Nozeco", "Marg-No-Rita"]);
 });
+
+it("shows Spanish coffees and flavoured cappuccinos without including coffee liqueurs", () => {
+  const coffees = [
+    "CAFÉ SOLO / DOBLE", "CAFÉ CORTADO", "CAFÉ BOMBÓN", "CAFÉ CON LECHE",
+    "Cappuccino - Pumpkin Spiced", "Cappuccino - Gingerbread", "Cappuccino - Hazelnut",
+    "Cappuccino - Vanilla", "Cappuccino - Caramel", "Café-Latte", "americano", "flat white",
+    "expresso", "flat whites", "FLAT WHITE COFFEE", "PLAIN LATTE", "White coffee decaff", "Caffe Mocha",
+  ];
+  const mixed = ["CAFÉ BOMBÓN with rum", "CAFÉ TRIFÁSICO", "Cappuccino - Baileys", "Café con leche martini", "café-latte with rum"];
+  const menu = venueDisplayMenuUpdates([...coffees, ...mixed].map((label) => coffee(label)));
+  expect(menu.map((row) => row.drinkName)).toEqual(coffees);
+});
+
+it("limits the Highwood's zero-alcohol gin and tonic to its printed festive menu", () => {
+  const fizz = {
+    ...coffee("Gin-gle Bell Fizz", "Not stated"), category: "alcohol-free", venueId: "venue-uk-w62235164",
+    publisher: "inapub.co.uk", sourceUrl: "https://www.inapub.co.uk/uploads/dbfiles/d1852c01de9e4f95a8bb6aa9a052bc5e.pdf",
+  };
+  expect(venueDisplayMenuUpdates([fizz])).toMatchObject([{ drinkName: "Gin-gle Bell Fizz", priceGbp: 3.5 }]);
+  expect(venueDisplayMenuUpdates([
+    { ...fizz, venueId: "another-pub" }, { ...fizz, sourceUrl: "https://example.org/drinks" },
+    { ...fizz, drinkLabel: "Gin-gle Bell Fizz with rum" },
+  ])).toEqual([]);
+});
+
+it("requires the reviewed zero-strength recipes for otherwise ambiguous drink names", () => {
+  const drinks = [
+    {
+      ...coffee("Cinderella", "Not stated"), category: "alcohol-free", venueId: "venue-uk-n5349615442",
+      sourceUrl: "https://thecrownwoodstock.com/menus/drinks.pdf",
+    },
+    {
+      ...coffee("No-RumTing", "Not stated"), category: "alcohol-free", venueId: "venue-uk-w360900233",
+      sourceUrl: "https://britishoakalehouse.co.uk/wp-content/uploads/2026/08/BO-Drinks-Menu-26.pdf",
+    },
+    {
+      ...coffee("Caleno Light & Zesty Gin", "50ml"), category: "alcohol-free", venueId: "venue-uk-w140155909",
+      sourceUrl: "https://thespiritvaults.co.uk/wp-content/uploads/2026/10/The-Spirit-Vaults-Drinks-Selection-Wine-Menu-2026.pdf",
+    },
+  ];
+  expect(venueDisplayMenuUpdates(drinks).map((row) => row.drinkName)).toEqual(drinks.map((row) => row.drinkLabel));
+  expect(venueDisplayMenuUpdates(drinks.map((row) => ({ ...row, venueId: "wrong-pub" })))).toEqual([]);
+  expect(venueDisplayMenuUpdates(drinks.map((row) => ({ ...row, sourceUrl: "https://example.org/other-menu" })))).toEqual([]);
+});
+
+it("distinguishes a hot or iced dirty chai and peppermint mocha from alcoholic variants", () => {
+  const plain = ["HOT DIRTY CHAI LATTE", "ICED DIRTY CHAI LATTE", "PEPPERMINT MOCHA"];
+  const menu = [...plain, "PEPPERMINT MOCHA WITH RUM", "ICED DIRTY CHAI LATTE MARTINI"];
+  expect(venueDisplayMenuUpdates(menu.map((label) => coffee(label))).map((r) => r.drinkName)).toEqual(plain);
+});
+
+it("preserves punctuation on the Fountain Inn's two named wine bottles", () => {
+  const wines = ["#BIO Organic Prosecco", "“When Life Gives You Oranges” Vin Orange"];
+  const rows = wines.map((name) => ({
+    ...coffee(name, "750ml bottle"), venueId: "venue-uk-w544749130", category: "wine", priceGbp: 30,
+    sourceUrl: "https://static1.squarespace.com/static/65c12eddfd8942739c1b8366/t/6ad39ec2f761984778486593/1792253634350/WINE+MENU+2026.pdf",
+    publisher: "static1.squarespace.com",
+  }));
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.drinkName)).toEqual(wines);
+  expect(venueDisplayMenuUpdates(rows.map((row) => ({ ...row, venueId: "wrong-branch" })))).toEqual([]);
+  expect(venueDisplayMenuUpdates(rows.map((row) => ({ ...row, drinkLabel: "#BIO dinner menu" })))).toEqual([]);
+});
