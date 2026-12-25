@@ -4,6 +4,8 @@
 // every browser read and write, the erasure when an account is deleted, and a
 // rollback that applies cleanly and lets the forward file apply again.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   TABLE_REQUEST_DELIVERIES,
@@ -24,6 +26,15 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const FORWARD = join(MIGRATIONS, "20261102090000_0219_table_requests.sql");
+const ROLLBACK = join(MIGRATIONS, "rollback/20261102090000_0219_table_requests_rollback.sql");
+const CLAIM_FORWARD = join(MIGRATIONS, "20261116090000_0241_table_request_terminal_claim.sql");
+const CLAIM_ROLLBACK = join(MIGRATIONS, "rollback/20261116090000_0241_table_request_terminal_claim_rollback.sql");
+
+const OUTCOME_FORWARD = join(MIGRATIONS, "20261224150000_0326_table_request_outcomes.sql");
+const OUTCOME_ROLLBACK = join(MIGRATIONS, "rollback/20261224150000_0326_table_request_outcomes_rollback.sql");
 
 const ALICE_USER = "a1111111-1111-4111-8111-111111111111";
 const BOB_USER = "b1111111-1111-4111-8111-111111111111";
@@ -72,6 +83,52 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0219 table requests", () => {
+  it("takes an emailed request and a pending one from the service role", async () => {
+    const emailed = await db().attempt(asServiceRole(insert(ALICE_USER)));
+    expect(emailed.ok, emailed.said).toBe(true);
+    const pending = await db().attempt(
+      asServiceRole(insert(BOB_USER, { delivery: "pending", delivered: false, kind: "phone", value: "+447700900123", name: "Bob" })),
+    );
+    expect(pending.ok, pending.said).toBe(true);
+  });
+
+  it("holds a crew to 6 to 20 people", async () => {
+    for (const party of [0, 5, 21, 60]) {
+      const answer = await db().attempt(asServiceRole(insert(ALICE_USER, { party })));
+      expect(answer.ok, `party ${party}`).toBe(false);
+      expect(answer.said).toMatch(/table_requests_party_size_check/);
+    }
+  });
+
+  it("holds the contact to one known kind, and the stamp to its state", async () => {
+    const kind = await db().attempt(asServiceRole(insert(ALICE_USER, { kind: "fax" })));
+    expect(kind.ok).toBe(false);
+    expect(kind.said).toMatch(/table_requests_contact_kind_check/);
+
+    const empty = await db().attempt(asServiceRole(insert(ALICE_USER, { value: "" })));
+    expect(empty.ok).toBe(false);
+    expect(empty.said).toMatch(/table_requests_contact_value_check/);
+
+    const unknownState = await db().attempt(asServiceRole(insert(ALICE_USER, { delivery: "paid" })));
+    expect(unknownState.ok).toBe(false);
+    expect(unknownState.said).toMatch(/table_requests_delivery_check/);
+
+    const emailedUnstamped = await db().attempt(asServiceRole(insert(ALICE_USER, { delivered: false })));
+    expect(emailedUnstamped.ok).toBe(false);
+    expect(emailedUnstamped.said).toMatch(/table_requests_delivery_stamp_check/);
+
+    const pendingStamped = await db().attempt(asServiceRole(insert(ALICE_USER, { delivery: "pending" })));
+    expect(pendingStamped.ok).toBe(false);
+    expect(pendingStamped.said).toMatch(/table_requests_delivery_stamp_check/);
+  });
+
+  it("has no column for a fee, a deposit or a payment", () => {
+    const columns = db().sql(
+      "select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'table_requests'",
+    );
+    expect(columns).not.toMatch(/fee|price|amount|payment|deposit|charge|stripe/);
+  });
+
   it("refuses every browser read and write, the requester's own included", async () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE_USER], ["authenticated", STRANGER_USER]] as const) {
       const read = await db().attempt(asBrowserRole(role, sub, "select count(*) from public.table_requests"));
@@ -97,6 +154,16 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
     expect(deleted.ok, deleted.said).toBe(true);
     expect(db().sql(`select count(*) from public.table_requests where requester_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql(`select count(*) from public.table_requests where requester_user_id = '${ALICE_USER}'`)).toBe("1");
+  });
+
+  it("0241 admits a durable resolving claim only after the migration", async () => {
+    db().applyFile(CLAIM_ROLLBACK);
+    const before = await db().attempt(asServiceRole(insert(ALICE_USER, { delivery: "resolving", delivered: false })));
+    expect(before.ok).toBe(false);
+    expect(before.said).toMatch(/table_requests_delivery_check/);
+    db().applyFile(CLAIM_FORWARD);
+    const after = await db().attempt(asServiceRole(insert(ALICE_USER, { delivery: "resolving", delivered: false })));
+    expect(after.ok, after.said).toBe(true);
   });
 
   it("0241 holds SQL transitions to the delivery machine, including terminal refusals", () => {
@@ -189,5 +256,32 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
       const refused = await db().attempt(asBrowserRole(role, ALICE_USER, answer(id, "accepted", "declined")));
       expect(refused.said).toMatch(/permission denied/);
     }
+  });
+
+  it("0326 rollback drops the answers and keeps every request", () => {
+    const kept = db().sql("select count(*) from public.table_requests");
+    db().applyFile(OUTCOME_ROLLBACK);
+    expect(db().sql("select count(*) from public.table_requests")).toBe(kept);
+    db().applyFile(OUTCOME_FORWARD);
+    expect(db().sql("select count(outcome) from public.table_requests")).toBe("0");
+    db().applyFile(OUTCOME_ROLLBACK);
+  });
+
+  it("0241 rollback removes unsent claims and preserves pending and emailed requests", () => {
+    const kept = db().sql("select count(*) from public.table_requests where delivery in ('pending', 'emailed')");
+    db().applyFile(CLAIM_ROLLBACK);
+    expect(db().sql("select count(*) from public.table_requests")).toBe(kept);
+    expect(db().sql("select to_regprocedure('public.transition_table_request(uuid,uuid,text,integer,text,timestamptz)') is null")).toBe("t");
+    db().applyFile(CLAIM_FORWARD);
+  });
+
+  it("ROLLBACK drops the table, and the forward file applies again", () => {
+    db().applyFile(CLAIM_ROLLBACK);
+    db().applyFile(ROLLBACK);
+    expect(db().sql("select to_regclass('public.table_requests') is null")).toBe("t");
+    db().applyFile(ROLLBACK);
+    db().applyFile(FORWARD);
+    expect(db().sql("select count(*) from public.table_requests")).toBe("0");
+    db().applyFile(FORWARD);
   });
 });

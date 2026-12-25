@@ -75,4 +75,23 @@ describe.skipIf(postgresSkipReason())("pub daily counts (0325)", () => {
     expect(logged).not.toHaveBeenCalled();
     expect(sent).not.toHaveBeenCalled();
   });
+
+  it("lets only the service role read or count, prunes old days and rolls back", async () => {
+    const record = `select public.record_venue_daily_count('${PUB}', 'opened')`;
+    for (const role of ["anon", "authenticated", "posthog_reader"]) {
+      expect((await pg.attempt(`set role ${role}; select * from public.venue_daily_counts`)).ok).toBe(false);
+      expect((await pg.attempt(`set role ${role}; ${record}`)).ok).toBe(false);
+    }
+    expect((await pg.attempt(`set role service_role; update public.venue_daily_counts set total = 999`)).ok).toBe(false);
+    expect((await pg.attempt(`select public.record_venue_daily_count('${PUB}', 'drank')`)).ok).toBe(false);
+
+    pg.sql(`insert into public.venue_daily_counts values
+      ('old', (${today} - interval '26 months')::date, 'opened', 3), ('kept', (${today} - interval '24 months')::date, 'opened', 4)`);
+    pg.sql(pg.sql("select command from cron.job where jobname = 'pubmax-prune-venue-daily-counts'"));
+    expect(pg.sql("select string_agg(venue_id, ',') from public.venue_daily_counts where venue_id in ('old', 'kept')")).toBe("kept");
+
+    pg.applyFile(path(`rollback/${migration.replace(/\.sql$/, "_rollback.sql")}`));
+    expect(pg.sql("select to_regclass('public.venue_daily_counts') is null")).toBe("t");
+    expect(pg.sql("select count(*) from cron.job where jobname = 'pubmax-prune-venue-daily-counts'")).toBe("0");
+  });
 });

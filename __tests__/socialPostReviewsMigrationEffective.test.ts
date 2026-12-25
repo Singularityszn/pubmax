@@ -6,6 +6,8 @@
 // Browser roles hold nothing, and the rollback takes the table and both
 // functions away.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -17,6 +19,11 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const ROLLBACK = join(
+  process.cwd(),
+  "supabase/migrations/rollback/20261017130000_0182_social_post_reviews_rollback.sql",
+);
 
 const ALICE = "00000000-0000-4000-8000-0000000000a1";
 const BOB = "00000000-0000-4000-8000-0000000000b2";
@@ -68,6 +75,11 @@ describe.skipIf(skipReason !== null)("0182 social post reviews", () => {
     expect(db().sql(attach(POST_BOB, BOB, "2"))).toBe("2.0");
   });
 
+  it("re-scoring a post replaces its score rather than adding a second", () => {
+    expect(db().sql(attach(POST_BEEHIVE, ALICE, "4"))).toBe("4.0");
+    expect(db().sql(`select count(*) from public.social_post_reviews where post_id = '${POST_BEEHIVE}';`)).toBe("1");
+  });
+
   it("refuses a score off the scale, a stranger's post and a post with no venue", () => {
     expect(db().expectRefusal(attach(POST_SOL, ALICE, "4.25"))).toMatch(/invalid Social review rating/);
     expect(db().expectRefusal(attach(POST_SOL, ALICE, "0.5"))).toMatch(/invalid Social review rating/);
@@ -84,6 +96,15 @@ describe.skipIf(skipReason !== null)("0182 social post reviews", () => {
     expect(rows.split("\n")).toEqual(["venue-beehive:5.0", "venue-sol:4.5"]);
   });
 
+  it("follows the post: a removed post or a post edited off its venue drops out", () => {
+    db().sql(`update public.social_posts set status = 'removed' where id = '${POST_BEEHIVE_AGAIN}';`);
+    db().sql(`update public.social_posts set venue_id = null where id = '${POST_SOL}';`);
+    const rows = db().sql(asServiceRole(
+      `select venue_id || ':' || rating from public.read_own_social_pub_ranking('${ALICE}', 50);`,
+    ));
+    expect(rows.split("\n")).toEqual(["venue-beehive:4.0"]);
+  });
+
   it("gives browser roles nothing on the table or the functions", () => {
     for (const role of ["anon", "authenticated"] as const) {
       expect(db().sql(`select has_table_privilege('${role}', 'public.social_post_reviews', 'select,insert,update,delete');`)).toBe("f");
@@ -96,5 +117,13 @@ describe.skipIf(skipReason !== null)("0182 social post reviews", () => {
   it("deletes a post's score with the post", () => {
     db().sql(`delete from public.social_posts where id = '${POST_BOB}';`);
     expect(db().sql(`select count(*) from public.social_post_reviews where post_id = '${POST_BOB}';`)).toBe("0");
+  });
+
+  it("rolls back to no table and no functions, and a second rollback is a no-op", () => {
+    db().applyFile(ROLLBACK);
+    db().applyFile(ROLLBACK);
+    expect(db().sql("select to_regclass('public.social_post_reviews') is null;")).toBe("t");
+    expect(db().sql("select count(*) from pg_proc where proname in ('attach_social_post_review', 'read_own_social_pub_ranking');")).toBe("0");
+    expect(db().sql("select count(*) from public.social_posts;")).toBe("4");
   });
 });

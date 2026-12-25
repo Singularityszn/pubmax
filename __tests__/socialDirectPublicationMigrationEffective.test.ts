@@ -36,6 +36,14 @@ function state(id: string): string {
   return db.sql(`select moderation_state from public.social_posts where id='${id}';`);
 }
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
+  it("publishes and edits a post with 60 person tags", () => {
+    db.sql("insert into public.profiles(id,handle) select gen_random_uuid(), 'limitperson' || n from generate_series(1,60) n;");
+    const handles = `array[${Array.from({ length: 60 }, (_, i) => `'limitperson${i + 1}'`).join(",")}]::text[]`;
+    const post = service(`select id from public.create_social_post('${alice}','pubalice','standard','public','Tags',null,null,'{}','open',null,null,null,null,null,null,null,${handles});`);
+    expect(db.sql(`select count(*) from public.social_post_tag_proposals where post_id='${post}' and state='approved';`)).toBe("60");
+    expect(service(`select id from public.edit_social_post_with_tags('${post}','${alice}',0,'standard','public','Updated',null,null,'{}','open',null,null,true,${handles});`)).toBe(post);
+    expect(db.sql(`select count(*) from public.social_post_tag_proposals where post_id='${post}' and state='approved';`)).toBe("60");
+  });
   it("publishes the fresh clip after a failed video creation", () => {
     const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
     const firstKey = `social-video/${alice}/videos/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`;
@@ -106,6 +114,16 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(service(`select public.remove_reported_profile_cover('coverreportcheck','${otherPhoto}','terrorism','${staff}');`)).toBe("f");
     expect(service(`select '${key}' = any(public.detach_profile_covers_for_purge('${profile}'));`)).toBe("t");
     expect(db.sql(`select count(*) from public.profile_cover_photos where profile_id='${profile}';`)).toBe("0");
+  });
+  it("removes a reported mirror-only cover and records its object key", () => {
+    const profile = db.sql("select gen_random_uuid();");
+    const generation = db.sql("select gen_random_uuid();");
+    const key = `covers/${profile}/${generation}/cover.jpg`;
+    db.sql(`insert into public.profiles(id, handle, cover_object_key, cover_generation, cover_moderation_state, cover_report_count, cover_report_actors, cover_report_reason)
+      values ('${profile}', 'mirroronlycover', '${key}', '${generation}', 'approved', 1, array['actor'], 'other');`);
+    expect(service(`select public.remove_reported_profile_cover('mirroronlycover',null,'terrorism','${staff}');`)).toBe("t");
+    expect(db.sql(`select cover_moderation_state from public.profiles where id='${profile}';`)).toBe("hidden");
+    expect(db.sql(`select object_key || '|' || decision_category || '|' || report_reason from public.profile_cover_illegal_evidence where profile_id='${profile}';`)).toBe(`${key}|terrorism|other`);
   });
   it("keeps held photo metadata private after rollback", () => {
     const primary = db.sql("select gen_random_uuid();");
@@ -332,6 +350,87 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.sql(`select photo_media_id from public.social_posts where id='${checked}';`)).toBe(replacement);
     expect(state(checked)).toBe("approved");
   });
+  it.each(["remove", "replace"])("keeps released photo posts published after a %s edit", (action) => {
+    db.applyFile(rollback);
+    const media = db.sql(`select gen_random_uuid();`);
+    const key = service(`select object_key from public.reserve_social_post_media_upload(
+      '${alice}','${media}',repeat('c',64),800,800,100
+    );`);
+    const post = service(`select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','Legacy photo',null,null,'{}','open',
+      '${media}','${key}',repeat('c',64),800,800,100,'Held photo','{}'
+    );`);
+    expect(state(post)).toBe("pending");
+    db.applyFile(forward);
+    expect(state(post)).toBe("approved");
+    if (action === "replace") {
+      const replacement = db.sql(`select gen_random_uuid();`);
+      const replacementKey = service(`select object_key from public.reserve_social_post_media_upload(
+        '${alice}','${replacement}',repeat('d',64),800,800,100
+      );`);
+
+      service(`select id from public.edit_social_post_with_media(
+        '${post}','${alice}',0,'standard','public','Legacy photo',null,null,'{}','open',
+        '${replacement}','Screened replacement',true,'${replacementKey}',repeat('d',64),800,800,100,'{}'
+      );`);
+    } else {
+      service(`select id from public.edit_social_post(
+        '${post}','${alice}',0,'standard','public','Legacy photo',null,null,'{}','open',null,null,true
+      );`);
+    }
+    expect(state(post)).toBe("approved");
+    expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(post);
+    expect(db.sql(`select moderated_at is not null from public.social_posts where id='${post}';`)).toBe("t");
+    expect(db.sql(`select attachment_state from public.social_post_media where id='${media}';`)).toBe("detached");
+  });
+  it.each(["comment", "reply", "quote"])("releases machine-hidden %s text even when reported without staff action", (kind) => {
+    db.applyFile(rollback);
+    const source = textPost("Source for machine-hidden interactions");
+    db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${source}';`);
+    const rootKey = db.sql(`select replace(gen_random_uuid()::text,'-','');`).repeat(2);
+    const root = service(`select id from public.create_social_comment(
+      '${alice}','${source}','pubalice','Thread root','${rootKey}',repeat('b',64)
+    );`);
+    db.sql(`update public.social_comments set moderation_state='approved' where id='${root}';`);
+    const records = [false, true].map((reported) => {
+      const key = db.sql(`select replace(gen_random_uuid()::text,'-','');`).repeat(2);
+      const id = kind === "quote"
+        ? service(`select id from public.create_social_quote(
+          '${alice}','${source}','pubalice','Machine-hidden quote','public','${key}',repeat('c',64)
+        );`)
+        : kind === "reply"
+          ? service(`select id from public.create_social_comment_reply(
+            '${alice}','${source}','${root}','pubalice','Machine-hidden reply','${key}',repeat('d',64)
+          );`)
+          : service(`select id from public.create_social_comment(
+            '${alice}','${source}','pubalice','Machine-hidden comment','${key}',repeat('e',64)
+          );`);
+      const table = kind === "quote" ? "social_quotes" : "social_comments";
+      const contentKind = kind === "quote" ? "quote" : "comment";
+      if (reported) {
+        db.sql(`update public.${table} set moderation_state='approved' where id='${id}';`);
+        service(`select id from public.report_social_content('${bob}','${contentKind}','${id}','other');`);
+        db.sql(`update public.${table} set moderation_state='pending' where id='${id}';`);
+      }
+      expect(service(`select public.complete_social_interaction_moderation('${contentKind}','${id}','needs_review');`)).toBe("t");
+      expect(db.sql(`select status || ':' || moderation_state from public.${table} where id='${id}';`)).toBe("hidden:approved");
+      const read = kind === "quote" ? `public.read_social_derivatives('${bob}',null,null,50)`
+        : `public.read_social_comment_thread('${bob}','${source}',null,null,50,${kind === "reply" ? `'${root}'` : "null"})`;
+      expect(service(`select id from ${read} where id='${id}';`)).toBe("");
+      return { id, table, read };
+    });
+    db.applyFile(forward);
+    for (const { id, table, read } of records) {
+      expect(db.sql(`select status || ':' || moderation_state from public.${table} where id='${id}';`)).toBe("visible:approved");
+      expect(service(`select id from ${read} where id='${id}';`)).toBe(id);
+    }
+    db.applyFile(rollback);
+    for (const { id, table, read } of records) {
+      expect(db.sql(`select status || ':' || moderation_state from public.${table} where id='${id}';`)).toBe("visible:approved");
+      expect(service(`select id from ${read} where id='${id}';`)).toBe(id);
+    }
+    db.applyFile(forward);
+  });
   it("releases historical text holds and preserves staff-hidden and removed content", () => {
     db.applyFile(rollback);
     const source = textPost("Source for legacy interactions");
@@ -414,6 +513,41 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`);
     expect(state(post)).toBe("approved");
     expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(post);
+  });
+  it.each(["pending", "needs_review"])("publishes a held photo-only post when a gallery photo is attached from %s", (parentState) => {
+    const media = db.sql("select gen_random_uuid();");
+    const post = db.sql("select gen_random_uuid();");
+    const gallery = db.sql("select gen_random_uuid();");
+    db.sql(`insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
+      values ('${media}','${media}','${alice}','social/${media}/${media}/image.jpg',repeat('a',64),800,800,100,'needs_review');
+      insert into public.social_posts(id,author_profile_id,author_handle,kind,visibility,body,comment_policy,photo_media_id,photo_alt_text,moderation_state,moderated_at)
+      values ('${post}','${alice}','pubalice','standard','public','','open','${media}','Held photo','${parentState}',${parentState === "pending" ? "null" : "now()"});`);
+    expect(service(`select count(*) from public.read_social_post_extra_photos(array['${post}']::uuid[], '${bob}');`)).toBe("0");
+    expect(service(`select moderation_state from public.attach_social_post_extra_photo(
+      '${post}','${alice}','${gallery}',2,repeat('b',64),800,800,100,'Screened photo');`)).toBe("approved");
+    expect(state(post)).toBe("approved");
+    expect(service(`select media_id from public.read_social_post_extra_photos(array['${post}']::uuid[], '${bob}');`)).toBe(gallery);
+    expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`)).toBe("needs_review");
+  });
+  it("keeps posts with more than ten hashtags editable and removable after the rollback", () => {
+    const tags = (count: number) => `array[${Array.from({ length: count }, (_, i) => `'tag${i}'`).join(",")}]::text[]`;
+    const create = (count: number) => `select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','Many tags',null,null,${tags(count)},'open',
+      null,null,null,null,null,null,null,'{}'
+    );`;
+    const edit = (id: string, version: number, count: number) => `select id from public.edit_social_post(
+      '${id}','${alice}',${version},'standard','public','Edited v${version}',null,null,${tags(count)},'open',null,null,true
+    );`;
+    const id = service(create(11));
+    db.applyFile(rollback);
+    expect(service(edit(id, 0, 11))).toBe(id);
+    expect(db.expectRefusal(asServiceRole(edit(id, 1, 12)))).toMatch(/invalid Social hashtags/);
+    expect(db.expectRefusal(asServiceRole(create(11)))).toMatch(/invalid Social hashtags/);
+    expect(service(`select public.remove_social_post_idempotent('${id}','${alice}',1,'remove-many-hashtags-key');`)).toBe("t");
+    expect(db.sql(`select status from public.social_posts where id='${id}';`)).toBe("removed");
+    const capped = service(create(10));
+    expect(db.expectRefusal(asServiceRole(edit(capped, 0, 11)))).toMatch(/invalid Social hashtags/);
+    db.applyFile(forward);
   });
   it("releases pending photo and video stories and completes new stories without another hold", () => {
     db.applyFile(rollback);
@@ -521,6 +655,120 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       expect(queue()).toEqual(["other", "child_abuse_imagery", "terrorism"]);
     } finally {
       db.applyFile(forward);
+    }
+  });
+
+  const isPrimaryHold = (hold: string) => hold === "primary" || hold === "photo-only-primary";
+  const isGalleryHold = (hold: string) => hold === "gallery" || hold === "photo-only-gallery";
+
+  it.each([
+    ["reported", "pending"],
+    ["needs_review", "needs_review"],
+    ["photo-only", "needs_review"],
+    ["photo-only-primary", "pending"],
+    ["photo-only-primary", "approved"],
+    ["photo-only-primary", "needs_review"],
+    ["photo-only-gallery", "pending"],
+    ["photo-only-gallery", "approved"],
+    ["photo-only-gallery", "needs_review"],
+    ["primary", "pending"],
+    ["primary", "needs_review"],
+    ["primary", "approved"],
+    ["gallery", "pending"],
+    ["gallery", "needs_review"],
+    ["gallery", "approved"],
+    ["video", "held"],
+    ["video", "rejected"],
+    ["video", "approved"],
+  ].flatMap(([hold, mediaState]) => hold!.startsWith("photo-only")
+    ? [[hold!, mediaState!, "needs_review"], [hold!, mediaState!, "pending"]]
+    : [[hold!, mediaState!, "needs_review"]]))("releases legacy %s holds in %s with parent %s", (hold, mediaState, parentState) => {
+    db.applyFile(rollback);
+    const media = db.sql(`select gen_random_uuid();`);
+    const key = service(`select object_key from public.reserve_social_post_media_upload(
+      '${alice}','${media}',repeat('e',64),800,800,100
+    );`);
+    const post = service(`select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','${hold.startsWith("photo-only") ? "" : "Held post"}',null,null,'{}','open',
+      '${media}','${key}',repeat('e',64),800,800,100,'Held photo','{}'
+    );`);
+    const flaggedPost = hold === "needs_review" || hold.startsWith("photo-only");
+    if (hold === "reported") {
+      db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${post}';`);
+      service(`select id from public.report_social_content('${bob}','post','${post}','other');`);
+      db.sql(`update public.social_posts set moderation_state='pending', moderated_at=null where id='${post}';`);
+    }
+    if (flaggedPost) {
+      db.sql(`update public.social_posts set moderation_state='${parentState}', moderated_at=${parentState === "pending" ? "null" : "now()"} where id='${post}';
+        update public.social_post_media set moderation_state='needs_review' where id='${media}';`);
+    }
+    if (isPrimaryHold(hold)) db.sql(`update public.social_post_media set moderation_state='${mediaState}' where id='${media}';`);
+    if (isGalleryHold(hold)) {
+      service(`select media_id from public.attach_social_post_extra_photo(
+        '${post}','${alice}',gen_random_uuid(),2,repeat('f',64),800,800,100,'Held gallery photo'
+      );`);
+      db.sql(`update public.social_post_extra_photos set moderation_state='${mediaState}' where post_id='${post}';`);
+    }
+    if (hold === "video") {
+      db.sql(`update public.social_posts set photo_media_id=null,photo_alt_text=null where id='${post}';`);
+      const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
+      service(`select post_id from public.attach_social_post_video('${post}','${alice}','${upload}',100,1);`);
+      const reviewedAt = mediaState === "held" ? "null" : "now()";
+      db.sql(`update public.social_post_videos set review_state='${mediaState}', reviewed_at=${reviewedAt} where post_id='${post}';`);
+    }
+    db.applyFile(forward);
+    const hiddenPhoto = false, primaryHidden = false, stillHeld = false;
+    const checkPrimary = hold === "needs_review" || hold.startsWith("photo-only") || hold === "primary";
+    expect(state(post)).toBe(stillHeld ? parentState : "approved");
+    if (stillHeld) {
+      expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe("");
+    } else {
+      expect(service(`select body from public.read_social_post('${post}','${bob}');`)).toBe(hold.startsWith("photo-only") ? "" : "Held post");
+    }
+    if (checkPrimary) {
+      expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`))
+        .toBe(primaryHidden ? (isPrimaryHold(hold) ? mediaState : "needs_review") : "approved");
+      expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(primaryHidden ? "" : key);
+    }
+    if (!stillHeld && checkPrimary) {
+      const shownPhoto = primaryHidden ? "" : `${media}|Held photo`;
+      expect(service(`select concat_ws('|',photo_media_id,photo_alt_text) from public.read_social_post('${post}','${bob}');`))
+        .toBe(shownPhoto);
+      expect(service(`select concat_ws('|',feed.photo_media_id,feed.photo_alt_text)
+        from public.social_posts post, public.read_social_post_feed(
+          '${bob}','discover',null,post.created_at + interval '1 microsecond','${post}',51
+        ) feed where post.id='${post}' and feed.id=post.id;`)).toBe(shownPhoto);
+    }
+    if (!stillHeld && checkPrimary) {
+      db.applyFile(rollback);
+      const shownPhoto = primaryHidden ? "" : `${media}|Held photo`;
+      expect(service(`select concat_ws('|',photo_media_id,photo_alt_text) from public.read_social_post('${post}','${bob}');`))
+        .toBe(shownPhoto);
+      expect(service(`select concat_ws('|',feed.photo_media_id,feed.photo_alt_text)
+        from public.social_posts post, public.read_social_post_feed(
+          '${bob}','discover',null,post.created_at + interval '1 microsecond','${post}',51
+        ) feed where post.id='${post}' and feed.id=post.id;`)).toBe(shownPhoto);
+      db.applyFile(forward);
+    }
+    if (isGalleryHold(hold)) {
+      expect(service(`select moderation_state from public.read_social_post_extra_photos(array['${post}']::uuid[],'${bob}');`))
+        .toBe(hiddenPhoto ? "" : "approved");
+      const galleryId = db.sql(`select media_id from public.social_post_extra_photos where post_id='${post}';`);
+      expect(service(`select object_key from public.read_social_post_extra_photo_object('${bob}','${galleryId}');`))
+        .toBe(hiddenPhoto ? "" : `social-extra/${galleryId}/image.jpg`);
+    }
+    if (hold === "video") {
+      expect(service(`select review_state from public.read_social_post_videos(array['${post}']::uuid[],'${bob}');`))
+        .toBe(mediaState === "rejected" ? "" : "approved");
+    }
+    service(`select id from public.edit_social_post(
+      '${post}','${alice}',0,'standard','public','Edited words',null,null,'{}','open',
+      ${hold === "primary" ? `'${media}','Held photo'` : "null,null"},true
+    );`);
+    expect(state(post)).toBe("approved");
+    expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(post);
+    if (hold === "primary") {
+      expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(hiddenPhoto ? "" : key);
     }
   });
 });

@@ -207,6 +207,20 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 2 });
   });
 
+  it("refuses places below the people already going", () => {
+    const host = person();
+    const { plan } = savedPlan(host);
+    for (const name of ["Ada", "Bea", "Cal", "Dee"]) {
+      expect(rsvp(plan, name, "going")).toMatchObject({ outcome: "saved" });
+    }
+    expect(rpc(openPlan(host, plan, 4))).toEqual({ ok: false, code: "too_many_going", going: 5 });
+    expect(db.sql(`select count(*) from public.social_crews where plan_id='${plan}'`)).toBe("0");
+    const opened = rpc(openPlan(host, plan, 5));
+    expect(opened).toMatchObject({ ok: true, code: "created" });
+    expect(rpc(`read_social_crew_share_card('${opened.crew_id}')`)).toMatchObject({ capacity: 5, memberCount: 5 });
+    expect(settings(host, opened.crew_id, true, 4)).toEqual({ ok: false, code: "too_many_going", going: 5 });
+  });
+
   it.each(["private", "friends"] as const)("admits a %s link holder into their readable and listed Crew", (visibility) => {
     const host = person(), guest = person();
     const { crew, plan, link } = crawl(host, visibility);

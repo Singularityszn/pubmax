@@ -204,6 +204,14 @@ function expectExpiredArtifactsRemoved(fixture: ReturnType<typeof retentionFixtu
   expect(JSON.stringify(versionsAtRenewal)).not.toContain("expired-account");
 }
 
+function expectFallbackRetained(fixture: ReturnType<typeof retentionFixture>) {
+  expect(readFileSync(fixture.fallbackDump, "utf8")).toBe("fixture-fallback-dump");
+  expect(readFileSync(fixture.fallbackPhoto, "utf8")).toBe("fixture-fallback-photo");
+  expect(JSON.parse(readFileSync(fixture.versionsFile, "utf8"))).toEqual({ "fallback-account/photo.jpg": "fallback-version" });
+  expect(readdirSync(fixture.privateDir).filter((file) => file.endsWith(".dump"))).toEqual([path.basename(fixture.fallbackDump)]);
+  expect(readdirSync(fixture.privateDir).some((file) => file.endsWith(".partial"))).toBe(false);
+}
+
 it("renews a read-only login and backs up all six schemas and private Storage through the executable", async () => {
   const result = await backup();
   expect(result.status, result.output).toBe(0);
@@ -406,6 +414,17 @@ it("restores the dump into a fresh cluster, failing only where a fresh Supabase 
   }
 }, 180_000);
 
+it("acquires a fresh password on each run instead of reusing the expired prior credential", async () => {
+  expect((await backup()).status).toBe(0);
+  const nextPassword = `${PASSWORD}-next`;
+  pg.sql(`alter role cli_login_fixture password '${nextPassword}'`);
+  loginBody = { role: "cli_login_fixture", password: nextPassword, ttl_seconds: 300 };
+  const result = await backup();
+  expect(result.status, result.output).toBe(0);
+  expect(calls.filter((call) => call.url.endsWith("/cli/login-role"))).toHaveLength(2);
+  expect(result.output).not.toContain(nextPassword);
+});
+
 it.each([
   [403, { message: TOKEN }, "answered 403"],
   [201, { role: "cli_login_fixture", password: PASSWORD, ttl_seconds: 0 }, "expired credentials"],
@@ -422,6 +441,41 @@ it.each([
   expect(readdirSync(path.join(directory, "private"))).toEqual(["bucket"]);
 });
 
+it("rejects a server-expired login and leaves no published or partial dump", async () => {
+  pg.sql("alter role cli_login_fixture valid until '2000-01-01'");
+  const result = await backup();
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("pg_dump exited 1");
+  expect(result.output).not.toContain(PASSWORD);
+  expect(calls).toHaveLength(1);
+  expect(readdirSync(path.join(directory, "private"))).toEqual(["bucket"]);
+});
+
+it("refuses insufficient schema access instead of publishing a partial backup", async () => {
+  pg.sql("revoke pg_read_all_data from supabase_read_only_user");
+  try {
+    const result = await backup();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("pg_dump exited 1");
+    expect(calls).toHaveLength(1);
+    expect(readdirSync(path.join(directory, "private"))).toEqual(["bucket"]);
+  } finally {
+    pg.sql("grant pg_read_all_data to supabase_read_only_user");
+  }
+});
+
+it("keeps the password mode and performs no management request", async () => {
+  const result = await backup({ PUBMAX_BACKUP_DB_AUTH: "password", PUBMAX_BACKUP_DB_URL: `postgres://postgres:fixture-original@db.${REF}.supabase.co:5432/postgres` });
+  expect(result.status, result.output).toBe(0);
+  expect(calls.every((call) => call.url.startsWith("/storage/"))).toBe(true);
+});
+
+it("uses the returned login with the project suffix through a session pooler", async () => {
+  const result = await backup({ PUBMAX_BACKUP_DB_URL: `postgres://postgres.${REF}@aws-0-eu-west-2.pooler.supabase.com:5432/postgres` });
+  expect(result.status, result.output).toBe(0);
+  expect(calls[0]?.url).toBe(`/v1/projects/${REF}/cli/login-role`);
+});
+
 it("keeps only the last good dump, and removes older dumps, photos and identifiers before a refused renewal", async () => {
   const fixture = retentionFixture();
   loginStatus = 403;
@@ -435,6 +489,86 @@ it("keeps only the last good dump, and removes older dumps, photos and identifie
   expect(calls).toHaveLength(1);
   expect(result.output).not.toContain(TOKEN);
   expect(result.output).not.toContain(PASSWORD);
+});
+
+it.each([
+  [403, { message: TOKEN }],
+  [201, { role: "postgres", password: PASSWORD, ttl_seconds: 300 }],
+  [201, { role: "cli_login_fixture", password: PASSWORD, ttl_seconds: 0 }],
+])("preserves an unexpired fallback while expiring old data on refused or invalid renewal %s", async (status, body) => {
+  const fixture = retentionFixture(true);
+  loginStatus = status;
+  loginBody = body;
+
+  const result = await backup();
+
+  expect(result.status).toBe(1);
+  expectExpiredArtifactsRemoved(fixture);
+  expectFallbackRetained(fixture);
+  expect(calls).toHaveLength(1);
+  expect(result.output).not.toContain(TOKEN);
+  expect(result.output).not.toContain(PASSWORD);
+});
+
+it("keeps the last good fallback that reaches eight weeks while a failed renewal is in progress, and says so", async () => {
+  const now = Date.now();
+  const fixture = retentionFixture(true, now);
+  const redirect = path.join(directory, "redirect.mjs");
+  writeFileSync(redirect, `${readFileSync(redirect, "utf8")}
+const fixtureFetch = globalThis.fetch;
+Date.now = () => ${now};
+globalThis.fetch = async (...args) => {
+  const response = await fixtureFetch(...args);
+  Date.now = () => ${now + 5 * 24 * 60 * 60 * 1000};
+  return response;
+};
+`);
+  loginStatus = 403;
+
+  const result = await backup();
+
+  expect(result.status).toBe(1);
+  expect(filesAtRenewal).toContain(path.basename(fixture.fallbackDump));
+  expectFallbackRetained(fixture);
+  expect(result.output).toContain("past the 8-week maximum");
+});
+
+it("keeps the unexpired fallback and removes partial output when the actual dump fails", async () => {
+  const fixture = retentionFixture(true);
+  pg.sql("revoke pg_read_all_data from supabase_read_only_user");
+  try {
+    const result = await backup();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("pg_dump exited 1");
+    expectExpiredArtifactsRemoved(fixture);
+    expectFallbackRetained(fixture);
+    expect(calls).toHaveLength(1);
+  } finally {
+    pg.sql("grant pg_read_all_data to supabase_read_only_user");
+  }
+});
+
+it.each(["listing", "download"])("keeps the unexpired complete fallback when Storage %s fails on repeated runs", async (failure) => {
+  const fixture = retentionFixture(true);
+  if (failure === "listing") storageListStatus = 503;
+  else storageDownloadStatus = 503;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await backup();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("answered 503");
+    expectExpiredArtifactsRemoved(fixture);
+    expectFallbackRetained(fixture);
+    expect(result.output).not.toContain(TOKEN);
+    expect(result.output).not.toContain(PASSWORD);
+  }
+});
+
+it("does not acquire credentials or create the destination during a dry run", async () => {
+  const result = await backup({}, ["--dry-run"]);
+  expect(result.status, result.output).toBe(0);
+  expect(calls).toEqual([]);
+  expect(existsSync(path.join(directory, "private"))).toBe(false);
 });
 
 it.each([

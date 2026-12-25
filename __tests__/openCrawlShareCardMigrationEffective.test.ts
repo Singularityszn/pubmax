@@ -4,6 +4,8 @@
 // nothing for a crew 0115 would not describe; no browser role can call it; and
 // the rollback removes it and lets the forward file apply again.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -15,6 +17,10 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const FORWARD = join(MIGRATIONS, "20261108090000_0225_open_crawl_share_card.sql");
+const ROLLBACK = join(MIGRATIONS, "rollback/20261108090000_0225_open_crawl_share_card_rollback.sql");
 
 const HOST_USER = "aaaaaaaa-aaaa-4aaa-8aaa-222222220001";
 const HOST_PROFILE = "aaaaaaaa-aaaa-4aaa-8aaa-222222220002";
@@ -131,6 +137,16 @@ describe.skipIf(skipReason !== null)("0225 open crawl share card applied to Post
     expect(serialized).not.toContain("Cheap pints");
   });
 
+  it("falls back to Stop 1 and no cap on an open crew without open crawl facts", () => {
+    db().sql(`update public.social_crews
+      set capacity=null, meeting_venue_id=null, description=null where id='${CREW}'`);
+    expect(shareCard()).toMatchObject({
+      capacity: null,
+      meetingVenueId: "venue-london-blue-posts",
+      meetingVenueName: "The Blue Posts",
+    });
+  });
+
   it.each([
     ["a friends-only crew", `update public.social_crews set visibility='friends' where id='${CREW}'`],
     ["a finished night", `update public.plans set status='completed' where id='${PLAN}'`],
@@ -150,5 +166,12 @@ describe.skipIf(skipReason !== null)("0225 open crawl share card applied to Post
         ),
       ).toMatch(/permission denied/i);
     }
+  });
+
+  it("rolls back to no function, and the forward file applies again", () => {
+    db().applyFile(ROLLBACK);
+    expect(db().sql("select to_regprocedure('public.read_social_crew_share_card(uuid)') is null")).toBe("t");
+    db().applyFile(FORWARD);
+    expect(shareCard()).toMatchObject({ capacity: 8, memberCount: 2 });
   });
 });

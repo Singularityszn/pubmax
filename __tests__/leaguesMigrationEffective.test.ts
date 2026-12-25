@@ -5,6 +5,8 @@
 // memberships and its leagues with it, and the rollback applies cleanly and
 // lets the forward file apply again.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -16,6 +18,10 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const FORWARD = join(MIGRATIONS, "20261113090000_0239_leagues.sql");
+const ROLLBACK = join(MIGRATIONS, "rollback/20261113090000_0239_leagues_rollback.sql");
 
 /** Person n's auth user id and profile id. Person 1 owns the first league. */
 const user = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -30,6 +36,14 @@ function db(): PostgresSession {
 
 function lastLine(said: string): string {
   return said.split("\n").pop() ?? "";
+}
+
+function create(n: number, name: string, code: string): string {
+  return lastLine(
+    db().sql(asServiceRole(
+      `select public.create_league('${user(n)}', '${profile(n)}', '${name}', '${code}')::text`,
+    )),
+  );
 }
 
 function join_(n: number, code: string): string {
@@ -60,6 +74,66 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0239 leagues", () => {
+  it("makes a league with its owner already in it", () => {
+    expect(create(1, "The Regulars", "ABCDEFGH")).toMatch(/"code": "created"/);
+    expect(members("ABCDEFGH")).toBe("1");
+    expect(lastLine(db().sql(
+      `select owner_user_id from public.leagues where invite_code = 'ABCDEFGH'`,
+    ))).toBe(user(1));
+  });
+
+  it("joins a code once, and says so the second time", () => {
+    expect(join_(2, "ABCDEFGH")).toMatch(/"code": "joined"/);
+    expect(join_(2, "ABCDEFGH")).toMatch(/"code": "already"/);
+    expect(join_(2, "ZZZZZZZZ")).toMatch(/"code": "not_found"/);
+    expect(members("ABCDEFGH")).toBe("2");
+  });
+
+  it("refuses a code another league holds", () => {
+    expect(create(3, "Copycats", "ABCDEFGH")).toMatch(/"code": "code_taken"/);
+    expect(lastLine(db().sql(`select count(*) from public.leagues where owner_user_id = '${user(3)}'`))).toBe("0");
+  });
+
+  it("holds a name and a code to their shape", async () => {
+    for (const [name, code, check] of [
+      ["", "BCDEFGHJ", "leagues_name_check"],
+      [" Padded", "BCDEFGHJ", "leagues_name_check"],
+      ["x".repeat(41), "BCDEFGHJ", "leagues_name_check"],
+      ["Fine", "ABCDEFG0", "leagues_invite_code_check"],
+      ["Fine", "abcdefgh", "leagues_invite_code_check"],
+      ["Fine", "ABCDEFG", "leagues_invite_code_check"],
+    ] as const) {
+      const answer = await db().attempt(asServiceRole(
+        `insert into public.leagues (name, owner_user_id, invite_code) values ('${name}', '${user(4)}', '${code}')`,
+      ));
+      expect(answer.ok, `${name} ${code}`).toBe(false);
+      expect(answer.said).toMatch(new RegExp(check));
+    }
+  });
+
+  it("holds a league to 20 members, even when the last two join at once", async () => {
+    for (let n = 3; n <= 19; n += 1) expect(join_(n, "ABCDEFGH")).toMatch(/"code": "joined"/);
+    expect(members("ABCDEFGH")).toBe("19");
+    const answers = await db().concurrentResults([20, 21].map((n) => asServiceRole(
+      `select public.join_league('${user(n)}', '${profile(n)}', 'ABCDEFGH')::text`,
+    )));
+    expect(answers.map((said) => /"code": "(\w+)"/.exec(said)?.[1]).sort()).toEqual(["full", "joined"]);
+    expect(members("ABCDEFGH")).toBe("20");
+    expect(join_(22, "ABCDEFGH")).toMatch(/"code": "full"/);
+  });
+
+  it("holds one person to 10 leagues, made or joined", () => {
+    const codes = ["CCCCCCC2", "CCCCCCC3", "CCCCCCC4", "CCCCCCC5", "CCCCCCC6", "CCCCCCC7", "CCCCCCC8", "CCCCCCC9", "CCCCCCCA"];
+    for (const code of codes) expect(create(30, "Mine", code)).toMatch(/"code": "created"/);
+    expect(join_(30, "ABCDEFGH")).toMatch(/"code": "full"/);
+    expect(create(31, "Open", "DDDDDDDD")).toMatch(/"code": "created"/);
+    expect(join_(30, "DDDDDDDD")).toMatch(/"code": "joined"/);
+    expect(create(30, "One too many", "EEEEEEEE")).toMatch(/"code": "limit"/);
+    expect(create(32, "Another", "FFFFFFFF")).toMatch(/"code": "created"/);
+    expect(join_(30, "FFFFFFFF")).toMatch(/"code": "limit"/);
+    expect(lastLine(db().sql(`select count(*) from public.league_members where user_id = '${user(30)}'`))).toBe("10");
+  });
+
   it("refuses every browser read, write and call, a member's own included", async () => {
     for (const [role, sub] of [["anon", null], ["authenticated", user(1)], ["authenticated", user(39)]] as const) {
       for (const table of ["leagues", "league_members"]) {
@@ -101,5 +175,15 @@ describe.skipIf(skipReason !== null)("0239 leagues", () => {
     expect(lastLine(db().sql("select owner_user_id from public.leagues where invite_code = 'DDDDDDDD'"))).toBe(user(30));
     expect(lastLine(db().sql(`select count(*) from public.league_members where user_id = '${user(31)}'`))).toBe("0");
     expect(members("ABCDEFGH")).toBe("19");
+  });
+
+  it("ROLLBACK drops both tables and both functions, and the forward file applies again", () => {
+    db().applyFile(ROLLBACK);
+    expect(lastLine(db().sql("select to_regclass('public.leagues') is null and to_regclass('public.league_members') is null"))).toBe("t");
+    expect(lastLine(db().sql("select count(*) from pg_proc where proname in ('create_league', 'join_league')"))).toBe("0");
+    db().applyFile(ROLLBACK);
+    db().applyFile(FORWARD);
+    expect(lastLine(db().sql("select count(*) from public.leagues"))).toBe("0");
+    db().applyFile(FORWARD);
   });
 });

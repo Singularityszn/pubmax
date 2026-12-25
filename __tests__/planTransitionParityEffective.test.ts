@@ -26,6 +26,10 @@ beforeAll(async () => {
 afterAll(async () => { await session?.stop(); session = null; });
 
 describe.skipIf(skipReason !== null)("Plan status transitions: TypeScript and SQL agree", () => {
+  it("covers all 36 pairs", () => {
+    expect(PAIRS).toHaveLength(36);
+  });
+
   it.each(PAIRS)("%s -> %s", (from, to) => {
     db().sql(`update public.plans set status='${from}' where id='${PLAN}'`);
     const sql = db().sql(asServiceRole(`select public.update_legacy_plan_status_context_atomic('${PLAN}','${HOST_HASH}','${to}',null)`));

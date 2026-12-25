@@ -687,6 +687,17 @@ describe("private Plan: read", () => {
     }
   });
 
+  it("the unfurler card renders for anyone and reads only the preview", async () => {
+    const response = await defined(handlers.planCard)(
+      request(`/api/plan-card?id=${PLAN_ID}`),
+      context({}),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("image/png");
+    // The card is built from buildPlanPrivacyPreview alone (see its source);
+    // the preview DTO carries no stop name and no title, asserted above.
+  });
+
   it("at the table: the owner reads her Plan, a stranger and anonymous read nothing, and the seat token is not a column anyone may select", async () => {
     const owner = await requireSession().rest(`/plans?select=id&id=eq.${PLAN_ID}`, { sub: ALICE });
     expect(owner.status).toBe(200);
@@ -744,6 +755,41 @@ describe("private Plan: write", () => {
     expect(planRevision()).toBe(revisionBefore);
     expect(planStopOrder()).toBe(orderBefore);
     expect(truth(`select status from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`)).toBe("in");
+  });
+
+  it("usual drink (0211): anonymous and user B set nothing, the host sets her own, and no browser role reads the column", async () => {
+    for (const bearer of [undefined, BEARER_BOB]) {
+      const refused = await defined(handlers.usualDrink)(
+        request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer, body: { usualDrink: "wine" } }),
+        context({ id: PLAN_ID }),
+      );
+      expect([400, 403]).toContain(refused.status);
+    }
+    expect(truth(`select usual_drink is null from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`)).toBe("true");
+
+    const saved = await defined(handlers.usualDrink)(
+      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, readAs: ALICE, body: { usualDrink: "wine" } }),
+      context({ id: PLAN_ID }),
+    );
+    expect(saved.status, await saved.text()).toBe(200);
+    expect(truth(`select usual_drink from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`)).toBe("wine");
+
+    // The column is not in 0172's authenticated column grant, so even the
+    // seat's owner cannot select it through PostgREST.
+    const column = await requireSession().rest(
+      `/plan_crew_members?select=usual_drink&plan_id=eq.${PLAN_ID}`,
+      { sub: ALICE },
+    );
+    expect(column.status).toBeGreaterThanOrEqual(400);
+    for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {
+      const written = attemptAsRole(
+        role,
+        sub,
+        `update public.plan_crew_members set usual_drink = 'soft' where id = '${HOST_MEMBER_ID}'`,
+      );
+      expect(written.ok ? truth(`select usual_drink from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`) : "refused")
+        .not.toBe("soft");
+    }
   });
 
   it("the host's capability replaces the route (the control cell)", async () => {
@@ -948,6 +994,14 @@ describe("invite capability", () => {
     )).toBe("1");
   });
 
+  it("a guest capability may not rotate the invite link", async () => {
+    const rotated = await defined(handlers.rotateInvite)(
+      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, readAs: BOB, body: {} }),
+      context({ id: PLAN_ID }),
+    );
+    expect(rotated.status).toBe(403);
+  });
+
   it("a removed member loses both doors at once", async () => {
     // The statement remove_plan_invite_rsvp_membership_atomic (0124) runs when
     // the host removes a seat: the membership is revoked and the seat's token
@@ -982,6 +1036,24 @@ describe("invite capability", () => {
       const strangerRows = await requireSession().rest(`/${table}?select=plan_id&plan_id=eq.${PLAN_ID}`, { sub: BOB });
       expect(strangerRows.body).toEqual([]);
     }
+  });
+
+  it("the participant helper the policies read is the one that knows about revocation, and it is not an exposed RPC", async () => {
+    expect(truth(`
+      select string_agg(n.nspname, ',' order by n.nspname)
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where p.proname = 'rls_is_plan_participant'
+    `)).toBe("pubmax_private");
+    expect(truth(`
+      select position('membership_revoked_at' in pg_get_functiondef('pubmax_private.rls_is_plan_participant(uuid)'::regprocedure)) > 0
+    `)).toBe("true");
+    expect(truth(`
+      select string_agg(distinct qual, ',')
+        from pg_policies
+       where tablename in ('plans', 'plan_stops', 'plan_crew_members') and cmd = 'SELECT'
+    `)).not.toContain("public.rls_is_plan_participant");
+    const rpc = await requireSession().rest(`/rpc/rls_is_plan_participant?p_plan_id=${PLAN_ID}`, { sub: BOB });
+    expect(rpc.status).toBeGreaterThanOrEqual(400);
   });
 });
 
@@ -1224,6 +1296,29 @@ describe("private Night Memory, Moment and its object", () => {
     expect(response.status).toBe(403);
     expectNoDisclosure(await readJson(response), ["Alice's own night", "Pub 1"]);
     expect(truth(`select count(*) from public.night_memories where plan_completion_id='${completion.id}'`)).toBe("0");
+  });
+
+  it("only the owner may describe a photo Moment", async () => {
+    const bob = await defined(handlers.altText)(
+      request(`/api/night-moments/${ALICE_MOMENT}/alt-text`, {
+        method: "PATCH",
+        bearer: BEARER_BOB,
+        body: { altText: "bob was here" },
+      }),
+      context({ id: ALICE_MOMENT }),
+    );
+    expect(bob.status).toBe(403);
+    expect(truth(`select coalesce(alt_text, '') from public.night_moments where id = '${ALICE_MOMENT}'`)).toBe("");
+
+    const alice = await defined(handlers.altText)(
+      request(`/api/night-moments/${ALICE_MOMENT}/alt-text`, {
+        method: "PATCH",
+        bearer: BEARER_ALICE,
+        body: { altText: "the bar at closing" },
+      }),
+      context({ id: ALICE_MOMENT }),
+    );
+    expect(alice.status, await alice.clone().text()).toBe(200);
   });
 
   it("B can create her own Memory through the same door", async () => {
@@ -1481,6 +1576,21 @@ describe("private profile card: read", () => {
       context({ handle: PROFILE_HANDLE }),
     );
     expect(routed.status).toBe(200);
+  });
+
+  it("A can turn it back, and the card is whole again", async () => {
+    const restored = await defined(handlers.writeProfile)(
+      request(`/api/profiles/${PROFILE_HANDLE}`, {
+        bearer: BEARER_ALICE,
+        method: "PATCH",
+        body: { visibility: "public" },
+      }),
+      context({ handle: PROFILE_HANDLE }),
+    );
+    expect(restored.status).toBe(200);
+    const card = await readCard();
+    expect(card.body.projection).toBe("full");
+    expect(card.body.profile?.bio).toBe("Alice-withheld-bio");
   });
 });
 
@@ -1995,6 +2105,18 @@ describe("Social Crew: the owner builds it through the real doors", () => {
       expectNoDisclosure(await readJson(response));
     }
   });
+
+  it("a Crew id that names nothing answers exactly as a Crew somebody else owns", async () => {
+    const unknown = await defined(handlers.readCrew)(
+      crewRequest(`/api/social/crews/${UNKNOWN_ID}`, { bearer: BEARER_DAVE }),
+      context({ crewId: UNKNOWN_ID }),
+    );
+    const foreign = await defined(handlers.readCrew)(
+      crewRequest(`/api/social/crews/${crew.id}`, { bearer: BEARER_DAVE }),
+      context({ crewId: crew.id }),
+    );
+    expect(unknown.status).toBe(foreign.status);
+  });
 });
 
 describe("Social Crew: invitation, acceptance and the block", () => {
@@ -2315,6 +2437,18 @@ describe("private conversation: read", () => {
       );
       expect(impersonated.status).toBeGreaterThanOrEqual(400);
       expectNoDisclosure(await readJson(impersonated));
+    }
+  });
+
+  it("a conversation id that names nothing reveals nothing to a participant either", async () => {
+    const response = await defined(handlers.readThread)(
+      request(`/api/messages/${UNKNOWN_ID}?handle=alicepm`, { bearer: BEARER_ALICE }),
+      context({ id: UNKNOWN_ID }),
+    );
+    expectNoDisclosure(await readJson(response.clone()));
+    if (response.status === 200) {
+      const body = await readJson<{ messages?: unknown[] }>(response);
+      expect(body.messages ?? []).toEqual([]);
     }
   });
 
@@ -3351,6 +3485,17 @@ describe("photo tags: the consent inbox is the tagged account's own", () => {
       expectNoDisclosure(await readJson(response));
     }
   });
+
+  it("the lane takes no actor parameter, so no caller can ask for somebody else's", async () => {
+    // An unknown query key is refused outright rather than ignored, which is
+    // what stops `?actor=` or `?profileId=` ever being read as an instruction.
+    const response = await defined(handlers.tagInbox)(
+      request(`/api/social/tags?lane=proposed&actor=${ALICE_PROFILE}`, { bearer: BEARER_DAVE }),
+      context({}),
+    );
+    expect(response.status).toBe(400);
+    expectNoDisclosure(await readJson(response));
+  });
 });
 
 describe("Open crawl: Open it up (0208)", () => {
@@ -3388,6 +3533,22 @@ describe("Open crawl: Open it up (0208)", () => {
   const unopened = () =>
     truth(`select social_owner_account_id is null from public.plans where id = '${OPEN_PLAN_ID}'`);
 
+  it("an account without the host seat is refused as if the plan were not there, and nothing moves", async () => {
+    for (const memberToken of [undefined, "pm-open-crawl-guess"]) {
+      const response = await defined(handlers.openCrew)(
+        crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, {
+          bearer: BEARER_DAVE,
+          body: { ...goodBody, memberToken },
+        }),
+        context({ id: OPEN_PLAN_ID }),
+      );
+      expect(response.status).toBe(404);
+      expectNoDisclosure(await readJson(response), ["Alice open crawl", "Venue Two"]);
+    }
+    expect(unopened()).toBe("true");
+    expect(truth(`select count(*) from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`)).toBe("0");
+  });
+
   it("another account holding Alice's host seat is refused at the route and at the table, and nothing moves", async () => {
     const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_DAVE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
     expect(response.status).toBe(404);
@@ -3406,6 +3567,18 @@ describe("Open crawl: Open it up (0208)", () => {
     expect(unopened()).toBe("true");
   });
 
+  it("a capacity past the crew cap is refused before any write", async () => {
+    const response = await defined(handlers.openCrew)(
+      crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, {
+        bearer: BEARER_ALICE,
+        body: { ...goodBody, capacity: 21 },
+      }),
+      context({ id: OPEN_PLAN_ID }),
+    );
+    expect(response.status).toBe(422);
+    expect(unopened()).toBe("true");
+  });
+
   describe("without an age answer", () => {
     const identity = (statement: string) => void (skipReason || truth(statement));
     beforeEach(() => identity(`delete from public.private_account_identities where user_id = '${ALICE}'`));
@@ -3414,6 +3587,12 @@ describe("Open crawl: Open it up (0208)", () => {
       const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
       expect(response.status, await response.clone().text()).toBe(201);
       expect(truth(`select c.visibility || ':' || c.capacity || ':' || c.meeting_venue_id || ':' || (p.social_owner_account_id = '${ALICE_ACCOUNT}') from public.social_crews c join public.plans p on p.id = c.plan_id where c.plan_id = '${OPEN_PLAN_ID}'`)).toBe("open:6:venue-xjf3n0:true");
+    });
+    it("lets a signed-in account with a handle publish a text post", async () => {
+      const body = { kind: "standard", visibility: "public", body: "See you at the first pub.", commentPolicy: "open", hashtags: [] };
+      const response = await (await import("@/app/api/social/posts/route")).POST(request("/api/social/posts", { bearer: BEARER_ALICE, key: "permission-matrix-post-without-age", body }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "approved" } });
     });
   });
 
@@ -3474,6 +3653,7 @@ describe("private Crew attendance (0247)", () => {
       expect(truth(`select relrowsecurity::text from pg_class where oid='${table}'::regclass`)).toBe("true");
     }
   });
+
 });
 
 describe("private Crew see-again (0250)", () => {

@@ -19,6 +19,10 @@ import {
 
 const skipReason = postgresSkipReason();
 
+const ROLLBACK = join(
+  process.cwd(),
+  "supabase/migrations/rollback/20261017140000_0183_social_post_videos_rollback.sql",
+);
 const STORIES_ROLLBACK = join(
   process.cwd(),
   "supabase/migrations/rollback/20261202000200_0288_social_stories_rollback.sql",
@@ -158,6 +162,12 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
     expect(db().expectRefusal(attach(BOB_POST, BOB, aliceUpload, 100))).toMatch(/upload not found/);
   });
 
+  it("refuses an expired intent", () => {
+    const [id] = db().sql(upload(BOB, "video/mp4", 100)).split("|");
+    db().sql(`update public.social_video_uploads set expires_at = now() - interval '1 second' where id = '${id}';`);
+    expect(db().expectRefusal(attach(BOB_POST, BOB, id!, 50))).toMatch(/upload not found/);
+  });
+
   it("shows a held video to its author only, and to everybody once approved", () => {
     expect(visible(ALICE_POST, ALICE)).toBe("held");
     expect(visible(ALICE_POST, BOB)).toBe("none");
@@ -169,6 +179,18 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
     expect(db().sql(asServiceRole(`select public.review_social_post_video('${ALICE_POST}', 'rejected');`))).toBe("f");
     expect(visible(ALICE_POST, BOB)).toBe("approved");
     expect(db().expectRefusal(asServiceRole(`select public.review_social_post_video('${ALICE_POST}', 'maybe');`))).toMatch(/invalid Social video decision/);
+  });
+
+  it("excludes removed videos before applying the oldest-first queue limit", () => {
+    db().sql(`update public.social_post_videos set review_state='held',reviewed_at=null,created_at='2020-01-01' where post_id='${LEGACY_BOTH}';
+      update public.social_posts set status='removed' where id='${LEGACY_BOTH}';
+      update public.social_post_videos set review_state='held',reviewed_at=null,created_at='2020-01-02' where post_id='${LEGACY_VIDEO}';`);
+    try {
+      expect(db().sql(asServiceRole("select post_id from public.read_held_social_post_videos(1);"))).toBe(LEGACY_VIDEO);
+    } finally {
+      db().sql(`update public.social_posts set status='visible' where id='${LEGACY_BOTH}';
+        update public.social_post_videos set review_state='approved',reviewed_at=now() where post_id in ('${LEGACY_BOTH}','${LEGACY_VIDEO}');`);
+    }
   });
 
   it("gives browser roles nothing on the tables or the functions", () => {
@@ -215,5 +237,13 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
     expect(db().sql(`select photo_media_id from public.social_posts where id='${LEGACY_BOTH}';`)).toBe(LEGACY_PHOTO);
     expect(visible(LEGACY_BOTH, BOB)).toBe("approved");
     expect(db().sql(`select body <> '' from public.social_posts where id='${LEGACY_VIDEO}';`)).toBe("t");
+  });
+
+  it("rolls back to no tables and no functions, and a second rollback is a no-op", () => {
+    db().applyFile(ROLLBACK);
+    db().applyFile(ROLLBACK);
+    expect(db().sql("select to_regclass('public.social_post_videos') is null and to_regclass('public.social_video_uploads') is null;")).toBe("t");
+    expect(db().sql("select count(*) from pg_proc where proname like '%social%video%';")).toBe("0");
+    expect(db().sql("select count(*) from public.social_posts;")).toBe("5");
   });
 });

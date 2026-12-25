@@ -5,6 +5,8 @@
 // real deletion path (the auth row goes, the profile is only tombstoned), and a
 // rollback that applies cleanly and lets the forward file apply again.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -16,6 +18,10 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const FORWARD = join(MIGRATIONS, "20261006120000_0174_diary_entries.sql");
+const ROLLBACK = join(MIGRATIONS, "rollback/20261006120000_0174_diary_entries_rollback.sql");
 
 const ALICE_USER = "a1111111-1111-4111-8111-111111111111";
 const ALICE_PROFILE = "a2222222-2222-4222-8222-222222222222";
@@ -57,6 +63,25 @@ function insert(
 }
 
 describe.skipIf(skipReason !== null)("0174 diary entries", () => {
+  it("takes a rated visit and an unrated one from the service role", async () => {
+    const rated = await db().attempt(asServiceRole(insert(ALICE_USER, "2026-10-04", { rating: "4.5", review: "Calm back room." })));
+    expect(rated.ok, rated.said).toBe(true);
+    const unrated = await db().attempt(asServiceRole(insert(ALICE_USER, "2026-10-05")));
+    expect(unrated.ok, unrated.said).toBe(true);
+  });
+
+  it("holds a rating to half stars from 1 to 5", async () => {
+    for (const rating of ["0", "0.5", "5.5", "4.2", "9.9"]) {
+      const answer = await db().attempt(asServiceRole(insert(ALICE_USER, "2026-09-01", { rating })));
+      expect(answer.ok, `rating ${rating}`).toBe(false);
+      expect(answer.said).toMatch(/diary_entries_rating_check|out of range/);
+    }
+    for (const [i, rating] of ["1", "1.5", "5"].entries()) {
+      const answer = await db().attempt(asServiceRole(insert(ALICE_USER, `2026-08-0${i + 1}`, { rating })));
+      expect(answer.ok, answer.said).toBe(true);
+    }
+  });
+
   it("refuses a review over 280 characters, a day before 2000, and any visibility but private", async () => {
     const long = await db().attempt(asServiceRole(insert(ALICE_USER, "2026-07-01", { review: "x".repeat(281) })));
     expect(long.ok).toBe(false);
@@ -69,6 +94,16 @@ describe.skipIf(skipReason !== null)("0174 diary entries", () => {
       expect(answer.ok).toBe(false);
       expect(answer.said).toMatch(/diary_entries_visibility_check/);
     }
+  });
+
+  it("allows one entry per owner, pub and day, and no second", async () => {
+    const again = await db().attempt(asServiceRole(insert(ALICE_USER, "2026-10-04", { rating: "2" })));
+    expect(again.ok).toBe(false);
+    expect(again.said).toMatch(/diary_entries_one_per_venue_day/);
+    const otherPub = await db().attempt(asServiceRole(insert(ALICE_USER, "2026-10-04", { venue: "venue-other" })));
+    expect(otherPub.ok, otherPub.said).toBe(true);
+    const otherOwner = await db().attempt(asServiceRole(insert(BOB_USER, "2026-10-04", { review: "Bob night." })));
+    expect(otherOwner.ok, otherOwner.said).toBe(true);
   });
 
   it("lets a signed-in browser read its own rows only", async () => {
@@ -128,5 +163,14 @@ describe.skipIf(skipReason !== null)("0174 diary entries", () => {
     expect(db().sql(`select count(*) from public.diary_entries where owner_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql("select count(*) from public.diary_entries where review = 'Bob night.'")).toBe("0");
     expect(db().sql(`select count(*) from public.diary_entries where owner_user_id = '${ALICE_USER}'`)).toBe(aliceBefore);
+  });
+
+  it("ROLLBACK drops the table, and the forward file applies again", () => {
+    db().applyFile(ROLLBACK);
+    expect(db().sql("select to_regclass('public.diary_entries') is null")).toBe("t");
+    db().applyFile(ROLLBACK);
+    db().applyFile(FORWARD);
+    expect(db().sql("select count(*) from public.diary_entries")).toBe("0");
+    db().applyFile(FORWARD);
   });
 });

@@ -6,6 +6,8 @@
 // staff role is refused, no browser role reaches any of it, and the rollback
 // applies cleanly and lets the forward file apply again.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -17,6 +19,10 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const FORWARD = join(MIGRATIONS, "20261107220000_0224_social_safety_moderation.sql");
+const ROLLBACK = join(MIGRATIONS, "rollback/20261107220000_0224_social_safety_moderation_rollback.sql");
 
 const MOD_USER = "a0000000-0000-4000-8000-000000000223";
 const MOD_PROFILE = "a1000000-0000-4000-8000-000000000223";
@@ -181,6 +187,22 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     ]);
   });
 
+  it("names a post's author with an excerpt, and puts threats first", () => {
+    db().sql(asServiceRole(`
+      select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','spam');
+      select id from public.report_social_content('${REPORTER_PROFILE}','post','${POST}','threat');
+    `));
+    const queue = json(`select public.read_social_report_queue_admin('${STAFF}',20)`) as Record<string, unknown>[];
+    expect(queue.map((row) => [row.kind, row.reason])).toEqual([["post", "threat"], ["profile", "spam"]]);
+    expect(queue[0]).toMatchObject({ targetHandle: "targetted", excerpt: "Meet me outside, I know where you live" });
+
+    const reportId = String(queue[0]?.reportId);
+    expect(scalar(`select public.resolve_social_report_admin('${STAFF}','${reportId}')`)).toBe("t");
+    expect(scalar(`select public.resolve_social_report_admin('${STAFF}','${reportId}')`)).toBe("f");
+    db().sql(asServiceRole(`select id from public.report_social_content('${REPORTER_PROFILE}','post','${POST}','threat')`));
+    expect((json(`select public.read_social_report_queue_admin('${STAFF}',20)`) as unknown[]).length).toBe(1);
+  });
+
   it("reopens a resolved person report and keeps queued repeats deduplicated", () => {
     const submit = `select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','harassment')`;
     const reportId = scalar(submit);
@@ -226,6 +248,41 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     expect(scalar(`select count(*) from public.social_report_evidence_audit`)).toBe("3");
   });
 
+  it.each([
+    ["comment", COMMENT, OTHER_COMMENT],
+    ["quote", QUOTE, OTHER_QUOTE],
+  ] as const)("returns only the reported %s in full and audits every view", (kind, contentId, otherId) => {
+    const reportId = scalar(`select id from public.report_social_content('${REPORTER_PROFILE}','${kind}','${contentId}','threat')`);
+    const call = `select public.read_reported_content_evidence_admin('${STAFF}','${reportId}')`;
+    const queue = json(`select public.read_social_report_queue_admin('${STAFF}',20)`) as Record<string, unknown>[];
+    expect(queue[0]?.excerpt).not.toContain("The threat after the excerpt.");
+    for (let view = 1; view <= 2; view += 1) {
+      expect(json(call)).toEqual({ reportId, kind, contentId, body: REPORTED_TEXT, media: [] });
+      expect(json(`select jsonb_agg(jsonb_build_object('reportId',report_id,'kind',content_kind,
+        'contentId',content_id,'staff',staff_role_id,'name',staff_display_name,'timed',viewed_at is not null))
+        from public.social_report_evidence_audit`)).toEqual(Array.from({ length: view }, () => ({
+        reportId, kind, contentId, staff: STAFF, name: "Carol", timed: true,
+      })));
+    }
+    for (const id of [contentId, otherId, PHOTO_POST]) {
+      expect(json(`select public.read_reported_content_evidence_admin('${STAFF}','${id}')`)).toBeNull();
+    }
+    db().sql(`update public.private_social_staff_roles set role='product_staff' where id='${STAFF}'`);
+    try {
+      expect(db().expectRefusal(asServiceRole(call))).toMatch(/staff required/);
+    } finally {
+      db().sql(`update public.private_social_staff_roles set role='moderator' where id='${STAFF}'`);
+    }
+    for (const role of ["anon", "authenticated"] as const) {
+      expect(db().expectRefusal(asBrowserRole(role, role === "anon" ? null : TARGET_USER, call))).toMatch(/permission denied/i);
+    }
+    db().sql(`update public.social_content_reports set state='reviewing' where id='${reportId}'`);
+    expect(json(call)).toEqual({ reportId, kind, contentId, body: REPORTED_TEXT, media: [] });
+    scalar(`select public.resolve_social_report_admin('${STAFF}','${reportId}')`);
+    expect(json(call)).toBeNull();
+    expect(scalar(`select count(*) from public.social_report_evidence_audit`)).toBe("3");
+  });
+
   it("returns all reported carousel photos in slot order without another post's photos", () => {
     const second = "f8000000-0000-4000-8000-000000000224";
     const third = "f9000000-0000-4000-8000-000000000224";
@@ -254,6 +311,22 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
       db().sql(`delete from public.social_post_extra_photos where media_id in ('${second}','${third}','${fourth}','${unrelated}')`);
     }
   });
+
+  it.each([["post", POST], ["comment", COMMENT], ["quote", QUOTE]] as const)(
+    "refuses a reported %s read when its audit cannot be written", (kind, contentId) => {
+      const reportId = scalar(`select id from public.report_social_content('${REPORTER_PROFILE}','${kind}','${contentId}','harassment')`);
+      db().sql(`create function public.reject_report_evidence_audit() returns trigger language plpgsql as $$
+        begin raise exception 'audit unavailable'; end; $$;
+        create trigger reject_report_evidence_audit before insert on public.social_report_evidence_audit
+        for each row execute function public.reject_report_evidence_audit();`);
+      try {
+        expect(db().expectRefusal(asServiceRole(`select public.read_reported_content_evidence_admin('${STAFF}','${reportId}')`))).toMatch(/audit unavailable/);
+        expect(scalar(`select count(*) from public.social_report_evidence_audit`)).toBe("0");
+      } finally {
+        db().sql(`drop trigger reject_report_evidence_audit on public.social_report_evidence_audit; drop function public.reject_report_evidence_audit()`);
+      }
+    },
+  );
 
   it("denies browser reads and mutations even if the evidence audit table is granted", () => {
     const reportId = scalar(`select id from public.report_social_content('${REPORTER_PROFILE}','post','${POST}','harassment')`);
@@ -331,6 +404,20 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     expect(auditRows()).toBe(1);
   });
 
+  it("rolls back suspension provisioning if its audit cannot be written", () => {
+    db().sql(`create function public.reject_0224_audit() returns trigger language plpgsql as $$
+      begin raise exception 'audit unavailable'; end; $$;
+      create trigger reject_0224_audit before insert on public.social_account_moderation_audit
+        for each row execute function public.reject_0224_audit();`);
+    try {
+      expect(db().expectRefusal(asServiceRole(`select public.set_social_account_suspension_admin(
+        '${STAFF}','${LEGACY_PROFILE}','suspend','Threats in DMs',null)`))).toMatch(/audit unavailable/);
+      expect(scalar(`select count(*) from public.private_social_accounts where profile_id='${LEGACY_PROFILE}'`)).toBe("0");
+    } finally {
+      db().sql(`drop trigger reject_0224_audit on public.social_account_moderation_audit; drop function public.reject_0224_audit()`);
+    }
+  });
+
   it("returns only a flagged attachment and audits every evidence read", () => {
     db().sql(`update public.messages set body='', attachment_kind='photo',
       attachment_object_key='messages/${CONVERSATION}/${FLAGGED}.jpg', attachment_width=800, attachment_height=1000
@@ -351,6 +438,48 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     } finally {
       db().sql(`update public.messages set body='You will regret coming tonight', attachment_kind=null,
         attachment_object_key=null, attachment_width=null, attachment_height=null where id='${FLAGGED}'`);
+    }
+  });
+
+  it("refuses an unflagged photo without writing an evidence audit", () => {
+    db().sql(`update public.messages set body='', attachment_kind='photo',
+      attachment_object_key='messages/${CONVERSATION}/${UNFLAGGED}.jpg', attachment_width=800, attachment_height=1000
+      where id='${UNFLAGGED}'`);
+    try {
+      expect(json(`select public.read_flagged_message_evidence_admin('${STAFF}','${UNFLAGGED}')`)).toBeNull();
+      expect(scalar(`select count(*) from public.message_flag_evidence_audit`)).toBe("0");
+    } finally {
+      db().sql(`update public.messages set body='See you at eight', attachment_kind=null,
+        attachment_object_key=null, attachment_width=null, attachment_height=null where id='${UNFLAGGED}'`);
+    }
+  });
+
+  it("returns a flagged poll ballot without votes or other messages", () => {
+    db().sql(`update public.messages set body='', attachment_kind='poll',
+      attachment_poll_question='Who should we threaten?', attachment_poll_options='["Alice","Bob"]'
+      where id='${FLAGGED}'`);
+    try {
+      expect(json(`select public.read_flagged_message_evidence_admin('${STAFF}','${FLAGGED}')`)).toEqual({
+        kind: "poll", question: "Who should we threaten?", options: ["Alice", "Bob"],
+      });
+      expect(scalar(`select count(*) from public.message_flag_evidence_audit`)).toBe("1");
+    } finally {
+      db().sql(`update public.messages set body='You will regret coming tonight', attachment_kind=null,
+        attachment_poll_question=null, attachment_poll_options=null where id='${FLAGGED}'`);
+    }
+  });
+
+  it.each([
+    ["venue", "attachment_venue_id", "pub-1", { kind: "venue", venueId: "pub-1" }],
+    ["contact", "attachment_contact_handle", "alice", { kind: "contact", handle: "alice" }],
+    ["event", "attachment_plan_id", CONVERSATION, { kind: "event", planId: CONVERSATION }],
+  ])("returns only the reported %s reference", (kind, column, value, expected) => {
+    db().sql(`update public.messages set body='', attachment_kind='${kind}', ${column}='${value}' where id='${FLAGGED}'`);
+    try {
+      expect(json(`select public.read_flagged_message_evidence_admin('${STAFF}','${FLAGGED}')`)).toEqual(expected);
+      expect(scalar(`select count(*) from public.message_flag_evidence_audit`)).toBe("1");
+    } finally {
+      db().sql(`update public.messages set body='You will regret coming tonight', attachment_kind=null, ${column}=null where id='${FLAGGED}'`);
     }
   });
 
@@ -433,5 +562,23 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     expect(db().expectRefusal(asServiceRole(`update public.message_flag_evidence_audit set staff_display_name='edited'`))).toMatch(/permission denied/i);
     expect(db().expectRefusal(asServiceRole(`delete from public.social_report_evidence_audit`))).toMatch(/permission denied/i);
     expect(db().expectRefusal(asServiceRole(`update public.social_report_evidence_audit set staff_display_name='edited'`))).toMatch(/permission denied/i);
+  });
+
+  it("rolls back to the 0073 report kinds, and the forward file applies again", () => {
+    db().sql(asServiceRole(
+      `select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','harassment')`,
+    ));
+    db().applyFile(ROLLBACK);
+    expect(last(db().sql(`select count(*) from public.social_content_reports where content_kind='profile'`))).toBe("0");
+    expect(
+      db().expectRefusal(asServiceRole(
+        `select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','harassment')`,
+      )),
+    ).toMatch(/content not found/);
+    expect(last(db().sql(`select count(*) from pg_proc where proname='set_social_account_suspension_admin'`))).toBe("0");
+    expect(last(db().sql(`select count(*) from pg_proc where proname='read_reported_content_evidence_admin'`))).toBe("0");
+    expect(last(db().sql(`select to_regclass('public.social_report_evidence_audit') is null`))).toBe("t");
+    db().applyFile(FORWARD);
+    expect(suspend("suspend")).toMatchObject({ ok: true, code: "suspended" });
   });
 });

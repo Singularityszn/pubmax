@@ -4,6 +4,8 @@
 // grant, the erasure when an account is deleted through the real deletion path,
 // and a rollback that applies cleanly and lets the forward file apply again.
 
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -15,6 +17,10 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
+
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const FORWARD = join(MIGRATIONS, "20261017190000_0189_venue_submissions.sql");
+const ROLLBACK = join(MIGRATIONS, "rollback/20261017190000_0189_venue_submissions_rollback.sql");
 
 const ALICE_USER = "a1111111-1111-4111-8111-111111111111";
 const ALICE_PROFILE = "a2222222-2222-4222-8222-222222222222";
@@ -88,6 +94,47 @@ function folder(owner: string, submissionId: string): string {
 }
 
 describe.skipIf(skipReason !== null)("0189 venue submissions", () => {
+  it("takes a submission with prices and two menu photos from the service role", async () => {
+    const alice = await db().attempt(asServiceRole(submission(ALICE_USER, {
+      id: ALICE_SUBMISSION,
+      website: "https://missingcrown.example",
+      prices: '[{"drinkCategory":"beer","priceGbp":5.2,"measure":"pint"}]',
+    })));
+    expect(alice.ok, alice.said).toBe(true);
+    const bob = await db().attempt(asServiceRole(submission(BOB_USER, { id: BOB_SUBMISSION, lat: "null", lng: "null" })));
+    expect(bob.ok, bob.said).toBe(true);
+    const photo = await db().attempt(asServiceRole(file(ALICE_USER, ALICE_SUBMISSION, `${folder(ALICE_USER, ALICE_SUBMISSION)}/p1.jpg`)));
+    expect(photo.ok, photo.said).toBe(true);
+    const second = await db().attempt(asServiceRole(file(ALICE_USER, ALICE_SUBMISSION, `${folder(ALICE_USER, ALICE_SUBMISSION)}/p2.jpg`)));
+    expect(second.ok, second.said).toBe(true);
+    const bobFile = await db().attempt(asServiceRole(file(BOB_USER, BOB_SUBMISSION, `${folder(BOB_USER, BOB_SUBMISSION)}/b1.jpg`)));
+    expect(bobFile.ok, bobFile.said).toBe(true);
+  });
+
+  it("holds a submission to its bounds", async () => {
+    const refusals: [SubmissionFields, RegExp][] = [
+      [{ name: "" }, /venue_submissions_name_len_check/],
+      [{ name: "x".repeat(121) }, /venue_submissions_name_len_check/],
+      [{ address: "" }, /venue_submissions_address_len_check/],
+      [{ lat: "40.0" }, /venue_submissions_position_check/],
+      [{ lat: "51.5", lng: "null" }, /venue_submissions_position_check/],
+      [{ website: "http://insecure.example" }, /venue_submissions_website_check/],
+      [{ menuUrl: "javascript:alert(1)" }, /venue_submissions_menu_url_check/],
+      [{ prices: '{"beer":5}' }, /venue_submissions_prices_check/],
+      [{ prices: JSON.stringify(Array.from({ length: 21 }, () => ({}))) }, /venue_submissions_prices_check/],
+      [{ status: "published" }, /venue_submissions_status_check/],
+      [{ status: "duplicate" }, /venue_submissions_duplicate_check/],
+      [{ status: "pending", duplicateOf: "venue-abc" }, /venue_submissions_duplicate_check/],
+    ];
+    for (const [fields, said] of refusals) {
+      const answer = await db().attempt(asServiceRole(submission(ALICE_USER, fields)));
+      expect(answer.ok, JSON.stringify(fields)).toBe(false);
+      expect(answer.said).toMatch(said);
+    }
+    const duplicate = await db().attempt(asServiceRole(submission(ALICE_USER, { status: "duplicate", duplicateOf: "venue-abc" })));
+    expect(duplicate.ok, duplicate.said).toBe(true);
+  });
+
   it("keeps every file inside its owner's own folder and its declared kind, and refuses a PDF", async () => {
     const own = folder(ALICE_USER, ALICE_SUBMISSION);
     const refusals: [string, RegExp][] = [
@@ -144,5 +191,22 @@ describe.skipIf(skipReason !== null)("0189 venue submissions", () => {
     expect(db().sql(`select count(*) from public.venue_submission_files where owner_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql(`select count(*) from public.venue_submissions where owner_user_id = '${ALICE_USER}'`)).toBe(aliceBefore);
     expect(db().sql(`select count(*) from public.venue_submission_files where owner_user_id = '${ALICE_USER}'`)).toBe(aliceFilesBefore);
+  });
+
+  it("deleting a submission takes its file rows with it", async () => {
+    const own = folder(ALICE_USER, ALICE_SUBMISSION);
+    expect(Number(db().sql(`select count(*) from public.venue_submission_files where object_key like '${own}/%'`))).toBe(2);
+    db().sql(`delete from public.venue_submissions where id = '${ALICE_SUBMISSION}'`);
+    expect(db().sql(`select count(*) from public.venue_submission_files where object_key like '${own}/%'`)).toBe("0");
+  });
+
+  it("ROLLBACK drops both tables, and the forward file applies again", () => {
+    db().applyFile(ROLLBACK);
+    expect(db().sql("select to_regclass('public.venue_submissions') is null")).toBe("t");
+    expect(db().sql("select to_regclass('public.venue_submission_files') is null")).toBe("t");
+    db().applyFile(ROLLBACK);
+    db().applyFile(FORWARD);
+    expect(db().sql("select count(*) from public.venue_submissions")).toBe("0");
+    db().applyFile(FORWARD);
   });
 });

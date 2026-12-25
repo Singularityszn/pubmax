@@ -28,6 +28,11 @@ import { postgresSkipReason } from "./helpers/postgres";
 const ROOT = process.cwd();
 const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20261028120000_0200_profile_handle_alias_reservation.sql";
+const FORWARD = join(MIGRATIONS, FORWARD_NAME);
+const ROLLBACK = join(
+  MIGRATIONS,
+  "rollback/20261028120000_0200_profile_handle_alias_reservation_rollback.sql",
+);
 
 const RENAMED_USER = "c1970000-0000-4000-8000-000000000001";
 const DEPARTED_USER = "c1970000-0000-4000-8000-000000000002";
@@ -57,6 +62,13 @@ function sql(statement: string): string {
   const result = db().sql(statement);
   if (!result.ok) throw new Error(result.err);
   return result.out.trim();
+}
+
+/** A statement that must fail, with the error text PostgreSQL gave. */
+function refusal(statement: string): string {
+  const result = db().sql(statement);
+  expect(result.ok, `expected a refusal: ${statement}`).toBe(false);
+  return result.err;
 }
 
 /** An anonymous request: no bearer, so the demo lane is the only lane. */
@@ -154,6 +166,23 @@ describe.skipIf(skipReason !== null)("the anonymous demo lane on a reserved hand
     expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
   });
 
+  it("answers 404 to a DELETE of a deleted account's profile and changes nothing", async () => {
+    const response = await routes.DELETE(
+      anonymous(`http://localhost/api/profiles/${DEPARTED}`, "DELETE"),
+      handleParams(DEPARTED),
+    );
+    expect(response.status).toBe(404);
+    expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
+  });
+
+  it("answers 404 to a check-in under a deleted account's handle", async () => {
+    const response = await routes.CHECK_IN(
+      anonymous("http://localhost/api/check-ins", "POST", { handle: DEPARTED, venueId: PUB }),
+    );
+    expect(response.status).toBe(404);
+    expect(sql(`select count(*) from public.check_ins where handle = '${DEPARTED}';`)).toBe("0");
+  });
+
   it.each([
     [DEPARTED, 404],
     [RETIRED_ALIAS, 409],
@@ -176,5 +205,58 @@ describe.skipIf(skipReason !== null)("the anonymous demo lane on a reserved hand
     expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
     await expect(profiles.ensure(RETIRED_ALIAS)).rejects.toThrow(/not available/);
     expect(sql(`select count(*) from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe("0");
+  });
+});
+
+describe.skipIf(skipReason !== null)("0200 reserves an alias against every other profile row", () => {
+  it("refuses writes while a pre-migration alias collision still exists", async () => {
+    sql(`insert into public.profiles(handle) values ('${RETIRED_ALIAS}');`);
+    db().sqlFile(FORWARD);
+    const beforeName = sql(`select coalesce(display_name, '') from public.profiles where handle = '${RETIRED_ALIAS}';`);
+    const before = sql("select count(*) from public.crawl_stories;");
+    const responses = [
+      await routes.PATCH(
+        anonymous(`http://localhost/api/profiles/${RETIRED_ALIAS}`, "PATCH", { displayName: "Squatter" }),
+        handleParams(RETIRED_ALIAS),
+      ),
+      await routes.DELETE(
+        anonymous(`http://localhost/api/profiles/${RETIRED_ALIAS}`, "DELETE"),
+        handleParams(RETIRED_ALIAS),
+      ),
+      await routes.CRAWL(anonymous("http://localhost/api/crawls", "POST", {
+        title: "A reserved name", stops: [{ venueId: PUB }], authorHandle: RETIRED_ALIAS,
+      })),
+    ];
+    expect(responses.map((response) => response.status)).toEqual([409, 409, 409]);
+    await expect(profiles.ensure(RETIRED_ALIAS)).rejects.toThrow(/not available/);
+    expect(sql(`select count(*) from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe("1");
+    expect(sql(`select coalesce(display_name, '') from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe(beforeName);
+    expect(sql("select count(*) from public.crawl_stories;")).toBe(before);
+    sql(`delete from public.profiles where handle = '${RETIRED_ALIAS}';`);
+  });
+
+  it("refuses an insert or a handle change onto another profile's alias", () => {
+    expect(refusal(`insert into public.profiles(handle) values ('${RETIRED_ALIAS}');`))
+      .toMatch(/held by another profile/);
+    expect(refusal(`insert into public.profiles(handle) values ('${CURRENT_HANDLE.toUpperCase()}');`))
+      .toMatch(/held by another profile|duplicate key/);
+    sql("insert into public.profiles(handle) values ('unowned_demo_row');");
+    expect(refusal(`update public.profiles set handle = '${RETIRED_ALIAS}' where handle = 'unowned_demo_row';`))
+      .toMatch(/held by another profile/);
+  });
+
+  it("keeps the claim and rename doors and the deletion trigger working", () => {
+    expect(sql(`select (public.claim_pubmaxx_handle('${FRESH_USER}', '${RETIRED_ALIAS}'))->>'code';`)).toBe("taken");
+    expect(sql(`select (public.claim_pubmaxx_handle('${FRESH_USER}', 'fresh_after_0200'))->>'ok';`)).toBe("true");
+    expect(sql(`select (public.rename_pubmaxx_handle('${FRESH_USER}', 'fresh_renamed_0200'))->>'ok';`)).toBe("true");
+    expect(sql("select handle from public.profiles where handle like 'fresh_%';")).toBe("fresh_renamed_0200");
+    sql(`delete from auth.users where id = '${FRESH_USER}';`);
+    expect(sql("select tombstoned_at is not null from public.profiles where handle = 'fresh_renamed_0200';")).toBe("true");
+  });
+
+  it("rolls back to the old behaviour", () => {
+    db().sqlFile(ROLLBACK);
+    sql(`insert into public.profiles(handle) values ('${RETIRED_ALIAS}');`);
+    sql(`delete from public.profiles where handle = '${RETIRED_ALIAS}';`);
   });
 });
