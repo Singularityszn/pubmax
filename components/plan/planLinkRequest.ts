@@ -51,6 +51,7 @@ type LinkCity = ReturnType<typeof explicitPlanCity>;
 type PlanLinkAnswer = {
   ask: string;
   answer: "kept" | "sent" | null;
+  suggestedTitle?: string;
   /** The link's own city, held back while the saved plan of another city is open. */
   city: LinkCity;
   /** The night area that named the city, when the link asked for one. */
@@ -62,7 +63,7 @@ type SavedStop = { venueId?: string; venueName?: string };
 function readEntry(): PlanLinkAnswer | null {
   if (typeof window === "undefined") return null;
   const saved = (window.history.state as Record<string, unknown> | null)?.[ANSWER_KEY] as Partial<PlanLinkAnswer> | null | undefined;
-  return saved?.ask ? { ask: saved.ask, answer: saved.answer ?? null, city: saved.city ?? null, area: saved.area ?? null } : null;
+  return saved?.ask ? { ask: saved.ask, answer: saved.answer ?? null, suggestedTitle: saved.suggestedTitle, city: saved.city ?? null, area: saved.area ?? null } : null;
 }
 
 function readAnswer(ask: string | null): PlanLinkAnswer | null {
@@ -79,16 +80,18 @@ export function planLinkKept(ask: string | null): boolean {
 }
 
 export function timedPlanLink(ask: string, recoveredStart?: string | null) {
+  const held = readAnswer(ask);
+  const resume = recoveredStart && held?.answer === "sent";
   const requested = palPlanStartInput(ask);
-  if (!requested) return null;
-  const start = recoveredStart && readAnswer(ask)?.answer === "sent" ? undefined : requested;
-  let prior = DEFAULT_PLAN_COMPOSER_TITLE;
+  if (!requested && !(resume && held?.suggestedTitle)) return null;
+  let prior = resume && held?.suggestedTitle || DEFAULT_PLAN_COMPOSER_TITLE;
   return {
-    query: ask.trim(),
-    start,
+    start: resume ? undefined : requested ?? undefined,
     suggest(title: string) {
       const previous = prior;
       prior = title;
+      const entry = readAnswer(ask);
+      if (entry?.answer === "sent") writeAnswer({ ...entry, suggestedTitle: title });
       return (current: string) => current === previous ? title : current;
     },
   };
@@ -96,7 +99,7 @@ export function timedPlanLink(ask: string, recoveredStart?: string | null) {
 
 export function markPlanLink(ask: string | null, answer: "kept" | "sent"): void {
   const held = readAnswer(ask);
-  if (ask) writeAnswer({ ask, answer, city: held?.city ?? null, area: held?.area ?? null });
+  if (ask) writeAnswer({ ask, answer, city: held?.city ?? null, area: held?.area ?? null, suggestedTitle: held?.suggestedTitle });
 }
 
 /** A saved plan opens only without another city in the address, so the link's city and area wait with its request. */

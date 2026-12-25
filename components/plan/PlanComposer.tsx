@@ -3343,7 +3343,7 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
-      const timedHandoff = timedPal.current?.query === query ? timedPal.current : null;
+      const timedHandoff = timedPal.current;
       const nightTitle = nightForm || timedHandoff ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
       if (nightTitle) setTitle(timedHandoff ? timedHandoff.suggest(nightTitle) : nightTitle);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));

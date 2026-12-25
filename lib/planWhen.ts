@@ -54,7 +54,10 @@ function calendarDay(today: NonNullable<ReturnType<typeof londonToday>>, offset:
 
 function startsPlan(prefix: string): boolean {
   const lead = prefix.toLowerCase().trim().replace(/(?:,|\b(?:at|from|for))$/, "").trim();
-  if (!lead || /\b(?:start(?:s|ing)?|begin(?:s|ning)?|meet(?:ing)?|first pint|pubs?|bars?|drinks?|crawl|night out|near me)$/.test(lead)) return true;
+  if (!lead || /\b(?:start(?:s|ing)?|begin(?:s|ning)?|meet(?:ing)?|first pint)$/.test(lead)) return true;
+  const clause = lead.split(/[,;.!?]/).at(-1)!;
+  if (/\b(?:end(?:s|ing)?|finish(?:es|ing)?|wrap(?:s|ping)? up|leav(?:e|es|ing)|last|clos(?:e|es|ing)|home|depart(?:s|ure|ing)?)\b/.test(clause)) return false;
+  if (/\b(?:pubs?|bars?|drinks?|pints?|crawl|night out|near me)$/.test(lead)) return true;
   const place = lead.split(/\s+(?:in|around|near)\s+/).at(-1);
   return NIGHT_AREAS.some((area) => [area.name, ...area.aliases].some((name) => name.toLowerCase() === place));
 }

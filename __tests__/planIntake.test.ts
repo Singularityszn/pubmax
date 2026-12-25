@@ -85,7 +85,7 @@ describe("a start time sent from Pub Pal", () => {
     for (const words of [
       "tomorrow at 8", "at 8pm", "tonight at 4pm", "tomorrow at 13pm", "tomorrow at 24:00",
       "tomorrow at 7:30", "tomorrow at 8:00 in the evening", "day after tomorrow at 8pm",
-      "3 pubs in Shoreditch, wrapping up tomorrow at 10pm", "tonight, 11pm finish",
+      "3 pubs in Shoreditch, wrapping up tomorrow at 10pm", "wrap up the crawl tomorrow at 10pm", "tonight, 11pm finish",
       "7-9pm tomorrow", "tomorrow at 7pm to 9", "tomorrow at 7:00pm or 9pm", "tomorrow at 19:80",
     ]) expect(palPlanStartInput(words, now), words).toBeNull();
     expect(palPlanStartInput("tomorrow at 01:30", new Date("2026-03-28T14:00:00Z"))).toBeNull();
