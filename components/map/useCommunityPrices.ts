@@ -1131,8 +1131,8 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
         };
       } catch (error) {
         rollback();
-        const line = photoFitMessage(error, "No signal for that one. Try again in a moment.");
-        return { ok: false, error: line, reason: "offline", unconfirmed: true };
+        const photoLine = photoFitMessage(error, ""); // Set only when the photo stopped the log before it was sent.
+        return { ok: false, error: photoLine || "No signal for that one. Try again in a moment.", reason: "offline", unconfirmed: !photoLine };
       } finally {
         setSubmitting(false);
       }
