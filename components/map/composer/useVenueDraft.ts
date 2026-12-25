@@ -25,6 +25,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { noteTypedWork } from "@/lib/tabNotes";
 import { pintDropBeerFromSearch, pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
 import type { PintDropRating } from "@/lib/pintDropRating";
+import { dropLogParamFromUrl } from "@/components/map/pubmap/mapSessionSupport";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 type UseVenueDraftArgs = {
@@ -82,7 +83,7 @@ export function useVenueDraft({
   // Any edit since this hook filled the form, also one that was undone.
   const edited = useRef(false);
   // The link's own seed leaves the address while the composer is open.
-  const linkSeed = useRef<{ venueId: string; price: string | null; serving: PintDropServing | null } | null>(null);
+  const linkSeed = useRef<{ venueId: string; price: string | null; serving: PintDropServing | null; beerReport: boolean } | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
   if (draftReadyVenueId !== null && draftReadyVenueId !== venueId) {
     // React adjust-state-during-render pattern: block stale shared composer
@@ -103,12 +104,14 @@ export function useVenueDraft({
       if (!active) return;
       resetComposer();
       const ownedAccount = accountId && deviceAccountOwner(safeLocalStorage()) === accountId ? accountId : null;
-      const beer = draft ? null : pintDropBeerFromSearch(params, venueId);
-      setBeerReport(beer !== null);
+      const requestedBeer = pintDropBeerFromSearch(params, venueId);
+      const beer = draft ? null : requestedBeer;
       const held = linkSeed.current?.venueId === venueId ? linkSeed.current : null;
+      const namedReport = !draft && (beer !== null || (!params.has("log") && held?.beerReport === true));
+      setBeerReport(namedReport);
       const serving = beer ?? pintDropServingFromSearch(params, venueId) ?? held?.serving ?? null;
       const price = priceSeed ?? held?.price ?? null;
-      linkSeed.current = { venueId, price, serving };
+      linkSeed.current = { venueId, price, serving, beerReport: namedReport };
       const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
       seededDrink.current = lastDrink;
       seededServing.current = draft ? null : serving;
@@ -127,6 +130,9 @@ export function useVenueDraft({
         setDropForm(seeded);
       }
       setDraftReadyVenueId(venueId);
+      // Consume a named beer only after the correct pub has read the request.
+      // A refresh keeps the selection and filter without reopening the form.
+      if (requestedBeer && !params.has("contribute")) dropLogParamFromUrl();
       if (!draft && !serving && !lastDrink && ownedAccount) {
         const accountRevision = readProviderAccountRevision();
         const expectedDrink = seeded?.drink ?? "";
