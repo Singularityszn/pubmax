@@ -76,6 +76,11 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
   };
 });
 
+// A stored drop nudges Realtime in the background, never awaited by the
+// response. The Supabase-configured cases below point at an unreachable stub
+// URL, so the real nudge outlived the file and logged its failure while the
+// worker was closing: vitest reported an EnvironmentTeardownError and failed
+// the whole run. The nudge itself is pinned in pintDropsBroadcast.test.ts.
 const signalPintDropLanded = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/pintDropsBroadcast.server", () => ({ signalPintDropLanded }));
 // The bill check runs AFTER the answer (lib/billCheck.server.ts), so the route
