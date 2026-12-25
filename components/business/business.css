@@ -468,8 +468,9 @@ html[data-theme="dark"] [data-look="light"] {
   border: 0;
 }
 
+/* Out of the grid, not hidden: a screen reader must hold the region before its words arrive. */
 .businessNights > [role="status"]:empty {
-  display: none;
+  position: absolute;
 }
 
 .businessRequests ul {

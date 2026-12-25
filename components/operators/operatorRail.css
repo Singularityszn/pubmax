@@ -11,7 +11,7 @@
   border: none;
   background: none;
   /* 44px tap target without growing the row: padding is the hit area and the
-     equal negative margin returns the layout height. It measured 97x24. */
+     equal negative margin returns the layout height. */
   padding: 13px 0;
   margin: -13px 0;
   font: inherit;
