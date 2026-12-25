@@ -56,15 +56,12 @@ describe("the phone map's drink chips", () => {
     expect(next).toMatchObject({ drinkCategory: "", drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
 
     let updated = filters;
-    const changeFavoritePint = vi.fn();
     pickMapDrinkChip("pints", {
       experienceLens: "all",
       changeExperienceLens: vi.fn(),
-      changeFavoritePint,
       setFilters: (update) => { updated = update(filters); },
     });
     expect(updated).toMatchObject({ drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
-    expect(changeFavoritePint).not.toHaveBeenCalled();
   });
 });
 

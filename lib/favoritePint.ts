@@ -42,3 +42,16 @@ export function clearFavoritePint(): void {
     // No-op on failure — same silent-degrade contract as the writer above.
   }
 }
+
+/**
+ * The saved usual for this device. A beer named by a shared link is a view of
+ * the map, so it never becomes the stored preference and never replaces one.
+ */
+export function favoritePintOnArrival(input: {
+  stored: string | null;
+  linkedBrand: string | null;
+}): string | null {
+  const stored = input.stored?.trim() ?? "";
+  if (input.linkedBrand && stored && input.linkedBrand !== stored) return stored;
+  return stored ? stored : null;
+}

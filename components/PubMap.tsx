@@ -1795,7 +1795,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     venueIndexAttempt,
   ]);
 
-  // Persist the favorite-pint choice as the user picks it (null = clear).
+  // Save or clear the usual pint. A compare, a lane, a search or a shared link does not write it.
   const changeFavoritePint = useCallback((beerId: string | null) => {
     setFavoritePintState(beerId);
     if (beerId) {
@@ -1809,15 +1809,15 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     (lane: MapDrinkPick) => {
       selectMapDrink(mapDrinkPickLane(lane));
       setFilters((current) => applyMapDrinkPick({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
-      if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
-    [changeFavoritePint, setFilters, selectMapDrink],
+    [setFilters, selectMapDrink],
   );
 
   const changeDrinkBrand = useCallback((brand: string, options?: Parameters<typeof filtersForPintBrand>[2]) => {
     selectMapDrink();
     setFilters((current) => filtersForPintBrand(current, brand, options));
-  }, [setFilters, selectMapDrink]);
+    if (!brand) setFavoritePintState(null);
+  }, [setFavoritePintState, setFilters, selectMapDrink]);
 
   const setViewFilters = useCallback((next: typeof filters) => {
     if (drinkSelectionChanged(filters, next)) selectMapDrink(next.drinkCategory);
@@ -1905,8 +1905,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setVenueKindVisibility(saved.venueKindVisibility);
         setPersonaLensId(saved.personaLensId);
         setFavoritePintState(saved.favoritePint);
-        if (saved.favoritePint) persistFavoritePint(saved.favoritePint);
-        else clearFavoritePint();
         return;
       }
       // Only the first step out of All captures: hopping between two views must
@@ -1916,7 +1914,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setExperienceLensHeldDrink(experienceLensLiveRef.current);
       }
       setFavoritePintState(null);
-      clearFavoritePint();
       setPersonaLensId(null);
       setMobileLayersTab("layers");
       setFilters((current) => ({
@@ -1961,7 +1958,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   function changeDrinkChip(chip: Parameters<typeof pickMapDrinkChip>[0]) {
     selectMapDrink();
-    pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters });
+    pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, setFilters });
   }
 
   // Alcohol-free-first crawl style needs the same corroborated NA index as the
@@ -3770,7 +3767,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setExperienceLens("all");
     experienceLensRestoreRef.current = null;
     setExperienceLensHeldDrink(null);
-    changeFavoritePint(null);
+    setFavoritePintState(null);
     setPersonaLensId(null);
     setVenueKindVisibility(defaultVenueKindVisibility(cityId));
     setSavedOnly(false);
@@ -3934,7 +3931,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         }}
         filtersContent={renderMobileFiltersPanel()}
         drinkContent={
-          <PhoneDrinkSheet clear={renderClearDrink()} namesBeers={isLondon} filters={filters} onBrand={(brand) => { changeExperienceLens("all"); changeDrinkBrand(brand, { clearRefinements: true }); }}
+          <PhoneDrinkSheet clear={renderClearDrink()} namesBeers={isLondon} filters={filters} favoritePint={favoritePint} onFavoritePintChange={changeFavoritePint} onBrand={(brand) => { changeExperienceLens("all"); changeDrinkBrand(brand, { clearRefinements: true }); }}
             spoons={{ on: spoonsValueOn, state: spoonsValueLens, onChange: changeSpoonsValue }} picker={{
               lane: activeDrinkPick.pick, status: drinkIndexStatus, coverage: experienceLens === "all" ? drinkCoverage : undefined,
               twentyBuys: experienceLens === "all", activeMapChip: activeMapDrinkChip(filters), onMapChipChange: changeDrinkChip,

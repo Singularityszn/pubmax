@@ -13,7 +13,7 @@ import { usePintDrops } from "@/components/map/usePintDrops";
 import { useCommunityPrices } from "@/components/map/useCommunityPrices";
 import { EMPTY_MAP_RENDERED_STATE, sameMapRenderedState, type MapRenderedState } from "@/lib/mapRenderedState";
 import { useLiveDrops } from "@/components/map/useLiveDrops";
-import { getFavoritePint } from "@/lib/favoritePint";
+import { favoritePintOnArrival, getFavoritePint } from "@/lib/favoritePint";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { getSaved } from "@/lib/savedPubs";
 import { type MapBounds, type SlimShardLoader } from "@/lib/slimShards";
@@ -176,14 +176,15 @@ export function useMapPriceInputs(
   // and synced back so a band link reproduces. The band overlay + picker live
   // inside PubMapCanvas; PubMap only owns the shareable state.
   const [activeBandId, setActiveBandId] = useState<string>(seed.bandId);
-  // Favorite pint: re-prices the map to one beer. Persisted per-device.
-  // A beer brand deep-link (`?drink=beer&brand=guinness`) seeds the same path.
+  // Saved usual: re-prices the map to one beer. Persisted per-device.
+  // A beer brand deep-link (`?drink=beer&brand=guinness`) is a view, so it
+  // never seeds or replaces this preference. The named-beer path owns that link.
   const [favoritePint, setFavoritePintState] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
-    if (seed.filters.drinkCategory === "beer" && seed.filters.drinkBrand) {
-      return seed.filters.drinkBrand;
-    }
-    return getFavoritePint();
+    return favoritePintOnArrival({
+      stored: getFavoritePint(),
+      linkedBrand: seed.filters.drinkBrand || null,
+    });
   });
   // "Show saved only": a viewer convenience that narrows the map + list to venues
   // this device has saved. The toggle lives here (ControlRail renders it); the
