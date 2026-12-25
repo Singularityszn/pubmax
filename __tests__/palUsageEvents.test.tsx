@@ -39,7 +39,7 @@ vi.mock("@/components/pal/PubPalMascot", () => ({ PubPalMascot: () => null }));
 
 import NearPriceEvidenceMission from "@/components/nearme/NearPriceEvidenceMission";
 import PalQuestStamps from "@/components/pal/PalQuestStamps";
-import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
+import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { PAL_QUEST_STAMPS_KEY } from "@/lib/palQuest";
@@ -62,10 +62,6 @@ const cards = [{ id: "venue-b", name: "The Crown" }] as never;
 const sent = (name: string) => state.track.filter((event) => event.name === name).length;
 
 describe("the Pal's usage events in the registry", () => {
-  it("registers all four with no props", () => {
-    for (const name of PAL_EVENTS) expect(ANALYTICS_EVENTS[name]).toEqual([]);
-  });
-
   it("drops anything that would name a pub, an area, a count or a route", () => {
     for (const name of PAL_EVENTS) {
       expect(

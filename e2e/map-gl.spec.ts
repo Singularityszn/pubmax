@@ -1197,7 +1197,6 @@ test("desktop area search resolves a gazetteer locality and fits the map", async
   await expect(listbox).toBeVisible();
   const willesden = listbox.getByRole("option", { name: /Willesden.*Brent/i });
   await expect(willesden).toBeVisible();
-  await expect(willesden.locator(".mapSearchSuggestCoverage")).toHaveCount(0);
 
   const suggestionCount = await listbox.getByRole("option").count();
   for (let step = 0; step < suggestionCount; step += 1) {

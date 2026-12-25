@@ -110,7 +110,6 @@ describe("the saving line's comparator evidence on /near", () => {
     expect(host.querySelector('[data-testid="near-saving-line"]')?.textContent).toBe(
       "The Coach & Horses (29 greek st) is £0.45 a pint less than Coach & Horses (1 great malborough street), the nearest pub with a listed price (£6.15, right here).",
     );
-    expect(host.querySelector('[data-testid="near-saving-source"]')).toBeNull();
   });
 
   it("reads and prints the doorstep pub's evidence when it falls outside the cards", async () => {

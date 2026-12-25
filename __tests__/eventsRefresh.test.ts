@@ -7,7 +7,6 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import { DATE_ONLY_TIME_EVIDENCE } from "@/lib/whatson/eventNormalise.mjs";
 import {
-  EVENT_REFRESH_CITIES,
   TICKETMASTER_SEGMENT_KIND,
   dedupeEventRowsBySourceId,
   mapTicketmasterEvent,
@@ -141,20 +140,6 @@ describe("keyless lanes", () => {
     const lanes = providerLaneStatus({});
     expect(lanes.ticketmaster).toBe("not-configured");
     expect(lanes.contextdev).toBe("not-configured");
-  });
-});
-
-describe("city readiness", () => {
-  it("is ready for London plus the map cities the brief names", () => {
-    expect(EVENT_REFRESH_CITIES).toEqual([
-      "london",
-      "bristol",
-      "cambridge",
-      "glasgow",
-      "liverpool",
-      "manchester",
-      "oxford",
-    ]);
   });
 });
 

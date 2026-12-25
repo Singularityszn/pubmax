@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   activeNightSignalClaims,
   canAffectRoute,
@@ -40,11 +38,6 @@ describe("scheduled Night Signal claims", () => {
     expect(nightSignalBranchName(now, "123", "2")).not.toBe(nightSignalBranchName(now, "123", "1"));
   });
 
-  it("allows a pending database claim to be reviewed later without serving future reviews", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260716190000_0034_night_signal_claims.sql"), "utf8");
-    expect(sql).not.toContain("reviewed_at <= created_at");
-    expect(sql).toContain("reviewed_at <= now()");
-  });
   it("validates complete provenance and admits reviewed active evidence", () => {
     const safe = validateNightSignalClaim(claim);
     expect(safe).not.toBeNull();

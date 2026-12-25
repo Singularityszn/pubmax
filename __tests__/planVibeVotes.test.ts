@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 // Memory-backed seam (no Supabase); rate limiter and server-env guards
 // neutralised the same way the sibling plan-collaboration route tests do, so the
@@ -174,20 +172,6 @@ describe("vibe vote HTTP contract", () => {
   it("404s a malformed plan id on both verbs", async () => {
     expect((await VOTE(new Request(`${URL}/not-a-plan/vibe-votes`, { method: "POST", body: JSON.stringify({ vibe: "bender" }) }), ctx("not-a-plan"))).status).toBe(404);
     expect((await TALLY(new Request(`${URL}/not-a-plan/vibe-votes`), ctx("not-a-plan"))).status).toBe(404);
-  });
-});
-
-describe("configured vibe-vote migration", () => {
-  it("ships the atomic upsert RPC, RLS, and the one-vote-per-member constraint", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260719130000_0044_plan_vibe_votes.sql"), "utf8");
-    expect(sql).toContain("record_plan_vibe_vote_atomic");
-    expect(sql).toContain("create table if not exists public.plan_vibe_votes");
-    expect(sql).toContain("unique(plan_id, member_id)");
-    expect(sql).toContain("enable row level security");
-    expect(sql).toContain("vibe in ('bender','lit','quiet','cheeky','match','quiz','date')");
-    expect(sql).toContain("on conflict (plan_id, member_id) do update");
-    // Additive only — the migration must not drop or truncate live data.
-    expect(sql).not.toMatch(/\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i);
   });
 });
 

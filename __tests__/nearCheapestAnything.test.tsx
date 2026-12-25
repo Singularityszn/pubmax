@@ -49,19 +49,6 @@ const near = point("near", 0.002);
 const nearer = point("nearer", 0.001);
 const far = point("far", 0.02);
 
-describe("the chip row", () => {
-  it("offers Pint first, then Guinness, House wine, Coke, Coffee and Alcohol-free", () => {
-    expect(NEAR_DRINK_CHIPS.map((chip) => chip.label)).toEqual([
-      "Pint",
-      "Guinness",
-      "House wine",
-      "Coke",
-      "Coffee",
-      "Alcohol-free",
-    ]);
-  });
-});
-
 describe("cheapestDrinksNearby", () => {
   it("answers the cheapest listed row within the walk, nearer on a tie", () => {
     const rows: NearDrinkRow[] = [

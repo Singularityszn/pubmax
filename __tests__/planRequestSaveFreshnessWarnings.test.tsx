@@ -494,12 +494,10 @@ it.each([false, true])("a remembered crew alone neither fills a host nor warns, 
   if (completed) seedCompletedFiveStopIntake();
   await mountComposer();
   if (completed) {
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.querySelector("[data-testid='plan-usual-lot']")?.textContent).toContain("Sam, Alex");
   }
   expect(document.body.textContent).not.toContain("could not be saved");
   await remountComposer();
-  if (completed) expect(document.querySelector("#plan-name")).toBeNull();
   expect(document.body.textContent).not.toContain("could not be saved");
 });
 

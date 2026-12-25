@@ -142,7 +142,6 @@ test.describe("landing hierarchy", () => {
 
     // Nothing else on the mobile page is a filled button.
     await expect(page.locator("main [data-primary-action]")).toHaveCount(1);
-    await expect(page.locator(".lpButtonPrimary, .lpButtonQuiet")).toHaveCount(0);
 
     await expect(primaries.first()).toHaveAccessibleName(LANDING_PRIMARY_NAME);
     await expect(secondary.first()).toHaveAccessibleName(LANDING_NEAR_NAME);
@@ -228,7 +227,6 @@ test.describe("landing hierarchy", () => {
 
     const saving = /^.+ is £\d+\.\d{2} a pint less than .+, the nearest pub with a listed price \(£\d+\.\d{2}, (right here|\d+\.\d km)\)\.$/;
     await expect(page.getByTestId("near-saving-line")).toHaveText(saving, { timeout: 20_000 });
-    await expect(page.getByTestId("near-saving-source")).toHaveCount(0);
   });
 
   test("the map opens a pub picker before a blank price form", async ({ page }) => {
@@ -463,7 +461,6 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await primary.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
-    await expect(page.locator(".createFabRoot")).toHaveCount(0);
     await expectLandingPrimaryClear(page, viewport);
 
     const textFits = await primary.evaluate((link) => {

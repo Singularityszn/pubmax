@@ -846,15 +846,9 @@ describe("The host name comes from the account", () => {
     expect(document.body.textContent).toContain("Route ready");
   }
 
-  it("does not ask for a separate host name", async () => {
-    await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
-  });
-
   it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
   });
 });

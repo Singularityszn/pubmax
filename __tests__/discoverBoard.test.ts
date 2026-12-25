@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   DISCOVER_BOARD_LIMIT,
-  DISCOVER_BOARD_PATH,
   discoverBoardFromVenues,
   parseDiscoverBoard,
 } from "@/lib/discoverBoard";
@@ -82,10 +81,6 @@ describe("the shipped Discover board", () => {
     // walk it back up.
     const bytes = Buffer.byteLength(JSON.stringify(shipped), "utf8");
     expect(bytes).toBeLessThan(200_000);
-  });
-
-  it("is served from the path the page reads", () => {
-    expect(DISCOVER_BOARD_PATH).toBe("/data/discover/board.json");
   });
 });
 

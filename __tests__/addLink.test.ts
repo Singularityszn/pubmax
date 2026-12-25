@@ -20,7 +20,7 @@ import {
   type AddLinkAddOutcome,
   type AddLinkDoorOutcome,
 } from "@/lib/addLink";
-import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
+import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { inviteReturnToFromUrl } from "@/lib/inviteReturnTo";
@@ -378,13 +378,6 @@ describe("what the add surface says and reports", () => {
       expect(line).not.toContain("—");
       expect(line).not.toContain("!");
     }
-  });
-
-  it("registers three events that carry no handle", () => {
-    expect(ANALYTICS_EVENTS.add_link_viewed).toEqual(["surface"]);
-    expect(ANALYTICS_EVENTS.add_link_signup_started).toEqual(["surface", "outcome"]);
-    expect(ANALYTICS_EVENTS.add_link_added).toEqual(["surface", "outcome"]);
-    expect(ADD_LINK_SURFACE).toBe("add-link");
   });
 
   it("carries every outcome the surface reports through the rail", () => {

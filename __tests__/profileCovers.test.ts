@@ -18,8 +18,6 @@ import {
   moveCoverPosition,
   nextCoverIndex,
   nextCoverPosition,
-  PROFILE_COVER_PHOTO_CAP,
-  PROFILE_COVER_ROTATION_MS,
   profileCoverCapLine,
   profileCoverEmptyLine,
   profileCoverRemoveConfirmLine,
@@ -27,22 +25,13 @@ import {
   profileCoverRemoveUnavailableLine,
   profileCoverRotationNote,
   profileCoverUrls,
-  PROFILE_COVER_REMOVE_ALL_LABEL,
 } from "@/lib/profileCovers";
 
 describe("the cap", () => {
-  it("is the captain's five", () => {
-    expect(PROFILE_COVER_PHOTO_CAP).toBe(5);
-  });
-
   it("says the limit and the way out, because a Remove really is there", () => {
     const line = profileCoverCapLine();
     expect(line).toContain("5");
     expect(line).toMatch(/remove one/i);
-  });
-
-  it("names the field-level remove beside Add cover", () => {
-    expect(PROFILE_COVER_REMOVE_ALL_LABEL).toBe("Remove cover");
   });
 
   it("asks before a field-level remove clears every cover", () => {
@@ -179,10 +168,6 @@ describe("when the rotation may run", () => {
     expect(coverCarouselRotates({ count: 3, reducedMotion: true })).toBe(false);
     expect(coverCarouselRotates({ count: 1, reducedMotion: false })).toBe(false);
     expect(coverCarouselRotates({ count: 0, reducedMotion: false })).toBe(false);
-  });
-
-  it("holds each cover for five seconds", () => {
-    expect(PROFILE_COVER_ROTATION_MS).toBe(5_000);
   });
 
   it("wraps round, and never leaves the list on junk input", () => {

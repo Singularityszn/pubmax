@@ -171,7 +171,6 @@
   "e2e/performance-budget.spec.ts": 2784,
   "e2e/picks-states.spec.ts": 2691,
   "e2e/pint-compass.spec.ts": 1293,
-  "e2e/pint-drop-no-age-prompt.spec.ts": 2800,
   "e2e/pint-share.spec.ts": 1144,
   "e2e/places-tab.spec.ts": 8106,
   "e2e/places-town-fallback.spec.ts": 368,

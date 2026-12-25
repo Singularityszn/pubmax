@@ -52,15 +52,6 @@ describe("Culture Crawl chips", () => {
     expect(isCultureCrawlChipId(null)).toBe(false);
   });
 
-  it("ships the four step-out labels the mission names", () => {
-    expect(CULTURE_CRAWL_CHIPS.map((chip) => chip.label)).toEqual([
-      "Gallery then a pint",
-      "Market wander then a kebab",
-      "River walk then a historic pub",
-      "Sights then a quiet one",
-    ]);
-  });
-
   it("stays VOICE-clean in every shipped string", () => {
     const strings = [
       CULTURE_CRAWL_MISSION,

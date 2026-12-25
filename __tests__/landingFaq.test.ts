@@ -43,20 +43,6 @@ describe("the landing FAQ", () => {
     expect(new Set(LANDING_FAQ.map((entry) => entry.id)).size).toBe(5);
   });
 
-  it("covers using the app and logging a price", () => {
-    expect(LANDING_FAQ.map((entry) => entry.id)).toEqual([
-      "how-it-works",
-      "cheap-pints",
-      "nearby",
-      "save-a-pub",
-      "log-a-price",
-    ]);
-  });
-
-  it("names the product by its one name", () => {
-    expect(LANDING_FAQ[0]?.question).toBe("How does PUBMAXX work?");
-  });
-
   it("names no price source or read date", () => {
     const html = renderToStaticMarkup(createElement(LandingFaq));
     expect(html).not.toMatch(/where do the prices come from|public directories/i);

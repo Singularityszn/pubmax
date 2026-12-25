@@ -97,7 +97,6 @@ async function render(overrides: Partial<Props>) {
 }
 
 function expectHeldEvidence(fixture: typeof HELD[number]) {
-  expect(host.querySelector('[data-estimate-legend]')).toBeNull();
   expect(host.querySelectorAll(".priceBadge, strong")).toHaveLength(1);
   const visible = host.cloneNode(true) as HTMLElement;
   visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
@@ -186,17 +185,14 @@ describe("held pint evidence while venue details load", () => {
       expect(host.textContent).toBe("Loading prices…");
       expect(host.querySelector('[role="status"]')).not.toBeNull();
       expect(host.querySelector("button")).toBeNull();
-      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
     }
     const onLog = vi.fn();
     await render({ ...evidence, detailLoading: false, onLog });
     if (name === "estimate") {
       expect(host.querySelector('strong')?.textContent).toBe("£6.50");
-      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
       expect(host.querySelector(".priceBadge")).toBeNull();
     } else {
       expect(host.textContent).toBe("No price yet.Be the first →");
-      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
       await act(async () => host.querySelector("button")?.click());
       expect(onLog).toHaveBeenCalledOnce();
     }

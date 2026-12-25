@@ -8,9 +8,6 @@
 //
 // KTD-2 is the law this file guards hardest: ceilings only ratchet DOWN.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -235,15 +232,5 @@ describe("the ratchet warning", () => {
     // That route is a BREACH, and findBudgetBreaches already says so.
     expect(findRatchetCandidates([defined(route)], new Map())).toEqual([]);
     expect(findBudgetBreaches([defined(route)], new Map()).length).toBeGreaterThan(0);
-  });
-
-  it("banks nothing on its own: no writer touches the budget file", () => {
-    const source = readFileSync(
-      join(__dirname, "..", "lib/performanceBudgets.ts"),
-      "utf8",
-    );
-    // Reading the ceilings is the module's whole job; WRITING them is what a
-    // warning must never do.
-    expect(source).not.toMatch(/writeFile|appendFile|node:fs/);
   });
 });

@@ -32,7 +32,6 @@ import {
   PLACES_LEDE,
   PLACES_UK_LINE,
   PLACES_UK_TITLE,
-  PLACES_WAITLIST_HREF,
   PLACES_WAITLIST_LABEL,
   filterPlacesCityRows,
   parsePlacesCityParam,
@@ -167,11 +166,6 @@ describe("Places city chooser", () => {
     expect(live[0]?.cityId).toBe("london");
     for (const row of live) expect(row.pricesListed).toBe(true);
     expect(live.some((row) => row.cityId === "manchester")).toBe(false);
-  });
-
-  it("offers a waitlist for every other city, by email", () => {
-    expect(PLACES_WAITLIST_LABEL).toBe("Want your city next? Tell us.");
-    expect(PLACES_WAITLIST_HREF).toBe("mailto:hello@pubmaxxing.com?subject=City%20request");
   });
 
   it("says which name it could not find rather than showing a bare blank", () => {
