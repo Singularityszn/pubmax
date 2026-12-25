@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -209,6 +210,10 @@ export const winterTimedOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.doublePremium250, source: "https://www.welcomeinnrushden.co.uk/offers", checkedAt: "2026-12-25T22:49:30.172Z" },
+      { ...menu.doubleSpirit200, source: "https://www.welcomeinnrushden.co.uk/offers", checkedAt: "2026-12-25T22:49:30.172Z" },
     ],
     exceptions: holidays,
   },
@@ -576,6 +581,11 @@ export const winterTimedOffers: PubOffer[] = [
     terms: "Thursday to Saturday. Check the eligible wines.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoBombs735, source: "https://www.themidlandrailwayhotelsyston.co.uk/offers", checkedAt: "2026-12-25T22:17:37.410Z" },
+      { ...menu.doublePremium250, source: "https://www.themidlandrailwayhotelsyston.co.uk/offers", checkedAt: "2026-12-25T22:17:37.410Z" },
+      { ...menu.doubleSpirit200, source: "https://www.themidlandrailwayhotelsyston.co.uk/offers", checkedAt: "2026-12-25T22:17:37.410Z" },
     ],
     exceptions: holidays,
   },

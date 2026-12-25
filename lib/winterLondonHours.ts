@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -470,6 +471,13 @@ export const winterLondonHours: PubOffer[] = [
     terms: "Buy two large glasses of wine and get the rest of the bottle free. Check whether offers combine.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails1090, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.twoPitchers1350, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.twoBombs785, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.doublePremium250, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.doubleSpirit200, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
     ],
     exceptions: holidays,
   },

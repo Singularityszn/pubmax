@@ -1,3 +1,6 @@
+import { winterSouthPubMenus } from "@/lib/winterSouthPubMenus";
+import { winterDayOnlyMenus } from "@/lib/winterDayOnlyMenus";
+import { winterNorthPubMenus } from "@/lib/winterNorthPubMenus";
 import { cornerstoneOffers } from "@/lib/cornerstoneOffers";
 import { decemberSpecials } from "@/lib/decemberSpecials";
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
@@ -385,6 +388,9 @@ const publishedSchedules: PubOffer[] = [
   ...winterMidlandsOffers,
   ...winterBranchMeals,
   ...winterBranchTimes,
+  ...winterSouthPubMenus,
+  ...winterDayOnlyMenus,
+  ...winterNorthPubMenus,
   ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,

@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -208,6 +209,13 @@ export const winterDrinksOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Rosé costs £17 a bottle. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails990, source: "https://www.whitehartsheffield.co.uk/offers", checkedAt: "2026-12-25T22:48:16.615Z" },
+      { ...menu.twoPitchers1250, source: "https://www.whitehartsheffield.co.uk/offers", checkedAt: "2026-12-25T22:48:16.615Z" },
+      { ...menu.twoBombs685, source: "https://www.whitehartsheffield.co.uk/offers", checkedAt: "2026-12-25T22:48:16.615Z" },
+      { ...menu.doublePremium250, source: "https://www.whitehartsheffield.co.uk/offers", checkedAt: "2026-12-25T22:48:16.615Z" },
+      { ...menu.doubleSpirit200, source: "https://www.whitehartsheffield.co.uk/offers", checkedAt: "2026-12-25T22:48:16.615Z" },
     ],
     exceptions: holidays,
   },

@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -401,6 +402,13 @@ export const winterNorthWestOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £8.90", terms: "Choose any two listed cocktails. Venom is excluded. Over 18s only. Subject to availability.", source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { ...menu.twoPitchers1250, source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { ...menu.twoBombs625, source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected premium spirits for £2.25 extra", terms: "Upgrade a qualifying 25ml spirit to 50ml. The quoted price is a supplement. Check eligible brands at the bar. Over 18s only. Subject to availability.", source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { ...menu.doubleSpirit200, source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
     ],
     exceptions: holidays,
   },

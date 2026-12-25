@@ -1262,6 +1262,197 @@
       "offers": [
         {"title": "Mini brownie and a hot drink · £6.75", "terms": "Choose tea or Caffeine Project Boxha Blend coffee with a mini chocolate fudge brownie, vanilla ice cream, caramel sauce and a flake. The main menu lists food service from noon to 9pm Monday to Saturday and noon to 7pm Sunday. Ask when the dessert is available."}
       ]
+    },
+    "venue-uk-w461724105": {
+      "name": "The Balfour", "address": "26 Woolbrook Road, Sidmouth, Devon",
+      "source": "https://www.balfourarmssidmouth.co.uk/drink/",
+      "checkedAt": "2026-12-25T21:39:02.776Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "Select from the spritz menu. Ask which hours apply."}
+      ]
+    },
+    "venue-uk-n266281942": {
+      "name": "The Imperial", "address": "Albert Road, Southport, Merseyside",
+      "source": "https://www.joseph-holt.com/pubs/imperial",
+      "checkedAt": "2026-12-25T21:42:45.108Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £10.50", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-uk-w314194876": {
+      "name": "The Square Cow", "address": "The Square, Wickham",
+      "source": "https://thesquarecow.co.uk/wp-content/uploads/2026/09/square-cow-new-august-26-cocktail-menu.pdf",
+      "checkedAt": "2026-12-25T21:57:47.405Z",
+      "offers": [
+        {"title": "Two cocktails for £18", "terms": "Any two cocktails on the menu. Confirm the hours."}
+      ]
+    },
+    "venue-mcr-1lxccxw": {
+      "name": "Sun & Castle", "address": "Middle Hillgate, Stockport, Cheshire, SK1 3DG",
+      "source": "https://www.joseph-holt.com/pubs/sun-and-castle",
+      "checkedAt": "2026-12-25T21:57:44.760Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9.50", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-mcr-sd8o91": {
+      "name": "The Melville", "address": "35 Melville Road, Stretford, Manchester, M32 8EA",
+      "source": "https://www.joseph-holt.com/pubs/melville",
+      "checkedAt": "2026-12-25T22:03:11.220Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £10.50", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-uk-n765369059": {
+      "name": "The Butcher's Arms", "address": "134 High St, Thurnscoe, Rotherham, S63 0QY",
+      "source": "https://www.qualitytaverns.co.uk/our-pubs/butchers-arms",
+      "checkedAt": "2026-12-25T22:09:39.338Z",
+      "offers": [
+        {"title": "Two VKs for £4.70", "terms": "Confirm sizes, selection and hours at the pub."},
+        {"title": "Two ciders for £6.30", "terms": "Confirm sizes, selection and hours at the pub."}
+      ]
+    },
+    "venue-mcr-19iv0oc": {
+      "name": "New Grove Inn", "address": "183 Bury New Road, Whitefield, Manchester, M45 6AB",
+      "source": "https://www.joseph-holt.com/pubs/new-grove-inn",
+      "checkedAt": "2026-12-25T22:27:38.238Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9.50", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-uk-w757396510": {
+      "name": "Bird in Hand", "address": "24 Carmarthen Road, Fforest, Swansea, SA4 0TU",
+      "source": "https://birdinhandfforest.co.uk/cocktails-drinks",
+      "checkedAt": "2026-12-25T22:46:31.291Z",
+      "offers": [
+        {"title": "Two cocktails for £14", "terms": "Mix and match from the cocktail menu. Check service hours with the pub."}
+      ]
+    },
+    "venue-uk-w921332496": {
+      "name": "The Bull Inn", "address": "152 Droitwich Rd, Fernhill Heath, Worcester WR3 8RS",
+      "source": "https://www.thebullatfernhillheath.co.uk/afternoon-tea",
+      "checkedAt": "2026-12-25T23:11:20.411Z",
+      "offers": [
+        {"title": "Add a small bottle of Prosecco for £5.50", "terms": "Pre-book the Chippy or Bull’s afternoon tea at £16.50 per person. The supplement applies per person from 12:00 to 14:00. Check available days."}
+      ]
+    },
+    "venue-uk-n1686593828": {
+      "name": "Starting Gate", "address": "417 West Dyke Road, Redcar, North Yorkshire, TS10 4PS, England",
+      "source": "https://www.craftunionpubs.com/pubs/starting-gate-redcar/offers",
+      "checkedAt": "2026-12-25T21:52:00.922Z",
+      "offers": [
+        {"title": "Two bombs for £6.50", "terms": "Choose Red Bull or Monster. Subject to availability at this pub. Management may change or withdraw offers without notice. You must be 18 or over and show valid ID to buy alcohol. Prices include VAT."},
+        {"title": "Three WKD cans for £7.50", "terms": "Mix and match. Subject to availability at this pub. Management may change or withdraw offers without notice. You must be 18 or over and show valid ID to buy alcohol. Prices include VAT."},
+        {"title": "Two bottled ciders for £8.50", "terms": "Mix and match. Subject to availability at this pub. Management may change or withdraw offers without notice. You must be 18 or over and show valid ID to buy alcohol. Prices include VAT."},
+        {"title": "Two bottles of Newcastle Brown Ale for £7", "terms": "Subject to availability at this pub. Management may change or withdraw offers without notice. You must be 18 or over and show valid ID to buy alcohol. Prices include VAT."}
+      ]
+    },
+    "venue-uk-w891097411": {
+      "name": "The Silverwell", "address": "Darlington Street East, Scholes, Wigan, WN1 3EF",
+      "source": "https://www.joseph-holt.com/pubs/silverwell",
+      "checkedAt": "2026-12-25T22:16:16.299Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-mcr-e803lm": {
+      "name": "The Newall Green", "address": "Greenbrow Road, Wythenshawe, Manchester, M23 2SX",
+      "source": "https://www.joseph-holt.com/pubs/newall-green",
+      "checkedAt": "2026-12-25T22:30:25.242Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9.50", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-uk-n2477105095": {
+      "name": "The New Inn", "address": "High Street, Amesbury, SP4 7DL",
+      "source": "https://newinnamesbury.co.uk/cocktails/",
+      "checkedAt": "2026-12-25T22:35:25.117Z",
+      "offers": [
+        {"title": "Two cocktails for £16", "terms": "Choose from the cocktail menu. Check service hours with the pub."},
+        {"title": "Three Baby Solstice shots for £12", "terms": "Order three of the same drink. Check service hours with the pub."},
+        {"title": "Three Baby Guinness shots for £15", "terms": "Order three of the same drink. Check service hours with the pub."},
+        {"title": "Three Jammy Dodgers shots for £12", "terms": "Order three of the same drink. Check service hours with the pub."},
+        {"title": "Three Slippery Nipple shots for £12", "terms": "Order three of the same drink. Check service hours with the pub."},
+        {"title": "Three Toffee Apple shots for £12", "terms": "Order three of the same drink. Check service hours with the pub."},
+        {"title": "Three Jägerbombs for £15", "terms": "Order three of the same drink. Check service hours with the pub."},
+        {"title": "Rainbow Shot for £15", "terms": "The pub lists eight to ten shots. Confirm the number and service hours before ordering."}
+      ]
+    },
+    "venue-uk-w360900233": {
+      "name": "The British Oak", "address": "Mosborough Moor, Mosborough, Sheffield, S20 5AY",
+      "source": "https://britishoakalehouse.co.uk/wp-content/uploads/2026/08/BO-Drinks-Menu-26.pdf",
+      "checkedAt": "2026-12-25T22:45:57.061Z",
+      "offers": [
+        {"title": "Two matching cocktails or spritzes for £14", "terms": "Order two of the same drink."},
+        {"title": "Four shots for £14", "terms": "Check the shot selection and hours at the pub."}
+      ]
+    },
+    "venue-uk-n4238118004": {
+      "name": "The Mayfield", "address": "Mayfield Hotel, Seamer, Scarborough YO12 4RF",
+      "source": "https://themayfieldseamer.co.uk/images/menus/67838_Mayfield_Drinks_Menu_MAY26_v2.pdf",
+      "checkedAt": "2026-12-25T22:44:31.829Z",
+      "offers": [
+        {"title": "Four shots for £12", "terms": "Choose Sambuca, Tequila, Baby Guinness, Fireball or Jägerbomb. Check whether you can mix drinks."},
+        {"title": "Six Tequila Rose shots for £12", "terms": "Check service hours with the pub."},
+        {"title": "Four Sourz shots for £8", "terms": "Check service hours with the pub."},
+        {"title": "Two cocktails for £16", "terms": "Check cocktail selection and hours with the pub."},
+        {"title": "Four bottles of Sol for £12", "terms": "Check service hours with the pub."},
+        {"title": "Two bottles of Desperados for £8", "terms": "Check service hours with the pub."}
+      ]
+    },
+    "venue-uk-n998704323": {
+      "name": "The Brigadier", "address": "Firsway, Sale, Cheshire, M33 4FB",
+      "source": "https://www.joseph-holt.com/pubs/brigadier",
+      "checkedAt": "2026-12-25T23:00:33.454Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9.50", "terms": "Check the bottle selection and service hours."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Check the bottle selection and service hours."}
+      ]
+    },
+    "venue-uk-w324080371": {
+      "name": "The Shippons", "address": "The Shippons Pub and Kitchen, 8A Thingwall Rd, Irby, Birkenhead, Wirral, CH61 3UA",
+      "source": "https://shipponspubandkitchen.co.uk/menus/02-Drinks%20Menu.pdf",
+      "checkedAt": "2026-12-25T22:52:03.717Z",
+      "offers": [
+        {"title": "Four bombs for £12", "terms": "Choose Jäger Bomb or Skittle Bomb with Red Bull."},
+        {"title": "Five shots for £12", "terms": "Choose white or black Sambuca, silver or rose tequila, or Corky’s Apple or Cherry."},
+        {"title": "Two spritz cocktails for £14", "terms": "Choose from the spritz menu."}
+      ]
+    },
+    "venue-uk-w142322462": {
+      "name": "Liberty House", "address": "48 Westgate Road, Newcastle upon Tyne, NE1 1TT",
+      "source": "https://static1.squarespace.com/static/6665da064f8ed75d8ad5032e/t/666705e86b227110ef04b988/1718027755535/Liberty+House+Drinks+Menu.pdf",
+      "checkedAt": "2026-12-25T22:40:57.070Z",
+      "offers": [
+        {"title": "Martini tree for £24 or £72", "terms": "Four martinis cost £24. Twelve cost £72. Choose Espresso, Pornstar or French Martini."},
+        {"title": "Gin tree for £40 or £72", "terms": "Four Whitley Neill gins cost £40. Twelve cost £72. Choose Franklin & Sons mixers."}
+      ]
+    },
+    "venue-uk-n495994752": {
+      "name": "The Sibton White Horse", "address": "Halesworth Road, Sibton, Suffolk, IP17 2JJ",
+      "source": "https://sibtonwhitehorseinn.co.uk/dine/our-menus",
+      "checkedAt": "2026-12-25T23:25:10.020Z",
+      "offers": [
+        {"title": "Add a glass of port from £6", "terms": "Order the East Anglican cheese plate. Graham’s Six Grapes costs £6 for 50ml or £8.50 for 125ml. Tawny costs £8 or £10.50. White port costs £7.50 or £10."}
+      ]
+    },
+    "venue-uk-n795218446": {
+      "name": "The Gatehouse", "address": "Cherington Drive, Tyldesley, Manchester, M29 8WE",
+      "source": "https://gatehousetyldesley.co.uk/wp-content/uploads/sites/123/2026/10/Gatehouse-Drinks-OCT26-FINAL.pdf",
+      "checkedAt": "2026-12-25T23:25:51.705Z",
+      "offers": [
+        {"title": "Two 200ml bottles of Lunetta Prosecco for £12", "terms": "Check service hours with the pub."},
+        {"title": "Four selected shots for £10", "terms": "Tequila Rose, tequila, Jäger, Corky’s, Fireball, Antica Sambuca, Licor 43 or Sheepdog Peanut Whisky Liqueur."},
+        {"title": "Three selected shots for £10", "terms": "Baby Guinness, Baby Beer or Pink Lady."},
+        {"title": "Three bombs for £12", "terms": "Jäger Bomb, Skittle Bomb, F Bomb, Soco Bomb or Diss Bomb."},
+        {"title": "Two cocktails for £12", "terms": "Check the cocktail selection and hours with the pub."}
+      ]
     }
   }
 }

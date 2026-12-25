@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // These branches have no confirmed holiday schedule.
@@ -604,20 +605,19 @@ export const decemberOffers: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-n4238430911",
-    name: "The Commercial",
+    venueId: "venue-uk-n4238430911", name: "The Commercial",
     area: "Scarborough", town: "Scarborough",
     address: "83 Falsgrave Road, Scarborough YO12 5EG",
     lat: 54.2772469, lng: -0.4129799,
     checkedAt: "2026-12-17T09:35:06.073Z",
     source: "https://www.commercialscarborough.co.uk/drinks",
-    title: "Two cocktails for £10.90",
-    terms: "Choose two from the cocktail menu. Venom is excluded. Subject to availability.",
+    title: "Two cocktails for £10.90", terms: "Choose two from the cocktail menu. Venom is excluded. Subject to availability.",
     windows: [
       { days: [0, 1, 2, 3, 4, 5, 6], start: "12:00", end: "00:00" },
       { days: [4, 5, 6], start: "17:00", end: "20:00", title: "£19 bottle of prosecco",
         terms: "L’Evento Prosecco or Rosé. Buy two large glasses of wine and get the rest of that bottle free." },
     ],
+    dayDeals: menu.commercialScarboroughDayDeals,
     exceptions: holidays,
   },
   {

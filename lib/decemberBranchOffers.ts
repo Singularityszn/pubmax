@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -200,19 +201,16 @@ export const decemberBranchOffers: PubOffer[] = [
     dayDeals: [{days: [1, 2, 3, 4, 5, 6, 0], title: "Two cocktails for £9.90 or two pitchers for £12.50", terms: "Venom excluded. During regular service, subject to availability."}, {days: [1, 2, 3, 4, 5, 6, 0], title: "Free hot drink refill", terms: "One refill per day with a Pub Perks card."}],
   },
   {
-    venueId: "venue-uk-w1546047449",
-    name: "The Bold Privateer",
-    area: "Wrose",
-    town: "Bradford",
-    address: "69, Wrose Road, Shipley, BD18 1HX",
-    lat: 53.8290225,
-    lng: -1.7571154,
-    checkedAt: "2026-12-17T08:32:59.658Z",
+    venueId: "venue-uk-w1546047449", name: "The Bold Privateer",
+    area: "Shipley", town: "Shipley",
+    address: "69 Wrose Road, Bradford, BD18 1HX",
+    lat: 53.82902, lng: -1.75712,
+    checkedAt: "2026-12-25T22:07:32.370Z",
     source: "https://www.boldprivateer.co.uk/offers",
-    title: "£17 bottle of Prosecco",
-    terms: "L’Evento Prosecco or Rosé. Also buy two large glasses of wine and get the rest of the bottle free. Subject to availability.",
-    windows: [{days: [4, 5, 6], start: "17:00", end: "20:00"}],
-    dayDeals: [{days: [1, 2, 3, 4, 5, 6, 0], title: "Two cocktails for £9.90 or two pitchers for £12.50", terms: "Venom excluded. During regular service, subject to availability."}, {days: [1, 2, 3, 4, 5, 6, 0], title: "Free hot drink refill", terms: "One refill per day with a Pub Perks card."}],
+    title: menu.prosecco17.title, terms: menu.prosecco17.terms,
+    windows: [menu.prosecco17, menu.finishWineBottle],
+    dayDeals: [menu.twoCocktails990, menu.twoPitchers1250, menu.twoBombs685, menu.doublePremium250, menu.doubleSpirit200],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-n1172086639",
