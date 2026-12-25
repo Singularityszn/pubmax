@@ -1182,6 +1182,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const drawnLondonRestaurants = useStableRestaurantList(filteredLondonRestaurants);
   const activeLensLabel = activeLensLabelFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
   const activeDrinkPick = mapDrinkPickOption(activeMapDrinkPick(filters));
+  const drinkControlLabel = namedBeer?.label ?? activeDrinkPick.label;
   const activeBand = useMemo(
     () => cityStoryBands.find((band) => band.id === activeBandId),
     [cityStoryBands, activeBandId],
@@ -2713,7 +2714,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       userLocation,
       mapCenter: mapViewport.center,
       onSelectVenue: selectVenueFromSearch,
-      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel} loading={searchView.pricesLoading} underGbp={searchView.view.underGbp} beerBudget={namedBeer && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined} onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} />,
+      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel} loading={searchView.pricesLoading} underGbp={searchView.view.underGbp} beerBudget={(namedBeer || searchView.view.anyPint) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined} onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} />,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
       onSelectCity: selectCityFromSearch, leaveMap,
@@ -3783,7 +3784,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         venueFeatures={{ filters, onChange: setViewFilters, resultCount: queryResultCount, lastOrdersFailed, venueDataFailed: venueIndexFailed }}
         onClearFilters={clearMobileFilters}
         refinementsActive={Object.values(filters).some((value) => value === true) || savedOnly || Boolean(filters.zone) || Boolean(favoritePint || filters.drinkBrand) || experienceLens !== "all" || hiddenVenueKindCount(venueKindVisibility, experienceLens) > 0}
-        drinkControl={experienceLens === "food" ? null : <div className="mobileFilterDrink"><span>Drink</span><Button type="button" variant="secondary" onClick={() => changeMapOverlay("drink")}>{activeDrinkPick.label}</Button></div>}
+        drinkControl={experienceLens === "food" ? null : <div className="mobileFilterDrink"><span>Drink</span><Button type="button" variant="secondary" onClick={() => changeMapOverlay("drink")}>{drinkControlLabel}</Button></div>}
         lead={isLondon ? <MobileMapTonightLens rowCount={tonightPubListingCount(whatsOnTonight.rows)} nearReader={userLocation != null} onOpen={() => changeMapOverlay("tonight")} /> : null}
       >
         <MapLensChips lensDrink={experienceLens === "all" && !ukPlaceArrival ? activeMapDrinkLane : null} priceBand={ukPlaceArrival ? null : priceBanded.choice} />
@@ -3891,7 +3892,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearMeCount}
         drinkFiltersActive={drinkFiltersActive}
-        drinkLaneLabel={activeDrinkPick.label} listOpen={mapListOpen} onList={toggleMobileMapList}
+        drinkLaneLabel={drinkControlLabel} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
@@ -4196,7 +4197,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onFavoritePintChange={changeFavoritePint}
         drinkFiltersActive={drinkFiltersActive}
         drinkCategory={filters.drinkCategory}
-        drinkBrand={filters.drinkBrand}
+        drinkBrand={filters.drinkBrand} drinkControlLabel={drinkControlLabel}
         onDrinkBrandChange={changeDrinkBrand}
         onDrinkLaneChange={changeDrinkLane}
         drinkLaneStatus={drinkIndexStatus}

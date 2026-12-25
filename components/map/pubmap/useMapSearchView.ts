@@ -37,13 +37,13 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   // Read the same prices as the pins and the budget, including when the
   // selected drink was temporarily replaced by a search.
   const searchedBrand = namedBeer && view.beer?.id === namedBeer.id ? view.beer : null;
-  const otherLens = lensPrices !== null && !searchedBrand;
-  const mode = searchAnswerMode(otherLens ? { ...view, beer: null } : view);
-  const pricedBeer = otherLens ? undefined : view.beer ?? favoriteBeer;
+  const anotherDrinkOwnsPrices = lensPrices !== null && !searchedBrand;
+  const mode = searchAnswerMode(anotherDrinkOwnsPrices ? { ...view, beer: null } : view);
+  const pricedBeer = anotherDrinkOwnsPrices ? undefined : view.beer ?? favoriteBeer;
   const beerId = pricedBeer?.id ?? null;
   // "stout" is not the reader's favourite, so its list keeps the plain heading.
   const beerLabel = namedBeer?.label ?? (view.drink && !view.beer ? undefined : pricedBeer?.label);
-  const readingCity = useWholeCityPrices(cityId, view, otherLens ? { ...wholeCity, ready: false } : wholeCity);
+  const readingCity = useWholeCityPrices(cityId, view, anotherDrinkOwnsPrices ? { ...wholeCity, ready: false } : wholeCity);
   const pricesLoading = (namedBeer?.status === "loading" && mode !== "name" && mode !== "none") || readingCity;
   const { matches: answered, matchIds, priceRows } = useMemo(
     () => {
@@ -54,5 +54,5 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   );
   // An empty frame makes a shared link wait for the prices before it moves the map.
   const frameVenues = useMemo(() => (pricesLoading ? [] : matchIds ? queryVenues.filter((venue) => matchIds.has(venue.id)) : queryVenues), [matchIds, pricesLoading, queryVenues]);
-  return { view, searchedBrand, pricedBeer, beerLabel, matches: answered, matchIds, priceRows: priceRows ?? (searchedBrand ? NO_ROWS : null), pricesLoading, frameVenues };
+  return { view, searchedBrand, pricedBeer, beerLabel, matches: answered, matchIds, priceRows: priceRows ?? (searchedBrand || view.anyPint ? NO_ROWS : null), pricesLoading, frameVenues };
 }

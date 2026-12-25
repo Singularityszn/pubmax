@@ -69,7 +69,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   const limit = useBudget ? `up to ${pintPriceCapFigure(max)}` : underGbp !== null ? `under ${pintPriceCapFigure(underGbp)}` : "";
   const head = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
   const recovery = loading ? undefined : onRetry ?? (useBudget ? beerBudget?.clear : undefined);
-  const empty = limit ? `No ${drink} prices ${limit} here.` : `No ${drink} prices here.`;
+  const empty = limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
