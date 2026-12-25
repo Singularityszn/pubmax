@@ -62,6 +62,7 @@ describe("one stop of a Pal draft", () => {
     for (const words of ["max 6 a pint", "keep the pints under £6", "under £6 for the pints", "£6 max", "£6 or less"]) {
       expect((await propose(base + words))?.pintLimitGbp, words).toBe(6);
     }
+    expect((await propose(base + "£1.99 max"))?.pintLimitGbp).toBe(1.99);
     for (const words of ["budget £20, max 6 a pint", "£6 or less a pint, under £20"]) {
       expect(await propose(base + words), words).toMatchObject({ pintLimitGbp: 6, routeBudgetPence: 2000 });
     }

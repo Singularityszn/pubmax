@@ -129,9 +129,17 @@ export function planPriceLimits(...queries: string[]): {
   pintCeiling: number | null;
   routeBudgetPence: number | null;
 } {
-  const amounts = queries.flatMap(planPriceAmounts);
-  const pintPrices = amounts.filter((amount) => !amount.routeBudget && amount.drink?.supported).map((amount) => amount.pence);
-  const routePrices = amounts.filter((amount) => amount.routeBudget).map((amount) => amount.pence);
+  const pintPrices: number[] = [];
+  const routePrices: number[] = [];
+  for (const query of queries) {
+    for (const amount of planPriceAmounts(query)) {
+      if (amount.routeBudget) routePrices.push(amount.pence);
+      // Pal reads a bare "£6 max" as a pint cap. "£6 max each" is a route budget above.
+      else if (amount.drink?.supported ?? /^\s*(?:max(?:imum)?|or less)\b/i.test(query.slice(amount.end))) {
+        pintPrices.push(amount.pence);
+      }
+    }
+  }
   return {
     pintCeiling: pintPrices.length ? Math.min(...pintPrices) / 100 : null,
     routeBudgetPence: routePrices.length ? Math.min(...routePrices) : null,

@@ -11,7 +11,6 @@ import type { AskDraftProposal, AskDraftStop } from "@/lib/ask/types";
 import type { CityId } from "@/lib/cities";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
-import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
@@ -37,9 +36,8 @@ function draftPrices(query: string): Pick<AskDraftProposal, "showPints" | "pintL
   if (!planUsesPintPrices(inferNightContext(query).context)
     || planPriceAmounts(query).some(({ drink }) => drink && !drink.supported)) return { showPints: false };
   const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
-  const pintLimitGbp = pintCeiling ?? (routeBudgetPence === null ? extractExplicitBudget(query) : undefined);
   return {
-    ...(pintLimitGbp !== undefined ? { pintLimitGbp } : {}),
+    ...(pintCeiling !== null ? { pintLimitGbp: pintCeiling } : {}),
     ...(routeBudgetPence !== null ? { routeBudgetPence } : {}),
   };
 }
