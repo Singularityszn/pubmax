@@ -3215,7 +3215,7 @@ function PlanComposerForm({
     queryOverride?: string,
     intakeOverride?: PlanIntakeDraft,
     context: Partial<NightContext> = requestContext,
-    firstPint = startTime,
+    firstPint?: string,
   ) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal || activityRef.current !== "idle") return;
@@ -3239,7 +3239,7 @@ function PlanComposerForm({
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
-    let submittedStart = firstPint;
+    let submittedStart = firstPint ?? startTime;
     if (startHasPassed(submittedStart)) {
       submittedStart = nextEvening();
       setStartTime(submittedStart);
@@ -3342,8 +3342,8 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
-      const nightTitle = nightForm ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
-      if (nightTitle) setTitle(nightTitle);
+      const nightTitle = nightForm || firstPint ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
+      if (nightTitle) setTitle((previous) => (nightForm || previous === DEFAULT_PLAN_COMPOSER_TITLE) ? nightTitle : previous);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);
