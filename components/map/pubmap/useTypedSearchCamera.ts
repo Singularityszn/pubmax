@@ -6,10 +6,11 @@ import type { Venue } from "@/lib/venues";
 
 export function useTypedSearchCamera({
   disabled, query, searchFieldFocused, searchOverlayOpen, venuesRef, ownedQueryRef,
-  selectVenue, setSearchRecoveryToken, setNearbyMapResult,
+  selectVenue, setSearchRecoveryToken, setNearbyMapResult, focusArea,
 }: {
   disabled: boolean;
   query: string;
+  focusArea?: () => void;
   searchFieldFocused: boolean;
   searchOverlayOpen: boolean;
   venuesRef: RefObject<Venue[]>;
@@ -23,11 +24,14 @@ export function useTypedSearchCamera({
     const move = typedSearchCameraMove({
       query: requestQuery,
       matchCount: venuesRef.current.length,
+      hasArea: !!focusArea,
       searchFieldFocused: isMapSearchField(document.activeElement),
       cameraOwnedByPick: ownedQueryRef.current === requestQuery,
     });
     if (move !== "none") setNearbyMapResult(null);
-    if (move === "select-one") {
+    if (move === "show-area") {
+      focusArea?.();
+    } else if (move === "select-one") {
       const [match] = venuesRef.current;
       if (match) selectVenue(match.id, "overview", requestToken);
     } else if (move === "fit-many") {

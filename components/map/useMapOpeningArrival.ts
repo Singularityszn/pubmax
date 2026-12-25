@@ -58,9 +58,10 @@ export function useNamedMapAreaArrival({ area, ready, readerActed, onSelect }: {
  * On narrow screens, the first tiles may not contain a single matching pin. */
 export function useMapQueryArrival({
   arrivalSearch, currentQuery, mapReady, selectedVenueId, matchCount, localities,
-  readerActed, claimQuery, setSearchFitToken, moveMapCameraTo,
+  readerActed, claimQuery, setSearchFitToken, moveMapCameraTo, focusArea,
 }: Omit<Parameters<typeof resolveArrivalQueryRestore>[0], "didRestore"> & {
   localities: readonly Locality[];
+  focusArea?: () => void;
   readerActed: RefObject<boolean>;
   claimQuery: (query: string) => void;
   setSearchFitToken: (update: (previous: number) => number) => void;
@@ -80,15 +81,16 @@ export function useMapQueryArrival({
     }
     if (!mapReady || readerActed.current) return;
     const center = restore === "wait" ? boroughQueryCenter(currentQuery, localities) : null;
-    if (restore === "wait" && !center) return;
+    if (restore === "wait" && !center && !focusArea) return;
     const handle = window.setTimeout(() => {
       if (readerActed.current) return;
       spent.current = true;
       claimQuery(currentQuery);
-      if (center) moveMapCameraTo({ center, zoom: 12 }, false);
+      if (focusArea) focusArea();
+      else if (center) moveMapCameraTo({ center, zoom: 12 }, false);
       else setSearchFitToken((token) => token + 1);
     }, 0);
     return () => window.clearTimeout(handle);
   }, [arrivalSearch, boroughBounds, currentQuery, mapReady, selectedVenueId, matchCount, localities,
-    readerActed, claimQuery, setSearchFitToken, moveMapCameraTo]);
+    readerActed, claimQuery, setSearchFitToken, moveMapCameraTo, focusArea]);
 }

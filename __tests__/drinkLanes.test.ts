@@ -54,6 +54,14 @@ describe("storedFiltersFromView", () => {
 });
 
 describe("a saved usual on return", () => {
+  it("leaves the chosen pint out of a style search and brings it back on clear", () => {
+    const usual = filtersForPintBrand(initialFilters, "guinness");
+    for (const query of ["cider", "lager", "ipa", "stout", "ale", "bitter"]) {
+      expect(filtersForSearchView({ ...usual, query }, true).drinkBrand).toBe("");
+    }
+    expect(filtersForSearchView(usual, true).drinkBrand).toBe("guinness");
+  });
+
   it("replaces a style with the chosen pint without losing the area or budget", () => {
     const lager = filtersForMapDrinkChip({ ...initialFilters, maxPrice: 6, query: "Soho" }, "lager");
     const guinness = filtersForPintBrand(lager, "guinness");

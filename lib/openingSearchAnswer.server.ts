@@ -10,7 +10,7 @@ import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
-import { defaultSearchIndex, mapSearchPints } from "@/lib/mapSearchPints";
+import { defaultSearchIndex, mapSearchPints, pintChoiceQuery } from "@/lib/mapSearchPints";
 import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, type SearchPriceLimit } from "@/lib/mapSearchView";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
@@ -138,6 +138,11 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   const { text, priceLimit: cap } = readMapSearchView(query);
   // Near me asks for the location itself, so this answer never needs one.
   if (NEAR_ME.test(text)) return { results: [{ name: "Find my pint", area: "Pubs near you, cheapest first", href: "/near" }] };
+  const choices = mapSearchPints(query);
+  const drinks = choices.drinks.map(({ label }) => ({
+    name: label, area: "Compare pint prices", href: `/map?${new URLSearchParams({ q: pintChoiceQuery(query, label) })}`,
+  }));
+  if (choices.heading) return { results: drinks, heading: choices.heading, defaultIndex: defaultSearchIndex(drinks.length, drinks.length) };
   const near = askedArea(text, cap !== null);
   const question = near?.rest ?? text;
   const beer = askedBeer(question, near !== null || cap !== null);
@@ -174,9 +179,6 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const pin = pins?.get(id);
     return { name, area, ...(qualifier ? { qualifier } : {}), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}), href: pubHref(id) };
   });
-  const drinks = mapSearchPints(query).map(({ label }) => ({
-    name: label, area: "Compare pint prices", href: `/map?${new URLSearchParams({ q: label })}`,
-  }));
   const matchesHere = [...places, ...pubs, ...towns];
   const suggestions = (other: OpeningSearchRow[]) => {
     const results = [...drinks, ...other].slice(0, LIMIT);

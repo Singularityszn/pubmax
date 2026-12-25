@@ -219,7 +219,7 @@ export function drinkSelectionChanged(current: Filters, next: Filters): boolean 
 
 /** Both "Neck Oil" and "cheapest pint" choose their own prices over a saved pint. */
 function searchChoosesPint(view: MapSearchView): boolean {
-  return view.beer !== null || view.anyPint;
+  return view.beer !== null || view.anyPint || Boolean(view.style);
 }
 
 /**

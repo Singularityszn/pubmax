@@ -51,14 +51,14 @@ export function searchBudgetPence(limit: SearchPriceLimit | null, chosen: number
   return chosen === null ? pence : Math.min(chosen, pence);
 }
 
-function pintLimit(query: string): SearchPriceLimit | null {
-  const view = readMapSearchView(query);
+function pintLimit(view: MapSearchView): SearchPriceLimit | null {
   return view.drink && view.drink !== "beer" ? null : view.priceLimit;
 }
 
 export function pintBudgetPence(query: string, maxPrice: number): number | null {
   const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
-  return searchBudgetPence(pintLimit(query), chosen);
+  const view = readMapSearchView(query);
+  return view.style ? chosen : searchBudgetPence(pintLimit(view), chosen);
 }
 
 export function pintBudgetForControls({ query, maxPrice }: Filters): number | null {
@@ -68,9 +68,10 @@ export function pintBudgetForControls({ query, maxPrice }: Filters): number | nu
 
 /** A new price choice replaces the typed one, keeping the drink and place. */
 export function withPintBudget(current: Filters, maxPrice: number | null): Filters {
-  const limit = pintLimit(current.query);
+  const view = readMapSearchView(current.query);
+  const limit = pintLimit(view);
   // A selected £5.99 may represent "under £6". A stored dial value rounds to 10p.
-  if (limit && pintBudgetForControls(current) === maxPrice) return current;
+  if (!view.style && limit && pintBudgetForControls(current) === maxPrice) return current;
   return { ...current, maxPrice: maxPrice ?? NO_PINT_PRICE_CAP, query: limit ? withoutSearchLimit(current.query) : current.query };
 }
 
@@ -94,12 +95,14 @@ export type MapSearchView = {
   beer: Beer | null;
   /** "cheapest pint": a price question that names no drink. */
   anyPint: boolean;
+  /** A style calls for a choice of beers. It has no single price. */
+  style?: string;
   /** The London area a pint question is about. A pub's position puts it there, never its name. */
   area: NightArea | null;
   priceLimit: SearchPriceLimit | null;
 };
 
-type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
+type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint" | "style">;
 
 function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Question {
   const asksPrice = typed.some((word) => PINT_WORDS.has(word));
@@ -110,7 +113,10 @@ function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Questio
     SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word));
   // "cheapest pint" names no drink, so it asks for the pint every pin prints.
   const anyPint = namesNothing && asksPrice && !beer && !drinkWord;
+  const style = namesNothing && !beer && drinkWord && drinkWord !== "guinness" && SEARCH_DRINK_WORDS.get(drinkWord) === "beer"
+    ? drinkWord : undefined;
   return {
+    ...(style && { style }),
     nameText: namesNothing ? "" : typed.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
     drink: beer || anyPint ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : null,
     beer,
@@ -128,9 +134,8 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
     if (asked.length === 0) continue;
     const question = readQuestion(asked, true);
     const asksForPint = asked.some((word) => PINT_WORDS.has(word));
-    if (!question.beer && !asksForPint) continue;
-    // "cider" borrows the pint, and a pint price answers no question about cider.
-    if (question.nameText || !(question.beer || question.anyPint || question.drink === "wine")) continue;
+    if (question.nameText) continue;
+    if (!question.beer && !question.style && !question.anyPint && !(asksForPint && question.drink === "wine")) continue;
     return { ...question, nameText: area ? place : "", area };
   }
   return null;
@@ -180,7 +185,7 @@ export function namedBeerList(
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */
 export function searchMovesCamera(view: MapSearchView): boolean {
-  return view.nameText !== "" || view.priceLimit !== null;
+  return view.nameText !== "" || (!view.style && view.priceLimit !== null);
 }
 
 /** The query with its drink words taken out, so a drink the reader picks wins. */
@@ -211,6 +216,7 @@ type SearchAnswerMode = "none" | "name" | "drink" | "beer" | SearchPriceLimit;
 // The name filter has already run. Typing another letter that keeps the same
 // matches must not give the canvas a new set of ids and rebuild every pin.
 export function searchAnswerMode(view: MapSearchView): SearchAnswerMode {
+  if (view.style) return "none";
   if (view.priceLimit !== null) return view.priceLimit;
   if (!view.text) return "none";
   if (view.beer) return "beer";
