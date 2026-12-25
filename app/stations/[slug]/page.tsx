@@ -197,7 +197,7 @@ export default async function StationPage({ params }: Props) {
           })}
         </RowList>
       </>}
-      {places.length > 0 && <section aria-labelledby="nearby-bars">
+      {places.length > 0 && <section className="boroughSection" aria-labelledby="nearby-bars">
         <h2 id="nearby-bars">{placeHeading}</h2>
         <RowList label={placeHeading} className="boroughRows listingRead">
           {places.map(({ venue, distanceMetres }) => <RowListItem key={venue.id} href={placeMapHref(venue)}
@@ -209,7 +209,7 @@ export default async function StationPage({ params }: Props) {
             </> : undefined} />)}
         </RowList>
       </section>}
-      {further.length > 0 && <section aria-labelledby="further-out">
+      {further.length > 0 && <section className="boroughSection" aria-labelledby="further-out">
         <h2 id="further-out">Listed pints further out</h2>
         <p>These pubs are more than 1 km from {station.name} station.</p>
         <RowList label="Listed pints further out" className="boroughRows listingRead">
@@ -221,7 +221,7 @@ export default async function StationPage({ params }: Props) {
         </RowList>
       </section>}
       <PlaceBeerLinks landings={beers} />
-      {nextStations.length > 0 && <section aria-labelledby="next-stations">
+      {nextStations.length > 0 && <section className="boroughSection" aria-labelledby="next-stations">
         <h2 id="next-stations">Stations nearby</h2>
         <RowList label="Stations nearby" className="boroughRows listingRead">
           {nextStations.map(({ station: next, distanceMetres, pubCount }) => <RowListItem key={next.name}
@@ -230,7 +230,7 @@ export default async function StationPage({ params }: Props) {
         </RowList>
       </section>}
       <nav className="boroughRoundLinks" aria-label="More London pub guides">
-        {borough && <Link<string> prefetch={false} href={`/borough/${slugifyBorough(borough)}`} className="listingLink">Pubs and pints in {borough}</Link>}
+        {borough && <Link prefetch={false} href={`/borough/${slugifyBorough(borough)}` as Route} className="listingLink">Pubs and pints in {borough}</Link>}
         <Link href="/stations" className="listingLink">All stations</Link>
         <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
       </nav>
