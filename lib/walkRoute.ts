@@ -219,6 +219,15 @@ export function legsToLineString(legs: WalkLeg[]): GeoJSON.FeatureCollection<Geo
   };
 }
 
+/** One turn of a routed walk: what to do at `coordinates[at]`. */
+export type WalkStep = { text: string; at: number };
+
+/** POST /api/walk-route: one walk from where the reader stands. */
+export type ViewerWalk = { source: WalkRouteSource; coordinates: LngLat[]; steps: WalkStep[] };
+
+/** Past this a walk is no answer, and no router call is spent on it. */
+export const VIEWER_WALK_MAX_KM = 8;
+
 export type WalkRouteResponse = {
   line: GeoJSON.FeatureCollection<GeoJSON.LineString>;
   source: WalkRouteSource;
