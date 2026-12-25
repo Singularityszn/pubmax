@@ -991,9 +991,8 @@ export default function VenueOverviewTab({
   // only its two categories, while the food view reserves this slot for the
   // sourced menu anchor below. Sheet visibility remains independent of map
   // authority, which still requires category-specific trust gates.
-  // The ordinary map, with no drink lens over it. Two blocks below ask the same
-  // question, so it is asked once.
   const restingPintView = experienceLens === "all" && !drinkLensCategory;
+  const namedPintView = experienceLens === "all" && drinkLensCategory === "beer";
   const venueReadStatus =
     communityPrices.venuePriceStatus.get(venue.id) ?? "idle";
   const communityRows = communityPrices.byVenueId.get(venue.id);
@@ -1149,12 +1148,13 @@ export default function VenueOverviewTab({
       {phonePrice ? areaCompare : null}
       {/* A price mission can arrive while someone is comparing. Only an
           explicit request to log a price takes the comparison out of the way. */}
-      {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
+      {tab === "overview" && (restingPintView || namedPintView) && !priceFocusRequest && !priceSignInRequested && cityId === "london"
         && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
         }}>
-          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
+          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)}
+            preferred={namedPintView ? specificDrink ?? undefined : undefined} />
         </div>
       ) : null}
       {phonePrice ? drinkPrices("others") : null}
