@@ -237,17 +237,20 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   // control floating over one, and it is not what this row is about.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(copyButton).toBeVisible();
-  await copyButton.scrollIntoViewIfNeeded();
-  const copyOwner = await copyButton.evaluate((button) => {
-    const rect = button.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    if (!hit) return "nothing";
-    if (hit === button || button.contains(hit)) return "copy";
-    if (hit.closest(".createFabRoot")) return "create action";
-    if (hit.closest(".nightCrawl")) return "night mode";
-    return hit.tagName.toLowerCase();
-  });
-  expect(["copy", "night mode"]).toContain(copyOwner);
+  // The crew sections above it load late and push the button down, so each try scrolls again.
+  await expect(async () => {
+    await copyButton.scrollIntoViewIfNeeded();
+    const copyOwner = await copyButton.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      if (!hit) return "nothing";
+      if (hit === button || button.contains(hit)) return "copy";
+      if (hit.closest(".createFabRoot")) return "create action";
+      if (hit.closest(".nightCrawl")) return "night mode";
+      return hit.tagName.toLowerCase();
+    });
+    expect(["copy", "night mode"]).toContain(copyOwner);
+  }).toPass({ timeout: 20_000 });
 
   // A genuinely anonymous visitor to the exact same URL never sees it — no
   // capability in this fresh browser context's memory, and the server page
