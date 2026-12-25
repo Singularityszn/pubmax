@@ -1,5 +1,3 @@
-"use client";
-
 import LandlordPanel from "@/components/LandlordPanel";
 import type { Venue } from "@/lib/venues";
 

@@ -316,7 +316,6 @@ export function validateDiaryEntryCreate(
   };
 }
 
-/** The fields a person may correct on an entry they already logged. */
 export type DiaryEntryPatch = {
   visitedOn?: string;
   rating?: RatingValue | null;

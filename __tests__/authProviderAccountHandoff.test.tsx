@@ -147,7 +147,7 @@ beforeEach(() => {
 async function mountProvider(): Promise<void> {
   await act(async () => {
     await import("@/components/identity/AccountOnboarding");
-    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
+    root.render(createElement(AuthProvider, null, createElement(Probe)));
   });
   await vi.waitFor(() => expect(container.textContent).toBe("leaving"));
 }

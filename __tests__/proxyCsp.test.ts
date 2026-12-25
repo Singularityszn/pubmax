@@ -1,40 +1,18 @@
-// The proxy's two survival guarantees, now that Clerk is composed into it.
-//
-// Clerk's quickstart tells you to CREATE proxy.ts with clerkMiddleware(). This
-// repository already had one, carrying the canonical-host redirect and a
-// per-request nonce CSP. Both are load-bearing, and both are easy to lose in a
-// Clerk upgrade that follows the quickstart literally. These tests fail loudly
-// if either is dropped, and they fail if the CSP is widened to buy Clerk its
-// origins the lazy way.
+// The proxy's two guarantees: the canonical-host redirect and the per-request
+// nonce CSP. These tests fail if either is dropped or if the CSP is widened.
 
-import { NextRequest, type NextFetchEvent } from "next/server";
+import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import {
-  CLERK_ABUSE_PROTECTION_ORIGIN,
-  CLERK_BOT_PROTECTION_ORIGIN,
-  CLERK_IMAGE_ORIGIN,
-  clerkCspSources,
-  clerkFrontendApiOrigin,
-  isClerkConfigured,
-  isClerkMiddlewareConfigured,
-} from "@/lib/clerkIdentity";
 import { GET as readPubPal } from "@/app/api/pub-pal/route";
 import {
   CDN_CACHED_DOCUMENT_PATHS,
   CDN_CACHED_DOCUMENT_ROUTES,
   config,
+  proxy,
   securityProxy,
 } from "@/proxy";
-
-/**
- * The captain's development instance key. It is a PUBLISHABLE key, so it is
- * safe in the repository — that is the whole point of the pk_/sk_ split. The
- * secret key is never read here, and never committed anywhere.
- */
-const PUBLISHABLE_KEY = "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk";
-const FRONTEND_API = "https://rare-trout-29.clerk.accounts.dev";
 
 /**
  * The default path is a NONCE route on purpose. `/`, `/map` and `/near` are
@@ -60,78 +38,6 @@ function directive(policy: string, name: string): string | undefined {
     .split("; ")
     .find((entry) => entry === name || entry.startsWith(`${name} `));
 }
-
-describe("Clerk publishable key decoding", () => {
-
-  it("opens Clerk only for a real publishable key", () => {
-    // Without this gate, @clerk/nextjs keyless mode can embed an sk_test_*
-    // secretKey into RSC/HTML on routes that never asked for Clerk.
-    expect(isClerkConfigured(undefined)).toBe(false);
-    expect(isClerkConfigured(PUBLISHABLE_KEY)).toBe(true);
-  });
-
-  it("decodes with atob when Buffer is absent (browser path)", () => {
-    // The client gate calls clerkFrontendApiOrigin during render. A Buffer-only
-    // decode returns null in the browser and hides every Clerk control.
-    const realBuffer = globalThis.Buffer;
-    // @ts-expect-error intentional temporary deletion for the browser path
-    delete globalThis.Buffer;
-    try {
-      expect(typeof globalThis.Buffer).toBe("undefined");
-      expect(clerkFrontendApiOrigin(PUBLISHABLE_KEY)).toBe(FRONTEND_API);
-      expect(isClerkConfigured(PUBLISHABLE_KEY)).toBe(true);
-    } finally {
-      globalThis.Buffer = realBuffer;
-    }
-  });
-
-  it("treats a live key the same way", () => {
-    const liveKey = `pk_live_${Buffer.from("clerk.pubmaxxing.com$").toString("base64")}`;
-    expect(clerkFrontendApiOrigin(liveKey)).toBe("https://clerk.pubmaxxing.com");
-  });
-
-  it.each([
-    ["an empty value", ""],
-    ["an undefined value", undefined],
-    ["a secret key", "sk_test_abcdef"],
-    ["a key with no recognised prefix", "cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk"],
-    ["a payload missing its $ terminator", `pk_test_${Buffer.from("evil.example").toString("base64")}`],
-    ["a payload carrying a scheme", `pk_test_${Buffer.from("https://evil.example$").toString("base64")}`],
-    ["a payload carrying a path", `pk_test_${Buffer.from("evil.example/x$").toString("base64")}`],
-    ["a payload carrying a port", `pk_test_${Buffer.from("evil.example:8443$").toString("base64")}`],
-    ["a payload carrying a wildcard", `pk_test_${Buffer.from("*.example.com$").toString("base64")}`],
-    ["a payload carrying a space", `pk_test_${Buffer.from("evil.example 'unsafe-inline'$").toString("base64")}`],
-  ])("fails closed on %s", (_label, key) => {
-    expect(clerkFrontendApiOrigin(key)).toBeNull();
-    expect(isClerkConfigured(key)).toBe(false);
-    // Nothing reaches the policy from a value we refused to trust.
-    const sources = clerkCspSources(key);
-    expect([
-      ...sources.script,
-      ...sources.connect,
-      ...sources.img,
-      ...sources.frame,
-    ]).toEqual([]);
-  });
-});
-
-describe("Clerk CSP sources", () => {
-  const sources = clerkCspSources(PUBLISHABLE_KEY);
-
-  it("admits the exact Clerk origins and nothing broader", () => {
-    expect(sources.script).toEqual([
-      FRONTEND_API,
-      CLERK_BOT_PROTECTION_ORIGIN,
-      CLERK_ABUSE_PROTECTION_ORIGIN,
-    ]);
-    expect(sources.connect).toEqual([FRONTEND_API, CLERK_ABUSE_PROTECTION_ORIGIN]);
-    expect(sources.img).toEqual([CLERK_IMAGE_ORIGIN]);
-    expect(sources.frame).toEqual([
-      CLERK_BOT_PROTECTION_ORIGIN,
-      CLERK_ABUSE_PROTECTION_ORIGIN,
-    ]);
-  });
-});
 
 describe("the CSP the proxy actually ships", () => {
   it("admits only the configured loopback Realtime socket during development", () => {
@@ -188,6 +94,39 @@ describe("the CSP the proxy actually ships", () => {
     expect(directive(policy, "object-src")).toBe("object-src 'none'");
     expect(directive(policy, "base-uri")).toBe("base-uri 'self'");
     expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors 'none'");
+  });
+
+  it("keeps the inline styles and blob workers that MapLibre needs", () => {
+    const policy = policyFor();
+    expect(directive(policy, "style-src")).toContain("'unsafe-inline'");
+    expect(directive(policy, "worker-src")).toBe("worker-src 'self' blob:");
+  });
+
+  it("lets a page frame nothing but blob:", () => {
+    const policy = policyFor();
+    // frame-src stays absent, so framing falls through to child-src.
+    expect(directive(policy, "frame-src")).toBeUndefined();
+    expect(directive(policy, "child-src")).toBe("child-src blob:");
+  });
+
+  it("names exact hosts in connect-src, never the whole Supabase namespace", () => {
+    const connectSrc = directive(policyFor(), "connect-src") ?? "";
+    expect(connectSrc).not.toContain("https://*.supabase.co");
+    expect(connectSrc).not.toContain("wss://*.supabase.co");
+    expect(connectSrc).toContain("https://tiles.openfreemap.org");
+    expect(connectSrc).toContain("wss://api.elevenlabs.io");
+    expect(connectSrc).toContain("https://api.elevenlabs.io");
+  });
+
+  it("admits every host a landmark photo's redirect chain can land on", () => {
+    const imgSrc = directive(policyFor(), "img-src") ?? "";
+    // A landmark photo is asked for through Special:FilePath and the browser
+    // follows the redirect chain, so every host that chain can land on has to
+    // be admitted: a sized file answers from thumb.wikimedia.org and the
+    // original from upload.wikimedia.org. A missing hop is a broken image.
+    expect(imgSrc).toContain("https://commons.wikimedia.org");
+    expect(imgSrc).toContain("https://upload.wikimedia.org");
+    expect(imgSrc).toContain("https://thumb.wikimedia.org");
   });
 });
 
@@ -303,46 +242,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
   });
 });
 
-describe("the CSP once a Clerk key is configured", () => {
-  beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("admits Clerk into script-src while keeping the nonce and refusing 'unsafe-inline'", () => {
-    const scriptSrc = directive(policyFor(), "script-src") ?? "";
-
-    expect(scriptSrc).toContain(FRONTEND_API);
-    expect(scriptSrc).toContain(CLERK_BOT_PROTECTION_ORIGIN);
-    expect(scriptSrc).toContain(CLERK_ABUSE_PROTECTION_ORIGIN);
-    // The two guarantees Clerk must not be allowed to buy its way out of.
-    expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
-    expect(scriptSrc).not.toContain("'unsafe-inline'");
-    // The pre-existing sources are still there.
-    expect(scriptSrc).toContain("'self'");
-    expect(scriptSrc.split(/\s+/).slice(1)).not.toContain("blob:");
-    expect(scriptSrc.split(/\s+/).slice(1)).not.toContain("data:");
-    expect(scriptSrc).toContain("https://va.vercel-scripts.com");
-  });
-
-  it("admits Clerk into connect-src without disturbing Supabase or the tiles", () => {
-    const connectSrc = directive(policyFor(), "connect-src") ?? "";
-
-    expect(connectSrc).toContain(FRONTEND_API);
-    expect(connectSrc).toContain(CLERK_ABUSE_PROTECTION_ORIGIN);
-    // Supabase is pinned to the configured project host, not the whole tenant namespace.
-    expect(connectSrc).not.toContain("https://*.supabase.co");
-    expect(connectSrc).not.toContain("wss://*.supabase.co");
-    expect(connectSrc).toContain("https://tiles.openfreemap.org");
-    expect(connectSrc).toContain("wss://api.elevenlabs.io");
-    expect(connectSrc).toContain("https://api.elevenlabs.io");
-  });
-});
-
-describe("the canonical-host redirect survives the Clerk composition", () => {
+describe("the canonical-host redirect", () => {
 
   it("sends /sign-in to /login and keeps the query", () => {
     const response = securityProxy(
@@ -369,127 +269,56 @@ describe("the canonical-host redirect survives the Clerk composition", () => {
   });
 });
 
-describe("the middleware gate needs BOTH keys", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
+describe("the proxy export Next.js actually runs", () => {
+  it("hands an /api caller on with no redirect, CSP or CORS header", async () => {
+    const urls = [
+      "https://pubmax-preview.vercel.app/api/social/access",
+      "https://pubmax-preview.vercel.app/api/price-submit",
+      "https://pubmax-preview.vercel.app/api/cron/refresh-weather",
+      "https://pubmaxxing.com/api/pub-pal",
+      "https://pubmaxxing.com/api/version",
+      "https://pubmaxxing.com/api",
+    ];
+    for (const url of urls) {
+      const response = await proxy(
+        new NextRequest(url, {
+          headers: {
+            host: new URL(url).host,
+            accept: "text/html",
+            "sec-fetch-dest": "document",
+          },
+        }),
+      );
+      expect(response.status, url).toBe(200);
+      expect(response.headers.get("location"), url).toBeNull();
+      expect(response.headers.get("x-middleware-next"), url).toBe("1");
+      expect(response.headers.get("X-Robots-Tag"), url).toBe("noindex, nofollow");
+      expect(response.headers.get("Content-Security-Policy"), url).toBeNull();
+      expect(response.headers.get("Access-Control-Allow-Origin"), url).toBeNull();
+      expect(response.headers.get("Access-Control-Allow-Credentials"), url).toBeNull();
+    }
 
-  it("treats a development publishable key as unconfigured on production deploys", () => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_not_a_real_key");
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("VERCEL_ENV", "production");
-
-    expect(isClerkConfigured()).toBe(false);
-    expect(isClerkMiddlewareConfigured()).toBe(false);
-  });
-
-  it("exports the unwrapped document proxy and serves pages when the secret is missing", async () => {
-    // The boolean gate above is necessary but not enough: the ship risk is that
-    // proxy.ts still calls clerkMiddleware() at module load and that throw
-    // becomes a site-wide 500. Re-import under a half-configured env and drive
-    // the named export Next actually runs, so a future refactor that "knows"
-    // isClerkMiddlewareConfigured but still constructs clerkMiddleware cannot
-    // pass.
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-    vi.stubEnv("CLERK_SECRET_KEY", "");
-    vi.resetModules();
-
-    const mod = await import("@/proxy");
-    // Identity equality is the contract: half-configured deploys must not wrap
-    // the document proxy in clerkMiddleware (whose type would also demand a
-    // second NextFetchEvent argument Next never passes in our unit tests).
-    expect(mod.proxy).toBe(mod.documentProxy);
-
-    const response = mod.securityProxy(
-      new NextRequest("https://pubmaxxing.com/map", {
+    const slashed = await proxy(
+      new NextRequest("https://pubmaxxing.com/api/price-submit/", {
         headers: { host: "pubmaxxing.com" },
       }),
     );
+    expect(slashed.status).toBe(308);
+    expect(slashed.headers.get("location")).toBe("https://pubmaxxing.com/api/price-submit");
+  });
 
-    expect(response).toBeInstanceOf(Response);
+  it("hands the PostHog relay on untouched", async () => {
+    const response = await proxy(new NextRequest("https://pubmaxxing.com/ingest/e"));
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Security-Policy")).toContain("script-src");
-  });
-
-  it("sends every /api caller straight to the security proxy", async () => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_not_a_real_key");
-    vi.resetModules();
-    const clerkProxy = vi.fn((request: NextRequest) => {
-      void request;
-      return new Response(null, { status: 418 });
-    });
-    vi.doMock("@clerk/nextjs/server", () => ({
-      clerkMiddleware: vi.fn(() => clerkProxy),
-    }));
-
-    try {
-      const mod = await import("@/proxy");
-      const event = {} as NextFetchEvent;
-      const urls = [
-        "https://pubmax-preview.vercel.app/api/social/access",
-        "https://pubmax-preview.vercel.app/api/price-submit",
-        "https://pubmax-preview.vercel.app/api/cron/refresh-weather",
-        "https://pubmaxxing.com/api/pub-pal",
-        "https://pubmaxxing.com/api/version",
-        "https://pubmaxxing.com/api",
-      ];
-      for (const url of urls) {
-        const response = await mod.proxy(
-          new NextRequest(url, {
-            headers: {
-              host: new URL(url).host,
-              accept: "text/html",
-              "sec-fetch-dest": "document",
-            },
-          }),
-          event,
-        );
-        if (!(response instanceof Response)) throw new Error("proxy returned no response");
-        expect(response.status, url).toBe(200);
-        expect(response.headers.get("location"), url).toBeNull();
-        expect(response.headers.get("x-middleware-next"), url).toBe("1");
-        expect(response.headers.get("X-Robots-Tag"), url).toBe("noindex, nofollow");
-        expect(response.headers.get("Content-Security-Policy"), url).toBeNull();
-        expect(response.headers.get("Access-Control-Allow-Origin"), url).toBeNull();
-        expect(response.headers.get("Access-Control-Allow-Credentials"), url).toBeNull();
-      }
-
-      const slashed = await mod.proxy(
-        new NextRequest("https://pubmaxxing.com/api/price-submit/", {
-          headers: { host: "pubmaxxing.com" },
-        }),
-        event,
-      );
-      if (!(slashed instanceof Response)) throw new Error("proxy returned no response");
-      expect(slashed.status).toBe(308);
-      expect(slashed.headers.get("location")).toBe("https://pubmaxxing.com/api/price-submit");
-      expect(clerkProxy).not.toHaveBeenCalled();
-    } finally {
-      vi.doUnmock("@clerk/nextjs/server");
-      vi.resetModules();
-    }
-  });
-});
-
-describe("the proxy export Next.js actually runs", () => {
-
-  it("matches Clerk's own frontend API path", () => {
-    expect(config.matcher).toContainEqual({ source: "/__clerk/:path*" });
-    expect(
-      unstable_doesMiddlewareMatch({
-        config,
-        url: "https://pubmaxxing.com/__clerk/v1/environment",
-      }),
-    ).toBe(true);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("Content-Security-Policy")).toBeNull();
   });
 
   // `Purpose: prefetch` (and `Sec-Purpose: prefetch;prerender`) is the
   // BROWSER's word for a document it fetches ahead of a navigation: a
   // <link rel=prefetch> or a speculation-rules prerender from app/layout.tsx
   // (`/social`, `/crawls`, `/borough/*`). That document is the one the reader
-  // is then shown, so it needs its CSP, Clerk and every redirect and gate.
+  // is then shown, so it needs its CSP and every redirect and gate.
   // Next's own router prefetch is `next-router-prefetch`, an RSC fetch.
   const BROWSER_PREFETCH_HEADERS: Array<Record<string, string>> = [
     { purpose: "prefetch" },
@@ -531,7 +360,7 @@ describe("the proxy export Next.js actually runs", () => {
   );
 });
 
-describe("API auth and public headers survive the Clerk narrowing", () => {
+describe("API auth and public headers", () => {
   it("rejects an anonymous call to a route that requires a session", async () => {
     const response = await readPubPal(new Request("https://pubmaxxing.com/api/pub-pal"));
 

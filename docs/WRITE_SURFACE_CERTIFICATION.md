@@ -269,7 +269,7 @@ Social access is Supabase-only. `GET /api/social/access` calls
 `resolveSocialAccess`, which accepts the caller's verified Supabase bearer or
 resume cookie and reads the server-owned product account and profile. It accepts no account ID, handle, or email from a
 request body. When `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`, it returns preview before
-session or account work. There is no Social access POST, Clerk session check,
+session or account work. There is no Social access POST,
 Yoti migration, or account migration RPC in this path.
 
 Social post and Crew writes use one account boundary. Their routes call

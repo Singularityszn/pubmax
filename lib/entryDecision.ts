@@ -69,9 +69,7 @@ export function decideEntry(ctx: EntryContext, firstRunHref: Route = ONBOARDING_
   return { kind: "stay", reason: "web-default" };
 }
 
-// ---------------------------------------------------------------------------
 // Live probes (client only; every export above stays DOM-free)
-// ---------------------------------------------------------------------------
 
 /**
  * Installed-PWA standalone launch probe. SSR-safe (false on the server).

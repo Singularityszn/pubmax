@@ -5,8 +5,7 @@
    A night surface is OLED-dark in BOTH themes on purpose (the same way the map's
    dusk signature is), so it defines a local dark palette rather than inheriting
    the page's per-theme tokens. The values mirror the design system's dark column
-   (docs/DESIGN_SYSTEM.md — the same set the prototypes in
-   docs/design-explorations/night-crawl used). Coral owns the CTA here and in
+   (docs/DESIGN_SYSTEM.md). Coral owns the CTA here and in
    the shipped dark theme; amber remains a route and price signal.
 
    The quarantined Bungee display face is deliberately NOT adopted here, so this

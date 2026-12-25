@@ -13,9 +13,7 @@ import { planStateResult, planStore } from "@/lib/planStore";
 import { startStopChanged } from "@/lib/planRoute";
 import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 
-type Context = { params: Promise<{ id: string; proposalId: string }> };
-
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/proposals/[proposalId]/decision">): Promise<Response> {
   const limiterKey = `plan-proposal-decision:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

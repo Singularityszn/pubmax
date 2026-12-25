@@ -1,5 +1,3 @@
-"use client";
-
 import type { AskWorkSpot } from "@/lib/ask/types";
 
 import "./palWorkSpotDetails.css";

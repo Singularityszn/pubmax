@@ -9,8 +9,6 @@ import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
 
-type RouteContext = { params: Promise<{ handle: string }> };
-
-export async function POST(request: Request, context: RouteContext): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/profiles/[handle]/cover/report">): Promise<Response> {
   return handleProfileImageReport(request, (await context.params).handle, "cover");
 }

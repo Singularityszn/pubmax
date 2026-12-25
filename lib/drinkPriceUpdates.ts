@@ -1,6 +1,6 @@
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { isFiniteNumber } from "@/lib/finiteNumber";
-// Permissible-source DRINK price refresh layer (E2 of docs/PRD_ALL_DRINKS.md).
+// Permissible-source DRINK price refresh layer.
 //
 // This mirrors lib/priceUpdates.ts exactly, but targets a per-drink row on the
 // E1 drinks menu (drink name + category + price) instead of a single per-venue

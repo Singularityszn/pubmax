@@ -42,7 +42,7 @@ Warm, decisive, local — like a friend who already knows the good pint streets.
 
 ## Color decision (locked)
 
-Explored in `docs/design-explorations/`. **Ship A for light, B for dark — not a blend.**
+**Ship A for light, B for dark — not a blend.**
 
 The [visual specification](DESIGN.md#2-colors) owns each theme's colour roles.
 The [engineering guide](docs/DESIGN_SYSTEM.md#where-things-live) identifies the runtime token owners.

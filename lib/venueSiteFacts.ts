@@ -6,19 +6,18 @@
 
 import type { OpeningWindow, WeeklyOpeningHours } from "@/lib/busyness";
 import { DAY_MS } from "@/lib/dayMs";
+import type { StatedSiteHours } from "@/lib/harvest/pubSiteHoursAndDogs";
 import { OPENING_EVIDENCE_FRESH_DAYS } from "@/lib/planRouteEvidence";
 import { PLACES_REFRESH_DAYS, placesOpeningHours } from "@/lib/placesEnrichment";
 import type { Venue } from "@/lib/venues";
 
 type VenueSiteDogs = { policy: "welcome" | "not-allowed"; evidence: string };
-type VenueSiteHours = { hours: WeeklyOpeningHours; statedDays: number[]; evidence: string };
-
 export type VenueSiteFacts = {
   sourceUrl: string;
   /** The day the page was read, YYYY-MM-DD. */
   readOn: string;
   dogs?: VenueSiteDogs;
-  hours?: VenueSiteHours;
+  hours?: StatedSiteHours;
 };
 
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -30,8 +29,8 @@ function asWindow(value: unknown): OpeningWindow | null {
     CLOCK.test(window.opens) && CLOCK.test(window.closes) ? { opens: window.opens, closes: window.closes } : null;
 }
 
-function asHours(value: unknown): VenueSiteHours | null {
-  const record = value as Partial<VenueSiteHours> | null;
+function asHours(value: unknown): StatedSiteHours | null {
+  const record = value as Partial<StatedSiteHours> | null;
   if (!record || typeof record.evidence !== "string" || !record.hours || typeof record.hours !== "object") return null;
   const hours: WeeklyOpeningHours = {};
   for (const [day, windows] of Object.entries(record.hours)) {

@@ -1,5 +1,3 @@
-"use client";
-
 import { accountBoundFetch, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {

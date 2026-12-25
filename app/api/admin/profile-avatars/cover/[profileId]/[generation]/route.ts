@@ -16,9 +16,7 @@ import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
 
-type RouteContext = { params: Promise<{ profileId: string; generation: string }> };
-
-export async function GET(request: Request, context: RouteContext): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/admin/profile-avatars/cover/[profileId]/[generation]">): Promise<Response> {
   if (!isModerator(request)) {
     return publicApiError("Moderator access required.", "FORBIDDEN", 403, {
       headers: { "Cache-Control": "private, no-store" },

@@ -1,5 +1,3 @@
-"use client";
-
 // The pub somebody shared with you, as a card that opens the map on it, with a
 // second door to a plan that starts there.
 //

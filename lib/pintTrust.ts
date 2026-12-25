@@ -362,7 +362,6 @@ export function trustChipStateFor(
   return venuePriceLaneUncheckedBy(report) !== null ? "unchecked" : "logged-once";
 }
 
-// ---------------------------------------------------------------------------
 // THE OVERVIEW'S ONE PRICE DOOR.
 //
 // Captain's rule (core-loop battle test L03, 5 Sept 2026): one button system,
@@ -391,7 +390,6 @@ export function trustChipStateFor(
 // Nothing here decides a figure, a colour or a standing: the label is worded
 // over the lane's own observed figure, and the door wears the brass action
 // treatment rather than a band, because a door is not a price.
-// ---------------------------------------------------------------------------
 
 /** The three door kinds. A surface renders the one it is handed and no other. */
 type OverviewPriceDoorKind = "log" | "confirm" | "choose";

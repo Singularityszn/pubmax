@@ -134,6 +134,7 @@ afterEach(async () => {
 });
 
 describe("Send on WhatsApp carries the absolute invite page URL", () => {
+
   it("keeps sign-in blocked when the retained owner changes", async () => {
     bindDeviceAccountOwner("other", localStorage, sessionStorage);
     viewer.user = null;
@@ -142,6 +143,18 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(container.textContent).toContain("Still checking your sign-in");
+  });
+
+  it("accepts an authenticated session whose user has not loaded yet", async () => {
+    viewer.user = null;
+    viewer.state = "authenticated";
+    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
+    const open = vi.fn().mockReturnValue({} as Window);
+    vi.stubGlobal("open", open);
+    expect(container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.href).toContain("https://wa.me/");
+    act(() => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(viewer.push).not.toHaveBeenCalled();
   });
   it.each(["signin", "signup", "claim"])("resumes a guest's Send in the same tab once after %s", async (door) => {
     viewer.user = null;

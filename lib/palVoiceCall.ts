@@ -55,7 +55,6 @@ function palVoiceMinutesLeftLine(minutes: number): string {
   return `At least ${minutes} ${minutes === 1 ? "minute" : "minutes"} of voice left this month`;
 }
 
-/** The /pal panel's one status line for the call. */
 export function palVoicePanelStatus(call: { starting: boolean; live: boolean; speaking: boolean; ended: PalVoiceEnded | null; palName: string }): string {
   if (call.starting) return "Starting voice";
   if (call.live) return call.speaking ? "Pal is talking" : "Pal is listening";

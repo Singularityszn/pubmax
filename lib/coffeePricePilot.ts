@@ -1,5 +1,4 @@
 // Shoreditch coffee pilot: named drinks, harvest words and misread guards.
-// -------------------------------------------------------------------------
 // PR 1 of the coffee pilot fences the UK price reader so tea, water and
 // affogato never file as coffee, matcha counts as a coffee word, and flat
 // white, latte and matcha latte never collapse to one figure. The 85 legacy

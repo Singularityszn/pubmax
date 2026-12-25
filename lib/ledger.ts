@@ -7,7 +7,7 @@ import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 
 import { formatGbp } from "@/lib/formatGbp";
 
-// The Ledger (issue #25, PRD_FOR_FABLE.md § "The Spill"): a large-text,
+// The Ledger (issue #25): a large-text,
 // voice-friendly logbook rendering of a venue's Pint Drops — "the story of
 // this place" for the Boomer/Gen-X reading surface. This module is the ONE
 // pure seam: turn a venue's visible Pint Drops into dated logbook entries,

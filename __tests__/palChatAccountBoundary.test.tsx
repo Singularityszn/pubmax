@@ -72,6 +72,13 @@ async function submit(text: string) {
   await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
 }
 
+async function lapseSession() {
+  await act(async () => {
+    setProviderIdentity("supabase", null);
+    setProviderIdentity("supabase", "account-a");
+  });
+}
+
 async function expectAnswer() {
   await act(async () => { await vi.dynamicImportSettled(); });
   expect(container.textContent).toContain("Your sourced answer.");
@@ -159,6 +166,34 @@ it("never sends the old owner's question, history or thread under the new accoun
     query: "A new conversation for account B", cityId: "london", threadId: "conv_accountb2",
     turns: [{ role: "assistant", content: "Private opening for Bearer account-b-token" }],
   } });
+});
+
+it("restores Send and New conversation after a session lapse cancels an ask without changing the chat owner", async () => {
+  const input = container.querySelector<HTMLInputElement>(".palChatInput")!;
+  await submit("A question cancelled by a session lapse");
+  await policyStarted;
+  await typeQuery("My same-owner recovery question");
+  expect(container.querySelector<HTMLButtonElement>(".palChatSend")!.disabled).toBe(true);
+  expect(container.querySelector<HTMLButtonElement>(".palChatReset")!.disabled).toBe(true);
+
+  await lapseSession();
+  await vi.waitFor(async () => {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.querySelector(".palChatBubble--pending")).toBeNull();
+    expect(container.querySelector<HTMLButtonElement>(".palChatSend")!.disabled).toBe(false);
+    expect(container.querySelector<HTMLButtonElement>(".palChatReset")!.disabled).toBe(false);
+  });
+  expect(container.querySelector(".palChatInput")).toBe(input);
+  expect(input.value).toBe("My same-owner recovery question");
+  await act(async () => { releasePolicy(); await policyLoaded; });
+  expect(posts).toEqual([]);
+
+  await submit("My same-owner recovery question");
+  await expectAnswer();
+  expect(posts).toEqual([{ token: "Bearer account-a-token", body: {
+    query: "My same-owner recovery question", cityId: "london", threadId: "conv_accounta1",
+    turns: [{ role: "assistant", content: "Private opening for Bearer account-a-token" }],
+  } }]);
 });
 
 it("rejects an account change before the provider has rendered the replacement chat", async () => {

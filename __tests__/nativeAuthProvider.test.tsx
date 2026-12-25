@@ -135,7 +135,7 @@ beforeEach(async () => {
   h.readHint.mockImplementation(async () => ({ status: h.bootstrapOffline ? "unavailable" : "absent" }));
   h.redeem.mockResolvedValue({ status: "none" });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
   expect(container.textContent).toBe("signed-out");
 });
 afterEach(async () => {
@@ -267,7 +267,7 @@ describe("tab-local private state across account events", () => {
     if (stage === "initial") vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
     else h.bootstrapOffline = true;
     await act(async () => {
-      root.render(createElement(AuthProvider, { key: "cookie", clerkIntegrationConfigured: false }, createElement(Probe)));
+      root.render(createElement(AuthProvider, { key: "cookie" }, createElement(Probe)));
     });
     if (stage === "retry") {
       h.bootstrapOffline = false;
@@ -358,7 +358,7 @@ describe("tab-local private state across account events", () => {
     h.readHint.mockResolvedValue({ status: "present", hint: { maskedEmail: null } });
     await act(async () => root.unmount());
     root = createRoot(container);
-    await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+    await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
     expect(container.textContent).toBe("original");
     expect(sessionStorage.getItem(rotaKey)).toBe(savedOrder);
   });
@@ -449,7 +449,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     };
     try {
       await act(async () => {
-        root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
+        root.render(createElement(AuthProvider, null, createElement(Probe)));
       });
       await act(async () => { await vi.runAllTimersAsync(); });
       expect(readProviderAuthState("supabase")).toBe("unavailable");

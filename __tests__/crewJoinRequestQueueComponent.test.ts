@@ -34,7 +34,7 @@ const state = vi.hoisted(() => ({
   decisions: [] as string[],
   visibility: "open" as "open" | "friends",
   identityResolved: true,
-  provider: "supabase" as "clerk" | "supabase" | "signed-out",
+  provider: "supabase" as "supabase" | "signed-out",
   providerUserId: "supabase-actor-a" as string | null,
   accountRevision: 1,
   decisionFails: false,

@@ -73,7 +73,7 @@ describe("the profile message control waits for the live session", () => {
     expect(html).not.toContain("Sign in to message");
   });
 
-  it("does not ask an authenticated Clerk account for a Supabase sign-in", () => {
+  it("does not ask an authenticated account to sign in before its user loads", () => {
     const html = messageButton({ user: null, handle: "someone", providerAuthState: "authenticated" });
     expect(html).not.toContain("Sign in to message");
   });

@@ -1,6 +1,6 @@
 # Launch plan, 1 November 2026
 
-A dated record. The captain asked three questions: is the app ready for Product Hunt today, what is missing in UI, UX, design, speed, reliability and cost, and what do Beli, OpenTable and Airbnb have that PUBMAXX does not. The captain answered 15 decision questions and approved this plan on 1 November 2026. It extends the waves in [`PLG_STRATEGY.md`](PLG_STRATEGY.md) and follows on from [`LAUNCH_REVIEW_2026-10-30.md`](LAUNCH_REVIEW_2026-10-30.md). It does not start a parallel roadmap.
+A dated record. The captain asked three questions: is the app ready for Product Hunt today, what is missing in UI, UX, design, speed, reliability and cost, and what do Beli, OpenTable and Airbnb have that PUBMAXX does not. The captain answered 15 decision questions and approved this plan on 1 November 2026. It extends the waves in [`PLG_STRATEGY.md`](PLG_STRATEGY.md) and follows on from [`LAUNCH_REVIEW_2026-10-30.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/plans/LAUNCH_REVIEW_2026-10-30.md). It does not start a parallel roadmap.
 
 Sources: the code at `deb0cd2d`, the 30 October launch review, three read-only code reviews, live PostHog data, the live site and committed screenshots from 23 to 30 October.
 
@@ -91,7 +91,7 @@ The loop to prove in the beta: a crew plans, goes out, gets a recap, and plans a
 | OpenTable | Book a table, reminder, change or cancel | Booking deep links only | "Ask the pub for a table" for crews of 6 or more |
 | Partiful | Day-of reminders on the invite | No reminders | Email reminder |
 
-Already built or refused: see the Beli parity ledger in [`WEEK1_HYGIENE_BUILD_2026-10-30.md`](WEEK1_HYGIENE_BUILD_2026-10-30.md) section 2. Streaks, match scores and invite unlocks stay refused. The current mates board is described in [README features](../../README.md#features).
+Already built or refused: see the Beli parity ledger in [`WEEK1_HYGIENE_BUILD_2026-10-30.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/plans/WEEK1_HYGIENE_BUILD_2026-10-30.md) section 2. Streaks, match scores and invite unlocks stay refused. The current mates board is described in [README features](../../README.md#features).
 
 Desktop: the split view first, then a top bar of about 8 controls (it holds about 12), Messages as two panes, and a smaller consent bar.
 

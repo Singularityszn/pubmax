@@ -59,6 +59,7 @@ function committedPathsAtHead(): Set<string> {
 const COMMITTED_PATHS = committedPathsAtHead();
 
 describe("static asset prefixes", () => {
+
   it("keeps every static prefix out of the proxy on the canonical host", () => {
     for (const prefix of STATIC_ASSET_PREFIXES) {
       expect(

@@ -37,7 +37,6 @@ const EMPTY_SHADERS = [
 
 /** Source file under maplibre-gl/src, and the module compiled in its place. */
 const STUBS = {
-  // Globe projection.
   "geo/projection/globe_projection.ts": absentClass("GlobeProjection"),
   "geo/projection/vertical_perspective_projection.ts": absentClass("VerticalPerspectiveProjection"),
   "geo/projection/globe_covering_tiles_details_provider.ts": absentClass("GlobeCoveringTilesDetailsProvider"),

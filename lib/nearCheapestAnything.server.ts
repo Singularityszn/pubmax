@@ -39,7 +39,6 @@ import { venueGroupingKey, type Venue } from "@/lib/venues";
 const COKE_LENS = "soft-drink-lucia-special";
 const LABEL_MAX = 60;
 
-// ---------------------------------------------------------------------------
 // Which listed rows a lane may hold, by the row's own label.
 
 const NOT_A_GLASS_OF_WINE =

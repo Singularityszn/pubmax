@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Refresh the What's-On QUIZ payload (PRD_WHATS_ON B3) from the quiz
+ * Refresh the What's-On QUIZ payload from the quiz
  * suppliers' own public venue listings (first-party finders only):
  *
  *   Question One   https://questionone.com/venues/  (robots.txt: allowed)

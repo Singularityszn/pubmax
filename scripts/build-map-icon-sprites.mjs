@@ -42,11 +42,9 @@ if (check) {
   process.exit(0);
 }
 
-// ---------------------------------------------------------------------------
 // Serve the tree to the page. Every .ts module is transpiled on request with
 // the repo's own TypeScript and its `@/` imports pointed back at this origin,
 // so the browser resolves the same module graph the app bundles.
-// ---------------------------------------------------------------------------
 const ORIGIN = "http://map-icon-sprite.build";
 
 function moduleSource(path) {
@@ -140,10 +138,8 @@ async function drawTheme(browser, theme) {
   return drawn;
 }
 
-// ---------------------------------------------------------------------------
 // Packing: shelf rows in MAP_ICON_SPECS order. Deterministic, so the layout
 // is identical in both themes and only changes when the specs do.
-// ---------------------------------------------------------------------------
 function pack(icons) {
   const layout = {};
   let x = 0;
@@ -164,13 +160,11 @@ function pack(icons) {
   return { layout, width, height: y + rowHeight };
 }
 
-// ---------------------------------------------------------------------------
 // PNG: 8-bit RGBA, no interlace, no colour chunks, and filter type None on
 // every row. None is not only the cheapest to decode (the runtime inflates and
 // copies rows, components/map/canvas/iconSprite.ts decodeSpritePng), it is also
 // the smallest encoding measured for the original unsplit atlas. The icon
 // generation and loading contract is in docs/rules/components-map-canvas-and-pins.md.
-// ---------------------------------------------------------------------------
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;

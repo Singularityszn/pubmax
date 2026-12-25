@@ -427,8 +427,7 @@
        Each token keeps the exact numeric value already in use, so adopting it is
        a behaviour-preserving 1:1 swap (no stacking-order change). New chrome
        should reach for the nearest role token instead of picking a fresh magic
-       number. Migrated from ~25 scattered literals — see
-       docs/CODE_HEALTH_REMEDIATION.md. */
+       number. */
   --z-float: 50;             /* floating page controls: theme/legacy toggle, landing topbar */
   --z-backdrop: 80;          /* auth claim-night full-screen backdrop */
   --z-map-base: 450;         /* lowest map overlay: mapLegend, mapHeroCard */

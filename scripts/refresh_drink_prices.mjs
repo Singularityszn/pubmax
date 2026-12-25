@@ -1,4 +1,4 @@
-// Scheduled permissible-source DRINK price refresh (E2 of docs/PRD_ALL_DRINKS.md).
+// Scheduled permissible-source DRINK price refresh.
 //
 // This is the per-drink counterpart to scripts/refresh_prices.mjs (which
 // refreshes a venue's single cheapest-pint baseline). It targets the E1 drinks

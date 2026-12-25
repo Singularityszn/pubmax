@@ -350,10 +350,7 @@ export default function MapToolbar({
   venueKindsOnlyWhileHiding,
   onVenueKindVisibilityChange,
 }: MapToolbarProps) {
-  // Closed at rest (design judgement 2026-08-01, finding 2.15). The panel used
-  // to arrive open, so the toolbar block was a third layer over the map before
-  // the reader asked for anything.
-  // Same contract for the drink lane: closed at rest, and its control names the
+  // The drink lane is closed at rest, and its control names the
   // lane so a map showing cocktail prices never looks like the pint map.
   const [laneOpen, setLaneOpen] = useState(false);
   // The tray never rides a surface that has just opened. A pub drawer or the
@@ -549,9 +546,7 @@ export default function MapToolbar({
           </div>
         ) : null}
 
-        {/* The venue types, behind ONE control. They used to float over the map
-            as a permanent band at every width from 641px up; the reader opens
-            them now (PlanAstra item 9). Held until the viewport has answered,
+        {/* The venue types, behind ONE control. Held until the viewport has answered,
             because a phone reads the same toggles in its Filters sheet. */}
         {isMobile === false ? (
           <MapVenueKindFilter
@@ -612,10 +607,7 @@ export default function MapToolbar({
         {budgetChip}
       </div>
 
-      {/* Everything about the drink, behind the one control that names the
-          drink. The row used to carry a second "Drinks" button beside this
-          one, plus the pint-brand slot, so a reader met three controls for one
-          subject before touching a pin (walk finding B9). */}
+      {/* Everything about the drink, behind the one control that names the drink. */}
       {laneOpen && laneAvailable ? (
         <div ref={drinkChoicesRef} className="mapToolbarDrinkChoices" role="region" aria-label="Drink choices">
           <DrinkLanePicker

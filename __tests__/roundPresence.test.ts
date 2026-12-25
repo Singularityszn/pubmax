@@ -9,7 +9,7 @@ import {
 } from "@/lib/roundPresence";
 import type { RoundMemberDTO, RoundStopDTO } from "@/lib/rounds";
 
-// The pure "your crew is here" lens (docs/IDEAS_2026-07-07.md B6): it overlaps
+// The pure "your crew is here" lens: it overlaps
 // the Round's members with venue presence at the CURRENT stop. All cases run on
 // hand-built DTOs with an injected clock — no store, no env, no wall time. The
 // store owns presence persistence + its own TTL; here we prove the intersection,

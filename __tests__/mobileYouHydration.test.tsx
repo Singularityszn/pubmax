@@ -71,7 +71,7 @@ function Segment({ children }: { children: ReactNode }) {
   return children;
 }
 function App() {
-  return createElement(AuthProvider, { clerkIntegrationConfigured: false },
+  return createElement(AuthProvider, null,
     createElement(Probe),
     createElement(Segment, null,
       createElement(Suspense, { fallback: createElement("p", null, "Loading navigation") }, createElement(NavBoundary)),

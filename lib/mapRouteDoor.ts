@@ -37,7 +37,7 @@ const listeners = new Set<() => void>();
 
 function currentOwner(): RouteOwner {
   const supabase = readProviderAuthState("supabase");
-  if (supabase === "authenticated" || readProviderAuthState("clerk") === "authenticated") return "account";
+  if (supabase === "authenticated") return "account";
   return supabase === "signed-out" ? "guest" : "unsettled";
 }
 

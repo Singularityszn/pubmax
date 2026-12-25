@@ -1,5 +1,4 @@
 // Second-level drink taxonomy — the "any drink, not just the family" layer.
-// ---------------------------------------------------------------------------
 // lib/drinks.ts owns the closed category union shared by persistence and lenses.
 // Subtypes refine those categories without widening the union.
 // Category changes must preserve database, persona and glyph constraints.

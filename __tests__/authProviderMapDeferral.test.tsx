@@ -94,15 +94,16 @@ afterEach(async () => {
 });
 
 async function mount() {
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
 }
 
 describe("a signed-out reader opening the map", () => {
+
   it.each(["pointerdown", "keydown"])("prepares a visible email form on %s, but not on automatic focus", async (type) => {
     let finish!: () => void;
     h.sessionRead = new Promise((resolve) => { finish = () => resolve({ data: { session: null }, error: null }); });
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton)));
+      root.render(createElement(AuthProvider, null, createElement(SignInButton)));
     });
     const input = container.querySelector<HTMLInputElement>("input[type=email]")!;
     await act(async () => input.focus());

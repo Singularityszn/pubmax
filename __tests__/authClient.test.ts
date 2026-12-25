@@ -21,6 +21,7 @@ afterEach(() => {
 });
 
 describe("browser auth client", () => {
+
   it.each([
     ["current secret key", "sb_secret_server-only"],
     ["legacy service-role key", "e30.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature"],
@@ -99,7 +100,7 @@ describe("getAccessToken", () => {
     expect(readProviderAccountRevision()).toBe(revision);
   });
 
-  it("does not use a Clerk identity to accept an unowned Supabase session", async () => {
+  it("does not accept a Supabase session that no signed-in account owns", async () => {
     vi.stubGlobal("window", {});
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
@@ -107,13 +108,26 @@ describe("getAccessToken", () => {
       data: { session: { access_token: "old-supabase-token", user: { id: "account-a" } } },
     });
     createClient.mockReturnValue({ auth: { getSession } });
-    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
-    setProviderIdentity("clerk", "account-a");
     const { ensureSupabaseBrowser, getAccessToken } = await loadAuthClient();
     await ensureSupabaseBrowser();
 
     await expect(getAccessToken()).resolves.toBeNull();
     expect(getSession).toHaveBeenCalledOnce();
+  });
+
+  it("returns the token of the session the signed-in account owns", async () => {
+    vi.stubGlobal("window", {});
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
+    createClient.mockReturnValue({ auth: { getSession: vi.fn().mockResolvedValue({
+      data: { session: { access_token: "current-supabase-token", user: { id: "account-a" } } },
+    }) } });
+    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+    setProviderIdentity("supabase", "account-a");
+    const { ensureSupabaseBrowser, getAccessToken } = await loadAuthClient();
+    await ensureSupabaseBrowser();
+
+    await expect(getAccessToken()).resolves.toBe("current-supabase-token");
   });
 
   it("withholds a session read that crosses sign-out and return to the same account", async () => {

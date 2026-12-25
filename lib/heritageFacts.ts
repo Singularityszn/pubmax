@@ -9,19 +9,10 @@
 // payload. It never invents a fact, a source, or a citation — a malformed or
 // empty response degrades to [] rather than to anything fabricated.
 
+import type { HeritageFact } from "@/lib/heritage";
 import { HARVEST_LORE_SOURCE, isHttpsUrl } from "@/lib/harvestFold";
 
-// Mirror of lib/heritage's HeritageFact, redeclared here so the client bundle
-// never has to import that node-backed module just for the shape.
-export type HeritageFact = {
-  source: "osm" | "wikidata" | "wikipedia" | "seed" | "nhle" | "web";
-  fact: string;
-  sourceRef?: string;
-  /** ISO day the source was read. Kept only when it parses as a date. */
-  observedAt?: string;
-  /** Our own wording of what `sourceRef` says, checked against it. The source supports it but did not write it. */
-  paraphrase?: true;
-};
+export type { HeritageFact };
 
 // The only sources we render. An entry with any other (or missing) source is
 // dropped rather than surfaced under an unknown provenance. "nhle" is Historic

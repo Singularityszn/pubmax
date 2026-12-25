@@ -82,8 +82,6 @@ afterEach(async () => {
   container.remove();
   setProviderIdentity("supabase", null);
   setProviderAuthState("supabase", "signed-out");
-  setProviderIdentity("clerk", null);
-  setProviderAuthState("clerk", "signed-out");
   publishAuthActionState({ status: "signed-out", identityResolved: true });
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -139,6 +137,29 @@ describe("private cover rendering", () => {
       direct
         ? createElement(ProfileCoverImage, { src: COVER, alt: "Cover", width: 1200, height: 360 })
         : createElement(ProfileCoverCarousel, { covers: [COVER] }))));
+    expect(fetchCover).toHaveBeenCalledTimes(1);
+    expect(fetchCover.mock.calls[0]![0]).toBe(COVER);
+    expect(new Headers(fetchCover.mock.calls[0]![1]?.headers).get("Authorization")).toBeNull();
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("blob:approved-cover");
+  });
+
+  it.each([true, false])("waits for an unresolved session, then loads a public cover when it fails (direct: %s)", async (direct) => {
+    switchAccount(null);
+    setProviderAuthState("supabase", "unresolved");
+    publishAuthActionState({ status: "unknown", identityResolved: false });
+    auth.token = "stale-token";
+    const view = (providerAuthState: "unresolved" | "unavailable") => createElement(AuthFixture,
+      { userId: null, providerAuthState },
+      direct
+        ? createElement(ProfileCoverImage, { src: COVER, alt: "Cover", width: 1200, height: 360 })
+        : createElement(ProfileCoverCarousel, { covers: [COVER] }));
+    await act(async () => root.render(view("unresolved")));
+    expect(fetchCover).not.toHaveBeenCalled();
+
+    await act(async () => {
+      setProviderAuthState("supabase", "unavailable");
+      root.render(view("unavailable"));
+    });
     expect(fetchCover).toHaveBeenCalledTimes(1);
     expect(fetchCover.mock.calls[0]![0]).toBe(COVER);
     expect(new Headers(fetchCover.mock.calls[0]![1]?.headers).get("Authorization")).toBeNull();

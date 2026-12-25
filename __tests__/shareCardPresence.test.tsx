@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { NextRequest, type NextFetchEvent } from "next/server";
+import { NextRequest } from "next/server";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +52,6 @@ const CARDS = [
 async function open(path: string) {
   const response = await proxy(
     new NextRequest(`https://pubmaxxing.com${path}`, { headers: { host: "pubmaxxing.com" } }),
-    {} as NextFetchEvent,
   );
   const rewritten = response?.headers.get("x-middleware-rewrite");
   return { response, rewrittenTo: rewritten ? new URL(rewritten, "https://pubmaxxing.com").pathname : null };

@@ -163,11 +163,12 @@ afterEach(async () => {
 
 async function mount(): Promise<void> {
   await act(async () => {
-    root?.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(ViewerProbe)));
+    root?.render(createElement(AuthProvider, null, createElement(ViewerProbe)));
   });
 }
 
 describe("unowned auth callback confirmation", () => {
+
   it("keeps an existing account active when the reader cancels another account's callback", async () => {
     harness.existingSession = {
       access_token: "existing-access-b",

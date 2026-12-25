@@ -170,10 +170,6 @@ async function pickWantedNearby(
   return best;
 }
 
-/**
- * Resolve the one owed Step Out payload for this account, or null when nothing
- * place-bound is owed (no filler).
- */
 export async function selectOwedStepOutNudge(
   ownerActor: string,
   accountId: string,

@@ -10,9 +10,7 @@ import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { grantPlanMemberCollaboration, resolvePlanIdByInviteToken } from "@/lib/planStore";
 
-type Context = { params: Promise<{ id: string }> };
-
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/invites/redeem">): Promise<Response> {
   const limiterKey = `plan-invite-redeem:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

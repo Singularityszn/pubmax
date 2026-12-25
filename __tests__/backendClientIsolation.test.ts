@@ -1,13 +1,10 @@
 // Which backend client each surface actually pays for.
 //
-// U4 of docs/plans/SITE_SPEED_2026-09-01.md. The question the unit asks is
+// The question is
 // entry-point isolation rather than removal: is a heavy client parsed on a
 // route that does not use it?
 //
-// The 2026-09-01 production inventory and decoded-KB figures live in
-// docs/PERFORMANCE_BUDGETS.md under "What each route actually parses". This
-// file is the fence for its entry-point conclusions: Supabase stays dynamic
-// and off the critical path, and MapLibre stays on the map.
+// Supabase stays dynamic and off the critical path, and MapLibre stays on the map.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

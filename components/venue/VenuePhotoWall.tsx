@@ -30,8 +30,8 @@ import {
   VENUE_PHOTO_SIGN_IN_LINE,
   venuePhotoSignInHref,
   type VenuePhotoDTO,
-  type VenuePhotoPage,
   type VenuePhotoReadStatus,
+  type VenuePhotoPage,
 } from "@/lib/venuePhotos";
 
 import "./venuePhotoWall.css";
@@ -49,13 +49,7 @@ type VenuePhotoWallProps = {
   onContentChange?: (hasPhotos: boolean | null) => void;
 };
 
-type WallState = {
-  photos: VenuePhotoDTO[];
-  nextCursor: string | null;
-  status: VenuePhotoReadStatus;
-};
-
-const EMPTY: WallState = { photos: [], nextCursor: null, status: "ready" };
+const EMPTY: VenuePhotoPage = { photos: [], nextCursor: null, status: "ready" };
 
 function isPage(value: unknown): value is VenuePhotoPage {
   if (!value || typeof value !== "object") return false;
@@ -75,7 +69,7 @@ export default function VenuePhotoWall({
   // Where the sign-in door comes back to. The wall reads from three places, so
   // a hardcoded landing would send a bar-tab reader to the map.
   const pathname = usePathname();
-  const [wall, setWall] = useState<WallState>(EMPTY);
+  const [wall, setWall] = useState<VenuePhotoPage>(EMPTY);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);

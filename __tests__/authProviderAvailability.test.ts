@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   guardSocialAuthProvider,
-  loadClerkSocialAuthProviders,
   loadPhoneSignInAvailable,
   loadSocialAuthProviders,
   readSupabaseSocialAuthProviders,
@@ -26,44 +25,6 @@ function settingsResponse(external: Record<string, boolean>): Response {
   });
 }
 
-function clerkEnvironmentResponse(
-  social: Record<string, Record<string, unknown>>,
-): Response {
-  return new Response(JSON.stringify({ user_settings: { social } }), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
-}
-
-function clerkPublishableKey(): string {
-  return `pk_test_${Buffer.from("rare-trout-29.clerk.accounts.dev$").toString("base64")}`;
-}
-
-describe("Clerk social auth provider availability", () => {
-  it("reads enabled social strategies from Clerk's environment", async () => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", clerkPublishableKey());
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
-      clerkEnvironmentResponse({
-        oauth_google: { enabled: true, strategy: "oauth_google" },
-        oauth_apple: { enabled: false, strategy: "oauth_apple" },
-      }),
-    );
-
-    await expect(loadClerkSocialAuthProviders(fetchImpl)).resolves.toEqual({
-      google: true,
-      apple: false,
-      microsoft: false,
-    });
-    expect(fetchImpl).toHaveBeenCalledWith(
-      "https://rare-trout-29.clerk.accounts.dev/v1/environment",
-      expect.objectContaining({
-        cache: "no-store",
-        signal: expect.any(AbortSignal),
-      }),
-    );
-  });
-});
-
 function providerResponse(availability: {
   google: boolean;
   apple: boolean;
@@ -76,6 +37,7 @@ function providerResponse(availability: {
 }
 
 describe("same-origin social auth provider availability", () => {
+
   it("shares a refusal and allows the next provider read to recover", async () => {
     const fetchImpl = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response("Too many requests", { status: 429 }))
@@ -199,6 +161,7 @@ describe("Supabase social auth provider settings", () => {
 });
 
 describe("social OAuth provider guard", () => {
+
   it("does not start Apple OAuth when provider settings cannot be read", async () => {
     const start = vi.fn().mockResolvedValue({ error: null });
 
@@ -215,6 +178,7 @@ describe("social OAuth provider guard", () => {
 });
 
 describe("GET /api/auth/providers", () => {
+
   it("spends a per-address budget on the uncached recheck, which goes upstream every time", async () => {
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
@@ -241,6 +205,7 @@ describe("GET /api/auth/providers", () => {
 });
 
 describe("phone sign-in availability", () => {
+
   it("loads the flag from the same-origin route and treats anything else as unknown", async () => {
     const open = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ google: false, apple: false, microsoft: false, phone: true }), { status: 200 }),

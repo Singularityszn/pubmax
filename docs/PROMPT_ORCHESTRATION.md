@@ -2,7 +2,7 @@
 
 Status: contract + adoption guide
 Owner: fix/prompt-orchestration (standalone, branched from main)
-Source: `docs/DEEP_REVIEW_APP_2026-07-18.md` §1 (P1 ship-blocker)
+Source: [`docs/DEEP_REVIEW_APP_2026-07-18.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/DEEP_REVIEW_APP_2026-07-18.md) §1 (P1 ship-blocker)
 
 ## Why this exists
 

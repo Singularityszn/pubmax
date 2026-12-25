@@ -45,7 +45,7 @@ function Fixture({ surface, initialUser = null, addAccount = false }: { surface:
   const providerAuthState = user ? "authenticated" : "signed-out";
   const value: AuthContextValue = {
     user, session, loading: false, configured: true,
-    handle: null, identityResolved: true, identityUnavailable: false, clerkIntegrationConfigured: false,
+    handle: null, identityResolved: true, identityUnavailable: false,
     supabaseAuthState: providerAuthState, providerAuthState,
     accountRevision: readProviderAccountRevision(),
     retryIdentity: vi.fn(),
@@ -86,13 +86,13 @@ beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   window.history.replaceState(null, "", "/login");
   vi.stubGlobal("fetch", async () => Response.json({}));
-  setProviderIdentity("supabase", null); setProviderIdentity("clerk", null);
+  setProviderIdentity("supabase", null);
   start = vi.fn(); signOut = vi.fn(); cancel = vi.fn<AuthContextValue["cancelAuthAttempt"]>();
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
 });
 afterEach(async () => {
   await act(async () => root.unmount()); host.remove();
-  setProviderIdentity("supabase", null); setProviderIdentity("clerk", null);
+  setProviderIdentity("supabase", null);
   vi.unstubAllGlobals(); vi.restoreAllMocks();
 });
 

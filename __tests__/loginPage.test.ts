@@ -65,7 +65,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     loading: authState.current.loading,
     configured: authState.current.configured,
     supabaseAuthState: authState.current.supabaseAuthState,
-    clerkIntegrationConfigured: false,
     socialProviders: { google: true, apple: true , microsoft: false },
     socialProvidersResolved: true,
     signInWithGoogle: authActions.google,

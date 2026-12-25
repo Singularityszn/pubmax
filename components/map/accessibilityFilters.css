@@ -1,8 +1,3 @@
-/* Accessible-venue filters (PRD issue #28) — the small bits of styling the
-   accessibility section needs beyond the shared .panelSection/.toggles rules in
-   globals.css. Candle-lit palette via theme vars; nothing here overrides the
-   shared control styles, so keyboard focus + label hit-areas are inherited. */
-
 .accessibilityHint {
   margin: -4px 0 10px;
   color: var(--muted);

@@ -94,7 +94,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   if (!rootUnmounted) await act(async () => root.unmount());
-  setProviderIdentity("clerk", null);
   setProviderIdentity("supabase", null);
   container.remove();
   vi.clearAllMocks();
@@ -122,7 +121,7 @@ describe("active Plan account claim", () => {
   });
 });
 
-describe("the claim lifecycle across retries, interruptions and resume", () => {
+describe("the claim lifecycle across retries, account changes and resume", () => {
   const USER_A = "11111111-1111-4111-8111-111111111111";
   const USER_B = "22222222-2222-4222-8222-222222222222";
   const PLAN_ID = "13131313-1313-4131-8131-131313131313";

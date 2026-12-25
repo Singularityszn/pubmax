@@ -82,7 +82,6 @@ export type ZonePricedVenue = {
   chain?: boolean;
 };
 
-/** One zone's row in the pint index. */
 type ZonePintIndexRow = {
   zone: ZoneId;
   /** Chain-weighted median cheapest pint across priced venues in this zone, or null if gated. */

@@ -11,8 +11,6 @@ const providerState = vi.hoisted(() => ({
   supabaseOAuth: vi.fn(),
 }));
 
-const clerkState = vi.hoisted(() => ({ configured: true }));
-
 const identityRead = vi.hoisted(() => ({
   resolve: vi.fn<(...read: unknown[]) => Promise<null>>(async () => null),
 }));
@@ -229,7 +227,6 @@ beforeEach(() => {
     access_token: "shared-session",
     user: { id: "account-a" },
   };
-  clerkState.configured = true;
   providerState.supabaseOAuth.mockReset();
   providerState.supabaseOAuth.mockResolvedValue({ error: null });
   authAvailability.guard.mockReset();
@@ -288,7 +285,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
+          null,
           createElement(Consumer, { name: "visit" }),
           createElement(Consumer, { name: "weather" }),
         ),
@@ -330,7 +327,7 @@ describe("shared contribution auth invalidation", () => {
     expect(weatherActionCalled).toBe(false);
   });
 
-  it("keeps generic social sign-in on Supabase when Clerk account controls are available", async () => {
+  it("starts Google OAuth through Supabase", async () => {
     const container = globalThis.document.createElement("div");
     root = createRoot(container);
 
@@ -338,7 +335,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
+          null,
           createElement(Consumer, { name: "social" }),
         ),
       );
@@ -363,6 +360,41 @@ describe("shared contribution auth invalidation", () => {
     expect(authAvailability.loadSupabase.mock.calls.length).toBe(
       supabaseLoadCallsBeforeClick + 1,
     );
+    expect(providerState.supabaseOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: "http://localhost/auth-callback" },
+    });
+  });
+
+  it("starts Google OAuth through Supabase without a product session", async () => {
+    providerState.session = null;
+    const container = globalThis.document.createElement("div");
+    root = createRoot(container);
+
+    await commitReactWork(async () => {
+      root?.render(
+        createElement(
+          AuthProvider,
+          null,
+          createElement(Consumer, { name: "social" }),
+        ),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const auth = consumers.get("social")?.auth;
+    expect(auth).toBeDefined();
+    await commitReactWork(async () => {
+      await auth?.signInWithGoogle();
+    });
+
+    const start = authAvailability.guard.mock.calls[0]?.[1] as (() => Promise<unknown>) | undefined;
+    const load = authAvailability.guard.mock.calls[0]?.[2] as (() => Promise<unknown>) | undefined;
+    await load?.();
+    await start?.();
+
+    expect(authAvailability.loadSupabase).toHaveBeenCalled();
     expect(providerState.supabaseOAuth).toHaveBeenCalledWith({
       provider: "google",
       options: { redirectTo: "http://localhost/auth-callback" },

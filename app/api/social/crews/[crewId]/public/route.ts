@@ -14,7 +14,6 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Context = { params: Promise<{ crewId: string }> };
 const store = createSocialCrewStore();
 
 /**
@@ -23,7 +22,7 @@ const store = createSocialCrewStore();
  * authority. The Social Crews notice at /privacy#crews owns the public
  * disclosure contract. Joining remains on the verified Social route.
  */
-export async function GET(request: Request, context: Context): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/social/crews/[crewId]/public">): Promise<Response> {
   const { crewId } = await context.params;
   if (!isSocialCrewId(crewId)) return socialCrewPublicNotFoundResponse();
 

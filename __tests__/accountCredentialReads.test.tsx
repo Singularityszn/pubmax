@@ -35,7 +35,6 @@ beforeEach(async () => {
   await ensureSupabaseBrowser();
   viewer.signedIn = true;
   viewer.identityResolved = true;
-  setProviderIdentity("clerk", null);
   publishAuthActionState({ status: "signed-in", identityResolved: true });
   host = document.createElement("div");
   document.body.append(host);

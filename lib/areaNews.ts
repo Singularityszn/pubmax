@@ -5,8 +5,8 @@
 // so through the pure helpers below, so the join rules live in exactly one place.
 //
 // Provenance contract (owner's anti-slop rule): nothing here is invented. Each
-// entry carries a real sourceUrl + observedAt copied from the research sweeps
-// under docs/research/. Social-sourced price sightings are flagged
+// entry carries a real sourceUrl + observedAt copied from the research sweeps.
+// Social-sourced price sightings are flagged
 // confidence:"social" and are news-layer texture only — they must NEVER feed an
 // authoritative price surface (the Pint Index). venueMatch is attached only by
 // the conservative name+proximity matcher (scripts/lib/areaNewsMatch.mjs); when

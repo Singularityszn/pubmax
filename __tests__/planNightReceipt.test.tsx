@@ -50,6 +50,7 @@ import { planMemberCookieName } from "@/lib/planMemberCapability";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { __resetMemoryPlans, planStore } from "@/lib/planStore";
 
+
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -114,7 +115,6 @@ async function settle() {
 }
 
 beforeEach(() => {
-  setProviderIdentity("clerk", null);
   setProviderIdentity("supabase", null);
   calls = [];
   bodyRead = Promise.resolve();
@@ -139,7 +139,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
-  setProviderIdentity("clerk", null);
   setProviderIdentity("supabase", null);
   container.remove();
   vi.unstubAllGlobals();
@@ -334,10 +333,9 @@ describe("the private Night Receipt on the Plan page", () => {
   });
 });
 
-// AuthProvider publishes the Supabase account to the shared provider seam
-// before its children render. ClerkAuthRevision publishes Clerk later, which
-// aborts every action bound to the shared account signal.
-describe("a provider interruption while the same account stays signed in", () => {
+// AuthProvider publishes the account to the shared provider seam before its
+// children render. An account change aborts every action bound to its signal.
+describe("an account that departs during a read or a claim", () => {
   const held: Answer = ({ signal }) => new Promise<Response>((_resolve, reject) => {
     signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
   });
@@ -369,22 +367,6 @@ describe("a provider interruption while the same account stays signed in", () =>
     await settle();
     expect(receiptOnScreen()).toBeNull();
     expect(receiptReads()).toHaveLength(1);
-  });
-
-  it("claims the host seat again and then shows the receipt", async () => {
-    let bound = false;
-    claimAnswer = held;
-    receiptAnswer = async () => (bound ? json({ receipt: RECEIPT }) : refused());
-    await mountBoth();
-    expect(claims()).toHaveLength(1);
-    expect(receiptOnScreen()).toBeNull();
-    claimAnswer = async () => { bound = true; return json({ claimed: true }); };
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await settle();
-    expect(claims()).toHaveLength(2);
-    expect(claims()[0]?.signal?.aborted).toBe(true);
-    expect(claims()[1]?.signal?.aborted).toBe(false);
-    expect(receiptOnScreen()).not.toBeNull();
   });
 
   it("does not claim again for the departed account", async () => {

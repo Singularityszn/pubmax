@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Refresh the What's-On SPORT payload (PRD_WHATS_ON B2) from Greene King's own
+ * Refresh the What's-On SPORT payload from Greene King's own
  * public per-pub pages (first-party chain pages ONLY):
  *
  *   https://www.greeneking.co.uk/pubs/{region}/{slug}   (robots.txt: allowed)

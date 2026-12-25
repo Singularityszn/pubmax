@@ -1,6 +1,6 @@
 // The hot reads have ceilings too.
 //
-// U7 of docs/plans/SITE_SPEED_2026-09-01.md. perf/route-budgets.json says what
+// perf/route-budgets.json says what
 // a PAGE may cost; this is the same discipline one layer down, for the public
 // GETs the map, Today and Out spend on arrival. A page can hold every byte
 // budget it has and still lose the night because the read behind it took a

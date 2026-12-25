@@ -184,9 +184,8 @@ export function ComposerFields({
         </div>
       </fieldset>
 
-      {/* Visibility is now SECONDARY (PRD priority 2): the one-tap
-          destinations above are the primary lane pick; this segmented control
-          stays for fine-grained control and keeps the accessible radiogroup. */}
+      {/* The one-tap destinations above are the primary lane pick; this segmented
+          control keeps the accessible radiogroup. */}
       <fieldset className="visibilityField">
         <legend>Who sees this</legend>
         <div className="visibilitySegment" role="radiogroup" aria-label="Visibility">

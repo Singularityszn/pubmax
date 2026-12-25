@@ -176,7 +176,7 @@ beforeEach(async () => {
   });
   h.signOut.mockImplementation(async () => { h.session = null; h.subscriber?.("SIGNED_OUT", null); });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
   expect(container.querySelector("output")?.textContent).toBe("signed-out");
 });
 afterEach(async () => {
@@ -206,7 +206,7 @@ async function resetDocument(launchUrl: string, bootstrap?: Promise<unknown>) {
   h.launchUrl = launchUrl;
   if (bootstrap) h.bootstrap.mockReturnValue(bootstrap);
   root = createRoot(container);
-  await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))));
+  await act(async () => root.render(createElement(AuthProvider, null, createElement(Probe))));
 }
 function queueAuthLocks() {
   const queued: (() => Promise<void>)[] = [];
@@ -219,6 +219,7 @@ function queueAuthLocks() {
 }
 
 describe("installed iPhone email link, relay and App consumer", () => {
+
   it.each(["/u/you", "/map/bristol?sel=venue-1&drink=cocktail&contribute=price"])("returns the email session into the initiating app at %s", async (next) => {
     const draft = priceDraftForSignIn("venue-1", "cocktail", "5.20", next);
     await act(async () => { expect((await actions.signInWithEmail(" Native@Example.Test ", next, draft)).status).toBe("sent"); });
@@ -478,7 +479,7 @@ describe("mounted native cancellation with the installed canonical SDK", () => {
     h.realAuth = await actual.ensureSupabaseBrowser();
     expect(h.realAuth).not.toBeNull();
     root = createRoot(container);
-    await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))));
+    await act(async () => root.render(createElement(AuthProvider, null, createElement(Probe))));
     const { rememberDeviceAccount, readDeviceAccounts } = await import("@/lib/deviceAccountSessions");
     const originalLastActiveAt = 1_700_000_000_000;
     rememberDeviceAccount(localStorage, { userId: "original", refreshToken: "original-refresh", handle: "original_owner" }, originalLastActiveAt);
