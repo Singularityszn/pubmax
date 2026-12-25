@@ -9,8 +9,7 @@ import { listedDrinkCoverage } from "@/lib/listedDrinkCoverage";
 
 import FactBlock from "@/components/seo/FactBlock";
 import FaqBlock from "@/components/seo/FaqBlock";
-import JsonLd from "@/components/seo/JsonLd";
-import { faqItems, faqPageJsonLd, pintFactStats, type PricedPubLike } from "@/lib/pintFacts";
+import { faqItems, pintFactStats, type PricedPubLike } from "@/lib/pintFacts";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 
 const opts = { monthYear: "October 2026", observedDate: "2 October 2026", year: "2026" };
@@ -39,7 +38,6 @@ function documentFor(pubs: PricedPubLike[]) {
   const html = renderToStaticMarkup(<>
     <FactBlock stats={stats} {...opts} headingId="facts" title="Pint facts" />
     <FaqBlock items={items} headingId="faq" title="Questions" />
-    <JsonLd data={faqPageJsonLd(items)!} />
   </>);
   return { stats, document: new JSDOM(html).window.document };
 }
@@ -114,11 +112,9 @@ describe("fact prices keep their own evidence and population", () => {
     expect(document.querySelector(".factBlock a")).toBeNull();
   });
 
-  it("keeps the visible FAQ and parsed JSON-LD identical without attribution", () => {
+  it("keeps the visible FAQ free of attribution", () => {
     const { document } = documentFor(mixedPubs());
-    const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
     const answers = [...document.querySelectorAll(".faqAnswer")].map((node) => node.textContent);
-    expect(ld.mainEntity.map((item: { acceptedAnswer: { text: string } }) => item.acceptedAnswer.text)).toEqual(answers);
     const range = answers.find((answer) => answer?.includes("range from"));
     expect(range).toContain("Cheap lager");
     expect(range).not.toContain("cheap.example");

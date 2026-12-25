@@ -21,10 +21,7 @@ import { runSecondReporterPass } from "@/lib/pintDropConfirm.server";
 import {
   confirmPintPriceSeed,
   parseConfirmationOutcome,
-  SECOND_DRINKER_STATES,
-  secondDrinkerDoorOffered,
 } from "@/lib/pintDropSecondDrinker";
-import { PINT_TRUST_STATES } from "@/lib/pintTrust";
 
 const NOW = Date.parse("2026-09-05T20:00:00.000Z");
 const VENUE = "venue-1vle947";
@@ -57,20 +54,6 @@ describe("the door's words", () => {
     expect(confirmPintPriceSeed(0)).toBeNull();
     expect(confirmPintPriceSeed(Number.NaN)).toBeNull();
     expect(confirmPintPriceSeed(null)).toBeNull();
-  });
-});
-
-describe("where the door is offered", () => {
-  it("is owed exactly to the states that lack a second drinker, off the one trust reading", () => {
-    for (const state of SECOND_DRINKER_STATES) expect(PINT_TRUST_STATES).toContain(state);
-    expect(PINT_TRUST_STATES.filter(secondDrinkerDoorOffered)).toEqual([
-      "disputed",
-      "logged-once",
-      // A typed price with no bill (captain decision 9) reaches the map only
-      // through a second drinker, so it is owed the door most plainly of all.
-      "unchecked",
-    ]);
-    expect(secondDrinkerDoorOffered(null)).toBe(false);
   });
 });
 

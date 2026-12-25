@@ -3,7 +3,7 @@
 
 import type { Filters } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
-import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { type CityId } from "@/lib/cities";
 import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
@@ -33,34 +33,6 @@ async function resolveSeededCuratedCrawl(
     if (byId) return byId;
   }
   return matchBuiltIds(crawls, builtIds);
-}
-
-export async function buildMapSeedWithCuratedCrawl(
-  search: string,
-  cityId: CityId = DEFAULT_CITY_ID,
-): Promise<MapSeed> {
-  const seeded = new URLSearchParams(search).get("drink") === "beer" && !isDrinkShapeArrival(search)
-    ? buildMapSeed(search, cityId)
-    : seedCrawlState(search);
-  if (isDrinkShapeArrival(search)) {
-    return { ...seeded, activeCrawl: null, routeMapped: false };
-  }
-  const activeCrawl = seeded.unpricedPlan ? null : await resolveSeededCuratedCrawl(cityId, seeded.crawlId, seeded.builtIds);
-  if (activeCrawl) {
-    return {
-      ...seeded,
-      filters: filtersForCuratedCrawl(seeded.filters, activeCrawl),
-      altStyle: activeCrawl.altStyle ?? seeded.altStyle,
-      crawlId: activeCrawl.id,
-      activeCrawl,
-      routeMapped: true,
-    };
-  }
-  return {
-    ...seeded,
-    activeCrawl: null,
-    routeMapped: seeded.builtIds.length > 0,
-  };
 }
 
 export type CuratedCrawlHydration = {

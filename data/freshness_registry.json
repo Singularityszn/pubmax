@@ -134,20 +134,6 @@
       "rowExpiry": "areas.*.options.*.source.expiresAt"
     },
     {
-      "id": "pubmaxxing_seed",
-      "label": "PUBMAXXING all-drinks / history seed import",
-      "class": "episodic",
-      "artifact": "public/data/pubmaxxing_seed_snapshot.json",
-      "stamp": {
-        "kind": "field",
-        "pointer": "sourceImportedAt"
-      },
-      "cadence": "episodic — imported from the sibling pubmaxxing repo",
-      "stalenessBudgetHours": 8760,
-      "refreshWorkflow": "manual (npm run build:pubmaxxing-seed)",
-      "gate": "none"
-    },
-    {
       "id": "wetherspoons_directory",
       "label": "Wetherspoons first-party pub directory",
       "class": "episodic",

@@ -18,7 +18,6 @@ describe("the drop lane is read once", () => {
     'import { provisionalPriceDrop } from "@/lib/venues";',
     'import { mergeVenueDrops, provisionalPriceDrop as lone } from "@/lib/venues";',
     'import * as venues from "@/lib/venues";',
-    'import { confirmedPriceInputFor } from "@/lib/pintDropConfirmation";',
     'export { authoritativePriceDrop } from "@/lib/venues";',
   ])("refuses a lane of its own: %s", async (code) => {
     expect(await imports(code)).toHaveLength(1);

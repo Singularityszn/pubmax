@@ -37,13 +37,13 @@ describe("buildMapSeed", () => {
   });
 });
 
-describe("buildMapSeedWithCuratedCrawl", () => {
+describe("curatedCrawlHydrationFromSeed", () => {
   it("curated arrival hydrates the named crawl and maps the route", async () => {
-    const { buildMapSeedWithCuratedCrawl } = await import("@/lib/mapSeedCrawl");
-    const seed = await buildMapSeedWithCuratedCrawl("?crawl=victorian-soho");
-    expect(seed.activeCrawl?.id).toBe("victorian-soho");
-    expect(seed.crawlId).toBe("victorian-soho");
-    expect(seed.routeMapped).toBe(true);
+    const { curatedCrawlHydrationFromSeed } = await import("@/lib/mapSeedCrawl");
+    const hydration = await curatedCrawlHydrationFromSeed("?crawl=victorian-soho", "london");
+    expect(hydration?.crawl.id).toBe("victorian-soho");
+    expect(hydration?.crawlId).toBe("victorian-soho");
+    expect(hydration?.routeMapped).toBe(true);
   });
 });
 

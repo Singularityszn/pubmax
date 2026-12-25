@@ -1,10 +1,9 @@
 // THE VENUE TRUTH CONTRACT, table-driven over known / unknown / stale /
 // restricted combinations.
 //
-// Every case here is one of the seven distinctions in
-// `VENUE_TRUTH_DISTINCTIONS` said out loud. The three production readings that
-// started this (Astra finding F03, `GET /api/venue/venue-p7p18j`, 6 September
-// 2026) each appear as a named case, so the fix cannot silently come undone.
+// The three production readings that started this (Astra finding F03,
+// `GET /api/venue/venue-p7p18j`, 6 September 2026) each appear as a named
+// case, so the fix cannot silently come undone.
 
 import { describe, expect, it } from "vitest";
 

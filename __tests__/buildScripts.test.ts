@@ -62,7 +62,6 @@ describe("build scripts", () => {
       "build:map-search",
       "build:beer-prices",
       "build:reviewed-listings",
-      "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
       "build:uk-town-pints",

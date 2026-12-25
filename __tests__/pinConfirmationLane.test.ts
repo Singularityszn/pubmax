@@ -15,15 +15,15 @@
 // `authoritativePriceDrop` (lib/venues.ts) is now the one reading: the minted
 // confirmation first, the browser's re-derivation second and only as a
 // fallback. These cases run the seam the way usePintDrops runs it - drops fold
-// through `mergeVenueDrops`, the standing comes from `confirmedPriceInputFor`
+// through `mergeVenueDrops`, the standing comes from `pintTrustFor`
 // fed to `priceStandingFor`, and the pin is built by `pubsToGeoJSON`.
 
 import { describe, expect, it } from "vitest";
 
 import {
-  confirmedPriceInputFor,
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
+import { pintTrustFor } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
 import {
   authoritativePriceDrop,
@@ -163,7 +163,7 @@ describe("what the confirmation lane still refuses", () => {
     expect(defined(merged).latestContributorPrice).toBeNull();
     expect(defined(merged).cheapestPrice).toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
+      priceStandingFor({ confirmed: pintTrustFor(drops, NOW).confirmedPrice }).standing,
     ).toBe("none");
   });
 

@@ -15,13 +15,9 @@
 // Measured on production 6 September 2026, `GET /api/venue/venue-p7p18j`:
 //   amenities     every key false, while the source row states "" for each
 //   getIn.fit     "likely", while busyness.isOpen is "unknown", reportCount 0
-// Each of those is one of the distinctions below, published the wrong way round.
+// Each of those publishes one state as another.
 
 import { haversineKm } from "@/lib/haversine";
-
-/* ------------------------------------------------------------------ *
- * The distinctions, named once                                        *
- * ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ *
  * Amenities                                                           *

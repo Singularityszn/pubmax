@@ -263,21 +263,6 @@ export function faqItems(
   return items;
 }
 
-// Build a schema.org FAQPage graph node from FAQ items. Returns null when there
-// are no items so the caller omits the block entirely (no empty FAQPage).
-export function faqPageJsonLd(items: FaqItem[]): Record<string, unknown> | null {
-  if (items.length === 0) return null;
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: items.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
-    })),
-  };
-}
-
 function plural(count: number, word: string): string {
   return count === 1 ? word : `${word}s`;
 }

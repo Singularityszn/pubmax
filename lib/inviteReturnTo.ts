@@ -44,11 +44,3 @@ export function safeInviteReturnTo(raw: string | null | undefined): Route | null
     return null;
   }
 }
-
-export function inviteReturnToFromUrl(rawUrl: string): Route | null {
-  try {
-    return safeInviteReturnTo(new URL(rawUrl).searchParams.get("returnTo"));
-  } catch {
-    return null;
-  }
-}

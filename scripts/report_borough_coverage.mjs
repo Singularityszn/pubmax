@@ -114,7 +114,7 @@ function main() {
   lines.push("The London slim index the map reads is built by a deterministic, no-network chain over one committed source of truth — `public/data/pint_prices_app_dataset.json`:");
   lines.push("");
   lines.push("```");
-  lines.push("export:data (python, from data/*.csv)  ->  canonicalize:venues  ->  build:slim  ->  build:pubmaxxing-seed");
+  lines.push("export:data (python, from data/*.csv)  ->  canonicalize:venues  ->  build:slim");
   lines.push("```");
   lines.push("");
   lines.push("- **`export:data`** (`scripts/export_app_dataset_json.py`) rebuilds the app dataset from the committed CSV lineages under `data/` and assigns `primary_borough` via the same point-in-polygon classifier as `lib/londonBoroughPoint.mjs`. No keys, no network.");
