@@ -7,7 +7,7 @@ import {
   readRememberedArea,
   writeRememberedArea,
 } from "@/lib/nightPatches";
-import { orderPicksNear, type TonightPickDto } from "@/lib/todayBrief";
+import { nearestWeatherArea } from "@/lib/todayBrief";
 
 const soho = NIGHT_PATCHES[0];
 
@@ -54,50 +54,10 @@ describe("loadWhatsOnTonight near param", () => {
   });
 });
 
-function pick(id: string, lat: number | null, lng: number | null): TonightPickDto {
-  return {
-    id,
-    title: id,
-    placeName: id,
-    kind: "quiz",
-    kindLabel: "Quiz",
-    sourceLabel: "Org",
-    href: null,
-    external: false,
-    priceGbp: null,
-    lat,
-    lng,
-  };
-}
-
-describe("orderPicksNear (Today picks continuity)", () => {
-  const brixtonish = pick("brixton", 51.4627, -0.1145);
-  const sohoish = pick("soho", 51.5136, -0.1365);
-  const unlocated = pick("unlocated", null, null);
-
-  it("leads with the pick nearest the point; unlocated picks keep their order at the tail", () => {
-    const ordered = orderPicksNear(
-      [brixtonish, unlocated, sohoish],
-      { lat: soho.lat, lng: soho.lng },
-    );
-    expect(ordered.map((p) => p.id)).toEqual(["soho", "brixton", "unlocated"]);
-  });
-
-  it("no point: same array content in the same order (zero regression)", () => {
-    const input = [brixtonish, unlocated, sohoish];
-    expect(orderPicksNear(input, null).map((p) => p.id)).toEqual([
-      "brixton",
-      "unlocated",
-      "soho",
-    ]);
-  });
-
-  it("reorders, never drops or invents: same ids, same count", () => {
-    const input = [brixtonish, unlocated, sohoish];
-    const ordered = orderPicksNear(input, { lat: 51.4627, lng: -0.1145 });
-    expect([...ordered].sort((a, b) => a.id.localeCompare(b.id))).toEqual(
-      [...input].sort((a, b) => a.id.localeCompare(b.id)),
-    );
+describe("nearestWeatherArea", () => {
+  it("reads the forecast of the modelled area nearest the patch", () => {
+    expect(nearestWeatherArea("soho")).toBe("piccadilly-soho");
+    expect(nearestWeatherArea("clapham")).toBe("clapham");
   });
 });
 

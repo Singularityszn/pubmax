@@ -11,7 +11,6 @@ const VIEWER_COORDINATE_EGRESS_FILES = [
   "components/transport/DisruptionLine.tsx",
   "components/map/useVenueJourney.ts",
   "lib/venueJourney.ts",
-  "lib/lastTrainDestination.ts",
   "lib/whatsOnHandler.ts",
   "app/api/tonight-conditions/route.ts",
   "app/api/tfl-disruption/route.ts",

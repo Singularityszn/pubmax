@@ -28,7 +28,7 @@ export type HarvestDropCount = {
   count: number;
 };
 
-export type HarvestSourceOutcome = {
+type HarvestSourceOutcome = {
   sourceId: string;
   label: string;
   url: string;

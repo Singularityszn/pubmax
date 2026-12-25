@@ -87,11 +87,6 @@ delete process.env.CLERK_SECRET_KEY;
 // `on` cannot make a production-default test pass.
 delete process.env.NEXT_PUBLIC_DEMO_CONTENT;
 
-// The demo DRINK gate is the opposite default (opt-in, #1427), so the same
-// hermetic rule applies from the other side: a developer's local
-// NEXT_PUBLIC_DEMO_DRINKS=on must not make the production-default tests pass.
-delete process.env.NEXT_PUBLIC_DEMO_DRINKS;
-
 // Same trap again for the cron freshness plane (#485): the Vercel build env
 // carries real provider keys (EXA_API_KEY on Production), and the cron route
 // tests assert the documented keyless default (skip + warn). Letting ambient
@@ -102,13 +97,9 @@ delete process.env.EXA_API_KEY;
 delete process.env.FIRECRAWL_API_KEY;
 delete process.env.TICKETMASTER_API_KEY;
 
-// Search-provider tests own selection and spend limits. Keep their keyless
-// baseline independent from deployment Gateway and Tavily configuration.
-delete process.env.AI_GATEWAY_API_KEY;
+// The Tavily tests keep a keyless baseline whatever the deployment holds.
 delete process.env.VERCEL_OIDC_TOKEN;
 delete process.env.TAVILY_API_KEY;
-delete process.env.SEARCH_PROVIDER;
-delete process.env.SEARCH_GATEWAY_MAX_CALLS;
 
 // Same trap for the road-route plane: the walk-route provider (lib/walkRouteProvider.ts)
 // routes crawl legs through OpenRouteService when ORS_API_KEY is present. The

@@ -1,4 +1,5 @@
 import * as maplibregl from "maplibre-gl";
+import { keepLastMapPicture, openUnderLastMapPicture } from "./lastMapPicture";
 import { prepareOpeningStreets } from "./openingStreets";
 
 import {
@@ -58,6 +59,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
   if (phone.matches && (view.openingPadding || opensOnCityCamera(view, cityView))) {
     restorePhoneOpeningPadding(map);
   }
+  openUnderLastMapPicture(map);
   const poseOf = (): OpeningCameraPose => {
     const centre = map.getCenter();
     return {
@@ -69,6 +71,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
   };
   const constructedPose = poseOf();
   prepareOpeningStreets(map, constructedPose);
+  keepLastMapPicture(map, poseOf);
   // Padding moves the picture without moving the centre.
   const paddingOf = () => JSON.stringify(map.getPadding());
   const constructedPadding = paddingOf();

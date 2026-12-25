@@ -19,8 +19,7 @@ import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
-import { getNightAreasForCity, nearestRouteReadyNightArea, type NightAreaSlug } from "@/lib/nightAreas";
-import { budgetCeiling, clearPlannerHandoff, readPlannerHandoff } from "@/lib/onboardingFlow";
+import { getNightAreasForCity, type NightAreaSlug } from "@/lib/nightAreas";
 import { inferNightContext, type NightContext } from "@/lib/nightPlanning";
 import type { PlanBudgetSummary, PlanEndingRecommendation, PlanningConfidence, PlanRouteTotals } from "@/lib/planIntelligence";
 import type { MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
@@ -114,19 +113,9 @@ export function MobilePlanActivation({
 }) {
   const { user } = useAuth();
   const areas = getNightAreasForCity(cityId);
-  // The first-run journey leaves the patch and budget the reader gave. They
-  // are read once here and cleared in the effect below.
-  const [handoff] = useState(() => {
-    const held = readPlannerHandoff();
-    const patchArea = held?.patch
-      ? nearestRouteReadyNightArea(cityId, [held.patch.lng, held.patch.lat])
-      : null;
-    const ceiling = held?.budget ? budgetCeiling(held.budget) : null;
-    return { area: patchArea?.slug ?? null, pintCeiling: ceiling };
-  });
-  const [query, setQuery] = useState(() => handoff.pintCeiling ? `maximum £${handoff.pintCeiling} per pint` : "");
-  const [area, setArea] = useState<NightAreaSlug | null>(handoff.area ?? initialNightArea);
-  const [areaTouched, setAreaTouched] = useState(handoff.area !== null);
+  const [query, setQuery] = useState("");
+  const [area, setArea] = useState<NightAreaSlug | null>(initialNightArea);
+  const [areaTouched, setAreaTouched] = useState(false);
   const [daypart, setDaypart] = useState<NightContext["daypart"]>("evening");
   const [daypartTouched, setDaypartTouched] = useState(false);
   const [mood, setMood] = useState<(typeof MOODS)[number]>("lively");
@@ -160,10 +149,6 @@ export function MobilePlanActivation({
   const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
-
-  useEffect(() => {
-    clearPlannerHandoff();
-  }, []);
 
   // An edit made while the server is answering owns the next route.
   useEffect(() => () => { requestRef.current?.abort(); }, [request, route]);

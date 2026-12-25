@@ -150,25 +150,11 @@ describe("LastTrainCard venue switching", () => {
     });
   });
 
-  it("keeps the same request key when only the session destination changes", () => {
-    // Destination is client-only display state — changing it must not refetch TfL.
-    const base = lastTrainRequestKey({
-      lat: 51.515,
-      lng: -0.142,
-      venueName: "The Current Pub",
-    });
-    const again = lastTrainRequestKey({
-      lat: 51.515,
-      lng: -0.142,
-      venueName: "The Current Pub",
-    });
-    expect(again).toBe(base);
-    const readyState: LastTrainCardState = {
-      status: "ready",
-      requestKey: base,
-      data: lastTrainResult("Oxford Circus"),
-    };
-    expect(currentLastTrainState(readyState, again)).toBe(readyState);
+  it("keeps London and Manchester requests apart", () => {
+    expect(
+      lastTrainRequestKey({ lat: 53.48, lng: -2.24, venueName: "Pub", cityId: "manchester" }),
+    ).toContain("manchester");
+    expect(lastTrainRequestKey({ lat: 51.5, lng: -0.12, venueName: "Pub" })).toContain("london");
   });
 });
 
