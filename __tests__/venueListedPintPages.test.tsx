@@ -68,10 +68,10 @@ describe("the pint price on a pub page is the price on the map", () => {
       heading: heading?.textContent ?? null,
       prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
       searches: buttons.some((button) => button.textContent === "Find cheaper nearby"),
-      saving: Array.from(root.querySelectorAll(".pubPage__nearby strong")).at(-1)?.textContent ?? null,
+      saving: Array.from(root.querySelectorAll('[data-pub-action="cheaper"], .pubPage__nearby strong')).at(-1)?.textContent ?? null,
       heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
-      description: (await pubMetadata(props)).description,
+      ...await pubMetadata(props).then(({ title, description }) => ({ title, description })),
     };
   }
 
@@ -94,6 +94,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
     expect(before.description).toContain("Listed pint £4.19");
+    expect(before.title).toContain("| £4.19 pint");
     expect((await pubPage(PRICED, "Googlebot/2.1")).schema).toContain('"price":"4.19"');
     twoDrinkersLog(PRICED);
     try {
@@ -101,10 +102,11 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(after.heading).toBe("£5.55Pint price");
       expect(before.heading).toBe(`£4.19${after.heldLines}`);
       expect(after.prices).toEqual(["£4.19", "£5.55"]);
-      // The title and description of a person come at once, from the stored price.
-      expect(after.description).toBe(before.description);
+      expect(after.title).toContain("| Pint prices");
+      expect(after.description).not.toContain("£");
       const robot = await pubPage(PRICED, "Googlebot/2.1");
       expect(robot.prices).toEqual(["£5.55"]);
+      expect(robot.title).toBe(after.title);
       expect(robot.description).not.toContain("£");
       expect(robot.schema).toContain("BarOrPub");
       expect(robot.schema).not.toMatch(/price|offer/i);
@@ -139,6 +141,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(page.heading).toMatch(/^£\d+\.\d\dPint price$/);
     expect(page.schema).toContain("BarOrPub");
     expect(page.schema).not.toMatch(/price|offer|£/i);
+    expect(page.title).not.toContain("£");
     expect(page.description).not.toContain("£");
   });
 
@@ -346,7 +349,7 @@ describe("pint receipts on venue pages", () => {
   it("leaves the closed Railway Hotel out of nearby pubs at The Three Wishes", async () => {
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-togjfc" }) }));
-    const recommendations = root.querySelectorAll(".pubPage__nearby a");
+    const recommendations = root.querySelectorAll(".pubPage__next a, .pubPage__nearby a");
     expect(root.querySelector("h1")?.textContent).toContain("Three Wishes");
     const hrefs = Array.from(recommendations, (link) => link.getAttribute("href"));
     expect(hrefs).not.toContain("/pubs/venue-1ye0ic4");
@@ -383,7 +386,7 @@ describe("pint receipts on venue pages", () => {
     const read = await lookupVenueDetail("venue-dmtau6");
     if (read.status !== "found") throw new Error("Missing Goat Tavern");
     const metadata = await pubMetadata({ params });
-    expect(metadata.title).toMatch(/Goat Tavern.*W8 5NP.*Menu & pint prices/);
+    expect(metadata.title).toMatch(/^Goat Tavern, W8 5NP \| Menu & £\d+\.\d\d pint$/);
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
     expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe("/map?sel=venue-dmtau6");
@@ -410,7 +413,7 @@ describe("pint receipts on venue pages", () => {
           venue: { ...read.venue, name: "The Crown", locality: "London", primaryBorough: "Tower Hamlets", address: postcode },
         });
         const metadata = await pubMetadata({ params: Promise.resolve({ id: read.venue.id }) });
-        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode} | Pint prices`);
+        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode} | £6.50 pint`);
         expect(metadata.description).toContain("Listed pint £6.50 on");
       }
     } finally {

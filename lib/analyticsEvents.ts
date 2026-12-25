@@ -42,6 +42,8 @@ export const ANALYTICS_EVENTS = {
   pub_map_clicked: [],
   pub_price_list_clicked: [],
   pub_menu_clicked: [],
+  pub_cheaper_clicked: [],
+  pub_guide_clicked: [],
   pub_directions_clicked: [],
   pub_plan_clicked: [],
   map_pin_plan_shown: [],
