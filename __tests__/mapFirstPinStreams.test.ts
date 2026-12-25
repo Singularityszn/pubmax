@@ -3,10 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { MAP_CANVAS_READINESS_CEILING_MS } from "@/lib/mapCanvasAvailability";
 import {
   HELD_MAP_SECONDARY_STREAMS,
-  MAP_SECONDARY_STREAM_HOLD_CEILING_MS,
   mapSecondaryStreamsHeld,
 } from "@/lib/mapFirstPinStreams";
 
@@ -40,17 +38,6 @@ describe("mapSecondaryStreamsHeld", () => {
   it("releases on its own ceiling, so a hold is never a cage", () => {
     expect(mapSecondaryStreamsHeld({ ...held, holdCeilingLapsed: true })).toBe(
       false,
-    );
-  });
-});
-
-describe("the hold's ceiling", () => {
-  it("is derived from the shell's own patience for a canvas, never typed", () => {
-    expect(MAP_SECONDARY_STREAM_HOLD_CEILING_MS).toBe(
-      MAP_CANVAS_READINESS_CEILING_MS,
-    );
-    expect(read("lib/mapFirstPinStreams.ts")).toContain(
-      "MAP_SECONDARY_STREAM_HOLD_CEILING_MS = MAP_CANVAS_READINESS_CEILING_MS",
     );
   });
 });

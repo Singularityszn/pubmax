@@ -74,9 +74,6 @@ const OCCASION_ENGINE: Record<HapticOccasion, HapticEngine> = {
   "heading-aligned": { kind: "impact", style: "Light" },
 };
 
-/** Every occasion, in table order. The fence reads this rather than a copy. */
-export const HAPTIC_OCCASIONS = Object.keys(OCCASION_ENGINE) as HapticOccasion[];
-
 /** The engine an occasion plays on. Pure; exported for the contract test. */
 export function hapticEngineFor(occasion: HapticOccasion): HapticEngine {
   return OCCASION_ENGINE[occasion];

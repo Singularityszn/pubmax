@@ -14,7 +14,7 @@ import { formatSavedVenueCount } from "@/lib/savedListPresentation";
 //   artifact ("Every pint has a story.").
 //
 // Callers of the night-object builders:
-//   plan invite  app/plan/[id]        → ShareBar (via shareCopyForPlan)
+//   plan invite  app/plan/[id]        → ShareBar
 //   crawl story  app/crawls/[slug]    → ShareBar
 //   bar tab      app/pubs/[id]/BarTabSection.tsx → ShareBar
 //   venue        map VenueInspector   → useVenueShare
@@ -97,22 +97,6 @@ export function buildPlanInviteShareText(input: PlanInviteShareInput): string {
 }
 
 // ── Pint drop ──────────────────────────────────────────────────────────────
-
-export type PintDropShareInput = {
-  venueName: string;
-  priceGbp?: number | null;
-  // Display handle ("@old_ken" already resolved by the call site).
-  handle?: string | null;
-};
-
-export function buildPintDropShareText(input: PintDropShareInput): string {
-  const { venueName, handle } = input;
-  const price = gbp(input.priceGbp);
-  const opener = handle
-    ? `${handle} logged a pint at ${venueName}`
-    : `Logged a pint at ${venueName}`;
-  return `${opener}${price ? `, ${price}` : ""}. Logged on PUBMAXX.`;
-}
 
 // ── Crawl story ──────────────────────────────────────────────────────────────
 

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   citableNationalBenchmarks,
-  formatPublishedDay,
   isPublishedDay,
   isValidNationalPintBenchmark,
   nationalPintArc,
@@ -191,11 +190,6 @@ describe("national yardstick: the module", () => {
 
   it("returns no arc for a single figure", () => {
     expect(nationalPintArc(row)).toBeNull();
-  });
-
-  it("dates a citation to the day", () => {
-    expect(formatPublishedDay("2026-05-21")).toBe("21 May 2026");
-    expect(formatPublishedDay("not-a-date")).toBe("not-a-date");
   });
 });
 

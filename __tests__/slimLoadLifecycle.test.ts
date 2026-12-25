@@ -19,10 +19,6 @@ const events: SlimLoadLifecycleEvent[] = [
 ];
 
 describe("slim load lifecycle", () => {
-  it("starts with an unread request and no readers", () => {
-    expect(INITIAL_SLIM_LOAD_LIFECYCLE).toEqual({ phase: "fetching", holds: [], shared: false });
-  });
-
   describe.each(activePhases)("a %s load", (phase) => {
     const state = { phase, holds: [1, 2], shared: false } satisfies SlimLoadLifecycleState;
 

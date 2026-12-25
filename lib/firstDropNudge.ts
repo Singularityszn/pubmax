@@ -15,7 +15,6 @@ import {
   type ProvisionalPriceInput,
   type VenueBundlePrices,
 } from "@/lib/venuePriceLane";
-import type { TabKey } from "@/lib/venueInspectorTabs";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 /**
@@ -108,21 +107,4 @@ function hashVenueId(venueId: string): number {
 export function firstDropNudgeCopy(venueId: string): FirstDropCopy {
   const index = hashVenueId(venueId) % FIRST_DROP_VARIANTS.length;
   return FIRST_DROP_VARIANTS[index] ?? FIRST_DROP_VARIANTS[0];
-}
-
-/**
- * The composer-prefill intent the nudge CTA fires. The existing Pint Drop
- * composer is prefilled-for-this-venue purely by rendering on the Pints tab
- * with this venue's id (the composer loads its per-venue draft from venueId),
- * so "prefill" here is: switch to the Pints tab and open the composer for this
- * venue. Returned as a plain object so the wiring is unit-testable.
- */
-export type FirstDropComposerIntent = {
-  venueId: string;
-  tab: TabKey;
-  openComposer: true;
-};
-
-export function firstDropComposerIntent(venueId: string): FirstDropComposerIntent {
-  return { venueId, tab: "pints", openComposer: true };
 }

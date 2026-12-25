@@ -229,7 +229,6 @@ it.each(["account-handle"] as const)(
     const writableSession = blockStorageWrites("sessionStorage");
     await mountComposer();
     await openTune();
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe(query);
 
     advance(1000);
@@ -280,7 +279,6 @@ it.each(["account"].flatMap((seed) => ["title", "description"].flatMap((field) =
     blockStorageWrites("localStorage");
     if (sessionFails) blockStorageWrites("sessionStorage");
     await mountComposer();
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.body.textContent).not.toContain("could not be saved");
     if (field === "description") await openTune();
     advance(1000);

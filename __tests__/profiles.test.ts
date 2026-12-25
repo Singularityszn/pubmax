@@ -15,13 +15,7 @@ import {
   type ProfileDrop,
 } from "@/lib/profiles";
 import { handlePrefixLikePattern } from "@/lib/profileStore";
-import {
-  removeSaved,
-  upsertSaved,
-  isSaved,
-  groupByList,
-  type SavedPub,
-} from "@/lib/savedPubs";
+import { upsertSaved, isSaved, type SavedPub } from "@/lib/savedPubs";
 import { defined } from "@/__tests__/helpers/defined";
 
 function drop(overrides: Partial<ProfileDrop> = {}): ProfileDrop {
@@ -336,7 +330,7 @@ describe("deriveProfileFromDrops", () => {
   });
 });
 
-describe("upsertSaved / removeSaved — (venueId,listType) uniqueness", () => {
+describe("upsertSaved — (venueId,listType) uniqueness", () => {
   it("adds a new entry", () => {
     const list = upsertSaved([], saved());
     expect(list).toHaveLength(1);
@@ -359,46 +353,11 @@ describe("upsertSaved / removeSaved — (venueId,listType) uniqueness", () => {
     expect(isSaved(list, "v1", "Cheap Pint")).toBe(true);
   });
 
-  it("removeSaved deletes only the matching (venueId,listType)", () => {
-    let list = upsertSaved([], saved({ listType: "Want to Visit" }));
-    list = upsertSaved(list, saved({ listType: "Cheap Pint" }));
-    list = removeSaved(list, "v1", "Want to Visit");
-    expect(list).toHaveLength(1);
-    expect(isSaved(list, "v1", "Want to Visit")).toBe(false);
-    expect(isSaved(list, "v1", "Cheap Pint")).toBe(true);
-  });
-
-  it("removeSaved on a missing key is an idempotent no-op", () => {
-    const list = upsertSaved([], saved());
-    const after = removeSaved(list, "does-not-exist", "Want to Visit");
-    expect(after).toHaveLength(1);
-    // idempotent: removing again is stable
-    expect(removeSaved(after, "does-not-exist", "Want to Visit")).toHaveLength(1);
-  });
-
   it("does not mutate the input list (pure)", () => {
     const original = [saved()];
     const snapshot = JSON.stringify(original);
     upsertSaved(original, saved({ listType: "Cheap Pint" }));
-    removeSaved(original, "v1", "Want to Visit");
     expect(JSON.stringify(original)).toBe(snapshot);
-  });
-});
-
-describe("groupByList", () => {
-  it("groups by list type and sorts newest-first within a group", () => {
-    const groups = groupByList([
-      saved({ venueId: "a", listType: "Cheap Pint", savedAt: "2026-01-01T00:00:00.000Z" }),
-      saved({ venueId: "b", listType: "Cheap Pint", savedAt: "2026-03-01T00:00:00.000Z" }),
-      saved({ venueId: "c", listType: "Historic", savedAt: "2026-02-01T00:00:00.000Z" }),
-    ]);
-    expect(Object.keys(groups).sort()).toEqual(["Cheap Pint", "Historic"]);
-    expect(groups["Cheap Pint"]!.map((p) => p.venueId)).toEqual(["b", "a"]);
-    expect(groups["Historic"]).toHaveLength(1);
-  });
-
-  it("omits empty lists", () => {
-    expect(groupByList([])).toEqual({});
   });
 });
 

@@ -13,6 +13,16 @@ export function MapLocationNotices() {
         without the walking times. No AI model gets your point.
       </li>
       <li>
+        <strong>Walking directions on our map:</strong>{" "}when you tap
+        Walking directions, your browser asks for your exact location and follows it
+        while the walk is on screen. To find the streets, it sends your start,
+        rounded to four decimal places, roughly 7 to 11 metres in London, to our
+        {" "}<code>/api/walk-route</code> route. Our server passes that start and
+        the pub to openrouteservice, run by HeiGIT in Germany. It asks again only
+        if you leave the route. We don&rsquo;t keep your start, and the rest of
+        your walk stays in your browser.
+      </li>
+      <li>
         <strong>In the sun:</strong>{" "}to read the weather, the map finds the
         public night area nearest to the middle of your map. It sends the centre
         of that area to our <code>/api/tonight-conditions</code> route, not

@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  drinkCategoryFromText,
-  drinkTaxonomyFromText,
-} from "@/lib/drinkCategoryFromText";
+import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 
 describe("drinkCategoryFromText", () => {
   it("returns null for empty / unknown / non-string input", () => {
@@ -71,31 +68,6 @@ describe("drinkCategoryFromText", () => {
     expect(drinkCategoryFromText("Americano")).toBe("coffee");
     // Espresso martini stays a spirit/cocktail lane, not coffee.
     expect(drinkCategoryFromText("Espresso martini")).toBe("vodka");
-  });
-
-  it("returns one-level subtype and top-shelf evidence without changing legacy category order", () => {
-    expect(drinkTaxonomyFromText("Black rum")).toEqual({
-      category: "rum",
-      subtype: "rum-dark",
-      topShelf: false,
-    });
-    expect(drinkTaxonomyFromText("Japanese whisky")).toEqual({
-      category: "whisky",
-      subtype: "whisky-japanese",
-      topShelf: false,
-    });
-    expect(drinkTaxonomyFromText("Lagavulin 16")).toEqual({
-      category: "whisky",
-      subtype: "whisky-single-malt",
-      topShelf: true,
-    });
-    // Existing ordered mapper treats Negroni as gin. Subtype enrichment must
-    // refine that category, never reorder the closed top-level behavior.
-    expect(drinkTaxonomyFromText("Negroni")).toEqual({
-      category: "gin",
-      subtype: null,
-      topShelf: false,
-    });
   });
 
   it("uses subtype brand knowledge as a category fallback for real dataset labels", () => {

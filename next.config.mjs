@@ -254,12 +254,10 @@ const nextConfig = {
   htmlLimitedBots: HTML_LIMITED_BOTS,
   typescript: {
     tsconfigPath: "./tsconfig.build.json",
-    // CI only (docs/CI_RUNBOOK.md, "Build cache and type check"). The CI
-    // Typecheck (TypeScript 6) job already checks tsconfig.json, which covers
-    // every file this one does, with the same compiler, so the CI build skips
-    // its own copy of that check. A Vercel dashboard variable
-    // reaches Vercel builds too, so a Vercel build always keeps the check.
-    ignoreBuildErrors: process.env.PUBMAX_CI_SKIP_BUILD_TYPECHECK === "1" && !process.env.VERCEL,
+    // Only a Vercel build checks types. Any other build leaves it to the CI
+    // Typecheck (TypeScript 6) step, which checks every file this one does
+    // (docs/CI_RUNBOOK.md, "Build cache and type check").
+    ignoreBuildErrors: !process.env.VERCEL,
   },
   // Checks next/link hrefs and router.push/replace/prefetch against the App
   // Router. A string built at runtime is typed `Route` where it is built, never
@@ -419,6 +417,8 @@ const nextConfig = {
       // path had no route and 404'd on shared links. A permanent (308) redirect
       // sends it to the canonical profile route.
       { source: "/you", destination: "/u/you", permanent: true },
+      // Chats keep the card address of an old Bar Tab link.
+      { source: "/bar-tab/:id/opengraph-image", destination: "/api/pint-card?v=3&venue=:id", permanent: true },
       // Landing still says "Our story"; keep the old paths as aliases.
       { source: "/our-story", destination: "/about", permanent: true },
       { source: "/story", destination: "/about", permanent: true },

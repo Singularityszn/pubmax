@@ -5,7 +5,6 @@ import {
   buildCrawlShareText,
   buildHistoricPubShareText,
   buildPassportShareText,
-  buildPintDropShareText,
   buildPlanInviteShareText,
   buildSavedListShareText,
   buildVenueShareText,
@@ -61,29 +60,6 @@ describe("buildPlanInviteShareText", () => {
       }),
     ).toBe("Friday in Soho · 19:00 · 3 stops. Can you make it?");
   });
-});
-
-describe("buildPintDropShareText", () => {
-  it("names the finder and price when both are known", () => {
-    expect(
-      buildPintDropShareText({ venueName: "The Test Tavern", priceGbp: 4.5, handle: "@old_ken" }),
-    ).toBe("@old_ken logged a pint at The Test Tavern, £4.50. Logged on PUBMAXX.");
-  });
-
-  it("reads first-person without a handle", () => {
-    expect(buildPintDropShareText({ venueName: "The Test Tavern", priceGbp: 4.5 })).toBe(
-      "Logged a pint at The Test Tavern, £4.50. Logged on PUBMAXX.",
-    );
-  });
-
-  it.each([null, undefined, 0, -1, Number.NaN])(
-    "omits the price for dishonest/unknown value %s",
-    (priceGbp) => {
-      expect(buildPintDropShareText({ venueName: "The Test Tavern", priceGbp })).toBe(
-        "Logged a pint at The Test Tavern. Logged on PUBMAXX.",
-      );
-    },
-  );
 });
 
 describe("buildCrawlShareText", () => {

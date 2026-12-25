@@ -93,7 +93,7 @@ Today the slowest chain is lint and typecheck (5:02 to 8:14), then the productio
 
 ### Lever 2. Type-check the app code once, not twice (approved 2 Nov 2026)
 
-- **Change:** the CI build skips its own type check, because the CI TypeScript 6 check already checks a superset with the same compiler; since lever B it runs in its own job, `Typecheck (TypeScript 6)`. The CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`. `next.config.mjs` ignores the variable on Vercel, so a deploy build keeps the check.
+- **Change:** the CI build skips its own type check, because the CI TypeScript 6 check already checks a superset with the same compiler; since lever B it runs in its own job, `Typecheck (TypeScript 6)`. `next.config.mjs` sets `typescript.ignoreBuildErrors` in every build outside Vercel, so a deploy build keeps the check.
 - **Measured on this machine:** the whole `next build` took 83 seconds with the skip, against 377 seconds cold with the check. The log says `Skipping validation of types`.
 - **Saving:** about 3 minutes off the slowest chain on every code pull request (the measured `Running TypeScript` phase).
 - **What it gives up:** the CI build no longer proves the types on its own. The [CI runbook](../CI_RUNBOOK.md#build-cache-and-type-check) explains the separate type check and its merge enforcement.

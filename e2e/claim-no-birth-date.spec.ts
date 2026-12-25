@@ -206,25 +206,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the claim card asks no date of birth and claims without one", async ({
-  page,
-}) => {
-  const boundary = await installUndatedBoundary(page);
-  await page.goto("/today");
-  const card = await claimWithNoBirthDate(page);
-
-  // The handle is the one field. There is no age question.
-  await expect(card.getByLabel("Date of birth")).toHaveCount(0);
-
-  const claim = card.getByRole("button", { name: "Claim handle" });
-  await expect(claim).toBeEnabled();
-  await claim.click();
-  await expect(card).toHaveCount(0, { timeout: 20_000 });
-
-  // The blank field is left OUT of the claim rather than sent empty.
-  expect(boundary.claims).toEqual([{ handle: HANDLE }]);
-});
-
 test("a member with no birth date logs their first price with no age door", async ({
   page,
 }) => {

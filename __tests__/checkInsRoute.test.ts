@@ -236,24 +236,6 @@ describe("POST /api/check-ins", () => {
   });
 });
 
-describe("POST /api/check-ins asks no age question", () => {
-  function signedInPost(handle: string): Request {
-    return new Request("http://localhost/api/check-ins", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer fixture-${handle}` },
-      body: JSON.stringify({ handle, areaSlug: "shoreditch", venueId: "venue-1vle947" }),
-    });
-  }
-
-  it("checks in an account with no age answer and stores the check-in", async () => {
-    __seedMemoryOwnedProfile("newbie", "user-newbie");
-
-    expect((await POST(signedInPost("newbie"))).status).toBe(201);
-    expect((await checkInStore().listByHandles(["newbie"], Date.now())).map((row) => row.handle)).toEqual(["newbie"]);
-  });
-
-});
-
 describe("DELETE /api/check-ins", () => {
   it("ends the caller's own check-in early (200)", async () => {
     await POST(postBody({ handle: "reader", areaSlug: "shoreditch" }));

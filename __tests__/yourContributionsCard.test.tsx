@@ -63,8 +63,6 @@ describe("the You card counts what you mapped, never days running", () => {
     // What the reader saw on 6 Sep 2026, and may not see again.
     expect(host.textContent).not.toMatch(/streak/i);
     expect(host.textContent).not.toContain("1-day mapping");
-    expect(host.querySelector(".contribStreak")).toBeNull();
-    expect(host.querySelector(".contribStreakLabel")).toBeNull();
   });
 
   it("sends the bearer for the owner's private contribution counts", async () => {

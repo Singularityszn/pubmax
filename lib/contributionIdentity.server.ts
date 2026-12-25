@@ -9,8 +9,6 @@ import {
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { profileStore } from "@/lib/profileStore";
 
-export { CONTRIBUTION_HANDLE_REFUSAL } from "@/lib/contributionGateStatus";
-
 export type ContributionIdentityResolution =
   | {
       ok: true;

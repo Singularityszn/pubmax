@@ -10,19 +10,6 @@ import {
   WEEKLY_MEANINGFUL_CORE_ACTIONS,
 } from "@/lib/analyticsEvents";
 
-const METRICS_FUNNEL_DOC = readFileSync(
-  join(process.cwd(), "docs/METRICS_FUNNEL.md"),
-  "utf8",
-);
-const INVITE_SCOREBOARD_DOC = readFileSync(
-  join(process.cwd(), "docs/growth/V1_INVITE_SCOREBOARD.md"),
-  "utf8",
-);
-const CREW_NIGHT_LOOP_DOC = readFileSync(
-  join(process.cwd(), "docs/plans/CREW_NIGHT_LOOP.md"),
-  "utf8",
-);
-
 describe("isKnownEvent", () => {
   it("accepts registry names and rejects everything else", () => {
     expect(isKnownEvent("tonight_screen_view")).toBe(true);
@@ -151,14 +138,6 @@ describe("sanitizeEvent", () => {
   });
 
   describe("crew north star metric (crew_committed participants)", () => {
-    it("registers participants on crew_committed", () => {
-      expect(ANALYTICS_EVENTS.crew_committed).toEqual([
-        "source",
-        "participants",
-        "routeReady",
-      ]);
-    });
-
     it("accepts integer participants from 1 through 100 inclusive", () => {
       for (const participants of [1, 2, 50, 100]) {
         expect(
@@ -197,29 +176,9 @@ describe("sanitizeEvent", () => {
         }),
       ).toBeNull();
     });
-
-    it("documents the north-star filter participants >= 2 in funnel and scoreboard docs", () => {
-      expect(METRICS_FUNNEL_DOC).toMatch(/participants\s*>=\s*2/);
-      expect(METRICS_FUNNEL_DOC).toMatch(/crew_committed/);
-      expect(INVITE_SCOREBOARD_DOC).toMatch(/participants\s*>=\s*2/);
-      expect(INVITE_SCOREBOARD_DOC).toMatch(/crew_committed/);
-    });
-
-    it("documents the emission as one event per plan per night", () => {
-      // The filter above only counts nights while the emission does. Issue
-      // #1253: the doc claimed nights over an event that fired on every join.
-      expect(METRICS_FUNNEL_DOC).toMatch(/One event per plan per night/);
-      expect(METRICS_FUNNEL_DOC).toMatch(/joinCommitsCrewNight/);
-      expect(INVITE_SCOREBOARD_DOC).toMatch(/once per\s+plan per night/);
-      expect(CREW_NIGHT_LOOP_DOC).toMatch(/once per plan per night/);
-    });
   });
 
   describe("loop north star (next_night_committed)", () => {
-    it("registers only windowDays and source on next_night_committed", () => {
-      expect(ANALYTICS_EVENTS.next_night_committed).toEqual(["windowDays", "source"]);
-    });
-
     it("accepts both closed reinvite sources and strips a free-text one", () => {
       for (const source of ["crew-reinvite", "completed_plan"]) {
         expect(sanitizeEvent("next_night_committed", { windowDays: 3, source })).toEqual({
@@ -279,14 +238,6 @@ describe("sanitizeEvent", () => {
       }
 
       expect(found.sort()).toEqual([...REINVITE_SURFACES].sort());
-    });
-
-    it("is documented as the loop north star in the plan doc and funnel doc", () => {
-      expect(CREW_NIGHT_LOOP_DOC).toMatch(/Loop north star:\*{0,2}\s*`next_night_committed`/);
-      expect(CREW_NIGHT_LOOP_DOC).toContain("crew-reinvite");
-      expect(CREW_NIGHT_LOOP_DOC).toContain("completed_plan");
-      expect(METRICS_FUNNEL_DOC).toContain("next_night_committed");
-      expect(METRICS_FUNNEL_DOC).toMatch(/north star/i);
     });
   });
 

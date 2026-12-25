@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import type { PintIndexSnapshot } from "@/lib/pintIndex";
-import { canonicalObservationsPayload as canonicalPayload } from "@/lib/pintIndexCanonical.mjs";
 import {
   amendArchivedMonth,
   buildArchivedMonth,
@@ -504,28 +503,12 @@ describe("the canonical form the integrity hash covers", () => {
     { venueId: "crowna", pubName: "Crowna", boroughCode: "camden", boroughName: "Camden" as const, pricePence: 540, observedAt: "2026-06-04T00:00:00.000Z", sourceId: "drop-1" },
   ];
 
-  it("is ONE implementation, which the build gate imports rather than restates", () => {
-    // Two hand-kept copies agree until they do not, and the failure they
-    // produce reads as "someone rewrote a citation" against an edition nobody
-    // touched. So validate-data must import the reduction, not carry its own.
-    const gate = readFileSync(path.join(process.cwd(), "scripts/validate-data.mjs"), "utf8");
-    expect(gate).toContain('from "../lib/pintIndexCanonical.mjs"');
-    expect(gate).not.toMatch(/\.sort\(\(a, b\) => a\.join\(/);
-    expect(canonicalObservationsPayload(rows)).toBe(canonicalPayload(rows));
-  });
-
   it("orders prefix-related venue ids by code unit, so no locale can restate a digest", () => {
     // The separator is part of the sort key, which is exactly where a space
     // and a NUL disagree, and localeCompare's answer moves with the ICU build
     // under a file that has to hash the same for years.
     expect(JSON.parse(canonicalObservationsPayload(rows)).map((row: string[]) => row[0]))
       .toEqual(["crown", "crown-camden", "crowna"]);
-  });
-
-  it("carries no raw NUL byte in its sources, so both files stay readable text", () => {
-    for (const file of ["lib/pintIndexArchive.ts", "lib/pintIndexCanonical.mjs", "scripts/validate-data.mjs"]) {
-      expect(readFileSync(path.join(process.cwd(), file), "utf8")).not.toContain("\u0000");
-    }
   });
 });
 

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 // linkifier.
 import {
   cleanBody,
-  isParticipant,
   linkifyMentions,
   linkifyMessageBody,
   MAX_MESSAGE_BODY,
@@ -114,18 +113,6 @@ describe("normalizePair — lexicographic order + validity", () => {
     expect(normalizePair("", "sam")).toBeNull();
     expect(normalizePair("ken", "   ")).toBeNull();
     expect(normalizePair("!!!", "sam")).toBeNull();
-  });
-});
-
-describe("isParticipant — the courtesy check primitive", () => {
-  const pair = { handleA: "ken", handleB: "sam" };
-  it("accepts either participant (normalising the input)", () => {
-    expect(isParticipant(pair, "ken")).toBe(true);
-    expect(isParticipant(pair, "@Sam")).toBe(true);
-  });
-  it("rejects a non-participant and a blank handle", () => {
-    expect(isParticipant(pair, "mallory")).toBe(false);
-    expect(isParticipant(pair, "")).toBe(false);
   });
 });
 

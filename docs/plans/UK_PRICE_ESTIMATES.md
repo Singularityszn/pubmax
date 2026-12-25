@@ -59,10 +59,8 @@ ships a two-price basis fails the build rather than modelling nothing at runtime
 
 ### Every estimate names its own evidence
 
-`basis`, `sampleSize` and `computedAt` ride on every estimate, and
-`estimateBasisNote` prints the sample, because a figure modelled from four pubs
-and one modelled from four hundred are not the same claim and must not read the
-same.
+`basis`, `sampleSize` and `computedAt` ride on every estimate, because a figure
+modelled from four pubs and one modelled from four hundred are not the same claim.
 
 ## The basis table
 

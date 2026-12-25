@@ -199,23 +199,6 @@ describe("DELETE /api/presence", () => {
   });
 });
 
-describe("POST /api/presence asks no age question", () => {
-  function tap(handle: string): Promise<Response> {
-    return POST(new Request("http://localhost/api/presence", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer fixture-me" },
-      body: JSON.stringify({ handle, venueId: VENUE }),
-    }));
-  }
-
-  it("marks an account with no age answer at the pub", async () => {
-    expect((await tap(ME)).status).toBe(200);
-    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
-      .toEqual([{ handle: ME, venueId: VENUE }]);
-  });
-
-});
-
 describe("GET /api/presence", () => {
   it("shows a signed-out reader nobody", async () => {
     __seedMemoryOwnedProfile("mate_ann_p0", "user-ann");

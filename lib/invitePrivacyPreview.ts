@@ -1,9 +1,4 @@
-// Pure builder for the pre-acceptance Plan view.
-
-import type { PlanState } from "@/lib/plan";
-import { NIGHT_AREAS } from "@/lib/nightAreas";
-import type { VibeTally } from "@/lib/vibeTally";
-import { vibeChipById } from "@/lib/vibeChips";
+// What an invite shows before the guest accepts. `PlanSummary.tsx` maps the redacted Plan preview into it.
 
 export type InvitePrivacyPreviewDTO = {
   /** First crew member's display name; the plan host. */
@@ -19,52 +14,3 @@ export type InvitePrivacyPreviewDTO = {
   /** Human-readable accessibility summary from the night context, null when not set. */
   accessibilitySummary: string | null;
 };
-
-function formatStartLabel(startTime: string): string {
-  const parsed = Date.parse(startTime);
-  if (!Number.isFinite(parsed)) return "Time to be confirmed";
-  return new Date(parsed).toLocaleTimeString("en-GB", {
-    timeZone: "Europe/London",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function resolveAreaName(slug: string | null | undefined): string | null {
-  if (!slug) return null;
-  const area = NIGHT_AREAS.find((candidate) => candidate.slug === slug);
-  return area?.name ?? null;
-}
-
-function buildAccessibilitySummary(requirements: readonly string[]): string | null {
-  if (!requirements.length) return null;
-  return requirements.join(", ");
-}
-
-/**
- * Build a redacted preview DTO safe to show to pre-acceptance viewers.
- *
- * The returned object carries NO venueId or venueName values; the caller
- * must not expose `state.stops` to the uninvited viewer.
- */
-export function buildInvitePrivacyPreview(
-  state: PlanState,
-  vibeTally?: VibeTally | null,
-): InvitePrivacyPreviewDTO {
-  const hostName = state.crew[0]?.name ?? "Your host";
-  const areaName = resolveAreaName(state.context?.nightArea);
-  const startLabel = formatStartLabel(state.plan.startTime);
-  const stopCount = state.stops.length;
-  const topVibe = vibeTally?.top ?? null;
-  const vibeLabel = topVibe ? (vibeChipById(topVibe)?.label ?? null) : null;
-  const accessibility = state.context?.accessibility ?? [];
-  const accessibilitySummary = buildAccessibilitySummary(accessibility);
-  return {
-    hostName,
-    areaName,
-    startLabel,
-    stopCount,
-    vibeLabel,
-    accessibilitySummary,
-  };
-}

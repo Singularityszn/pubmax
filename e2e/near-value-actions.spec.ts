@@ -241,7 +241,6 @@ for (const layout of LAYOUTS) {
         expect(head!.y + head!.height).toBeLessThanOrEqual(caption!.y + 0.5);
         expect(caption!.y + caption!.height).toBeLessThanOrEqual(firstRow!.y + 0.5);
         await expect(rows.first().locator(".nmnCardPriceValue")).toBeInViewport();
-        await expect(rows.first().locator(".nmnCardTrust")).toHaveCount(0);
         await recordShot(page, testInfo, `near-first-answer-${layout.name}-${theme}`);
 
         expect(await storedIntent(page)).toBeNull();

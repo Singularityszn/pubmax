@@ -52,7 +52,7 @@ export interface CategoryColor {
 //
 // All light values clear 4.5:1 (WCAG AA normal text) except beer, which is
 // pinned to the brass accent (4.44) and used as a large glyph/accent — AA for
-// large text (3:1). Legacy Mode swaps in the darkened high-contrast set below.
+// large text (3:1).
 export const CATEGORY_COLORS: Record<DrinkCategory, CategoryColor> = {
   // beer → brass, on purpose — one identity with the map's cheapest-pint hue.
   beer: { light: "#9a6a24", dark: "#d3a44a", label: "Beer" },

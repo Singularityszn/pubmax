@@ -25,11 +25,10 @@ function write(root: string, path: string, source: string) {
 function makeFixture() {
   const root = mkdtempSync(join(tmpdir(), "pubmax-outer-discovery-"));
   temporaryRoots.push(root);
-  mkdirSync(join(root, "scripts"), { recursive: true });
-  copyFileSync(
-    join(process.cwd(), "scripts/harvest_outer_london_prices.mjs"),
-    join(root, "scripts/harvest_outer_london_prices.mjs"),
-  );
+  mkdirSync(join(root, "scripts/lib"), { recursive: true });
+  for (const path of ["scripts/harvest_outer_london_prices.mjs", "scripts/lib/venueMatch.mjs"]) {
+    copyFileSync(join(process.cwd(), path), join(root, path));
+  }
 
   write(
     root,

@@ -90,9 +90,7 @@ vi.mock("fs", async (importOriginal) => {
   return { ...actual, promises, default: { ...actual, promises } };
 });
 
-import BarTabCard from "@/app/bar-tab/[id]/opengraph-image";
 import LedgerPage, { generateMetadata as barTabMetadata } from "@/app/pubs/[id]/page";
-import { clampOgText } from "@/lib/ogCardText";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
 import { resetUkPriceBundleForTests, ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import * as venueDetailIndex from "@/lib/venueDetailIndex";
@@ -126,23 +124,6 @@ const NOT_FOUND = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
 async function render(page: (props: { params: Promise<{ id: string }> }) => Promise<unknown>, id: string) {
   const element = await page({ params: Promise.resolve({ id }) });
   return renderToStaticMarkup(createElement(() => element as React.ReactElement));
-}
-
-function visibleText(node: ReactNode): string {
-  if (node == null || typeof node === "boolean") return "";
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(visibleText).join("");
-  if (typeof node === "object" && "props" in node) {
-    return visibleText((node as { props?: { children?: ReactNode } }).props?.children);
-  }
-  return "";
-}
-
-async function renderCard(id: string): Promise<string> {
-  const response = (await BarTabCard({
-    params: Promise.resolve({ id }),
-  })) as unknown as { element: ReactNode };
-  return visibleText(response.element);
 }
 
 beforeEach(() => {
@@ -529,34 +510,23 @@ describe("the Hatton reader identity", () => {
     expect(JSON.stringify(await barTabMetadata({ params: Promise.resolve({ id: hatton.id }) }))).toContain(
       "Hatton Garden",
     );
-    expect(await renderCard(hatton.id)).toContain("Hatton Garden");
   });
 });
 
-describe("the Bar Tab share card", () => {
+describe("the pub page share title", () => {
   it("names the same pub the page title names", async () => {
     for (const [id, named] of [[venue.id, venue.name], [defined(mergedId), mergedCanonical.name], [FAMOUS_BAR_ID, FAMOUS_BAR_NAME]] as const) {
       const meta = await barTabMetadata({ params: Promise.resolve({ id }) });
       expect(String(meta.title).split(", ")[0]).toBe(named);
       expect(meta.openGraph?.title).toBe(`${named} · PUBMAXX`);
-      const card = await renderCard(id);
-      const painted = clampOgText(named, 36, "A London pub", {
-        collapseWhitespace: true,
-        collapseBeforeFilter: true,
-      });
-      expect(painted, id).not.toBe("A London pub");
-      expect(card, id).toContain(painted);
     }
   });
 
-  it("identifies a missing pub and keeps the generic poster", async () => {
+  it("identifies a missing pub", async () => {
     const meta = await barTabMetadata({
       params: Promise.resolve({ id: "venue-does-not-exist" }),
     });
-    const card = await renderCard("venue-does-not-exist");
     expect(meta.title).toBe("Pub not found");
-    expect(card).toContain("A London pub");
-    expect(card).not.toContain("the cheapest pint on the tab");
   });
 
   it("does not name a pub the page could not load", async () => {
@@ -566,19 +536,7 @@ describe("the Bar Tab share card", () => {
       { id: defined(mergedId), name: mergedCanonical.name },
     ]) {
       const meta = await barTabMetadata({ params: Promise.resolve({ id }) });
-      const card = await renderCard(id);
       expect(String(meta.title), id).not.toContain(name);
-      expect(card, id).not.toContain(name);
-      expect(card, id).toContain("A London pub");
-      expect(card, id).not.toContain("the cheapest pint on the tab");
     }
-  });
-
-  it("keeps the generic poster when the venue read throws", async () => {
-    venueLookup.throwNext = true;
-    const card = await renderCard(venue.id);
-    expect(card).toContain("A London pub");
-    expect(card).not.toContain(venue.name);
-    expect(card).not.toContain("the cheapest pint on the tab");
   });
 });

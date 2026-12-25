@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  errorMessageFrom,
-  findYourLotInviteFailureMessage,
-  INVITE_LINK_FALLBACK_MESSAGE,
-  OFFLINE_RETRY_MESSAGE,
-  inlineOfflineOrMessageJs,
-} from "@/lib/apiErrorMessage";
+import { errorMessageFrom } from "@/lib/apiErrorMessage";
 
 describe("errorMessageFrom", () => {
   it("turns generic rate-limit errors into retry guidance across API envelopes", () => {
@@ -50,33 +44,5 @@ describe("errorMessageFrom", () => {
 
     expect(body).toBeNull();
     expect(errorMessageFrom(body, "fallback")).toBe("fallback");
-  });
-});
-
-describe("inlineOfflineOrMessageJs", () => {
-  it("serializes offline and online messages into a browser expression", () => {
-    const onlineMessage = 'Could not copy "link". Try again.';
-
-    expect(inlineOfflineOrMessageJs(onlineMessage)).toBe(
-      `navigator.onLine===false?${JSON.stringify(OFFLINE_RETRY_MESSAGE)}:${JSON.stringify(onlineMessage)}`,
-    );
-  });
-});
-
-describe("FindYourLot invite failure copy", () => {
-  it("uses fallback for a structured error without leaking object coercion", () => {
-    const message = findYourLotInviteFailureMessage(
-      { error: { code: "X" } },
-      true,
-    );
-
-    expect(message).toBe(INVITE_LINK_FALLBACK_MESSAGE);
-    expect(message).not.toContain("[object Object]");
-  });
-
-  it("prefers offline copy when the browser is offline", () => {
-    expect(findYourLotInviteFailureMessage({ error: "Server error" }, false)).toBe(
-      OFFLINE_RETRY_MESSAGE,
-    );
   });
 });

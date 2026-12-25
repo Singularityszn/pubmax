@@ -76,8 +76,7 @@ now consumes `--ink-stamp-border/-radius/-tilt` (values were already identical).
   behaviour-sensitive and high-collision with live codex edits. Defer to a
   dedicated PR with codex paused.
 - **`globals.css` split into `tokens.css` + partials / delete LEGACY blocks.**
-  Large structural churn on the single hottest CSS file; the `html[data-legacy]`
-  blocks are an intentional theme MODE (LegacyToggle), not dead code. Defer.
+  Large structural churn on the single hottest CSS file. Defer.
 - **Bespoke empty states → `<EmptyState>`** and **`--cat-*` into ledger/bar-tab**
   are partially scoped; the remaining sites need product-tsx edits that overlap
   codex-hot files. Track for a follow-up.

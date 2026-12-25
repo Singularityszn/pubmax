@@ -57,6 +57,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { openDataSourceUrl } from "../lib/harvest/sourcePolicy.ts";
+import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 import {
   baseRowOwners,
   baseRowRefs,
@@ -98,26 +99,6 @@ const LIST_ENTRY_URL = (listEntry) =>
 
 // --- venue keying: an exact mirror of lib/venues.ts (kept plain like the other
 // scripts/*.mjs generators so this has no TS import gymnastics) -----------------
-function normaliseVenueKeyPart(value) {
-  return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-function venueGroupingKey(row) {
-  return [
-    normaliseVenueKeyPart(row.pub_name),
-    normaliseVenueKeyPart(row.address),
-    Number(row.latitude).toFixed(5),
-    Number(row.longitude).toFixed(5),
-  ].join("|");
-}
-function stableVenueIdFromKey(key) {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
 async function loadJson(filePath) {
   return JSON.parse(await readFile(filePath, "utf8"));
 }

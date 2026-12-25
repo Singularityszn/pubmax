@@ -988,7 +988,7 @@
    Each drop derives a category from its free-text drink label (honestly — an
    unrecognised drink gets NO stripe, NO asserted label; see FeedCard.tsx). When
    resolved the card carries `--feed-cat` (a `var(--cat-*)` token that flips per
-   theme + Legacy Mode automatically), spent here as: a left accent stripe, a
+   theme automatically), spent here as: a left accent stripe, a
    colour-driven category glyph, a colour+glyph+label chip (the redundant
    non-colour cue, WCAG 1.4.1), a category-tinted gradient edge under the Spill
    scrim, and the Cheers active state. Colour is layered ADDITIVELY on the

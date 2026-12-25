@@ -2,11 +2,6 @@
    Tokens only (--brass, --ink, --panel, --line, --paper …) so it inherits the
    printed-guidebook palette and both themes. No new colours invented. */
 
-.barTabPage {
-  padding-bottom: 64px;
-  color: var(--ink);
-}
-
 /* The photo wall: 2 across on a phone, then as many as fit. */
 .barTabGrid {
   display: grid;
@@ -135,36 +130,4 @@
 /* Empty + not-found states */
 .barTabEmpty {
   margin-top: 32px;
-}
-
-.barTabPage--empty {
-  display: flex;
-  flex-direction: column;
-  min-height: 60vh;
-}
-
-.barTabEmptyCard {
-  margin: auto;
-  max-width: 420px;
-  padding: 32px;
-  text-align: center;
-}
-
-.barTabEmptyTitle {
-  margin: 8px 0 10px;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  color: var(--ink);
-}
-
-.barTabEmptyBody {
-  margin: 0 0 18px;
-  color: var(--muted);
-}
-
-.barTabPrimaryLink {
-  color: var(--brass);
-  font-weight: 700;
-  text-decoration: none;
-  border-bottom: 1px solid var(--brass);
 }

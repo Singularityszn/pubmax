@@ -23,7 +23,6 @@ import {
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
 import {
-  PINT_DROP_CONFIRMATION_OUTCOMES,
   confirmationOutcomeLine,
   parseConfirmationOutcome,
 } from "@/lib/pintDropSecondDrinker";
@@ -106,8 +105,7 @@ describe("a match confirms, and only a match", () => {
 });
 
 describe("the closed vocabulary carries the answer to the browser", () => {
-  it("names the split outcome and keeps the set closed", () => {
-    expect(PINT_DROP_CONFIRMATION_OUTCOMES).toContain("price_disagrees");
+  it("names the split outcome", () => {
     expect(
       outcomeForUnmintedReading({ kind: "split", prices: [4.5, 4.7], reporters: 3 }),
     ).toEqual({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 });

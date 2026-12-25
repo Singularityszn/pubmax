@@ -548,27 +548,6 @@ describe("POST /api/price-submit", () => {
     ).toEqual([]);
   });
 
-  // CONTRIBUTING ASKS NO AGE QUESTION. A handle is the only thing the price
-  // door needs beyond a session.
-  it("takes a price from a handled account with no age answer", async () => {
-    authState.userId = "user-silent";
-    const claimed = await memoryIdentityHandleStore.claim(
-      "user-silent",
-      "silent_drinker",
-    );
-    expect(claimed).toMatchObject({ ok: true });
-
-    const res = await POST(
-      post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.4 }),
-    );
-
-    expect(res.status).toBe(201);
-    expect(await res.json()).toMatchObject({
-      attribution: { status: "credited", handle: "silent_drinker" },
-    });
-    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
-  });
-
   it("requires completed onboarding, and takes a price with no age answer", async () => {
     authState.userId = "user-not-onboarded";
     let res = await POST(

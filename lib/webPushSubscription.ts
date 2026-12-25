@@ -121,7 +121,3 @@ export function decodeWebPushSubscription(token: string): WebPushSubscription | 
     return null;
   }
 }
-
-export function isWebPushToken(token: string): boolean {
-  return token.startsWith(WEB_PUSH_TOKEN_PREFIX);
-}

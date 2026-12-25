@@ -15,7 +15,6 @@ import {
   ACCOUNT_VISIBILITIES,
   ACCOUNT_VISIBILITY_COPY,
   accountIsPrivate,
-  accountPrivateNotice,
   DEFAULT_ACCOUNT_VISIBILITY,
   isAccountVisibility,
   parseAccountVisibility,
@@ -96,12 +95,6 @@ describe("the copy bar", () => {
     expect(line).toContain("price");
     expect(line).toContain("map");
     expect(line).toContain("never about the evidence");
-  });
-
-  it("offers a stranger the way in rather than a closed door", () => {
-    const notice = accountPrivateNotice();
-    expect(notice.title).toBe("This account is private.");
-    expect(notice.body).toContain("add you back");
   });
 
   it("carries no dash separator and no exclamation in any line", () => {

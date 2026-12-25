@@ -12,7 +12,6 @@
 // apologise — the ask path reports outages when the user actually asks).
 
 import { formatObservedDate } from "@/lib/dataFreshness";
-import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import type { NearMeScope } from "@/lib/nearMeAnswer";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
@@ -102,10 +101,6 @@ export function cheapestGlanceLine(
       ? `Cheapest pint among nearby pubs around ${areaLabel}`
       : `Pint price around ${areaLabel}`;
   return `${area}: ${formatPrice(card.cheapestPrice)} at ${card.name}${walk}.`;
-}
-
-export function cheapestGlanceReceipt(card: CheapestGlanceCard): string {
-  return listedPriceReceipt(card);
 }
 
 /** Every counted row owns its read date, including an older source lane. */
