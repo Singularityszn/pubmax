@@ -47,6 +47,7 @@ type LocalPrices = {
   pints: boolean;
   status: UkBaseStreamStatus;
   onSelect: (pub: UkBasePub) => void;
+  clearFilters: () => void;
 };
 
 function resultChoices(rows: readonly SearchPriceResult[], banded: boolean, onSelect: (id: string) => void,
@@ -65,7 +66,8 @@ function resultChoices(rows: readonly SearchPriceResult[], banded: boolean, onSe
 }
 
 function localPriceMessage(local: LocalPrices | undefined, drink: string, limit: string, retry: boolean) {
-  if (local && !local.pints) return `We can’t compare ${drink} prices here yet.`;
+  if (local && !local.pints) return drink === "pints" ? "Try a pint price or a pub name." : `We can’t compare ${drink} prices here yet.`;
+  if (local?.status === "suspended") return "Your filters hide local pub prices.";
   if (local?.status === "zoom_required") return "Zoom in to see pub prices.";
   if (retry || local?.status === "unavailable") return `We couldn't load ${drink} prices.`;
   return limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
@@ -99,11 +101,13 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   const typedMax = searchBudgetPence(priceLimit, null);
   const useBudget = max !== undefined && (typedMax === null || max < typedMax / 100);
   const limit = useBudget ? searchLimitLabel({ kind: "up to", gbp: max }) : priceLimit ? searchLimitLabel(priceLimit) : "";
-  const head = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
+  const title = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
+  const head = local?.pints ? `${title} in this view` : title;
   const choices = resultChoices(rows, banded, onSelectVenue, local, searchBudgetPence(priceLimit, pintBudget?.maxPence ?? null));
   const retry = local ? undefined : onRetry;
   const waiting = local ? local.pints && local.status === "loading" : loading;
-  const recovery = waiting ? undefined : retry ?? (useBudget ? pintBudget?.clear : undefined);
+  const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
+  const recovery = waiting ? undefined : retry ?? showPubs ?? (useBudget ? pintBudget?.clear : undefined);
   const noPrices = localPriceMessage(local, drink, limit, Boolean(retry));
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
@@ -117,7 +121,7 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
           </p>
           {recovery ? (
             <Button type="button" variant="secondary" onMouseDown={(event) => event.preventDefault()} onClick={recovery}>
-              {retry ? "Retry" : "Clear price limit"}
+              {retry ? "Retry" : showPubs ? "Clear filters" : "Clear price limit"}
             </Button>
           ) : null}
         </>

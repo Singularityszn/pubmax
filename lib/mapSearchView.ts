@@ -156,6 +156,20 @@ export function readMapSearchView(query: string): MapSearchView {
   };
 }
 
+/** A nearby pint or a pint in the current place can use the map's local prices. */
+export function isLocalPintSearch(view: MapSearchView, place: string | undefined): boolean {
+  if (view.area || view.beer || view.style || (view.drink && view.drink !== "beer")) return false;
+  const name = place && normalizeSearchText(place);
+  const words = view.text ? view.text.split(" ") : [];
+  if (view.text === "near me" || view.text.endsWith(" near me")) {
+    words.splice(-2);
+  } else if (name && (view.text === name || view.text.endsWith(" " + name))) {
+    words.splice(-name.split(" ").length);
+    if (PLACE_JOINS.has(words.at(-1) ?? "")) words.pop();
+  }
+  return words.length ? readQuestion(words).anyPint : view.priceLimit !== null;
+}
+
 /** A place on its own matches pub names. Keep the pint question to retain the area. */
 export function pintQuestion(view: MapSearchView, label: string): string {
   const { area, nameText, priceLimit } = view;

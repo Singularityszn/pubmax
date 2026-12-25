@@ -262,7 +262,7 @@ DEFAULT_DRINK_LANE, activeMapDrinkPick, applyMapDrinkPick, mapDrinkPickLane, map
 drinkLaneLabel,
 venueDrinkPriceView
 } from "@/lib/drinkLanes";
-import { pintBudgetForControls, searchMovesCamera, withoutSearchDrinkWords, withPintBudget } from "@/lib/mapSearchView";
+import { isLocalPintSearch, pintBudgetForControls, searchMovesCamera, withoutSearchDrinkWords, withPintBudget } from "@/lib/mapSearchView";
 import {
 bandChipHasResolvedBand,
 bandChipDismissedKey,
@@ -2499,7 +2499,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const focusArea = useMemo(() => styleArea ? () => moveMapCameraTo({
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
-  const localPriceSearch = baseLedChrome && searchView.priceRows !== null && !searchView.view.area;
+  const localPints = baseLedChrome && !activeLensPrices && !searchView.beerLabel && isLocalPintSearch(searchView.view, arrival.placeName);
+  const localPriceSearch = localPints || (baseLedChrome && searchView.priceRows !== null && !searchView.view.area);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
     query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
@@ -2671,20 +2672,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // query, or already on a national / uncovered surface that needs it.
   useEffect(() => {
     if (ukPlaces.length > 0) return;
-    if (
-      ukNationalBrowse ||
-      ukPlaceArrival ||
-      trimmedMapQuery.length >= TYPED_SEARCH_MIN_QUERY
-    ) {
+    if (ukNationalBrowse || ukPlaceArrival || trimmedMapQuery.length >= TYPED_SEARCH_MIN_QUERY) {
       void loadUkPlaces();
     }
-  }, [
-    loadUkPlaces,
-    trimmedMapQuery.length,
-    ukNationalBrowse,
-    ukPlaceArrival,
-    ukPlaces.length,
-  ]);
+  }, [loadUkPlaces, trimmedMapQuery.length, ukNationalBrowse, ukPlaceArrival, ukPlaces.length]);
   const limitedCoverageSearch = arrival.limitedCoverage;
   const { searchedBrand } = searchView;
   const compareSearchedBeer = useCallback(() => {
@@ -2704,7 +2695,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       userLocation,
       mapCenter: mapViewport.center,
       onSelectVenue: selectVenueFromSearch,
-      priceResults: searchView.priceRows && <MapSearchPriceResults local={localPriceSearch ? { rows: ukBasePubListModel.rows, status: ukBaseStatus, onSelect: selectUkBasePubFromSearch, pints: (searchView.view.anyPint || !searchView.view.text) && !activeLensPrices && !searchView.beerLabel } : undefined} rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel} loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit} pintBudget={(namedBeer || searchView.view.anyPint) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined} onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} />,
+      priceResults: searchView.priceRows || localPriceSearch ? <MapSearchPriceResults
+        local={localPriceSearch ? {
+          rows: ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints,
+          onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters,
+        } : undefined}
+        rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}
+        loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit}
+        pintBudget={(namedBeer || searchView.view.anyPint || localPints) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined}
+        onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null}
+        onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} /> : null,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
       onSelectCity: selectCityFromSearch, leaveMap,

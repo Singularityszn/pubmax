@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
+  isLocalPintSearch,
   mapSearchAnswer,
   searchMovesCamera,
   pintBudgetForControls,
@@ -16,6 +17,19 @@ import {
 import { initialFilters, type Venue } from "@/lib/venues";
 
 describe("readMapSearchView", () => {
+  it("reads a local pint request only for the map's own place or nearby", () => {
+    const local = (q: string) => isLocalPintSearch(readMapSearchView(q), "Sheffield");
+    for (const q of [
+      "under £5", "pints under £5", "cheapest pint in Sheffield", "cheap pints Sheffield under £5",
+      "pint under £5 near me", "near me under £5", "pints around Sheffield", "in Sheffield under £5",
+    ]) expect(local(q), q).toBe(true);
+    for (const q of [
+      "near me", "Sheffield", "pints in London", "pints near Soho", "cheapest beer in Leeds under £6",
+      "Guinness near me", "wine under £5", "IPA in Sheffield", "The Pint Shop in Sheffield under £5",
+    ]) expect(local(q), q).toBe(false);
+    expect(isLocalPintSearch(readMapSearchView("cheap pint in Newcastle upon Tyne"), "Newcastle upon Tyne")).toBe(true);
+  });
+
   it("reads a pint question with no drink, and one about a place", () => {
     expect(readMapSearchView("cheapest pint")).toMatchObject({ nameText: "", drink: "beer", beer: null, anyPint: true });
     expect(readMapSearchView("Cheapest pint in Soho under £6")).toMatchObject({ nameText: "soho", drink: "beer", anyPint: true, priceLimit: { kind: "under", gbp: 6 } });
