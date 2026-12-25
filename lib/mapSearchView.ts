@@ -2,6 +2,7 @@ import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
+import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
 import type { Venue } from "@/lib/venues";
 
@@ -34,7 +35,17 @@ const LONDON_AREAS = new Map<string, NightArea | null>(getNightAreasForCity("lon
   [area.name, ...area.aliases].map((label) => [normalizeSearchText(label), area] as const)));
 LONDON_AREAS.set("london", null);
 
-const UNDER_PRICE = /(?:^|\s)(?:under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?:\s+or less)?(?=\s|$)/;
+const PRICE_LIMIT = /(?:^|\s)(?:(under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)|£?(\d{1,3}(?:\.\d{1,2})?)\s+or less)(?=\s|$)/;
+
+export type SearchPriceLimit = { kind: "under" | "up to"; gbp: number };
+
+export function matchesSearchLimit(gbp: number, limit: SearchPriceLimit): boolean {
+  return limit.kind === "under" ? gbp < limit.gbp : gbp <= limit.gbp;
+}
+
+export function searchLimitLabel(limit: SearchPriceLimit): string {
+  return `${limit.kind} ${pintPriceCapFigure(limit.gbp)}`;
+}
 
 export type MapSearchView = {
   /** The query, normalised, without the price phrase. */
@@ -49,8 +60,7 @@ export type MapSearchView = {
   anyPint: boolean;
   /** The London area a pint question is about. A pub's position puts it there, never its name. */
   area: NightArea | null;
-  /** "under £N": a price must be strictly below this. */
-  underGbp: number | null;
+  priceLimit: SearchPriceLimit | null;
 };
 
 type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
@@ -92,21 +102,22 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
 
 export function readMapSearchView(query: string): MapSearchView {
   const normalised = normalizeSearchText(trimTypedSearch(query));
-  const under = UNDER_PRICE.exec(normalised);
-  const cap = under ? Number(under[1]) : null;
-  const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
+  const price = PRICE_LIMIT.exec(normalised);
+  const gbp = Number(price?.[2] ?? price?.[3]);
+  const strict = price?.[1] === "under" || price?.[1] === "below" || price?.[1] === "less than";
+  const text = price && gbp > 0 ? normalizeSearchText(normalised.replace(price[0], " ")) : normalised;
   const words = text ? text.split(" ") : [];
   return {
     text,
     area: null,
     ...(readAreaQuestion(words) ?? readQuestion(words)),
-    underGbp: cap !== null && cap > 0 ? cap : null,
+    priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
 }
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */
 export function searchMovesCamera(view: MapSearchView): boolean {
-  return view.nameText !== "" || view.underGbp !== null;
+  return view.nameText !== "" || view.priceLimit !== null;
 }
 
 /** The query with its drink words taken out, so a drink the reader picks wins. */
@@ -122,12 +133,12 @@ type EvidenceFor = (venue: Venue) => CheaperNearbyEvidence | null;
 
 export type SearchPriceResult = { venue: Venue; evidence: CheaperNearbyEvidence };
 
-type SearchAnswerMode = "none" | "name" | "drink" | "beer" | number;
+type SearchAnswerMode = "none" | "name" | "drink" | "beer" | SearchPriceLimit;
 
 // The name filter has already run. Typing another letter that keeps the same
 // matches must not give the canvas a new set of ids and rebuild every pin.
 export function searchAnswerMode(view: MapSearchView): SearchAnswerMode {
-  if (view.underGbp !== null) return view.underGbp;
+  if (view.priceLimit !== null) return view.priceLimit;
   if (!view.text) return "none";
   if (view.beer) return "beer";
   return view.drink !== null && (!view.nameText || view.area) ? "drink" : "name";
@@ -146,14 +157,14 @@ export function mapSearchAnswer(
 } {
   if (mode === "none") return { matches: venues, matchIds: null, priceRows: null };
 
-  const cap = typeof mode === "number" ? mode : null;
+  const cap = typeof mode === "object" ? mode : null;
   const matches: Venue[] = cap === null ? venues : [];
   const matchIds = new Set<string>();
   const rows: SearchPriceResult[] = [];
   for (const venue of venues) {
     const evidence = mode === "name" ? null : evidenceFor(venue);
     if (cap !== null) {
-      if (!evidence || !(evidence.priceGbp < cap)) continue;
+      if (!evidence || !matchesSearchLimit(evidence.priceGbp, cap)) continue;
       matches.push(venue);
     }
     matchIds.add(venue.id);
