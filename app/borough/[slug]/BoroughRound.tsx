@@ -67,9 +67,6 @@ export default function BoroughRound({ rounds, comparison }: {
   return (
     <section className="boroughSection boroughRound" aria-labelledby="boroughRoundTitle">
       <h2 className="listingSectionTitle" id="boroughRoundTitle">{copy ? "What does a round cost?" : "A round for five"}</h2>
-      {comparison && copy && <p className="listingSectionDek">
-        <Link<string> prefetch={false} href={comparison.href}>{copy.title}</Link>. {copy.totals} Prices listed {copy.period}.
-      </p>}
       <p className="listingSectionDek">
         Five pints of {first.drink} at <Link prefetch={false} href={`/pubs/${first.pub.id}`}>{first.pub.name}</Link>
         {" "}would cost <strong>{total}</strong> at the listed price.
@@ -78,6 +75,9 @@ export default function BoroughRound({ rounds, comparison }: {
           : `${withinBudget} of ${count} pubs listed a pint at £5 or less. That puts a round within £25.`}
         {" "}Prices recorded {start === end ? `on ${start}.` : `from ${start} to ${end}.`}
       </p>
+      {comparison && copy && <p className="listingSectionDek">
+        <Link<string> prefetch={false} href={comparison.href}>{copy.title}</Link>. {copy.totals} Prices listed {copy.period}.
+      </p>}
       <div className="boroughRoundLinks">
         <Link className="listingLink" href="/pub-crawl-cost" prefetch={false}>Set your group budget</Link>
         {nearby && <Link className="listingLink" prefetch={false} href={`/stations/${stationSlug(nearby.name)}`}>Pubs near {nearby.name} station</Link>}
