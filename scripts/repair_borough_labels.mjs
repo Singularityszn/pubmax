@@ -87,7 +87,7 @@ function main() {
   // Match the export's compact serialization (json.dumps, no trailing newline).
   writeFileSync(DATASET_PATH, JSON.stringify(rows), "utf8");
   console.log(`\nwrote ${DATASET_PATH}`);
-  console.log(`next: npm run build:slim && npm run build:pubmaxxing-seed`);
+  console.log(`next: npm run build:slim`);
 }
 
 main();

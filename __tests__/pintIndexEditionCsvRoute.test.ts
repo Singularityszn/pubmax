@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 import { GET } from "@/app/pint-index/[month]/data.csv/route";
-import { LEAGUE_CSV_HEADER, PUBLISHED_EDITION_CSV_HEADER } from "@/lib/pintIndex";
+import { LEAGUE_CSV_HEADER } from "@/lib/pintIndex";
 const month = "2037-11";
 const request = new Request(`https://example.test/pint-index/${month}/data.csv`);
 const params = (month: string) => ({ params: Promise.resolve({ month }) });
@@ -44,7 +44,6 @@ describe("GET /pint-index/[month]/data.csv", () => {
     // Byte-for-byte, on every edition, so a column added to the live export
     // cannot shift observation_start, observation_end and snapshot_id along for
     // a reader who already parses one of these files by position.
-    expect(PUBLISHED_EDITION_CSV_HEADER.join(",")).toBe(PUBLISHED_EDITION_HEADER_AS_PUBLISHED);
     const body = await (await GET(request, params(month))).text();
     const [header, row] = body.trimEnd().split("\r\n");
     expect(header).toBe(PUBLISHED_EDITION_HEADER_AS_PUBLISHED);
@@ -55,8 +54,7 @@ describe("GET /pint-index/[month]/data.csv", () => {
     // The two schemas are allowed to differ, and the difference only ever runs
     // one way: live gains first, a frozen month follows through a correction.
     expect(LEAGUE_CSV_HEADER).toContain("dearest_pint_pub");
-    expect(PUBLISHED_EDITION_CSV_HEADER).not.toContain("dearest_pint_pub");
-    expect(PUBLISHED_EDITION_CSV_HEADER).toEqual(
+    expect(PUBLISHED_EDITION_HEADER_AS_PUBLISHED.split(",")).toEqual(
       LEAGUE_CSV_HEADER.filter((column) => column !== "dearest_pint_pub"),
     );
   });

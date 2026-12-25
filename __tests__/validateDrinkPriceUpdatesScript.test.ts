@@ -177,7 +177,6 @@ function buildBaseScratch(): string {
     "london_localities.json",
     "tfl_lines.json",
     "pint_prices_app_dataset.json",
-    "pubmaxxing_seed_snapshot.json",
     "pint_index_snapshot.json",
     "late_food_evidence.json",
     "venue_id_aliases.json",
@@ -424,50 +423,6 @@ function writePostcodeCoordinateExceptions(
   );
 }
 
-function writePubmaxxingSnapshotWithAlcoholBuckets(
-  scriptsDir: string,
-  counts: { alcoholic: number; nonAlcoholic: number; unknown: number },
-) {
-  const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
-  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-  const template = snapshot.beverages[0];
-  if (!template) throw new Error("pubmaxxing fixture must contain at least one beverage row");
-  snapshot.beverages = [
-    ...Array.from({ length: counts.alcoholic }, (_, i) => ({
-      ...template,
-      priceId: `test-alcoholic-${i}`,
-      isAlcoholic: true,
-    })),
-    ...Array.from({ length: counts.nonAlcoholic }, (_, i) => ({
-      ...template,
-      priceId: `test-non-alcoholic-${i}`,
-      isAlcoholic: false,
-    })),
-    ...Array.from({ length: counts.unknown }, (_, i) => ({
-      ...template,
-      priceId: `test-unknown-${i}`,
-      isAlcoholic: null,
-    })),
-  ];
-  snapshot.summary = {
-    ...snapshot.summary,
-    pubs: snapshot.pubs.length,
-    beverageRows: snapshot.beverages.length,
-    alcoholicRows: counts.alcoholic,
-    nonAlcoholicRows: counts.nonAlcoholic,
-    unknownAlcoholicRows: counts.unknown,
-    historySeeds: snapshot.historySeeds.length,
-    discountMentions: snapshot.discountMentions.length,
-    uniquePubIds: new Set(
-      [
-        ...snapshot.pubs.map((row: { pubId?: string }) => row.pubId),
-        ...snapshot.beverages.map((row: { pubId?: string }) => row.pubId),
-      ].filter(Boolean),
-    ).size,
-  };
-  writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-}
-
 beforeAll(() => {
   baseScratchRoot = buildBaseScratch();
 }, 300_000);
@@ -534,15 +489,15 @@ describe("validate-data.mjs full run", () => {
   it("still catches a genuine defect in a later-validated artifact when the heritage seed is also missing, rather than truncating the run", async () => {
     // cursorreview.md F14: the missing optional heritage seed must degrade
     // only its own famous_venues_seed check, never skip or shadow validation
-    // of any other artifact. pubmaxxing_seed_snapshot.json runs late in
+    // of any other artifact. late_food_evidence.json runs late in
     // DATASET_RUNS, so a defect there is the strongest proof the run did not
     // stop early: every dataset between the missing heritage seed and this
     // one still had to execute for its own FAIL line to appear too.
     const scriptsDir = setupScratch({});
     rmSync(join(scriptsDir, "..", "data", "famous_venues"), { recursive: true, force: true });
-    const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
+    const snapshotPath = join(scriptsDir, "..", "public", "data", "late_food_evidence.json");
     const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    snapshot.pubs[0] = { ...snapshot.pubs[0], pubId: "" };
+    snapshot.snapshotId = "";
     writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
 
     const { ok, stdout } = await validateInProcess(scriptsDir);
@@ -551,8 +506,8 @@ describe("validate-data.mjs full run", () => {
     expect(stdout).toContain("WARN famous_venues_seed:");
     expect(stdout).toContain("PASS public/data/venues_slim.json");
     expect(stdout).toContain("PASS data/generated/venue_details.jsonl");
-    expect(stdout).toContain("FAIL public/data/pubmaxxing_seed_snapshot.json:");
-    expect(stdout).toContain("pub 0: missing pubId");
+    expect(stdout).toContain("FAIL public/data/late_food_evidence.json:");
+    expect(stdout).toContain("snapshotId is required");
     expect(stdout).not.toMatch(/^\s+at .+/m);
   });
 });
@@ -906,62 +861,6 @@ describe("validate-data.mjs postcode-coordinate validation", () => {
     expect(stdout).toContain("reason must contain at least 20 characters");
     expect(stdout).toContain("latitude and longitude must be finite numbers");
     expect(stdout).toContain("duplicate appPriceId app_price_000274");
-  });
-});
-
-describe("validate-data.mjs pubmaxxing seed validation", () => {
-  it("FAILS when a beverage row uses an invalid isAlcoholic value", async () => {
-    const scriptsDir = setupScratch({});
-    const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
-    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    snapshot.beverages[0] = { ...snapshot.beverages[0], isAlcoholic: "maybe" };
-    writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("isAlcoholic must be boolean, null, or omitted");
-  });
-
-  it("allows a small unclassified isAlcoholic bucket without rejecting a healthy beverage import", async () => {
-    const scriptsDir = setupScratch({});
-    writePubmaxxingSnapshotWithAlcoholBuckets(scriptsDir, {
-      alcoholic: 1250,
-      nonAlcoholic: 100,
-      unknown: 50,
-    });
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(true);
-    expect(stdout).toContain("PASS public/data/pubmaxxing_seed_snapshot.json");
-  });
-
-  it("FAILS when the unclassified isAlcoholic bucket is too large", async () => {
-    const scriptsDir = setupScratch({});
-    writePubmaxxingSnapshotWithAlcoholBuckets(scriptsDir, {
-      alcoholic: 1250,
-      nonAlcoholic: 100,
-      unknown: 151,
-    });
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("unknown isAlcoholic rows 151 above ceiling");
-  });
-
-  it("FAILS when generated summary counts drift from the snapshot arrays", async () => {
-    const scriptsDir = setupScratch({});
-    const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
-    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    snapshot.summary = { ...snapshot.summary, beverageRows: snapshot.beverages.length + 1 };
-    writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("summary.beverageRows must equal computed count");
   });
 });
 
