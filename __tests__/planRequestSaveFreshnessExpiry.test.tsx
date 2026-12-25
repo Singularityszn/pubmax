@@ -44,7 +44,6 @@ import "@/components/plan/PlanBudgetLedger";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { rememberPlanHostName } from "@/lib/planHostName";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope, reconcilePlanRouteDrafts } from "@/lib/planRouteDraft";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
@@ -60,7 +59,6 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
   "keeps a local-only route as a preview after $0",
   async (condition) => {
     const advance = pinClock();
-    rememberPlanHostName(localStorage, "Captain");
     const session = blockStorageWrites("sessionStorage");
     const legacy = condition !== "expired V2 proof";
     if (legacy) rejectRouteWrites([PLAN_ROUTE_DRAFT_V2_KEY]);
@@ -206,7 +204,6 @@ it.each(["v1", "v2"] as const)("strips expired checks from an already-stale %s r
 
 it.each(["v1", "v2"] as const)("does not restore the accepted pub from an expired %s route without intake", async (format) => {
   const advance = pinClock();
-  rememberPlanHostName(localStorage, "Captain");
   blockStorageWrites("sessionStorage");
   const legacy = format === "v1";
   if (legacy) rejectRouteWrites([PLAN_ROUTE_DRAFT_V2_KEY]);

@@ -92,7 +92,6 @@ export async function recoverPlanMembership(
   planId: string,
   userId: string,
   memberToken: string,
-  recoveredAt: Date = new Date(),
 ): Promise<PlanMembershipRecoveryResult> {
   if (!isPlanId(planId)) return { ok: false, error: "not_found" };
   const uid = cleanUserId(userId);
@@ -116,7 +115,7 @@ export async function recoverPlanMembership(
           planId,
           userId: uid,
         }),
-        p_recovered_at: recoveredAt.toISOString(),
+        p_recovered_at: new Date().toISOString(),
       },
     );
     if (error) throw new Error(error.message);

@@ -38,6 +38,7 @@ const protectedPost: SocialPostDTO = {
 };
 
 describe("verified Social post card", () => {
+
   it("says why a post is in the lane, folded shut and with no control on the card", () => {
     const theirs = { ...protectedPost, ownedByViewer: false };
     const html = renderToStaticMarkup(
@@ -66,6 +67,7 @@ describe("verified Social post card", () => {
 });
 
 describe("Social post card, photo-app layout", () => {
+
   it("drops the score when the venue is not projected to the viewer", () => {
     const html = renderToStaticMarkup(
       createElement(SocialPostCard, {

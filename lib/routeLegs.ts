@@ -233,11 +233,10 @@ export function poisOnLeg(
 export function poisOnRoute(
   legs: RouteLeg[],
   pois: Poi[],
-  withinKm: number = ON_THE_WAY_KM,
 ): Map<number, OnTheWayPoi[]> {
   const out = new Map<number, OnTheWayPoi[]>();
   for (const leg of legs) {
-    const matches = poisOnLeg(leg, pois, withinKm);
+    const matches = poisOnLeg(leg, pois);
     if (matches.length) out.set(leg.fromIndex, matches);
   }
   return out;

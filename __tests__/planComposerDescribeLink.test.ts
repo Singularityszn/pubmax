@@ -8,7 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
+import { PLAN_HOST_NAME_KEY } from "@/lib/deviceAccountIdentity";
 
 // What the describe prefill owes is a VALUE IN A FIELD, not a line order, so
 // this file mounts the composer and reads the input. The rule it pins has three

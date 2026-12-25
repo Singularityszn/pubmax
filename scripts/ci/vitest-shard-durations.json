@@ -1084,7 +1084,6 @@
   "__tests__/planGroupPrefs.test.ts": 12,
   "__tests__/planGuestClaim.test.ts": 23,
   "__tests__/planGuideStopCount.test.tsx": 393,
-  "__tests__/planHostName.test.ts": 2,
   "__tests__/planIdempotencyRoutes.test.ts": 50,
   "__tests__/planIntake.test.ts": 33,
   "__tests__/planInviteAccountSwitch.test.tsx": 435,

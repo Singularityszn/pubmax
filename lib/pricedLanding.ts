@@ -109,7 +109,6 @@ export type PublishablePricedRows = {
 export function publishablePricedRows(
   family: PricedLandingFamily,
   candidates: readonly PricedLandingCandidate[],
-  limit = PRICED_LANDING_ROW_LIMIT,
 ): PublishablePricedRows | null {
   // One pub counts once, at its cheapest row. Sorting before the dedupe makes
   // that independent of the order the candidates arrived in, and it keeps the
@@ -125,7 +124,7 @@ export function publishablePricedRows(
   if (ranked.length < PRICED_LANDING_PUBLICATION_FLOORS[family]) return null;
 
   const rows = ranked
-    .slice(0, limit)
+    .slice(0, PRICED_LANDING_ROW_LIMIT)
     .map((row, index) => ({ ...row, rank: index + 1 }));
   const [firstRow, ...restRows] = rows;
   if (!firstRow) return null;

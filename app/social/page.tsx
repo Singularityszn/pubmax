@@ -137,7 +137,6 @@ export default async function SocialPage({
       walks={state.tab === "discover" ? discoverWalks() : undefined}
       friendsLaunchEnabled={friendsLaunchEnabled}
       publicFeed={posts ? publicFeed(friendsLaunchEnabled) : undefined}
-      serverSignedOut={account === "signed_out"}
     />
   );
   return state.tab === "posts"
