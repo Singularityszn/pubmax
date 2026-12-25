@@ -1,17 +1,17 @@
 /**
- * Shared venue-key resolution for Firecrawl price harvesters.
+ * Venue keys and stable venue ids for scripts. Matches lib/venues.ts.
  */
 
 export function normaliseVenueKeyPart(value) {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
+  return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 export function venueGroupingKey(row) {
   return [
     normaliseVenueKeyPart(row.pub_name),
     normaliseVenueKeyPart(row.address),
-    row.latitude.toFixed(5),
-    row.longitude.toFixed(5),
+    Number(row.latitude).toFixed(5),
+    Number(row.longitude).toFixed(5),
   ].join("|");
 }
 

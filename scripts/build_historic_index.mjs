@@ -39,6 +39,7 @@ import {
 import { haversineMeters } from "../lib/greatCircle.mjs";
 import { heritagePlaceConflict } from "../lib/heritagePlaceConflict.mjs";
 import { classifyHeritageDate } from "../lib/heritageDate.mjs";
+import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -48,31 +49,10 @@ const ALIAS_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
 const OUT_PATH = path.join(ROOT, "public", "data", "historic_pubs.json");
 const REGISTRY_PATH = path.join(ROOT, "data", "freshness_registry.json");
 
-// --- venue id + name matching (mirror of scripts/lib/venueMatch.mjs) ---------
-// Kept as a plain mirror so this generator has no TS import gymnastics; the
-// logic is identical to venueGroupingKey / stableVenueIdFromKey / the
-// normaliseVenueName the app uses to key heritage facts.
+// The same normaliseVenueName the app uses to key heritage facts.
 
 function normaliseVenueName(value) {
   return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function venueGroupingKey(row) {
-  return [
-    normaliseVenueName(row.pub_name),
-    normaliseVenueName(row.address),
-    Number(row.latitude).toFixed(5),
-    Number(row.longitude).toFixed(5),
-  ].join("|");
-}
-
-function stableVenueIdFromKey(key) {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
 }
 
 function buildVenueNameIndex(dataset) {

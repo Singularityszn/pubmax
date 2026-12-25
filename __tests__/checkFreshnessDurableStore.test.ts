@@ -1,9 +1,7 @@
-// scripts/check_freshness.mjs is the dependency-free CLI mirror of
-// lib/freshness.ts's evaluateDataset/resolveStoreStamp — it must draw the SAME
-// stale-vs-unmeasurable line without importing @supabase/supabase-js, using a
-// raw PostgREST fetch instead. These tests exercise the store-kind path
+// scripts/check_freshness.mjs reads the durable store without importing
+// @supabase/supabase-js, using a raw PostgREST fetch instead. These tests exercise the store-kind path
 // end-to-end through evaluateFreshness(), including the unreachable case,
-// pinning that a store this mirror cannot query without credentials reports
+// pinning that a store the script cannot query without credentials reports
 // unmeasurable-without-credentials explicitly rather than guessing.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -53,7 +51,7 @@ afterEach(() => {
   else process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL_SUPABASE_SERVICE_ROLE_KEY;
 });
 
-describe("evaluateFreshness — store-kind dataset, dependency-free PostgREST mirror", () => {
+describe("evaluateFreshness — store-kind dataset, raw PostgREST read", () => {
   it("reports unmeasurable-without-credentials when Supabase env vars are absent, never a fetch call", async () => {
     global.fetch = vi.fn();
 
@@ -175,9 +173,7 @@ describe("evaluateFreshness — store-kind dataset, dependency-free PostgREST mi
   });
 });
 
-// The same mirror has to draw the OTHER line the app draws: a declared row pack
-// is opened whatever dates it, and nothing else is. Drift here is how the CLI
-// and the deployed audit come to disagree about the same file.
+// A declared row pack is opened whatever dates it, and nothing else is.
 describe("evaluateFreshness — a declared row pack", () => {
   const roots: string[] = [];
 
@@ -273,10 +269,6 @@ describe("evaluateFreshness — a declared row pack", () => {
     expect(defined(results[0]).status).toBe("fresh");
   });
 
-  // Parity with lib/freshness.ts evaluateDataset: the snapshot naming rule is a
-  // rule of the spine, so the CLI gate and the app must never disagree about
-  // what an ageing episodic feed is CALLED. Both boundaries are pinned in
-  // __tests__/freshness.test.ts; this pins that the mirror moved with them.
   it("names an episodic feed inside its budget a snapshot past 30 days, and never a breach", async () => {
     const days = (n: number) =>
       new Date(NOW.getTime() - n * 24 * 60 * 60 * 1000).toISOString();

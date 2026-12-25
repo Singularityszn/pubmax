@@ -25,6 +25,8 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 
@@ -35,28 +37,6 @@ const DATASET_PATH = join(ROOT, "public", "data", "pint_prices_app_dataset.json"
 const MATCH_REPORT_PATH = join(CHAINS_DIR, "match_report.json");
 
 // --- mirror of lib/venues.ts grouping + id (keep in lockstep with build_slim_index) ---
-
-function normaliseVenueKeyPart(value) {
-  return String(value).trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function venueGroupingKey(row) {
-  return [
-    normaliseVenueKeyPart(row.pub_name),
-    normaliseVenueKeyPart(row.address),
-    Number(row.latitude).toFixed(5),
-    Number(row.longitude).toFixed(5),
-  ].join("|");
-}
-
-function stableVenueIdFromKey(key) {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
 
 // --- mirror of lib/nicholsons.ts (subset used by merge) ---
 
