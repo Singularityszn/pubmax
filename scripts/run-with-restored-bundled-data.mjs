@@ -50,7 +50,6 @@ function mappedVerificationEnvironment() {
     "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TERM", "NO_COLOR", "FORCE_COLOR", "CI", "GITHUB_ACTIONS",
     "DEPLOYMENT_VERSION", "PUBMAX_VERIFY_COMMITTED_DATA", "PUBMAX_VERIFY_BASE",
     "PUBMAX_PG_MAX_CLUSTERS", "PUBMAX_RLS_NO_PG", "PUBMAX_RLS_ALLOW_SKIP",
-    "PUBMAX_KNIP_BASE_REF", "PUBMAX_KNIP_AHEAD", "PUBMAX_KNIP_HEAD_REPORT", "PUBMAX_KNIP_BASE_REPORT",
   ];
   const env = Object.fromEntries(names.flatMap(name => process.env[name] === undefined ? [] : [[name, process.env[name]]]));
   // Bound mapped verification at its actual spawn, independently of the

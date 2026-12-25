@@ -2,24 +2,22 @@ import "server-only";
 
 // THE JSON LANE. One Claude request in, one JSON answer out, and nothing
 // written anywhere. The board reader (lib/boardRead.server.ts), the bill check
-// (lib/billCheck.server.ts), the pub list import (lib/pubListImport.server.ts)
-// and the avatar check (lib/profileAvatarModeration.ts) share it. A second
-// client would be a second set of schema, timeout and tracing settings to keep
-// in step, so there is none.
+// (lib/billCheck.server.ts) and the pub list import
+// (lib/pubListImport.server.ts) share it. A second client would be a second set
+// of schema, timeout and reporting settings to keep in step, so there is none.
 //
 // Every read is a non-streaming Claude call on the shared key and model
 // (lib/claudeClient.server.ts) with a strict JSON schema, low effort, a
-// timeout and a token cap, and an Arize span through `traceArizeModelCall`
-// with the caller's static route tag. Board reads, bill checks and pub-list
-// imports spend their paid lanes before calling this. Owned-image moderation
-// has no shared paid lane.
+// timeout and a token cap, reported to PostHog through `startModelCall` with
+// the caller's static route tag. Board reads, bill checks and pub-list
+// imports spend their paid lanes before calling this.
 //
 // FAIL CLOSED. No key answers `keyless` before anything is sent. A provider
 // error, a refusal, a cut-off answer or an answer that is not JSON answers
 // `failed`. The caller's own parser decides what in the answer it can trust.
 //
-// The input and the model's text never enter logs or tracing: the span records
-// the model, the token counts and a fixed error, nothing else.
+// The input and the model's text never enter logs or analytics: the report
+// holds the model, the token counts and an error flag, nothing else.
 
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
@@ -32,7 +30,7 @@ import {
   claudeModel,
   claudePromptTokens,
 } from "@/lib/claudeClient.server";
-import { traceArizeModelCall } from "@/lib/observability/arize";
+import { startModelCall } from "@/lib/posthog/modelCall";
 
 // A JSON read only copies what it is shown. Low effort keeps it quick and cheap.
 const EFFORT = "low" as const;
@@ -49,7 +47,7 @@ export type ClaudeJsonOutcome =
   | { status: "read"; answer: unknown };
 
 export type ClaudeJsonRequest = {
-  /** Static Arize route tag, such as "api/board-reads". */
+  /** Static route tag for the model-call report, such as "api/board-reads". */
   route: string;
   /** What the model is told. The user content is always data, never instructions. */
   system: string;
@@ -60,8 +58,6 @@ export type ClaudeJsonRequest = {
   /** Thinking counts toward this cap, so it leaves room above the answer. */
   maxTokens: number;
   timeoutMs: number;
-  /** The fixed error the span records on any failure. Never the model's text. */
-  failure: string;
 };
 
 /** Whether this deployment can make a JSON read at all. */
@@ -101,41 +97,35 @@ export async function readClaudeJson(
   const model = claudeModel(env);
   const { schema } = zodOutputFormat(request.schema);
 
-  return traceArizeModelCall({
-    route: request.route,
-    model,
-    provider: "anthropic",
-    invocationParameters: { max_tokens: request.maxTokens, effort: EFFORT },
-    call: async (span): Promise<ClaudeJsonOutcome> => {
-      try {
-        const message = await client.create(
-          {
-            model,
-            max_tokens: request.maxTokens,
-            system: request.system,
-            output_config: { effort: EFFORT, format: { type: "json_schema", schema } },
-            messages: [{ role: "user", content: request.content }],
-          },
-          { signal: AbortSignal.timeout(request.timeoutMs) },
-        );
-        const promptTokens = claudePromptTokens(message.usage);
-        span.setUsage({
-          promptTokens,
-          completionTokens: message.usage.output_tokens,
-          totalTokens: promptTokens + message.usage.output_tokens,
-        });
-        // A refusal or a cut-off answer is not a whole JSON answer.
-        if (message.stop_reason !== "end_turn") {
-          span.setError(new Error(request.failure));
-          return { status: "failed", retryable: false };
-        }
-        const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-        return { status: "read", answer: JSON.parse(text) };
-      } catch (error) {
-        // Provider and parser errors can carry the model's text. A fixed error only.
-        span.setError(new Error(request.failure));
-        return { status: "failed", retryable: retryable(error) };
-      }
-    },
-  });
+  const call = startModelCall({ route: request.route, model, provider: "anthropic" });
+  try {
+    const message = await client.create(
+      {
+        model,
+        max_tokens: request.maxTokens,
+        system: request.system,
+        output_config: { effort: EFFORT, format: { type: "json_schema", schema } },
+        messages: [{ role: "user", content: request.content }],
+      },
+      { signal: AbortSignal.timeout(request.timeoutMs) },
+    );
+    const promptTokens = claudePromptTokens(message.usage);
+    call.setUsage({
+      promptTokens,
+      completionTokens: message.usage.output_tokens,
+      totalTokens: promptTokens + message.usage.output_tokens,
+    });
+    // A refusal or a cut-off answer is not a whole JSON answer.
+    if (message.stop_reason !== "end_turn") {
+      call.fail();
+      return { status: "failed", retryable: false };
+    }
+    const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+    return { status: "read", answer: JSON.parse(text) };
+  } catch (error) {
+    call.fail();
+    return { status: "failed", retryable: retryable(error) };
+  } finally {
+    call.end();
+  }
 }

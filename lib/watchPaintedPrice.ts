@@ -12,10 +12,12 @@ const SAMPLE_INTERVAL_MS = 500;
 const WAKE_EVENTS = [MAP_PIN_REVEAL_EVENT, BASEMAP_DRAWN_EVENT];
 
 function isVisible(element: HTMLElement): boolean {
-  if (typeof element.checkVisibility === "function") return element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  // The picture of the last map covers a live map that already answers taps, so that map counts as painted.
+  const checkOpacity = document.documentElement.dataset.mapPreview !== "last";
+  if (typeof element.checkVisibility === "function") return element.checkVisibility({ checkOpacity, checkVisibilityCSS: true });
   for (let current: HTMLElement | null = element; current; current = current.parentElement) {
     const style = getComputedStyle(current);
-    if (style.display === "none" || style.visibility !== "visible" || style.opacity === "0") return false;
+    if (style.display === "none" || style.visibility !== "visible" || (checkOpacity && style.opacity === "0")) return false;
   }
   return true;
 }

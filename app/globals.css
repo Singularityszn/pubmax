@@ -322,7 +322,7 @@
                              moment pages, profile's text column.
          --content-max-wide  wide page compositions that intentionally run
                              wider: landing page, profile shell, /near,
-                             /we-are-out, and any hero/gallery grid.
+                             and any hero/gallery grid.
        Per-page CSS adopts these tokens as each surface receives its intended
        composition; existing literal paddings remain untouched. New work should
        reach for these instead of a literal. */

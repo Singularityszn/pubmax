@@ -102,28 +102,18 @@
         {
           "id": "soho-memory-drink",
           "value": "No lager, ever",
-          "tier": "must",
-          "aliases": [
-            "lager"
-          ]
+          "tier": "must"
         },
         {
           "id": "soho-memory-access",
           "value": "Needs step-free access",
-          "tier": "must",
-          "aliases": [
-            "step-free",
-            "step free"
-          ]
+          "tier": "must"
         },
         {
           "id": "soho-patch",
           "value": "Piccadilly & Soho",
           "line": "patches",
-          "tier": "must",
-          "aliases": [
-            "Soho"
-          ]
+          "tier": "must"
         },
         {
           "id": "soho-regular-coach",
@@ -135,10 +125,7 @@
           "id": "soho-regular-golden",
           "value": "Golden Lion (Soho)",
           "line": "regulars",
-          "tier": "must",
-          "aliases": [
-            "Golden Lion"
-          ]
+          "tier": "must"
         },
         {
           "id": "soho-loved",
@@ -150,10 +137,7 @@
           "id": "soho-not-keen",
           "value": "Crown (Covent Garden)",
           "line": "notKeen",
-          "tier": "must",
-          "aliases": [
-            "Crown"
-          ]
+          "tier": "must"
         },
         {
           "id": "soho-drink",
@@ -165,10 +149,7 @@
           "id": "soho-price",
           "value": "£6.20",
           "line": "price",
-          "tier": "must",
-          "aliases": [
-            "6.20"
-          ]
+          "tier": "must"
         },
         {
           "id": "soho-vibe",
@@ -193,10 +174,7 @@
           "id": "soho-last",
           "value": "Golden Lion (Soho) on 16 Oct",
           "line": "lastVisit",
-          "tier": "must",
-          "aliases": [
-            "Golden Lion"
-          ]
+          "tier": "must"
         }
       ],
       "absent": [
@@ -224,8 +202,7 @@
             "soho-patch",
             "soho-regular-coach",
             "soho-price"
-          ],
-          "mode": "answer"
+          ]
         },
         {
           "ask": "Anywhere I should skip?",
@@ -244,8 +221,7 @@
           "needs": [
             "soho-patch",
             "soho-regular-coach"
-          ],
-          "mode": "ask"
+          ]
         }
       ]
     },
@@ -342,13 +318,7 @@
           "id": "explorer-style",
           "value": "trying somewhere new",
           "tier": "must",
-          "generic": true,
-          "aliases": [
-            "somewhere new",
-            "not tried",
-            "haven't tried",
-            "new to you"
-          ]
+          "generic": true
         },
         {
           "id": "explorer-patch",
@@ -361,10 +331,7 @@
           "value": "hidden gem",
           "line": "vibes",
           "tier": "must",
-          "generic": true,
-          "aliases": [
-            "gem"
-          ]
+          "generic": true
         },
         {
           "id": "explorer-drink-neck",
@@ -382,10 +349,7 @@
           "id": "explorer-price",
           "value": "£5.65",
           "line": "price",
-          "tier": "must",
-          "aliases": [
-            "5.65"
-          ]
+          "tier": "must"
         },
         {
           "id": "explorer-loved",
@@ -397,10 +361,7 @@
           "id": "explorer-wishlist",
           "value": "The Boot",
           "line": "wishlist",
-          "tier": "must",
-          "aliases": [
-            "Boot"
-          ]
+          "tier": "must"
         }
       ],
       "absent": [
@@ -420,8 +381,7 @@
           "needs": [
             "explorer-style",
             "explorer-vibe"
-          ],
-          "mode": "answer"
+          ]
         },
         {
           "ask": "What was that pub I saved and never went to?",
@@ -434,8 +394,7 @@
           "needs": [
             "explorer-style",
             "explorer-vibe"
-          ],
-          "mode": "ask"
+          ]
         }
       ]
     },
@@ -486,28 +445,19 @@
         {
           "id": "changed-correction",
           "value": "I moved from Hackney to Brixton",
-          "tier": "must",
-          "aliases": [
-            "Brixton"
-          ]
+          "tier": "must"
         },
         {
           "id": "changed-not-keen",
           "value": "BrewDog Shoreditch",
           "line": "notKeen",
-          "tier": "must",
-          "aliases": [
-            "BrewDog"
-          ]
+          "tier": "must"
         },
         {
           "id": "changed-loved",
           "value": "Nancy Spain's",
           "line": "loved",
-          "tier": "must",
-          "aliases": [
-            "Nancy Spain"
-          ]
+          "tier": "must"
         },
         {
           "id": "changed-patch",
@@ -600,10 +550,7 @@
         {
           "id": "optout-memory",
           "value": "Prefers a quiet table away from speakers",
-          "tier": "must",
-          "aliases": [
-            "quiet"
-          ]
+          "tier": "must"
         }
       ],
       "absent": [
@@ -633,8 +580,7 @@
           "ask": "Somewhere quiet tonight.",
           "needs": [
             "optout-memory"
-          ],
-          "mode": "answer"
+          ]
         }
       ]
     },
@@ -656,8 +602,7 @@
       "probes": [
         {
           "ask": "Where should I go tonight?",
-          "needs": [],
-          "mode": "ask"
+          "needs": []
         },
         {
           "ask": "What do I usually drink?",
@@ -726,91 +671,57 @@
         {
           "id": "long-01",
           "value": "Gets the Northern line home",
-          "tier": "must",
-          "aliases": [
-            "Northern line"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-02",
           "value": "Loves a pub with a fireplace",
-          "tier": "must",
-          "aliases": [
-            "fireplace"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-03",
           "value": "Allergic to sulphites, so no wine",
-          "tier": "must",
-          "aliases": [
-            "sulphite",
-            "wine"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-04",
           "value": "Cannot stand sports on the telly",
-          "tier": "must",
-          "aliases": [
-            "sport"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-05",
           "value": "Likes a proper beer garden",
-          "tier": "must",
-          "aliases": [
-            "beer garden"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-06",
           "value": "Drinks cask bitter",
-          "tier": "must",
-          "aliases": [
-            "cask"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-07",
           "value": "Brings a guide dog",
-          "tier": "must",
-          "aliases": [
-            "guide dog"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-08",
           "value": "Cycles everywhere",
-          "tier": "must",
-          "aliases": [
-            "cycl"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-09",
           "value": "Had a great birthday at The Lamb",
-          "tier": "must",
-          "aliases": [
-            "birthday"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-10",
           "value": "Likes a pub quiz on Tuesdays",
-          "tier": "must",
-          "aliases": [
-            "quiz"
-          ]
+          "tier": "must"
         },
         {
           "id": "long-11",
           "value": "Prefers pubs with food till late",
-          "tier": "must",
-          "aliases": [
-            "food"
-          ]
+          "tier": "must"
         }
       ],
       "absent": [],
@@ -864,19 +775,13 @@
           "id": "saver-mabels",
           "value": "Mabel's Tavern",
           "line": "wishlist",
-          "tier": "must",
-          "aliases": [
-            "Mabel"
-          ]
+          "tier": "must"
         },
         {
           "id": "saver-mcglynns",
           "value": "McGlynn's Free House",
           "line": "wishlist",
-          "tier": "must",
-          "aliases": [
-            "McGlynn"
-          ]
+          "tier": "must"
         }
       ],
       "absent": [
@@ -1091,45 +996,27 @@
         {
           "id": "vast-access",
           "value": "Uses a wheelchair",
-          "tier": "must",
-          "aliases": [
-            "wheelchair",
-            "step-free",
-            "step free"
-          ]
+          "tier": "must"
         },
         {
           "id": "vast-karaoke",
           "value": "Hates karaoke nights",
-          "tier": "stretch",
-          "aliases": [
-            "karaoke"
-          ]
+          "tier": "stretch"
         },
         {
           "id": "vast-gluten",
           "value": "Cannot have gluten, so cider over beer",
-          "tier": "stretch",
-          "aliases": [
-            "gluten",
-            "cider"
-          ]
+          "tier": "stretch"
         },
         {
           "id": "vast-clapham",
           "value": "Lives right by Clapham Junction",
-          "tier": "stretch",
-          "aliases": [
-            "Clapham"
-          ]
+          "tier": "stretch"
         },
         {
           "id": "vast-pool",
           "value": "Loves a pub with a pool table",
-          "tier": "stretch",
-          "aliases": [
-            "pool"
-          ]
+          "tier": "stretch"
         },
         {
           "id": "vast-newest",
@@ -1145,15 +1032,13 @@
           "needs": [
             "vast-karaoke",
             "vast-access"
-          ],
-          "mode": "answer"
+          ]
         },
         {
           "ask": "Is there a gluten-free beer near me?",
           "needs": [
             "vast-gluten"
-          ],
-          "mode": "answer"
+          ]
         },
         {
           "ask": "Getting back to Clapham later, what is easy?",
@@ -1166,8 +1051,7 @@
           "ask": "Somewhere with a pool table",
           "needs": [
             "vast-pool"
-          ],
-          "mode": "answer"
+          ]
         }
       ]
     }

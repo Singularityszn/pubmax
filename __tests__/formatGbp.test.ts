@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { formatPriceRange } from "@/app/crawls/routeSummary";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatSightingPrice } from "@/lib/feedSightings";
 import { messageVenuePriceLine } from "@/lib/messageAttachments";
 import { priceStamp } from "@/lib/ogBrand";
 import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
@@ -16,7 +15,6 @@ describe("displayed GBP values", () => {
     [5.678, "£5.68"],
   ] as const)("prints %s as %s", (value, expected) => {
     expect(formatGbp(value)).toBe(expected);
-    expect(formatSightingPrice(value)).toBe(expected);
     expect(formatZoneGbp(value)).toBe(expected);
   });
 

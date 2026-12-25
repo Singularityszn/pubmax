@@ -167,8 +167,8 @@ the route was ever found in `app`,
 `lib/concierge/whatsOn.ts`, `lib/concierge/intent.ts` and
 `lib/concierge/venues.server.ts` are imported by `/api/ask` and
 `/api/plans/generate`. Only the orphaned HTTP wrapper was removed.
-`parseConciergeIntent` is TypeSafe when keyed (`lib/ai/typesafe.server.ts`)
-and the mood/area/group/budget regex table when not. It calls no other model.
+`parseConciergeIntent` is the mood, area, group and budget regex table. It calls
+no model.
 
 ### Sobriety and getting-home routing
 

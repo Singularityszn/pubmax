@@ -5,13 +5,11 @@ import { describe, expect, it } from "vitest";
 
 const VIEWER_COORDINATE_EGRESS_FILES = [
   "components/map/useWhatsOnTonight.ts",
-  "app/tonight/TonightConditionsStrip.tsx",
   "app/today/TodayGetThereStrip.tsx",
   "app/today/TodayTubeCard.tsx",
   "components/transport/DisruptionLine.tsx",
   "components/map/useVenueJourney.ts",
   "lib/venueJourney.ts",
-  "lib/lastTrainDestination.ts",
   "lib/whatsOnHandler.ts",
   "app/api/tonight-conditions/route.ts",
   "app/api/tfl-disruption/route.ts",

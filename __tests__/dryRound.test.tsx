@@ -21,7 +21,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));

@@ -481,31 +481,18 @@ describe("describeLeaveCountdown — calm, non-alarmist phrasing", () => {
 
 // --- Last Pint Guardian: "send to crew" share (issue #45 remaining item) -----
 describe("buildLastPintShareText", () => {
-  it("anchors on the last service and leave-by, with the destination when set", () => {
+  it("anchors on the last service and leave-by", () => {
     const text = buildLastPintShareText({
       decision: "settle_up_now",
       stationName: "Angel",
       leaveByClock: "23:28",
       lastServiceClock: "23:42",
       modeWord: "train",
-      destinationLabel: "Walthamstow",
     });
     expect(text).toContain("Last train home: 23:42 from Angel.");
-    expect(text).toContain("Leave by 23:28 for Walthamstow.");
+    expect(text).toContain("Leave by 23:28.");
     expect(text).toContain("Time to settle up.");
     expect(text).toContain("via PUBMAXX");
-  });
-
-  it("omits the destination clause when none is set", () => {
-    const text = buildLastPintShareText({
-      decision: "order_one_more",
-      stationName: "Angel",
-      leaveByClock: "23:28",
-      lastServiceClock: "23:42",
-      modeWord: "train",
-    });
-    expect(text).toContain("Leave by 23:28.");
-    expect(text).not.toContain(" for ");
   });
 
   it("never nudges drinking more — even 'order one more' is framed as time in hand", () => {

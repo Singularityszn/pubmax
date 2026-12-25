@@ -4,9 +4,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ workspace: {} as unknown }));
+const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", choices: [] as string[] }));
 vi.mock("@/lib/authedFetch", () => ({
-  authedActionJson: async () => ({ response: new Response(null, { status: 200 }), body: server.workspace }),
+  authedActionJson: async (url: string, init: { body?: string }) => {
+    if (!url.endsWith("/consents")) return { response: new Response(null, { status: 200 }), body: server.workspace };
+    server.choices.push(JSON.parse(init.body ?? "{}").momentId);
+    return server.refuse
+      ? { response: new Response(null, { status: 503 }), body: { error: server.refuse } }
+      : { response: new Response(null, { status: 200 }), body: {} };
+  },
 }));
 
 import NightAlbum from "@/components/memories/NightAlbum";
@@ -77,4 +83,19 @@ it("offers the night's pubs to a photo added without one, and a search when ther
   await press("Share a night");
   await press("Choose a pub");
   expect(container.querySelector('input[type="search"]')).not.toBeNull();
+});
+
+it("keeps a way to finish hiding a photo when the Story was published meanwhile", async () => {
+  await open([moment("a", { consent: "approved" })]);
+  server.refuse = "This Moment is not out of the Story yet. Try again.";
+  server.workspace = { ...(server.workspace as StoryWorkspace), story: { ...(server.workspace as StoryWorkspace).story, status: "published" } };
+  await press("Mates can see my 1 photo");
+  expect(container.querySelector("[role=status]")?.textContent).toBe(server.refuse);
+  expect(container.querySelector("[role=switch]")).toBeNull();
+
+  server.refuse = "";
+  await press("Try hiding that photo again");
+  expect(server.choices).toEqual(["a", "a"]);
+  expect(container.querySelector("[role=status]")?.textContent).toBe("Only you can see your photos now.");
+  expect(container.textContent).not.toContain("Try hiding");
 });

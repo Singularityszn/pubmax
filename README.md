@@ -124,7 +124,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On the account page, **Bring this device** saves finished-night recaps as private Memories without publishing them. **Keep only on this device** leaves them local. If a save fails or you switch accounts during transfer, all device drafts remain. Earlier saves can appear in your Memories while the remaining recaps wait. Retrying with the same account reuses each saved Memory. A successful save refreshes your Memories without clearing the draft in the Memory editor.
 
-  Switching accounts clears Mates' prices, presence rows, drinker-added regular-night rows and **Still on** receipts. The rows stay hidden until the new read finishes. Anonymous regular-night browsing remains available. See the [account read contract](docs/rules/lib-identity-accounts-and-sessions.md#the-signed-in-account-is-the-only-identity-authority-on-a-device) for implementation rules.
+  Switching accounts clears Mates' prices and presence rows. The rows stay hidden until the new read finishes. See the [account read contract](docs/rules/lib-identity-accounts-and-sessions.md#the-signed-in-account-is-the-only-identity-authority-on-a-device) for implementation rules.
 
 - **I'm here** - in a pub's map sheet, open **Overview** and tap **I'm here** to record a check-in. The [privacy notice](https://pubmaxxing.com/privacy#presence) explains who can see it and for how long.
 
@@ -707,8 +707,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   Private tools show placeholders during download, including a disabled **Edit post** button on post cards. The [Social loading rule](docs/rules/components-design-system-and-launch-primitives.md) explains when downloads start. The reel viewer downloads when you open a reel. If a download fails, **Try again** retries that tool while the rest of Social stays available. Closing a reel returns focus to its opening button if that button remains on the page.
 
   If another tab updates your identity for the same account, the composer stays open while Social checks access again. A failed check or a changed access result can still close it.
-
-  At `/we-are-out`, a failed account check says **We couldn't check your account.** Choose **Try again** to repeat the check.
 
   **A pub worth sharing** and **Who's about?** add text to an empty new draft without publishing it. Failed comment and reaction reads have separate retry controls. **Find your lot** can retry a failed handle search without a new query. Crew phase filters and counts appear only when the complete list contains more than one crew.
 

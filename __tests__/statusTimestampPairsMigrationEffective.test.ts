@@ -13,7 +13,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({
 }));
 import { venueSubmissionStore } from "@/lib/venueSubmissionStore";
 import { wantedStore } from "@/lib/wantedStore";
-import { regularNightReportsStore } from "@/lib/regularNightReportsStore";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -37,7 +36,7 @@ async function writeRequest(input: RequestInfo | URL, init?: RequestInit): Promi
   const url = new URL(String(input));
   const table = url.pathname.slice("/rest/v1/".length);
   expect(init?.method).toBe("PATCH");
-  expect(["venue_submissions", "wanteds", "regular_night_reports"]).toContain(table);
+  expect(["venue_submissions", "wanteds"]).toContain(table);
   const patch = JSON.parse(String(init?.body)) as Record<string, unknown>;
   const columns = Object.keys(patch);
   const filters: string[] = [];
@@ -97,18 +96,6 @@ async function exerciseWriters(): Promise<void> {
     expect(db().sql(`select status || ':' || (reviewed_at is not null) from public.venue_submissions where id='${id}'`))
       .toBe(`${status}:true`);
     expect(await venueSubmissionStore().decide(id, decision)).toBe(false);
-  }
-
-  for (const transitions of [["confirmed"], ["hidden"], ["confirmed", "hidden"]] as const) {
-    const id = randomUUID();
-    db().sql(`insert into public.regular_night_reports(id, venue_id, kind, weekday, photo_key, reporter_user_id)
-      values ('${id}', 'venue-crown', 'quiz', 2, 'regular-night-boards/${USER}/${id}.jpg', '${USER}')`);
-    for (const decision of transitions) {
-      expect(await regularNightReportsStore().decide(id, decision, "moderator")).toBe(true);
-      expect(db().sql(`select status || ':' || (confirmed_at is not null) from public.regular_night_reports where id='${id}'`))
-        .toBe(`${decision}:${transitions[0] === "confirmed"}`);
-      expect(await regularNightReportsStore().decide(id, decision, "moderator")).toBe(false);
-    }
   }
 
   const post = service(`select id from public.create_social_post_idempotent(

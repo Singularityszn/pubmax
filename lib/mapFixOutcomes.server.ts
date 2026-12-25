@@ -6,7 +6,7 @@ import "server-only";
 
 import { log } from "@/lib/log";
 import { mapFixOutcomesFrom, type MapFixOutcomeRead } from "@/lib/mapFixOutcomes";
-import { venueNameReader } from "@/lib/regularNightReports.server";
+import { venueNameReader } from "@/lib/venueNameReader.server";
 import { venueCorrectionsStore } from "@/lib/venueCorrectionsStore";
 import { venueSubmissionStore } from "@/lib/venueSubmissionStore";
 

@@ -5,8 +5,8 @@ import postcss from "postcss";
 
 const lineBaseline = {
   "app/auth/auth.css": 1315,
-  "app/discover/discover.css": 1097,
-  "app/feed/feed.css": 2112,
+  "app/discover/discover.css": 999,
+  "app/feed/feed.css": 1112,
   "app/globals.css": 5948,
   "app/messages/messages.css": 2327,
   "app/onboarding/onboarding.css": 901,
