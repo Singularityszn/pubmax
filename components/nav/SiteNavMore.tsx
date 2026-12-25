@@ -338,7 +338,7 @@ export default function SiteNavMore({
   ) : null;
 
   return (
-    <div className={className ? `siteNavMore ${className}` : "siteNavMore"}>
+    <div className={className ? `siteNavMore ${className}` : "siteNavMore"} data-early={native && !ready ? "" : undefined}>
       <button
         ref={buttonRef}
         type="button"
