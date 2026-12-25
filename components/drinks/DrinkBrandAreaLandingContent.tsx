@@ -15,10 +15,6 @@ import {
   type MapSelectableVenueIds,
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
-import {
-  priceStandingFigure,
-  priceStandingFor,
-} from "@/lib/priceTier";
 
 // The map opens on a PUB, never on `?q=<area name>`: `q` is a free-text venue
 // filter (lib/venues.ts matchesVenueQuery), so an area name matches whatever
@@ -59,12 +55,6 @@ export default function DrinkBrandAreaLandingContent({
       answer={<AreaPintAnswer landing={landing} />}
       primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
-        {landing.areaEstimate ? (
-          <p className="drinkBrandDirectory__estimate">
-            Area pint price:{" "}
-            <strong>{priceStandingFigure(priceStandingFor({ estimate: landing.areaEstimate }))}</strong>
-          </p>
-        ) : null}
         <LandingPhoto
           resolved={landingPhotoFor({ areaSlug: landing.areaSlug })}
           sizes="(max-width: 1100px) 100vw, 1040px"
