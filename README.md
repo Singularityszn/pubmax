@@ -147,6 +147,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   The cheapest-pint answer shows the selected drink, serving and price when available. A failed or incomplete nearby search uses the London city answer when available.
 
+  In London, the **Last train** card filters scheduled and live departures for planned TfL closures. If all TfL lines at the station are closed and no departures remain, it says "No TfL trains here tonight". On bank holidays, 24 to 26 December and 1 January, the card hides the usual timetable. You can still see live departures on open lines. Check TfL for the last train. **Today** and **Get home** in Night Mode show the same advice without a leave-by time.
+
   If a last-train refresh fails, Tonight keeps its previous answer for the same location until that answer becomes out of date. It then hides the train time. The **Last orders** panel asks you to check TfL. A different location does not use the previous location's answer.
 
   When Tonight has two or fewer confirmed primary listings, **Cheapest listed pints** shows qualifying London prices when available. Below 600 pixels, the prices appear on beer mats. At 600 pixels and wider, they appear on the pint belt. Each presentation carries the selected price's drink, serving and figure when available. The list remains available while a presentation loads or if it fails. Press Enter or Space to turn a beer mat over. With reduced motion, the back appears without a flip animation.

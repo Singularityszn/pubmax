@@ -6,8 +6,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // React 19 rules: the shared sheet-open prefetch resolves in an effect, and
 // setState only ever runs inside the async resolution/catch. Unmounted readers
 // ignore the shared result without cancelling it for the next consumer.
-// Provenance-honest: live copy is scoped to live departures only, while the
-// Last Pint decision stays timetable-based; failures get a warm fallback.
+// A live arrival does not establish when the last train leaves.
 
 import { useEffect, useState } from "react";
 
@@ -139,8 +138,6 @@ function lastRideDecisionCopy(
   }
 }
 
-// A colour cue per state (amber for relaxed, ink for urgent) using the
-// same CSS custom properties the rest of the map panel reads from.
 const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   order_one_more: "var(--accent-good, #2f7a3d)",
   half_pint_only: "var(--amber)",
@@ -163,8 +160,9 @@ function provenanceCopyForResult(
       ? "Live departures from TfL; last train uses the timetable."
       : "Live departures from TfL.";
   }
-  if (ride.decision?.decision === "no_trains_tonight") return "Line status from TfL.";
-  if (ride.decision?.decision === "holiday_timetable") return null;
+  const kind = ride.decision?.decision ?? ride.timetableGap;
+  if (kind === "no_trains_tonight") return "Line status from TfL.";
+  if (kind === "holiday_timetable") return null;
   return ride.trains?.length || ride.departures?.length ? "Scheduled times from TfL, not a live feed." : null;
 }
 
@@ -359,7 +357,7 @@ export default function LastTrainCard({
       (data: LastRidePayload) => {
         stableSettled = true;
         const next = toState(data, requestKey);
-        if (next.status === "ready" && next.data.trains.length > 0) {
+        if (next.status === "ready" && (next.data.trains.length > 0 || next.data.timetableGap)) {
           hasReadyState = true;
           if (active && !hasLiveReadyState) setState(next);
         }
@@ -473,6 +471,12 @@ export default function LastTrainCard({
       {readyData && showLondonStaticFallback(cityId, readyData) ? (
         <p style={styles.note}>
           Station from our map. Live train times unavailable until TfL responds again.
+        </p>
+      ) : null}
+
+      {readyData?.timetableGap && !decision ? (
+        <p style={{ ...styles.decisionLine, color: DECISION_COLOUR[readyData.timetableGap] }}>
+          {lastRideDecisionCopy(readyData.timetableGap, mode, readyData.provider, venueKind)}
         </p>
       ) : null}
 

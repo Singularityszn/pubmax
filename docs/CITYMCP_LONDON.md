@@ -138,8 +138,7 @@ leak into the client.
 ## What NOT to rebuild
 
 - **Last-train / "last pint" decisions:** we already own this at
-  `GET /api/last-train` (TfL Unified API, live Arrivals + timetable fallback,
-  disruption summary, nearest-station geo). CityMCP `get_journey` and
+  [`GET /api/last-train`](../lib/lastTrain.server.ts). CityMCP `get_journey` and
   `city_status.tubeLines` are complementary; do not use them to replace the
   TfL-native last-train pipeline.
 - **Static venue index / prices / hygiene badges:** the PubMaxxing dataset in

@@ -88,9 +88,8 @@ export function timetableGapSummary(
 }
 
 /**
- * Reduce a LastTrainResult to the strip's two lines, or null when there is
- * nothing worth saying (no station, or no train times at all) — the strip
- * renders nothing rather than an empty shell.
+ * Keep closure and holiday advice visible even when there are no train times.
+ * A null result hides the strip.
  */
 export function summariseGetHome(
   result: LastTrainResult,

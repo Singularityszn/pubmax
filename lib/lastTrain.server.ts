@@ -23,18 +23,18 @@ import "server-only";
 //       which is genuinely live (vehicles in service right now). When Arrivals
 //       comes back empty for a line (last train of the night has gone, or the
 //       line just isn't running), we fall back to the same timetable's *next*
-//       scheduled entry after "now" so the card still shows something. The
-//       stable scope skips Arrivals, omits the decision, and returns only
-//       timetable-safe data that can be prefetched and cached.
+//       scheduled entry after "now" unless a holiday timetable applies.
+//       Stable requests skip Arrivals and can explain missing times without
+//       issuing a live decision.
 //  3. Pick the LATEST lastJourney across all matching schedules/routes for the line
 //     (a station can host several branches; the drinker cares about the last one).
 //  4. Disruption: `GET /Line/{ids}/Status` for the served lines feeds both the
 //     card's disruption note and the decision's train_risk trigger. It also
-//     removes timetabled trains on a line that is shut (lib/lastTrainService),
-//     because TfL's timetable still lists them.
+//     filters scheduled and predicted departures through lib/lastTrainService
+//     because both feeds can list trains during a planned closure.
 //  5. Decision: computeLastPintDecision (lib/tfl.ts, pure + unit tested) combines
-//     the last train, a haversine walk estimate, a fixed buffer and disruption
-//     state into one of the five pub-native states.
+//     the last train, a walk estimate, a fixed buffer and disruption
+//     state when a last train is available.
 //  6. Nearest pubs: haversine (lib/haversine.ts) against the bundled venue index,
 //     sorted by distance to the station, top 3 with id/name/price.
 //
@@ -388,8 +388,8 @@ export function serviceFrameNowMinutes(londonWall: Date): number {
 // Timetable-based fallback for "next departures" when live Arrivals is empty for
 // a line (e.g. after the last live vehicle but before we've given up on the
 // night, or Arrivals is temporarily quiet). Reuses the same schedules the
-// last-train lookup already collected, with no extra TfL calls, and picks the
-// smallest-rank journeys that are still >= "now". `nowMinutes` MUST be in the
+// last-train lookup already collected. Keep all upcoming journeys until the
+// caller filters closures and limits the list. `nowMinutes` MUST be in the
 // service-day frame (serviceFrameNowMinutes), the frame the ranks are in. When
 // nothing is still to come it returns none: a departed train is never listed as
 // a next departure, and the caller drops a line with no times.
@@ -755,6 +755,13 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     return times.length ? [{ ...d, times }] : [];
   });
 
+  const timetableGap = !trains.length && !departures.length &&
+    closures.everyTflLineClosed(stationLineIds, lastTrainResults)
+    ? "no_trains_tonight"
+    : holiday
+      ? "holiday_timetable"
+      : null;
+
   if (stableOnly) {
     return json(
       {
@@ -765,10 +772,11 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
         },
         trains,
         departures,
+        ...(timetableGap ? { timetableGap } : {}),
         nearestPubs,
         generatedAt: new Date().toISOString(),
       },
-      // An empty answer (TfL gave no timetable) is never shared-cached.
+      // Only share a stable response if it includes a last train.
       { cacheControl: trains.length > 0 ? stableCacheControl(now) : "no-store" },
     );
   }
@@ -795,12 +803,6 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   const disruption = summarizeLineStatuses(
     (statuses ?? []).filter((line) => line.id && lineIds.includes(line.id)),
   );
-  const timetableGap = !trains.length && !departures.length &&
-    closures.everyTflLineClosed(stationLineIds, lastTrainResults)
-    ? "no_trains_tonight"
-    : holiday
-      ? "holiday_timetable"
-      : null;
   const decision = computeLastPintDecision({
     minutesUntilLastTrain,
     walkMinutesEstimate,

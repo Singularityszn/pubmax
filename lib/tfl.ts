@@ -169,6 +169,8 @@ export type LastTrainResult = {
   // only reads {station, trains, generatedAt} keeps working untouched.
   departures?: NextDepartures[];
   decision?: LastPintDecision;
+  /** Stable requests can explain missing times without a live leave-by decision. */
+  timetableGap?: LastPintDecisionInput["timetableGap"];
   nearestPubs?: NearestPub[];
   /** True when station context came from bundled static data, not live TfL. */
   staticFallback?: boolean;
@@ -438,7 +440,7 @@ export type LastPintDecisionInput = {
 //
 // Thresholds (minutes of margin = minutesUntilLastTrain - walk - buffer):
 //   TfL unreachable                       -> live_data_unavailable
-//   every line shut, or a public holiday  -> no_trains_tonight, holiday_timetable
+//   known timetable gap                  -> no_trains_tonight, holiday_timetable
 //   margin < 5  OR disruption on the line -> train_risk
 //   5  <= margin < 20                     -> settle_up_now
 //   20 <= margin < 45                     -> half_pint_only
@@ -547,7 +549,7 @@ export type LastPintShareInput = {
   decision: LastPintDecisionKind;
   stationName: string;
   // Wall-clock "HH:MM" the card already computed for the leave-by line (London
-  // local). Null when there's no leave-by (live_data_unavailable).
+  // local). Null when the decision gives no leave-by time.
   leaveByClock: string | null;
   // The last-service wall clock ("23:42"), if known — the anchor fact.
   lastServiceClock?: string | null;
