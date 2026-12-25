@@ -37,6 +37,8 @@ function isSelfListFollow(followerHandle: string, ownerHandle: string): boolean 
   return follower !== "" && follower === owner;
 }
 
+const privateAccount = () => publicApiError("This account is private.", "PRIVATE_ACCOUNT", 403);
+
 export async function GET(request: Request): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
@@ -51,6 +53,7 @@ export async function GET(request: Request): Promise<Response> {
       (await callerOwnedWithdrawnHandle(request, follower)) ??
       (await callerOwnedWithdrawnHandle(request, owner));
     if (owner && listType) {
+      if (await profileHiddenFromCaller(request, owner)) return privateAccount();
       const [following, counts] = await Promise.all([
         follower
           ? store(ownHandle).isFollowingList(follower, owner, listType)
@@ -61,11 +64,15 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (!follower) return jsonNoStore({ followedLists: [] }, { status: 200 });
-    if (await profileHiddenFromCaller(request, follower)) {
-      return publicApiError("This account is private.", "PRIVATE_ACCOUNT", 403);
-    }
-    const followedLists = await store(ownHandle).listFollowedBy(follower);
-    return jsonNoStore({ followedLists }, { status: 200 });
+    if (await profileHiddenFromCaller(request, follower)) return privateAccount();
+    const followed = await store(ownHandle).listFollowedBy(follower);
+    const owners = [...new Set(followed.map((list) => list.ownerHandle))];
+    const hidden = await Promise.all(owners.map((handle) => profileHiddenFromCaller(request, handle)));
+    const readable = new Set(owners.filter((_, index) => !hidden[index]));
+    return jsonNoStore(
+      { followedLists: followed.filter((list) => readable.has(list.ownerHandle)) },
+      { status: 200 },
+    );
   } catch {
     // Fail-soft read: followed lists are additive social context, not a reason to
     // break the saved view/profile.
@@ -125,13 +132,15 @@ export async function POST(request: Request): Promise<Response> {
   const unfollow = readString(body.action) === "unfollow";
   try {
     const s = store();
+    const hidden = await profileHiddenFromCaller(request, owner);
+    if (hidden && !unfollow) return privateAccount();
     const following = unfollow
       ? !(await s.unfollowList(ownership.handle, owner, listType))
       : await s.followList(ownership.handle, owner, listType);
     if (!unfollow && !following) {
       return publicApiError("Profile not found.", "PROFILE_NOT_FOUND", 404);
     }
-    const counts = await s.counts(owner, listType);
+    const counts = hidden ? { followers: null, savedPubs: null } : await s.counts(owner, listType);
     return jsonNoStore({ following, counts }, { status: 200 });
   } catch {
     return publicApiError("List follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });

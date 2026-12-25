@@ -24,7 +24,7 @@ import { GET, POST } from "@/app/api/saved-pubs/route";
 import { followStore } from "@/lib/followStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
-import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
+import { __resetMemorySavedPubs, savedListFollowsStore } from "@/lib/savedPubsStore";
 import * as venueIndex from "@/lib/venueIndex";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { defined } from "@/__tests__/helpers/defined";
@@ -75,8 +75,9 @@ beforeEach(() => {
 describe("a private account's lists", () => {
   it("answers the owner and a mate, and refuses everybody else", async () => {
     await post({ handle: "quietkev", venueId: REAL_VENUE_ID, listType: "Want to Visit", note: "Back room" });
+    await savedListFollowsStore().followList("reader", "quietkev", "Want to Visit");
     const row = { id: "p1", handle: "quietkev", userId: "owner", visibility: "private" } as ProfileRecord;
-    const profile = vi.spyOn(profileStore(), "getByHandle").mockResolvedValue(row);
+    const profile = vi.spyOn(profileStore(), "getByHandle").mockImplementation(async (handle) => handle === "quietkev" ? row : null);
     const names = vi.spyOn(profileStore(), "getHandleByUserId").mockImplementation(async (id) => id);
     const follows = vi.spyOn(followStore(), "isFollowing").mockImplementation(async (a, b) => [a, b].includes("mate"));
     const read = (user: string | null, query: string, handler = GET) =>
@@ -84,13 +85,16 @@ describe("a private account's lists", () => {
     try {
       for (const user of [null, "stranger"]) {
         for (const response of [await read(user, "handle=quietkev"), await read(user, "handle=quietkev&lists=1"),
-          await read(user, "follower=quietkev", GET_FOLLOWED)]) {
+          await read(user, "follower=quietkev", GET_FOLLOWED),
+          await read(user, "owner=quietkev&listType=Want%20to%20Visit", GET_FOLLOWED)]) {
           expect(response.status).toBe(403);
           expect(await response.text()).not.toContain(REAL_VENUE_ID);
         }
+        expect(await (await read(user, "follower=reader", GET_FOLLOWED)).json()).toEqual({ followedLists: [] });
       }
       for (const user of ["owner", "mate"]) {
         expect((await (await read(user, "handle=quietkev")).json()).saved).toMatchObject([{ venueId: REAL_VENUE_ID }]);
+        expect((await (await read(user, "follower=reader", GET_FOLLOWED)).json()).followedLists).toHaveLength(1);
       }
       profile.mockRejectedValueOnce(new Error("down"));
       expect((await read(null, "handle=quietkev")).status).toBe(503);
