@@ -46,7 +46,7 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
  * search shows, each with its price. The evidence that qualifies a row stays
  * internal: the row never names a source or a date. A cap is strict.
  */
-export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, beerBudget, onRetry, banded, onSelectVenue, onCompare }: {
+export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, pintBudget, onRetry, banded, onSelectVenue, onCompare }: {
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
@@ -54,7 +54,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   beerLabel?: string;
   loading?: boolean;
   underGbp: number | null;
-  beerBudget?: { maxPence: number; clear: () => void };
+  pintBudget?: { maxPence: number; clear: () => void };
   onRetry?: () => void;
   /** The pint lane paints price bands. A drink lens does not. */
   banded: boolean;
@@ -64,11 +64,11 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
 }) {
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
-  const max = beerBudget && beerBudget.maxPence / 100;
+  const max = pintBudget && pintBudget.maxPence / 100;
   const useBudget = max !== undefined && (underGbp === null || max < underGbp);
   const limit = useBudget ? `up to ${pintPriceCapFigure(max)}` : underGbp !== null ? `under ${pintPriceCapFigure(underGbp)}` : "";
   const head = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
-  const recovery = loading ? undefined : onRetry ?? (useBudget ? beerBudget?.clear : undefined);
+  const recovery = loading ? undefined : onRetry ?? (useBudget ? pintBudget?.clear : undefined);
   const empty = limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">

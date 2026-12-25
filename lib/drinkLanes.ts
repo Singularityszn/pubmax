@@ -227,12 +227,15 @@ export function searchChoosesPint(view: MapSearchView): boolean {
 export function filtersForSearchView(filters: Filters): Filters {
   const search = readMapSearchView(filters.query);
   if (!search.drink) return filters;
-  if (!searchChoosesPint(search) || activeDrinkLane(filters.drinkCategory) !== DEFAULT_DRINK_LANE) {
-    return applyDrinkLane(filters, search.drink);
-  }
-  // A pub can serve cocktails even when the reader is comparing pints.
+  if (!searchChoosesPint(search)) return applyDrinkLane(filters, search.drink);
   const pints = applyDrinkLane(filters, DEFAULT_DRINK_LANE, { clearRefinements: true });
-  return { ...pints, requireCocktails: filters.requireCocktails };
+  return {
+    ...pints,
+    drinkCategory: search.beer ? DEFAULT_DRINK_LANE : "",
+    drinkBrand: search.beer?.id ?? "",
+    // Keep an independent amenity filter, but leave the cocktail lane behind.
+    requireCocktails: activeDrinkLane(filters.drinkCategory) === DEFAULT_DRINK_LANE && filters.requireCocktails,
+  };
 }
 
 const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly"] as const;

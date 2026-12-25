@@ -360,8 +360,7 @@ export function useMapPriceInputs(
     ],
   );
   const search = readMapSearchView(filters.query);
-  const beerId = search.beer?.id ?? filters.drinkBrand;
-  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? beerId : null);
+  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, namedBeer, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = namedBeer?.status ?? combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // A phone list opens on the lowest price once the reader names a drink or a limit, until they choose an order.

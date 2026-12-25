@@ -32,11 +32,11 @@ describe("cheapestOtherDrinkPrice", () => {
 describe("storedFiltersFromView", () => {
   const stored = { ...initialFilters, drinkCategory: "cocktail" as const, requireCocktails: true, query: "wine" };
 
-  it.each(["Neck Oil", "cheapest pint"])("uses the prices for '%s' until the reader clears the search", (query) => {
+  it.each([["Neck Oil", "neck-oil"], ["cheapest pint", ""]])("uses the prices for '%s' until the reader clears the search", (query, drinkBrand) => {
     const guinness = { ...filtersForMapDrinkChip(initialFilters, "guinness"), maxPrice: 7, requireCocktails: true };
     const searching = { ...guinness, query };
     const view = filtersForSearchView(searching);
-    expect(view).toMatchObject({ drinkCategory: "", drinkBrand: "", query, maxPrice: 7, requireCocktails: true });
+    expect(view).toMatchObject({ drinkBrand, query, maxPrice: 7, requireCocktails: true });
     const cleared = storedFiltersFromView(searching, { ...view, query: "" });
     expect(filtersForSearchView(cleared)).toEqual(guinness);
   });
