@@ -1,11 +1,18 @@
-import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+import { PLAN_HTTP_ONLY_SESSION, PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
 
 /**
  * Read the Plan member capability without ever serialising or logging it.
- * Authorization is canonical; the body fallback keeps existing shared-link
- * clients working while they migrate.
+ * Authorization is canonical unless `x-plan-seat` says it carries the account.
+ * The body fallback keeps existing shared-link clients working while they migrate.
  */
 export function planMemberCapability(request: Request, bodyToken: unknown): string | undefined {
+  const besideAccount = request.headers.get(PLAN_SEAT_HEADER);
+  if (besideAccount !== null) {
+    const token = besideAccount.trim();
+    return token && token !== PLAN_HTTP_ONLY_SESSION
+      ? token
+      : planMemberCapabilityBesideAccount(request, bodyToken);
+  }
   const authorization = request.headers.get("authorization");
   const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   if (bearer && bearer !== PLAN_HTTP_ONLY_SESSION) return bearer;

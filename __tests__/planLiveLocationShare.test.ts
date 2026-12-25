@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
 import { liveLocationRequest, liveShareCrewStopSeat, liveShareSnapshot, liveSharesLeftLive, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
-import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { getAccessToken } from "@/lib/authClient";
 
@@ -52,10 +52,13 @@ function fakeRoute(status = 200) {
 beforeEach(() => {
   vi.stubGlobal("document", { visibilityState: "visible" });
   vi.mocked(getAccessToken).mockReset().mockResolvedValue("crew-account-token");
+  setProviderAuthState("supabase", "authenticated");
 });
 
 afterEach(async () => {
   await stopLiveLocationShare(SEAT, { request: async () => new Response("{}") });
+  setProviderIdentity("supabase", null);
+  setProviderAuthState("supabase", "signed-out");
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -105,7 +108,8 @@ describe("sharing a live location from the phone", () => {
       await departed;
       const init = fetcher.mock.calls.at(-1)![1]!;
       expect(init.method).toBe("DELETE");
-      expect(new Headers(init.headers).get("authorization")).toBe(`Bearer ${via === "crew" ? "crew-account-token" : PLAN_HTTP_ONLY_SESSION}`);
+      expect(new Headers(init.headers).get("authorization")).toBe("Bearer crew-account-token");
+      expect(new Headers(init.headers).get("x-plan-seat")).toBe(via === "crew" ? null : PLAN_HTTP_ONLY_SESSION);
       expect(init.signal?.aborted).toBe(false);
       expect(liveShareSnapshot(SEAT.planId)).toMatchObject({ status: "off", stopUnconfirmed: false });
       setProviderIdentity("supabase", null);
@@ -789,21 +793,22 @@ describe("live location request transport", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["GET", "PUT", "DELETE"] as const)("sends private %s requests with the Plan capability or Crew account", async (method) => {
+  it.each(["GET", "PUT", "DELETE"] as const)("sends private %s requests with live account and Plan authority", async (method) => {
     const fetcher = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetcher);
     const body = method === "PUT" ? { latitude: 51.5, longitude: -0.13, accuracyM: 10 } : undefined;
-    for (const [seat, token, query] of [
+    for (const [seat, planSeat, query] of [
       [SEAT, PLAN_HTTP_ONLY_SESSION, ""],
       [{ ...SEAT, memberToken: "member-capability" }, "member-capability", ""],
-      [{ ...SEAT, via: "crew" as const }, "crew-account-token", "?via=crew"],
+      [{ ...SEAT, via: "crew" as const }, null, "?via=crew"],
     ] as const) {
       const controller = new AbortController();
       await liveLocationRequest(seat, method, body, controller.signal);
       const [url, init] = fetcher.mock.calls.at(-1)! as unknown as [string, RequestInit];
       expect(url).toBe(`/api/plans/${SEAT.planId}/live-location${query}`);
       expect(init).toMatchObject({ method, cache: "no-store", credentials: "same-origin" });
-      expect(new Headers(init.headers).get("authorization")).toBe(`Bearer ${token}`);
+      expect(new Headers(init.headers).get("authorization")).toBe("Bearer crew-account-token");
+      expect(new Headers(init.headers).get("x-plan-seat")).toBe(planSeat);
       expect(init.body).toBe(body ? JSON.stringify(body) : undefined);
       controller.abort();
       expect(init.signal?.aborted).toBe(true);

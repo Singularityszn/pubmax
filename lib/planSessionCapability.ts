@@ -91,7 +91,14 @@ function seatHeaders(init: RequestInit, seat: string | undefined): Headers {
   return headers;
 }
 
-async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined): Promise<Response> {
+/** Recover the capability a caller placed in Authorization before the account replaces it. */
+function requestedPlanSeat(init: RequestInit, seat: string | undefined): string | undefined {
+  if (seat) return seat;
+  const authorization = new Headers(init.headers).get("authorization");
+  return authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || undefined;
+}
+
+async function sendPlanRequest(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined): Promise<Response> {
   const signal = init.signal ? compositeActionSignal([viewer, init.signal]) : viewer;
   const headers = seatHeaders(init, seat);
   if (readProviderAuthState("supabase") === "authenticated") {
@@ -131,7 +138,7 @@ async function fetchPlanSession(
     const deadline = planSessionDeadline(() => controller.abort());
     try {
       return await Promise.race([
-        sendPlanRead(input, { ...init, signal: controller.signal }, viewer, seat),
+        sendPlanRequest(input, { ...init, signal: controller.signal }, viewer, seat),
         deadline.timeout,
       ]);
     } finally {
@@ -420,7 +427,7 @@ type PlanSeatSendOptions = {
   skipAccountWait?: boolean;
   /**
    * The Plan capability this request speaks for. Name it here, not in the
-   * Authorization header: a signed-in read sends the account there and the seat
+   * Authorization header: a signed-in request sends the account there and the seat
    * beside it. Omit it to use the HTTP-only member cookie.
    */
   seat?: string;
@@ -431,13 +438,13 @@ export async function fetchPlanSeat(input: string, init?: RequestInit, options: 
   const signal = init?.signal ?? undefined;
   const method = init?.method?.toUpperCase() ?? "GET";
   const read = method === "GET" || method === "HEAD";
+  const seat = requestedPlanSeat(init ?? {}, options.seat);
   if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal, read);
   const send = () => {
     if (viewer.aborted && !options.skipAccountWait) throw new PlanSessionUnavailableError();
     options.beforeSend?.();
     options.onStep?.();
-    if (read) return sendPlanRead(input, init ?? {}, viewer, options.seat);
-    return fetch(input, options.seat ? { ...init, headers: seatHeaders(init ?? {}, options.seat) } : init);
+    return sendPlanRequest(input, init ?? {}, viewer, seat);
   };
   const response = await send();
   if (read || response.status !== 401) return response;
