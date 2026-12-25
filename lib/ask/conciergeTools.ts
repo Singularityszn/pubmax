@@ -31,9 +31,7 @@ export {
   parseOccupancyLevel,
 };
 
-// ---------------------------------------------------------------------------
 // cheapest_pint_near
-// ---------------------------------------------------------------------------
 
 /**
  * How the anchor for a "cheapest pint near X" ask was found.
@@ -161,9 +159,7 @@ export function cheapestNearRowNote(input: {
     : "";
 }
 
-// ---------------------------------------------------------------------------
 // tonight_now
-// ---------------------------------------------------------------------------
 
 export type TonightNowSplit = {
   /** Rows whose own window is running at `now`. */
@@ -259,9 +255,7 @@ export function tonightNowLine(input: {
   return `${running}, ${ahead}.${undated}`;
 }
 
-// ---------------------------------------------------------------------------
 // venue_drinks
-// ---------------------------------------------------------------------------
 
 /**
  * The one sentence for a people-logged read that could not run.
@@ -304,16 +298,12 @@ export function venueDrinksAnswerLine(input: {
 export const VENUE_DRINKS_NO_VENUE =
   "Name a listed pub and I'll read back what people have logged there.";
 
-// ---------------------------------------------------------------------------
 // find_desk
-// ---------------------------------------------------------------------------
 
 export const FIND_DESK_NO_SEAT_DATA =
   "No seat data yet. Nobody has logged a desk-friendly seat, a plug or wifi anywhere, so I won't point you at one.";
 
-// ---------------------------------------------------------------------------
 // report_occupancy
-// ---------------------------------------------------------------------------
 
 /**
  * Whether a crowd report has anywhere to land.
@@ -398,9 +388,7 @@ export function occupancyReportOutcome(input: {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Tool schemas
-// ---------------------------------------------------------------------------
 
 /**
  * Tool schemas for the five V0.1 tools. Spread into the one

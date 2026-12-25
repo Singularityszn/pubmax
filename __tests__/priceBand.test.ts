@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   MIN_PRICE_BAND_SAMPLE,
   PRICE_BANDS,
-  PRICE_BAND_TOKEN,
   priceBand,
   priceBandBasisFor,
   priceBandBucket,
@@ -69,10 +68,9 @@ describe("the band a figure wears", () => {
     expect(priceBand(averageMaxGbp + 0.01, LONDON)).toBe("expensive");
   });
 
-  it("gives a pint above the London upper threshold the expensive bucket and red token", () => {
+  it("gives a pint above the London upper threshold the expensive bucket", () => {
     expect(priceBandBucket(averageMaxGbp, LONDON)).toBe(1);
     expect(priceBandBucket(averageMaxGbp + 0.01, LONDON)).toBe(2);
-    expect(PRICE_BAND_TOKEN.expensive).toBe("--price-band-expensive");
   });
 
   it("wears no band for no figure", () => {

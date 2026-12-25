@@ -3,14 +3,6 @@
 // The desktop map's Filters control: every question about WHICH pins the map is
 // drawing, behind one button the reader opens.
 //
-// It started as the venue-type chips (PlanAstra item 9), which used to float
-// over the map as a permanent band from 641px up. The 7 Sep walk then counted
-// eighteen controls at 1440 before a pin had been tapped (B9), so the two other
-// controls that narrow the same pin set moved in here beside them: "Show me",
-// the experience lens, and the fare-zone picker. The phone has read all three
-// in its own Filters sheet since 2026-08-01, so this is the same set in the
-// same order at both widths.
-//
 // The closed control carries a COUNT of what is switched off, because a closed
 // panel may not hide which pins the map is leaving out. The count now covers
 // every refinement the panel holds, for the same reason it covered the kinds:

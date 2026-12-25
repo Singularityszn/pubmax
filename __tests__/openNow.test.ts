@@ -5,7 +5,6 @@ import { evaluateOpenState } from "@/lib/busyness";
 import { filterMapVenues } from "@/lib/filterMapVenues";
 import {
   OPEN_NOW_FILTER_CAPTION,
-  matchesOpenNowFilter,
   openNowStatesForVenues,
   openStateForWetherspoonsPub,
   weeklyHoursFromWetherspoons,
@@ -168,14 +167,7 @@ describe("openStateForWetherspoonsPub", () => {
   });
 });
 
-describe("matchesOpenNowFilter / filterVenues wiring", () => {
-  it("keeps unknown and open; drops only known-closed when the filter is on", () => {
-    expect(matchesOpenNowFilter(true, true)).toBe(true);
-    expect(matchesOpenNowFilter(true, "unknown")).toBe(true);
-    expect(matchesOpenNowFilter(true, false)).toBe(false);
-    expect(matchesOpenNowFilter(false, false)).toBe(true);
-  });
-
+describe("filterVenues wiring", () => {
   it("caption is honest about unknown hours", () => {
     expect(OPEN_NOW_FILTER_CAPTION).toContain("Pubs without hours stay visible");
     expect(OPEN_NOW_FILTER_CAPTION).not.toMatch(/[—–!]/);

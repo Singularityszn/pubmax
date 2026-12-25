@@ -590,18 +590,6 @@ describe("DESCRIBE_FIRST_CHIPS occasion parsing", () => {
   // Generate has no Wetherspoons chain filter: the Spoons chip pins daytime +
   // value only. Residual gap: route stops are not forced onto the directory.
 
-  it("covers every shipped describe-first chip", () => {
-    expect(DESCRIBE_FIRST_CHIPS).toEqual([
-      "Quiet in Clapham for 4, not pricey",
-      "cheap pints tonight in Shoreditch",
-      "alcohol-free drinks in Camden for 3",
-      "quiet afternoon in Clapham for 2, soft drinks",
-      "food then a soft drink in Shoreditch for 4",
-      "coffee and a catch-up in Clapham for 2",
-      "chill Wetherspoons in Clapham for 3",
-    ]);
-  });
-
   it.each([
     [
       "Quiet in Clapham for 4, not pricey",

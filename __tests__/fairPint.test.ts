@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fairPintSearchSuppresses } from "@/lib/fairPint";
 import { compactFairPintPayload } from "@/lib/slimListingPrices.mjs";
 import { fairPintRequest, transitionFairPintPlan } from "@/lib/fairPintTransitions";
-import { isFairPint } from "@/lib/fairPintPricing";
+import { fairPence } from "@/lib/fairPintPricing";
 import { buildPriceEvidence, priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
@@ -61,9 +61,9 @@ describe("fair pint parity", () => {
       const evidence = buildPriceEvidence({ ...row, now });
       return priceEvidenceUsableForCeiling(evidence) && evidence.pence! <= 550;
     }).map(({ id }) => id);
-    const pins = fixtures.filter((row) => isFairPint({
+    const pins = fixtures.filter((row) => (fairPence({
       fairPint: [row.pence, row.url, row.observedAt],
-    }, 550, now)).map(({ id }) => id);
+    }, now) ?? Infinity) <= 550).map(({ id }) => id);
     expect(pins).toEqual(generator);
     expect(pins).toEqual(["under", "equal", "undated", "stale"]);
   });
@@ -86,7 +86,7 @@ describe("fair pint parity", () => {
     const mismatches = [400, 550, 700].flatMap((ceiling) => pins.flatMap((row) => {
       const price = evidence.get(row.id)!;
       const expected = priceEvidenceUsableForCeiling(price) && price.pence! <= ceiling;
-      return isFairPint(row, ceiling, observedNow) === expected ? [] : [`${row.id}:${ceiling}`];
+      return ((fairPence(row, observedNow) ?? Infinity) <= ceiling) === expected ? [] : [`${row.id}:${ceiling}`];
     }));
     expect(mismatches).toEqual([]);
   });

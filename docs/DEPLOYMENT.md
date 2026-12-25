@@ -72,7 +72,6 @@ Voice and the ElevenLabs typed path need the agent values below.
 | `PLAN_IDEMPOTENCY_SECRET` | Trusted signing configuration and consumers are defined in [`.env.example`](../.env.example). |
 | `EXA_API_KEY` | Exa pub discovery in the harvest scripts. The interactive app path does not depend on it. See [`.env.example`](../.env.example). |
 | `TAVILY_API_KEY` | Key for `npm run enrich:city`. No app route reads it. |
-| `ARIZE_API_KEY` / `ARIZE_SPACE_KEY` | Optional **server-only** Arize AX tracing of server model calls. Tracing is off unless both are set. See `docs/observability/arize.md` for setup and what is sent. |
 | `TFL_APP_KEY` | Optional TfL app key for every TfL read (`/api/last-train`, `/api/nearby-bus-departures`, via `lib/tflClient.server.ts`). The keyless TfL API is used by default; the key is only appended when present (higher rate limits). |
 | `ACTOR_HASH_SALT` / `PLAN_MEMBER_TOKEN_SALT` | Extra identity-hash salts. Both fall back safely (`ACTOR_HASH_SALT` → `RATE_LIMIT_SALT`; `PLAN_MEMBER_TOKEN_SALT` → `ACTOR_HASH_SALT`). Set distinct secrets in production. |
 

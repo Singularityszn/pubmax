@@ -25,7 +25,7 @@ import {
   type VenuePriceLane,
   type VenuePriceLaneName,
 } from "@/lib/venuePriceLane";
-import { mergePriceUpdates, type PricedVenue } from "@/lib/priceUpdates";
+import type { PricedVenue } from "@/lib/priceUpdates";
 import { NO_PINT_PRICE_CAP, type Venue } from "@/lib/venues";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { mapSplitListPrice } from "@/lib/mapSplitList";
@@ -238,7 +238,7 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     expect(contributor).toEqual({ lane: "contributor", contributorPrice: 5.4 });
 
     // The sourced row carries the attribution AND the figure, because a sourced
-    // observation overwrites `cheapestPrice` in `mergePriceUpdates` and the
+    // observation overwrites `cheapestPrice` and the
     // attribution itself holds no price a compact surface could print.
     const sourcedVenue = withSourced(makeVenue({ cheapestPrice: 5.9 }));
     expect(venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue))).toEqual({
@@ -394,9 +394,10 @@ describe("the bundle lanes", () => {
   });
 
   it("keeps an old price update ahead of listings and estimates", () => {
-    const venue = mergePriceUpdates([makeVenue({ cheapestPrice: 4 })], [{
-      venueKey: "pub", price: 5.75, source: { label: "Pub", url: "https://pub.example" }, observedAt: "2026-04-11",
-    }], () => "pub")[0]!;
+    const venue: PricedVenue = {
+      ...makeVenue({ cheapestPrice: 5.75 }),
+      sourcedPrice: { provenance: "sourced", sourceLabel: "Pub", sourceUrl: "https://pub.example", observedAt: "2026-04-11" },
+    };
     const listed = { priceGbp: 4.5, sourceUrl: "https://pub.example/old", observedAt: "2026-03-01" };
     const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21Z" };
     for (const bundle of [{}, { estimate }, { listed, estimate }]) {

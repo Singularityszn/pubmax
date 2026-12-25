@@ -351,9 +351,9 @@ each hosted Linux job is its own machine.
 
 ### Install scripts and credentials
 
-- **No dependency runs an install script by default.** `.npmrc` (and
-  `scripts/chatgpt-map/.npmrc`) set `ignore-scripts=true`. The `allowScripts`
-  field of each `package.json` lists every lockfile package that declares one:
+- **No dependency runs an install script by default.** `.npmrc` sets
+  `ignore-scripts=true`. The `allowScripts` field of `package.json` lists
+  every lockfile package that declares one:
   `true` runs it, `false` skips it, and `scripts/ci/install-script-allowlist.mjs`
   records why. Each job that installs dependencies runs
   `npm run deps:install-scripts` straight after `npm ci`. This rebuilds the
@@ -613,7 +613,7 @@ copy; see [Build cache and type check](#build-cache-and-type-check).
 
 Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
-`next build` also type-checks `tsconfig.build.json` with TypeScript 6. That took 3.0 of the 4:16 `Build` step in run 41450554289, and the `Typecheck (TypeScript 6)` step already checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. So the CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`, which skips the build's check entirely (captain, 2 Nov 2026). `next.config.mjs` ignores the variable when `VERCEL` is set, because a Vercel dashboard variable reaches Vercel builds too, so a deploy build always type-checks. A type error fails `Typecheck (TypeScript 6)` and its summary, `CI check`. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement. Measured on a dev container: the whole `next build` took 377 seconds with the check and 83 seconds without it. The browser jobs in `e2e.yml` and `performance.yml` build the app too, through the Playwright web server, so their build steps set the same variable: on a macOS runner the build's own type check took more than 6 minutes and pushed the web server past its 10 minute start limit on pull request 2468.
+Only a Vercel build runs `next build`'s own type check (`tsconfig.build.json`, TypeScript 6). Everywhere else `next.config.mjs` sets `typescript.ignoreBuildErrors`, so a CI build, a browser job and a local build finish without it, and a build that passes does not prove the types. The `Typecheck (TypeScript 6)` step proves them: it checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. A type error fails that step and its summary, `CI check`. Before a push, `npm run verify:no-mistakes:changed` checks the changed files and their direct importers, and `npm run typecheck` checks all of `tsconfig.json` with TypeScript 7. A pull request runs that same TypeScript 7 check. The TypeScript 6 step runs in the merge queue. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement.
 
 ### ESLint cache
 

@@ -58,10 +58,6 @@ export function cleanCrewName(value: unknown): string {
   return value.replace(/\s+/g, " ").trim().slice(0, CREW_NAME_MAX);
 }
 
-export function isUsableCrewName(value: unknown): boolean {
-  return cleanCrewName(value).length > 0;
-}
-
 /**
  * Every crew write demands an Idempotency-Key of 16 to 128 characters
  * (socialCrewIdempotencyKey). Mint one per attempt so a retry after a timeout

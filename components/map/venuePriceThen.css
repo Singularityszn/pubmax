@@ -63,21 +63,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.venuePriceThen .vptSource {
-  margin: 7px 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.venuePriceThen .vptSource a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .venuePriceThen .vptNote {
   margin: 4px 0 0;
   color: var(--ink-soft);

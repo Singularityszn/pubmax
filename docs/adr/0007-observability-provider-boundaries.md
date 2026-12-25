@@ -33,8 +33,8 @@ analytics content to become a shadow user profile.
   Web Analytics callbacks return only the pageview type and URL.
   Speed Insights callbacks return only the vital type, URL, and route when supplied.
   [`analytics.test.ts`](../../__tests__/analytics.test.ts) covers these filters.
-- Arize Phoenix receives only redacted Pub Pal AI spans, tool/result categories,
-  cost/latency, errors, annotations, and evaluations.
+- Model calls report to PostHog as `$ai_generation`: model, provider, latency, token
+  counts, an error flag and a static route tag. No separate model-tracing vendor is used.
 - Voice audio, transcripts, messages, handles, names, contact details, free text,
   query strings, and precise coordinates are excluded from all three pipelines.
 - Provider failures fail soft and never block a user journey. Consequential product
@@ -46,4 +46,4 @@ analytics content to become a shadow user profile.
 - Visitor statistics start by default unless the site switch, an earlier No thanks, or Do Not Track disables them. PostHog estimates daily visitors without person profiles or stored browser identifiers. Visitor identity never joins an account or another day.
 - Session replay and automatic product capture remain disabled. ADR 0009 owns the allowed browser SDK event classes and context. Browser exceptions share the off switch and contain bounded error types, coarse surfaces and first-party stack frames, without messages.
 - Browser exceptions use PostHog's supported error tracking; server errors remain in
-  Vercel logs. Arize is not a general error-monitoring sink.
+  Vercel logs.

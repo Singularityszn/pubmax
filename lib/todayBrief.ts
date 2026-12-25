@@ -40,9 +40,7 @@ import { whatsOnBarePriceGbp, type WhatsOnConfidence, type WhatsOnKind, type Wha
 // needs a representative observation to run the rules against.
 export const BRIEF_DEFAULT_AREA: NightAreaSlug = "piccadilly-soho";
 
-// ---------------------------------------------------------------------------
 // Card 1: drink-weather verdict, with an honest staleness line.
-// ---------------------------------------------------------------------------
 
 export type WeatherBrief = {
   /** Retained evidence lets a cached document age its claims at the viewer's clock. */
@@ -118,9 +116,7 @@ export function weatherBriefAt(brief: WeatherBrief | null, now: Date): WeatherBr
   }, now, area);
 }
 
-// ---------------------------------------------------------------------------
 // Card 2: tonight's top picks.
-// ---------------------------------------------------------------------------
 
 // A confirmed listing outranks a merely listed one, which outranks a
 // cross-referenced inference. Mirrors the store's collision ranking so the brief
@@ -246,9 +242,7 @@ export function nearestWeatherArea(patchId: NightPatchId): NightAreaSlug {
     .sort((left, right) => left.km - right.km)[0]?.slug ?? BRIEF_DEFAULT_AREA;
 }
 
-// ---------------------------------------------------------------------------
 // Card 4: the daily editorial pick.
-// ---------------------------------------------------------------------------
 //
 // It lives in lib/pubOfTheDay now, and it is built from the JOINED historic
 // index rather than the name-keyed heritage cache this module used to read.

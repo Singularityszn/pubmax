@@ -1,5 +1,3 @@
-"use client";
-
 import MessagesLink from "@/components/nav/MessagesLink";
 import NotificationBell from "@/components/nav/NotificationBell";
 

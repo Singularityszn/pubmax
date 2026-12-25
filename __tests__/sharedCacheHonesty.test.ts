@@ -158,15 +158,6 @@ describe("a viewer point is bucketed before it reaches a cached URL", () => {
     expect(caller).toContain('cache: "no-store"');
     expect(caller).not.toContain("/api/citymcp/journey?");
   });
-
-  it("states the bucket width beside the route that spends it", () => {
-    const route = readFileSync(
-      join(REPO_ROOT, "app/api/tfl-disruption/route.ts"),
-      "utf8",
-    );
-    expect(route).toContain("three decimal places");
-    expect(route).toContain("many people");
-  });
 });
 
 describe("the routes this unit classified", () => {

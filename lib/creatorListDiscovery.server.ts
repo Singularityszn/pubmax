@@ -15,10 +15,10 @@ import {
 } from "@/lib/profileStore";
 import { PLAN_QUERY_PARAM } from "@/lib/planOccasion";
 import { savedListPath } from "@/lib/savedListUrl";
+import type { SavedPubDTO } from "@/lib/savedPubs";
 import {
   cleanListType,
   savedPubsStore,
-  type SavedPubDTO,
 } from "@/lib/savedPubsStore";
 
 export type CreatorListSavedRead =

@@ -16,7 +16,7 @@ import { isFiniteNumber } from "@/lib/finiteNumber";
 //     community layer is the live signal; this layer only fills in absent
 //     that live signal).
 //
-// zod-free: hand-rolled guards mirroring lib/priceUpdates.ts isValidPriceUpdate,
+// zod-free: hand-rolled guards mirroring lib/foodPriceUpdates.ts,
 // so a malformed hand-authored / machine-written update file drops the bad row
 // instead of poisoning the drinks layer.
 
@@ -340,7 +340,7 @@ export type PricedDrinkMenuRow<T extends DrinkMenuRow> = T & {
 };
 
 // Fold the drink-price-update layer into drink-menu rows, with STRICT
-// precedence — identical rule to lib/priceUpdates.ts mergePriceUpdates:
+// precedence:
 //
 //   1. a community observation (row.latestContributorAt set) that is at least
 //      as fresh as the update ALWAYS wins — the update is ignored, the live

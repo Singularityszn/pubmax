@@ -10,19 +10,13 @@ import { randomUUID } from "node:crypto";
 
 import type { DrinkCategory } from "@/lib/drinks";
 import { isDrinkCategory } from "@/lib/drinks";
-import {
-  admin,
-  createDualBackendStore,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-} from "@/lib/storeBackend";
+import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 import { log } from "@/lib/log";
 import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 
 const EVENTS_TABLE = "price_trust_events";
 const CREDITS_TABLE = "price_trust_credits";
 const QUEUE_TABLE = "price_trust_reconciliation_queue";
-const EVENTS_MIGRATION_HINT = "apply migration 0108";
 const QUEUE_MIGRATION_HINT = "apply migration 0126";
 const STORE_TAG = "price-trust-events";
 const REVERSAL_CHAIN_READ_LIMIT = 100;
@@ -472,11 +466,7 @@ export const memoryPriceTrustEventStore: PriceTrustEventStore = {
   },
 };
 
-const guard = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: [EVENTS_TABLE, CREDITS_TABLE],
-  migrationHint: EVENTS_MIGRATION_HINT,
-});
+const guard = createFailSoftGuard({ tag: STORE_TAG });
 
 const queueGuard = createFailSoftGuard({
   tag: STORE_TAG,
@@ -619,12 +609,6 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     if (!key) return { failed: true };
     return guard.guard({
       context: "ensureCredits",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: EVENTS_MIGRATION_HINT,
-          fallback: () => memoryPriceTrustEventStore.ensureCredits(key, userIds),
-        }),
       message: "trust credit write failed",
       onError: () => ({ failed: true as const }),
       run: async () => {
@@ -634,20 +618,13 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     });
   },
 
-  async enqueueReconciliation(venueId, category, now = Date.now()) {
+  async enqueueReconciliation(venueId, category) {
     const key = cleanText(venueId, 64);
     if (!key || !isDrinkCategory(category)) {
       return { task: null, failed: true };
     }
     return queueGuard.guard({
       context: "enqueueReconciliation",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: QUEUE_MIGRATION_HINT,
-          fallback: () =>
-            memoryPriceTrustEventStore.enqueueReconciliation(key, category, now),
-        }),
       message: "trust reconciliation enqueue failed",
       onError: () => ({ task: null, failed: true as const }),
       run: async () => {
@@ -669,10 +646,8 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
 
   async listPendingReconciliations(limit) {
     const bounded = reconciliationLimit(limit);
-    return queueGuard.guard({
+    return queueGuard.guard<{ tasks: PriceTrustReconciliationTask[]; degraded: boolean }>({
       context: "listPendingReconciliations",
-      onSchemaMiss: () =>
-        memoryPriceTrustEventStore.listPendingReconciliations(bounded),
       message: "trust reconciliation list failed",
       onError: () => ({ tasks: [], degraded: true }),
       run: async () => {
@@ -708,12 +683,6 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     if (!task) return { acknowledged: false, failed: true };
     return queueGuard.guard({
       context: "ackReconciliation",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: QUEUE_MIGRATION_HINT,
-          fallback: () => memoryPriceTrustEventStore.ackReconciliation(task),
-        }),
       message: "trust reconciliation acknowledgement failed",
       onError: () => ({ acknowledged: false, failed: true as const }),
       run: async () => {
@@ -779,7 +748,6 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     if (!id) return { event: null, degraded: false };
     return guard.guard({
       context: "latestReversalCovering",
-      onSchemaMiss: () => memoryPriceTrustEventStore.latestReversalCovering(id),
       message: "trust reversal read failed",
       onError: () => ({ event: null, degraded: true }),
       run: async () => {
@@ -837,16 +805,8 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     ) {
       return { event: null, degraded: true };
     }
-    const cleanRoot: PriceTrustEvent = {
-      ...root,
-      id,
-      evidenceFingerprint: fingerprint,
-      venueId,
-    };
     return guard.guard({
       context: "terminalReversalFor",
-      onSchemaMiss: () =>
-        memoryPriceTrustEventStore.terminalReversalFor(cleanRoot),
       message: "trust reversal chain read failed",
       onError: () => ({ event: null, degraded: true }),
       run: async () => {
@@ -936,12 +896,6 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     }
     return guard.guard({
       context: "recordUnlock",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: EVENTS_MIGRATION_HINT,
-          fallback: () => memoryPriceTrustEventStore.recordUnlock(input),
-        }),
       message: "trust event write failed",
       onError: () => ({ event: null, created: false, failed: true as const }),
       run: async () => {
@@ -989,9 +943,8 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     if (!key || !isDrinkCategory(category)) {
       return { events: [], degraded: false };
     }
-    return guard.guard({
+    return guard.guard<{ events: PriceTrustEvent[]; degraded: boolean }>({
       context: "liveEventsFor",
-      onSchemaMiss: () => memoryPriceTrustEventStore.liveEventsFor(key, category),
       message: "trust event read failed",
       onError: () => ({ events: [], degraded: true }),
       run: async () => {
@@ -1030,9 +983,8 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
   async liveEventsCovering(observationId) {
     const id = cleanText(observationId, 64);
     if (!id) return { events: [], degraded: false };
-    return guard.guard({
+    return guard.guard<{ events: PriceTrustEvent[]; degraded: boolean }>({
       context: "liveEventsCovering",
-      onSchemaMiss: () => memoryPriceTrustEventStore.liveEventsCovering(id),
       message: "trust event cover read failed",
       onError: () => ({ events: [], degraded: true }),
       run: async () => {
@@ -1072,9 +1024,8 @@ export const supabasePriceTrustEventStore: PriceTrustEventStore = {
     if (!key) {
       return { lifetimeTrustUnlocks: 0, eventIds: [], events: [], degraded: false };
     }
-    return guard.guard({
+    return guard.guard<VisibleImpact>({
       context: "readVisibleImpact",
-      onSchemaMiss: () => memoryPriceTrustEventStore.readVisibleImpact(key),
       message: "trust credit read failed",
       onError: () => ({
         lifetimeTrustUnlocks: 0,
@@ -1140,6 +1091,5 @@ export function __resetMemoryPriceTrustEvents(): void {
   memory.credits.length = 0;
   memory.reconciliationQueue.clear();
   memory.nextReconciliationVersion = 0;
-  guard.resetWarnings();
   queueGuard.resetWarnings();
 }

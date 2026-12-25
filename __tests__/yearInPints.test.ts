@@ -9,7 +9,6 @@ import { buildYearInPintsShareText } from "@/lib/shareArtifacts";
 import {
   DEFAULT_YEAR_SHARE_PARTS,
   YEAR_SHARE_PARTS,
-  isYearInPintsSeason,
   parseYearShare,
   yearShareCardPath,
   yearShareFrom,
@@ -172,8 +171,6 @@ describe("the words on the shared card", () => {
     expect(yearShareSpan({ through: 1 })).toBe("January");
     expect(yearShareHeading({ year: 2026, through: 12 })).toBe("My 2026 in pints");
     expect(yearShareSpan({ through: 12 })).toBeNull();
-    expect(isYearInPintsSeason("2026-12-01")).toBe(true);
-    expect(isYearInPintsSeason("2026-11-30")).toBe(false);
   });
 
   it("is never a score: no streak, no rank, no pints drunk, no shouting", () => {

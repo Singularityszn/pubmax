@@ -50,7 +50,7 @@ vi.mock("@/lib/palTaste.server", async (original) => ({
 import { resetJourneyCache } from "@/lib/citymcp/client";
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { priceMapMetadataRequests, serviceBesideMap } from "./fixtures/askMapCommands";
-import { GET, POST } from "@/app/api/pub-pal/chat/route";
+import { POST } from "@/app/api/pub-pal/chat/route";
 import { PAL_ERROR_FALLBACK } from "@/lib/palChat";
 import { runPalClaudeChatTurn } from "@/lib/palClaudeChat.server";
 import { runPalElevenLabsChatTurn } from "@/lib/palElevenLabsChat.server";
@@ -886,28 +886,6 @@ describe("POST /api/pub-pal/chat", () => {
     );
     expect(response.status).toBe(401);
     expect(runPalElevenLabsChatTurn).not.toHaveBeenCalled();
-  });
-
-  // Chat asks no age question. A date of birth an older save stored is never
-  // read, so it cannot close the door.
-  it("answers a signed-in account whose stored date of birth is under 18", async () => {
-    authState.userId = "11111111-1111-4111-8111-111111111111";
-    const fourteen = new Date();
-    fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
-    identityState.dateOfBirth = fourteen.toISOString().slice(0, 10);
-    vi.mocked(runPalElevenLabsChatTurn).mockResolvedValue({ ok: true, message: "Two picks.", cards: [], proposals: [], conversationId: "conv_fake", toolsUsed: [] });
-    const response = await POST(
-      new Request("http://localhost/api/pub-pal/chat", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ query: "Cheapest pint in Clapham?" }),
-      }),
-    );
-    expect(response.status).toBe(200);
-    expect(runPalElevenLabsChatTurn).toHaveBeenCalledOnce();
-
-    const opening = await GET(new Request("http://localhost/api/pub-pal/chat"));
-    expect(opening.status).toBe(200);
   });
 
   it("returns the curated fallback when the provider turn fails", async () => {

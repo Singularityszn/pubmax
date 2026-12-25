@@ -522,11 +522,6 @@
       "count": 4
     },
     {
-      "file": "e2e/pint-drop-no-age-prompt.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/pint-share.spec.ts",
       "kind": "testTimeout",
       "count": 1

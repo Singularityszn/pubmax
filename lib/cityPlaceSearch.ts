@@ -1,5 +1,3 @@
-"use client";
-
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 
 // One CityMCP place search, shared by every venue-sheet surface that needs it.

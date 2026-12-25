@@ -2,16 +2,6 @@ import "server-only";
 
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
-/** PostgREST's undefined-column answer for the one column 0151 adds. */
-function isMissingSenderProfileColumn(error: { code?: unknown; message?: unknown }): boolean {
-  if (error.code === "42703") return true;
-  return (
-    typeof error.message === "string"
-    && /sender_profile_id/.test(error.message)
-    && /does not exist|schema cache/i.test(error.message)
-  );
-}
-
 const OWN_MESSAGE_CONVERSATION_CHUNK = 100;
 const OWN_MESSAGE_PAGE = 1000;
 
@@ -27,7 +17,7 @@ export async function supabaseHandlesForProfile(profileId: string): Promise<stri
 export async function supabaseOwnMessageIds(
   profileId: string,
   conversationIds: readonly string[],
-): Promise<Set<string> | null> {
+): Promise<Set<string>> {
   const ids = new Set<string>();
   for (let start = 0; start < conversationIds.length; start += OWN_MESSAGE_CONVERSATION_CHUNK) {
     const chunk = conversationIds.slice(start, start + OWN_MESSAGE_CONVERSATION_CHUNK);
@@ -39,10 +29,7 @@ export async function supabaseOwnMessageIds(
         .in("conversation_id", chunk)
         .order("id")
         .range(from, from + OWN_MESSAGE_PAGE - 1);
-      if (error) {
-        if (isMissingSenderProfileColumn(error)) return null;
-        throw new Error(error.message);
-      }
+      if (error) throw new Error(error.message);
       const rows = data ?? [];
       for (const row of rows) ids.add(row.id);
       if (rows.length < OWN_MESSAGE_PAGE) break;

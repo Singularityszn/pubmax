@@ -74,7 +74,6 @@ vi.mock("@/components/out/useOutListings", () => ({
     retry: () => undefined,
   }),
 }));
-vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));

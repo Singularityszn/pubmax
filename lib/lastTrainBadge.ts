@@ -3,7 +3,6 @@
 // story 36: a Spill carries an HONEST fragment of its night's transport context.
 //
 // THE HONESTY MODEL (why the copy is what it is)
-// ------------------------------------------------
 // We know exactly three things and nothing more:
 //   1. dropCreatedAt — the ISO instant the Spill was posted.
 //   2. leaveByIso    — the "leave the pub by" instant the Last Pint decision

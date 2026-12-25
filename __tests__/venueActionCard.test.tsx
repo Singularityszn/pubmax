@@ -512,7 +512,6 @@ describe("the card prints the sheet's own price without attribution", () => {
     expect(cardFigure).toBeTruthy();
     expect(blockFigure).toContain(cardFigure ?? "missing");
 
-    expect(card.querySelector("[data-price-dated], [data-price-source]")).toBeNull();
     expect(block.textContent).not.toMatch(/Price reported|Logged by|Listed by/);
     expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(false);
   });
@@ -530,7 +529,6 @@ describe("the card prints the sheet's own price without attribution", () => {
   it("says nothing is priced rather than inventing a figure or a date", () => {
     const card = cardOf(renderSheet([]));
     expect(card.querySelector(".priceBadge")).toBeNull();
-    expect(card.querySelector("[data-price-dated]")).toBeNull();
     expect(card.textContent).toContain("No price yet.");
   });
 });

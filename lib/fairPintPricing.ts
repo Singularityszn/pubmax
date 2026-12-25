@@ -13,8 +13,3 @@ export function fairPence(pin: PricedPin, now: number): number | null {
   const evidence = fairPintEvidence(pin, now);
   return priceEvidenceUsableForCeiling(evidence) ? evidence.pence : null;
 }
-
-export function isFairPint(pin: FairPintPin, ceiling: number, now: number): boolean {
-  const pence = fairPence(pin, now);
-  return pence !== null && pence <= ceiling;
-}

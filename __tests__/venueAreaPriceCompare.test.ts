@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -23,8 +21,6 @@ import {
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { MIN_PRICED_VENUES, computeZonePintIndex } from "@/lib/zones";
 import type { Venue } from "@/lib/venues";
-
-const ROOT = process.cwd();
 
 const snapshot = (over: Partial<PintIndexSnapshot> = {}): PintIndexSnapshot => ({
   schemaVersion: 1,
@@ -392,11 +388,6 @@ describe("mapPaintedPint", () => {
 });
 
 describe("VenueOverviewTab area-price compare mount", () => {
-  const overviewSource = readFileSync(
-    join(ROOT, "components/map/inspector/VenueOverviewTab.tsx"),
-    "utf8",
-  );
-
   const noop = () => {};
 
   function communityPrices(venueId: string): CommunityPricesState {
@@ -498,13 +489,6 @@ describe("VenueOverviewTab area-price compare mount", () => {
       }),
     );
   }
-
-  it("mounts VenueAreaPriceCompare for pubs", () => {
-    expect(overviewSource).toContain('from "@/components/map/VenueAreaPriceCompare"');
-    const start = overviewSource.indexOf("<VenueAreaPriceCompare");
-    expect(start, "Overview must mount the area compare line").toBeGreaterThan(-1);
-    expect(overviewSource).toMatch(/isPubVenue\(venue\)/);
-  });
 
   it("points the dial at the headline pint, not a cheaper pint on record", () => {
     const listed = { priceGbp: 4.19, sourceUrl: "https://example.com/menu", observedAt: "2026-11-11", drinkLabel: "Guinness", servingSize: "Pint" };

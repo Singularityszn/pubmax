@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   MIN_SAVINGS_SAMPLE,
   pintPriceAverages,
-  readerSavingLine,
   readerSavings,
   savingPerPintGbp,
   strangerSavingLine,
@@ -38,12 +37,6 @@ describe("what the cheap pub is worth", () => {
       averages,
     );
     expect(savings).toEqual({ pints: 2, savedGbp: 2.5 });
-    expect(readerSavingLine(savings)).toBe(
-      "You've kept £2.50 over 2 pints you logged under the London average.",
-    );
-    // A reader who has logged nothing under the average is told nothing, never
-    // a counter sitting at zero.
-    expect(readerSavingLine(readerSavings([{ priceGbp: 8 }], averages))).toBeNull();
   });
 
   it("measures the London gap from the shipped dataset", async () => {

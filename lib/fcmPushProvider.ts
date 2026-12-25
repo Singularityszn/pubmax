@@ -46,16 +46,6 @@ function base64url(input: string | Buffer): string {
   return (typeof input === "string" ? Buffer.from(input, "utf8") : input).toString("base64url");
 }
 
-/** All credentials must exist before Android delivery can become active. */
-export function isFcmConfigured(): boolean {
-  return Boolean(
-    process.env.FCM_PROJECT_ID
-      && process.env.FCM_CLIENT_EMAIL
-      && process.env.FCM_PRIVATE_KEY_ID
-      && process.env.FCM_PRIVATE_KEY,
-  );
-}
-
 /** Distinguish an empty local setup from a broken partial production setup. */
 export function isFcmConfigurationPresent(): boolean {
   return Boolean(

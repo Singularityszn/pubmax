@@ -232,19 +232,16 @@ describe("public confirmation reads require the pair (F13)", () => {
     confirmingDropId: "b",
   };
 
-  it.each(["a", "b"])("removes both public readings when %s is hidden and restores them together", async (hiddenId) => {
+  it.each(["a", "b"])("removes the venue confirmation when %s is hidden and restores it", async (hiddenId) => {
     for (const id of ["a", "b"]) {
       addPintDrop(drop({ id, confirmation, drink: "Lager", visibility: "public" }));
     }
-    expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id).sort()).toEqual(["a", "b"]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
     await memoryPintDropStore.moderate(hiddenId, "hidden");
     const publicRows = await publicPricedDropsByVenue("all");
     expect(publicRows.get("the-crown")?.map(drop => drop.id)).toEqual([hiddenId === "a" ? "b" : "a"]);
-    expect(await memoryPintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
     await memoryPintDropStore.moderate(hiddenId, "visible");
-    expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id).sort()).toEqual(["a", "b"]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
   });
 
@@ -256,13 +253,11 @@ describe("public confirmation reads require the pair (F13)", () => {
   ])("does not count an ineligible peer: %o", async (overrides) => {
     addPintDrop(drop({ id: "a", confirmation, drink: "Lager", visibility: "public" }));
     addPintDrop(drop({ id: "b", confirmation, drink: "Lager", visibility: "public", ...overrides }));
-    expect(await memoryPintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
   });
 
   it("keeps a memory moderator confirmation without a peer", async () => {
     addPintDrop(drop({ id: "solo", confirmation: { ...confirmation, basis: "moderator" }, visibility: "public" }));
-    expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id)).toEqual(["solo"]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
   });
 
@@ -275,23 +270,9 @@ describe("public confirmation reads require the pair (F13)", () => {
     };
   }
 
-  it.each(["a", "b"])("rejects a durable orphan %s at both public read boundaries", async (id) => {
+  it.each(["a", "b"])("rejects a durable orphan %s at the public read boundary", async (id) => {
     reviewRowsRef.rows = [row(id)];
-    expect(await supabasePintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
-  });
-
-  it("reads every confirmed drop beyond the former 5000 row cap", async () => {
-    const rows = Array.from({ length: 5001 }, (_, index) => row(String(index).padStart(5, "0"), "moderator"));
-    let cursor = "";
-    selectChain.gt.mockImplementation((_column, value) => { cursor = value; return selectChain; });
-    selectChain.then = (resolve, reject) => Promise.resolve({ data: rows.filter((item) => String(item.id) > cursor).slice(0, 1000), error: null }).then(resolve, reject);
-    try {
-      expect(await supabasePintDropStore.listConfirmedDrops(now)).toHaveLength(5001);
-    } finally {
-      selectChain.gt.mockReturnValue(selectChain);
-      selectChain.then = (resolve, reject) => Promise.resolve({ data: reviewRowsRef.rows, error: null }).then(resolve, reject);
-    }
   });
 
   it("reads confirmed venues beyond the first page", async () => {
@@ -312,7 +293,6 @@ describe("public confirmation reads require the pair (F13)", () => {
 
   it("keeps a complete durable pair and an independent moderator confirmation", async () => {
     reviewRowsRef.rows = [row("a"), row("b"), { ...row("solo", "moderator"), venue_id: "other-pub" }];
-    expect((await supabasePintDropStore.listConfirmedDrops(now)).map((drop) => drop.id)).toEqual(["a", "b", "solo"]);
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown", "other-pub"], now)).toEqual(new Set(["the-crown", "other-pub"]));
   });
 

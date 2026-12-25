@@ -26,55 +26,6 @@ describe("price freshness honesty (Grok W5.7)", () => {
     readFileSync(join(ROOT, "data", "freshness_registry.json"), "utf8"),
   ) as FreshnessRegistry;
 
-  it("registers price_updates as a RETIRED lane with no machine staleness budget", () => {
-    const entry = registry.datasets.find((dataset) => dataset.id === "price_updates");
-    expect(entry).toMatchObject({
-      class: "episodic",
-      retired: true,
-      stalenessBudgetHours: null,
-      artifact: "public/data/price_updates/latest.json",
-    });
-  });
-
-  it("keeps the served price_updates envelope on the pint dataset collection day", () => {
-    const latest = JSON.parse(
-      readFileSync(join(ROOT, "public/data/price_updates/latest.json"), "utf8"),
-    ) as { generatedAt: string; updates: unknown[] };
-
-    expect(latest.updates).toEqual([]);
-    expect(new Date(latest.generatedAt).toISOString()).toBe(
-      PINT_DATASET_OBSERVED_AT.toISOString(),
-    );
-  });
-
-  it("reports the closed baseline lane as retired rather than merely unbudgeted", () => {
-    const now = new Date("2026-08-20T12:00:00.000Z");
-    const results = evaluateRegistry(
-      registry,
-      (dataset) => {
-        if (dataset.id === "price_updates") {
-          return {
-            observedAt: PINT_DATASET_OBSERVED_AT.toISOString(),
-            reason: null,
-          };
-        }
-        return { observedAt: "2026-08-18T00:00:00Z", reason: null };
-      },
-      now,
-    );
-
-    // `untracked` was the old answer and it read as "not budgeted", which is a
-    // sentence about a lane somebody might still refresh. Nobody can refresh
-    // this one: the publish and its stub parser are deleted. Never a breach
-    // either way, so the release gate is untouched.
-    const priceUpdates = results.find((row) => row.id === "price_updates");
-    expect(priceUpdates?.status).toBe("retired");
-    expect(priceUpdates?.status).not.toBe("untracked");
-    expect(hasBreach(results.filter((row) => row.id === "price_updates"))).toBe(
-      false,
-    );
-  });
-
   it("keeps the release gate on a neglect ceiling, not the drinker-facing window", () => {
     // The registry budget answers "has nobody re-collected this bundle", so it
     // is deliberately looser than the price-authority window. Tying it to that

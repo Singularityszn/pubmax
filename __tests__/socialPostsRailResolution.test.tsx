@@ -30,7 +30,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => v
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => null }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: transport.request }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => true }));
-vi.mock("@/lib/useLogInPublicDay", () => ({ useLogInPublicDay: () => null }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ subscribeDeviceIdentity: () => () => undefined }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
@@ -87,7 +86,7 @@ afterEach(async () => {
 
 async function renderSocial(initialState: SocialShellState = posts, friendsLaunchEnabled = true): Promise<void> {
   await act(async () => {
-    root.render(createElement(SocialPageClient, { initialState, friendsLaunchEnabled, rivalry: [], heritageCrawls: [] }));
+    root.render(createElement(SocialPageClient, { initialState, friendsLaunchEnabled, heritageCrawls: [] }));
   });
 }
 

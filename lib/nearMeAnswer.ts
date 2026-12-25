@@ -481,7 +481,6 @@ export function boroughsWithPrices(venues: PricedPoint[]): string[] {
   return [...seen].sort((a, b) => a.localeCompare(b));
 }
 
-// ---------------------------------------------------------------------------
 // The Guinness lane (launch review B3): one line under the answer naming the
 // cheapest LISTED Guinness within a 15 minute walk of the same centre the
 // answer ranked from.

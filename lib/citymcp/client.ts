@@ -7,7 +7,6 @@
 // server's probe expectations (see `/tmp/citymcp-london-tools.json`).
 //
 // Design notes
-// ------------
 //  - Fail-soft: any transport, timeout, or JSON-RPC error surfaces as a typed
 //    `CityMcpError` from `callCityMcpTool`, so API routes can degrade cleanly
 //    without ever returning a hard 500 to the client.
@@ -21,6 +20,8 @@
 //    them here.
 //  - Test seams: exports `resetCityStatusCache()` and lets callers inject a
 //    custom `fetchImpl` via options — the route tests do exactly this.
+
+import type { VenueJourneyLeg } from "@/lib/venueJourney";
 
 const DEFAULT_ENDPOINT = "https://citymcp.com/london/mcp";
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -953,19 +954,11 @@ export async function fetchThingsToDo(
 
 // ---------- get_journey: TfL itineraries + short-TTL cache ----------
 
-type CityJourneyLeg = {
-  mode: string;
-  summary?: string;
-  durationMinutes?: number;
-  departureTime?: string;
-  arrivalTime?: string;
-};
-
 export type CityJourney = {
   durationMinutes: number;
   departureTime?: string;
   arrivalTime?: string;
-  legs: CityJourneyLeg[];
+  legs: VenueJourneyLeg[];
 };
 
 export type FetchJourneyArgs = {
@@ -997,13 +990,13 @@ export function formatJourneyPoint(lat: number, lng: number): string {
   return `${lat.toFixed(5)},${lng.toFixed(5)}`;
 }
 
-function trimJourneyLeg(raw: unknown): CityJourneyLeg | null {
+function trimJourneyLeg(raw: unknown): VenueJourneyLeg | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const mode = pickString(o.mode);
   if (!mode) return null;
 
-  const out: CityJourneyLeg = { mode };
+  const out: VenueJourneyLeg = { mode };
   const summary = pickString(o.summary);
   if (summary) out.summary = summary;
   const durationMinutes = pickNumber(o.durationMinutes);
@@ -1021,7 +1014,7 @@ function trimJourney(raw: unknown): CityJourney | null {
   const durationMinutes = pickNumber(o.durationMinutes);
   if (durationMinutes === undefined) return null;
 
-  const legs: CityJourneyLeg[] = [];
+  const legs: VenueJourneyLeg[] = [];
   if (Array.isArray(o.legs)) {
     for (const item of o.legs) {
       const leg = trimJourneyLeg(item);

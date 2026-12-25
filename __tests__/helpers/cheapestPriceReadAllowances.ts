@@ -65,9 +65,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/drinks.ts": [
     {"owner": "venueCheapestPintRow", "count": 2, "reason": "Finds the evidence row matching the displayed amount."},
   ],
-  "lib/harvest/tavilyNightlyPass.ts": [
-    {"owner": "toNightlyVenue", "count": 1, "reason": "Decodes harvest input without producing cheapest answers."},
-  ],
   "lib/out/venueMatch.server.ts": [
     {"owner": "loadPricedPubs", "count": 2, "reason": "Carries each pub's slim pin figure, with its source and day, to the pint-before pairing, which picks the nearest pub and never ranks by price."},
   ],

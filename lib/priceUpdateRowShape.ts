@@ -1,5 +1,5 @@
-// Shared row guards for the four permissible price-update parsers
-// (priceUpdates, drinkPriceUpdates, foodPriceUpdates, priceHistory).
+// Shared row guards for the three permissible price-update parsers
+// (drinkPriceUpdates, foodPriceUpdates, priceHistory).
 // Imports nothing, so a parser can use a predicate without pulling a store.
 
 /** A string with at least one character. Whitespace-only still counts. */

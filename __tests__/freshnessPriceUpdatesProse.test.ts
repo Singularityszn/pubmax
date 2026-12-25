@@ -1,15 +1,6 @@
-// F12, and the honesty-lane retirement that followed it.
-//
-// `price_updates` described its envelope date as naming one fixed collection
-// day (2026-07-03) while the shipped envelope carried 2026-09-04. Nobody was
-// wrong about the RULE, which is that the empty envelope tracks the bundled
-// pint dataset's collection day; the prose named a day, and days move.
-//
-// The lane is now RETIRED, and so is `food_price_updates`: neither has a
-// producer in this tree, so `/api/freshness` reports both as `retired` rather
-// than as feeds anybody owes a run. This file holds three things to each
-// other so none of them can rot back: the registry declaration, the shipped
-// artifact, and the absence of the machinery that used to imply progress.
+// `food_price_updates` has no producer in this tree, so `/api/freshness` reports
+// it as `retired` rather than as a feed anybody owes a run. This file holds the
+// registry declaration and the shipped artifact to each other.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -36,24 +27,20 @@ const registry = JSON.parse(
   readFileSync(path.join(ROOT, "data", "freshness_registry.json"), "utf8"),
 ) as { version: number; datasets: Dataset[] };
 
-const packageJson = JSON.parse(
-  readFileSync(path.join(ROOT, "package.json"), "utf8"),
-) as { scripts: Record<string, string> };
-
 function dataset(id: string): Dataset {
   const found = registry.datasets.find((entry) => entry.id === id);
   expect(found, `registry holds ${id}`).toBeDefined();
   return found as Dataset;
 }
 
-/** Every lane that declares itself closed. Both of them, today. */
+/** Every lane that declares itself closed. */
 const retiredIds = registry.datasets
   .filter((entry) => entry.retired === true)
   .map((entry) => entry.id);
 
 describe("a retired lane says so in the registry and in the spine", () => {
-  it("is the two price lanes nothing writes, and no others", () => {
-    expect(retiredIds.sort()).toEqual(["food_price_updates", "price_updates"]);
+  it("is the one price lane nothing writes, and no others", () => {
+    expect(retiredIds.sort()).toEqual(["food_price_updates"]);
   });
 
   it("carries no staleness budget, because nobody can be late for nothing", () => {
@@ -104,49 +91,8 @@ describe("a retired lane says so in the registry and in the spine", () => {
   });
 });
 
-describe("price_updates: the empty envelope and the deleted producer", () => {
-  const priceUpdates = dataset("price_updates");
-
-  it("still ships an EMPTY envelope, which is what makes its date an envelope date", () => {
-    const envelope = JSON.parse(
-      readFileSync(path.join(ROOT, priceUpdates.artifact as string), "utf8"),
-    ) as { updates: unknown[]; generatedAt: string };
-    expect(envelope.updates).toEqual([]);
-    expect(Number.isFinite(Date.parse(envelope.generatedAt))).toBe(true);
-  });
-
-  it("says what the envelope date actually means", () => {
-    expect(priceUpdates.refreshWorkflow).toMatch(/dates NO observation/i);
-    expect(priceUpdates.refreshWorkflow).toMatch(/envelope date/i);
-  });
-
-  it("keeps the envelope aligned to the bundled dataset's own collection day", () => {
-    // The rule the prose states, checked against the two stamps rather than
-    // asserted about one of them. The bundled dataset's collection day is the
-    // registry's own literal stamp, which lib/dataFreshness.ts derives from.
-    const pintStamp = registry.datasets.find((entry) => entry.id === "pint_prices")?.stamp;
-    expect(pintStamp?.kind).toBe("literal");
-    const envelope = JSON.parse(
-      readFileSync(path.join(ROOT, priceUpdates.artifact as string), "utf8"),
-    ) as { generatedAt: string };
-    expect(new Date(envelope.generatedAt).toISOString().slice(0, 10)).toBe(
-      new Date(pintStamp?.value as string).toISOString().slice(0, 10),
-    );
-  });
-
-  it("has no producer left to imply progress with", () => {
-    // Deleted rather than switched off: the publish, the stub parser module
-    // behind it, and the package script that ran it. A `fetchFromSource` that
-    // returns [] by construction is a promise of a parser, and there is no
-    // permissible source for one to read.
-    expect(packageJson.scripts["refresh:prices"]).toBeUndefined();
-    for (const script of Object.values(packageJson.scripts)) {
-      expect(script).not.toContain("refresh_prices.mjs");
-      expect(script).not.toContain("price_source_fetchers.mjs");
-    }
-  });
-
-  it("holds no placeholder in the source allowlist it used to read", () => {
+describe("the baseline price source list", () => {
+  it("holds no placeholder source", () => {
     const sources = JSON.parse(
       readFileSync(path.join(ROOT, "data", "price_sources.json"), "utf8"),
     ) as { sources: { id: string; url: string }[] };

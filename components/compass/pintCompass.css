@@ -216,17 +216,11 @@
   font-size: var(--text-sm);
 }
 
-.pcHint,
-.pcCaption {
+.pcHint {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
-}
-
-.pcCaption {
-  text-align: center;
-  margin-top: var(--space-2);
 }
 
 .pcSteps {

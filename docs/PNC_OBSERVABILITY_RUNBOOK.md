@@ -48,7 +48,7 @@ underlying table also has unique constraints.
 - Supabase is authoritative for PNC.
 - PostHog EU measures enabled same-day interaction funnels; it is not the PNC counter.
 - Vercel owns deployment/runtime evidence and Web Vitals.
-- Arize is reserved for redacted Pub Pal AI traces and evaluations.
+- PostHog EU also receives one `$ai_generation` per direct model call, without prompt or reply text.
 
 The view contains completion and Plan UUIDs for idempotency audits, timestamps,
 ending, and route revision. It contains no account identifiers, member tokens,
@@ -129,4 +129,4 @@ RPC broke) for root cause. Fail-CLOSED paths (`failClosed` callers, or
 Provider-side dashboards are certified only after an operator records the
 workspace/region, dashboard URL, query or insight version, owner, alert threshold,
 and a screenshot from the exact production release. Repository code alone is not
-evidence that a PostHog, Vercel, or Arize dashboard exists.
+evidence that a PostHog or Vercel dashboard exists.

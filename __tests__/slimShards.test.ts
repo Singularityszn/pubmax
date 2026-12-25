@@ -7,7 +7,6 @@ import {
   createSlimShardLoader,
   parseShardManifest,
   shardsForBounds,
-  shardForPoint,
   type MapBounds,
   type ShardEntry,
   type ShardManifest,
@@ -55,13 +54,7 @@ describe("slimShards pure geometry", () => {
     expect(ids).toEqual(["greenwich"]);
   });
 
-  it("shardForPoint picks the containing shard", () => {
-    expect(shardForPoint(MANIFEST, 51.48, 0.05)?.id).toBe("greenwich");
-    expect(shardForPoint(MANIFEST, 51.65, -0.08)?.id).toBe("enfield");
-    expect(shardForPoint(MANIFEST, 51.5, -0.1)?.id).toBe("core");
-  });
-
-  it("excludes kind shards from point partitioning", () => {
+  it("loads kind shards by the bounds they cover", () => {
     const withRestaurants: ShardManifest = {
       ...MANIFEST,
       shards: [
@@ -76,7 +69,6 @@ describe("slimShards pure geometry", () => {
         },
       ],
     };
-    expect(shardForPoint(withRestaurants, 51.5, -0.1)?.id).toBe("core");
     expect(shardsForBounds(withRestaurants, {
       west: -0.2,
       south: 51.45,

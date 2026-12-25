@@ -1,5 +1,3 @@
-"use client";
-
 import { ForkKnife, MapPin } from "lucide-react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";

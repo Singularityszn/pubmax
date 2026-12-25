@@ -12,7 +12,7 @@ import { retiredVenueRef } from "@/lib/storedVenueRef";
 import { lookupRetiredVenue, resolveCanonicalVenueId } from "@/lib/venueAliases";
 import { matchVenuePermalinkSlug } from "@/lib/venuePermalinkSlug";
 import { slimVenueNameFields } from "@/lib/venueDisplay";
-import { isVenueKind, type Venue, type VenueKind } from "@/lib/venues";
+import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { recordedPintVenueIdsFromSlimPayload } from "@/lib/slimPayload";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -78,24 +78,6 @@ export type VenueIndexSnapshot = {
   loadedCities: ReadonlySet<CityId>;
   complete: boolean;
 };
-
-// Pure: fold venues into an id→ref lookup. Split out so it's unit-testable
-// with small fixtures instead of the full dataset.
-export function buildVenueIndex(venues: Venue[]): Map<string, VenueRef> {
-  const index = new Map<string, VenueRef>();
-  for (const v of venues) {
-    index.set(v.id, {
-      id: v.id,
-      name: v.name,
-      ...(v.sourceName ? { sourceName: v.sourceName } : {}),
-      borough: v.primaryBorough || "London",
-      lat: v.latitude,
-      lng: v.longitude,
-      ...(v.kind !== undefined ? { kind: v.kind } : {}),
-    });
-  }
-  return index;
-}
 
 function pintEvidence(row: SlimRow): Pick<SlimVenue, "fairPint" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt"> {
   return {

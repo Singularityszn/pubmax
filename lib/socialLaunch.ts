@@ -65,10 +65,6 @@ export function socialBoundaryCopy(
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
   "Nights your lot post land here, in the order they went up, with crews for a regular round.";
 
-export function socialInviteMessage(friendsLaunchEnabled = true): string {
-  return `Use ${socialSurfaceName(friendsLaunchEnabled)}.`;
-}
-
 /** Body dataset written by root layout (`data-social-friends-launch`). */
 export function readSocialFriendsLaunchFromDocument(): boolean {
   // A read that cannot answer fails OPEN, the same way an absent document

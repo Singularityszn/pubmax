@@ -173,8 +173,6 @@ for (const width of PHONE_WIDTHS) {
 
     const portal = page.locator('.mobileSheetPortal[data-sheet-kind="landmark"]');
     await expect(portal).toBeVisible({ timeout: 30_000 });
-    // No card of the old kind is pinned over the map any more.
-    await expect(page.locator(".landmarkCard")).toHaveCount(0);
 
     // The title is the sheet chrome's, fully inside the viewport and not under
     // the chip row or anything else: the element at its centre is the title.

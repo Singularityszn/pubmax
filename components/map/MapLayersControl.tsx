@@ -71,12 +71,6 @@ type MapLayersControlProps = {
   storyBands?: StoryBand[];
   /**
    * The map's own camera actions, and the conditions verdict.
-   *
-   * Both moved in here from the map's arrival chrome (captain, 7 Sep 2026,
-   * over walk finding B9). "Show all" and the compass were two worded chips
-   * parked on the map edge beside this control, and the weather chip was a
-   * third thing on the toolbar row; a reader who wants any of them opens the
-   * one control that already holds everything the map is DRAWING.
    */
   cameraActions?: ReactNode;
   conditions?: ReactNode;

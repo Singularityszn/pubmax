@@ -87,7 +87,6 @@ function renderRollback(initialState: typeof postsState | typeof discoverState):
   return renderToStaticMarkup(
     createElement(SocialPageClient, {
       initialState,
-      rivalry: [],
       heritageCrawls: [],
       friendsLaunchEnabled: false,
     }),
@@ -115,7 +114,7 @@ describe("Social emergency rollback rendering", () => {
     const root = createRoot(container);
     try {
       await act(async () => { root.render(createElement(SocialPageClient, {
-        initialState: discoverState, rivalry: [], heritageCrawls: [], friendsLaunchEnabled: false,
+        initialState: discoverState, heritageCrawls: [], friendsLaunchEnabled: false,
       })); });
       await vi.waitFor(() => expect(container.textContent).toContain("Discover body"));
       expect(container.textContent).not.toContain("Social preview is invite-only for now.");

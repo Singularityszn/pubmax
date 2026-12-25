@@ -248,13 +248,6 @@ export function priceBandClass(band: PriceBand | null | undefined): string {
   return band ? `priceBand-${band}` : "";
 }
 
-/** The design token each band's hue is read from. */
-export const PRICE_BAND_TOKEN: Record<PriceBand, `--price-band-${PriceBand}`> = {
-  cheap: "--price-band-cheap",
-  average: "--price-band-average",
-  expensive: "--price-band-expensive",
-};
-
 /** The word a legend or a title prints beside the colour. */
 export function priceBandLabel(band: PriceBand): string {
   switch (band) {

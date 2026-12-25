@@ -13,12 +13,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import {
-  admin,
-  createDualBackendStore,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-} from "@/lib/storeBackend";
+import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 import {
   isStoredVenueCorrectionKind,
   isVenueCorrectionStatus,
@@ -29,7 +24,6 @@ import {
 } from "@/lib/venueCorrections";
 
 const TABLE = "venue_corrections";
-const MIGRATION_HINT = "apply migration 0203";
 const STORE_TAG = "venue-corrections";
 
 /** Bounded reads: never return more than this many rows for one query. */
@@ -131,11 +125,7 @@ export const memoryVenueCorrectionsStore: VenueCorrectionsStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 function readText(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -170,12 +160,6 @@ const supabaseVenueCorrectionsStore: VenueCorrectionsStore = {
   async create(fields, now = Date.now()) {
     return guard({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenueCorrectionsStore.create(fields, now),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -199,7 +183,6 @@ const supabaseVenueCorrectionsStore: VenueCorrectionsStore = {
   async listForReview(status) {
     return guard({
       context: "list-review",
-      onSchemaMiss: () => memoryVenueCorrectionsStore.listForReview(status),
       onError: async () => [],
       message: "review list failed",
       run: async () => {
@@ -227,9 +210,8 @@ const supabaseVenueCorrectionsStore: VenueCorrectionsStore = {
   },
 
   async listForOwner(ownerUserId, limit = MAX_OWNER_ROWS) {
-    return guard({
+    return guard<VenueCorrectionListResult>({
       context: "list-owner",
-      onSchemaMiss: () => memoryVenueCorrectionsStore.listForOwner(ownerUserId, limit),
       onError: async () => ({ status: "degraded" as const, corrections: [] }),
       message: "owner list failed",
       run: async () => {
@@ -246,9 +228,8 @@ const supabaseVenueCorrectionsStore: VenueCorrectionsStore = {
   },
 
   async listResolvedForOwner(ownerUserId) {
-    return guard({
+    return guard<VenueCorrectionListResult>({
       context: "list-outcomes-owner",
-      onSchemaMiss: async () => ({ status: "degraded" as const, corrections: [] }),
       onError: async () => ({ status: "degraded" as const, corrections: [] }),
       message: "owner outcomes failed",
       run: async () => {
@@ -270,7 +251,6 @@ const supabaseVenueCorrectionsStore: VenueCorrectionsStore = {
   async getById(id) {
     return guard({
       context: "get",
-      onSchemaMiss: () => memoryVenueCorrectionsStore.getById(id),
       onError: async () => null,
       message: "read failed",
       run: async () => {
@@ -284,12 +264,6 @@ const supabaseVenueCorrectionsStore: VenueCorrectionsStore = {
   async decide(id, decision, resolvedBy, now = Date.now()) {
     return guard({
       context: "decide",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenueCorrectionsStore.decide(id, decision, resolvedBy, now),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)

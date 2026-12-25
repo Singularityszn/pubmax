@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import "server-only";
 
 // Durable saved-pub LISTS (cc_plan2 §5). ONE store interface, TWO implementations
@@ -24,6 +23,7 @@ import "server-only";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { normalizeHandle } from "@/lib/profiles";
 import { isBuiltInListType } from "@/lib/savedListPolicy";
+import type { FollowedSavedListDTO, SavedPub, SavedPubDTO } from "@/lib/savedPubs";
 import { isProfileTombstoned, memoryProfileStore, profileStore, supabaseProfileStore, type ProfileStore } from "@/lib/profileStore";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { cleanText } from "@/lib/textClean";
@@ -73,15 +73,6 @@ export function cleanNote(value: unknown): string {
 // The public shape the profile renders. Carries the resolved venue NAME + map url
 // so no consumer ever needs the raw id as a label. `venueName` falls back to a
 // friendly string for an id the dataset no longer carries — never the raw id.
-export type SavedPubDTO = {
-  venueId: string;
-  venueName: string;
-  venueMapUrl: Route;
-  listType: ListType;
-  note?: string;
-  savedAt: string;
-};
-
 // The write payload for a toggle. `handle` is the identity; `actorHash` is the
 // optional device-parity key (used only by the memory partition). `venueId` +
 // `listType` are the uniqueness key.
@@ -108,13 +99,6 @@ type EnsureSavedResult = {
 };
 
 // A saved row as the store holds it, before DTO enrichment.
-type SavedRow = {
-  venueId: string;
-  listType: ListType;
-  note?: string;
-  savedAt: string;
-};
-
 export type SavedPubsRead =
   | { status: "ready"; rows: SavedPubDTO[] }
   | { status: "unavailable" };
@@ -144,7 +128,7 @@ export type SavedPubsStore = {
 
 // National pubs live outside the city index. Load only the shards a list needs.
 async function enrichRows(
-  rows: SavedRow[], index: Awaited<ReturnType<typeof getVenueIndex>>, aliases: VenueAliasResolver,
+  rows: SavedPub[], index: Awaited<ReturnType<typeof getVenueIndex>>, aliases: VenueAliasResolver,
 ): Promise<SavedPubDTO[]> {
   const ids = rows.map((row) => aliases.canonical(row.venueId)).filter(isNationalBaseVenueId);
   const national = ids.length ? await lookupUkBasePubs([...new Set(ids)]) : null;
@@ -167,7 +151,7 @@ async function enrichRows(
       all.findIndex((other) => other.venueId === row.venueId && other.listType === row.listType) === index);
 }
 
-async function enrich(rows: SavedRow[]): Promise<SavedPubDTO[]> {
+async function enrich(rows: SavedPub[]): Promise<SavedPubDTO[]> {
   const [index, aliases] = await Promise.all([getVenueIndex(), requireVenueAliasResolver()]);
   return enrichRows(rows, index, aliases);
 }
@@ -209,7 +193,7 @@ async function profileIdForHandle(
   return row?.id ?? null;
 }
 
-function rowFrom(raw: Record<string, unknown>): SavedRow | null {
+function rowFrom(raw: Record<string, unknown>): SavedPub | null {
   const venueId = typeof raw.venue_id === "string" ? raw.venue_id : "";
   const listType = raw.list_type;
   if (!venueId || !isListType(listType)) return null;
@@ -257,7 +241,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
         .order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
 
-      const rowsByHandle = new Map<string, SavedRow[]>();
+      const rowsByHandle = new Map<string, SavedPub[]>();
       for (const raw of data ?? []) {
         const record = raw as Record<string, unknown>;
         const profileId = typeof record.profile_id === "string" ? record.profile_id : "";
@@ -286,7 +270,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
     try {
       const profileId = await profileIdForHandle(supabaseProfileStore, handle ?? "");
       if (!profileId) return { status: "ready", rows: [] };
-      const rows: SavedRow[] = [];
+      const rows: SavedPub[] = [];
       let afterId: string | undefined;
       for (;;) {
         let query = admin().from(TABLE).select("id, venue_id, list_type, note, created_at")
@@ -296,7 +280,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
         if (error) throw new Error(error.message);
         if (!data?.length) break;
         rows.push(...data.map((r) => rowFrom(r as Record<string, unknown>))
-          .filter((r): r is SavedRow => r !== null));
+          .filter((r): r is SavedPub => r !== null));
         const nextId = data[data.length - 1]!.id;
         if (!nextId || (afterId && nextId <= afterId)) throw new Error("Owner saved list read did not advance");
         afterId = nextId;
@@ -405,7 +389,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
 // Rows partitioned by an owner key derived from the handle (falling back to the
 // actorHash), then keyed within a partition by (venueId, listType) so uniqueness
 // matches the durable unique index. Resets on restart — right for dev/demo/test.
-const memoryRows = new Map<string, Map<string, SavedRow>>();
+const memoryRows = new Map<string, Map<string, SavedPub>>();
 
 // The partition key: a handle when present (identity), else the actorHash (device
 // parity), else a shared "anon" bucket. Mirrors the durable "one owner = one
@@ -447,7 +431,7 @@ export const memorySavedPubsStore: SavedPubsStore = {
     }
     const venueIds = await storedVenueIds(input.venueId).catch(() => null);
     if (!venueIds) return { status: "unavailable" };
-    const partition = memoryRows.get(owner) ?? new Map<string, SavedRow>();
+    const partition = memoryRows.get(owner) ?? new Map<string, SavedPub>();
     const savedKeys = venueIds.map((id) => rowKey(id, listType)).filter((key) => partition.has(key));
     const saved = savedKeys.length > 0;
     if (input.wanted === saved) return this.readSaved(input);
@@ -473,7 +457,7 @@ export const memorySavedPubsStore: SavedPubsStore = {
       return { outcome: "unavailable" };
     }
     const venueIds = await storedVenueIds(input.venueId).catch((): string[] => []);
-    const partition = memoryRows.get(owner) ?? new Map<string, SavedRow>();
+    const partition = memoryRows.get(owner) ?? new Map<string, SavedPub>();
     if (venueIds.some((id) => partition.has(rowKey(id, listType)))) return { outcome: "already_saved" };
     const [storedId] = venueIds;
     if (storedId === undefined) return { outcome: "unavailable" };
@@ -645,16 +629,6 @@ const LIST_FOLLOWS_TABLE = "saved_list_follows";
 type SavedListFollowCounts = {
   followers: number | null;
   savedPubs: number;
-};
-
-type FollowedSavedListDTO = {
-  ownerHandle: string;
-  ownerProfileUrl: Route;
-  listType: ListType;
-  listUrl: Route;
-  savedCount: number;
-  followerCount: number;
-  followedAt: string;
 };
 
 export type SavedListFollowsStore = {

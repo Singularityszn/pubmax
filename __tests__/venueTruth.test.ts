@@ -15,10 +15,8 @@ import {
   AREA_CORE_RADIUS_FRACTION,
   amenityStatusFromValue,
   amenityStatusFromValues,
-  areaClaimLabel,
   derivedAmenityStatus,
   getInConfidence,
-  getInMayClaimLikely,
   venueAreaClaim,
   VENUE_TRUTH_DISTINCTIONS,
   type AmenityStatus,
@@ -139,12 +137,6 @@ describe("getting in: a positive answer is gated on evidence", () => {
     expect(getInConfidence(input)).toBe(expected);
   });
 
-  it("only lets an evidenced answer claim likely", () => {
-    expect(getInMayClaimLikely(evidence())).toBe(true);
-    expect(getInMayClaimLikely(evidence({ reportCount: 0, busynessSource: "typical-pattern" }))).toBe(false);
-    expect(getInMayClaimLikely(evidence({ openState: "unknown" }))).toBe(false);
-  });
-
   it("answers the audited pub with unknown rather than likely", () => {
     // Production: fit "likely", "Two of you should get in fine, but no promises
     // on a Sunday", over isOpen "unknown" and reportCount 0.
@@ -204,7 +196,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
     const claim = venueAreaClaim(THREE_TUNS, LONDON_AREAS);
     expect(claim.area?.slug).toBe("piccadilly-soho");
     expect(claim.relation).toBe("nearby");
-    expect(areaClaimLabel(claim)).toBe("Near Piccadilly & Soho");
     // The measurement behind the rule: 0.87 of the area's own 1.4 km radius.
     expect(claim.distanceKm).toBeGreaterThan(1.2);
     expect(claim.distanceKm).toBeLessThan(1.25);
@@ -225,7 +216,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
       LONDON_AREAS,
     );
     expect(claim.relation).toBe("inside");
-    expect(areaClaimLabel(claim)).toBe(soho!.name);
   });
 
   const DISC = [
@@ -247,7 +237,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
     const claim = venueAreaClaim({ longitude: 0, latitude: 0 }, LONDON_AREAS);
     expect(claim.relation).toBe("unplaced");
     expect(claim.area).toBeNull();
-    expect(areaClaimLabel(claim)).toBeNull();
   });
 
   it("refuses a point that is not a point", () => {

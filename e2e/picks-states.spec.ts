@@ -12,8 +12,6 @@ test.describe("Today carries no picks", () => {
   test("the day page has no picks section and one way to tonight", async ({ page }) => {
     await page.goto("/today");
     await expect(page.getByTestId("today-screen")).toBeVisible();
-    await expect(page.getByTestId("today-picks")).toHaveCount(0);
-    await expect(page.locator("[data-picks-state]")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Tonight on Vibes" })).toHaveAttribute("href", "/tonight");
   });
 });

@@ -9,4 +9,3 @@ export function coffeePilotProblems(
 
 export function shoreditchCafeNames(rootDir: string): Map<string, string>;
 
-export function shoreditchCafeIds(rootDir: string): Set<string>;

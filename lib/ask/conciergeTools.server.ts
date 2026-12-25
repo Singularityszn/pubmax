@@ -150,7 +150,6 @@ function openProposal(venueId: string, name: string): AskProposal {
   };
 }
 
-// ---------------------------------------------------------------------------
 
 export async function toolCheapestPintNear(
   args: AskToolArgs,
@@ -322,7 +321,6 @@ export async function toolCheapestPintNear(
   };
 }
 
-// ---------------------------------------------------------------------------
 
 export async function toolTonightNow(
   args: AskToolArgs,
@@ -404,7 +402,6 @@ export async function toolTonightNow(
   }
 }
 
-// ---------------------------------------------------------------------------
 
 function resolveVenueDrinksTarget(
   venues: readonly ConciergeVenue[],
@@ -610,7 +607,6 @@ export async function toolVenueDrinks(
   };
 }
 
-// ---------------------------------------------------------------------------
 
 export async function toolFindDesk(
   args: AskToolArgs,
@@ -629,7 +625,6 @@ export async function toolFindDesk(
   };
 }
 
-// ---------------------------------------------------------------------------
 
 export async function toolReportOccupancy(
   args: AskToolArgs,

@@ -4,19 +4,6 @@
 // spine). Under the venue title we surface what's on at THIS venue tonight —
 // one glyph-led chip per kind — so a viewer sees "there's a quiz and live sport
 // here" the instant they tap a pin, without leaving the sheet.
-//
-// Spine reconciliation (W1): the data source is now the PRIMARY What's-On spine
-// (/api/whats-on — venueId-joined quiz/sport/deal/music pub events), NOT the
-// CityMCP things-to-do city-events layer. Rows join to the venue by their OWN
-// resolved `venueId` (exact match — no haversine), which is both cleaner and
-// truer than the old name/coord match. The CityMCP things-to-do layer remains a
-// secondary city-events surface (Discover lane / /tonight screen).
-//
-// Pure sheet DOM — no map-canvas involvement (respects the F1 freeze). Fail-
-// soft: any fetch failure or no-match renders nothing.
-//
-// React 19 safe: state writes are deferred out of the effect body and an
-// AbortController cancels the in-flight fetch on unmount / venue change.
 
 import { useEffect, useState } from "react";
 import {

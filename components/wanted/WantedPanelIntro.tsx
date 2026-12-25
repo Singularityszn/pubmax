@@ -1,5 +1,3 @@
-"use client";
-
 import "./wanted.css";
 
 /** Title and lede. They name nobody, so /u/you can paint them before identity answers. */

@@ -1,5 +1,3 @@
-"use client";
-
 import { withoutReaderDistance } from "@/lib/ask/nearReader";
 import type { AskMenuEvidence, AskProposal, AskTurn } from "@/lib/ask/types";
 import { asRecord } from "@/lib/isRecord";

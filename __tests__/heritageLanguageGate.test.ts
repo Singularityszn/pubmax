@@ -8,7 +8,6 @@ import {
   describeInternalLanguage,
   internalLanguageFinding,
   internalLanguageFindings,
-  isPublishableDescription,
 } from "../lib/heritageLanguageGate.mjs";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -46,7 +45,6 @@ describe("internal language is refused", () => {
   ])("refuses %s", (ruleId, text) => {
     const findings = internalLanguageFindings(text);
     expect(findings.map((f) => f.ruleId)).toContain(ruleId);
-    expect(isPublishableDescription(text)).toBe(false);
   });
 
   it("names every finding, not only the first, so one pass fixes the sentence", () => {
@@ -74,7 +72,6 @@ describe("honest heritage prose is left alone", () => {
     "pub in the City of London",
   ])("publishes %s", (text) => {
     expect(internalLanguageFindings(text)).toEqual([]);
-    expect(isPublishableDescription(text)).toBe(true);
   });
 
   it("treats empty and missing text as nothing to refuse", () => {

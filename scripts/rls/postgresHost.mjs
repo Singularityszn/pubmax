@@ -129,9 +129,7 @@ export function postgresSkipReason() {
   return process.env.PUBMAX_RLS_NO_PG === "1" ? missingPostgresReason() : null;
 }
 
-/* ------------------------------------------------------------------ */
 /* The host-wide cluster budget                                        */
-/* ------------------------------------------------------------------ */
 
 export const POSTGRES_SLOT_ROOT = join(tmpdir(), "pubmax-postgres-slots");
 

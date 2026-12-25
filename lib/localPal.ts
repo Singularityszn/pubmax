@@ -35,7 +35,6 @@ export function readLocalPal(accountId: string | null): PubPal | null {
 // (PalExperience) says so in its own tab too, and a reader hears both.
 const LOCAL_PAL_CHANGED_EVENT = "pubmax:local-pal-changed";
 
-/** Tell this tab's readers that the stored Pal was written or removed. */
 export function announceLocalPalChange(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(LOCAL_PAL_CHANGED_EVENT));

@@ -141,21 +141,6 @@ export function boroughPlacePhoto(borough: string | null | undefined): PlacePhot
   return photo ? fromLanding(photo, "borough") : null;
 }
 
-/**
- * The photograph that stands for this Night Area (lib/nightAreas.ts slug),
- * captioned with its place, or none (rule 2). It leads a page or a section
- * ABOUT that area, never a row or a route.
- */
-function areaPlacePhoto(areaSlug: string | null | undefined): PlacePhoto | null {
-  if (areaSlug === "canary-wharf") {
-    const founder = LONDON_COLLAGE_PHOTOS.find((photo) => photo.id === "canary-wharf-night");
-    if (founder) return fromCollage(founder);
-  }
-  const id = areaSlug ? AREA_PHOTOS[areaSlug] : undefined;
-  const photo = id ? LANDING_PHOTOS[id] : undefined;
-  return photo ? fromLanding(photo, "area") : null;
-}
-
 /** The photograph that stands for London as a whole, captioned with its place (rule 2). */
 export function londonPlacePhoto(): PlacePhoto | null {
   const photo = LANDING_PHOTOS[LONDON_PHOTO_ID];

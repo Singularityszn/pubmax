@@ -26,9 +26,7 @@ import { readPubPalToolTurnBinding } from "@/lib/pubPalToolTurnStore";
 
 export const maxDuration = 30;
 
-type RouteContext = { params: Promise<{ toolName: string }> };
-
-export async function POST(request: Request, context: RouteContext): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/pub-pal/tools/[toolName]">): Promise<Response> {
   const authDenied = assertPubPalLlmAuth(request);
   if (authDenied) return authDenied;
 

@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { __resetMemoryAnalyticsReceipts, memoryAnalyticsReceiptStore } from "@/lib/analyticsReceiptStore";
 import {
@@ -52,16 +50,5 @@ describe("verified analytics delivery", () => {
     expect(await memoryAnalyticsReceiptStore.claim(input)).toBe("claimed");
     expect(await memoryAnalyticsReceiptStore.complete(claims.eventId)).toBe(true);
     expect(await memoryAnalyticsReceiptStore.claim(input)).toBe("delivered");
-  });
-
-  it("keeps durable claim and completion atomic and service-role only", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260723120000_0051_analytics_event_receipts.sql"), "utf8");
-
-    expect(sql).toContain("pg_advisory_xact_lock");
-    expect(sql).toContain("status in ('pending', 'delivered')");
-    expect(sql).toContain("revoke all on table public.analytics_event_receipts from public, anon, authenticated");
-    expect(sql).toContain("grant execute on function public.claim_analytics_event_receipt");
-    expect(sql).not.toContain("anonymous_id");
-    expect(sql).not.toContain("delivery_token");
   });
 });

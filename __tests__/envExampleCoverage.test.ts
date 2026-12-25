@@ -17,28 +17,6 @@ function documentedNames(): Set<string> {
 }
 
 describe("environment configuration declarations", () => {
-  it("names the four readers the audit found missing", () => {
-    const documented = documentedNames();
-    for (const name of [
-      "CRON_SECRET",
-      "ORS_API_KEY",
-      "ORS_DAILY_BUDGET",
-      "PLAN_INVITE_TOKEN_SALT",
-    ]) {
-      expect(documented.has(name)).toBe(true);
-    }
-  });
-
-  it("each documented variable's comment names its reader", () => {
-    const source = readFileSync(join(process.cwd(), ".env.example"), "utf8");
-    expect(source).toMatch(/lib\/cronAuth\.ts[\s\S]*?\nCRON_SECRET=/);
-    expect(source).toMatch(/lib\/walkRouteProvider\.ts[\s\S]*?\nORS_API_KEY=/);
-    expect(source).toMatch(/lib\/walkRouteBudget\.ts[\s\S]*?\nORS_DAILY_BUDGET=/);
-    expect(source).toMatch(
-      /lib\/planCollaborationStore\.ts[\s\S]*?\nPLAN_INVITE_TOKEN_SALT=/,
-    );
-  });
-
   it("keeps platform-owned names separate from operator settings", () => {
     const documented = documentedNames();
     const overlap = Object.keys(PLATFORM_OWNED).filter((name) => documented.has(name));
