@@ -725,8 +725,8 @@ async function renderPub(venue: Venue) {
           <AddToThisPub venueId={venue.id} venueName={venue.name}>
             {isPub ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
             {isPublicRankablePub(venue) ? <NoiseNote key={venue.id} venueId={venue.id} venueName={venue.name} /> : null}
-            <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
           </AddToThisPub>
+          <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
         </div>
       </div>
     </main></PubVisitProvider></LedgerLiveProvider>
