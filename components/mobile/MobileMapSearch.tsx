@@ -80,7 +80,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
   // A new ranking must never change the pub under a finger or a keyboard highlight.
   const choosing = london && choice === query;
   const field = choosing ? null : binding;
-  const { drinks, heading } = mapSearchPints(!field && !props.priceResults ? query : null, pints);
+  const { drinks, heading } = mapSearchPints(!field && !props.priceResults ? query : null, props);
   const opening = useOpeningMatches(query.trim(), !field && london && !heading);
   const rows = london && !field ? [...drinks, ...opening] : [];
   const select = (row?: Match | Beer) => {

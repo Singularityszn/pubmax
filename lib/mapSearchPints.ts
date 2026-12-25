@@ -32,14 +32,18 @@ function prefixMatches(query: string): Beer[] {
   }).slice(0, 5);
 }
 
-export function mapSearchPints(query: string | null, enabled = true): { drinks: Beer[]; heading?: string } {
+export function mapSearchPints(query: string | null, filters?: Parameters<typeof canSuggestPints>[0]): { drinks: Beer[]; heading?: string } {
   if (query === null) return { drinks: [] };
+  const enabled = !filters || canSuggestPints(filters);
   const { style } = readMapSearchView(query);
   if (!style) return { drinks: enabled ? prefixMatches(query) : [] };
-  const drinks = enabled
-    ? BEERS.filter(({ label }) => drinkSubtypeFromText(label, "beer")?.id === `beer-${style}`)
-    : [];
+  const matches = BEERS.filter(({ label }) => drinkSubtypeFromText(label, "beer")?.id === `beer-${style}`);
   const name = style === "ipa" ? "IPA" : style;
+  if (!enabled && matches.length && filters?.cityId === "london" && filters.includeLocalResults !== false) {
+    const step = filters.allowPints === false ? "In Filters, choose All under Show me" : "Switch to Pints";
+    return { drinks: [], heading: `${step} to compare ${name} prices.` };
+  }
+  const drinks = enabled ? matches : [];
   const heading = drinks.length ? `Compare ${name} prices` : `We can’t compare ${name} prices here yet.`;
   return { drinks, heading };
 }

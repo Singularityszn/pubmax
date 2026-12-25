@@ -306,7 +306,7 @@ export default function MapSearchSuggest({
   const deferredTrimmed = deferredQuery.trim();
   const querySettled = deferredTrimmed === trimmed;
   const pints = canSuggestPints({ cityId, includeLocalResults, drinkCategory, allowPints });
-  const { drinks, heading } = useMemo(() => mapSearchPints(querySettled && !priceResults ? trimmed : null, pints), [pints, querySettled, priceResults, trimmed]);
+  const { drinks, heading } = useMemo(() => mapSearchPints(querySettled && !priceResults ? trimmed : null, { cityId, includeLocalResults, drinkCategory, allowPints }), [cityId, includeLocalResults, drinkCategory, allowPints, querySettled, priceResults, trimmed]);
   const nearbyLink = useRef<HTMLAnchorElement>(null);
   const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
   const localMiss = panelEnabled && querySettled && !localLoading && onSelectUkBasePub &&

@@ -27,9 +27,7 @@ export type WholeCityPrices = {
  */
 export function useWholeCityPrices(cityId: CityId, view: MapSearchView, { ready, held, add }: WholeCityPrices): boolean {
   const inLondon = ready && cityId === DEFAULT_CITY_ID;
-  // The area can be outside the loaded tiles even before a beer is chosen.
-  const asks = inLondon && (view.style ? view.area !== null :
-    view.beer !== null || view.anyPint || (view.priceLimit !== null && !view.nameText));
+  const asks = inLondon && !view.style && (view.beer !== null || view.anyPint || (view.priceLimit !== null && !view.nameText));
   const wants = asks || (inLondon && !view.style && PRICE_QUESTION_START.test(view.text));
   const [rows, setRows] = useState<SlimVenue[] | null>(null);
   const [waived, setWaived] = useState(false);

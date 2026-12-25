@@ -285,6 +285,7 @@ nextAreaCameraFocus
 import { dismissMapFirstVisitArrivalOnMapUse } from "@/lib/mapFirstVisitArrival";
 import {
 areaElsewhereOptions,
+DEFAULT_AREA_FLY_ZOOM,
 areaSheetOpenDelay,
 areaClaimedByViewport,
 rememberedAreaNamesView,
@@ -2145,18 +2146,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, [selectVenue]);
 
   const trimmedMapQuery = filters.query.trim();
-  useTypedSearchCamera({
-    disabled: Boolean(ukPlaceArrival),
-    query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
-    searchFieldFocused: mapSearchFieldFocused,
-    searchOverlayOpen: mapOverlay === "search",
-    venuesRef: filteredVenuesRef,
-    ownedQueryRef: searchQueryCameraOwnedRef,
-    selectVenue,
-    setSearchRecoveryToken,
-    setNearbyMapResult,
-  });
-
   const focusMapSearch = useCallback(() => {
     const search = (document.getElementById("mobileMapSearchInput") ?? document.getElementById("mapSearchInput")) as HTMLInputElement | null;
     if (search) search.focus();
@@ -2506,8 +2495,19 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     },
     [beginPlace, setNearbyMapResult, cameraOwnership, claimMapCamera, setAreaFocus],
   );
+  const styleArea = searchView.view.style && !arrival.limitedCoverage && searchView.view.area?.cityId === cityId ? searchView.view.area : null;
+  const focusArea = useMemo(() => styleArea ? () => moveMapCameraTo({
+    center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
+  }, false) : undefined, [styleArea, moveMapCameraTo]);
+  useTypedSearchCamera({
+    disabled: Boolean(ukPlaceArrival),
+    query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
+    searchFieldFocused: mapSearchFieldFocused, searchOverlayOpen: mapOverlay === "search",
+    venuesRef: filteredVenuesRef, ownedQueryRef: searchQueryCameraOwnedRef,
+    selectVenue, setSearchRecoveryToken, setNearbyMapResult, focusArea,
+  });
   useMapQueryArrival({
-    arrivalSearch, currentQuery: trimmedMapQuery, mapReady: mapCanvasReady, selectedVenueId,
+    focusArea, arrivalSearch, currentQuery: trimmedMapQuery, mapReady: mapCanvasReady, selectedVenueId,
     matchCount: filteredVenues.length, localities, readerActed: mapCameraTouchedRef,
     claimQuery: useCallback((query: string) => { searchQueryCameraOwnedRef.current = query; }, []),
     setSearchFitToken, moveMapCameraTo,
