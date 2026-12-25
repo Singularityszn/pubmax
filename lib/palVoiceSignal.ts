@@ -25,6 +25,7 @@ type PalVoiceLevels = {
 
 export type PalVoiceSignal = {
   attach: (source: PalVoiceSignalSource | null) => void;
+  subscribe: (listener: () => void) => () => void;
   read: () => PalVoiceLevels;
 };
 
@@ -48,9 +49,16 @@ function palOutputLevel(spectrum: Uint8Array): number {
 
 export function createPalVoiceSignal(): PalVoiceSignal {
   let source: PalVoiceSignalSource | null = null;
+  const listeners = new Set<() => void>();
   return {
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     attach: (next) => {
+      const changed = (source?.mode ?? "idle") !== (next?.mode ?? "idle");
       source = next;
+      if (changed) listeners.forEach((listener) => listener());
     },
     read: () => {
       if (!source) return SILENT;
