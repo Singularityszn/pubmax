@@ -72,6 +72,7 @@ buildLondonRestaurantListModel,
 buildUkBasePubListModel
 } from "@/lib/mapVenueList";
 import { usesDrinkPriceList } from "@/lib/mapDrinkList";
+import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import type { MapPriceArea } from "@/lib/mapPriceAreas";
 import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import { focusMapSplitList, splitListShown } from "@/lib/mapSplitListFocus";
@@ -2500,7 +2501,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
   const localPints = baseLedChrome && !activeLensPrices && !searchView.beerLabel && isLocalPintSearch(searchView.view, arrival.placeName);
-  const localPriceSearch = localPints || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity);
+  const localPriceSearch = localPints || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
     query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
@@ -3752,6 +3753,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }
 
   function clearMobileFilters() {
+    setMapPriceBandChoice("all");
     setDrinkMaxPence(null);
     setExperienceLens("all");
     experienceLensRestoreRef.current = null;
@@ -4201,9 +4203,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onTogglePlanning={togglePlanning}
         filters={filters}
         onFiltersChange={setViewFilters}
-        // Not settled while Last orders reads its hours: an empty map then is
-        // a wait, not "nothing matches".
-        searchSettled={mapResultsSettled}
+        // The toolbar only counts curated venues. A local price question answers from the regional list.
+        searchSettled={mapResultsSettled && !localPriceSearch}
         filteredVenueCount={filteredVenueCount}
         lastOrdersFailed={lastOrdersFailed}
         searchableVenueCount={venues.length}

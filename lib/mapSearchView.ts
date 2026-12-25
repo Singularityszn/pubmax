@@ -128,14 +128,14 @@ function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Questio
 }
 
 /** "guinness in soho", "cheap pint camden": a named beer or pint question, then the London area it is about. */
-function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area" | "priceCity">) | null {
+function readAreaQuestion(words: readonly string[], hasLimit: boolean): (Question & Pick<MapSearchView, "area" | "priceCity">) | null {
   for (let split = 1; split < words.length; split += 1) {
     const place = words.slice(split).join(" ");
     const area = LONDON_AREAS.get(place);
     if (area === undefined) continue;
     const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
-    if (asked.length === 0) continue;
-    const question = readQuestion(asked, true);
+    if (!asked.length && !hasLimit) continue;
+    const question = readQuestion(asked.length ? asked : ["pint"], true);
     const asksForPint = asked.some((word) => PINT_WORDS.has(word));
     if (question.nameText) continue;
     if (!question.beer && !question.style && !question.anyPint && !(asksForPint && question.drink === "wine")) continue;
@@ -154,7 +154,7 @@ export function readMapSearchView(query: string): MapSearchView {
   return {
     text,
     area: null,
-    ...(readAreaQuestion(words) ?? readQuestion(words, gbp > 0)),
+    ...(readAreaQuestion(words, gbp > 0) ?? readQuestion(words, gbp > 0)),
     priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
 }
