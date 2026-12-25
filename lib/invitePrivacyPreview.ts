@@ -1,4 +1,4 @@
-// What an invite shows before the guest accepts. `planPrivacy.ts` builds it.
+// What an invite shows before the guest accepts. `PlanSummary.tsx` maps the redacted Plan preview into it.
 
 export type InvitePrivacyPreviewDTO = {
   /** First crew member's display name; the plan host. */
