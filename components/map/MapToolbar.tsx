@@ -248,6 +248,8 @@ type MapToolbarProps = {
   desktopLaneActive: boolean;
   /** From 769px the venue drawer is a side panel, not a modal (PubMap's `drawerSideLaneViewport`). */
   drawerBesideMap: boolean;
+  /** The open pub stands in the list column, so it takes no width from the map lane. */
+  detailInListColumn?: boolean;
   /**
    * The landmark story is in the left drawer, the planner's frame, so the
    * toolbar leaves its lane the way it leaves the planner's. Never true while
@@ -329,6 +331,7 @@ export default function MapToolbar({
   detailOpen,
   desktopLaneActive,
   drawerBesideMap,
+  detailInListColumn = false,
   storyOpen = false,
   onTogglePlanning,
   filters,
@@ -519,7 +522,7 @@ export default function MapToolbar({
     <div
       ref={toolbarRef}
       className="mapToolbar"
-      data-drawer-lane={drawerLaneAttribute(desktopLaneActive, openSurfaces)}
+      data-drawer-lane={drawerLaneAttribute(desktopLaneActive, detailInListColumn ? openSurfaces & ~1 : openSurfaces)}
       // Beside the side drawer the bar sits in the lane the drawer leaves,
       // drawn at full strength, so it takes clicks and Tab like it looks. It is
       // an exempt surface of the drawer's focus trap (lib/useFocusTrap.ts).

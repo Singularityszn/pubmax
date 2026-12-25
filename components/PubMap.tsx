@@ -4195,7 +4195,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         detailOpen={detailOpen}
         storyOpen={storyDrawerOpen}
         desktopLaneActive={railViewport}
-        drawerBesideMap={drawerSideLaneViewport}
+        drawerBesideMap={drawerSideLaneViewport} detailInListColumn={desktopSplitListVisible}
         onTogglePlanning={togglePlanning}
         filters={filters}
         onFiltersChange={setViewFilters}

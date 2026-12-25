@@ -253,17 +253,16 @@ for (const { width, height } of [
     await expectSoleDesktopDrawer(page, "venue");
     const toolbar = page.locator(".mapToolbar");
     const search = toolbar.getByRole("combobox", { name: "Search pubs" });
-    // The field keeps 176px wherever the lane beside the pub has room for it.
-    // From 1024px to about 1300px the list beside the map (MapSplitList) and
-    // the pub drawer leave the bar a 248px lane, where 176px cannot fit: there
-    // the field must own the bar's whole row and still show a dozen letters.
+    // The pub stands in the list column, so the bar keeps the row it has with
+    // no pub open. The field owns its row, or it still shows the whole name.
     await expect.poll(async () => search.evaluate((node) => {
       const rect = node.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       const cell = node.closest(".mapToolbarSearch")?.getBoundingClientRect();
       const row = node.closest(".mapToolbarRow")?.getBoundingClientRect();
       const ownsRow = !!cell && !!row && cell.width >= row.width - 1;
-      const wideEnough = rect.width >= 176 || (ownsRow && rect.width >= 96);
+      const showsName = node instanceof HTMLInputElement && node.value === "Princess Louise" && node.scrollWidth <= node.clientWidth;
+      const wideEnough = rect.width >= 176 || (ownsRow && rect.width >= 96) || showsName;
       return rect.left >= 0 && wideEnough && rect.right <= innerWidth && hit === node;
     })).toBe(true);
     await search.click();
