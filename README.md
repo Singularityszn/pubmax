@@ -157,7 +157,12 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **3-D map** - pitched MapLibre view of London and supported UK cities. The [opening-map contract](docs/rules/components-map-canvas-and-pins.md#the-document-draws-the-opening-prices-before-the-engine-and-only-the-ones-it-wil) explains which price and search controls appear before the full map loads. The [arrival policy](docs/rules/components-sheets-chrome-and-navigation.md#fair-pint-arrival) determines which first-visit card appears. In the location card, a refused location opens the area picker instead. The picker lists London neighbourhoods, searches localities, and offers the other city guides. A neighbourhood shows a pub count only once every pin behind that count has loaded, so a part-loaded map prints no figure rather than a low one; the area you pick is remembered on this device and names the map's own area chip. No point of yours is stored: a remembered "Near me" asks your browser again on the next visit. Curated London venues use distinct pub, bar, late-food, and restaurant glyphs. The [map search contract](docs/rules/components-map-canvas-and-pins.md#a-camera-move-has-an-owner-and-the-map-a-reader-is-looking-at-loads-first) explains suggestion ranking, other drink modes, surrounding price pins and camera framing. Search suggestions show distances only when you share your location. In the toolbar search, **Close search results** or Escape hides results without clearing your query. Click the field to reopen them. The [map URL guide](docs/MAP_URL_PARAMS.md#history-and-filter-synchronisation) explains which state a return visit restores. The [map chrome guide](docs/MAP_CHROME_TIERS.md) explains listing counts. Searches for **The Blackfriar** and **The Black Friar** find the same London pub in Map and Pub Pal. Legacy `/pub/the-black-friar-blackfriars` and `/venue/the-black-friar-blackfriars` links open this pub. Name-only links that match multiple pubs return 404. See the [phone map controls](docs/rules/components-sheets-chrome-and-navigation.md#the-phone-map-rests-on-one-explore-dock-and-a-pin-tap-answers-with-one-card) for the dock, the pin card, List, Plan, Tonight and the arrival card policy. A keyboard and screen-reader [List view](docs/A11Y_MATRIX_2026-07-18.md#follow-up-status) follows the venues currently visible through the map's filters and opens the same venue sheet as a pin. By default, the map is priced by the pint. The [venue price contract](docs/rules/lib-venues-areas-listings-and-nights.md#a-venue-kind-is-a-closed-list-with-one-owner-and-a-non-pub-kind-is-present-but-n) determines which prices use pint bands or relative item bands. The [cluster display contract](docs/rules/components-map-canvas-and-pins.md#a-cluster-is-a-neutral-disc-that-reads-from-its-cheapest-price-and-a-priced-pin-) explains price figures and venue counts at city zoom. A complete text key opens from the desktop map and, on phone, from Prices and places or More, so colour is never the only carrier. At street zoom, a venue with a sourced pint price prints the figure itself ("£5.40") on a pill with its band as a foot, or beneath its glyph when it is selected or wears a mark - bar, food, and restaurant anchor prices stay on the venue sheet, labelled, never printed as a bare figure. Choose another drink and both the colour and the printed figure follow that drink instead (see "Priced by your drink"). Kind filters can hide ordinary pins, while selected and deep-linked venues remain visible. Unverified UK pubs appear only after street-level zoom as quieter, unpriced rings. The phone's Transit tab is available only on the London map. See the [CityMCP integration](docs/CITYMCP_LONDON.md#runtime-api-surfaces-app-facing) for desktop local-news display and transport request and recovery rules.
 
-  <a id="venue-sheet-actions"></a>Open a pub on the map and choose **Add to crawl**. Without a crawl in progress, this opens Plan with that pub. During a map crawl, it adds the pub to your route. **In crawl** removes the stop. **Share** and **Directions** stay visible. Open **More** for **Log a price**, **Ask for a table** or **Summon mates**. The **Prices** tab keeps its own log action. The card hides **Log a price** on that tab and while the Overview price form or sign-in gate is visible.
+  <a id="venue-sheet-actions"></a>Open a pub on the map and choose **Add to crawl**. Without a crawl in progress, this opens Plan with that pub. During a map crawl, it adds the pub to your route. **In crawl** removes the stop. **Share** and **Directions** stay visible. Open **More** for **Log a price**, **Tables coming soon** or **Summon mates**. The **Prices** tab keeps its own log action. The card hides **Log a price** on that tab and while the Overview price form or sign-in gate is visible.
+
+  PUBMAXX is talking to pubs and does not take table requests yet. **Tables coming soon** opens a notice without a form or sign-in.
+  If we have the pub's booking page, you can open it from the notice or choose **Book a table** on **Overview**.
+  Otherwise, the notice links to the pub's website if we have it.
+  The [table request rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) explain when PUBMAXX can send a request.
 
   In short landscape, the map's top navigation and toolbar keep their controls inside the side safe areas.
 
@@ -258,14 +263,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   PubMaxxing does not check your age, including for dating, Pal chat, voice, table requests and summons.
   Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
 
-  For a group table request, ask "A table for 8 near Soho on Friday".
-  When Pal recognises one supported group size, known pub cards offer **Ask for a table**.
-  This opens the pub's form with that size prefilled.
-  The form suggests 19:00 today if it is before 19:00 in London. From 19:00 onwards, it suggests 19:00 tomorrow.
-  If sign-in or handle setup is required, the table request link preserves the pub and group size through those steps.
-  Opening the form sends nothing and confirms no booking.
-  Keep the form open when you retry after a connection error.
-  The [table request rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) explain delivery and contact fallback.
+  Ask Pal "A table for 8 near Soho on Friday".
+  When Pal recognises one supported group size, known pubs in replies and draft crawls link to the [**Tables coming soon** notice](#venue-sheet-actions).
 
   Map Ask and keyless typed chat accept "Find three quiet pubs in Soho for tonight."
   The planner preserves your requested pub count and preferences. It does not require a recorded price for every pub.
@@ -363,7 +362,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="plan-sign-in"></a>
 
-  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan. Sign in on the tab that holds the Plan, or open the emailed link that tab asked for. If somebody signs in from another tab, the planner clears the Plan and says so.
+  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan. Sign in on the tab that holds the Plan, or open the emailed link that tab asked for. On a shared device, check the stops before you sign in. You keep the route you see, even if someone else planned it. If somebody signs in from another tab, the planner clears the Plan and says so.
 
   If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 
@@ -948,6 +947,10 @@ Seeded content is opt-in: it renders only in a build where
 it empty or `off` in both Vercel Preview and Production. Set it to `on` for a
 local keyless demo; the e2e server sets it itself. The setting is read at build
 time, so a change needs a fresh deployment.
+
+## Contributing
+
+Small bug fixes with proof are welcome. Before you start, read [CONTRIBUTING.md](CONTRIBUTING.md) to see when you need an agreed issue and what proof to include.
 
 ## Deeper docs
 

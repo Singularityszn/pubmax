@@ -1,9 +1,5 @@
-// The "Ask for a table" handoff's pure leaves (launch plan 1 Nov 2026, section
-// 7 item 3): reading a crew size out of a Pal question, and consuming the
-// `/map?sel=<id>&table=<n>` deep link Pal's answer cards build
-// (lib/venueMapUrl.ts). A crew is 6 to 20, the same doors the form and the
-// route share (lib/tableRequests.ts). Nothing here opens anything: the venue
-// sheet's action card decides, behind its sign-in gate.
+// Pal links must still work when the form is off. VenueActionCard chooses
+// the dialog and handles sign-in, so parsing stays independent of the switch.
 
 import type { Route } from "next";
 import { parseCityId } from "@/lib/cities";
@@ -19,10 +15,8 @@ const COUNT_TOKEN = `(?:\\d+(?:[.:]\\d+)?|${NUMBER_WORDS.join("|")}|thirty|forty
 const COUNT_EXPRESSION = `${COUNT_TOKEN}(?:(?:\\s*[-–\\u2014/]\\s*|\\s+(?:(?:to|or|and)\\s+)?)${COUNT_TOKEN})*`;
 
 /**
- * The one crew size a table ask names, or null. Questions without table intent
- * or a crew size produce no handoff. Conflicting or unsupported crew sizes also
- * produce no handoff, because a guessed size could send a wrong request in the
- * reader's name.
+ * Pal needs a table question and one unambiguous, supported crew size.
+ * Guessing could prefill the live form with the wrong number of people.
  */
 export function tableRequestPartySizeInText(text: string): number | null {
   if (!/\b(?:table|book(?:ing)?|reserv(?:e|ation))\b/i.test(text)) return null;
@@ -50,10 +44,9 @@ export function tableRequestPartySizeInText(text: string): number | null {
 /**
  * Read `?sel=<venueId>&table=<n>` once, for the sheet of the venue it names.
  * The answer carries the search string with `table` removed, so the caller can
- * put the consumed address back. An invalid size or a venue that takes no
- * table requests still consumes the parameter (partySize null): the map
- * selects the pub and nothing opens. Returns null when the link is not for
- * this venue, so the handoff survives until its own sheet reads it.
+ * update the address. An invalid size or a non-pub gives a null `partySize`
+ * so the sheet can remove `table` without opening a dialog. A different
+ * selection returns null so the link survives until its own sheet reads it.
  */
 export function consumeTableRequestIntent(
   search: string,

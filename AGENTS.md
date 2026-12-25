@@ -90,6 +90,7 @@ of these applied:
 
 ## Pull requests
 
+- PRs from outside the team follow [`CONTRIBUTING.md`](CONTRIBUTING.md). Hold them to it when you review.
 - One problem per PR. Aim for under 400 changed lines, tests excluded. Say why if it is bigger.
 - Title: a conventional commit in plain words, for example `fix(map): pins no longer flash on zoom`.
 - Body, in plain English: the problem in one or two sentences, the change, the Verification proof and tests

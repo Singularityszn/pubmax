@@ -17,6 +17,7 @@ import SignInButton from "@/components/auth/SignInButton";
 import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { firstBookingUrl } from "@/lib/bookingUrl";
 import {
   CONTRIBUTION_HANDLE_REFUSAL,
   type ContributionGateStatus,
@@ -24,6 +25,8 @@ import {
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { trackEvent } from "@/lib/analytics";
+import { trackBookingClick } from "@/lib/venueCounts";
+import type { Venue } from "@/lib/venues";
 import { Button } from "@/components/ui/button";
 
 import "./contributionGate.css";
@@ -31,30 +34,26 @@ import "./contributionGate.css";
 /** The dialog answers the gate, so it speaks the gate's own vocabulary. */
 export type ContributionGateDialogMode = ContributionGateStatus;
 export type ContributionGatePurpose = "contribution" | "table_request" | "deal";
-type TableRequestGateContext = Readonly<{
-  venueName: string;
-  bookingHref: string | null;
-  websiteHref: string | null;
-}>;
+type TableRequestVenue = Readonly<Pick<Venue, "id" | "name" | "bookingLink" | "website">>;
 
-function TableRequestAlternatives({
-  tableRequest,
-}: {
-  tableRequest?: TableRequestGateContext;
-}): React.JSX.Element | null {
-  if (!tableRequest) return null;
-  const { venueName, bookingHref, websiteHref } = tableRequest;
+export function TableRequestAlternatives({ venue }: { venue?: TableRequestVenue }): React.JSX.Element | null {
+  if (!venue) return null;
+  const bookingHref = firstBookingUrl(venue.bookingLink);
   if (bookingHref) {
     return (
       <p>
-        <Button variant="secondary" asChild><a href={bookingHref}>Open {venueName}&apos;s booking page</a></Button>
+        <Button variant="secondary" asChild>
+          <a href={bookingHref} onClick={() => trackBookingClick(venue.id, "direct")}>
+            Open {venue.name}&apos;s booking page
+          </a>
+        </Button>
       </p>
     );
   }
-  if (websiteHref) {
+  if (venue.website) {
     return (
       <p>
-        <Button variant="secondary" asChild><a href={websiteHref}>Visit {venueName}&apos;s website</a></Button>
+        <Button variant="secondary" asChild><a href={venue.website}>Visit {venue.name}&apos;s website</a></Button>
       </p>
     );
   }
@@ -64,7 +63,7 @@ function TableRequestAlternatives({
 type ContributionGateDialogProps = {
   mode: ContributionGateDialogMode;
   purpose?: ContributionGatePurpose;
-  tableRequest?: TableRequestGateContext;
+  tableVenue?: TableRequestVenue;
   error: string | null;
   onClose: () => void;
   returnTo?: Route;
@@ -73,7 +72,7 @@ type ContributionGateDialogProps = {
 export function ContributionGateDialog({
   mode,
   purpose = "contribution",
-  tableRequest,
+  tableVenue,
   error,
   onClose,
   returnTo,
@@ -116,7 +115,7 @@ export function ContributionGateDialog({
                   Sign in to send a free table request. The pub can reply to you.
                   This does not confirm a booking or take payment.
                 </p>
-                <TableRequestAlternatives tableRequest={tableRequest} />
+                <TableRequestAlternatives venue={tableVenue} />
               </>
             ) : purpose === "deal" ? (
               <p>Sign in to add a deal.</p>

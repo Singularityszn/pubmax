@@ -82,6 +82,10 @@ The thread route forwards the key to the `send` method in `lib/messagesStore.ts`
 
 - **A TABLE REQUEST IS A MESSAGE TO A PUB, AND ONLY A SEND COUNTS AS SENT.** Launch plan 1 Nov 2026, section 7 item 3: "Ask the pub for a table" for a crew of 6 to 20. `lib/tableRequests.ts` is the pure leaf (the one validator the form and the route share, every word the request is sent in, the person's prefilled email), `lib/tableRequestDelivery.server.ts` decides who receives it, `lib/tableRequestsStore.ts` keeps it and `app/api/table-requests/route.ts` is the one route.
 
+`TABLE_REQUESTS_LIVE` in `lib/tableRequests.ts` is off until pubs join. While it is off, POST returns HTTP 200 with `{ outcome: "not_sent" }` before reading the session or body. It stores and sends nothing, even if an old tab submits the form. Verified operators can still read and answer existing requests through GET and PATCH.
+
+Turning the switch on restores the form and its sign-in and handle checks. The following delivery rules apply when requests are on.
+
 Only a send counts: the request goes to the pub's VERIFIED operator (`venueOperatorsStore().verifiedOperatorAccountIds`) at the address on that operator's own account (`lib/operatorAccountAddress.server.ts`, Supabase Auth on the service role, never a body or a venue record), through the one email seam. The store keeps a `pending` row before sending and stamps it `emailed` when at least one message returns `sent`. Only `emailed` rows appear in the operator panel.
 
 A fresh request returns `not_sent` when there is no verified operator, no operator address or no configured email provider. Operator or address lookup failures and store failures return retryable delivery errors. A keyed send without any `sent` result retains its pending row for retry. An unkeyed unsuccessful send keeps the legacy discard and `not_sent` path.
