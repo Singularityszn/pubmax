@@ -522,7 +522,7 @@ it.each(["another guest", "this guest"])("keeps a route that a request in this t
   expect(PLAN_LOCAL_KEYS.map((key) => localStorage.getItem(key) !== null)).toEqual([maker === "this guest", maker === "this guest", false]);
 });
 
-it.each([["Pub B", "venue-b"], ["Pub Z", "venue-a"]])("keeps the displayed V1 route at sign-in and drops another guest's older V2 (%s)", async (venueName, venueId) => {
+it.each([["Pub B", "venue-b", 1], ["Pub Z", "venue-a", 1], ["an expired Pub B", "venue-b", 25 * 60]])("keeps the displayed V1 route at sign-in and drops another guest's older V2 (%s)", async (venueName, venueId, minutes) => {
   authSeedFixture.user = null;
   authSeedFixture.handle = null;
   pinClock();
@@ -531,7 +531,7 @@ it.each([["Pub B", "venue-b"], ["Pub Z", "venue-a"]])("keeps the displayed V1 ro
     anchorVenueId: null, anchorSource: null, outcome: "unanchored", alternatives: [],
     nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null,
     warnings: [], groundingProof: null, operationKey: null, routeRevision: null, routeStale: true,
-  }, "map-generated", localStorage, T0 - 60_000).v2).toBe(true);
+  }, "map-generated", localStorage, T0 - minutes * 60_000).v2).toBe(true);
   seedStaleRoute();
   sessionStorage.clear();
   forgetTabPlan(sessionStorage);

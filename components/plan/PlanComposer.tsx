@@ -1335,7 +1335,7 @@ function composerStopIdentity(stops: StoredPlanDraft["stops"]): string {
 
 function unseenPlanKeys({ route, envelope, conflicting }: ReturnType<typeof readComposerRouteDraft>, recovery: ReturnType<typeof projectComposerRecovery>): string[] {
   const shown = route?.stops.length && composerStopIdentity(route.stops) === composerStopIdentity(recovery.route.route?.stops ?? []);
-  if (shown) return conflicting ? [envelope?.legacy ? PLAN_ROUTE_DRAFT_V2_KEY : PLAN_ROUTE_DRAFT_KEY] : [];
+  if (shown) return !envelope || envelope.legacy ? [PLAN_ROUTE_DRAFT_V2_KEY] : conflicting ? [PLAN_ROUTE_DRAFT_KEY] : [];
   return [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, ...(route?.stops.length && recovery.intakeDraft === null ? [PLAN_INTAKE_STORAGE_KEY] : [])];
 }
 
