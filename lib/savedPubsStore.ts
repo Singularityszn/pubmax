@@ -132,7 +132,7 @@ async function enrichRows(
 ): Promise<SavedPubDTO[]> {
   const ids = rows.map((row) => aliases.canonical(row.venueId)).filter(isNationalBaseVenueId);
   const national = ids.length ? await lookupUkBasePubs([...new Set(ids)]) : null;
-  return rows.map((row) => {
+  const newestFirst = rows.map((row) => {
     const venueId = aliases.canonical(row.venueId);
     const venue = storedVenueRef(index, aliases, venueId);
     const lookup = national?.get(venueId);
@@ -145,10 +145,20 @@ async function enrichRows(
       ...(row.note ? { note: row.note } : {}),
       savedAt: row.savedAt,
     };
-  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-    // A pub saved under two of its ids is one save. Unsaving it removes both rows.
-    .filter((row, index, all) =>
-      all.findIndex((other) => other.venueId === row.venueId && other.listType === row.listType) === index);
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+
+  // A pub saved under two of its ids is one save per list. Keep the newest row.
+  const seenByList = new Map<ListType, Set<string>>();
+  return newestFirst.filter(({ venueId, listType }) => {
+    let seen = seenByList.get(listType);
+    if (!seen) {
+      seen = new Set();
+      seenByList.set(listType, seen);
+    }
+    if (seen.has(venueId)) return false;
+    seen.add(venueId);
+    return true;
+  });
 }
 
 async function enrich(rows: SavedPub[]): Promise<SavedPubDTO[]> {
