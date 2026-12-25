@@ -145,8 +145,8 @@ export const CITIES = /** @type {Record<string, CityDef>} */ (
  * `scripts/merge_outer_london_osm.mjs` folds into that dataset — never written
  * as a city slim index.
  *
- * These are the worst-covered Outer London boroughs from
- * docs/BOROUGH_COVERAGE_2026-07-17.md (the persona-hollow ring). Each borough is
+ * These were the worst-covered Outer London boroughs in July 2026 (the
+ * persona-hollow ring). Each borough is
  * queried by the bounding box of its own polygon in
  * data/london_boroughs_simplified.json, then every element is confirmed to fall
  * INSIDE that borough's polygon (point-in-polygon) before it is kept — a bbox

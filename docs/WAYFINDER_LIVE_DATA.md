@@ -232,4 +232,4 @@ That is the feature working: the directive "always get live data" has a dial tha
 says out loud when a cadence has slipped, and stays silent about cadences that
 were never machine-owned. The standing per-dataset root causes and the owner
 actions they need are owned by
-[`docs/FRESHNESS_BURNDOWN_2026-07-24.md`](FRESHNESS_BURNDOWN_2026-07-24.md).
+[`docs/FRESHNESS_BURNDOWN.md`](FRESHNESS_BURNDOWN.md).

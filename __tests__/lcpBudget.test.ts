@@ -1,10 +1,9 @@
 // LCP is budgeted like everything else a route may spend.
 //
 // The file already held the three LEVERS - server render, decoded JS, requests -
-// and a route can hold all three and still paint late. U1 of
-// docs/plans/SITE_SPEED_2026-09-01.md adds the figure a drinker actually feels
-// to the same sweep, under the same method block, so the four numbers describe
-// one load rather than four.
+// and a route can hold all three and still paint late. LCP is the figure a drinker
+// actually feels. It is measured in the same sweep, under the same
+// method block, so the four numbers describe one load rather than four.
 //
 // KTD-2 is the law this file guards hardest: ceilings only ratchet DOWN.
 
@@ -181,7 +180,7 @@ describe("/pal is budgeted at all", () => {
   });
 });
 
-// U8 of docs/plans/SITE_SPEED_2026-09-01.md: slack does not stay slack.
+// Slack does not stay slack.
 //
 // #1296 is the record of what happens without this. A ceiling is set
 // generously, the route quietly grows back into it, and nobody can say when.

@@ -1,12 +1,10 @@
 # PRD: Social Night OS vision (next social waves)
 
 > Status: DRAFT for captain review (2026-08-08). Product vision + sequenced
-> waves after `SOCIAL_LAUNCH_PRD.md`. Not an execution ticket for shipping
-> faces or the friends gate; those stay in the Social Launch PRD.
+> waves after Social Launch. Not an execution ticket for shipping
+> faces or the friends gate.
 > Executor after approval: Cursor, one PR per work package unless a package
 > notes a split.
-> Sibling PRDs: `SOCIAL_LAUNCH_PRD.md` (WP1-WP7, in flight),
-> `PUBPAL_CONNECTIONS_PRD.md`, `UI_UX_FIX_PRD.md`.
 > Laws: root `CLAUDE.md` + `docs/VOICE.md`. The guardrails at the bottom are
 > law, not advice.
 > Stack truth: Supabase (identity + durable stores), PostHog (consent-gated
@@ -41,7 +39,7 @@ evidence, not partnerships.
 | Mechanic | What it does | PUBMAXX translation |
 | --- | --- | --- |
 | Activity as post | Finishing a run IS the post | Completing a Plan / Visit Report / Round IS the social unit |
-| Kudos | One-tap acknowledgement, low composition cost | One-tap on a Memory / Visit / Drop (already named in `MASTER_PRD` Wave 3) |
+| Kudos | One-tap acknowledgement, low composition cost | One-tap on a Memory / Visit / Drop |
 | Segments | Local, place-bound competition | Venue / area "regulars" and cheapest-pint segments among friends, never alcohol-volume scores |
 | Clubs | Group context without public broadcast | Crews and Soft Plans (already shipping) as the club layer |
 | Local Legend | Frequency over speed | "Most nights here with mutuals" style presence, not streak theatre |
@@ -127,7 +125,7 @@ night, and durable stories after, all on the priced London (then UK) map.**
 3. **Story (after)** - Visit Reports, Memories, deliberate Night Stories,
    recap share pages; durable when the person chooses; private by default.
 
-Social Launch (`SOCIAL_LAUNCH_PRD.md`) ships the trust floor: Supabase
+Social Launch ships the trust floor: Supabase
 identity, 18+, mutual friends, owned moderated avatars. This vision sits
 on top of that floor. Do not open Wanted import, snaps, or public Stories
 before Social Launch verification and captain approval.
@@ -161,7 +159,7 @@ taste card.
   shareable with mutuals.
 
 Alcohol quantity never creates progress, badges, or leaderboards
-(`MASTER_PRD` retention law). Frequency of nights with friends may; volume
+(the retention law). Frequency of nights with friends may; volume
 of units may not.
 
 ## Feature waves (after Social Launch)
@@ -193,7 +191,7 @@ wishlist.
 **Files likely to grow (indicative, not a lock):** new
 `lib/wantedPlaces.ts` + store; `/api/wanted`; Share-target / paste UI on
 You and Plan intake; resolver module with provider capability matrix
-(`SocialProviderCapability` in `MASTER_PRD`); PostHog events for paste →
+(`SocialProviderCapability`); PostHog events for paste →
 resolve → confirm → plan.
 
 **Tests:** URL allowlist; refuse non-http(s); refuse credential phishing
@@ -236,7 +234,7 @@ into a Night Story: a short narrative (voice-governed length) pinned to
 venues and the crew, visibility mutuals or private. This is where "real
 stories about fun things" live: durable, consented, editable before publish.
 
-**Reuse:** Moment/Memory vocabulary already in `MASTER_PRD`; Visit Report
+**Reuse:** Moment/Memory vocabulary; Visit Report
 panel; crawl/recap share pages from Wave 3 of the master plan.
 
 **Voice:** jokes stay out of figure/date/source lines (`docs/VOICE.md`).
@@ -265,7 +263,7 @@ into Soft Plan stops. Decision friction drops without a stranger algorithm.
 native share fallback, paste import (Wave A), later consented publishing
 only where the provider allows and the person confirms each post. Server
 derives availability from complete credentials; client never guesses OAuth
-exists (`MASTER_PRD` §9).
+exists.
 
 ## Mapping to the release journey
 

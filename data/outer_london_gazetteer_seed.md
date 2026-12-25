@@ -18,5 +18,4 @@ npm run validate-data   # if available
 Merge is idempotent by name+rounded lat/lng. Does not invent pubs or promote
 `ANOMALY_BOROUGHS` scrape blobs.
 
-See `docs/PRD_OUTER_LONDON_COVERAGE.md` and
-`docs/PRD_MEMORY_SHARE_OUTER_LONDON_WAVE_2026-07-09.md`.
+See `docs/PRD_OUTER_LONDON_COVERAGE.md`.

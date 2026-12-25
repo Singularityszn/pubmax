@@ -1,7 +1,7 @@
 # ASO copy set (App Store + Play)
 
-Cycle 17, Lane D. Canonical app-store copy for PUBMAXXING. Positioning line, per
-the PRD (docs/UNIVERSAL_DAY0_PRD.md): **"London runs on its pubs. This is the app
+Cycle 17, Lane D. Canonical app-store copy for PUBMAXXING. Positioning line:
+**"London runs on its pubs. This is the app
 that runs your night."**
 
 Voice rules, non-negotiable: the pub as third place, presence over optimization.

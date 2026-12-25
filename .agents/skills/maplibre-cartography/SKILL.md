@@ -132,7 +132,7 @@ When building a style from scratch, follow this ordering bottom to top:
 
 1. `background`
 2. Raster imagery (if using satellite/aerial source)
-3. Hillshade layers (if any — see [maplibre-terrain-rendering](../maplibre-terrain-rendering/SKILL.md) for configuration)
+3. Hillshade layers (if any)
 4. Terrain fill (water, land, parks — polygon layers)
 5. Line layers (roads, boundaries, rivers)
 6. Your data polygon and line layers
@@ -156,7 +156,6 @@ MapLibre styles are rendered in the browser as a WebGL canvas. Accessibility con
 - [**maplibre-fonts-glyphs**](../maplibre-fonts-glyphs/SKILL.md) — Setting up the `glyphs` URL, self-hosting or generating font PBFs, the GL JS local-font fallback, MapLibre Native's `font-faces`, and non-Latin script support.
 - [**maplibre-tile-sources**](../maplibre-tile-sources/SKILL.md) — Choosing between GeoJSON and tiles for a dataset.
 - [**maplibre-source-wiring**](../maplibre-source-wiring/SKILL.md) — Getting a configured source to render: TileJSON, `source-layer`, layer order, and CORS.
-- [**maplibre-terrain-rendering**](../maplibre-terrain-rendering/SKILL.md) — Hillshade, color-relief, contours, and 3D terrain configuration.
 
 ## References
 
