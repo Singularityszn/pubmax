@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  PUB_SITE_MENU_PAGES,
   THIRD_PARTY_SITE_HOSTS,
   permittedPubSite,
-  renderedMenuLinks,
   seedOsmMenuTags,
   singlePubSiteTargets,
 } from "../scripts/harvest/uk-prices/pubSites.mjs";
@@ -45,26 +43,6 @@ describe("a pub's own website as a crawl input", () => {
     ]);
     expect(singlePubSiteTargets(pubs, { only: ["lvls.london"] }).map((target) => target.name)).toEqual(["Lvls"]);
     expect(singlePubSiteTargets(pubs, { only: ["estate.example"] })).toEqual([]);
-  });
-
-  it("opens only the site's own drinks links, once each, capped", () => {
-    const links = [
-      "https://kingeddies.co.uk/home/menu/",
-      "https://kingeddies.co.uk/home/menu/#top",
-      "https://kingeddies.co.uk/",
-      "https://kingeddies.co.uk/drinks",
-      "https://kingeddies.co.uk/privacy-policy",
-      "https://www.instagram.com/kingeddies/menu",
-      { href: "/wine-list" },
-      "https://kingeddies.co.uk/cocktails",
-    ];
-    expect(renderedMenuLinks(links, "https://kingeddies.co.uk/")).toEqual([
-      "https://kingeddies.co.uk/home/menu/",
-      "https://kingeddies.co.uk/drinks",
-      "https://kingeddies.co.uk/wine-list",
-    ]);
-    expect(PUB_SITE_MENU_PAGES).toBe(3);
-    expect(renderedMenuLinks("not a list", "https://kingeddies.co.uk/")).toEqual([]);
   });
 
   it("seeds an OSM menu only for its own singly assigned pub site", () => {

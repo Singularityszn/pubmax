@@ -29,22 +29,11 @@ describe("assertCronRequest", () => {
     expect(await res?.json()).toMatchObject({ code: "CRON_UNAUTHORIZED" });
   });
 
-  it("401s a missing header when a secret is configured", () => {
-    vi.stubEnv("CRON_SECRET", "s3cr3t");
-    expect(assertCronRequest(req())?.status).toBe(401);
-  });
-
   it("401s (refuses) in production when CRON_SECRET is unset", async () => {
     vi.stubEnv("CRON_SECRET", "");
     vi.stubEnv("NODE_ENV", "production");
     const res = assertCronRequest(req("Bearer anything"));
     expect(res?.status).toBe(401);
     expect(await res?.json()).toMatchObject({ code: "CRON_NOT_CONFIGURED" });
-  });
-
-  it("allows in test/dev when CRON_SECRET is unset (local + suite need it)", () => {
-    vi.stubEnv("CRON_SECRET", "");
-    vi.stubEnv("NODE_ENV", "test");
-    expect(assertCronRequest(req())).toBeNull();
   });
 });

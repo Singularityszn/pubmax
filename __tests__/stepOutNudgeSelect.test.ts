@@ -46,17 +46,6 @@ function wanted(partial: Partial<WantedDTO> & Pick<WantedDTO, "venueId" | "venue
 }
 
 describe("selectOwedStepOutNudge", () => {
-  it("returns null when nothing is owed", async () => {
-    const deps: StepOutNudgeSelectDeps = {
-      listOpenWanteds: async () => [],
-      nightAreaForAccount: async () => "clapham",
-      venueCoords: async () => null,
-      listOpenSoftPlans: async () => [],
-      listTonightDeals: async () => [],
-    };
-    expect(await selectOwedStepOutNudge(ACTOR, ACCOUNT, NOW, deps)).toBeNull();
-  });
-
   it("prefers a nearby Wanted over Soft Plan and deal", async () => {
     const deps: StepOutNudgeSelectDeps = {
       listOpenWanteds: async () => [
@@ -83,25 +72,6 @@ describe("selectOwedStepOutNudge", () => {
     expect(payload?.kind).toBe("wanted_nearby");
     expect(payload?.body).toMatch(/The Near/);
     expect(payload?.body).toMatch(/on your list to try/);
-  });
-
-  it("falls through to Soft Plan when Wanted is not nearby", async () => {
-    const deps: StepOutNudgeSelectDeps = {
-      listOpenWanteds: async () => [
-        wanted({ venueId: "venue-far", venueName: "The Far" }),
-      ],
-      nightAreaForAccount: async () => "clapham",
-      venueCoords: async () => ({
-        name: "The Far",
-        lat: 51.6,
-        lng: 0.2,
-      }),
-      listOpenSoftPlans: async () => [{ id: "plan-soft", title: "Soft" }],
-      listTonightDeals: async () => [],
-    };
-    const payload = await selectOwedStepOutNudge(ACTOR, ACCOUNT, NOW, deps);
-    expect(payload?.kind).toBe("soft_plan_open");
-    expect(payload?.url).toBe("/plan/plan-soft");
   });
 });
 

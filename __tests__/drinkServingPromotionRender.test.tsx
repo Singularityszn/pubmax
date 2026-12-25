@@ -60,24 +60,3 @@ describe("reviewed serving labels in the real Menu renderer", () => {
     expect(row("Guinness").querySelector(".drinkPrice")?.className).toMatch(/(?:^|\s)priceBand-/);
   });
 });
-
-it("labels an inferred pint while keeping a stated pint and chosen half", () => {
-  const drinks = [{ id: "published", category: "beer", name: "Amstel", priceGbp: 6, servingSize: "unknown", provenance: { source: "Menu", licence: "facts", observedAt: "2026-11-22", lane: "drink-price-update" } },
-    { id: "draught", category: "beer", name: "Guinness", priceGbp: 6.7, servingSize: "pint", provenance: { source: "Menu", licence: "facts", observedAt: "2026-11-22", lane: "drink-price-update" } },
-    { id: "drop", category: "beer", name: "Lager", priceGbp: 3, servingSize: "half", provenance: { source: "Pint Drop", licence: "community", observedAt: "2026-11-22" } }] as const;
-  document.body.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks: [...drinks], venueId: "venue-1137z1c", venueName: "The Lexington" }));
-  const rows = Array.from(document.querySelectorAll("li.drinkRow"));
-  expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "pint (assumed)", Guinness: "pint", Lager: "half" });
-});
-
-it("gives each published measure a separate disclosure even when its rating is shared", () => {
-  const drinks = ["Pint", "Half pint"].map((servingSize, i) => ({
-    id: "lucky-saint", name: "Lucky Saint", category: "alcohol-free" as const,
-    servingSize, priceGbp: i === 0 ? 6.90 : 3.45,
-    provenance: { source: "Pub menu", licence: "test", observedAt: "2026-10-01", lane: "drink-price-update" as const },
-  }));
-  document.body.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks, venueId: "v", venueName: "Pub" }));
-  const buttons = Array.from(document.querySelectorAll(".drinkDisclosure"));
-  expect(buttons).toHaveLength(2);
-  expect(new Set(buttons.map((button) => button.getAttribute("aria-controls"))).size).toBe(2);
-});

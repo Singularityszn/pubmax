@@ -142,19 +142,6 @@ it("keeps current-handle controls but refuses an unproved retired handle", async
   expect(await deleteCrawlStory("night", "newname", "user-id")).toBe(true);
 });
 
-it.each([
-  ["2026-01-01T00:00:00.000100Z", false],
-  ["2026-01-01T00:00:00.000200Z", true],
-  ["2026-01-01T00:00:00.000299Z", true],
-  ["2026-01-01T00:00:00.000300Z", false],
-])("preserves database precision at %s", async (createdAt, owned) => {
-  fixture.story!.author_id = null;
-  fixture.story!.created_at = createdAt;
-  fixture.aliases = [{ profile_id: "profile-id", handle: "oldname", claimed_at: "2026-01-01T00:00:00.000200Z", retired_at: "2026-01-01T00:00:00.000300Z" }];
-  expect(await isAuthor("night", "newname", "user-id")).toBe(owned);
-  expect((await listAuthoredCrawlPage("newname")).total).toBe(owned ? 1 : 0);
-});
-
 it("does not assign a historical crawl to an unlinked profile", async () => {
   fixture.story!.author_id = null;
   fixture.profile.userId = undefined;

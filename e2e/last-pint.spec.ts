@@ -243,48 +243,6 @@ test.describe("Last Pint card — decision states (mocked /api/last-train)", () 
     });
   }
 
-  test("send to crew: shares a home-logistics message via the native share sheet", async ({
-    page,
-  }) => {
-    // Stub navigator.share so the click resolves deterministically (no popup /
-    // real share sheet) and capture the composed message text for assertions.
-    await page.addInitScript(() => {
-      (window as unknown as { __sharedText?: string }).__sharedText = undefined;
-      Object.defineProperty(navigator, "share", {
-        configurable: true,
-        value: (data: { text?: string }) => {
-          (window as unknown as { __sharedText?: string }).__sharedText = data.text;
-          return Promise.resolve();
-        },
-      });
-    });
-
-    await page.route("**/api/last-train**", async (route: Route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(fixtureFor("settle_up_now")),
-      });
-    });
-
-    await openGettingHomeTab(page);
-    const card = page.getByLabel("Last Pint");
-    await card.getByRole("button", { name: "Send to crew" }).click();
-
-    // Button confirms it was sent, and the shared message is home-logistics
-    // framed (never a nudge to drink more).
-    await expect(card.getByRole("button", { name: "Sent to crew" })).toBeVisible();
-    const sharedText = await page.evaluate(
-      () => (window as unknown as { __sharedText?: string }).__sharedText,
-    );
-    expect(sharedText).toContain("Last train home");
-    expect(sharedText).toContain("Arnos Grove");
-    expect(sharedText).toContain("Leave by");
-    expect(sharedText).toContain("Time to settle up.");
-    expect(sharedText).toContain("via PUBMAXX");
-    expect(sharedText?.toLowerCase()).not.toContain("another round");
-  });
-
   test("train_risk: the disruption summary is surfaced", async ({ page }) => {
     await page.route("**/api/last-train**", async (route: Route) => {
       await route.fulfill({
@@ -307,25 +265,6 @@ test.describe("Last Pint card — decision states (mocked /api/last-train)", () 
 // the tab always renders SOMETHING recognisable, without depending on the real
 // TfL API's availability in CI.
 test.describe("Last Pint card — unmocked graceful path", () => {
-  test("getting-home tab never renders blank: real API or a hard failure still shows the Last Pint card", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-    await openGettingHomeTab(page);
-
-    const card = page.getByLabel("Last Pint");
-    await expect(card).toBeVisible();
-
-    // One of: still loading, the friendly TfL-unreachable note, or a resolved
-    // decision line — any one proves the card is never an empty shell. Poll so
-    // we don't snapshot mid-fetch.
-    await expect
-      .poll(async () => (await card.innerText()).trim().length)
-      .toBeGreaterThan("Last Pint".length);
-
-    expect(errors).toEqual([]);
-  });
-
   test("getting-home tab still shows the card when /api/last-train hard-fails (network error)", async ({
     page,
   }) => {

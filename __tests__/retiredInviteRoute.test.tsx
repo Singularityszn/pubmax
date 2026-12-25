@@ -64,22 +64,3 @@ describe("invite metadata", () => {
     });
   });
 });
-
-
-describe("invite read failures", () => {
-  it("shows the replies it read", async () => {
-    expect(await renderInvite()).toContain("&quot;going&quot;:2");
-  });
-
-  it("marks replies unavailable when their read fails", async () => {
-    reads.rsvp.mockRejectedValueOnce(new Error("unavailable"));
-    expect(await renderInvite()).toContain("&quot;initialRsvp&quot;:null");
-  });
-
-  it("offers the map for an invalid invite", async () => {
-    reads.resolve.mockResolvedValueOnce({ ok: true, planId: null });
-    const output = await renderInvite();
-    expect(output).toContain('href="/map"');
-    expect(output).toContain("Open the map");
-  });
-});

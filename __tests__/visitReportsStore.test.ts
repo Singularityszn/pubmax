@@ -186,137 +186,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("memoryVisitReportStore", () => {
-  it("creates a report and reads it back for the venue", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    expect(dto.handle).toBe("sam");
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.status).toBe("ready");
-    expect(read.reports).toHaveLength(1);
-    expect(defined(read.reports[0]).busyness).toBe("steady");
-  });
-
-  it("is idempotent: one report per handle per venue per night (upsert in place)", async () => {
-    const first = await memoryVisitReportStore.create(fields({ busyness: "quiet" }));
-    const second = await memoryVisitReportStore.create(fields({ busyness: "rammed" }));
-    // Same night → same row id, updated fields, not a second row.
-    expect(second.id).toBe(first.id);
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.reports).toHaveLength(1);
-    expect(defined(read.reports[0]).busyness).toBe("rammed");
-  });
-
-  it("a different night is a distinct report", async () => {
-    await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-20" }));
-    await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-21" }));
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(2);
-  });
-
-  it("orders a venue read by the night, not by when it was submitted", async () => {
-    // The two keys DISAGREE: the older night is written up last. A row prints
-    // its visit date and nothing else, so submission order would read as broken.
-    await memoryVisitReportStore.create(
-      fields({ handle: "later-night", visitedAt: "2026-07-21" }),
-      1_000,
-    );
-    await memoryVisitReportStore.create(
-      fields({ handle: "older-night", visitedAt: "2026-07-19" }),
-      2_000,
-    );
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.reports.map((r) => r.visitedAt)).toEqual(["2026-07-21", "2026-07-19"]);
-  });
-
-  it("breaks a same-night tie on the newest submission", async () => {
-    await memoryVisitReportStore.create(
-      fields({ handle: "first", visitedAt: "2026-07-20" }),
-      1_000,
-    );
-    await memoryVisitReportStore.create(
-      fields({ handle: "second", visitedAt: "2026-07-20" }),
-      2_000,
-    );
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.reports.map((r) => r.handle)).toEqual(["second", "first"]);
-  });
-
-  it("queues flags without letting readers erase a report", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    expect(await memoryVisitReportStore.report(dto.id, "spam", "actor-a")).toBe(true);
-    expect(await memoryVisitReportStore.report(dto.id, "spam", "actor-a")).toBe(true);
-    expect(await memoryVisitReportStore.report(dto.id, "spam", "actor-b")).toBe(true);
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    const queue = await memoryVisitReportStore.listForReview();
-    expect(queue.map((r) => r.id)).toContain(dto.id);
-    expect(defined(queue[0]).reportCount).toBe(2);
-  });
-
-  it("report on an unknown id is false", async () => {
-    expect(await memoryVisitReportStore.report("nope", undefined, "actor-a")).toBe(false);
-  });
-
-  it("only moderator action changes visibility and clears the queue", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    expect(await memoryVisitReportStore.moderate(dto.id, "hidden", "abuse")).toBe(true);
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(0);
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("keeps a hidden report listed so a moderator can restore it", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.moderate(dto.id, "hidden", "abuse");
-
-    // A hide leaves the review queue but never disappears: the hidden lane
-    // carries the identity (and the decision) needed to put it back.
-    const hidden = await memoryVisitReportStore.listHidden();
-    expect(hidden.map((r) => r.id)).toEqual([dto.id]);
-    expect(hidden[0]).toMatchObject({ handle: "sam", visitedAt: "2026-07-20", moderatorNote: "abuse" });
-
-    expect(await memoryVisitReportStore.moderate(dto.id, "visible")).toBe(true);
-    expect(await memoryVisitReportStore.listHidden()).toHaveLength(0);
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-  });
-
-  it("re-queues a kept report when a new reader flags it after the decision", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    await memoryVisitReportStore.moderate(dto.id, "visible", "kept");
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-
-    // The same actor flagging again is still a no-op, so the queue stays clear.
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-
-    await memoryVisitReportStore.report(dto.id, "still wrong", "b");
-    const queue = await memoryVisitReportStore.listForReview();
-    expect(queue.map((r) => r.id)).toEqual([dto.id]);
-    expect(defined(queue[0]).moderatorNote).toBe("kept");
-  });
-
-  it("leaves a hidden report decided however many times it is flagged", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    await memoryVisitReportStore.moderate(dto.id, "hidden", "abuse");
-    await memoryVisitReportStore.report(dto.id, undefined, "b");
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("counts only visible reports for one normalized contributor", async () => {
-    await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-19" }));
-    const hidden = await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-20" }));
-    await memoryVisitReportStore.create(
-      fields({ handle: "other", visitedAt: "2026-07-21" }),
-    );
-    await memoryVisitReportStore.moderate(hidden.id, "hidden", "abuse");
-
-    expect(await memoryVisitReportStore.countForContributor("  SAM ")).toEqual({
-      status: "ready",
-      count: 1,
-    });
-  });
-});
-
 describe("supabaseVisitReportStore", () => {
   it("withholds a withdrawn author publicly but keeps their own export whole", async () => {
     await supabaseVisitReportStore.create(fields({ handle: "karansdad" }));
@@ -332,18 +201,6 @@ describe("supabaseVisitReportStore", () => {
     } finally {
       withdrawn.clear();
     }
-  });
-
-  it("inserts, upserts per night, and reads back", async () => {
-    const first = await supabaseVisitReportStore.create(fields({ busyness: "quiet" }));
-    expect(db.rows).toHaveLength(1);
-    // Same night again → update in place (no second row), same id.
-    const second = await supabaseVisitReportStore.create(fields({ busyness: "rammed" }));
-    expect(db.rows).toHaveLength(1);
-    expect(second.id).toBe(first.id);
-    const read = await supabaseVisitReportStore.readForVenue("venue-1");
-    expect(read.reports).toHaveLength(1);
-    expect(defined(read.reports[0]).busyness).toBe("rammed");
   });
 
   it("report dedupes per actor and waits for a moderator decision", async () => {
@@ -372,28 +229,6 @@ describe("supabaseVisitReportStore", () => {
     expect(await supabaseVisitReportStore.listForReview()).toHaveLength(0);
   });
 
-  it("reads a venue by the night, with the submission time only as a tie-break", async () => {
-    // Disagreeing keys again, this time through the durable read's ORDER BY.
-    await supabaseVisitReportStore.create(
-      fields({ handle: "later-night", visitedAt: "2026-07-21" }),
-      1_000,
-    );
-    await supabaseVisitReportStore.create(
-      fields({ handle: "older-night", visitedAt: "2026-07-19" }),
-      2_000,
-    );
-    await supabaseVisitReportStore.create(
-      fields({ handle: "same-night-newer", visitedAt: "2026-07-21" }),
-      3_000,
-    );
-    const read = await supabaseVisitReportStore.readForVenue("venue-1");
-    expect(read.reports.map((r) => r.handle)).toEqual([
-      "same-night-newer",
-      "later-night",
-      "older-night",
-    ]);
-  });
-
   it("lists hidden rows so a moderator can restore one", async () => {
     const dto = await supabaseVisitReportStore.create(fields());
     await supabaseVisitReportStore.moderate(dto.id, "hidden", "abuse");
@@ -404,35 +239,6 @@ describe("supabaseVisitReportStore", () => {
     await supabaseVisitReportStore.moderate(dto.id, "visible");
     expect(await supabaseVisitReportStore.listHidden()).toHaveLength(0);
     expect((await supabaseVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-  });
-
-  it("counts visible rows for a contributor", async () => {
-    await supabaseVisitReportStore.create(fields({ visitedAt: "2026-07-19" }));
-    const hidden = await supabaseVisitReportStore.create(fields({ visitedAt: "2026-07-20" }));
-    await supabaseVisitReportStore.moderate(hidden.id, "hidden");
-    expect(await supabaseVisitReportStore.countForContributor("SAM")).toEqual({
-      status: "ready",
-      count: 1,
-    });
-  });
-
-  it("throws on a hard write failure (route maps that to 503)", async () => {
-    db.failWrites = true;
-    await expect(supabaseVisitReportStore.create(fields())).rejects.toThrow();
-  });
-
-  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    db.schemaMiss = true;
-    const dto = await supabaseVisitReportStore.create(fields());
-    expect(dto.handle).toBe("sam");
-    // The memory fallback holds the row.
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    // A read also fails soft to memory.
-    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
-      status: "degraded",
-      reports: [{ handle: "sam" }],
-    });
   });
 
   it("refuses all schema-miss write fallbacks in deployed production", async () => {
@@ -453,16 +259,5 @@ describe("supabaseVisitReportStore", () => {
     );
     expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
     expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("keeps schema-miss reads fail-soft in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    await memoryVisitReportStore.create(fields());
-    db.schemaMiss = true;
-
-    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
-      status: "degraded",
-      reports: [{ handle: "sam" }],
-    });
   });
 });

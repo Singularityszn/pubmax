@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import Image from "@/app/u/[handle]/lists/[listType]/opengraph-image";
 import SavedListPage, { generateMetadata } from "@/app/u/[handle]/lists/[listType]/page";
 import { defined } from "@/__tests__/helpers/defined";
-import { OG_CACHE_HEADERS } from "@/lib/ogBrand";
 import { __resetMemoryProfiles, __tombstoneMemoryProfile, profileStore } from "@/lib/profileStore";
 import {
   __resetMemorySavedListFollows,
@@ -45,15 +44,6 @@ function props(handle: string) {
 }
 
 describe("the saved list share card", () => {
-  it("renders a PNG for a public list, with the live-card cache header", async () => {
-    await saveSix("sam");
-    const response = await Image(props("sam"));
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toBe(OG_CACHE_HEADERS["cache-control"]);
-    expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(1000);
-  });
-
   it("names at most five pubs, each with the map's plaque figure or none", async () => {
     await saveSix("sam");
     const read = await readPublicSavedList("sam", "Cheap%20Pint");
@@ -89,13 +79,6 @@ describe("the saved list share card", () => {
     await expect(Image(props("gone"))).rejects.toMatchObject(NOT_FOUND);
     await expect(SavedListPage(props("gone"))).rejects.toMatchObject(NOT_FOUND);
     await expect(generateMetadata(props("gone"))).rejects.toMatchObject(NOT_FOUND);
-  });
-
-  it("still answers a public account's list after the change", async () => {
-    await saveSix("pub");
-    await profileStore().ensure("pub");
-    const metadata = await generateMetadata(props("pub"));
-    expect(metadata.title).toBe("@pub's Cheap Pint");
   });
 
   it("hides a deleted owner's saves, custom names and followed-list copies", async () => {

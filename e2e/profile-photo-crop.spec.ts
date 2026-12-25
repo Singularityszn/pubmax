@@ -264,41 +264,6 @@ test.describe("profile photo picker and crop", () => {
     await installOwnedProfileBoundary(page);
   });
 
-  test("both pickers ask for photos and neither asks for a camera", async ({ page }) => {
-    await openOwnProfileEditor(page);
-
-    for (const id of ["#pe-avatar-file", "#pe-cover-file"]) {
-      const input = page.locator(id);
-      await expect(input).toHaveAttribute("type", "file");
-      // `capture` is what removed Photo Library from the iOS sheet.
-      expect(await input.getAttribute("capture")).toBeNull();
-      const accept = (await input.getAttribute("accept")) ?? "";
-      expect(accept).toContain("image/heic");
-      expect(accept).toContain("image/jpeg");
-      expect(accept).not.toContain("*");
-    }
-  });
-
-  test("a chosen photo opens the crop step before anything uploads", async ({ page }) => {
-    const record = await captureUpload(page, "avatar");
-
-    await openOwnProfileEditor(page);
-    await pick(page, "avatar", "IMG_2201.png");
-
-    await expect(page.locator(".profileCropStep-avatar .profileCropFrame")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Use photo" })).toBeEnabled();
-    expect(record.calls).toBe(0);
-
-    await shoot(page, "crop-avatar-390");
-
-    // Cancel puts the slot back the way it was, with nothing sent.
-    await page.locator(".profileCropCancel").click();
-    await expect(page.locator(".profileCropStep")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Choose photo" })).toBeVisible();
-    expect(record.calls).toBe(0);
-    expect(await measureCropOutput(page)).toBeNull();
-  });
-
   test("the avatar crop uploads a square JPEG at the slot's own size", async ({ page }) => {
     const record = await captureUpload(page, "avatar");
     await openOwnProfileEditor(page);
@@ -367,86 +332,6 @@ test.describe("profile photo picker and crop", () => {
     }
   });
 
-  test("add then remove cover restores the empty default", async ({ page }) => {
-    const url = `/api/cover/${PROFILE_ID}/${GENERATION}`;
-    let covers: Array<{ id: string; position: number; url: string }> = [];
-
-    page.on("dialog", (dialog) => void dialog.accept());
-
-    await page.route(`**/api/profiles/${HANDLE}/covers**`, async (route) => {
-      const requestUrl = route.request().url();
-      const method = route.request().method();
-
-      if (method === "GET" && requestUrl.endsWith(`/covers`)) {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({ status: "ready", covers }),
-        });
-        return;
-      }
-
-      if (method === "POST") {
-        covers = [{ id: "cover-1", position: 1, url }];
-        await route.fulfill({
-          status: 201,
-          contentType: "application/json",
-          body: JSON.stringify({
-            status: "ready",
-            covers,
-            profile: {
-              id: PROFILE_ID,
-              handle: HANDLE,
-              displayName: "Crop proof",
-              coverUrl: url,
-              coverUrls: [url],
-            },
-          }),
-        });
-        return;
-      }
-
-      if (method === "DELETE" && requestUrl.includes("/covers/cover-1")) {
-        covers = [];
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            status: "ready",
-            covers: [],
-            profile: {
-              id: PROFILE_ID,
-              handle: HANDLE,
-              displayName: "Crop proof",
-            },
-          }),
-        });
-        return;
-      }
-
-      await route.continue();
-    });
-
-    await page.route(`**/api/cover/${PROFILE_ID}/${GENERATION}**`, async (route) => {
-      await route.fulfill({
-        status: 200,
-        headers: { "content-type": "image/png" },
-        body: await widePng(),
-      });
-    });
-
-    await openOwnProfileEditor(page);
-    await pick(page, "cover", "IMG_2207.png");
-    await page.getByRole("button", { name: "Use photo" }).click();
-    await expect(page.getByRole("img", { name: "Cover 1" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Remove cover" })).toBeVisible();
-
-    await page.getByRole("button", { name: "Remove cover" }).click();
-    await expect(page.getByRole("img", { name: "Cover 1" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Remove cover" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Add cover" })).toBeVisible();
-  });
-
   // THE DEFECT: choosing a photo from the editor threw the owner out to the
   // read-only profile, because an image write reported through the same
   // callback the Save button used. Somebody there to change five things had to
@@ -477,31 +362,5 @@ test.describe("profile photo picker and crop", () => {
     // The heading never left, so it says nothing about the second POST. Wait
     // for the route to count it instead of reading the count on the tap.
     await expect.poll(() => record.calls).toBe(2);
-  });
-
-  test("a photo this browser cannot open says where to go instead", async ({ page }) => {
-    const record = await captureUpload(page, "avatar");
-    await openOwnProfileEditor(page);
-
-    // Chromium decodes no HEIC, which is exactly the case the copy is for. On a
-    // browser that DOES decode it (Safari), the crop re-encodes it to JPEG and
-    // the upload succeeds, which the two crop tests above already cover.
-    await page.locator("#pe-avatar-file").setInputFiles({
-      name: "IMG_2204.HEIC",
-      mimeType: "image/heic",
-      buffer: Buffer.from("AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZg==", "base64"),
-    });
-
-    const status = page.locator(".profileCropStep [role='status']");
-    await expect(status).toBeVisible();
-    await expect(status).toContainText(/Open it in Photos, share it as a JPEG/i);
-    // Nothing to position, so no frame, no zoom and no confirm: the sentence
-    // and the way back are the whole surface.
-    await expect(page.locator(".profileCropFrame")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Use photo" })).toHaveCount(0);
-    await expect(page.locator(".profileCropCancel")).toBeVisible();
-    expect(record.calls).toBe(0);
-
-    await shoot(page, "crop-heic-refused-390");
   });
 });

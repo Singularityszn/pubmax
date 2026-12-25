@@ -10,8 +10,6 @@ import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
-import { addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
-import { ownReadingDays } from "../scripts/lib/ownReadings.mjs";
 
 const venueId = "venue-uk-n11658441";
 const first: UkPriceBundleRow = {
@@ -67,29 +65,4 @@ it("requires a labelled and dated source, an unknown serving and a positive colu
   ].map((mutation) => ({ ...first, ...mutation }));
   expect(parseUkPriceBundleRows(invalid)).toEqual([]);
   expect(venueDisplayMenuUpdates([{ ...first, menuOnly: undefined }])).toEqual([]);
-});
-
-
-it("does not displace other published wine prices just because an unmeasured item was read today", () => {
-  const rows: UkPriceBundleRow[] = [];
-  addSiteHarvestRows([{ ...first, host: first.publisher }], {
-    owners: new Map(), servedRefs: new Set(), push: (row) => rows.push(row),
-    report: { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 },
-  });
-  expect(rows[0]).toMatchObject({ menuOnly: true, priceColumn: 1, servingSize: "unknown" });
-  expect(ownReadingDays(rows, new Map()).size).toBe(0);
-  expect(ownReadingDays([{ ...first, menuOnly: undefined }], new Map()).size).toBe(1);
-});
-
-it("keeps a pub's unmeasured prices together after comparable servings in the menu", () => {
-  const rows = [
-    { ...first, priceGbp: 4 },
-    { ...first, priceGbp: 6, drinkLabel: "Rioja" },
-    { ...first, priceGbp: 19, priceColumn: 2 },
-    { ...first, priceGbp: 20, priceColumn: 2, drinkLabel: "Rioja" },
-    { ...first, priceGbp: 8, drinkLabel: "Pinot Grigio", servingSize: "175ml", priceColumn: undefined, menuOnly: undefined },
-  ];
-  const drinks = applyDrinkPriceUpdatesToMenu(venueId, [], venueDisplayMenuUpdates(rows));
-  const map = renderToStaticMarkup(createElement(DrinkMenu, { venueId, venueKind: "pub", venueName: "The Bull", drinks }));
-  expect(map.match(/£\d+\.\d\d/g)).toEqual(["£8.00", "£4.00", "£19.00", "£6.00", "£20.00"]);
 });

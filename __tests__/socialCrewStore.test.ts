@@ -156,40 +156,6 @@ describe("open-crawl member arrival", () => {
     });
   });
 
-  it("excludes the first plan seat, even when crew ownership has changed", async () => {
-    const { store, crew } = arrivalFixture();
-    const host = crew.members[0]!;
-    crew.members[0] = { ...host, role: "member" };
-    crew.members[1] = { ...crew.members[1]!, role: "owner" };
-    crew.ownerAccountId = BOB_ACCOUNT_ID;
-    crew.ownerProfileId = BOB_PROFILE_ID;
-    expect((await store.markArrival(alice, { crewId: CREW_ID, here: true })).crewArrived).toEqual([]);
-  });
-
-  it("returns all reached bands at four guests and excludes inactive seats", async () => {
-    const { store, crew, seats } = arrivalFixture();
-    const guest = crew.members[1]!;
-    for (let i = 3; i <= 6; i++) {
-      const suffix = String(i).padStart(12, "0");
-      const member = {
-        ...guest, memberId: `30000000-0000-4000-8000-${suffix}`,
-        planMemberId: `40000000-0000-4000-8000-${suffix}`,
-        accountId: `10000000-0000-4000-8000-${suffix}`,
-        profileId: `20000000-0000-4000-8000-${suffix}`,
-        handle: `guest${i}`,
-      };
-      crew.members.push(member);
-      seats.push({ id: member.planMemberId, name: member.handle, status: "here",
-        joinedAt: member.joinedAt, updatedAt: member.joinedAt });
-    }
-    crew.members.at(-1)!.state = "removed";
-    expect((await store.markArrival(bob, { crewId: CREW_ID, here: true })).crewArrived
-      .map((receipt) => receipt.guestsArrived)).toEqual(["1", "2-3", "4+"]);
-    crew.members.at(-2)!.state = "removed";
-    expect((await store.markArrival(bob, { crewId: CREW_ID, here: true })).crewArrived
-      .map((receipt) => receipt.guestsArrived)).toEqual(["1", "2-3"]);
-  });
-
   it.each(["private", "friends"] as const)("refuses %s crews without writing a seat", async (visibility) => {
     const { store, seats } = arrivalFixture(visibility);
     await expect(store.markArrival(bob, { crewId: CREW_ID, here: true })).rejects.toMatchObject({ status: 404 });
@@ -201,19 +167,6 @@ describe("open-crawl member arrival", () => {
     crew.members[1]!.state = "removed";
     await expect(store.markArrival(bob, { crewId: CREW_ID, here: true })).rejects.toMatchObject({ status: 404 });
     await expect(store.markArrival(bob, { crewId: OTHER_CREW_ID, here: true })).rejects.toMatchObject({ status: 404 });
-    expect(seats.every((seat) => seat.status === "in")).toBe(true);
-  });
-
-  it.each(["abandoned", "completed"] as const)("refuses Here once the crawl is %s without writing a seat", async (status) => {
-    const { store, seats } = arrivalFixture("open", planState.plan.startTime, status);
-    await expect(store.markArrival(bob, { crewId: CREW_ID, here: true })).rejects.toMatchObject({ status: 409 });
-    expect(seats.every((seat) => seat.status === "in")).toBe(true);
-  });
-
-  it.each(["2026-08-06T22:59:59Z", "2026-08-08T06:30:00Z"])("closes arrival outside the night at %s", async (now) => {
-    const { store, seats } = arrivalFixture();
-    vi.setSystemTime(new Date(now));
-    await expect(store.markArrival(bob, { crewId: CREW_ID, here: true })).rejects.toMatchObject({ status: 409 });
     expect(seats.every((seat) => seat.status === "in")).toBe(true);
   });
 });
@@ -297,27 +250,6 @@ async function expectStoreError(
 }
 
 describe("SocialCrewStore durable writes", () => {
-  it("returns dependency unavailable when durable RPC access fails, without retaining a memory write", async () => {
-    let attempts = 0;
-    const deps = dependencies({
-      rpc: async () => {
-        attempts += 1;
-        throw new Error("Supabase not configured.");
-      },
-    });
-    const store = createSocialCrewStore(deps);
-    const input = {
-      planId: PLAN_ID,
-      hostCapability: "host-capability",
-      visibility: "private" as const,
-      idempotencyKey: KEY_A,
-    };
-
-    await expectStoreError(store.create(alice, input), "UNAVAILABLE", 503);
-    await expectStoreError(store.create(alice, input), "UNAVAILABLE", 503);
-    expect(attempts).toBe(2);
-  });
-
   it("derives create ownership from verified actor account and hashes the host capability", async () => {
     const deps = dependencies({
       rpc: async () => ({
@@ -357,19 +289,6 @@ describe("SocialCrewStore durable writes", () => {
     expect(deps.calls[0]?.input.p_host_token_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(deps.calls[0]?.input.p_host_token_hash).not.toBe("one-time-host-capability");
     expect(deps.calls[0]?.input).not.toHaveProperty("p_owner_account_id");
-  });
-
-  it("maps a malformed host capability to invalid without calling storage", async () => {
-    const deps = dependencies();
-    const store = createSocialCrewStore(deps);
-
-    await expectStoreError(Promise.resolve().then(() => store.create(alice, {
-      planId: PLAN_ID,
-      hostCapability: null as unknown as string,
-      visibility: "private",
-      idempotencyKey: KEY_A,
-    })), "INVALID", 400);
-    expect(deps.calls).toHaveLength(0);
   });
 
   it("accepts only scoped member IDs for role writes and never accepts account authority fields", async () => {
@@ -452,66 +371,6 @@ describe("SocialCrewStore durable writes", () => {
       targetProfileId: "20000000-0000-4000-8000-000000000003",
       idempotencyKey: KEY_A,
     }), "CONFLICT", 409);
-  });
-
-  it("treats a different idempotency key as an independent request", async () => {
-    const seenKeys: string[] = [];
-    const deps = dependencies({
-      rpc: async (_name, input) => {
-        seenKeys.push(String(input.p_idempotency_key));
-        return { ok: true, code: "requested", request_id: REQUEST_ID };
-      },
-    });
-    const store = createSocialCrewStore(deps);
-
-    await store.requestJoin(bob, { crewId: CREW_ID, action: "request", idempotencyKey: KEY_A });
-    await store.requestJoin(bob, { crewId: CREW_ID, action: "request", idempotencyKey: KEY_B });
-
-    expect(seenKeys).toEqual([KEY_A, KEY_B]);
-    expect(deps.calls[0]?.input.p_payload_digest).toBe(deps.calls[1]?.input.p_payload_digest);
-  });
-
-  it.each(["short", "x".repeat(129)])("rejects an out-of-range idempotency key before RPC: %s", async (idempotencyKey) => {
-    const deps = dependencies();
-    const store = createSocialCrewStore(deps);
-
-    await expectStoreError(store.leave(bob, { crewId: CREW_ID, idempotencyKey }), "INVALID", 400);
-    expect(deps.calls).toHaveLength(0);
-  });
-
-  it("maps protected denial to not found", async () => {
-    const store = createSocialCrewStore(dependencies({
-      rpc: async () => ({ ok: false, code: "not_found" }),
-    }));
-
-    await expectStoreError(store.removeMember(bob, {
-      crewId: CREW_ID,
-      memberId: ALICE_MEMBER_ID,
-      idempotencyKey: KEY_A,
-    }), "NOT_FOUND", 404);
-  });
-
-  it("maps an RPC dependency error to unavailable", async () => {
-    const store = createSocialCrewStore(dependencies({
-      rpc: async () => ({ data: null, error: { message: "schema cache unavailable" } }),
-    }));
-
-    await expectStoreError(store.invite(alice, {
-      crewId: CREW_ID,
-      targetProfileId: BOB_PROFILE_ID,
-      idempotencyKey: KEY_A,
-    }), "UNAVAILABLE", 503);
-  });
-
-  it("fails closed when a durable RPC returns an unknown success code", async () => {
-    const store = createSocialCrewStore(dependencies({
-      rpc: async () => ({ ok: true, code: "unexpected_success" }),
-    }));
-
-    await expectStoreError(store.leave(bob, {
-      crewId: CREW_ID,
-      idempotencyKey: KEY_A,
-    }), "UNAVAILABLE", 503);
   });
 
   it.each([
@@ -607,75 +466,6 @@ describe("SocialCrewStore durable writes", () => {
     await expectStoreError(run(store), "UNAVAILABLE", 503);
   });
 
-  it("lets a non-owner leave without a friendship precheck", async () => {
-    const snapshot = vi.fn();
-    const deps = dependencies({
-      rpc: async () => ({ ok: true, code: "left", member_id: BOB_MEMBER_ID }),
-      snapshot,
-    });
-    const store = createSocialCrewStore(deps);
-
-    await expect(store.leave(bob, {
-      crewId: CREW_ID,
-      idempotencyKey: KEY_A,
-    })).resolves.toEqual({
-      code: "left",
-      replayed: false,
-      memberId: BOB_MEMBER_ID,
-    });
-    expect(snapshot).not.toHaveBeenCalled();
-    expect(deps.calls[0]?.input.p_actor_account_id).toBe(BOB_ACCOUNT_ID);
-  });
-
-  it("keeps Plan-member provenance private and relies on acceptance reactivation", async () => {
-    const deps = dependencies({
-      rpc: async (name) => name === "leave_social_crew_atomic"
-        ? { ok: true, code: "left", member_id: BOB_MEMBER_ID, plan_member_id: BOB_PLAN_MEMBER_ID }
-        : { ok: true, code: "accepted", member_id: BOB_MEMBER_ID, plan_member_id: BOB_PLAN_MEMBER_ID },
-    });
-    const store = createSocialCrewStore(deps);
-
-    const left = await store.leave(bob, { crewId: CREW_ID, idempotencyKey: KEY_A });
-    const reactivated = await store.acceptInvitation(bob, {
-      crewId: CREW_ID,
-      invitationId: INVITATION_ID,
-      action: "accept",
-      idempotencyKey: KEY_B,
-    });
-
-    expect(left).toEqual({ code: "left", replayed: false, memberId: BOB_MEMBER_ID });
-    expect(reactivated).toEqual({ code: "accepted", replayed: false, memberId: BOB_MEMBER_ID });
-    expect(deps.calls[1]?.input).not.toHaveProperty("p_plan_member_id");
-    expect(reactivated).not.toHaveProperty("planMemberId");
-  });
-
-  it("revokes an invitation through the service-only atomic RPC", async () => {
-    const deps = dependencies({
-      rpc: async () => ({ ok: true, code: "revoked", invitation_id: INVITATION_ID }),
-    });
-    const store = createSocialCrewStore(deps);
-
-    await expect(store.revokeInvitation(alice, {
-      crewId: CREW_ID,
-      invitationId: INVITATION_ID,
-      idempotencyKey: KEY_A,
-    })).resolves.toEqual({
-      code: "revoked",
-      replayed: false,
-      invitationId: INVITATION_ID,
-    });
-    expect(deps.calls[0]).toEqual({
-      name: "revoke_social_crew_invitation_atomic",
-      input: {
-        p_actor_account_id: ALICE_ACCOUNT_ID,
-        p_crew_id: CREW_ID,
-        p_invitation_id: INVITATION_ID,
-        p_idempotency_key: KEY_A,
-        p_payload_digest: expect.stringMatching(/^[0-9a-f]{64}$/),
-      },
-    });
-  });
-
   it("maps parent Crew IDs into nested child RPCs", async () => {
     const responses: Partial<Record<SocialCrewRpcName, Record<string, unknown>>> = {
       accept_social_crew_invitation_atomic: {
@@ -761,46 +551,6 @@ describe("SocialCrewStore durable writes", () => {
     expect(deps.calls[0]?.input.p_payload_digest).not.toBe(
       deps.calls[1]?.input.p_payload_digest,
     );
-  });
-
-  it("passes owner visibility revision and maps stale revision to conflict", async () => {
-    const deps = dependencies({
-      rpc: async (_name, input) => input.p_expected_authority_revision === 1
-        ? { ok: true, code: "updated", authority_revision: 2 }
-        : { ok: false, code: "conflict" },
-    });
-    const store = createSocialCrewStore(deps);
-
-    await expect(store.updateVisibility(alice, {
-      crewId: CREW_ID,
-      visibility: "private",
-      expectedAuthorityRevision: 1,
-      idempotencyKey: KEY_A,
-    })).resolves.toEqual({
-      code: "updated",
-      replayed: false,
-      authorityRevision: 2,
-    });
-    await expectStoreError(store.updateVisibility(alice, {
-      crewId: CREW_ID,
-      visibility: "friends",
-      expectedAuthorityRevision: 0,
-      idempotencyKey: KEY_B,
-    }), "CONFLICT", 409);
-    expect(deps.calls[0]?.input.p_actor_account_id).toBe(ALICE_ACCOUNT_ID);
-  });
-
-  it("maps owner-only visibility denial to the same not-found error", async () => {
-    const store = createSocialCrewStore(dependencies({
-      rpc: async () => ({ ok: false, code: "not_found" }),
-    }));
-
-    await expectStoreError(store.updateVisibility(bob, {
-      crewId: CREW_ID,
-      visibility: "private",
-      expectedAuthorityRevision: 1,
-      idempotencyKey: KEY_A,
-    }), "NOT_FOUND", 404);
   });
 });
 

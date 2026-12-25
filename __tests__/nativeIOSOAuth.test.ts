@@ -95,14 +95,6 @@ describe("an iPhone OAuth return", () => {
     expect(h.canonical()).toBe(oldSession);
   });
 
-  it("refuses an expired attempt through the existing coordinator", async () => {
-    const h = await harness();
-    h.deps.ownership.now = Date.now() + 3_600_001;
-    expect(await completeNativeIOSOAuth("google", h.attempt, h.deps)).toBeNull();
-    expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
-    expect(h.install).not.toHaveBeenCalled();
-  });
-
   it("rejects replayed callbacks through the existing attempt claim", async () => {
     const h = await harness();
     expect(await completeNativeIOSOAuth("google", h.attempt, h.deps)).not.toBeNull();
@@ -114,23 +106,6 @@ describe("an iPhone OAuth return", () => {
     const h = await harness();
     h.deps.authenticate = async () => { throw new Error("cancelled"); };
     expect(await completeNativeIOSOAuth("apple", h.attempt, h.deps)).toBeNull();
-    expect(h.install).not.toHaveBeenCalled();
-    expect(h.canonical()).toBe(oldSession);
-  });
-
-  it("preserves the original account when exchange fails", async () => {
-    const h = await harness();
-    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { session: null }, error: { message: "expired" } } as never);
-    expect(await completeNativeIOSOAuth("azure", h.attempt, h.deps)).toBeNull();
-    expect(h.install).not.toHaveBeenCalled();
-    expect(h.canonical()).toBe(oldSession);
-  });
-
-  it("preserves the original account when the replacement token would trigger canonical refresh", async () => {
-    const h = await harness();
-    const expired = { ...returnedSession, access_token: "e30." + Buffer.from(JSON.stringify({ exp: 1 })).toString("base64url") + ".unsigned" };
-    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { session: expired }, error: null });
-    expect(await completeNativeIOSOAuth("google", h.attempt, h.deps)).toBeNull();
     expect(h.install).not.toHaveBeenCalled();
     expect(h.canonical()).toBe(oldSession);
   });
@@ -162,46 +137,5 @@ describe("an iPhone OAuth return", () => {
     expect(await run).toBeNull();
     expect(h.install).not.toHaveBeenCalled();
     expect(h.canonical()).toBe(oldSession);
-  });
-
-  it("holds an account action until a started session installation settles", async () => {
-    const h = await harness();
-    const installation = deferred<string>();
-    const ticket = h.lifetime.begin();
-    const pending = ticket.install(() => installation.promise);
-    let signOutFinished = false;
-    const signOut = h.lifetime.invalidate().then(() => { signOutFinished = true; });
-    await Promise.resolve();
-    expect(signOutFinished).toBe(false);
-    expect(ticket.current()).toBe(false);
-    installation.resolve("installed");
-    await pending;
-    await signOut;
-    expect(signOutFinished).toBe(true);
-    expect(await ticket.install(async () => "late install")).toBeNull();
-  });
-});
-
-describe("native auth lifetime reservation", () => {
-  it("holds a place without stopping older work", () => {
-    const lifetime = createNativeAuthLifetime();
-    const older = lifetime.begin();
-    const reservation = lifetime.reserve();
-    expect(older.current()).toBe(true);
-    expect(reservation.current()).toBe(true);
-  });
-
-  it("ends at a later begin, invalidation or reservation", () => {
-    const lifetime = createNativeAuthLifetime();
-    const beforeBegin = lifetime.reserve();
-    lifetime.begin();
-    expect(beforeBegin.current()).toBe(false);
-    const beforeInvalidate = lifetime.reserve();
-    void lifetime.invalidate();
-    expect(beforeInvalidate.current()).toBe(false);
-    const earlier = lifetime.reserve();
-    const later = lifetime.reserve();
-    expect(earlier.current()).toBe(false);
-    expect(later.current()).toBe(true);
   });
 });

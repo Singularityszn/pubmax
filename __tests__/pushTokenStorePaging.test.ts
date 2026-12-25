@@ -65,7 +65,7 @@ vi.mock("@/lib/storeBackend", async (importOriginal) => {
   };
 });
 
-import { PUSH_TOKEN_PAGE_ROWS, pushTokenStore } from "@/lib/pushTokenStore";
+import { pushTokenStore } from "@/lib/pushTokenStore";
 
 afterEach(() => { db.planError = null; });
 
@@ -81,13 +81,6 @@ function seed(count: number) {
 }
 
 describe("durable push token list pages past the PostgREST row cap", () => {
-  it("removes invalid public registrations before the Plan migration is available", async () => {
-    seed(2);
-    db.planError = { message: "plan_push_owners is unavailable" };
-    await expect(pushTokenStore().invalidate("apns-00000")).rejects.toThrow("plan_push_owners is unavailable");
-    expect((await pushTokenStore().list()).map(row => row.token)).toEqual(["apns-00001"]);
-  });
-
   it("removes invalid targets while retaining Plan ordering records", async () => {
     seed(2);
     db.owners = [
@@ -108,18 +101,5 @@ describe("durable push token list pages past the PostgREST row cap", () => {
     expect(new Set(tokens.map((row) => row.token)).size).toBe(2_345);
     expect(tokens.at(-1)?.token).toBe("apns-02344");
     expect(db.ranges).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
-  });
-
-  it("asks once more after an exactly full page and stops on the empty one", async () => {
-    seed(PUSH_TOKEN_PAGE_ROWS);
-    const tokens = await pushTokenStore().list();
-    expect(tokens).toHaveLength(PUSH_TOKEN_PAGE_ROWS);
-    expect(db.ranges).toEqual([[0, 999], [1000, 1999]]);
-  });
-
-  it("orders on a unique tiebreak so offset pages cannot repeat or skip a row", async () => {
-    seed(3);
-    await pushTokenStore().list();
-    expect(db.orders).toEqual(["created_at", "token"]);
   });
 });

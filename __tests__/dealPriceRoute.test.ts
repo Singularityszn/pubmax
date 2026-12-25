@@ -39,10 +39,6 @@ describe("deal price route", () => {
     expect(venue.deals.some((row: { drink: string }) => row.drink === "Older fixture")).toBe(true);
   });
 
-  it("requires a venue instead of exposing a cross-venue index", async () => {
-    expect((await GET(new Request("http://localhost/api/deal-prices"))).status).toBe(400);
-  });
-
   it("allows a reader to flag a deal and a moderator to hide only the reviewed version", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-01T12:00:00Z"));

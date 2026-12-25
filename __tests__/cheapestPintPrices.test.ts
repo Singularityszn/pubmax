@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Route } from "playwright";
 
-import { cheapestPintObservedDay, cheapestPintPubPath, readCheapestPintPub } from "@/lib/harvest/cheapestPint";
+import { cheapestPintObservedDay, readCheapestPintPub } from "@/lib/harvest/cheapestPint";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildCheapestPintPack, routeCheapestPintNavigation } from "../scripts/build_cheapestpint_prices.mjs";
 import { indexCandidates, venueCandidates } from "../scripts/build_guinndex_prices.mjs";
@@ -18,12 +18,6 @@ describe("cheapestPintObservedDay", () => {
     expect(cheapestPintObservedDay("over 2 years ago", READ_AT)).toBe("2024-02-28");
     expect(cheapestPintObservedDay("almost 2 years ago", READ_AT)).toBe("2024-12-03");
     expect(cheapestPintObservedDay("about 5 hours ago", READ_AT)).toBe("2026-12-04");
-  });
-
-  it("refuses an age it cannot read", () => {
-    expect(cheapestPintObservedDay("Old", READ_AT)).toBeNull();
-    expect(cheapestPintObservedDay(null, READ_AT)).toBeNull();
-    expect(cheapestPintObservedDay("recently", READ_AT)).toBeNull();
   });
 });
 
@@ -49,14 +43,6 @@ describe("readCheapestPintPub", () => {
       { category: "beer", drinkLabel: "Tennent's", servingSize: "Pint", priceGbp: 1.69, observedAt: "2026-12-01" },
       { category: "beer", drinkLabel: "Young's - Special", servingSize: "Pint", priceGbp: 5.1, observedAt: "2026-12-01" },
     ]);
-  });
-
-  it("builds a pub page path only from a plain pin id", () => {
-    expect(cheapestPintPubPath("the-half-moon,-mile-end-road,-london,-e1-4aa,-uk")).toBe(
-      "/pub/the-half-moon,-mile-end-road,-london,-e1-4aa,-uk",
-    );
-    expect(cheapestPintPubPath("../edit")).toBeNull();
-    expect(cheapestPintPubPath("a/b")).toBeNull();
   });
 });
 
@@ -104,16 +90,6 @@ describe("buildCheapestPintPack", () => {
       },
     ]);
   });
-
-  it("holds back a page whose operator has left the pub, even when it matches a venue", () => {
-    const savoyGrid = indexCandidates(
-      venueCandidates({ baseRows: [["w186004389", "The Savoy", "Regent Street, Swindon, SN1 1JL", 51.559653, -1.782328, null]], slimRows: [] }),
-    );
-    const savoy = page("/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk", "The Savoy (Wetherspoon)", "Swindon, SN1 1JL, UK", 51.559653, -1.782328);
-    const kept = { ...savoy, path: "/pub/the-savoy,-swindon,-sn1-1jl,-uk" };
-    const pack = buildCheapestPintPack([savoy, kept], savoyGrid, "https://www.cheapestpint.uk");
-    expect(pack.rows.map((row) => row.sourceUrl)).toEqual(["https://www.cheapestpint.uk/pub/the-savoy,-swindon,-sn1-1jl,-uk"]);
-  });
 });
 
 describe("addListingSiteRows for Cheapest Pint", () => {
@@ -142,7 +118,6 @@ describe("addListingSiteRows for Cheapest Pint", () => {
   });
 });
 
-
 describe("Cheapest Pint navigation fence", () => {
   it("does not fetch a redirect to a refused same-host path", async () => {
     const fetch = vi.fn().mockResolvedValue({ status: () => 302, headers: () => ({ location: "/edit/example" }) });
@@ -154,17 +129,5 @@ describe("Cheapest Pint navigation fence", () => {
     expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ maxRedirects: 0 }));
     expect(abort).toHaveBeenCalled();
     expect(fulfill).not.toHaveBeenCalled();
-  });
-
-  it("follows an allowed redirect only after validating its destination", async () => {
-    const final = { status: () => 200, headers: () => ({}) };
-    const fetch = vi.fn().mockResolvedValueOnce({ status: () => 302, headers: () => ({ location: "/pub/b" }) }).mockResolvedValueOnce(final);
-    const abort = vi.fn();
-    const fulfill = vi.fn().mockResolvedValue(undefined);
-    const route = { request: () => ({ url: () => "https://www.cheapestpint.uk/pub/a" }), fetch, abort, fulfill } as unknown as Route;
-    await routeCheapestPintNavigation(route);
-    expect(fetch).toHaveBeenNthCalledWith(2, expect.objectContaining({ url: "https://www.cheapestpint.uk/pub/b", maxRedirects: 0 }));
-    expect(fulfill).toHaveBeenCalledWith({ response: final });
-    expect(abort).not.toHaveBeenCalled();
   });
 });

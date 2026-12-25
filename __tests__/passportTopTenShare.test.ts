@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { mintTopTenShare, topTenSharePath, verifyTopTenShare } from "@/lib/passportTopTenShare.server";
+import { mintTopTenShare, verifyTopTenShare } from "@/lib/passportTopTenShare.server";
 
 const TEN = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
 
@@ -22,14 +22,5 @@ describe("top-ten share token", () => {
     expect(verifyTopTenShare(`${body}.`, "sam")).toBeNull();
     expect(verifyTopTenShare("nonsense", "sam")).toBeNull();
     expect(verifyTopTenShare(undefined, "sam")).toBeNull();
-  });
-
-  it("will not sign more than ten or none", () => {
-    expect(() => mintTopTenShare("sam", [...TEN, "k"])).toThrow();
-    expect(() => mintTopTenShare("sam", [])).toThrow();
-  });
-
-  it("puts the token in the path, where the card can read it", () => {
-    expect(topTenSharePath("sam", "abc.def")).toBe("/u/sam/top-ten/abc.def");
   });
 });

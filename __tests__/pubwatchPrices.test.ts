@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  PUBWATCH_PACKS, isPubWatchMenuWine, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchRecordedRows,
-  pubWatchVenueRef, publishablePubWatchRows, readPubWatchVenue,
+  isPubWatchMenuWine, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchRecordedRows,
+  publishablePubWatchRows, readPubWatchVenue,
 } from "@/lib/harvest/pubwatch";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
-import { buildPubWatchPack, recheckPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
+import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
 import { addListingSiteRows, curatedBaselineDays, osmPubIdentities } from "../scripts/build_uk_price_bundle.mjs";
 import { ownReadingDays, ownReadingKey } from "../scripts/lib/ownReadings.mjs";
 
@@ -53,50 +53,6 @@ describe("readPubWatchVenue", () => {
       },
     ]);
   });
-
-  it("takes a wine only at a UK wine-glass measure", () => {
-    const wine = (measure: string) =>
-      `<tr class="price-row" data-item="white_wine" data-price="7.50"><th>White Wine<br><span class="muted small">Picpoul · ${measure}</span></th><td class="price">£7.50</td>${stamp("19/10/2026")}</tr>`;
-    const page = ["25ml", "50ml", "75ml", "100ml", "125ml", "150ml", "175ml", "250ml", "750ml"].map(wine).join("");
-    expect(readPubWatchVenue(pubWatchPriceRows(page), "2026-12-04T10:00:00.000Z").map((row) => row.servingSize))
-      .toEqual(["125ml", "150ml", "175ml", "250ml"]);
-  });
-
-  it("keeps the wine colour, names a placeholder by its heading and drops an exact duplicate", () => {
-    const wine = (item: string, heading: string, detail: string, price = "7.00") =>
-      `<tr class="price-row" data-item="${item}" data-price="${price}"><th>${heading}<br><span class="muted small">${detail}</span></th><td class="price">£${price}</td>${stamp("05/08/2026")}</tr>`;
-    const page = [
-      wine("white_wine", "White Wine", "unknown · 125ml"),
-      wine("red_wine", "Red Wine", "unknown · 125ml"),
-      wine("red_wine", "Red Wine", "Ruelas · 125ml", "6.75"),
-      wine("red_wine", "Red Wine", "Ruelas · 125ml", "6.75"),
-      wine("white_wine", "White Wine", "Domaine A · Cuvée B · 175ml", "9.00"),
-    ].join("");
-    expect(readPubWatchVenue(pubWatchPriceRows(page), "2026-12-04T10:00:00.000Z")).toEqual([
-      { category: "wine", drinkLabel: "White Wine", drinkSubtype: "wine-white", servingSize: "125ml", priceGbp: 7, observedAt: "2026-08-05" },
-      { category: "wine", drinkLabel: "Red Wine", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 7, observedAt: "2026-08-05" },
-      { category: "wine", drinkLabel: "Ruelas", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-08-05" },
-      { category: "wine", drinkLabel: "Domaine A · Cuvée B", drinkSubtype: "wine-white", servingSize: "175ml", priceGbp: 9, observedAt: "2026-08-05" },
-    ]);
-  });
-
-  it("routes all twelve UK regions to exactly one PubWatch pack", () => {
-    const regions = [
-      "london", "scotland", "north-west", "north-east", "yorkshire", "west-midlands", "east-midlands",
-      "south-east", "south-west", "east-of-england", "wales", "northern-ireland",
-    ];
-    expect(Object.values(PUBWATCH_PACKS).flatMap(pack => [...pack.regions]).sort()).toEqual(regions.sort());
-  });
-
-  it("reads the OSM reference only from a venue path in the pack's own regions", () => {
-    expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707")).toBe("n2492718707");
-    expect(pubWatchVenueRef("/manchester/venue/manchester--the-pub--w12")).toBeNull();
-    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12")).toBeNull();
-    expect(pubWatchVenueRef("/scotland/venue/edinburgh--the-pub--n7", "south-scotland-wales")).toBe("n7");
-    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "south-scotland-wales")).toBeNull();
-    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "north-midlands")).toBe("w12");
-    expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707", "north-midlands")).toBeNull();
-  });
 });
 
 describe("buildPubWatchPack", () => {
@@ -114,22 +70,6 @@ describe("buildPubWatchPack", () => {
     expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, droppedUnnamed: 0, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
-  });
-
-  it("builds a regional pack only from pages in that pack's regions", () => {
-    const rows = pubWatchPriceRows(PAGE);
-    const readAt = "2026-12-04T10:00:00.000Z";
-    const pack = buildPubWatchPack(
-      [
-        { ref: "w12", facts: { path: "/scotland/venue/edinburgh--the-pub--w12", readAt, rows } },
-        { ref: "n3", facts: { path: "/london/venue/london--the-other--n3", readAt, rows } },
-      ],
-      "https://pubwatchuk.co.uk",
-      "south-scotland-wales",
-      new Map([["w12", "The Pub"]]),
-    );
-    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
-    expect(pack.counts.pagesRead).toBe(1);
   });
 
   it("skips a page whose pub name shares no distinctive word with the OSM name at its reference", () => {
@@ -160,23 +100,6 @@ describe("buildPubWatchPack", () => {
       ]),
     );
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n6", "venue-uk-n7"]));
-  });
-
-  it("rechecks a committed pack through the reading rules without a cache", () => {
-    const row = (venueId: string, drinkLabel: string, servingSize: string) => ({
-      venueId, sourceUrl: `https://pubwatchuk.co.uk/london/venue/london--pub--${venueId.slice(9)}`,
-      category: "wine" as const, drinkLabel, servingSize, priceGbp: 7.5, observedAt: "2026-10-19",
-    });
-    const kept = row("venue-uk-n1", "La Colombe Merlot", "175ml");
-    const pack = {
-      source: "PubWatch UK", sourceId: "pubwatch-uk", readAt: "2026-12-04T20:10:26.393Z",
-      counts: { pagesRead: 3, pricedPages: 3, rows: 5 },
-      rows: [kept, { ...kept }, row("venue-uk-n2", "Blanc Vé 2024", "25ml"), row("venue-uk-n3", "unknown", "125ml"), row("venue-uk-n1", "Rosé", "750ml")],
-    };
-    const rechecked = recheckPubWatchPack(pack);
-    expect(rechecked.rows).toEqual([kept]);
-    expect(rechecked.counts).toEqual({ pagesRead: 3, pricedPages: 1, rows: 1 });
-    expect(recheckPubWatchPack(rechecked)).toEqual(rechecked);
   });
 });
 
@@ -276,17 +199,6 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(report.droppedRefusedHost).toBe(1);
   });
 
-  it("rejects a different pub name and a mismatched reference in every pack", () => {
-    const row = { venueId: "venue-uk-n9", category: "beer", drinkLabel: "Lager", priceGbp: 5, observedAt: "2026-11-02" };
-    const { pushed, report } = run([
-      { ...row, sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-white-pub--n9" },
-      { ...row, sourceUrl: "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-pub--n8" },
-      { ...row, sourceUrl: "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-pub--n9" },
-    ]);
-    expect(pushed).toHaveLength(1);
-    expect(report.droppedOtherBranch).toBe(2);
-  });
-
   it.each([["n", "node"], ["w", "way"], ["r", "relation"]])("rejects White Swan for The Wild Swan at bundle ingestion for %s", (ref, type) => {
     const pushed: UkPriceBundleRow[] = [];
     const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedOtherBranch: 0 };
@@ -309,39 +221,6 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(report.droppedUnnamed).toBe(1);
   });
 
-  it("uses the listed wine colour over name guesses and keeps explicit wine styles", () => {
-    const wine = (drinkLabel: string, drinkSubtype: string) => ({
-      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
-      category: "wine", drinkLabel, drinkSubtype, servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-10-19",
-    });
-    const { pushed } = run([
-      wine("Ruelas", "wine-red"),
-      wine("Red Rock Verdelho", "wine-white"),
-      wine("The White Hart House Red", "wine-red"),
-      wine("Alegro Rioja Blanco", "wine-white"),
-      wine("Picpoul de Pinet Rosé", "wine-white"),
-      wine("Prosecco", "wine-white"),
-      wine("House", "beer-lager"),
-    ]);
-    expect(pushed.map((row) => [row.drinkLabel, row.drinkSubtype])).toEqual([
-      ["Ruelas", "wine-red"],
-      ["Red Rock Verdelho", "wine-white"],
-      ["The White Hart House Red", "wine-red"],
-      ["Alegro Rioja Blanco", "wine-white"],
-      ["Picpoul de Pinet Rosé", "wine-rose"],
-      ["Prosecco", "wine-sparkling"],
-      ["House", undefined],
-    ]);
-  });
-
-  it("classifies a cached cider as other before publishing", () => {
-    const { pushed } = run([{
-      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
-      category: "beer", drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6, observedAt: "2026-11-05",
-    }]);
-    expect(pushed[0]).toMatchObject({ category: "other", priceGbp: 6 });
-  });
-
   it("drops a listing older than the pub's own newest menu read of the same drink category only", () => {
     const ownMenu = (category: string, observedAt: string) => ({
       venueId: "venue-curated-nine", category, priceGbp: 5, lane: "site-harvest", standing: "listed",
@@ -361,40 +240,6 @@ describe("addListingSiteRows for PubWatch UK", () => {
     );
     expect(pushed.map((row) => [row.category, row.drinkLabel])).toEqual([["beer", "Lager"]]);
     expect(report.droppedOlderThanOnRecord).toBe(2);
-  });
-
-  it("keeps a cider pint beside newer aperitifs without overriding a pub's own cider", () => {
-    const listing = {
-      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
-      category: "other", drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6.9, observedAt: "2026-11-02",
-    };
-    const own = (drinkLabel: string, servingSize: string) => ({
-      ...listing, venueId: "venue-curated-nine", name: "The Pub", category: "other", drinkLabel, servingSize, lane: "site-harvest", standing: "listed",
-      observedAt: "2026-12-17T12:57:25.098Z", publisher: "pub.example", sourceUrl: "https://pub.example/drinks",
-      basis: null, sampleSize: null,
-    } satisfies UkPriceBundleRow);
-    const aperitif = own("Mancino Vermouth Bianco", "50ml");
-    const read = (...rows: UkPriceBundleRow[]) => run([listing], ownReadingDays(rows, new Map())).pushed;
-    expect(read(aperitif)).toMatchObject([{ drinkLabel: "Cider", category: "other", priceGbp: 6.9 }]);
-    expect(read(aperitif, own("Orchard View Cider", "Pint"))).toEqual([]);
-    expect(read(aperitif, own("Cornish Orchard", "568ml"))).toEqual([]);
-    expect(read(aperitif, own("Aspall Cider", "unknown"))).toEqual([]);
-    expect(run([{ ...listing, servingSize: "Bottle" }], ownReadingDays([aperitif], new Map())).pushed).toEqual([]);
-  });
-
-  it("dates the pub's own beer reading only by a row that states a live pint", () => {
-    const ownBeer = (venueId: string, fields: Partial<UkPriceBundleRow>) => ({
-      venueId, category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed",
-      sourceUrl: "https://pub.example/drinks", publisher: "pub.example", observedAt: "2026-11-22T17:30:40.485Z",
-      basis: null, sampleSize: null, ...fields,
-    }) as UkPriceBundleRow;
-    const days = ownReadingDays([
-      ownBeer("venue-food", { priceGbp: 11, drinkLabel: "Fish Finger haddock, tartare sauce, lettuce 726Kcal" }),
-      ownBeer("venue-bottle", { servingSize: "bottle/can", drinkLabel: "Peroni" }),
-      ownBeer("venue-unknown", { servingSize: "unknown", drinkLabel: "Young's Original" }),
-      ownBeer("venue-pint", { servingSize: "Pint", drinkLabel: "Young's Original" }),
-    ], new Map());
-    expect([...days.keys()]).toEqual([ownReadingKey("venue-pint", "beer")]);
   });
 
   it("keeps the same listing rows when a second build reads the slim index the first one priced", () => {

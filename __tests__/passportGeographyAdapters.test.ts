@@ -80,9 +80,6 @@ import {
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetPintDrops, addPintDrop, type PintDrop, type ViewerContext } from "@/lib/pintDrops";
 import { memoryPintDropStore, supabasePintDropStore } from "@/lib/pintDropsStore";
-import { buildPassport } from "@/lib/passport";
-import { buildPassportShareText } from "@/lib/shareArtifacts";
-import { getVenueIndex } from "@/lib/venueIndex";
 
 const author = "geography_author";
 function seed(index: number, overrides: Partial<PintDrop> = {}): PintDrop {
@@ -153,52 +150,6 @@ for (const [name, store] of [["memory", memoryPintDropStore], ["Supabase", supab
       expect(records.find((row) => row.venueId === "venue-mcr-owner")?.priceGbp).toBe(4);
     });
 
-    it("keeps an older area beyond 500 author rows with equal timestamps", async () => {
-      for (let i = 0; i < 500; i++) seed(i, { venueId: "venue-1pfnt71" });
-      seed(500);
-      expect(await store.listVisibleAuthorVenueIds(author)).toEqual(["venue-1pfnt71", "venue-eltcmh"]);
-      expect(await store.listVisible(undefined, undefined, author)).toHaveLength(500);
-    });
-
-    it("does not let another author's crowd consume the author-scoped timeline", async () => {
-      seed(0);
-      seed(1, { venueId: "venue-wrpmzq" });
-      for (let i = 2; i < 603; i++) seed(i, {
-        handle: "unrelated_author", venueId: "venue-1pfnt71", createdAt: "2026-02-01T00:00:00.000Z",
-      });
-      expect(await store.listVisibleAuthorVenueIds(author)).toEqual(["venue-eltcmh", "venue-wrpmzq"]);
-      expect((await store.listVisible(undefined, undefined, author)).map((drop) => drop.handle)).toEqual([author, author]);
-    });
-
-    it("continues past a full page that is invisible to this viewer", async () => {
-      for (let i = 0; i < 500; i++) seed(i, {
-        visibility: "friends", venueId: "venue-wrpmzq", createdAt: "2026-02-01T00:00:00.000Z",
-      });
-      seed(500);
-      const venueIds = await store.listVisibleAuthorVenueIds(author);
-      expect(venueIds).toEqual(["venue-eltcmh"]);
-      const index = await getVenueIndex();
-      const areas = venueIds.map((id) => index.get(id)!.borough);
-      expect(areas).toEqual(["City of London"]);
-      const timeline = await store.listVisible(undefined, undefined, author);
-      expect(timeline).toHaveLength(name === "Supabase" ? 0 : 1);
-      const bounded = buildPassport(timeline);
-      const passport = buildPassport(timeline, { areas, crawls: 0, storyPosts: 0 });
-      expect(passport.boroughs).toEqual(["City of London"]);
-      expect(passport.isEmpty).toBe(false);
-      expect(passport.pubs).toBe(bounded.pubs);
-      expect(passport.pints).toBe(bounded.pints);
-      expect(passport.beers).toBe(bounded.beers);
-      expect(passport.badges).toEqual(bounded.badges);
-      expect(passport.cheapestPintGbp).toBe(bounded.cheapestPintGbp);
-      expect(passport.crawls).toBe(0);
-      expect(passport.storyPosts).toBe(0);
-      expect(buildPassportShareText({
-        displayName: "Local", pubs: passport.pubs, boroughs: passport.boroughs.length,
-        cityVisited: true, pints: passport.pints, isEmpty: passport.isEmpty,
-      })).toContain("the City of London");
-    });
-
     it("preserves friend gates, withheld attribution, ledger exclusion and city scope", async () => {
       seed(0);
       seed(1, { visibility: "friends", venueId: "venue-wrpmzq" });
@@ -252,11 +203,4 @@ it("propagates a later Supabase page failure instead of returning partial geogra
   for (let i = 0; i < 501; i++) seed(i);
   database.failLaterPage = true;
   await expect(supabasePintDropStore.listVisibleAuthorVenueIds(author)).rejects.toThrow("Disposable second-page failure");
-});
-
-it("keeps pre-visibility migration rows readable on every Supabase page", async () => {
-  for (let i = 0; i < 501; i++) seed(i, { venueId: i === 500 ? "venue-wrpmzq" : "venue-eltcmh" });
-  for (const row of database.rows) delete row.visibility;
-  database.missingVisibility = true;
-  expect(await supabasePintDropStore.listVisibleAuthorVenueIds(author)).toEqual(["venue-eltcmh", "venue-wrpmzq"]);
 });

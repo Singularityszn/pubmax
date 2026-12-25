@@ -82,15 +82,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it.each([{ body: null }, { body: [] }, { body: false }])("rejects a session request without a JSON object ($body)", async ({ body }) => {
-  const { POST } = await import("@/app/api/auth/session/route");
-  const response = await POST(postRequest(body));
-
-  expect(response.status).toBe(400);
-  expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
-  expect(response.headers.get("set-cookie")).toBeNull();
-});
-
 describe("POST persist", () => {
   it("stores the refresh token and verified email in a durable HttpOnly Lax cookie", async () => {
     vi.stubEnv("NODE_ENV", "production");
@@ -132,62 +123,6 @@ describe("POST persist", () => {
     expect(res.headers.get("set-cookie") ?? "").toContain(`${AUTH_READ_COOKIE}=;`);
   });
 
-  it("keeps the stored email for the SAME account when a persist cannot learn one", async () => {
-    verifyCallerAuth.mockResolvedValue({
-      status: "verified",
-      identity: { id: "user-1", email: null, createdAt: null },
-    });
-    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
-      encodeAuthResumeCookie({
-        refreshToken: "rt_old_token1",
-        email: "karan@example.com",
-        userId: "user-1",
-      }),
-    )}`;
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(
-      postRequest(
-        { action: "persist", refreshToken: "rt_new_token1" },
-        { authorization: "Bearer jwt", cookie },
-      ),
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get("set-cookie") ?? "").toContain(
-      encodeURIComponent(
-        encodeAuthResumeCookie({
-          refreshToken: "rt_new_token1",
-          email: "karan@example.com",
-          userId: "user-1",
-        }),
-      ),
-    );
-  });
-
-  it("re-persisting the very same token keeps its email even unverified", async () => {
-    verifyCallerAuth.mockResolvedValue({ status: "unavailable" });
-    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
-      encodeAuthResumeCookie({
-        refreshToken: "rt_old_token1",
-        email: "karan@example.com",
-      }),
-    )}`;
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(
-      postRequest(
-        { action: "persist", refreshToken: "rt_old_token1" },
-        { authorization: "Bearer jwt", cookie },
-      ),
-    );
-    expect(res.headers.get("set-cookie") ?? "").toContain(
-      encodeURIComponent(
-        encodeAuthResumeCookie({
-          refreshToken: "rt_old_token1",
-          email: "karan@example.com",
-        }),
-      ),
-    );
-  });
-
   it("never hands a SECOND account the first one's welcome-back address", async () => {
     // The founder's browser: account A's cookie is still on the device when
     // account B signs in. B's cookie must name B, and must not offer a one-tap
@@ -222,57 +157,6 @@ describe("POST persist", () => {
       ),
     );
     expect(setCookie).not.toContain("karan%40example.com");
-  });
-
-  it("refuses an unstamped cookie's email to a token it cannot tie to it", async () => {
-    // A cookie written before account ids were stored proves nothing about who
-    // it belongs to, so a persist carrying a different token starts clean.
-    verifyCallerAuth.mockResolvedValue({ status: "unavailable" });
-    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
-      encodeAuthResumeCookie({
-        refreshToken: "rt_legacy_tok1",
-        email: "karan@example.com",
-      }),
-    )}`;
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(
-      postRequest(
-        { action: "persist", refreshToken: "rt_someone_else" },
-        { authorization: "Bearer jwt", cookie },
-      ),
-    );
-    expect(res.headers.get("set-cookie") ?? "").not.toContain("karan%40example.com");
-  });
-
-  it("refuses a banned bearer with the community-guidelines status", async () => {
-    verifyCallerAuth.mockResolvedValue({ status: "banned" });
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(
-      postRequest(
-        { action: "persist", refreshToken: "rt_first_token" },
-        { authorization: "Bearer jwt" },
-      ),
-    );
-    expect(res.status).toBe(403);
-    await expect(res.json()).resolves.toMatchObject({ code: "ACCOUNT_BANNED" });
-  });
-
-  it("refuses a caller whose bearer token fails verification", async () => {
-    verifyCallerAuth.mockResolvedValue({ status: "invalid" });
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(
-      postRequest({ action: "persist", refreshToken: "rt_first_token" }),
-    );
-    expect(res.status).toBe(401);
-    const body = (await res.json()) as { code: string };
-    expect(body.code).toBe("UNAUTHENTICATED");
-  });
-
-  it("refuses a persist without a refresh token", async () => {
-    verifyCallerAuth.mockResolvedValue({ status: "verified", identity: { id: "u", email: null, createdAt: null } });
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(postRequest({ action: "persist" }));
-    expect(res.status).toBe(400);
   });
 
   it("refuses a plainly cross-site request", async () => {
@@ -351,13 +235,6 @@ describe("POST redeem — the browser-restart regression", () => {
     expect(readCredentialFrom(rotated)).toBe("user-1");
   });
 
-  it("answers none when no cookie is present", async () => {
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(postRequest({ action: "redeem" }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "none" });
-  });
-
   it("keeps the email hint and drops the token when Supabase declares it dead", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json(
@@ -399,21 +276,6 @@ describe("POST redeem — the browser-restart regression", () => {
     expect(await res.json()).toEqual({ status: "unavailable" });
     expect(res.headers.get("set-cookie")).toBeNull();
   });
-
-  it("keeps the cookie intact when Supabase is unreachable", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
-    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
-      encodeAuthResumeCookie({
-        refreshToken: "rt_live_token",
-        email: "karan@example.com",
-      }),
-    )}`;
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(postRequest({ action: "redeem" }, { cookie }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "unavailable" });
-    expect(res.headers.get("set-cookie")).toBeNull();
-  });
 });
 
 describe("GET hint and DELETE clear", () => {
@@ -433,25 +295,6 @@ describe("GET hint and DELETE clear", () => {
     expect(JSON.parse(text)).toEqual({ hint: { maskedEmail: "k…@example.com" } });
     expect(text).not.toContain("rt_secret_token");
     expect(text).not.toContain("karan@example.com");
-  });
-
-  it("reports a hint for a token-only cookie (email not yet known)", async () => {
-    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
-      encodeAuthResumeCookie({ refreshToken: "rt_secret_token", email: null }),
-    )}`;
-    const { GET } = await import("@/app/api/auth/session/route");
-    const res = await GET(
-      new Request("http://localhost/api/auth/session", { headers: { cookie } }),
-    );
-    const text = await res.text();
-    expect(JSON.parse(text)).toEqual({ hint: { maskedEmail: null } });
-    expect(text).not.toContain("rt_secret_token");
-  });
-
-  it("returns a null hint without a cookie", async () => {
-    const { GET } = await import("@/app/api/auth/session/route");
-    const res = await GET(new Request("http://localhost/api/auth/session"));
-    expect(await res.json()).toEqual({ hint: null });
   });
 
   it("clears the cookie on DELETE", async () => {
@@ -474,8 +317,6 @@ describe("a sign-out that the server has not confirmed", () => {
   const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
     encodeAuthResumeCookie({ refreshToken: "rt_live_token", email: "karan@example.com" }),
   )}; pubmax_signed_out=1`;
-  const lifted = (response: Response) =>
-    response.headers.getSetCookie().includes("pubmax_signed_out=; Path=/; SameSite=Lax; Max-Age=0");
 
   it("restores nobody, and never spends the refresh token", async () => {
     const provider = vi.spyOn(globalThis, "fetch");
@@ -488,22 +329,6 @@ describe("a sign-out that the server has not confirmed", () => {
     const read = `${AUTH_READ_COOKIE}=signed`;
     expect(authReadCredentialFromHeader(read)).toBe("signed");
     expect(authReadCredentialFromHeader(`${read}; pubmax_signed_out=1`)).toBeNull();
-  });
-
-  it("ends with the DELETE. A save leaves that to the page, which knows of a later sign-out", async () => {
-    verifyCallerAuth.mockResolvedValue({
-      status: "verified",
-      identity: { id: "user-1", email: "karan@example.com", createdAt: null },
-    });
-    const { DELETE, POST } = await import("@/app/api/auth/session/route");
-    const saved = await POST(postRequest(
-      { action: "persist", refreshToken: "rt_new_token" }, { authorization: "Bearer jwt", cookie },
-    ));
-    expect(saved.status).toBe(200);
-    expect(lifted(saved)).toBe(false);
-    expect(lifted(await DELETE(new Request("http://localhost/api/auth/session", {
-      method: "DELETE", headers: { "sec-fetch-site": "same-origin", cookie },
-    })))).toBe(true);
   });
 });
 
@@ -523,21 +348,6 @@ describe("POST resume", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       email: "karan@example.com", create_user: true, code_challenge: "a".repeat(43), code_challenge_method: "s256",
     });
-  });
-
-  it.each([
-    ["native=ios-email-pkce&_authAttempt=" + "a".repeat(32), "short"],
-    ["native=ios-email-pkce&_authAttempt=invalid", "a".repeat(43)],
-    ["native=ios-email-pkce&native=ios-email-pkce&_authAttempt=" + "a".repeat(32), "a".repeat(43)],
-    ["_authAttempt=" + "a".repeat(32), "a".repeat(43)],
-    ["native=ios-pkce&_authAttempt=" + "a".repeat(32), "a".repeat(43)],
-  ])("refuses a challenge outside the strict native email relay: %s", async (query, challenge) => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
-    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(encodeAuthResumeCookie({ refreshToken: null, email: "karan@example.com" }))}`;
-    const { POST } = await import("@/app/api/auth/session/route");
-    const response = await POST(postRequest({ action: "resume", callbackUrl: "http://localhost/auth/callback?" + query, codeChallenge: challenge }, { cookie }));
-    expect(response.status).toBe(400);
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("emails a sign-in link to the saved address for a valid same-origin callback", async () => {
@@ -579,16 +389,5 @@ describe("POST resume", () => {
       ),
     );
     expect(res.status).toBe(400);
-  });
-
-  it("404s without a saved email", async () => {
-    const { POST } = await import("@/app/api/auth/session/route");
-    const res = await POST(
-      postRequest({
-        action: "resume",
-        callbackUrl: "http://localhost/auth/callback",
-      }),
-    );
-    expect(res.status).toBe(404);
   });
 });

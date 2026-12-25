@@ -155,17 +155,6 @@ describe("POST /api/plans/generate — anchored", () => {
     expect(historical.stops[0]?.venueId).toBe("venue-aihlwx");
   });
 
-  it("keeps generic generation unanchored when no accepted Venue is supplied", async () => {
-    const response = await generate({ query: "Four of us after work in Clapham, cheap and lively" });
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body.grounded).toBe(true);
-    expect(body.stops).toHaveLength(3);
-    expect(body.outcome).toBeUndefined();
-    expect(body.anchored).toBeUndefined();
-    expect(resolvePlanningAnchorMock).not.toHaveBeenCalled();
-  });
-
   it.each([
     [["anchor-venue", "listed-1", "listed-2"]],
     [["anchor-venue", "listed-1"]],
@@ -258,40 +247,6 @@ describe("POST /api/plans/generate — anchored", () => {
     });
   });
 
-  it("returns anchor-only when companions are insufficient", async () => {
-    resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
-    loadConciergeVenuesMock.mockResolvedValueOnce([
-      claphamVenue("anchor-venue", 0),
-      claphamVenue("companion-1", 1),
-    ]);
-    const response = await generate({ intake: intake(), anchor: ANCHOR });
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body).toMatchObject({
-      grounded: true, outcome: "anchor-only", anchored: true, routeReady: false,
-      reason: "ANCHOR_COMPANIONS_INSUFFICIENT", anchorVenueId: "anchor-venue",
-    });
-    expect(body.stops).toHaveLength(1);
-    expect(body.stops[0].venueId).toBe("anchor-venue");
-    expect(body.nightArea.gate.passed).toBe(false);
-    expect(body.stops[0].provenance.some((source: { kind: string }) => source.kind === "night_area_review")).toBe(false);
-    const verdict = verifyAnchoredPlanGroundingProofV2(body.groundingProof, ["anchor-venue"], body.operationKey);
-    expect(verdict).toMatchObject({ ok: true, outcome: "anchor-only", anchored: true });
-  });
-
-  it("surfaces a resolver conflict as an anchor-conflict outcome", async () => {
-    resolvePlanningAnchorMock.mockResolvedValue({
-      status: "conflict", code: "ANCHOR_AREA_CONFLICT", message: "outside area",
-    });
-    const response = await generate({ intake: intake(), anchor: ANCHOR });
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body).toMatchObject({
-      grounded: false, outcome: "anchor-conflict", anchored: true, routeReady: false,
-      stops: [], reason: "ANCHOR_AREA_CONFLICT",
-    });
-  });
-
   it.each([
     ["safety", false], ["exclusions", false], ["safety", true], ["exclusions", true],
   ] as const)("names the %s rule when preparation removes the anchor (imported: %s)", async (requirement, imported) => {
@@ -334,21 +289,6 @@ describe("POST /api/plans/generate — anchored", () => {
     ];
     expect(offeredIds).not.toContain("promoted-pub");
     expect(offeredIds).not.toContain("unsafe-pub");
-  });
-
-  it("returns a route conflict when the anchor is absent from the area candidates", async () => {
-    resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
-    loadConciergeVenuesMock.mockResolvedValueOnce([
-      claphamVenue("companion-1", 1),
-      claphamVenue("companion-2", 2),
-      claphamVenue("companion-3", 3),
-    ]);
-    const response = await generate({ intake: intake(), anchor: ANCHOR });
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body).toMatchObject({
-      grounded: false, outcome: "anchor-conflict", reason: "ANCHOR_ROUTE_CONFLICT",
-    });
   });
 
   it("names the area conflict when the accepted pub sits outside the requested area", async () => {

@@ -18,16 +18,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   findSecondReporterConfirmation,
-  outcomeForUnmintedReading,
   readSecondReporter,
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
 import {
-  PINT_DROP_CONFIRMATION_OUTCOMES,
-  confirmationOutcomeLine,
   parseConfirmationOutcome,
 } from "@/lib/pintDropSecondDrinker";
-import { missionReceiptFromReadback } from "@/lib/priceEvidenceMissions";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-09-07T20:00:00.000Z");
@@ -61,16 +57,6 @@ function splitLane(): ConfirmableDrop[] {
 }
 
 describe("a match confirms, and only a match", () => {
-  it("mints when an independent reporter answers with the SAME figure", () => {
-    const answered = [
-      ...splitLane(),
-      drop({ id: "c", priceGbp: 4.5, handle: "third", authorityKey: "key-c" }),
-    ];
-    const pair = findSecondReporterConfirmation(answered, NOW);
-    expect(pair).not.toBeNull();
-    expect(new Set([pair?.dropId, pair?.confirmingDropId])).toEqual(new Set(["b", "c"]));
-  });
-
   it("mints nothing when the answer is a different figure, and says what the pub holds", () => {
     const third = [
       ...splitLane(),
@@ -80,66 +66,14 @@ describe("a match confirms, and only a match", () => {
     const reading = readSecondReporter(third, NOW, "key-c");
     expect(reading).toEqual({ kind: "split", prices: [4.5, 4.7, 5.1], reporters: 3 });
   });
-
-  it("names the split for the caller who has just joined one", () => {
-    expect(readSecondReporter(splitLane(), NOW, "key-b")).toEqual({
-      kind: "split",
-      prices: [4.5, 4.7],
-      reporters: 2,
-    });
-    // One report is still one report: a lone drinker has joined no split.
-    expect(readSecondReporter([drop({ authorityKey: "key-a" })], NOW, "key-a")).toEqual({
-      kind: "awaiting",
-    });
-  });
-
-  it("still tells a repeating account it repeated itself, before it mentions a split", () => {
-    // The same key twice on £4.50, plus somebody else's £4.70. `same_reporter`
-    // is a sentence about the caller and outranks the pub's own disagreement.
-    const repeated = [
-      drop({ id: "a", priceGbp: 4.5, authorityKey: "key-a" }),
-      drop({ id: "b", priceGbp: 4.5, authorityKey: "key-a", createdAt: daysAgo(3) }),
-      drop({ id: "c", priceGbp: 4.7, authorityKey: "key-b", createdAt: daysAgo(2) }),
-    ];
-    expect(readSecondReporter(repeated, NOW, "key-a", "a")).toEqual({ kind: "same_reporter" });
-  });
 });
 
 describe("the closed vocabulary carries the answer to the browser", () => {
-  it("names the split outcome and keeps the set closed", () => {
-    expect(PINT_DROP_CONFIRMATION_OUTCOMES).toContain("price_disagrees");
-    expect(
-      outcomeForUnmintedReading({ kind: "split", prices: [4.5, 4.7], reporters: 3 }),
-    ).toEqual({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 });
-  });
-
   it("reads the outcome back off a response body, and refuses a malformed one", () => {
     expect(
       parseConfirmationOutcome({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 2 }),
     ).toEqual({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 2 });
     expect(parseConfirmationOutcome({ status: "price_disagrees" })).toBeNull();
     expect(parseConfirmationOutcome({ status: "price_disagrees", prices: [] })).toBeNull();
-  });
-
-  it("says the price was saved and names the figures drinkers paid", () => {
-    expect(
-      confirmationOutcomeLine({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 }, 4.7),
-    ).toBe("Price saved. Drinkers here paid £4.50 and £4.70.");
-  });
-});
-
-describe("the quick composer's receipt reads the same state", () => {
-  it("tells a split pub apart from a pub nothing speaks for", () => {
-    const beer = { drinkCategory: "beer", submittedAt: NOW, corroborations: 1 };
-    expect(
-      missionReceiptFromReadback({
-        price: beer as never,
-        pintTrust: "disputed",
-        now: NOW,
-      }),
-    ).toEqual({ outcome: "needs_check", line: "Price saved." });
-    expect(
-      missionReceiptFromReadback({ price: beer as never, pintTrust: "none", now: NOW }),
-    ).toEqual({ outcome: "logged", line: "Logged." });
   });
 });

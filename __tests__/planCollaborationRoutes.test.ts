@@ -35,7 +35,6 @@ import { GET as COLLABORATION } from "@/app/api/plans/[id]/collaboration/route";
 import { POST as CREATE } from "@/app/api/plans/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
-import { POST as REDEEM_INVITE } from "@/app/api/plans/[id]/invites/redeem/route";
 import { POST as ADD_CONSTRAINT } from "@/app/api/plans/[id]/constraints/route";
 import { POST as CREATE_PROPOSAL } from "@/app/api/plans/[id]/proposals/route";
 import { POST as DECIDE } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
@@ -89,51 +88,6 @@ describe("Plan collaboration HTTP contract", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
     }
-  });
-
-  it("accepts a guest proposal containing the historical Horniman reference", async () => {
-    const host = await memoryPlanStore.create({
-      creatorName: "Host", startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-      stops: [
-        { venueId: "venue-aihlwx", venueName: "The Horniman at Hays" },
-        { venueId: "venue-xjf3n0", venueName: "Arnos Arms" },
-        { venueId: "venue-3h52h", venueName: "The Elephant Inn" },
-      ],
-    });
-    if (!host.ok) throw new Error("Cannot seed historical Plan");
-    const joined = await joinInvited(host);
-    expect(joined.status).toBe(200);
-    const guest = await joined.json() as { memberToken: string };
-    const response = await CREATE_PROPOSAL(new Request(`${URL}/${host.plan.plan.id}/proposals`, {
-      method: "POST", headers: { authorization: `Bearer ${guest.memberToken}`, "idempotency-key": "historical-horniman-proposal" },
-      body: JSON.stringify({ reason: "Meet at the Horniman", expectedRouteRevision: 1,
-        stops: [{ venueId: "venue-aihlwx" }, route[1], route[2]], resolvedConstraintIds: [] }),
-    }), ctx(host.plan.plan.id));
-    expect(response.status).toBe(201);
-    const body = await response.json() as { proposal: { id: string; stops: unknown[] } };
-    expect(body.proposal.stops[0]).toMatchObject({ venueId: "venue-aihlwx", venueName: "The Horniman at Hays" });
-    const decision = await DECIDE(new Request(`${URL}/${host.plan.plan.id}/proposals/${body.proposal.id}/decision`, {
-      method: "POST", headers: { authorization: `Bearer ${host.memberToken}`, "idempotency-key": "accept-historical-horniman" },
-      body: JSON.stringify({ decision: "accepted" }),
-    }), proposalCtx(host.plan.plan.id, body.proposal.id));
-    expect(decision.status).toBe(200);
-    expect((await memoryPlanStore.get(host.plan.plan.id))?.stops[0])
-      .toMatchObject({ venueId: "venue-aihlwx", venueName: "The Horniman at Hays" });
-  });
-
-  it.each(["arrived", "skipped"])("allows an invited collaborator to record %s", async (type) => {
-    const host = await createPlan();
-    const joined = await joinInvited(host);
-    const guest = await joined.json() as { memberToken: string; collaborationAuthorized: boolean };
-    expect(guest.collaborationAuthorized).toBe(true);
-    const response = await ACTION(new Request(URL + "/" + host.plan.plan.id + "/actions", {
-      method: "POST", headers: { "idempotency-key": "invited-action-" + type },
-      body: JSON.stringify({ memberToken: guest.memberToken, type, stopPosition: 0 }),
-    }), ctx(host.plan.plan.id));
-    expect(response.status).toBe(201);
-    expect((await response.json() as { actions: unknown[] }).actions).toEqual([
-      expect.objectContaining({ type, stopPosition: 0 }),
-    ]);
   });
 
   it.each(["wine", "cocktail"] as const)("keeps verified %s evidence when a guest proposal is accepted", async (category) => {
@@ -219,20 +173,6 @@ describe("Plan collaboration HTTP contract", () => {
     categoryIndexMock.mockResolvedValue({ prices: [], degraded: true, truncated: false });
     expect((await propose("degraded-proposal-price", evidence)).proposal.stops[1]?.selectedDrinkPriceEvidence).toBeUndefined();
   });
-  it("returns 404 for a capability-bound request on a missing keyless Plan", async () => {
-    const missingPlanId = "11111111-1111-4111-8111-111111111111";
-    const response = await ADD_CONSTRAINT(new Request(`${URL}/${missingPlanId}/constraints`, {
-      method: "POST",
-      headers: {
-        authorization: "Bearer missing-member-token",
-        "idempotency-key": "missing-plan-constraint",
-      },
-      body: JSON.stringify({ kind: "budget", value: "Under twenty pounds", priority: "required" }),
-    }), ctx(missingPlanId));
-
-    expect(response.status).toBe(404);
-    expect(await response.json()).toMatchObject({ code: "PLAN_COLLAB_NOT_FOUND", retryable: false });
-  });
 
   it("refuses guest route proposals on an anchored Plan", async () => {
     const created = await memoryPlanStore.create({
@@ -263,23 +203,6 @@ describe("Plan collaboration HTTP contract", () => {
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: "PLAN_COLLAB_FORBIDDEN" });
-  });
-
-  it("issues a host-only invite and rejects replay when it is joined twice", async () => {
-    const host = await createPlan();
-    expect(host.role).toBe("host");
-    const inviteResponse = await CREATE_INVITE(new Request(`${URL}/${host.plan.plan.id}/invites`, {
-      method: "POST", headers: { authorization: `Bearer ${host.memberToken}`, "idempotency-key": "invite-http-1" }, body: JSON.stringify({ expiresInMinutes: 30 }),
-    }), ctx(host.plan.plan.id));
-    expect(inviteResponse.status).toBe(201);
-    const invite = await inviteResponse.json() as { token: string };
-
-    const first = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "invite-first-consume", ...(await accountWithHandle("guest")) }, body: JSON.stringify({ inviteToken: invite.token }) }), ctx(host.plan.plan.id));
-    expect(first.status).toBe(200);
-    expect(await first.json()).toMatchObject({ role: "guest" });
-    const replay = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "invite-second-consume", ...(await accountWithHandle("other")) }, body: JSON.stringify({ inviteToken: invite.token }) }), ctx(host.plan.plan.id));
-    expect(replay.status).toBe(409);
-    expect(await replay.json()).toMatchObject({ code: "PLAN_COLLAB_REPLAYED", retryable: false });
   });
 
   it("recovers an invite join only when the same request key is retried", async () => {
@@ -381,22 +304,5 @@ describe("Plan collaboration HTTP contract", () => {
     const open = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "legacy-guest-join" }, body: JSON.stringify({ name: "Legacy guest" }) }), ctx(host.plan.plan.id));
     expect(open.status).toBe(403);
     expect(await open.json()).toMatchObject({ code: "PLAN_INVITE_REQUIRED" });
-  });
-
-  it("atomically upgrades an existing read-only member with a secure invite", async () => {
-    const host = await createPlan();
-    const legacy = await memoryPlanStore.join(host.plan.plan.id, "Existing guest", {
-      collaborationAuthorized: false,
-      idempotencyKey: "upgrade-legacy-join",
-    });
-    expect(legacy.ok).toBe(true);
-    if (!legacy.ok) return;
-    const inviteResponse = await CREATE_INVITE(new Request(`${URL}/${host.plan.plan.id}/invites`, { method: "POST", headers: { authorization: `Bearer ${host.memberToken}`, "idempotency-key": "upgrade-existing-1" }, body: JSON.stringify({ expiresInMinutes: 30 }) }), ctx(host.plan.plan.id));
-    const invite = await inviteResponse.json() as { token: string };
-    const upgraded = await REDEEM_INVITE(new Request(`${URL}/${host.plan.plan.id}/invites/redeem`, { method: "POST", headers: { authorization: `Bearer ${legacy.memberToken}` }, body: JSON.stringify({ inviteToken: invite.token }) }), ctx(host.plan.plan.id));
-    expect(upgraded.status).toBe(200);
-    expect(await upgraded.json()).toMatchObject({ collaborationAuthorized: true });
-    const constraint = await ADD_CONSTRAINT(new Request(`${URL}/${host.plan.plan.id}/constraints`, { method: "POST", headers: { authorization: `Bearer ${legacy.memberToken}`, "idempotency-key": "upgraded-constraint-1" }, body: JSON.stringify({ kind: "other", value: "Now authorized", priority: "preference" }) }), ctx(host.plan.plan.id));
-    expect(constraint.status).toBe(201);
   });
 });

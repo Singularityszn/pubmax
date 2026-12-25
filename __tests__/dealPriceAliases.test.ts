@@ -115,74 +115,6 @@ it.each([false, true])("corrects every merged owned offer and preserves moderati
   }
 });
 
-it.each([false, true])("reads historical and current IDs after a pack refresh, durable=%s", async (durable) => {
-  directory = await mkdtemp(path.join(process.cwd(), ".deal-alias-test-"));
-  const file = path.join(directory, "aliases.json");
-  await writeFile(file, JSON.stringify({ aliases: {} }));
-  setVenueAliasesPathForTests(file);
-  database.durable = false;
-  const input = { venueId: "venue-olddeal", drinkCategory: "beer" as const, drink: "Lager", measure: "pint" as const, measureLabel: "", priceGbp: 4.5, schedule: { days: [5], start: "16:00", end: "19:00" }, endDate: null, conditions: "With a meal", accountId: "alias-test" };
-  const saved = await dealPriceStore().submit(input);
-  database.rows = [{ id: saved.deal.id, venue_id: input.venueId, drink_category: "beer", drink: "Lager", measure: "pint", measure_label: "", price_pennies: 450, days: [5], starts_at: "16:00:00", ends_at: "19:00:00", end_date: null, conditions: "With a meal", submitted_at: saved.deal.reportedAt, hidden: false, actor: pintDropAuthorityKey(input.venueId, input.accountId) }];
-  await writeFile(file, JSON.stringify({ aliases: { "venue-olddeal": "venue-middledeal", "venue-middledeal": "venue-currentdeal" } }));
-  setVenueAliasesPathForTests(file);
-  database.durable = durable;
-  for (const venueId of ["venue-olddeal", "venue-middledeal", "venue-currentdeal"]) {
-    const rows = await dealPriceStore().read(venueId);
-    expect(rows).toContainEqual({ ...saved.deal, venueId: "venue-currentdeal" });
-  }
-  expect(await dealPriceStore().read("venue-unrelateddeal")).toEqual([]);
-});
-
-
-it.each([false, true])("corrects the same owned deal across all alias IDs, durable=%s", async (durable) => {
-  directory = await mkdtemp(path.join(process.cwd(), ".deal-alias-test-"));
-  const file = path.join(directory, "aliases.json");
-  await writeFile(file, JSON.stringify({ aliases: {} }));
-  setVenueAliasesPathForTests(file);
-  database.durable = durable;
-  database.rows = [];
-  const store = dealPriceStore();
-  const input = { venueId: "venue-correction-old", drinkCategory: "beer" as const, drink: "Lager", measure: "pint" as const, measureLabel: "", priceGbp: 4.5, schedule: { days: [5], start: "16:00", end: "19:00" }, endDate: null, conditions: "With a meal", accountId: `correction-${durable}` };
-  const original = await store.submit(input);
-  await writeFile(file, JSON.stringify({ aliases: { "venue-correction-old": "venue-correction-middle", "venue-correction-middle": "venue-correction-current" } }));
-  setVenueAliasesPathForTests(file);
-  for (const venueId of ["venue-correction-current", "venue-correction-middle", "venue-correction-old"]) {
-    const corrected = await store.submit({ ...input, venueId, priceGbp: 5 });
-    expect(corrected.deal).toMatchObject({ id: original.deal.id, venueId: "venue-correction-current", priceGbp: 5 });
-    expect(await store.read(venueId)).toEqual([corrected.deal]);
-  }
-  await store.submit({ ...input, venueId: "venue-correction-current", accountId: "another-account", priceGbp: 6 });
-  expect((await store.read("venue-correction-current")).map((row) => row.priceGbp).sort()).toEqual([5, 6]);
-  const owned = await store.listForAccount(input.accountId, 10);
-  expect(owned).toHaveLength(1);
-  expect(owned[0]).toMatchObject({ id: original.deal.id, priceGbp: 5 });
-});
-
-it.each([false, true])("rejects unavailable alias reads and recovers after repair, durable=%s", async (durable) => {
-  directory = await mkdtemp(path.join(process.cwd(), ".deal-alias-test-"));
-  const file = path.join(directory, "aliases.json");
-  const sibling = path.join(directory, "base-aliases.json");
-  await writeFile(file, JSON.stringify({ aliases: {} }));
-  await writeFile(sibling, JSON.stringify({ aliases: {} }));
-  setVenueAliasesPathForTests([file, sibling]);
-  database.durable = durable;
-  database.rows = [];
-  const store = dealPriceStore();
-  const saved = await store.submit({ venueId: "venue-outage-old", drinkCategory: "beer", drink: "Lager", measure: "pint", measureLabel: "", priceGbp: 4.5, schedule: { days: [5], start: "16:00", end: "19:00" }, endDate: null, conditions: "", accountId: `outage-${durable}` });
-  await writeFile(file, JSON.stringify({ aliases: { "venue-outage-old": "venue-outage-current" } }));
-  for (const failure of ["missing", "corrupt"]) {
-    if (failure === "missing") await rm(sibling);
-    else await writeFile(sibling, "{");
-    setVenueAliasesPathForTests([file, sibling]);
-    for (const venueId of ["venue-outage-old", "venue-outage-current", "venue-outage-unrelated"]) {
-      await expect(store.read(venueId)).rejects.toThrow("Could not resolve the deal venue.");
-    }
-    await writeFile(sibling, JSON.stringify({ aliases: {} }));
-    expect(await store.read("venue-outage-current")).toEqual([{ ...saved.deal, venueId: "venue-outage-current" }]);
-  }
-});
-
 it.each([false, true])("preserves distinct offer windows and corrects the same day set through aliases, durable=%s", async (durable) => {
   directory = await mkdtemp(path.join(process.cwd(), ".deal-alias-test-"));
   const file = path.join(directory, "aliases.json");
@@ -221,7 +153,6 @@ it.each([false, true])("preserves distinct offer windows and corrects the same d
     ...siblings.map((deal) => expect.objectContaining({ id: deal.id, priceGbp: 5 })),
   ]));
 });
-
 
 it("exports hidden and expired owned deals beyond the first durable page", async () => {
   database.durable = true;

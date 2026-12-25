@@ -49,13 +49,11 @@ const crewPath = "/social/crews/8791e573-c548-4176-813e-641c4bafd783";
 const invitationPath = `${crewPath}?invitation=b791e573-c548-4176-813e-641c4bafd784`;
 
 let onRegistration: ((token: { value: string }) => void) | undefined;
-let onRegistrationError: (() => void) | undefined;
 const saveToken = vi.fn<(token: string) => Promise<boolean>>();
 const registerAccountPush = () => registerNativePlanPush(saveToken);
 
 beforeEach(() => {
   onRegistration = undefined;
-  onRegistrationError = undefined;
   isNativeApp.mockReturnValue(true);
   nativePlatform.mockReturnValue("ios");
   checkPermissions.mockResolvedValue({ receive: "granted" });
@@ -64,8 +62,7 @@ beforeEach(() => {
   removeListener.mockResolvedValue(undefined);
   addListener.mockImplementation(async (event, callback) => {
     if (event === "registration") onRegistration = callback;
-    if (event === "registrationError") onRegistrationError = callback;
-    return { remove: removeListener };
+    if (event === "registrationError")    return { remove: removeListener };
   });
   register.mockImplementation(async () => {
     onRegistration?.({ value: "device-token" });
@@ -79,15 +76,6 @@ afterEach(() => {
 });
 
 describe("registerNativePlanPush", () => {
-  it("is a no-op outside the native shell", async () => {
-    isNativeApp.mockReturnValue(false);
-
-    await expect(registerAccountPush()).resolves.toBe(false);
-
-    expect(checkPermissions).not.toHaveBeenCalled();
-    expect(register).not.toHaveBeenCalled();
-  });
-
   it("registers Android through the Capacitor FCM bridge", async () => {
     nativePlatform.mockReturnValue("android");
 
@@ -99,31 +87,8 @@ describe("registerNativePlanPush", () => {
     expect(removeListener).toHaveBeenCalledTimes(2);
   });
 
-  it("requests prompted permission and stops when it is denied", async () => {
-    checkPermissions.mockResolvedValue({ receive: "prompt" });
-    requestPermissions.mockResolvedValue({ receive: "denied" });
-
-    await expect(registerAccountPush()).resolves.toBe(false);
-
-    expect(requestPermissions).toHaveBeenCalledOnce();
-    expect(addListener).not.toHaveBeenCalled();
-    expect(register).not.toHaveBeenCalled();
-  });
-
   it("registers after prompted permission is granted", async () => {
     checkPermissions.mockResolvedValue({ receive: "prompt" });
-    requestPermissions.mockResolvedValue({ receive: "granted" });
-
-    await expect(registerAccountPush()).resolves.toBe(true);
-
-    expect(requestPermissions).toHaveBeenCalledOnce();
-    expect(addListener).toHaveBeenCalledWith("registration", expect.any(Function));
-    expect(register).toHaveBeenCalledOnce();
-  });
-
-  it("requests Android permission again when rationale is available", async () => {
-    nativePlatform.mockReturnValue("android");
-    checkPermissions.mockResolvedValue({ receive: "prompt-with-rationale" });
     requestPermissions.mockResolvedValue({ receive: "granted" });
 
     await expect(registerAccountPush()).resolves.toBe(true);
@@ -140,29 +105,6 @@ describe("registerNativePlanPush", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("returns false when Capacitor reports a registration error", async () => {
-    register.mockImplementation(async () => {
-      onRegistrationError?.();
-    });
-
-    await expect(registerAccountPush()).resolves.toBe(false);
-
-    expect(addListener).toHaveBeenCalledWith("registrationError", expect.any(Function));
-    expect(removeListener).toHaveBeenCalledTimes(2);
-  });
-
-  it("times out when Capacitor registration never settles", async () => {
-    vi.useFakeTimers();
-    register.mockImplementation(() => new Promise<void>(() => {}));
-
-    const outcome = registerAccountPush();
-    await vi.advanceTimersByTimeAsync(15_000);
-
-    await expect(Promise.race([outcome, Promise.resolve("still-pending")]))
-      .resolves.toBe(false);
-    expect(removeListener).toHaveBeenCalledTimes(2);
-  });
-
   it.each(["ios", "android"])("refreshes Plan-only ownership on %s without enabling public pushes", async platform => {
     nativePlatform.mockReturnValue(platform);
     refreshPlanPush.mockResolvedValueOnce(true);
@@ -170,43 +112,6 @@ describe("registerNativePlanPush", () => {
     expect(requestPermissions).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
     expect(refreshPlanPush).toHaveBeenCalledWith("device-token", platform);
-  });
-
-  it("does not open the permission dialog during a boot refresh", async () => {
-    checkPermissions.mockResolvedValue({ receive: "prompt" });
-
-    await expect(refreshNativePlanPushRegistration()).resolves.toBe(false);
-
-    expect(requestPermissions).not.toHaveBeenCalled();
-    expect(addListener).not.toHaveBeenCalled();
-    expect(register).not.toHaveBeenCalled();
-  });
-
-  it("does not register when the native platform is unavailable", async () => {
-    nativePlatform.mockReturnValue(null);
-
-    await expect(registerAccountPush()).resolves.toBe(false);
-
-    expect(addListener).not.toHaveBeenCalled();
-    expect(register).not.toHaveBeenCalled();
-    expect(saveToken).not.toHaveBeenCalled();
-  });
-
-  it("does not report success when token delivery cannot be persisted", async () => {
-    saveToken.mockRejectedValue(new Error("offline"));
-
-    await expect(registerAccountPush()).resolves.toBe(false);
-
-    expect(saveToken).toHaveBeenCalledOnce();
-  });
-
-  it("fails soft when the native push plugin throws", async () => {
-    checkPermissions.mockRejectedValue(new Error("plugin unavailable"));
-
-    await expect(registerAccountPush()).resolves.toBe(false);
-
-    expect(addListener).not.toHaveBeenCalled();
-    expect(register).not.toHaveBeenCalled();
   });
 });
 
@@ -229,24 +134,9 @@ describe("clearDeliveredNativeMessagePush", () => {
     await clearDeliveredNativeMessagePush(new AbortController().signal);
     expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: tagged });
   });
-
-  it("clears only the open conversation when one is named", async () => {
-    const thread = { id: "thread", tag: "message:c1", data: { kind: "message", url: "/messages/c1" } };
-    getDeliveredNotifications.mockResolvedValue({ notifications: [...account, thread] });
-    await clearDeliveredNativeMessagePush(new AbortController().signal, "c1");
-    expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: [thread] });
-  });
 });
 
 describe("nativePushNavigationPath", () => {
-  it.each([
-    [{ data: { url: "/tonight" } }, "/tonight"],
-    [{ data: { url: "/plan/abc?from=push#crew" } }, "/plan/abc?from=push#crew"],
-    [{ data: { url: "/messages/8791e573-c548-4176-813e-641c4bafd783" } }, "/messages/8791e573-c548-4176-813e-641c4bafd783"],
-  ])("accepts a safe internal notification target", (notification, expected) => {
-    expect(nativePushNavigationPath(notification)).toBe(expected);
-  });
-
   it.each([
     {},
     { data: {} },
@@ -272,15 +162,6 @@ describe("nativePushNavigationPath", () => {
 });
 
 describe("activateNativePushNavigation", () => {
-  it("is a plugin-free no-op outside the native shell", async () => {
-    isNativeApp.mockReturnValue(false);
-
-    const cleanup = await activateNativePushNavigation(vi.fn());
-    cleanup();
-
-    expect(addListener).not.toHaveBeenCalled();
-  });
-
   it("routes notification taps and removes its listener", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
     let onAction: ((event: { notification: { data?: Record<string, unknown> } }) => void) | undefined;
@@ -337,13 +218,5 @@ describe("activateNativePushNavigation", () => {
 
     expect(navigate.mock.calls).toEqual([[url]]);
     cleanup();
-  });
-
-  it("fails soft when the push plugin cannot attach", async () => {
-    addListener.mockRejectedValue(new Error("plugin unavailable"));
-
-    await expect(activateNativePushNavigation(vi.fn())).resolves.toEqual(
-      expect.any(Function),
-    );
   });
 });

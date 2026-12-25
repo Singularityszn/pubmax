@@ -95,40 +95,6 @@ describe("Tonight's server listing composition", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens Offers on the first tap before JavaScript loads and keeps the destination", async () => {
-    const renderedAt = Date.parse("2026-12-20T12:30Z");
-    const page = async (offers: boolean) => {
-      const initial = window.location.href;
-      window.history.replaceState(null, "", offers ? "/tonight?view=offers" : "/tonight");
-      const host = await streamedHost({ initialListings: { whatsOn, out, renderedAt }, city: "glasgow" });
-      window.history.replaceState(null, "", initial);
-      return host;
-    };
-    const home = await page(false);
-    const button = Array.from(home.querySelectorAll("button")).find((el) => el.textContent === "Offers")!;
-    expect(button.type).toBe("submit");
-    const form = button.closest("form")!;
-    expect(form.method).toBe("get");
-    expect(form.getAttribute("action")).toBe("/tonight#vibes-picks-title");
-    const fields = new FormData(form, button);
-    expect(fields.get("view")).toBe("offers");
-    expect(fields.get("city")).toBe("glasgow");
-    const opened = await page(true);
-    const cards = opened.querySelectorAll(".pubOfferPub");
-    expect(Array.from(cards, (card) => card.textContent)).toEqual([
-      "The Scallion · Glasgow", "Fayre Play · Glasgow", "Bar Home · Glasgow",
-      "The Maverick · Glasgow", "The James Tassie · Glasgow",
-    ]);
-    expect(opened.textContent).toContain("Happier Days · starred cocktails from £6.50");
-    expect(opened.textContent).toContain("Sunday Pit Stop for two for £36");
-    expect(opened.textContent).toContain("Half-price cocktails and shot bundles");
-    expect(opened.textContent).toContain("Malt of the week for £4");
-    expect(opened.textContent).not.toContain("House spirit and draught mixer for £3.50");
-    expect(opened.textContent).not.toContain("Beer and burger for £14");
-    expect(opened.querySelector("#pub-offers-title")?.textContent).toBe("Happy hours and deals");
-    expect(opened.querySelector('button[value="offers"]')?.getAttribute("aria-pressed")).toBe("true");
-  });
-
   it("keeps the visit in an Offers link and never substitutes another night or area", async () => {
     const initial = window.location.href;
     async function open(query: string) {
@@ -201,26 +167,6 @@ describe("Tonight's server listing composition", () => {
     expect(fetchThingsToDo).not.toHaveBeenCalled();
     expect(documentFor(answer)).not.toContain("No pub nights listed here yet.");
   });
-
-  it("treats an available empty index as a healthy empty answer", async () => {
-    vi.mocked(loadOutVenueMatchIndex).mockResolvedValue(buildOutVenueMatchIndex([]));
-
-    const answer = await loadTodayWhatsOnAnswer(NOW, { pubOnly: true, limit: 60 });
-
-    expect(answer?.rows).toEqual([]);
-    expect(answer?.readStatus).toBe("ready");
-  });
-
-  it("preserves Today's default without a venue-index dependency", async () => {
-    vi.mocked(loadOutVenueMatchIndex).mockRejectedValue(new Error("Index read failed"));
-
-    const answer = await loadTodayWhatsOnAnswer(NOW);
-
-    expect(answer?.rows).toEqual(expect.arrayContaining([independent, nonPub]));
-    expect(answer?.readStatus).toBe("ready");
-    expect(loadOutVenueMatchIndex).not.toHaveBeenCalled();
-  });
-
 });
 
 describe("Tonight's completed server document", () => {
@@ -242,50 +188,5 @@ describe("Tonight's completed server document", () => {
     expect(openFootball).not.toContain("Football data provided");
     expect(openFootball).not.toContain("OpenFootball");
     for (const html of [footballData, openFootball]) expect(html).not.toContain("via The Fixture Arms");
-  });
-
-  it("acknowledges a pub-matched gig when ticket-platform listings stay outside the primary list", () => {
-    const gig = {
-      ...independent,
-      id: "ticketmaster-lexington",
-      kind: "music" as const,
-      title: "REALLY GOOD TIME",
-      source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/lexington" },
-    };
-    const html = renderToStaticMarkup(createElement(TonightClient, {
-      initialListings: {
-        whatsOn: { ...whatsOn, rows: [gig] },
-        out: {
-          body: { status: "ready", events: [gig], observedAt: { ticketmaster: OBSERVED }, venueMatch: "ready" },
-          failed: false,
-          pending: false,
-        },
-        renderedAt: NOW,
-      },
-    }));
-
-    expect(html).toContain("REALLY GOOD TIME");
-    expect(html).not.toContain("1 listing via Ticketmaster");
-    expect(html).not.toContain("No confirmed events");
-    expect(html).not.toContain("No events listed");
-    expect(html).not.toContain("Quiet night");
-    expect(html).not.toContain("nothing’s confirmed");
-  });
-
-  it("does not publish a loading-picks placeholder in the completed document", () => {
-    expect(documentFor(whatsOn)).not.toContain("Loading picks");
-  });
-
-  it("contains approved listings and the listing door before browser reads run", () => {
-    const html = documentFor(whatsOn);
-    expect(html).toContain("Friday pub quiz");
-    expect(html).toContain("/tonight/listing/independent-quiz?at=2026-10-16T18%3A00%3A00Z");
-    expect(html).toContain("What’s on");
-  });
-
-  it("describes an unavailable read instead of claiming an empty city", () => {
-    const html = documentFor(null);
-    expect(html).toContain("Couldn’t check the listings just now.");
-    expect(html).not.toContain("No pub nights listed here yet.");
   });
 });

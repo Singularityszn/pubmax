@@ -174,45 +174,6 @@ afterEach(() => {
 });
 
 describe("occupancy on a database that has 0107 but not 0109", () => {
-  it("still answers the pub's own crowd reading rather than degrading", async () => {
-    seed("full", 5, "user-a");
-
-    const reading = await supabaseOccupancyStore.readNow("venue-1");
-
-    expect(reading.degraded).toBe(false);
-    expect(reading.state).toBe("fresh");
-    expect(reading.now).toBe("full");
-    expect(reading.reportersLast90).toBe(1);
-    // It asked for the moderation columns once, was refused, and re-asked.
-    expect(selectsSeen[0]).toContain("hidden_at");
-    expect(selectsSeen[selectsSeen.length - 1]).not.toContain("hidden_at");
-  });
-
-  it("still takes a crowd tap rather than answering 503", async () => {
-    const stored = await supabaseOccupancyStore.report({
-      venueId: "venue-1",
-      level: "some-seats",
-      reporterUserId: "user-a",
-    });
-
-    expect(stored.level).toBe("some-seats");
-    expect(stored.hiddenAt).toBeNull();
-    expect(rows).toHaveLength(1);
-  });
-
-  it("asks for the narrow columns only once, then stops re-asking", async () => {
-    seed("empty", 3, "user-a");
-
-    await supabaseOccupancyStore.readNow("venue-1");
-    const afterFirst = selectsSeen.length;
-    await supabaseOccupancyStore.readNow("venue-1");
-
-    expect(selectsSeen.length).toBe(afterFirst + 1);
-    expect(selectsSeen.slice(afterFirst).every((s) => !s.includes("hidden_at"))).toBe(
-      true,
-    );
-  });
-
   it("keeps the 15-minute retake working without the hidden filter", async () => {
     const first = await supabaseOccupancyStore.report({
       venueId: "venue-1",

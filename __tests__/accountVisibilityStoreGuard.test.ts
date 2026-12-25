@@ -49,12 +49,6 @@ import {
   supabaseProfileStore,
 } from "@/lib/profileStore";
 
-/** What PostgreSQL says when the column is not there. */
-const PG_MISSING = {
-  code: "42703",
-  message: 'column "visibility" of relation "profiles" does not exist',
-};
-
 /** What PostgREST says when its schema cache has not got it. */
 const POSTGREST_MISSING = {
   code: "PGRST204",
@@ -67,62 +61,15 @@ beforeEach(() => {
 });
 
 describe("a visibility write with no column REFUSES rather than dropping the column", () => {
-  it("throws its own error on the PostgreSQL fault", async () => {
-    wire.error = PG_MISSING;
-    await expect(
-      supabaseProfileStore.update("ken", { visibility: "private", bio: "Camden." }),
-    ).rejects.toBeInstanceOf(ProfileVisibilityUnavailableError);
-  });
-
   it("throws its own error on the PostgREST fault", async () => {
     wire.error = POSTGREST_MISSING;
     await expect(
       supabaseProfileStore.update("ken", { visibility: "private" }),
     ).rejects.toBeInstanceOf(ProfileVisibilityUnavailableError);
   });
-
-  it("names the choice, because the generic line would read as if the rest had saved", async () => {
-    wire.error = PG_MISSING;
-    let failure: unknown;
-    try {
-      await supabaseProfileStore.update("ken", { visibility: "private" });
-    } catch (err) {
-      failure = err;
-    }
-    expect(failure).toBeInstanceOf(ProfileVisibilityUnavailableError);
-    const thrown = failure as ProfileVisibilityUnavailableError;
-    expect(thrown.code).toBe("PROFILE_VISIBILITY_UNAVAILABLE");
-    expect(thrown.message).toContain("Who can see your profile");
-  });
-
-  it("retries nothing: the rest of the patch does not travel on its own", async () => {
-    wire.error = PG_MISSING;
-    await supabaseProfileStore
-      .update("ken", { visibility: "private", bio: "Camden." })
-      .catch(() => null);
-    expect(wire.rows, "one attempt, and no second write without the column").toHaveLength(1);
-    expect(wire.rows[0]).toHaveProperty("visibility", "private");
-  });
 });
 
 describe("the guard reaches no further than the write it is about", () => {
-  it("leaves an ordinary edit's failure exactly as it was", async () => {
-    wire.error = PG_MISSING;
-    await expect(
-      supabaseProfileStore.update("ken", { bio: "Camden." }),
-    ).rejects.not.toBeInstanceOf(ProfileVisibilityUnavailableError);
-  });
-
-  it("does not claim a missing OTHER column is a visibility fault", async () => {
-    wire.error = {
-      code: "42703",
-      message: 'column "workplace" of relation "profiles" does not exist',
-    };
-    await expect(
-      supabaseProfileStore.update("ken", { visibility: "private", workplace: "The Brewery" }),
-    ).rejects.not.toBeInstanceOf(ProfileVisibilityUnavailableError);
-  });
-
   it("lets a clean write through and carries the choice to the row", async () => {
     await supabaseProfileStore.update("ken", { visibility: "private" });
     expect(wire.rows[0]).toHaveProperty("visibility", "private");

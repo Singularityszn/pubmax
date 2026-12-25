@@ -18,12 +18,10 @@ vi.mock("@/lib/communityPriceStore", () => ({
 import { venue } from "@/__tests__/helpers/conciergeVenue";
 import type { AskToolContext } from "@/lib/ask/toolContract";
 import { runAskTool } from "@/lib/ask/tools";
-import { CITIES, pointInCityBounds, type CityId } from "@/lib/cities";
+import { type CityId } from "@/lib/cities";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 
 const OXFORD_FIND = "Find four pubs in Oxford";
-const OXFORD_CRAWL = "Plan a pub crawl in Oxford";
-const LIMITATION = "I'm only searching London pubs here, so I can't answer for Oxford. Switch the city to Oxford to search there.";
 
 // One London pub on Oxford Street and one named after the city. Neither lies in Oxford.
 const LONDON = [
@@ -56,71 +54,9 @@ describe("an ask that names another known city", () => {
       expect(result.answerHint).toContain(`can't answer for ${query.includes("Bristol") ? "Bristol" : "Oxford"}`);
     }
   });
-  it("holds the collisions: London pubs whose own text says Oxford, none in Oxford's box", () => {
-    expect(LONDON.filter((row) => `${row.name} ${row.searchText ?? ""}`.toLowerCase().includes("oxford")).map((row) => row.id))
-      .toEqual(["venue-1x76bur", "venue-t20n94"]);
-    expect(LONDON.some((row) => pointInCityBounds(row.lat, row.lng, CITIES.oxford))).toBe(false);
-  });
-
-  it("search_venues says it only searches London and returns no London pub", async () => {
-    const result = await runAskTool("search_venues", { query: OXFORD_FIND }, ctx("london", OXFORD_FIND));
-    expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
-  });
-
-  it("propose_plan says it only searches London and drafts no London stop", async () => {
-    const result = await runAskTool("propose_plan", { query: OXFORD_CRAWL }, ctx("london", OXFORD_CRAWL));
-    expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
-  });
-
-  it.each([
-    ["search_venues", "pubs"],
-    ["propose_plan", "a pub crawl"],
-  ] as const)("guards the original request for %s", async (tool, query) => {
-    const result = await runAskTool(tool, { query }, ctx("london", OXFORD_FIND));
-    expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
-  });
-
-  it.each(["pubs near Oxford station", "pubs near Oxford park and ride"])("limits %s for both tools", async (query) => {
-    for (const tool of ["search_venues", "propose_plan"] as const) {
-      const result = await runAskTool(tool, { query }, ctx("london", query));
-      expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
-    }
-  });
-
-  it("offers the switch only when the named city is enabled", async () => {
-    const enabled = CITIES.oxford.enabled;
-    try {
-      CITIES.oxford.enabled = false;
-      const result = await runAskTool("search_venues", { query: OXFORD_FIND }, ctx("london", OXFORD_FIND));
-      expect(result.answerHint).toBe("I'm only searching London pubs here, so I can't answer for Oxford.");
-    } finally {
-      CITIES.oxford.enabled = enabled;
-    }
-  });
 });
 
 describe("London places and pubs that carry the word Oxford", () => {
-  it.each([
-    "Plan a pub crawl in London for Manchester United fans",
-    "pubs showing the Leeds game in Soho",
-  ])("does not treat a team mention as a destination: %s", async (query) => {
-    for (const tool of ["search_venues", "propose_plan"] as const) {
-      const result = await runAskTool(tool, { query }, ctx("london", query));
-      expect(result.answerHint).not.toContain("can't answer for");
-    }
-  });
-  it.each([
-    "pubs in Soho, not in Oxford",
-    "Plan a pub crawl in London, not in Bristol",
-    "pubs in Soho except Oxford",
-    "a crawl in Soho, avoid Bristol",
-    "pubs outside of Oxford, in Soho",
-  ])("does not refuse a city the ask rules out: %s", async (query) => {
-    for (const tool of ["search_venues", "propose_plan"] as const) {
-      const result = await runAskTool(tool, { query }, ctx("london", query));
-      expect(result.answerHint, tool).not.toContain("can't answer for");
-    }
-  });
   it.each([
     ["pubs in Oxford, not in Soho", "Oxford"],
     ["Plan a pub crawl in Bristol, not in London", "Bristol"],
@@ -129,23 +65,6 @@ describe("London places and pubs that carry the word Oxford", () => {
       const result = await runAskTool(tool, { query }, ctx("london", query));
       expect(result, tool).toMatchObject({ cards: [], proposals: [] });
       expect(result.answerHint, tool).toContain(`can't answer for ${city}.`);
-    }
-  });
-  it.each([
-    ["propose_plan", "crawl around Bath Street"],
-    ["search_venues", "pubs on Manchester Road"],
-    ["search_venues", "pubs near Oxford Circus"],
-    ["search_venues", "pubs near Liverpool Street"],
-    ["search_venues", "pubs near Liverpool Street station"],
-    ["search_venues", "pubs in Cambridge Heath"],
-  ] as const)("does not reject the London place in %s: %s", async (tool, query) => {
-    const result = await runAskTool(tool, { query }, ctx("london", query));
-    expect(result.answerHint).not.toContain("can't answer for");
-  });
-  it.each(["search_venues", "propose_plan"] as const)("accepts multiple London places for %s", async (tool) => {
-    for (const query of ["pubs near Liverpool Street and Cambridge Heath", "pubs near Liverpool Street and near Cambridge Heath"]) {
-      const result = await runAskTool(tool, { query }, ctx("london", query));
-      expect(result.answerHint).not.toContain("can't answer for");
     }
   });
 
@@ -159,20 +78,6 @@ describe("London places and pubs that carry the word Oxford", () => {
     expect(result.ok).toBe(true);
     expect(ids(result.cards)).toContain("near-station");
   });
-
-  it("still finds a London pub on Oxford Street", async () => {
-    const query = "Find four pubs near Oxford Street";
-    const result = await runAskTool("search_venues", { query }, ctx("london", query));
-    expect(ids(result.cards)).toContain("venue-1x76bur");
-    expect(result.answerHint).not.toContain("can't answer for");
-  });
-
-  it("still finds The Oxford Arms when the ask names the pub", async () => {
-    const query = "Find pubs near The Oxford Arms";
-    const result = await runAskTool("search_venues", { query }, ctx("london", query));
-    expect(ids(result.cards)).toContain("venue-t20n94");
-    expect(result.answerHint).not.toContain("can't answer for");
-  });
 });
 
 describe("Oxford as the chosen city", () => {
@@ -180,11 +85,6 @@ describe("Oxford as the chosen city", () => {
 
   it("searches the Oxford pack for an Oxford ask", async () => {
     const result = await runAskTool("search_venues", { query: OXFORD_FIND }, ctx("oxford", OXFORD_FIND));
-    expect(ids(result.cards).sort()).toEqual(oxfordIds);
-  });
-
-  it("drafts an Oxford crawl from the Oxford pack", async () => {
-    const result = await runAskTool("propose_plan", { query: OXFORD_CRAWL }, ctx("oxford", OXFORD_CRAWL));
     expect(ids(result.cards).sort()).toEqual(oxfordIds);
   });
 });

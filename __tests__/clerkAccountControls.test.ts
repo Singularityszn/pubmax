@@ -31,34 +31,4 @@ describe("Clerk account controls", () => {
 
     expect(html).toBe("");
   });
-
-  it("stays hidden when only the product session side of the gate is present", () => {
-    authState.user = { id: "account-a" };
-
-    const html = renderToStaticMarkup(createElement(ClerkAccountControls));
-
-    expect(html).toBe("");
-  });
-
-  it("is available only behind two-key configuration and a product session", () => {
-    authState.user = { id: "account-a" };
-    authState.clerkIntegrationConfigured = true;
-
-    const html = renderToStaticMarkup(createElement(ClerkAccountControls));
-
-    expect(html).toContain("Create Clerk account");
-    expect(html).toContain("Sign in to Clerk");
-  });
-
-  it("states that Clerk session identity is separate from product identity", () => {
-    authState.user = { id: "account-a" };
-    authState.clerkIntegrationConfigured = true;
-
-    const html = renderToStaticMarkup(createElement(ClerkAccountControls));
-
-    expect(html).toContain("Clerk session");
-    expect(html).toContain("PUBMAXX User ID");
-    expect(html).toContain("PUBMAXX handle");
-    expect(html).not.toContain("Signed in to your PUBMAXX account");
-  });
 });

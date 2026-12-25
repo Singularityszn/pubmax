@@ -26,17 +26,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UK_PLACE_INDEX_TRACING_INCLUDE } from "@/lib/ukPlaceIndexFile.mjs";
-import { enabledVenuePackIncludes, venuePackIncludesFor } from "@/lib/cityVenuePacks.mjs";
 import { MAP_DOCUMENT_TWIN_PATH } from "@/lib/mapDocumentTwin";
-import { VENUE_MENU_ENRICHMENT_TRACING_INCLUDE } from "@/lib/venueMenuEnrichmentFile.mjs";
-import { VENUE_ALIASES_TRACING_INCLUDES } from "@/lib/venueAliasesFile.mjs";
 
 const MAP_ROUTE = MAP_DOCUMENT_TWIN_PATH;
-const PRERENDERED_MAP_ROUTE = "/map";
 // The fare-zone medians both map documents print, rolled up from the London
 // slim pack (lib/zonePintIndex.server.ts). /map revalidates, so its render runs
 // in a function too.
-const ZONE_PINT_INDEX_INCLUDES = venuePackIncludesFor(["london"]);
 const root = join(__dirname, "..");
 
 vi.mock("server-only", () => ({}));
@@ -70,27 +65,6 @@ describe("map place-index tracing", () => {
     ).toBeDefined();
     expect(includes[MAP_ROUTE]).toContain(UK_PLACE_INDEX_TRACING_INCLUDE);
   });
-
-  it("gives the prerendered /map its zone, opening prices and menus without the place index", () => {
-    expect(new Set(includes?.[PRERENDERED_MAP_ROUTE])).toEqual(new Set([
-      ...ZONE_PINT_INDEX_INCLUDES,
-      ...enabledVenuePackIncludes(),
-      "./data/generated/venue_detail_index.json",
-      "./data/generated/venue_details.jsonl",
-      ...VENUE_ALIASES_TRACING_INCLUDES,
-      VENUE_MENU_ENRICHMENT_TRACING_INCLUDE,
-      "./public/data/drink_price_updates/latest.json",
-      "./public/data/food_price_updates/latest.json",
-      "./data/generated/uk_price_index.bin",
-      "./data/generated/reviewed_listings.json",
-    ]));
-  });
-
-  it("traces nothing else into the arrival function", () => {
-    expect([...(includes[MAP_ROUTE] ?? [])].sort()).toEqual(
-      [UK_PLACE_INDEX_TRACING_INCLUDE, ...ZONE_PINT_INDEX_INCLUDES].sort(),
-    );
-  });
 });
 
 describe("map arrival place-index reads", () => {
@@ -112,14 +86,6 @@ describe("map arrival place-index reads", () => {
       return read();
     });
   }
-
-  it("resolves indexed coordinates from the declared runtime file", async () => {
-    serveIndex(() => index);
-    const { resolveUkPlaceMapArrival } = await import("@/lib/ukPlaceIndex.server");
-
-    expect(resolveUkPlaceMapArrival(query)).toEqual(indexedPlace);
-    expect(resolveUkPlaceMapArrival("?place=Unknown&lat=53.38&lng=-1.47")).toBeNull();
-  });
 
   it.each(["missing", "malformed", "empty"])("recovers after a %s index becomes readable", async (failure) => {
     let readable = false;

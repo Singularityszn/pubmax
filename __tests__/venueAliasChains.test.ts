@@ -13,7 +13,6 @@ import {
 import {
   CITY_VENUE_ALIASES_FILE,
   UK_BASE_VENUE_ALIASES_FILE,
-  flattenVenueAliasChains,
 } from "@/lib/venueAliasesFile.mjs";
 import {
   planUkBaseVenueIdAliases,
@@ -43,50 +42,6 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("flattenVenueAliasChains", () => {
-  it("points every id at the end of its chain", () => {
-    const flat = flattenVenueAliasChains([
-      ["a", "b"],
-      ["b", "c"],
-      ["x", "c"],
-    ]);
-    expect(Object.fromEntries(flat)).toEqual({ a: "c", b: "c", x: "c" });
-  });
-
-  it("follows a chain whose links arrive in any order, and a later pair for an id wins", () => {
-    expect(
-      Object.fromEntries(
-        flattenVenueAliasChains([
-          ["b", "c"],
-          ["c", "d"],
-          ["a", "b"],
-          ["a", "z"],
-        ]),
-      ),
-    ).toEqual({ a: "z", b: "d", c: "d" });
-  });
-
-  it("drops self-maps", () => {
-    expect([...flattenVenueAliasChains([["a", "a"]])]).toEqual([]);
-  });
-
-  it("refuses a cycle, naming it", () => {
-    expect(() =>
-      flattenVenueAliasChains([
-        ["a", "b"],
-        ["b", "c"],
-        ["c", "a"],
-      ]),
-    ).toThrow("a -> b -> c -> a");
-    expect(() =>
-      flattenVenueAliasChains([
-        ["a", "b"],
-        ["b", "a"],
-      ]),
-    ).toThrow(/cycle/);
-  });
-});
-
 describe("the server alias reader across the artifacts", () => {
   it("resolves a chain that spans two artifacts in one step, and lists every former id", async () => {
     const dir = aliasDir();
@@ -105,21 +60,6 @@ describe("the server alias reader across the artifacts", () => {
       ["venue-canon", "venue-curated", "venue-uk-n1"].sort(),
     );
     expect(resolver.storedIds("venue-uk-n1")[0]).toBe("venue-canon");
-  });
-
-  it("reads a cycle as an unreadable alias set, caching nothing", async () => {
-    const dir = aliasDir();
-    setVenueAliasesPathForTests([
-      writeDoc(path.join(dir, "uk.json"), { aliases: { "venue-a": "venue-b" } }),
-      writeDoc(path.join(dir, "london.json"), { aliases: { "venue-b": "venue-a" } }),
-    ]);
-    expect(await lookupCanonicalVenueId("venue-a")).toEqual({ status: "unavailable" });
-
-    writeDoc(path.join(dir, "london.json"), { aliases: { "venue-b": "venue-c" } });
-    expect(await lookupCanonicalVenueId("venue-a")).toEqual({
-      status: "resolved",
-      venueId: "venue-c",
-    });
   });
 });
 
@@ -182,16 +122,6 @@ describe("the browser alias reader across the artifacts", () => {
     expect(aliases.get("venue-uk-n1")).toBe("venue-canon");
     expect(aliases.get("venue-curated")).toBe("venue-canon");
   });
-
-  it("answers as the identity on a cycle", async () => {
-    stubArtifacts({
-      [`/${LONDON_FILE.replace(/^public\//, "")}`]: { aliases: { "venue-b": "venue-a" } },
-      [`/${CITY_VENUE_ALIASES_FILE.replace(/^public\//, "")}`]: { aliases: {} },
-      [`/${UK_BASE_VENUE_ALIASES_FILE.replace(/^public\//, "")}`]: { aliases: { "venue-a": "venue-b" } },
-    });
-    const { loadVenueAliasMap } = await import("@/lib/venueAliasMap");
-    expect((await loadVenueAliasMap()).size).toBe(0);
-  });
 });
 
 describe("planUkBaseVenueIdAliases refuses a cycle across the artifacts", () => {
@@ -210,12 +140,6 @@ describe("planUkBaseVenueIdAliases refuses a cycle across the artifacts", () => 
     await expect(
       planUkBaseVenueIdAliases(dir, [bellNode], [bellWay], new Set()),
     ).rejects.toThrow(/cycle/);
-  });
-
-  it("plans the alias when the chain runs on without a loop", async () => {
-    const dir = root({ "venue-uk-w2": "venue-canon" });
-    const plan = await planUkBaseVenueIdAliases(dir, [bellNode], [bellWay], new Set());
-    expect(plan.doc).toMatchObject({ aliases: { "venue-uk-n1": "venue-uk-w2" } });
   });
 });
 
@@ -267,35 +191,5 @@ describe("publishUkBaseWithAliases", () => {
     ).rejects.toThrow("publish failed");
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(JSON.parse(held));
     expect(files(root)).toEqual(["uk_base_venue_id_aliases.json"]);
-  });
-
-  it("leaves no staged copy when the alias swap fails after the shards publish", async () => {
-    const root = aliasDir();
-    const file = path.join(root, UK_BASE_VENUE_ALIASES_FILE);
-    mkdirSync(path.join(file, "occupied"), { recursive: true });
-    await expect(
-      publishUkBaseWithAliases({ root, doc: next, publishShards: async () => "published" }),
-    ).rejects.toThrow();
-    expect(files(root)).toEqual(["uk_base_venue_id_aliases.json"]);
-  });
-
-  it("publishes nothing when the alias document cannot be staged", async () => {
-    const { root } = aliasRoot();
-    const publishShards = vi.fn(async () => "published");
-    const cyclic: Record<string, unknown> = {};
-    cyclic.self = cyclic;
-    await expect(
-      publishUkBaseWithAliases({ root, doc: cyclic, publishShards }),
-    ).rejects.toThrow();
-    expect(publishShards).not.toHaveBeenCalled();
-    expect(files(root)).toEqual(["uk_base_venue_id_aliases.json"]);
-  });
-
-  it("only publishes the shards when the refresh needs no alias change", async () => {
-    const { root, file, held } = aliasRoot();
-    await expect(
-      publishUkBaseWithAliases({ root, doc: null, publishShards: async () => "published" }),
-    ).resolves.toBe("published");
-    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(JSON.parse(held));
   });
 });

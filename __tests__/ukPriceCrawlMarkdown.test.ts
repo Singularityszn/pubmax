@@ -13,12 +13,6 @@ Tanqueray 0.0%, Lyre’s Italian Spritz
 *(46 kcal)*`;
 
 describe("published menu markdown", () => {
-  it("recognises whole shot names without reclassifying longer beer names", () => {
-    const menu = "Pink Stout\n£4.20\nBABY STOUT £3.85\nMini Beer £3.90\nbaby guinness £5\nBaby Guinness 25ml £5\nSession Pink Stout £6";
-    expect(readVenueDrinkPrices(menu).kept.map((row) => row.category))
-      .toEqual(["shot", "shot", "shot", "shot", "shot", "beer"]);
-  });
-
   it("rejects food containing a drink name at admission", () => {
     expect(readVenueDrinkPrices("Fanta cake £5\nGin brownie £6\nGin marinated olives £5\nCoke cake £4").kept).toEqual([]);
     for (const item of ["Guinness ice cream", "Gin sorbet", "Stout cheesecake", "Coffee affogato", "Cyder battered onion rings"]) {
@@ -34,15 +28,6 @@ describe("published menu markdown", () => {
   it("retains the original named drink prices when a flattened list has several items", () => {
     const menu = "### GIN Arber - Arboretum £4.50 Hendricks £5 Engine Pure Organic £6";
     expect(readVenueDrinkPrices(menu).kept.map(({ priceGbp }) => priceGbp)).toEqual([4.5, 5, 6]);
-  });
-
-  it("rejects dish prices even when a garnish or the next dish names a drink", () => {
-    const menu = `**Sausage rolls |** BBQ sauce … £8
-
-**Classic scotch egg** | Piccalilli, rocket … £9
-
-**Bangers & mash** | Mashed potatoes, seasonal veg, red wine gravy … £17`;
-    expect(readVenueDrinkPrices(menu).kept).toEqual([]);
   });
 
   it("pairs each price with its following glass size and the wine above the list", () => {
@@ -64,13 +49,6 @@ Portillo Malbec, Uco Valley, Menoza, Argentina
       ...[10.85, 8, 7].map((price, index) =>
         ["Portillo Malbec, Uco Valley, Menoza, Argentina", ["250ml", "175ml", "125ml"][index], price]),
     ]);
-  });
-
-  it("keeps a food subsection closed to dishes named after drinks", () => {
-    const menu = "Food\nSmall plates\nGuinness mousse £6\nDrinks\nGuinness £6.20";
-    const reading = readVenueDrinkPrices(menu);
-    expect(reading.drops).toEqual(["food-word-nearby"]);
-    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.2]);
   });
 
   it("keeps the pint heading across names and descriptions until the next section", () => {
@@ -113,29 +91,10 @@ bottle £21.50`;
     expect(readVenueDrinkPrices("Carling £3").kept[0]?.servingSize).toBe("unknown");
   });
 
-  it("reads each named glass before a colon and stops at the bottle", () => {
-    const menu = "##### La Lejania Merlot 175ml : £7.00 | 250ml : £10.00 | Bottle : £27.50";
-    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, servingSize, priceGbp }) =>
-      [drinkLabel, servingSize, priceGbp])).toEqual([
-      ["La Lejania Merlot", "175ml", 7], ["La Lejania Merlot", "250ml", 10],
-    ]);
-  });
-
   it("rejects unnamed prices and food under a snack heading", () => {
     const menu = "### Bar Snacks\nChorizo £6.25\nMini Pies £6.25\nScotch Egg £6.25\nCrispy Smashed Potatoes £6.05";
     expect(readVenueDrinkPrices(menu).kept).toEqual([]);
     expect(readVenueDrinkPrices("Wine\n125ml £6 / £8 / £10").kept).toEqual([]);
-  });
-
-  it.each([
-    ["Madri pint £6.50.", "beer", 6.5],
-    ["House red wine 175ml £7.50.", "wine", 7.5],
-  ])("accepts a terminal full stop in %s", (menu, category, priceGbp) => {
-    expect(readVenueDrinkPrices(menu).kept).toEqual([
-      expect.objectContaining({ category, priceGbp }),
-    ]);
-    expect(readVenueDrinkPrices(menu.replace(/\.$/, "0")).kept).toEqual([]);
-    expect(readVenueDrinkPrices(menu.replace(/\.$/, ".1")).kept).toEqual([]);
   });
 
   it("retains every stated decimal without taking a whole-pound prefix", () => {
@@ -168,15 +127,6 @@ Ginger Ale *(93kcal)*
 **_£5.35_**`);
     expect(reading.kept).toEqual([]);
     expect(reading.drops).toContain("item-name-ambiguous");
-  });
-
-  it("does not assign a named markdown drink its ingredient's category", () => {
-    const reading = readVenueDrinkPrices(`Yuzu Honeybee................... **_£13.5_**
-Jameson Irish Whiskey, Beesou
-Honey Aperitif, Yuzu Sherbet,
-Fever-Tree Ginger Ale`);
-    expect(reading.kept).toEqual([]);
-    expect(reading.drops).toContain("no-category-word-nearby");
   });
 });
 

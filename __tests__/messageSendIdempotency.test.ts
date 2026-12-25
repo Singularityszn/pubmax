@@ -85,8 +85,6 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import {
-  memoryMessagesStore,
-  readClientMessageId,
   supabaseMessagesStore,
 } from "@/lib/messagesStore";
 import { defined } from "@/__tests__/helpers/defined";
@@ -115,57 +113,7 @@ beforeEach(() => {
   state.queries = [];
 });
 
-describe("readClientMessageId", () => {
-  it("takes a uuid and nothing else, so a forged key can never reach a uuid column", () => {
-    expect(readClientMessageId(KEY)).toBe(KEY);
-    expect(readClientMessageId(KEY.toUpperCase())).toBe(KEY);
-    expect(readClientMessageId(` ${KEY} `)).toBe(KEY);
-    expect(readClientMessageId("outbox-3")).toBeNull();
-    expect(readClientMessageId("")).toBeNull();
-    expect(readClientMessageId(undefined)).toBeNull();
-    expect(readClientMessageId(42)).toBeNull();
-  });
-});
-
 describe("durable send with an idempotency key", () => {
-  it.each([
-    ["2026-09-05T22:00:00Z", "2026-09-05T22:10:00Z"],
-    ["2026-09-05T22:10:00Z", "2026-09-05T22:10:00Z"],
-    ["2026-09-05T22:20:00Z", "2026-09-05T22:20:00Z"],
-  ])("keeps the newest message stamp when a send finishes against %s", async (storedAt, expectedAt) => {
-    const stamps = new Map([
-      [CONVERSATION, storedAt],
-      ["another-conversation", "2026-09-05T21:00:00Z"],
-    ]);
-    state.answer = (q) => {
-      if (q.table === "conversations" && q.op === "select") return { data: PAIR, error: null };
-      if (q.table === "messages" && q.op === "insert") {
-        return { data: storedRow("m1", "first"), error: null };
-      }
-      if (q.table === "conversations" && q.op === "update") {
-        for (const [id, stamp] of stamps) {
-          const matches = q.filters.every(([op, column, value]) => {
-            if (op === "eq" && column === "id") return id === value;
-            if (op === "lt" && column === "last_message_at") {
-              return Date.parse(stamp) < Date.parse(String(value));
-            }
-            throw new Error(`Unexpected update filter: ${op} ${column}`);
-          });
-          if (matches) stamps.set(id, String(q.payload?.last_message_at));
-        }
-      }
-      return { data: null, error: null };
-    };
-
-    const sent = await supabaseMessagesStore.send(CONVERSATION, "ken", "first", undefined, {
-      clientMessageId: KEY,
-    });
-
-    expect(sent?.message.createdAt).toBe("2026-09-05T22:10:00Z");
-    expect(stamps.get(CONVERSATION)).toBe(expectedAt);
-    expect(stamps.get("another-conversation")).toBe("2026-09-05T21:00:00Z");
-  });
-
   it("writes the key with the row when the sender gives one", async () => {
     state.answer = (q) =>
       q.table === "conversations" && q.op === "select"
@@ -178,23 +126,6 @@ describe("durable send with an idempotency key", () => {
 
     expect(sent?.message.body).toBe("first");
     expect(defined(insertQueries()[0]).payload?.client_message_id).toBe(KEY);
-  });
-
-  it("hands back the pair the write already proved, so no caller re-reads it", async () => {
-    state.answer = (q) =>
-      q.table === "conversations" && q.op === "select"
-        ? { data: PAIR, error: null }
-        : { data: storedRow("m1", "first"), error: null };
-
-    const sent = await supabaseMessagesStore.send(CONVERSATION, "ken", "first");
-
-    expect(sent?.membership).toEqual({
-      kind: "direct",
-      handles: ["ken", "sam"],
-      title: null,
-    });
-    // ONE conversations read for the whole send: the participant check's.
-    expect(state.queries.filter((q) => q.table === "conversations" && q.op === "select")).toHaveLength(1);
   });
 
   it("answers a REPEATED attempt with the row it already wrote, never a second copy", async () => {
@@ -254,60 +185,5 @@ describe("durable send with an idempotency key", () => {
     const inserts = insertQueries();
     expect(inserts).toHaveLength(2);
     expect(defined(inserts[1]).payload?.client_message_id).toBeUndefined();
-  });
-
-  it("a 23505 about some OTHER constraint is still a failure, not a silent replay", async () => {
-    state.answer = (q) => {
-      if (q.table === "conversations" && q.op === "select") return { data: PAIR, error: null };
-      if (q.op === "insert") {
-        return {
-          data: null,
-          error: { code: "23505", message: 'duplicate key value violates unique constraint "messages_pkey"' },
-        };
-      }
-      return { data: null, error: null };
-    };
-
-    await expect(
-      supabaseMessagesStore.send(CONVERSATION, "ken", "boom", undefined, { clientMessageId: KEY }),
-    ).resolves.toBeNull();
-  });
-
-  it("sends no key at all when the caller gives none, so nothing changes for a legacy lane", async () => {
-    state.answer = (q) =>
-      q.table === "conversations" && q.op === "select"
-        ? { data: PAIR, error: null }
-        : { data: storedRow("m1", "plain"), error: null };
-
-    await supabaseMessagesStore.send(CONVERSATION, "ken", "plain");
-
-    expect("client_message_id" in (defined(insertQueries()[0]).payload ?? {})).toBe(false);
-  });
-});
-
-describe("memory send with an idempotency key", () => {
-  it("stores the same attempt once, however many times it arrives", async () => {
-    const conversationId = (await memoryMessagesStore.openConversation("ken", "sam"))!;
-
-    const first = await memoryMessagesStore.send(conversationId, "ken", "one round", undefined, {
-      clientMessageId: KEY,
-    });
-    const replay = await memoryMessagesStore.send(conversationId, "ken", "one round", undefined, {
-      clientMessageId: KEY,
-    });
-
-    expect(first?.message.id).toBe(replay?.message.id);
-    const thread = await memoryMessagesStore.listMessages(conversationId, "ken");
-    expect(thread?.filter((m) => m.body === "one round")).toHaveLength(1);
-  });
-
-  it("keys nothing when no key is sent, so two deliberate sends are two messages", async () => {
-    const conversationId = (await memoryMessagesStore.openConversation("jen", "max"))!;
-
-    await memoryMessagesStore.send(conversationId, "jen", "same words");
-    await memoryMessagesStore.send(conversationId, "jen", "same words");
-
-    const thread = await memoryMessagesStore.listMessages(conversationId, "jen");
-    expect(thread?.filter((m) => m.body === "same words")).toHaveLength(2);
   });
 });

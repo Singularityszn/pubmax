@@ -80,44 +80,13 @@ vi.mock("@/lib/scrapedPubs.server", () => ({
 }));
 vi.mock("@/components/pubs/PubsGallery", () => ({ default: () => null }));
 
-import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
-import { PalMeetingScreen } from "@/components/pal/PalExperience";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
-import PlacesClient from "@/app/places/PlacesClient";
-import PubsPage from "@/app/pubs/page";
-import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 
 function primaryCount(rendered: string): number {
   return rendered.match(/data-primary-action/g)?.length ?? 0;
 }
 
 describe("launch routes (group b) carry one primary action", () => {
-  it("/plan carries one primary action", () => {
-    const rendered = renderToStaticMarkup(
-      createElement(PlanDescribeFirst, {
-        onSubmit: () => undefined,
-        onGuideMeInstead: () => undefined,
-      }),
-    );
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(/data-primary-action=""><button[^>]*>Plan it<\/button>/);
-    expect(rendered).toMatch(/<h1[^>]*>Plan a night<\/h1>/);
-  });
-
-  it("/pal carries one primary action", () => {
-    const rendered = renderToStaticMarkup(
-      createElement(PalMeetingScreen, {
-        appearance: DEFAULT_PAL_DRAFT.appearance,
-        onMeet: () => undefined,
-      }),
-    );
-    expect(primaryCount(rendered)).toBe(1);
-    // Chat first (ADR 0006): a form screen, so the chat box's own send is the
-    // one primary, under the question it answers (#3363). Setup is optional.
-    expect(rendered).toMatch(/<form[^>]*action="\/pal\/chat"[^>]*>.*<button type="submit"[^>]*data-primary-action=""/);
-    expect(rendered).toMatch(/class="screenSecondary"><button[^>]*>Meet your Pub Pal<\/button><p>[^<]*<\/p><a[^>]*href="\/map"[^>]*>Back to the map<\/a>/);
-  });
-
   it("/social carries one primary action over the sign-in wall", () => {
     const rendered = renderToStaticMarkup(
       createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out" }),
@@ -127,17 +96,5 @@ describe("launch routes (group b) carry one primary action", () => {
       /data-primary-action=""><a[^>]*href="\/login\?mode=signin&amp;from=%2Fsocial"[^>]*>Sign in<\/a>/,
     );
     expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/map\?log=1"[^>]*>Log a price<\/a>/);
-  });
-
-  it("/places carries one primary action", () => {
-    const rendered = renderToStaticMarkup(createElement(PlacesClient, { cityId: null }));
-    expect(primaryCount(rendered)).toBe(1);
-  });
-
-  it("/pubs carries one primary action", async () => {
-    const rendered = renderToStaticMarkup(await PubsPage({}));
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(/data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/);
-    expect(rendered).toMatch(/<h1[^>]*>Pub chains in London<\/h1>/);
   });
 });

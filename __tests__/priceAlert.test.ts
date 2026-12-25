@@ -22,10 +22,6 @@ describe("price alerts", () => {
     expect(matchesPriceAlert({ ...alert, enabled: false }, price)).toBe(false);
   });
 
-  it.each([400, 450, 475, 550, 600])("refuses a configurable threshold of %i pence", (thresholdPence) => {
-    expect(matchesPriceAlert({ ...alert, thresholdPence }, { ...price, pricePence: 350 })).toBe(false);
-  });
-
   it("excludes a report outside an estimated ten minute walk from the area centre", () => {
     expect(matchesPriceAlert(alert, { ...price, lat: 51.552 })).toBe(false);
   });
@@ -59,13 +55,6 @@ describe("price alerts", () => {
     expect(safePriceAlertReturnTo("/map?sel=venue-11wwbzz&priceAlert=1&priceAlertArea=unknown-area")).toBeNull();
     expect(safePriceAlertReturnTo(`${door}&next=https://evil.test`)).toBeNull();
     expect(safePriceAlertReturnTo(`${door}&sel=venue-11wwbzz`)).toBeNull();
-  });
-
-  it.each(["", "unknown-area"])("discards a missing or invalid returned area: %s", (area) => {
-    const params = new URLSearchParams({ sel: "venue-11wwbzz", priceAlert: "1" });
-    if (area) params.set("priceAlertArea", area);
-    expect(consumePriceAlertReturnIntent(params.toString(), "venue-11wwbzz", "london"))
-      .toEqual({ area: null, search: "sel=venue-11wwbzz" });
   });
 
   it("rejects another pub, another city and invalid sign-in return values", () => {

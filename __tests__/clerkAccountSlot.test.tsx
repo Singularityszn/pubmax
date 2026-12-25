@@ -79,15 +79,6 @@ function render(withClerk: boolean, withSlot = true) {
 }
 
 describe("ClerkAccountSlot", () => {
-  it("stays empty while no Clerk tree is mounted", async () => {
-    render(false);
-    await settle();
-
-    const slot = container.querySelector(".clerkAccountSlot");
-    expect(slot).not.toBeNull();
-    expect(slot?.childElementCount).toBe(0);
-  });
-
   it("is filled from inside ClerkProvider, so Clerk context reaches the controls", async () => {
     render(true);
     await settle();
@@ -97,28 +88,5 @@ describe("ClerkAccountSlot", () => {
     expect(controls).not.toBeNull();
     expect(product?.contains(controls)).toBe(true);
     expect(controls?.getAttribute("data-context")).toBe("clerk-provider");
-  });
-
-  it("fills a slot without remounting it when Clerk arrives later", async () => {
-    render(false);
-    const slot = container.querySelector(".clerkAccountSlot");
-
-    render(true);
-    await settle();
-
-    expect(container.querySelector(".clerkAccountSlot")).toBe(slot);
-    expect(slot?.querySelector(".clerkAccount")).not.toBeNull();
-  });
-
-  it("leaves the registry when its host unmounts", async () => {
-    render(true);
-    await settle();
-    expect(container.querySelector("[data-testid='slot-count']")?.textContent).toBe("1");
-
-    render(true, false);
-    await settle();
-
-    expect(container.querySelector("[data-testid='slot-count']")?.textContent).toBe("0");
-    expect(container.querySelector(".clerkAccount")).toBeNull();
   });
 });

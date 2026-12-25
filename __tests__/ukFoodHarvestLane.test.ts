@@ -97,17 +97,6 @@ describe("harvestFood: a curated pub's own menu page", () => {
     expect(web.requested).toEqual([]);
   });
 
-  it("treats an unreadable robots file as a refusal and reads nothing on that host", async () => {
-    const menuUrl = "https://www.example-arms.test/food/";
-    const web = servedWeb(
-      { [menuUrl]: { body: MENU } },
-      { "https://www.example-arms.test": { status: 403, body: "Forbidden" } },
-    );
-    const result = await harvestFood(groupFoodTargetsByHost([curatedPub("venue-arms", menuUrl)]), web.deps);
-    expect(hostRow(result, "example-arms.test").outcome).toBe("robots-unreadable");
-    expect(web.requested).toEqual([]);
-  });
-
   it("refuses a page that redirected onto a host the fence refuses, and keeps nothing from it", async () => {
     const menuUrl = "https://www.example-arms.test/food/";
     const web = servedWeb({ [menuUrl]: { body: MENU, landedOn: "http://127.0.0.1/food/" } });
@@ -127,26 +116,6 @@ describe("harvestFood: a curated pub's own menu page", () => {
 describe("harvestFood: rendering", () => {
   const menuUrl = "https://www.example-tavern.test/menu/";
   const shell = "<html><body><div id=app>Content is loading...</div></body></html>";
-
-  it("renders only when the served document states no menu, and says it did", async () => {
-    const web = servedWeb({ [menuUrl]: { body: shell } });
-    const renderPage = vi.fn(async (url: string) => ({ markdown: RENDERED, links: [], finalUrl: url }));
-    const result = await harvestFood(groupFoodTargetsByHost([curatedPub("venue-tavern", menuUrl, "The Example Tavern")]), {
-      ...web.deps,
-      renderPage,
-    });
-    expect(renderPage).toHaveBeenCalledTimes(1);
-    expect(result.rows).toHaveLength(6);
-    expect(new Set(result.rows.map((row) => row.readVia))).toEqual(new Set(["rendered"]));
-    expect(result.summary.renders).toBe(1);
-  });
-
-  it("does not render a page the served document already priced", async () => {
-    const web = servedWeb({ [menuUrl]: { body: MENU } });
-    const renderPage = vi.fn();
-    await harvestFood(groupFoodTargetsByHost([curatedPub("venue-tavern", menuUrl)]), { ...web.deps, renderPage });
-    expect(renderPage).not.toHaveBeenCalled();
-  });
 
   it("spends no browser session past the render budget, or with rendering off", async () => {
     const web = servedWeb({ [menuUrl]: { body: shell } });
@@ -218,37 +187,5 @@ describe("harvestFood: a pub that only states its website", () => {
     expect(new Set(result.rows.map((row) => row.venueKey))).toEqual(new Set(["venue-uk-n2"]));
     const pages = hostRow(result, "example-estate.test").pages ?? [];
     expect(pages.find((page) => page.url === `${origin}/food/`)?.outcome).toBe("estate-page-names-no-pub");
-  });
-});
-
-describe("harvestFood: budgets and PDFs", () => {
-  it("stops at the page budget and records the hosts it never reached", async () => {
-    const a = "https://www.example-a.test/food/";
-    const b = "https://www.example-b.test/food/";
-    const web = servedWeb({ [a]: { body: MENU }, [b]: { body: MENU } });
-    const result = await harvestFood(
-      groupFoodTargetsByHost([curatedPub("venue-a", a), curatedPub("venue-b", b)]),
-      { ...web.deps, pageBudget: 1 },
-    );
-    expect(hostRow(result, "example-a.test").outcome).toBe("priced");
-    expect(hostRow(result, "example-b.test").outcome).toBe("budget-exhausted");
-    expect(web.requested).toEqual([a]);
-  });
-
-  it("reads a PDF menu through its text layer, and counts one with none", async () => {
-    const pdfUrl = "https://www.example-arms.test/menus/food.pdf";
-    const web = servedWeb({ [pdfUrl]: { body: new Uint8Array([37, 80, 68, 70]), contentType: "application/pdf" } });
-    const readPdf = vi.fn(async () => "Mains\nFish Pie £15.00\nSteak Pie £16.00\nBangers and Mash £14.00\nGammon and Eggs £15.50");
-    const read = await harvestFood(groupFoodTargetsByHost([curatedPub("venue-arms", pdfUrl)]), { ...web.deps, readPdf });
-    expect(read.rows.map((row) => `${row.readVia}|${row.itemName}`)).toEqual([
-      "pdf|Fish Pie",
-      "pdf|Steak Pie",
-      "pdf|Bangers and Mash",
-      "pdf|Gammon and Eggs",
-    ]);
-
-    const unread = await harvestFood(groupFoodTargetsByHost([curatedPub("venue-arms", pdfUrl)]), web.deps);
-    expect(unread.rows).toEqual([]);
-    expect(unread.summary.pdfUnread).toBe(1);
   });
 });

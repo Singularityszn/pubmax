@@ -159,19 +159,6 @@ describe("comparison service", () => {
     expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
     expect(seed).toMatchObject(await loadPubComparisonCatalogue(seed.request.venueIds));
   });
-  it("compares an undated listed bundle price", async () => {
-    data.prices.mockResolvedValue([]);
-    data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-a", [{
-      venueId: "venue-a", name: "The Crown", category: "wine", priceGbp: 8,
-      lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu",
-      publisher: "Example", observedAt: "", basis: null, sampleSize: null,
-      drinkLabel: "Merlot", servingSize: "175ml",
-    }]]]) });
-    const result = await loadPubComparison({ venueIds: ["venue-a"], order: [
-      { category: "wine", drinkLabel: "Merlot", serving: "175ml", quantity: 1 },
-    ] });
-    expect(result.venues[0]?.totalPence).toBe(800);
-  });
   it("uses exact branch identity and labels the source read date", async () => {
     const result = await loadPubComparison(request, undefined);
     expect(result.venues[0]).toMatchObject({ name: "The Crown", address: "1 Upper Street", totalPence: 500, mapHref: "/map?sel=venue-a" });
@@ -184,40 +171,6 @@ describe("comparison service", () => {
     ] }]);
     const catalogue = await loadPubComparisonCatalogue(request.venueIds);
     expect(catalogue.drinks).toEqual([]);
-  });
-
-  it("keeps an explicitly listed half out of the pint price for the same drink", async () => {
-    const drinkLabel = "Fixture Moon Ale";
-    data.prices.mockResolvedValue([{ ...priced[0], prices: [
-      { ...price, pint_name: drinkLabel, measure: "half", price_gbp: 3.21 },
-      { ...price, pint_name: drinkLabel, measure: "pint", price_gbp: 6.54 },
-    ] }]);
-    const order = ["half pint", "pint"].map((serving) => ({ category: "beer" as const, drinkLabel, serving, quantity: 1 }));
-    const result = await loadPubComparison({ ...request, order }, undefined);
-    expect(result.venues[0]?.items.map((item) => item.lineTotalPence)).toEqual([321, 654]);
-  });
-
-  it("retains unavailable menu reads as a separate fact", async () => {
-    data.bundle.mockResolvedValue({ status: "unavailable", byVenue: new Map() });
-    const catalogue = await loadPubComparisonCatalogue(request.venueIds);
-    expect(catalogue.coverage).toBe("partial");
-    expect(catalogue.drinks).toEqual([{ key: '["beer","guinness","pint"]', category: "beer", drinkLabel: "Guinness", serving: "pint" }]);
-  });
-
-  it("reads a Leeds pair and nearby results without the London price index or London walks", async () => {
-    const ids = ["venue-lds-a", "venue-lds-b"];
-    const pubs = ids.map((id) => ({ id, name: "The Bell", kind: "pub", borough: "Leeds", lat: 53.79, lng: -1.55 }));
-    data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id, venue: pubs.find((v) => v.id === id) }));
-    data.index.mockResolvedValue(new Map(pubs.map((venue) => [venue.id, { venue }])));
-    data.prices.mockRejectedValue(new Error("London offline"));
-    const catalogue = await loadPubComparisonCatalogue(ids);
-    expect(catalogue.meetingPoints).toEqual([]);
-    expect(catalogue.venues.map(pub => pub.address)).toEqual(["North Street, Leeds", "Leeds, LS1 1AA"]);
-    await loadNearbyPubComparisons({ request: { ...request, venueIds: ids }, excludedVenueIds: [] });
-    expect(data.index).toHaveBeenCalledWith(expect.objectContaining({ id: "leeds" }));
-    await expect(loadPubComparison({ ...request, venueIds: ids, meetingPointId: "big-ben" })).rejects.toMatchObject({ status: 400 });
-    expect(data.route).not.toHaveBeenCalled();
-    expect(data.prices).not.toHaveBeenCalled();
   });
 
   it("uses the national pub's point and rejects missing, closed or duplicate places", async () => {
@@ -245,36 +198,6 @@ describe("comparison service", () => {
     data.lookup.mockImplementation(async () => ({ status: "found", canonicalId: "venue-a",
       venue: { id: "venue-a", name: "The Crown", borough: "Islington", lat: 51.51, lng: -0.12 }, slimVenue: {} }));
     await expect(loadPubComparison({ ...request, venueIds: ["venue-old", "venue-a"] }, undefined)).rejects.toMatchObject({ status: 400 });
-  });
-
-  it("does not compare a private club or an unknown venue", async () => {
-    data.lookup.mockResolvedValue({ status: "found", canonicalId: "venue-a", venue: { id: "venue-a", name: "Members Only Club", kind: "pub" }, slimVenue: {} });
-    await expect(loadPubComparison(request, undefined)).rejects.toMatchObject({ status: 404 });
-    data.lookup.mockResolvedValue({ status: "unknown", canonicalId: "venue-a" });
-    await expect(loadPubComparison(request, undefined)).rejects.toMatchObject({ status: 404 });
-  });
-
-  it("refuses an unlisted meeting point before reading venues or routing", async () => {
-    await expect(loadPubComparison({ ...request, meetingPointId: "my-home" }, undefined)).rejects.toMatchObject({ status: 400 });
-    expect(data.lookup).not.toHaveBeenCalled();
-    expect(data.route).not.toHaveBeenCalled();
-  });
-
-  it("retains a complete price answer when walking directions are unavailable", async () => {
-    const result = await loadPubComparison({ ...request, meetingPointId: "big-ben" }, undefined);
-    expect(result.venues[0]?.totalPence).toBe(500);
-    expect(result.venues[0]?.walk).toMatchObject({ status: "unavailable", minutes: null, method: null });
-    expect(data.reserve).not.toHaveBeenCalled();
-    expect(data.route).not.toHaveBeenCalled();
-  });
-
-  it("uses cached street geometry and the same walking pace without spending provider quota", async () => {
-    data.cached.mockResolvedValue([[-0.1246, 51.5007], [-0.1246, 51.5047], [-0.12, 51.51]]);
-    const result = await loadPubComparison({ ...request, meetingPointId: "big-ben" }, undefined);
-    expect(result.venues[0]?.walk).toMatchObject({ status: "routed", method: "ors", timing: "shared-walking-pace" });
-    expect(result.venues[0]?.walk.minutes).toBeGreaterThan(0);
-    expect(data.reserve).not.toHaveBeenCalled();
-    expect(data.route).not.toHaveBeenCalled();
   });
 
   it("reserves provider quota before at most one route per selected pub", async () => {

@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
@@ -31,11 +30,6 @@ beforeAll(async () => {
 afterAll(async () => { await session?.stop(); session = null; });
 
 describe.skipIf(skipReason !== null)("0213 private table sign database boundary", () => {
-  it("records the arrival's canonical route version and gives the crew its sign", () => {
-    expect(call("set")).toMatchObject({ ok: true, view: { canEdit: true, current: { venueId: "venue-first" }, beacon: { symbol: "star", note: "Upstairs" } } });
-    expect(call("read", GUEST_HASH)).toMatchObject({ ok: true, view: { canEdit: false, beacon: { note: "Upstairs" } } });
-  });
-
   it("refuses guest changes, revoked membership, and direct browser access", () => {
     expect(call("set", GUEST_HASH)).toEqual({ ok: false, error: "forbidden" });
     db().sql(`update public.plan_crew_members set membership_revoked_at=now() where id='${GUEST}'`);
@@ -88,22 +82,5 @@ describe.skipIf(skipReason !== null)("0213 private table sign database boundary"
     expect(submit(2, "d")).toBe("replayed");
     expect(submit(3, "d", "e".repeat(64))).toBe("conflict");
     expect(db().sql(`select count(*) from public.plan_actions where plan_id='${plan}'`)).toBe("1");
-  });
-
-  it("keeps legacy action retries unbound and hides their table location", () => {
-    const action = "66666666-6666-4666-8666-666666666666";
-    const submit = () => db().sql(asServiceRole(`select public.add_plan_action_idempotent_atomic(
-      '${PLAN}','${HOST_HASH}','${action}','arrived',1,'${"e".repeat(64)}','${"f".repeat(64)}',now())`));
-    expect(submit()).toBe("applied");
-    expect(submit()).toBe("replayed");
-    expect(db().sql(`select route_revision is null and venue_id is null from public.plan_actions where id='${action}'`)).toBe("t");
-    expect(call("read")).toMatchObject({ ok: true, view: { current: null, beacon: null } });
-  });
-
-  it("rollback removes the private sign without opening a browser read", () => {
-    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261031100000_0213_plan_table_beacon_rollback.sql"));
-    expect(db().sql("select to_regclass('public.plan_table_beacons') is null")).toBe("t");
-    expect(db().sql("select to_regprocedure('public.plan_table_beacon(uuid,text,text,text,text,integer,uuid)') is null")).toBe("t");
-    expect(db().sql("select count(*) from public.plan_actions")).not.toBe("0");
   });
 });

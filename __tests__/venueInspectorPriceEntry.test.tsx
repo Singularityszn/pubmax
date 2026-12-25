@@ -119,13 +119,6 @@ describe("the inspector opens the price-first composer", () => {
     expect(host.querySelector("#venueTab-pints")?.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("hides the mobile price action and the plan card while composing", async () => {
-    await render({ pintDrops: { ...props.pintDrops, composerOpen: true } });
-    await click("#venueTab-pints");
-    expect(host.querySelector(".venueHeroLog")).toBeNull();
-    expect(host.querySelector(".venueActionCard")).toBeNull();
-  });
-
   it("keeps a price mission available to a signed-in drinker", async () => {
     account.user = { id: "signed-in" };
     account.handle = "mia";
@@ -143,14 +136,4 @@ it("returns a signed-out wine contributor to the chosen pub after sign-in", asyn
   await click(".venueHeroLog");
   const signIn = [...host.querySelectorAll("button")].find((button) => button.textContent === "Sign in");
   expect(signIn?.getAttribute("data-next")).toBe("/map/bristol?sel=synthetic-price-entry&drink=wine&contribute=price");
-});
-
-it("says once that the pub's record did not load, and leaves it to the Menu tab there", async () => {
-  const retryDetail = vi.fn();
-  await render({ detailStatus: "unavailable", retryDetail });
-  expect(host.querySelectorAll(".detailLoadNotice")).toHaveLength(1);
-  await click(".detailLoadNoticeRetry");
-  expect(retryDetail).toHaveBeenCalledOnce();
-  await click("#venueTab-menu");
-  expect(host.querySelector(".detailLoadNotice")).toBeNull();
 });

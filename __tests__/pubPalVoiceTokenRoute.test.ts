@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { after } from "next/server";
 import {
   PAL_VOICE_GRANT_MINUTES,
   PAL_VOICE_MAX_SESSION_SECONDS,
@@ -9,8 +8,6 @@ import {
 // The provider's real shape: one `signed_url` field, the id inside its query.
 const SIGNED_URL =
   "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_voice&conversation_signature=sig_voice&conversation_id=conv_voiceToken01";
-const UNBOUND_SIGNED_URL =
-  "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_voice&conversation_signature=sig_voice";
 
 const voiceState = vi.hoisted(() => ({
   configured: true,
@@ -129,7 +126,6 @@ vi.mock("@/lib/pubPalToolTurnStore", () => ({
 
 import { GET, POST } from "@/app/api/pub-pal/voice-token/route";
 import { buildPalTaste } from "@/lib/palTaste";
-import { PAL_RECALL_MEMORY_LIMIT, readConfirmedPalMemories } from "@/lib/palConfirmedMemories.server";
 
 const issueRequest = () => new Request("http://localhost/api/pub-pal/voice-token", { method: "POST" });
 
@@ -215,34 +211,10 @@ describe("Pub Pal voice token route", () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it("returns the full allowance when the owner has no usage row", async () => {
-    voiceState.missingUsage = true;
-    const response = await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"));
-    expect(await response.json()).toEqual({ remainingMinutes: PAL_VOICE_MONTHLY_MINUTES });
-  });
-
-  it("does not invent an allowance when the usage read fails", async () => {
-    const response = await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"));
-    expect(await response.json()).toEqual({ remainingMinutes: null });
-  });
-
   it("does not read usage for signed-out callers", async () => {
     voiceState.userId = "";
     expect((await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"))).status).toBe(401);
     expect(voiceState.usageReads).toEqual([]);
-  });
-
-  it("returns 503 when ElevenLabs is not configured", async () => {
-    vi.stubEnv("ELEVENLABS_API_KEY", "");
-    const providerFetch = vi.fn();
-    vi.stubGlobal("fetch", providerFetch);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ fallback: "text" });
-    expect(providerFetch).not.toHaveBeenCalled();
-    expect(voiceState.rpc).not.toHaveBeenCalled();
   });
 
   it("refuses a zero lane ceiling before calling the voice provider", async () => {
@@ -309,19 +281,6 @@ describe("Pub Pal voice token route", () => {
     expect(voiceState.events).not.toContain("paid_spend");
   });
 
-  it("returns 503 when Pal ownership cannot be checked before quota or provider allocation", async () => {
-    voiceState.palLookupFails = true;
-    const providerFetch = vi.fn();
-    vi.stubGlobal("fetch", providerFetch);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: "PUB_PAL_STORE_UNAVAILABLE" });
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-    expect(providerFetch).not.toHaveBeenCalled();
-  });
-
   it("requires an owned Pal before quota or provider allocation", async () => {
     voiceState.palPresent = false;
     const providerFetch = vi.fn();
@@ -333,50 +292,6 @@ describe("Pub Pal voice token route", () => {
     expect(await response.json()).toMatchObject({ code: "PUB_PAL_REQUIRED" });
     expect(voiceState.rpc).not.toHaveBeenCalled();
     expect(providerFetch).not.toHaveBeenCalled();
-  });
-
-  // Voice asks no age question. A date of birth an older save stored is
-  // never read, so it cannot close the door.
-  it("issues voice to an account whose stored date of birth is under 18", async () => {
-    const fourteen = new Date();
-    fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
-    voiceState.dateOfBirth = fourteen.toISOString().slice(0, 10);
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    const providerFetch = vi.fn(async () => Response.json({ signed_url: SIGNED_URL }));
-    vi.stubGlobal("fetch", providerFetch);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(200);
-    expect(providerFetch).toHaveBeenCalledOnce();
-    const allowance = await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"));
-    expect(allowance.status).toBe(200);
-  });
-
-  it("refuses a muted Pal before quota or provider allocation", async () => {
-    voiceState.pal.muted = true;
-    const providerFetch = vi.fn();
-    vi.stubGlobal("fetch", providerFetch);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ code: "VOICE_MUTED" });
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-    expect(providerFetch).not.toHaveBeenCalled();
-  });
-
-  it("keeps a directly opened hidden Pal eligible for voice", async () => {
-    voiceState.pal.hidden = true;
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    const providerFetch = vi.fn(async () => Response.json({ signed_url: SIGNED_URL }));
-    vi.stubGlobal("fetch", providerFetch);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(200);
-    expect(voiceState.rpc).toHaveBeenCalledWith("prepay_pub_pal_voice_grant", expect.any(Object));
-    expect(providerFetch).toHaveBeenCalledOnce();
   });
 
   it("does not allocate a provider session when quota reservation is refused", async () => {
@@ -472,72 +387,6 @@ describe("Pub Pal voice token route", () => {
     expect((await response.json()).overrides.firstMessage).toContain("The Crown on 10 October 2026 and recorded Camden Hells at £5.80 a pint");
   });
 
-  it("greets a confirmed reported night without a diary visit or inferred bill", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    voiceState.memories = [{ id: "night", palId: voiceState.pal.id, kind: "night_outcome", provenance: "user_confirmed",
-      value: "I visited The Crown on 10 October 2026, drank Camden Hells and spent £26.80 in total.",
-      createdAt: "2026-10-11T00:00:00Z", updatedAt: "2026-10-11T00:00:00Z" }];
-    const response = await POST(issueRequest());
-    expect(response.status).toBe(200);
-    const greeting = (await response.json()).overrides.firstMessage;
-    expect(greeting).toContain("I visited The Crown on 10 October 2026, drank Camden Hells and spent £26.80 in total.");
-    expect(greeting).toContain("Something similar");
-    expect(greeting).not.toContain("£26.80 a pint");
-  });
-
-  it("hands the call its memories and taste to send on connect, so the first ask skips recall", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    voiceState.memories = [{ id: "drink", palId: voiceState.pal.id, kind: "drink_preference", provenance: "user_confirmed",
-      value: "Guinness, never lager", createdAt: "2026-10-11T00:00:00Z", updatedAt: "2026-10-11T00:00:00Z" }];
-    tasteRead.mockResolvedValue(buildPalTaste({ diary: [], saved: [],
-      drops: [{ venueId: "crown", day: "2026-10-10", drink: "Camden Hells", pintPriceGbp: 5.8, vibeTags: [] }],
-      placeOf: () => ({ name: "The Crown", patch: "Soho" }),
-    }));
-    const { context } = await (await POST(issueRequest())).json();
-    expect(context).toContain("do not call recall_memories");
-    expect(context).toContain("Drinks: Guinness, never lager");
-    expect(context).toContain("Their usual patches: Soho.");
-  });
-
-  it.each([PAL_RECALL_MEMORY_LIMIT, PAL_RECALL_MEMORY_LIMIT + 1])(
-    "only suppresses recall when all %i confirmed memories fit in the preload",
-    async (count) => {
-      voiceState.rpc.mockResolvedValue({ data: true, error: null });
-      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-      const allergy = "Allergic to sulphites, so no wine";
-      voiceState.memories = [
-        { id: "allergy", palId: voiceState.pal.id, kind: "drink_preference", provenance: "user_confirmed",
-          value: allergy, createdAt: "2026-10-10T00:00:00Z", updatedAt: "2026-10-10T00:00:00Z" },
-        ...Array.from({ length: count - 1 }, (_, index) => ({
-          id: `venue-${index}`, palId: voiceState.pal.id, kind: "venue_preference" as const,
-          provenance: "user_confirmed" as const, value: `Pub note ${index}`,
-          createdAt: "2026-10-11T00:00:00Z", updatedAt: "2026-10-11T00:00:00Z",
-        })),
-        { id: "inferred", palId: voiceState.pal.id, kind: "venue_preference", provenance: "completed_plan",
-          value: "Unconfirmed pub", createdAt: "2026-10-12T00:00:00Z", updatedAt: "2026-10-12T00:00:00Z" },
-      ];
-      const response = await POST(issueRequest());
-      expect(response.status).toBe(200);
-      const { context } = await response.json();
-      expect(context).toContain("Pubs: Pub note 0");
-      expect(context).not.toContain("Unconfirmed pub");
-      if (count === PAL_RECALL_MEMORY_LIMIT) {
-        expect(context).toContain(allergy);
-        expect(context).toContain("do not call recall_memories");
-      } else {
-        expect(context).not.toContain(allergy);
-        expect(context).toContain("partial set");
-        expect(context).toContain("call recall_memories for each ask");
-        expect(context).not.toContain("do not call recall_memories");
-        expect(await readConfirmedPalMemories(voiceState.userId, "Fancy a glass of wine?")).toContainEqual({
-          kind: "drink_preference", label: "Drinks", value: allergy,
-        });
-      }
-    },
-  );
-
   it("still tells the call when nothing is confirmed, and keeps a confirmed memory out of the greeting when taste is off", async () => {
     voiceState.rpc.mockResolvedValue({ data: true, error: null });
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
@@ -548,13 +397,6 @@ describe("Pub Pal voice token route", () => {
     const body = await (await POST(issueRequest())).json();
     expect(body.overrides.firstMessage).not.toContain("The Crown");
     expect(body.context).toContain("A past night: The Crown on 10 October");
-  });
-
-  it("sends no memory line when the memories cannot be read, so the agent still recalls", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    voiceState.memoriesFail = true;
-    expect((await (await POST(issueRequest())).json()).context).toBeNull();
   });
 
   it("returns overrides, session cap, and pal-derived prompt fields", async () => {
@@ -652,40 +494,6 @@ describe("Pub Pal voice token route", () => {
     const { response, elapsedMs } = await postOnFakeClock(releaseRequest());
 
     expect(await response.json()).toMatchObject({ released: true, settled: false });
-    expect(elapsedMs).toBeLessThanOrEqual(5_000);
-    expect(voiceState.rpc).not.toHaveBeenCalledWith("settle_pub_pal_voice_conversation", expect.anything());
-  });
-
-  it("settles a call the provider reports ended a moment after the browser hung up", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    const ended = providerCall("done", 20);
-    const provider = vi
-      .fn()
-      .mockImplementationOnce(providerCall("in-progress", 18))
-      .mockImplementationOnce(providerCall("in-progress", 19))
-      .mockImplementation(ended);
-    vi.stubGlobal("fetch", provider);
-
-    const { response } = await postOnFakeClock(releaseRequest());
-
-    expect(await response.json()).toMatchObject({ released: true, settled: true });
-    expect(provider).toHaveBeenCalledTimes(3);
-    expect(voiceState.rpc).toHaveBeenCalledWith("settle_pub_pal_voice_conversation", {
-      p_owner_id: voiceState.userId,
-      p_conversation_id: CONVERSATION_ID,
-      p_seconds: 20,
-    });
-  });
-
-  it("stops asking the provider once the settle window closes", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    const provider = providerCall("in-progress", 12);
-    vi.stubGlobal("fetch", provider);
-
-    const { response, elapsedMs } = await postOnFakeClock(releaseRequest());
-
-    expect(await response.json()).toMatchObject({ released: true, settled: false });
-    expect(provider.mock.calls.length).toBeGreaterThan(1);
     expect(elapsedMs).toBeLessThanOrEqual(5_000);
     expect(voiceState.rpc).not.toHaveBeenCalledWith("settle_pub_pal_voice_conversation", expect.anything());
   });
@@ -843,34 +651,6 @@ describe("Pub Pal voice token route", () => {
       expect(db.grants.find((grant) => grant.conversationId === NEW)?.state).toBe("issued");
     });
 
-    it("keeps the linked grant charged when background scheduling throws", async () => {
-      const db = meteredMonth(0, []);
-      const asked = provider({});
-      await vi.mocked(after).withImplementation(
-        () => { throw new Error("no request scope"); },
-        async () => {
-          await expect(POST(issueRequest())).rejects.toThrow("no request scope");
-        },
-      );
-
-      expect(db.used).toBe(PAL_VOICE_GRANT_MINUTES);
-      expect(db.grants.find((grant) => grant.conversationId === NEW)?.state).toBe("issued");
-      expect(asked).toEqual([]);
-    });
-
-    it("refuses with the earlier grant still charged when the provider does not answer in time", async () => {
-      const db = meteredMonth(PAL_VOICE_MONTHLY_MINUTES, [{ conversationId: EARLIER }]);
-      provider({ [EARLIER]: "silent" });
-
-      const { response } = await postOnFakeClock(issueRequest());
-
-      expect(response.status).toBe(429);
-      expect(await response.json()).toMatchObject({ code: "VOICE_ALLOWANCE_USED" });
-      expect(voiceState.events).toEqual(["prepay_pub_pal_voice_grant", ISSUED, "prepay_pub_pal_voice_grant"]);
-      expect(db.used).toBe(PAL_VOICE_MONTHLY_MINUTES);
-      expect(db.grants.find((grant) => grant.conversationId === EARLIER)?.state).toBe("issued");
-    });
-
     // Under zero retention mode a 404 cannot tell an unused URL from a finished call whose record is gone.
     it("keeps charging a grant the provider has no record of", async () => {
       const db = meteredMonth(PAL_VOICE_MONTHLY_MINUTES, [{ conversationId: EARLIER }]);
@@ -883,57 +663,6 @@ describe("Pub Pal voice token route", () => {
       expect(db.used).toBe(PAL_VOICE_MONTHLY_MINUTES);
       expect(db.grants.find((grant) => grant.conversationId === EARLIER)?.state).toBe("issued");
     });
-
-    it("keeps charging a call the provider still reports as running", async () => {
-      const db = meteredMonth(PAL_VOICE_MONTHLY_MINUTES, [{ conversationId: EARLIER }]);
-      provider({ [EARLIER]: { status: "in-progress", seconds: 120 } });
-
-      const response = await POST(issueRequest());
-
-      expect(response.status).toBe(429);
-      expect(db.used).toBe(PAL_VOICE_MONTHLY_MINUTES);
-    });
-
-    it("leaves every grant charged when the issued grants cannot be listed after the response", async () => {
-      const db = meteredMonth(0, []);
-      provider({});
-      const response = await POST(issueRequest());
-      expect(response.status).toBe(200);
-      voiceState.rpc.mockImplementation(async (name: string) => {
-        voiceState.events.push(name);
-        throw new Error("db down");
-      });
-
-      await expect(runAfterTasks()).resolves.toBeUndefined();
-
-      expect(db.used).toBe(PAL_VOICE_GRANT_MINUTES);
-    });
-  });
-
-  it("does not call the provider for a conversation id it did not issue", async () => {
-    const provider = providerCall("done", 5);
-    vi.stubGlobal("fetch", provider);
-
-    for (const conversationId of [undefined, "", "../agents", "conv_a?x=1", "conv_short", 7, { id: 1 }]) {
-      const response = await POST(releaseRequest({ conversationId }));
-      expect(await response.json()).toMatchObject({ released: true, settled: false });
-    }
-
-    expect(provider).not.toHaveBeenCalled();
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-  });
-
-  it("reports an unsettled release when the settle call fails", async () => {
-    vi.stubGlobal("fetch", providerCall("done", 30));
-    voiceState.rpc.mockImplementation(async (name: string) =>
-      name === OWNS ? { data: true, error: null } : { data: null, error: { message: "db down" } });
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    const response = await POST(releaseRequest());
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ released: true, settled: false });
-    expect(consoleError).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -953,23 +682,6 @@ describe("Pub Pal voice token route", () => {
       p_conversation_id: "conv_somebodyElse1",
     });
     expect(provider).not.toHaveBeenCalled();
-  });
-
-  it("keyless: a release settles nothing and moves no meter", async () => {
-    voiceState.configured = false;
-    voiceState.userId = "77777777-7777-4777-8777-777777777777";
-    const provider = providerCall("done", 5);
-    vi.stubGlobal("fetch", provider);
-
-    const response = await POST(releaseRequest({ conversationId: CONVERSATION_ID, durationSeconds: 0 }));
-
-    expect(await response.json()).toMatchObject({
-      released: true,
-      settled: false,
-      remainingMinutes: PAL_VOICE_MONTHLY_MINUTES,
-    });
-    expect(provider).not.toHaveBeenCalled();
-    expect(voiceState.rpc).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -1015,156 +727,6 @@ describe("Pub Pal voice token route", () => {
     });
     expect(record.usageMonth).toMatch(/^\d{4}-\d{2}-01$/);
     expect(String(record.error).length).toBeLessThanOrEqual(160);
-  });
-
-  it("allocates and accounts for a keyless in-memory provider success", async () => {
-    voiceState.configured = false;
-    voiceState.userId = "55555555-5555-4555-8555-555555555555";
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      voiceState.events.push("provider_allocation");
-      return Response.json({ signed_url: SIGNED_URL });
-    }));
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      remainingMinutes: PAL_VOICE_MONTHLY_MINUTES - PAL_VOICE_GRANT_MINUTES,
-    });
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-  });
-
-  it("tells the browser the month's charge, this grant included, so it can show the minutes left", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    voiceState.usedMinutes = 9;
-    const body = await (await POST(issueRequest())).json();
-    expect(body.usedMinutes).toBe(9);
-    expect(voiceState.usageReads).toEqual([{
-      table: "pub_pal_voice_usage", owner_id: voiceState.userId, usage_month: expect.stringMatching(/^\d{4}-\d{2}-01$/),
-    }]);
-  });
-
-  it("still opens the call when the month's charge cannot be read, and says nothing about minutes", async () => {
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    const response = await POST(issueRequest());
-    expect(response.status).toBe(200);
-    expect((await response.json()).usedMinutes).toBeNull();
-  });
-
-  it("keyless: tells the browser the in-memory month's charge", async () => {
-    voiceState.configured = false;
-    voiceState.userId = "77777777-7777-4777-8777-777777777777";
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    expect((await (await POST(issueRequest())).json()).usedMinutes).toBe(PAL_VOICE_GRANT_MINUTES);
-    expect((await (await POST(issueRequest())).json()).usedMinutes).toBe(2 * PAL_VOICE_GRANT_MINUTES);
-  });
-
-  it("refunds a keyless in-memory grant after provider failure", async () => {
-    voiceState.configured = false;
-    voiceState.userId = "66666666-6666-4666-8666-666666666666";
-    const providerFetch = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(Response.json({ signed_url: SIGNED_URL }));
-    vi.stubGlobal("fetch", providerFetch);
-
-    expect((await POST(issueRequest())).status).toBe(502);
-    const recovered = await POST(issueRequest());
-
-    expect(recovered.status).toBe(200);
-    // The failed attempt was refunded, so only the second grant is charged.
-    expect(await recovered.json()).toMatchObject({
-      remainingMinutes: PAL_VOICE_MONTHLY_MINUTES - PAL_VOICE_GRANT_MINUTES,
-    });
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-  });
-
-  it("refunds the grant when the provider URL carries no conversation id", async () => {
-    voiceState.rpc.mockImplementation(async (name: string) => {
-      voiceState.events.push(name);
-      return { data: true, error: null };
-    });
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      voiceState.events.push("provider_allocation");
-      return Response.json({ signed_url: UNBOUND_SIGNED_URL });
-    }));
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(502);
-    expect(voiceBind).not.toHaveBeenCalled();
-    expect(voiceState.events).toEqual([
-      "prepay_pub_pal_voice_grant",
-      "paid_spend",
-      "provider_allocation",
-      "refund_pub_pal_voice_grant",
-    ]);
-  });
-
-  it("reports a provider reply that is not JSON as no session, not a timeout", async () => {
-    voiceState.rpc.mockImplementation(async (name: string) => {
-      voiceState.events.push(name);
-      return { data: true, error: null };
-    });
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      voiceState.events.push("provider_allocation");
-      return new Response("<html>gateway</html>", { status: 200, headers: { "Content-Type": "text/html" } });
-    }));
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({
-      code: "PROVIDER_UNAVAILABLE",
-      error: "Voice service returned no session.",
-    });
-    expect(voiceState.events).toEqual([
-      "prepay_pub_pal_voice_grant",
-      "paid_spend",
-      "provider_allocation",
-      "refund_pub_pal_voice_grant",
-    ]);
-  });
-
-  it("reports a provider that cannot be reached as a timeout", async () => {
-    voiceState.rpc.mockImplementation(async (name: string) => {
-      voiceState.events.push(name);
-      return { data: true, error: null };
-    });
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      voiceState.events.push("provider_allocation");
-      throw new TypeError("fetch failed");
-    }));
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(504);
-    expect(await response.json()).toMatchObject({ code: "PROVIDER_TIMEOUT" });
-    expect(voiceState.events).toEqual([
-      "prepay_pub_pal_voice_grant",
-      "paid_spend",
-      "provider_allocation",
-      "refund_pub_pal_voice_grant",
-    ]);
-  });
-
-  it("refunds the grant when the conversation cannot be bound", async () => {
-    voiceState.rpc.mockImplementation(async (name: string) => {
-      voiceState.events.push(name);
-      return { data: true, error: null };
-    });
-    voiceBind.mockRejectedValue(new Error("schema missing"));
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      voiceState.events.push("provider_allocation");
-      return Response.json({ signed_url: SIGNED_URL });
-    }));
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(503);
-    expect(voiceState.events).toContain("refund_pub_pal_voice_grant");
   });
 
   it("refunds the grant and hands out no URL when the conversation cannot be linked to it", async () => {

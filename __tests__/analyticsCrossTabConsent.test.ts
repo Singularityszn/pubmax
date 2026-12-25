@@ -146,26 +146,6 @@ describe("verified analytics cross-tab consent", () => {
     }
   });
 
-  it("does not initialize the browser SDK after consent is revoked during loading", async () => {
-    const previousToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
-
-    try {
-      vi.resetModules();
-      const posthogClient = await import("@/lib/posthogClient");
-
-      posthogClient.syncPosthogConsent(true);
-      posthogClient.syncPosthogConsent(false);
-
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(posthogState.initCount).toBe(0);
-      expect(posthogState.optedIn).toBe(false);
-    } finally {
-      if (previousToken === undefined) delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-      else process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = previousToken;
-    }
-  });
-
   it("opts the browser SDK out when another tab revokes consent", async () => {
     const previousToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
     process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";

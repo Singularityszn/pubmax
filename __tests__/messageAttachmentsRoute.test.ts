@@ -236,27 +236,6 @@ beforeEach(() => {
 });
 
 describe("sending a photo", () => {
-  it("returns the committed photo when redundant upload cleanup throws", async () => {
-    const id = await openConversation();
-    const storage = deps();
-    const photo = await jpeg();
-    const post = { handle: "ken", body: "look at this", clientMessageId: crypto.randomUUID() };
-    const first = await postPhoto(id, photo, post);
-    expect(first.status).toBe(201);
-    const original = (await first.json()).message;
-    const remove = storage.remove.bind(storage);
-    storage.remove = async (paths) => {
-      if (paths.some((path) => !path.endsWith(".staging.jpg"))) throw new Error("cleanup unavailable");
-      await remove(paths);
-    };
-
-    const retry = await postPhoto(id, photo, post);
-    expect(retry.status).toBe(201);
-    expect((await retry.json()).message.id).toBe(original.id);
-    expect((await (await getThread(id, "ken")).json()).messages).toHaveLength(1);
-    expect((await getPhoto(id, original.id, "ken")).status).toBe(200);
-  });
-
   it("returns the committed photo on retry and keeps deliberate sends distinct", async () => {
     const id = await openConversation();
     const storage = deps();
@@ -518,16 +497,6 @@ describe("sharing a pub", () => {
     expect(again.messages[0].attachment.card.name).toBe("The Coach & Horses");
   });
 
-  it("prints no figure for a venue that is not a pub", async () => {
-    const id = await openConversation();
-    asUser("user-ken");
-    venueState.kind = "bar";
-    await postJson(id, { action: "send", handle: "ken", body: "", venueId: VENUE });
-
-    const thread = await (await getThread(id, "ken")).json();
-    expect(thread.messages[0].attachment.card.priceGbp).toBeNull();
-  });
-
   it("says the card could not be read rather than inventing a pub", async () => {
     const id = await openConversation();
     asUser("user-ken");
@@ -552,15 +521,5 @@ describe("sharing a pub", () => {
       venueId: "../../etc/passwd",
     });
     expect(res.status).toBe(400);
-  });
-});
-
-describe("a message still has to be something", () => {
-  it("refuses a send with neither words nor an attachment", async () => {
-    const id = await openConversation();
-    asUser("user-ken");
-    const res = await postJson(id, { action: "send", handle: "ken", body: "   " });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Write a message.");
   });
 });

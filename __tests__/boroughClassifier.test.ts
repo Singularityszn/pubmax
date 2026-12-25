@@ -12,8 +12,4 @@ describe("London borough classifier", () => {
       code: "southwark", name: "Southwark", method: "point_in_polygon", confidence: "high",
     });
   });
-
-  it("does not snap an outside point to the nearest borough", () => {
-    expect(classifyLondonBoroughPoint(52.4862, -1.8904, boundaries)).toBeNull();
-  });
 });

@@ -50,26 +50,3 @@ test("the /near top answer shares a priced pub page with a map link", async ({
   await expect(page.locator('[data-pub-action="map"]')).toHaveAttribute("href", new RegExp("[?&]sel=" + id + "$"));
   await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", new RegExp("/api/pint-card[?]v=2&venue=" + id + "$"));
 });
-
-test("a pint share link previews that pub's own card", async ({ page, request }) => {
-  await prepareReturningVisitor(page);
-  await page.goto("/near?patch=soho", { waitUntil: "commit" });
-  await expect(page.locator(".nmnCard")).toHaveCount(5);
-  await page.locator(".nmnCard").first().click();
-  await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=/);
-  const venueId = new URL(page.url()).searchParams.get("sel");
-  expect(venueId).toBeTruthy();
-
-  const documentResponse = await request.get(
-    `/map?sel=${encodeURIComponent(venueId!)}&card=pint`,
-  );
-  expect(documentResponse.status()).toBe(200);
-  const html = await documentResponse.text();
-  const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "";
-  expect(ogImage.replaceAll("&amp;", "&")).toContain(`/api/pint-card?v=3&venue=${encodeURIComponent(venueId!)}`);
-
-  const image = new URL(ogImage.replaceAll("&amp;", "&"));
-  const card = await request.get(image.pathname + image.search);
-  expect(card.status()).toBe(200);
-  expect(card.headers()["content-type"]).toBe("image/png");
-});

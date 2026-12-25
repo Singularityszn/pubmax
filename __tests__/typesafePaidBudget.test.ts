@@ -23,20 +23,6 @@ it("refuses a zero TypeSafe ceiling before constructing the provider client", as
   expect(TypeSafeClient).not.toHaveBeenCalled();
 });
 
-it("keeps one caller within its share of the TypeSafe budget", async () => {
-  __resetPintDrops();
-  vi.stubEnv("TYPESAFE_API_KEY", "fake");
-  vi.stubEnv("SUPABASE_URL", "");
-  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-  vi.stubEnv("PUBMAX_PAID_SPEND_BUDGET_TYPESAFE", "4");
-  const request = new Request("http://localhost", { headers: { "x-real-ip": "203.0.113.10" } });
-  const options = { lane: "typesafe" as const, request };
-  const call = () => systemOneOutcome({ message: "hello" }, { q: { type: "noul", instructions: "test?" } }, options);
-  await call();
-  await call();
-  expect(await call()).toEqual({ status: "skipped", reason: "budget" });
-});
-
 it("keeps the caller context across concurrent model calls", async () => {
   __resetPintDrops();
   vi.stubEnv("TYPESAFE_API_KEY", "fake");

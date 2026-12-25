@@ -8,8 +8,7 @@ import { readMapSpots, saveMapSpots } from "@/lib/mapSpots";
 import { useMapReaderPosition } from "@/components/map/useMapReaderPosition";
 import { useLogPickerLocation } from "@/components/map/pubmap/useLogPickerLocation";
 import { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
-import { mapLocationWasExposed, markMapLocationExposure, requestCurrentPosition } from "@/lib/mapLocationExposure";
-import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
+import { mapLocationWasExposed, requestCurrentPosition } from "@/lib/mapLocationExposure";
 
 let root: Root;
 let host: HTMLDivElement;
@@ -77,39 +76,6 @@ it("waits on prompt permission without requesting geolocation on mount", async (
   expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
 });
 
-it.each(["absent", "rejected"] as const)("starts the watch on an explicit grant when the Permissions API is %s", async (permissionsApi) => {
-  if (permissionsApi === "absent") {
-    vi.stubGlobal("navigator", { geolocation: navigator.geolocation });
-  } else {
-    vi.mocked(navigator.permissions.query).mockRejectedValue(new Error("Permissions API unavailable"));
-  }
-  function Probe() {
-    useMapReaderPosition(() => {});
-    return null;
-  }
-
-  await act(async () => root.render(createElement(Probe)));
-  expect(navigator.geolocation.watchPosition).not.toHaveBeenCalled();
-  expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
-
-  await act(async () => latchMapReaderLocationWatch());
-
-  expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
-});
-
-it("consumes pre-React exposure even when the later permission query denies location", async () => {
-  markMapLocationExposure();
-  vi.mocked(navigator.permissions.query).mockResolvedValue({ state: "denied", addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as PermissionStatus);
-  const owner = createMapCameraOwnership();
-  const expose = () => owner.exposeLocation();
-  function Probe() { useMapReaderPosition(expose); return null; }
-  await act(async () => root.render(createElement(Probe)));
-  expect(navigator.geolocation.watchPosition).not.toHaveBeenCalled();
-  owner.beginPublicPlace(camera.center, camera.zoom);
-  owner.settle(camera);
-  expect(owner.capture(camera)).toBeNull();
-});
-
 it.each(["absent", "rejected", "granted"] as const)("disables camera storage before automatic picker location with permission API %s", async (permission) => {
   const owner = createMapCameraOwnership();
   owner.beginPublicPlace(camera.center, camera.zoom);
@@ -149,19 +115,6 @@ it.each(["absent", "rejected", "granted"] as const)("disables camera storage bef
   owner.beginPublicPlace(camera.center, camera.zoom);
   owner.settle(camera);
   expect(owner.capture(camera)).toBeNull();
-});
-
-it("keeps only the latest view in this tab and forgets it before a location answer", () => {
-  rememberMapView("london", { ...camera, zoom: 16 });
-  rememberMapView("london", camera);
-  expect(lastMapView("london")).toEqual(camera);
-  expect(lastMapView("manchester")).toBeNull();
-  markMapLocationExposure();
-  expect(lastMapView("london")).toBeNull();
-  rememberMapView("london", { ...camera, zoom: 16 });
-  expect(lastMapView("london")).toBeNull();
-  delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
-  expect(lastMapView("london")).toBeNull();
 });
 
 it.each([

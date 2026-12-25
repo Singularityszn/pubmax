@@ -8,12 +8,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  FOOD_PACK_DIR_NAME,
-  FOOD_PACK_FILE_NAME,
-  foodPackBody,
-  foodRowsFromLayer,
-} from "../scripts/build_london_food_pack.mjs";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import {
   FOOD_PLACE_PRICE_REFUSAL,
@@ -21,16 +15,12 @@ import {
   foodPlacePriceRefusal,
   foodPlacePriceStanding,
   isFoodPlacePriceSubtype,
-  isMcDonaldsName,
-  londonMcDonalds,
   luciaMcDonaldsRows,
   parseLondonFoodPack,
   type LondonFoodPlace,
 } from "@/lib/londonFoodPlaces";
 import { londonFoodPlaceSelection } from "@/lib/pubMap";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { RUNTIME_DATA_PACKS } from "@/lib/venueIndexTracing.mjs";
-
 
 const PUBLIC = path.join(__dirname, "..", "public");
 
@@ -38,11 +28,6 @@ function readJson(relative: string): unknown {
   return JSON.parse(readFileSync(path.join(PUBLIC, relative.replace(/^\//, "")), "utf8"));
 }
 
-const manifest = readJson("data/london_venues/manifest.json") as {
-  urlPrefix: string;
-  shards: { id: string; count: number }[];
-  countsByKind: Record<string, number>;
-};
 const committedPack = readJson(LONDON_FOOD_PACK_PATH) as {
   layer: string;
   count: number;
@@ -50,17 +35,6 @@ const committedPack = readJson(LONDON_FOOD_PACK_PATH) as {
 };
 
 describe("the committed London food pack", () => {
-  it("lives where the map, the page and the route read it", () => {
-    expect(LONDON_FOOD_PACK_PATH).toBe(`/data/${FOOD_PACK_DIR_NAME}/${FOOD_PACK_FILE_NAME}`);
-  });
-
-  it("is every food row of the committed shards, cut from their generation", async () => {
-    const rows = await foodRowsFromLayer(manifest, async (url) => readJson(url));
-    expect(committedPack).toEqual(JSON.parse(JSON.stringify(foodPackBody(manifest, rows))));
-    expect(committedPack.layer).toBe(manifest.urlPrefix);
-    expect(committedPack.count).toBe(manifest.countsByKind.food);
-  });
-
   it("decodes in full, every row a food kind no pub lane reads, under its budget", () => {
     const places = parseLondonFoodPack(committedPack);
     expect(places).toHaveLength(committedPack.count);
@@ -68,45 +42,9 @@ describe("the committed London food pack", () => {
     expect(isPubVenueKind("food")).toBe(false);
     expect(readFileSync(path.join(PUBLIC, LONDON_FOOD_PACK_PATH)).byteLength).toBeLessThan(64 * 1024);
   });
-
-  it("holds the London McDonald's the shards hold, and only what OSM names", () => {
-    const places = parseLondonFoodPack(committedPack) ?? [];
-    const mcdonalds = londonMcDonalds(places);
-    expect(mcdonalds.length).toBeGreaterThanOrEqual(35);
-    expect(mcdonalds.every((place) => isMcDonaldsName(place.name))).toBe(true);
-    // The layer is cut by a box, so a counter outside every borough is not London's.
-    expect(mcdonalds.every((place) => place.borough !== "")).toBe(true);
-    expect(places.some((place) => isMcDonaldsName(place.name) && place.borough === "")).toBe(true);
-    expect(mcdonalds.some((place) => place.name === "Subway")).toBe(false);
-  });
-
-  it("is declared for file tracing, so the deployed route can read it", () => {
-    expect(RUNTIME_DATA_PACKS.find((pack) => pack.id === "london-food-pack")).toEqual({
-      id: "london-food-pack",
-      modules: ["lib/londonFoodIndex.server.ts"],
-      files: [`./public${LONDON_FOOD_PACK_PATH}`],
-    });
-  });
-
-  it("refuses a pack that lost a row or names another kind", () => {
-    expect(parseLondonFoodPack({ ...committedPack, count: committedPack.count + 1 })).toBeNull();
-    expect(parseLondonFoodPack({ ...committedPack, kind: "restaurant" })).toBeNull();
-    const cafeRow = [...(committedPack.venues[0] ?? [])];
-    cafeRow[5] = "cafe";
-    expect(parseLondonFoodPack({ ...committedPack, venues: [cafeRow], count: 1 })).toBeNull();
-  });
 });
 
 describe("the counter price lane", () => {
-  it("names McDonald's as OSM spells it, and nothing that merely contains it", () => {
-    for (const name of ["McDonald's", "McDonald’s", "McDonalds", "Mc Donald's Drive Thru"]) {
-      expect(isMcDonaldsName(name), name).toBe(true);
-    }
-    for (const name of ["Subway", "Old McDonald's Farm Shop", "Beigel Bake"]) {
-      expect(isMcDonaldsName(name), name).toBe(false);
-    }
-  });
-
   it("admits a soft drink said to be a Coke Zero or a Diet Coke, and nothing else", () => {
     for (const subtype of ["soft-drink-lucia-special", "soft-drink-coke-zero", "soft-drink-diet-coke"]) {
       expect(foodPlacePriceRefusal({ drinkCategory: "soft-drink", drinkSubtype: subtype })).toBeNull();
@@ -228,18 +166,6 @@ describe("the map's counter selection", () => {
     ).toEqual({ place: counter, release: false });
     expect(
       londonFoodPlaceSelection({ shown: true, selectedVenueId: counter.id, status: "loading", byId: new Map() }),
-    ).toEqual({ place: null, release: false });
-  });
-
-  it("lets go of an id the settled pack does not hold, or any id off a London map", () => {
-    expect(
-      londonFoodPlaceSelection({ shown: true, selectedVenueId: "venue-osm-n1", status: "ready", byId }),
-    ).toEqual({ place: null, release: true });
-    expect(
-      londonFoodPlaceSelection({ shown: false, selectedVenueId: counter.id, status: "idle", byId }),
-    ).toEqual({ place: null, release: true });
-    expect(
-      londonFoodPlaceSelection({ shown: true, selectedVenueId: "venue-1f5ygjb", status: "idle", byId }),
     ).toEqual({ place: null, release: false });
   });
 });

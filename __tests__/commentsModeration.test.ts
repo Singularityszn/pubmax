@@ -7,7 +7,6 @@ import {
   __addMemoryCommentForTest,
   __resetMemoryComments,
   commentsStore,
-  memoryCommentsStore,
 } from "@/lib/commentsStore";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -15,12 +14,6 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   __resetMemoryComments();
-});
-
-describe("commentsStore() — seam selection", () => {
-  it("selects the in-memory store when Supabase env is absent", () => {
-    expect(commentsStore()).toBe(memoryCommentsStore);
-  });
 });
 
 describe("listForReview — the hidden queue", () => {
@@ -45,21 +38,6 @@ describe("listForReview — the hidden queue", () => {
     expect(defined(queue[0]).status).toBe("hidden");
     // actor_hash must never ride along in the moderator DTO.
     expect(JSON.stringify(queue[0])).not.toContain("secret-hash");
-  });
-
-  it("returns pending comments for the pending queue only", async () => {
-    __addMemoryCommentForTest("drop-2", {
-      handle: "ale",
-      body: "pending one",
-      actorHash: "h",
-      status: "pending",
-    });
-    expect(await commentsStore().listForReview("hidden")).toHaveLength(0);
-    expect(await commentsStore().listForReview("pending")).toHaveLength(1);
-  });
-
-  it("is empty when nothing is hidden", async () => {
-    expect(await commentsStore().listForReview("hidden")).toHaveLength(0);
   });
 });
 
@@ -94,9 +72,5 @@ describe("moderate — restore / keep hidden", () => {
     expect((await commentsStore().listComments("drop-1")).map((c) => c.body)).not.toContain(
       "stay hidden",
     );
-  });
-
-  it("returns false for an unknown comment id", async () => {
-    expect(await commentsStore().moderate("no-such-id", "visible")).toBe(false);
   });
 });

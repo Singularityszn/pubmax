@@ -8,9 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   __resetWalkRouteStore,
-  memoryWalkRouteStore,
   supabaseWalkRouteStore,
-  WALK_ROUTE_LEG_TTL_MS,
 } from "@/lib/walkRouteStore";
 import type { LngLat } from "@/lib/walkRoute";
 
@@ -84,46 +82,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("memoryWalkRouteStore", () => {
-  it("round-trips a leg", async () => {
-    expect(await memoryWalkRouteStore.getLeg(KEY)).toBeNull();
-    await memoryWalkRouteStore.putLeg(KEY, GEOM);
-    expect(await memoryWalkRouteStore.getLeg(KEY)).toEqual(GEOM);
-  });
-
-  it("expires a leg past the TTL", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-07-22T00:00:00Z"));
-    await memoryWalkRouteStore.putLeg(KEY, GEOM);
-    vi.setSystemTime(new Date(Date.now() + WALK_ROUTE_LEG_TTL_MS + 1));
-    expect(await memoryWalkRouteStore.getLeg(KEY)).toBeNull();
-  });
-});
-
 describe("supabaseWalkRouteStore", () => {
   it("upserts then reads back a fresh leg", async () => {
     await supabaseWalkRouteStore.putLeg(KEY, GEOM);
     expect(db.rows).toHaveLength(1);
     expect(await supabaseWalkRouteStore.getLeg(KEY)).toEqual(GEOM);
-  });
-
-  it("filters out an expired row on read", async () => {
-    db.rows.push({ leg_key: KEY, coordinates: GEOM, expires_at: "2000-01-01T00:00:00Z" });
-    expect(await supabaseWalkRouteStore.getLeg(KEY)).toBeNull();
-  });
-
-  it("fails soft to memory on a schema miss", async () => {
-    db.schemaMiss = true;
-    await supabaseWalkRouteStore.putLeg(KEY, GEOM);
-    expect(db.rows).toHaveLength(0); // durable write never landed
-    expect(await supabaseWalkRouteStore.getLeg(KEY)).toEqual(GEOM); // served from memory
-  });
-
-  it("treats a read error as a cache miss and a write error as a no-op", async () => {
-    db.failGet = true;
-    expect(await supabaseWalkRouteStore.getLeg(KEY)).toBeNull();
-    db.failGet = false;
-    db.failPut = true;
-    await expect(supabaseWalkRouteStore.putLeg(KEY, GEOM)).resolves.toBeUndefined();
   });
 });

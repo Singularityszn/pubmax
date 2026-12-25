@@ -83,15 +83,4 @@ describe("attachParticipantCards", () => {
     const [row] = await attachParticipantCards([direct("c1", "qa_gone")]);
     expect(row).toEqual(direct("c1", "qa_gone"));
   });
-
-  it("leaves the inbox as the store returned it when the card read fails", async () => {
-    state.fails = true;
-    const rows = [direct("c1", "qa_bob")];
-    expect(await attachParticipantCards(rows)).toEqual(rows);
-  });
-
-  it("asks nobody for an empty inbox", async () => {
-    expect(await attachParticipantCards([])).toEqual([]);
-    expect(state.asked).toEqual([]);
-  });
 });

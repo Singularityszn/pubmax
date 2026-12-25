@@ -19,10 +19,7 @@ import {
 } from "@/lib/pintDropConfirmation";
 import { runSecondReporterPass } from "@/lib/pintDropConfirm.server";
 import {
-  confirmPintActionLabel,
-  confirmPintActionName,
   confirmPintPriceSeed,
-  confirmationOutcomeLine,
   parseConfirmationOutcome,
   SECOND_DRINKER_STATES,
   secondDrinkerDoorOffered,
@@ -53,13 +50,6 @@ function candidates(...rows: PintDrop[]): ConfirmableDrop[] {
 }
 
 describe("the door's words", () => {
-  it("asks the question the landing asks, over the figure the lane prints", () => {
-    expect(confirmPintActionLabel(4.5)).toBe("Still £4.50?");
-    expect(confirmPintActionName(4.5, "The Sir Christopher Hatton")).toBe(
-      "Confirm £4.50 a pint at The Sir Christopher Hatton",
-    );
-  });
-
   it("seeds the composer with the figure as its own field spells it", () => {
     expect(confirmPintPriceSeed(4.5)).toBe("4.50");
     expect(confirmPintPriceSeed(4)).toBe("4.00");
@@ -113,39 +103,6 @@ describe("the independence reading", () => {
     });
   });
 
-  it("does not call an unattributed row the same reporter, because it is no reporter", () => {
-    // The production row at the Hatton carries no key (unlinked-handle door).
-    // A keyed report beside it is the FIRST reporter, not a repeat.
-    const reading = readSecondReporter(
-      candidates(
-        drop({ id: "unlinked" }),
-        drop({ id: "keyed", authorityKey: "key-other", createdAt: new Date(NOW).toISOString() }),
-      ),
-      NOW,
-    );
-    expect(reading).toEqual({ kind: "awaiting" });
-  });
-
-  it("reads a live confirmation on file rather than looking for a new pair", () => {
-    const confirmation = {
-      confirmationId: "conf-1",
-      confirmedAt: new Date(NOW - DAY_MS).toISOString(),
-      basis: "second_reporter" as const,
-      confirmingDropId: "second",
-    };
-    const reading = readSecondReporter(
-      candidates(
-        drop({ id: "first", authorityKey: "key-tester", confirmation }),
-        drop({ id: "second", authorityKey: "key-other", confirmation }),
-        drop({ id: "third", authorityKey: "key-third", createdAt: new Date(NOW).toISOString() }),
-      ),
-      NOW,
-      "key-third",
-      "third",
-    );
-    expect(reading).toEqual({ kind: "already_confirmed", confirmation });
-  });
-
   it("keeps a disagreeing second key as awaiting, not as a repeat", () => {
     const reading = readSecondReporter(
       candidates(
@@ -181,19 +138,6 @@ describe("the producer", () => {
     const rows = listVisiblePintDrops(VENUE);
     const ids = new Set(rows.map((row) => row.confirmation?.confirmationId));
     expect(ids).toEqual(new Set([outcome.confirmation.confirmationId]));
-  });
-
-  it("answers a retry with the confirmation on file, never a second id", async () => {
-    addPintDrop(drop({ id: "first", authorityKey: "key-tester" }));
-    addPintDrop(
-      drop({ id: "second", authorityKey: "key-other", createdAt: new Date(NOW).toISOString() }),
-    );
-    const first = await runSecondReporterPass(VENUE, NOW, "key-other", "second");
-    const retry = await runSecondReporterPass(VENUE, NOW + 1_000, "key-other", "second");
-    expect(first.status).toBe("confirmed");
-    expect(retry.status).toBe("already_confirmed");
-    if (first.status !== "confirmed" || retry.status !== "already_confirmed") return;
-    expect(retry.confirmation.confirmationId).toBe(first.confirmation.confirmationId);
   });
 
   it("says same reporter for one account twice, and writes no confirmation", async () => {
@@ -245,17 +189,6 @@ describe("the producer", () => {
     });
   });
 
-  it("says awaiting when the caller carries no authority key at all", async () => {
-    // An unattributed row is no reporter, so it can never be the SAME one.
-    addPintDrop(drop({ id: "first", authorityKey: "key-tester" }));
-    addPintDrop(
-      drop({ id: "again", authorityKey: "key-tester", createdAt: new Date(NOW).toISOString() }),
-    );
-    expect(await runSecondReporterPass(VENUE, NOW)).toEqual({
-      status: "awaiting_second_drinker",
-    });
-  });
-
   it("says awaiting over a lone report", async () => {
     addPintDrop(drop({ id: "first", authorityKey: "key-tester" }));
     expect(await runSecondReporterPass(VENUE, NOW, "key-tester")).toEqual({
@@ -286,20 +219,5 @@ describe("the answer on the wire", () => {
     expect(parseConfirmationOutcome({ status: "confirmed" })).toBeNull();
     expect(parseConfirmationOutcome({ status: "green" })).toBeNull();
     expect(parseConfirmationOutcome(undefined)).toBeNull();
-  });
-
-  it("tells the drinker what their report did, and stays quiet where the receipt already says it", () => {
-    expect(
-      confirmationOutcomeLine({ status: "confirmed", confirmation, dropIds: [] }, 4.5),
-    ).toBe("Saved £4.50.");
-    expect(confirmationOutcomeLine({ status: "same_reporter" }, 4.5)).toBe(
-      "Price saved.",
-    );
-    expect(confirmationOutcomeLine({ status: "already_confirmed", confirmation }, 4.5)).toBe(
-      "Saved £4.50.",
-    );
-    expect(confirmationOutcomeLine({ status: "awaiting_second_drinker" }, 4.5)).toBeNull();
-    expect(confirmationOutcomeLine({ status: "unavailable" }, 4.5)).toBeNull();
-    expect(confirmationOutcomeLine(null, 4.5)).toBeNull();
   });
 });

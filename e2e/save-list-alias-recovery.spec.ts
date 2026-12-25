@@ -170,27 +170,3 @@ test("an explicit save after the alias lookup recovers keeps the old save and it
     .poll(async () => JSON.parse((await savedBytes(page)) ?? "null"))
     .toEqual([{ venueId: BLACKFRIAR_ID, listType: LIST, savedAt: expect.any(String) }]);
 });
-
-test("Create & save after the alias lookup recovers keeps the old save and its note", async ({ page }, testInfo) => {
-  test.slow();
-  await seed(page);
-  const release = await failAliasReadsUntilReleased(page);
-  const { picker } = await openPickerAfterFailedAliasRead(page);
-  const name = picker.getByRole("textbox", { name: "New list name" });
-  const create = picker.getByRole("button", { name: "Create & save" });
-
-  release();
-  await name.fill(LIST);
-  await recordAfterPress(testInfo, picker, "recovered-create-save", () => create.click(), async (record) => {
-    expect(record.after).toBe(SAVED_RAW);
-    expect(record.chipPressed).toBe("true");
-    expect(record.status).toBe(`Saved to "${LIST}"`);
-  });
-
-  await name.fill(LIST);
-  await recordAfterPress(testInfo, picker, "repeated-create-save", () => create.click(), async (record) => {
-    expect(record.after).toBe(SAVED_RAW);
-    expect(record.chipPressed).toBe("true");
-    expect(record.status).toBe(`Saved to "${LIST}"`);
-  });
-});

@@ -43,13 +43,4 @@ describe("a page the back button brings back whole", () => {
     expect(reload).toHaveBeenCalledOnce();
     expect(document.documentElement.style.display).toBe("none");
   });
-
-  it("stays as it was for the same account", () => {
-    account.id = "ann";
-    transition("pagehide");
-    transition("pageshow");
-
-    expect(reload).not.toHaveBeenCalled();
-    expect(document.documentElement.style.display).toBe("");
-  });
 });

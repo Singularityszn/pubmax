@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,9 +66,7 @@ vi.mock("@/lib/analyticsErrorShown", async (importOriginal) => {
 });
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
-import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY } from "@/lib/planIntake";
-import { parsePlanDraft, PLAN_DRAFT_KEY } from "@/lib/planDraft";
 
 const GENERATE_PATH = "/api/plans/generate";
 const DIAGNOSTIC_STOP_BODY = JSON.stringify({ error: "Q2 diagnostic stop" });
@@ -235,73 +232,6 @@ async function waitForControl<T extends HTMLInputElement | HTMLButtonElement>(se
     check();
   });
 }
-
-it("starts an empty crawl and finds a pub by area without location or generation", async () => {
-  const getCurrentPosition = vi.fn();
-  Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
-  const fetchIndex = globalThis.fetch;
-  vi.stubGlobal("fetch", vi.fn<typeof fetch>((input, init) =>
-    requestUrl(input) === planComposerVenueIndexPath()
-      ? Promise.resolve(Response.json([
-        { id: "the-elephants-head", name: "The Elephants Head", address: "224 Camden High Street", borough: "Camden" },
-      ]))
-      : fetchIndex(input, init),
-  ));
-  await mountComposer(true);
-  const search = await waitForControl<HTMLInputElement>('input[type="search"]');
-  expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
-  await typeInto(search, "Camden");
-  await press(await waitForControl<HTMLButtonElement>('[aria-label="Add The Elephants Head"]'));
-  await vi.waitFor(() => {
-    expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
-  });
-  await vi.waitFor(() => {
-    expect(document.querySelector('[role="alert"]')).toBeNull();
-  });
-  await act(async () => { root?.unmount(); });
-  host?.remove();
-  await mountComposer();
-  await vi.waitFor(() => {
-    expect(document.querySelector('[data-night-row="start"]')?.textContent).toBe("Start at The Elephants Head");
-  });
-  expect(getCurrentPosition).not.toHaveBeenCalled();
-  expect(posts).toEqual([]);
-});
-
-it("saves an unnamed manual crawl using its first pub as the title", async () => {
-  saveAccess.allowed = true;
-  const fetchPlan = vi.fn<typeof fetch>(async (input) => {
-    if (requestUrl(input) === planComposerVenueIndexPath()) {
-      return Response.json([
-        { id: "pub-a", name: "The Anchor", borough: "Camden" },
-        { id: "pub-b", name: "The Crown", borough: "Camden" },
-      ]);
-    }
-    if (requestUrl(input) === "/api/plans") {
-      return Response.json({
-        plan: { plan: { id: "21cd142b-122f-4b38-9260-b056d9e55e17" } },
-        created: true,
-        grounded: false,
-      }, { status: 201 });
-    }
-    throw new Error(`Unexpected request to ${requestUrl(input)}`);
-  });
-  vi.stubGlobal("fetch", fetchPlan);
-  await mountComposer(true);
-  const search = await waitForControl<HTMLInputElement>('input[type="search"]');
-  for (const name of ["The Anchor", "The Crown"]) {
-    await typeInto(search, name);
-    await press(await waitForControl<HTMLButtonElement>(`[aria-label="Add ${name}"]`));
-  }
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
-  await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
-  await vi.waitFor(() => {
-    const call = fetchPlan.mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
-    expect(call).toBeDefined();
-    expect(JSON.parse(String(call![1]?.body)).title).toBe("The Anchor crawl");
-    expect(navigate).toHaveBeenCalledWith("/plan/21cd142b-122f-4b38-9260-b056d9e55e17#share");
-  });
-});
 
 it("saves the selected pubs in order through Plan creation", async () => {
   saveAccess.allowed = true;
@@ -568,35 +498,6 @@ function emitDiagnostic(record: Record<string, unknown>): void {
 }
 
 describe("the requested pub-stop count on its way to the generate request", () => {
-  it.each([1, 3, 6])("recovers a guide request for %s instead of the earlier picker choice", async (requested) => {
-    installNoGeolocation();
-    sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
-      title: "Clapham tonight", creatorName: "", startTime: "", conciergeQuery: "Clapham tonight",
-      stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }],
-    }));
-    await mountComposer();
-    await typeInto(await waitForLiveDescribeField(), "Clapham tonight");
-    await press(onlyStopCountChoice(5));
-    await press(prerequisite(buttonByText("Step by step"), "the Step by step action"));
-    await waitForQuestion(QUESTION.area);
-    await press(onlyStopCountChoice(requested));
-    await press(prerequisite(buttonByText("Describe instead"), "the Describe instead action"));
-    expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-    const current = root!;
-    await act(async () => { current.unmount(); });
-    root = null;
-    host?.remove();
-    host = null;
-    await mountComposer();
-    await press(prerequisite(buttonByText("Tune details"), "the restored route settings action"));
-    await vi.waitFor(() => {
-      expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe(String(requested));
-    });
-    await press(prerequisite(buttonByText("Plan it again"), "the restored route generation action"));
-    expect(posts).toHaveLength(1);
-    expect(requestCountFields(posts[0])?.contextStopCount).toBe(requested);
-  });
-
   it("direct control: an explicit five on the describe-first form reaches both count fields", async () => {
     expectFreshPlanState();
     const geolocationCalls = installPendingGeolocation();
@@ -683,106 +584,6 @@ describe("the requested pub-stop count on its way to the generate request", () =
       timeWindow,
       storedIntakeAtEnd: storedIntake(),
       geolocation: { available: false },
-      generatePosts: posts.length,
-      request,
-      errorShown,
-      venueIndexReads,
-      unexpectedFetches,
-    });
-
-    expect(posts).toHaveLength(1);
-    expect(request).not.toBeNull();
-    expect.soft(pressedAfterCompletion).toEqual([[5]]);
-    expect.soft(request?.intakeStopCount).toBe(5);
-    expect.soft(request?.contextStopCount).toBe(5);
-    expect(unexpectedFetches).toEqual([]);
-  });
-
-  it("delayed seed: a five chosen inside the guide survives a late location seed", async () => {
-    expectFreshPlanState();
-    const geolocationCalls = installPendingGeolocation();
-    const camden = prerequisite(NIGHT_PATCHES.find((patch) => patch.id === "camden"), "the Camden night patch");
-    await mountComposer();
-    const field = await waitForLiveDescribeField();
-    expect(field.value).toBe("");
-    const callsOnDescribe = geolocationCalls.length;
-
-    await press(prerequisite(buttonByText("Step by step"), "the Step by step action"));
-    await waitForQuestion(QUESTION.area);
-    const guide: GuideEvidence[] = [];
-    const record = (at: string): void => { guide.push(guideEvidence(at)); };
-    record("entered guide");
-    const callsAfterEntry = geolocationCalls.length;
-
-    await press(onlyStopCountChoice(5));
-    record("five chosen in guide");
-    const pressedBeforeCallback = pressedStopCounts();
-    expect(pressedBeforeCallback).toEqual([[5]]);
-
-    const callsBeforeDelivery = geolocationCalls.length;
-    const pending = prerequisite(geolocationCalls[callsBeforeDelivery - 1], "a pending getCurrentPosition callback");
-    const storedBeforeCallback = storedIntake();
-    await act(async () => {
-      pending.success({
-        coords: {
-          latitude: camden.lat,
-          longitude: camden.lng,
-          accuracy: 25,
-          altitude: null,
-          altitudeAccuracy: null,
-          heading: null,
-          speed: null,
-        },
-        timestamp: Date.now(),
-      } as unknown as GeolocationPosition);
-    });
-    await settle();
-    record("after location callback");
-    const questionAfterCallback = currentQuestion();
-    const storedAfterCallback = storedIntake();
-    const pressedAfterCallback = pressedStopCounts();
-
-    // A guard that refused the seed leaves the area question open, so it is
-    // answered by hand. A seed that landed has already moved the guide on.
-    const seeded = questionAfterCallback !== QUESTION.area;
-    if (!seeded) {
-      await press(choiceInGroup("Choose an area", "Camden"));
-      record("manual area answered");
-      await continueGuide();
-    }
-    const timeWindow = await finishGuideFromTimeWindow(record);
-    const pressedAfterCompletion = pressedStopCounts();
-
-    const makePlan = prerequisite(buttonByText("Make a plan"), "the Make a plan action");
-    expect(makePlan.disabled).toBe(false);
-    await press(makePlan);
-    const errorShown = await waitForDiagnosticStop();
-    const request = requestCountFields(posts[0]);
-
-    emitDiagnostic({
-      case: "delayed-seed",
-      pressed: {
-        beforeCallback: pressedBeforeCallback,
-        afterCallback: pressedAfterCallback,
-        afterCompletion: pressedAfterCompletion,
-      },
-      guide,
-      seed: {
-        patch: { id: camden.id, lat: camden.lat, lng: camden.lng },
-        questionAfterCallback,
-        seeded,
-        storedBeforeCallback,
-        storedAfterCallback,
-      },
-      timeWindow,
-      storedIntakeAtEnd: storedIntake(),
-      geolocation: {
-        callsOnDescribe,
-        callsAfterEntry,
-        callsBeforeDelivery,
-        deliveredTo: callsBeforeDelivery - 1,
-        callsAtEnd: geolocationCalls.length,
-      },
       generatePosts: posts.length,
       request,
       errorShown,

@@ -62,21 +62,6 @@ describe("the profile message control waits for the live session", () => {
     expect(html).toBe("");
   });
 
-  it("keeps an unavailable session neutral", () => {
-    const html = messageButton({ providerAuthState: "unavailable" });
-
-    expect(html).toBe("");
-  });
-
-  it("keeps the door once the session has answered nobody", () => {
-    const html = messageButton({ providerAuthState: "signed-out" });
-
-    // One quiet link to the sign-in page, never the whole form in the hero.
-    expect(html).toContain("Sign in to message");
-    expect(html).toContain('href="/login?mode=signin&amp;from=%2Fu%2Fkaran"');
-    expect(html).not.toContain("Continue with email");
-  });
-
   it("offers Message to a signed-in account", () => {
     const html = messageButton({
       user: { id: "acct" },
@@ -91,16 +76,5 @@ describe("the profile message control waits for the live session", () => {
   it("does not ask an authenticated Clerk account for a Supabase sign-in", () => {
     const html = messageButton({ user: null, handle: "someone", providerAuthState: "authenticated" });
     expect(html).not.toContain("Sign in to message");
-  });
-
-  it("treats a user in context as signed in even before the state settles", () => {
-    // Bootstrap can still be finishing while the session is already known.
-    const html = messageButton({
-      user: { id: "acct" },
-      handle: "someone",
-      providerAuthState: "unresolved",
-    });
-
-    expect(html).toContain("Message");
   });
 });

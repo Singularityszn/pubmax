@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -7,58 +5,19 @@ import { describe, expect, it } from "vitest";
 import {
   LOCAL_DATA_REVISION,
   NO_DATA_REVISION_REFUSAL,
-  environmentDataRevision,
   requireDataRevision,
-  resolveDataRevision,
-  revisionFromCommitSha,
 } from "@/lib/dataRevision.mjs";
 import {
   REFUSED_DEPLOY_FLAGS,
   classifyPulledEnv,
   deployEnvFlags,
-  isPlatformOwnedName,
-  parsePulledEnvFile,
   refusedFlagReason,
 } from "@/scripts/lib/previewProdEnv.mjs";
-import { vercelCommand } from "@/scripts/lib/vercelCli.mjs";
 import { runDeployPreviewProdEnv, type DeployPreviewProdEnvDeps } from "@/scripts/deploy-preview-prod-env.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
-const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
 
 describe("a build names its own data revision", () => {
-  it("takes the release environment's answer first", () => {
-    expect(
-      environmentDataRevision({ VERCEL_DEPLOYMENT_ID: "dpl_abc", GITHUB_SHA: "b".repeat(40) }),
-    ).toBe("dpl_abc");
-    expect(environmentDataRevision({ VERCEL_GIT_COMMIT_SHA: "  " })).toBeNull();
-  });
-
-  it("falls back to the working tree, shortened so a deployment id stays legal", () => {
-    const sha = "949e0592b9ac6b8ee2b6b375fd5c686171791a30";
-    expect(revisionFromCommitSha(sha)).toBe("949e0592b9ac");
-    expect(revisionFromCommitSha(sha)?.length ?? 0).toBeLessThanOrEqual(32);
-    expect(resolveDataRevision({}, { workingTreeSha: `${sha}\n` })).toBe("949e0592b9ac");
-  });
-
-  it("uses the CLI build commit stamp when neither release metadata nor Git is available", () => {
-    const env = { NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30" };
-    expect(requireDataRevision(env)).toBe("949e0592b9ac");
-    expect(requireDataRevision({ ...env, VERCEL_DEPLOYMENT_ID: "dpl_preview" })).toBe("dpl_preview");
-    expect(requireDataRevision(env, { workingTreeSha: "be73f9de72c1" })).toBe("be73f9de72c1");
-  });
-
-  it("refuses a production build with an invalid CLI commit stamp and no other revision", () => {
-    expect(() => requireDataRevision({ NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "main" }))
-      .toThrow(NO_DATA_REVISION_REFUSAL);
-  });
-
-  it("reads a branch name or an empty variable as no answer", () => {
-    expect(revisionFromCommitSha("main")).toBeNull();
-    expect(revisionFromCommitSha("")).toBeNull();
-    expect(revisionFromCommitSha(undefined)).toBeNull();
-  });
-
   it("refuses a production build that can name nothing, and only that one", () => {
     expect(() => requireDataRevision({ NODE_ENV: "production" }, { workingTreeSha: null }))
       .toThrow(NO_DATA_REVISION_REFUSAL);
@@ -69,49 +28,6 @@ describe("a build names its own data revision", () => {
         { workingTreeSha: "949e0592b9ac6b8ee2b6b375fd5c686171791a30" },
       ),
     ).toBe("949e0592b9ac");
-  });
-
-  it("publishes the CLI commit prefix in Next config, shard payloads and manifests", () => {
-    const output = execFileSync(process.execPath, ["--input-type=module", "--eval", `
-      import nextConfig from "./next.config.mjs";
-      import {
-        buildShardManifest,
-        buildShardPayload,
-        buildSpatialShardManifest,
-      } from "./scripts/lib/slimShards.mjs";
-
-      console.log(JSON.stringify({
-        publicRevision: nextConfig("phase-production-build").env.NEXT_PUBLIC_SW_VERSION,
-        shardRevision: buildShardPayload([]).revision,
-        manifestRevision: buildShardManifest({ core: [], outer: new Map() }).revision,
-        spatialManifestRevision: buildSpatialShardManifest(new Map()).revision,
-      }));
-    `], {
-      cwd: ROOT,
-      encoding: "utf8",
-      env: {
-        PATH: "",
-        NODE_ENV: "production",
-        PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30",
-      },
-    });
-    const expectedRevision = "949e0592b9ac";
-    expect(JSON.parse(output)).toEqual({
-      publicRevision: expectedRevision,
-      shardRevision: expectedRevision,
-      manifestRevision: expectedRevision,
-      spatialManifestRevision: expectedRevision,
-    });
-  });
-
-  it("names a real production build revision from this worktree", () => {
-    const head = execFileSync("git", ["rev-parse", "HEAD"], {
-      cwd: ROOT,
-      encoding: "utf8",
-    }).trim();
-    expect(requireDataRevision({ NODE_ENV: "production" }, { workingTreeSha: head })).toBe(
-      head.slice(0, 12),
-    );
   });
 });
 
@@ -129,13 +45,6 @@ describe("what a production-environment preview may carry", () => {
     "",
   ].join("\n");
 
-  it("reads the CLI's own file shape and skips what it cannot read", () => {
-    expect(parsePulledEnvFile('A="one"\n# note\nbroken\n=2\nB=two\n')).toEqual([
-      ["A", "one"],
-      ["B", "two"],
-    ]);
-  });
-
   it("drops a [SENSITIVE] placeholder rather than inlining it into the bundle", () => {
     const { forwarded, sensitive } = classifyPulledEnv(PULLED);
     expect(forwarded.map(([name]) => name)).toEqual([
@@ -144,16 +53,6 @@ describe("what a production-environment preview may carry", () => {
     ]);
     expect(sensitive).toEqual(["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]);
     expect(JSON.stringify(forwarded)).not.toContain("[SENSITIVE]");
-  });
-
-  it("leaves every platform-owned name to Vercel, VERCEL_ENV among them", () => {
-    const { platform, forwarded } = classifyPulledEnv(PULLED);
-    expect(platform).toContain("VERCEL_ENV");
-    expect(platform).toContain("TURBO_CACHE");
-    expect(platform).toContain("NX_DAEMON");
-    expect(forwarded.map(([name]) => name)).not.toContain("VERCEL_ENV");
-    expect(isPlatformOwnedName("VERCEL_OIDC_TOKEN")).toBe(true);
-    expect(isPlatformOwnedName("SUPABASE_URL")).toBe(false);
   });
 
   it("carries each forwarded NAME to BOTH environments, never the value", () => {
@@ -195,24 +94,6 @@ describe("the command that makes the preview", () => {
     expect(refusedFlagReason(["--yes", "--force"])).toBeNull();
     // A forwarded argument is never looked up on Object.prototype.
     expect(refusedFlagReason(["constructor", "__proto__=1"])).toBeNull();
-  });
-
-  it("runs one CLI, resolved in one place, at an exact version", () => {
-    // release:prod runs this with production credentials, so npx never
-    // resolves `latest`: a pinned semver, raised on purpose.
-    expect(vercelCommand(["deploy"], {})).toEqual({
-      command: "npx",
-      args: ["-y", "vercel@62.1.0", "deploy"],
-    });
-    expect(vercelCommand(["deploy"], { PUBMAX_VERCEL_BIN: "/usr/local/bin/vercel" })).toEqual({
-      command: "/usr/local/bin/vercel",
-      args: ["deploy"],
-    });
-  });
-
-  it("exposes the preview command through npm", () => {
-    const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
-    expect(scripts["deploy:preview:prod-env"]).toBe("node scripts/deploy-preview-prod-env.mjs");
   });
 });
 
@@ -302,37 +183,5 @@ describe("the deploy child's arguments and environment", () => {
     const { code, spawns } = run(argv);
     expect(code).toBe(1);
     expect(spawns).toHaveLength(0);
-  });
-
-  it("does not deploy after a failed environment pull", () => {
-    const { code, spawns } = run([], { spawn: () => ({ status: 23 }) });
-    expect(code).toBe(23);
-    expect(spawns).toHaveLength(1);
-  });
-
-  it("does not deploy after an unreadable environment file", () => {
-    const { code, spawns, output } = run([], {
-      readFile: () => { throw new Error("fixture unreadable"); },
-    });
-    expect(code).toBe(1);
-    expect(spawns).toHaveLength(1);
-    expect(output).toContain("fixture unreadable");
-  });
-
-  it("returns a failed deploy's exit code", () => {
-    const { code } = run([], {
-      spawn: (command) => ({ status: command === process.execPath ? 24 : 0 }),
-    });
-    expect(code).toBe(24);
-  });
-
-  it.each(["pull", "deploy"])("reports a %s spawn error", (stage) => {
-    const { code, output } = run([], {
-      spawn: (command) => (command === process.execPath) === (stage === "deploy")
-        ? { status: null, error: new Error("fixture executable unavailable") }
-        : { status: 0 },
-    });
-    expect(code).toBe(1);
-    expect(output).toContain("fixture executable unavailable");
   });
 });

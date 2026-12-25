@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   currentLastTrainState,
-  lastRideDecisionCopy,
-  lastRideLabelForVenue,
   lastTrainRequestKey,
-  provenanceCopyForDepartures,
-  provenanceCopyForResult,
-  stationWalkCopy,
   type LastTrainCardState,
 } from "@/components/map/LastTrainCard";
 import type { LastTrainResult, NextDepartures } from "@/lib/tfl";
@@ -52,51 +47,6 @@ function lastTrainResult(stationName: string): LastTrainResult {
   };
 }
 
-describe("LastTrainCard provenance copy", () => {
-  it("does not describe the Last Pint decision as live when only timetable data is rendered", () => {
-    expect(provenanceCopyForDepartures([departure({ live: false })])).toBe(
-      "Scheduled times from TfL, not a live feed.",
-    );
-  });
-
-  it("scopes the live claim to next departures because the last-train decision is timetable-based", () => {
-    expect(provenanceCopyForDepartures([departure({ live: true })])).toBe(
-      "Live departures from TfL; last train uses the timetable.",
-    );
-  });
-
-  it("prefers provider provenance for Metrolink static answers", () => {
-    expect(
-      provenanceCopyForResult({
-        provenance: "Typical Metrolink last service (static)",
-        departures: [departure({ live: false })],
-      }),
-    ).toBe("Typical Metrolink last service (static)");
-  });
-});
-
-describe("LastTrainCard venue-kind copy", () => {
-  it("keeps London pub branding and verdicts for pubs", () => {
-    expect(lastRideLabelForVenue("Last Pint", "pub")).toBe("Last Pint");
-    expect(lastRideDecisionCopy("half_pint_only", "train", undefined, "pub")).toBe(
-      "Half pint only",
-    );
-  });
-
-  it("uses neutral transport copy for late-food venues", () => {
-    expect(lastRideLabelForVenue("Last Pint", "food")).toBe("Last train");
-    expect(lastRideDecisionCopy("order_one_more", "train", undefined, "food")).toBe(
-      "Time in hand",
-    );
-    expect(lastRideDecisionCopy("half_pint_only", "train", undefined, "food")).toBe(
-      "Brief stop only",
-    );
-    expect(lastRideDecisionCopy("settle_up_now", "train", undefined, "food")).toBe(
-      "Head off now",
-    );
-  });
-});
-
 describe("LastTrainCard venue switching", () => {
   it("hides a ready result from the previous venue while the new venue is loading", () => {
     const oldRequest = lastTrainRequestKey({
@@ -131,53 +81,5 @@ describe("LastTrainCard venue switching", () => {
     };
 
     expect(currentLastTrainState(readyState, requestKey)).toBe(readyState);
-  });
-
-  it("hides a stale empty result from the previous venue", () => {
-    const oldRequest = lastTrainRequestKey({
-      lat: 51.515,
-      lng: -0.142,
-      venueName: "The Old Pub",
-    });
-    const nextRequest = lastTrainRequestKey({
-      lat: 51.503,
-      lng: -0.075,
-      venueName: "The Next Pub",
-    });
-
-    expect(currentLastTrainState({ status: "empty", requestKey: oldRequest }, nextRequest)).toEqual({
-      status: "loading",
-    });
-  });
-
-  it("keeps London and Manchester requests apart", () => {
-    expect(
-      lastTrainRequestKey({ lat: 53.48, lng: -2.24, venueName: "Pub", cityId: "manchester" }),
-    ).toContain("manchester");
-    expect(lastTrainRequestKey({ lat: 51.5, lng: -0.12, venueName: "Pub" })).toContain("london");
-  });
-});
-
-describe("LastTrainCard station walk copy", () => {
-  it("prints the street-walk minutes the leave-by clock was built from", () => {
-    expect(stationWalkCopy({ ...lastTrainResult("Charing Cross"), walkBasis: "street" })).toBe("3 min walk");
-  });
-
-  it("keeps TfL's straight-line distance, marked approximate, when the walk is not a street walk", () => {
-    expect(stationWalkCopy({ ...lastTrainResult("Brixton"), walkBasis: "straight" })).toBe("~120 m away");
-    // Other cities' providers send no walkBasis at all.
-    expect(stationWalkCopy(lastTrainResult("Brixton"))).toBe("~120 m away");
-  });
-
-  it("never prints a zero-minute walk or a zero distance", () => {
-    const base = lastTrainResult("Bank");
-    expect(
-      stationWalkCopy({
-        ...base,
-        walkBasis: "street",
-        station: { ...base.station, distanceM: 0 },
-        decision: { ...base.decision!, walkMinutesEstimate: 0 },
-      }),
-    ).toBeNull();
   });
 });

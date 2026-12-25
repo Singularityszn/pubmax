@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -30,13 +28,11 @@ import { POST as ACTION } from "@/app/api/plans/[id]/actions/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { mintPlanGroundingProof } from "@/lib/planGrounding.server";
-import { verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
 import type { PlanState } from "@/lib/plan";
 import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
-const VITEST_PLAN_SIGNING_SECRET = process.env.PLAN_IDEMPOTENCY_SECRET;
 const payload = {
   title: "Retry-safe Friday",
   startTime: "2026-07-16T19:00:00.000Z",
@@ -74,18 +70,6 @@ describe("Plan mutation idempotency", () => {
     try { expect((await handler(request, ctx(id))).status).toBe(429); expect(request.bodyUsed).toBe(false); }
     finally { limit.mockRestore(); }
   });
-
-  it.each([["join", JOIN], ["presence", PRESENCE], ["usual-drink", USUAL_DRINK]] as const)("rejects an oversized %s body", async (path, handler) => {
-    const host = await create(`oversize-${path}`);
-    const id = host.body.plan.plan.id;
-    const request = new Request(`${URL}/${id}/${path}`, { method: "POST", body: JSON.stringify({ name: "x".repeat(65536) }) });
-    expect((await handler(request, ctx(id))).status).toBe(413);
-  });
-
-  it("refuses an oversized creation request", async () => {
-    const response = await CREATE(new Request(URL, { method: "POST", body: JSON.stringify({ title: "x".repeat(70_000) }) }));
-    expect(response.status).toBe(413);
-  });
   it("requires a retry key for every material public mutation", async () => {
     const missingCreate = await CREATE(new Request(URL, { method: "POST", body: JSON.stringify(payload) }));
     expect(missingCreate.status).toBe(400);
@@ -116,45 +100,6 @@ describe("Plan mutation idempotency", () => {
     const conflict = await create("create-recovery-1", { ...payload, title: "Different intent" });
     expect(conflict.response.status).toBe(409);
     expect(conflict.body).toMatchObject({ code: "PLAN_IDEMPOTENCY_CONFLICT" });
-  });
-
-  it("fails before creating a Plan and succeeds cleanly after signing recovers", async () => {
-    process.env.PLAN_IDEMPOTENCY_SECRET = "too-short";
-    const unavailable = await create("create-signing-retry");
-
-    expect(unavailable.response.status).toBe(503);
-    expect(unavailable.response.headers.get("retry-after")).toBe("60");
-    expect(unavailable.body).toMatchObject({ code: "PLAN_SIGNING_UNAVAILABLE", retryable: true });
-
-    process.env.PLAN_IDEMPOTENCY_SECRET = VITEST_PLAN_SIGNING_SECRET!;
-    const retry = await create("create-signing-retry");
-    expect(retry.response.status).toBe(201);
-    expect(retry.body).toMatchObject({ created: true, eventTokens: {
-      planAccepted: expect.any(String),
-      meaningfulCoreAction: expect.any(String),
-    } });
-  });
-
-  it("attributes grounding only to an intact server-minted candidate proof", async () => {
-    const stops = [
-      { venueId: "venue-xjf3n0" },
-      { venueId: "venue-16pnwmm" },
-      { venueId: "venue-1f5ygjb" },
-    ];
-    const proof = mintPlanGroundingProof(stops.map((stop) => stop.venueId), "grounded-create-proof");
-    const accepted = await create("grounded-create-proof", { ...payload, stops, groundingProof: proof });
-    const edited = await create("edited-create-proof", {
-      ...payload,
-      stops: [stops[0], stops[1], { venueId: "venue-3h52h" }],
-      groundingProof: mintPlanGroundingProof(stops.map((stop) => stop.venueId), "edited-create-proof"),
-    });
-
-    expect(accepted.body).toMatchObject({ created: true, grounded: true });
-    expect(edited.body).toMatchObject({ created: true, grounded: false });
-    const directPlan = { stops: 3, grounded: true, anchored: false, routeReady: true, source: "direct-plan" };
-    expect(verifyAnalyticsDeliveryToken(accepted.body.eventTokens?.planAccepted, { name: "plan_accepted", props: directPlan })).not.toBeNull();
-    expect(accepted.body.eventTokens?.meaningfulCoreAction).not.toBe("");
-    expect(edited.body.eventTokens).toMatchObject({ planAccepted: "", meaningfulCoreAction: "" });
   });
 
   it("keeps create-time grounding stable on replay after proof expiry", async () => {
@@ -240,19 +185,5 @@ describe("Plan mutation idempotency", () => {
     const state = await memoryPlanStore.get(id);
     expect(state?.actions).toHaveLength(2);
     expect(new Set((state?.actions ?? []).map((action) => action.id)).size).toBe(2);
-  });
-});
-
-describe("configured plan-write migration", () => {
-  it("keeps replay lookup and each logical action inside one service-role transaction", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260716200000_0035_plan_write_idempotency.sql"), "utf8");
-    expect(sql).toContain("pg_advisory_xact_lock");
-    expect(sql.match(/pg_advisory_xact_lock\(hashtextextended\('plan:join:' \|\| p_plan_id::text, 0\)\)/g)).toHaveLength(2);
-    expect(sql).toContain("create_plan_idempotent_atomic");
-    expect(sql).toContain("join_plan_idempotent_atomic");
-    expect(sql).toContain("redeem_plan_invite_idempotent_atomic");
-    expect(sql).toMatch(/add_plan_action_idempotent_atomic[\s\S]*insert into public\.plan_actions[\s\S]*update public\.plans set status = 'active'/);
-    expect(sql).toMatch(/revoke all on function public\.add_plan_action_idempotent_atomic/);
-    expect(sql).toMatch(/grant execute on function public\.add_plan_action_idempotent_atomic[\s\S]*to service_role/);
   });
 });

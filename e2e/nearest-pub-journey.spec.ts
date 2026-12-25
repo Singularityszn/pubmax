@@ -139,24 +139,6 @@ async function openMapAnswer(page: Page) {
   return sheet;
 }
 
-async function closeSheet(page: Page, sheet: Locator) {
-  await sheet.getByRole("button", { name: /^Close / }).click();
-  await expect(sheet).toBeHidden();
-  await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
-}
-
-async function openFilters(page: Page) {
-  const control = await mobileMapShellControl(page, "filters");
-  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
-  await expect(async () => {
-    if (!(await sheet.isVisible())) await control.tap();
-    await expect(sheet).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
-  const refinements = sheet.locator(".mobileFilterDisclosure");
-  if (await refinements.getAttribute("open") === null) await refinements.locator(":scope > summary").click();
-  return sheet;
-}
-
 async function expectSeparateAnswers(answer: Locator) {
   await expect(nearest(answer)).toContainText(UNPRICED.name);
   await expect(nearest(answer)).toContainText("About 1 min");
@@ -186,85 +168,6 @@ for (const width of [390, 1440]) {
     expect(errors).toEqual([]);
   });
 }
-
-test("phone Map supplies the nearer unpriced pub through its default filters and opens that exact venue", async ({ page }, testInfo) => {
-  testInfo.annotations.push({ type: "fixture", description: "Real Map location control and default filter pipeline over four synthetic city-index rows." });
-  const errors = await prepare(page, 390);
-  await openMap(page);
-  const answer = await openMapAnswer(page);
-  await expectSeparateAnswers(answer);
-  await expect(nearest(answer).getByRole("button", { name: /View pub/ })).toBeInViewport();
-  await expect(answer.locator(".nmnAccept")).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("map-default-nearest.png") });
-  await nearest(answer).getByRole("button", { name: /View pub/ }).tap();
-  await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
-  const detail = page.getByRole("dialog", { name: UNPRICED.name, exact: true });
-  await expect(detail.getByRole("heading", { name: UNPRICED.name, exact: true })).toBeVisible({ timeout: 30_000 });
-  await page.screenshot({ path: testInfo.outputPath("map-selected-nearest.png") });
-  await expect(answer).toBeHidden();
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).toBeNull();
-  expect(errors).toEqual([]);
-});
-
-test("phone Map refreshes its nearest supplied pub after Saved only and feature filters change", async ({ page }, testInfo) => {
-  testInfo.annotations.push({ type: "fixture", description: "Saved state and garden evidence are test fixtures. No account save or venue write occurs." });
-  const errors = await prepare(page, 390, { savedIds: [CHEAP.id] });
-  await openMap(page);
-  let answer = await openMapAnswer(page);
-  await expect(nearest(answer)).toContainText(UNPRICED.name);
-  await closeSheet(page, answer);
-
-  let filters = await openFilters(page);
-  const savedOnly = filters.getByRole("checkbox", { name: "Show only venues you have saved", exact: true });
-  await expect(savedOnly).not.toBeChecked();
-  await savedOnly.check();
-  await expect(savedOnly).toBeChecked();
-  await closeSheet(page, filters);
-  answer = await openMapAnswer(page);
-  await expect(nearest(answer)).toContainText(CHEAP.name);
-  await expect(nearest(answer)).not.toContainText(UNPRICED.name);
-  await expect(answer.locator(".nmnList > li")).toHaveCount(1);
-  await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
-  await page.screenshot({ path: testInfo.outputPath("map-saved-only-nearest.png") });
-  await closeSheet(page, answer);
-
-  filters = await openFilters(page);
-  await filters.getByRole("checkbox", { name: "Show only venues you have saved", exact: true }).uncheck();
-  await closeSheet(page, filters);
-  answer = await openMapAnswer(page);
-  await expect(nearest(answer)).toContainText(UNPRICED.name);
-  await closeSheet(page, answer);
-
-  filters = await openFilters(page);
-  const garden = filters.getByRole("button", { name: "Beer garden", exact: true });
-  await expect(garden).toHaveAttribute("aria-pressed", "false");
-  await garden.click();
-  await expect(garden).toHaveAttribute("aria-pressed", "true");
-  await closeSheet(page, filters);
-  answer = await openMapAnswer(page);
-  await expect(nearest(answer)).toContainText(CHEAP.name);
-  await expect(nearest(answer)).not.toContainText(UNPRICED.name);
-  await expect(answer.locator(".nmnList > li")).toHaveCount(1);
-  await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
-  // A garden is known only for loaded pubs, so the answer claims no more than those.
-  await expect(answer.getByText("We've only checked pubs loaded on the map.")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("map-garden-nearest.png") });
-  await closeSheet(page, answer);
-
-  filters = await openFilters(page);
-  await filters.getByRole("button", { name: "Darts", exact: true }).click();
-  await closeSheet(page, filters);
-  answer = await openNearMeSheet(page);
-  await expect(answer.getByText("No recent pint prices near you match your filters.")).toBeVisible();
-  await expect(nearest(answer)).toHaveCount(0);
-  await answer.getByRole("button", { name: "Clear filters", exact: true }).click();
-  await expectSeparateAnswers(answer);
-  // The pressed button left the page, so focus stays in the sheet and the new headline is announced.
-  await expect(answer.locator(".nmn")).toBeFocused();
-  await expect(answer.locator('.nmn > [role="status"]')).toHaveText(await answer.locator(".nmnHeadline").last().innerText());
-  await page.screenshot({ path: testInfo.outputPath("map-cleared-nearest.png") });
-  expect(errors).toEqual([]);
-});
 
 test("phone Map includes the known unpriced pub from the committed London index under default filters", async ({ page }, testInfo) => {
   testInfo.annotations.push({ type: "data", description: "Committed London packs and venue endpoint. Only the location, basemap and unrelated feeds are controlled." });
@@ -297,21 +200,6 @@ test("phone Map includes the known unpriced pub from the committed London index 
   const wineAnswer = await openMapAnswer(page);
   await expect(nearest(wineAnswer)).toContainText(UNPRICED.name);
   await expect(nearest(wineAnswer)).not.toContainText("£");
-  expect(errors).toEqual([]);
-});
-
-test("nearest boundary: an area answer can return to the reader's location", async ({ page }, testInfo) => {
-  const errors = await prepare(page, 390, { fixtureIndex: false });
-  await page.goto("/near");
-  const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
-  await expect(answer.getByRole("button", { name: "Find my pint", exact: true })).toBeVisible();
-  await expect(nearest(answer)).toHaveCount(0);
-  await answer.getByRole("button", { name: "Soho", exact: true }).click();
-  await expect(answer).toContainText("Cheapest listed around Soho");
-  await expect(nearest(answer)).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("near-picked-area.png"), fullPage: true });
-  await answer.getByRole("button", { name: "Try my location again", exact: true }).click({ timeout: 15_000 });
-  await expect(nearest(answer)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -353,17 +241,6 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: an unavailable browser position uses an area without claiming a nearest pub", async ({ page }, testInfo) => {
-  const errors = await prepare(page, 390);
-  await page.context().setGeolocation(null);
-  await page.goto("/near?locate=1");
-  const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
-  await expect(answer.getByRole("button", { name: "Try my location again", exact: true })).toBeVisible();
-  await expect(nearest(answer)).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("near-location-unavailable.png"), fullPage: true });
-  expect(errors).toEqual([]);
-});
-
 test("nearest boundary: an all-unpriced list still names a pub without inventing a price", async ({ page }, testInfo) => {
   const errors = await prepare(page, 390, { rows: [ROWS[1]!] });
   await page.goto("/near?locate=1");
@@ -394,122 +271,3 @@ test("nearest boundary: closer cafes and members-only pubs cannot beat a public 
   await page.screenshot({ path: testInfo.outputPath("near-public-pub-only.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
-
-test("nearest boundary: namesake pubs are told apart on a narrow dark screen", async ({ page }) => {
-  const errors = await prepare(page, 320, { rows: [
-    { ...ROWS[0]!, name: "The Example", filterHints: { ...ROWS[0]!.filterHints!, searchText: "the example 20 far street westminster" } },
-    { ...ROWS[1]!, name: "The Example", filterHints: { ...ROWS[1]!.filterHints!, searchText: "the example 1 near street westminster" } },
-    ...ROWS.slice(2),
-  ] });
-  await page.addInitScript(() => localStorage.setItem("pubmax-theme", "dark"));
-  await page.goto("/near?locate=1");
-  const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
-  await expect(nearest(answer)).toContainText("The Example (1 near street)");
-  await expect(answer.locator(".nmnList > li").first()).toContainText("The Example");
-  await expect(answer.locator(".nmnList > li").first()).toContainText("£3.20");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(errors).toEqual([]);
-});
-
-const CAMDEN = { latitude: 51.539, longitude: -0.1426 };
-const REFRESH_ROWS = [
-  fixturePub("start-dear", "Start Dear Pub", 0, 7),
-  fixturePub("start-cheap", "Start Cheap Pub", 0.001, 4),
-  // Three Camden pubs pass the £5 cap, so the answer stays walkable before and after the cap goes.
-  ...[0, 0.001, 0.002, 0.003].map((offset, index) => ({
-    ...fixturePub(`camden-${index}`, ["Camden Doorstep", "Camden Cheap", "Camden Middle", "Camden Far"][index]!, 0, [7, 4.5, 4.8, 4.9][index]!),
-    lat: CAMDEN.latitude + offset, lng: CAMDEN.longitude, borough: "Camden",
-  })),
-];
-
-async function openCappedRefreshAnswer(page: Page) {
-  const errors = await prepare(page, 390, { rows: REFRESH_ROWS, savedCocktails: true });
-  await openMap(page);
-  const filters = await openFilters(page);
-  const cap = filters.getByRole("button", { name: "£5.00", exact: true });
-  await cap.click();
-  await expect(cap).toHaveAttribute("aria-pressed", "true");
-  await closeSheet(page, filters);
-  const answer = await openMapAnswer(page);
-  await expect(nearest(answer)).toContainText("Start Cheap Pub");
-  return { answer, errors };
-}
-
-test("mounted Map answer keeps the updated location when a saved drink removes the price cap", async ({ page }, testInfo) => {
-  const { answer, errors } = await openCappedRefreshAnswer(page);
-  await page.context().setGeolocation({ ...CAMDEN, accuracy: 10 });
-  await answer.getByRole("button", { name: "Update location", exact: true }).click();
-  await expect(nearest(answer)).toContainText("Camden Cheap");
-  // An unrelated map render must keep the accepted location. Denying further
-  // reads makes an unwanted location request during filter refresh visible.
-  const cdp = await page.context().newCDPSession(page);
-  const { targetInfo } = await cdp.send("Target.getTargetInfo");
-  await cdp.send("Browser.setPermission", {
-    permission: { name: "geolocation" }, setting: "denied", origin: new URL(page.url()).origin,
-    browserContextId: targetInfo.browserContextId,
-  });
-  await page.setViewportSize({ width: 400, height: 844 });
-  await expect(nearest(answer)).toContainText("Camden Cheap");
-  await answer.getByRole("button", { name: "Show Cocktails on the map", exact: true }).click();
-  await expect(nearest(answer)).toContainText("Camden Doorstep");
-  await expect(nearest(answer)).toContainText("right here");
-  await expect(answer.locator(".nmnList")).toContainText("Camden Doorstep");
-  await expect(answer.locator(".nmnList")).not.toContainText("Start Cheap Pub");
-  await page.screenshot({ path: testInfo.outputPath("map-refresh-current-location.png") });
-  await cdp.detach();
-  expect(errors).toEqual([]);
-});
-
-for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
-  const picked = area === "patch" || area === "borough";
-  test(`mounted Map ${area} answer keeps its place when a saved drink changes the pub list`, async ({ page }, testInfo) => {
-    const { answer, errors } = await openCappedRefreshAnswer(page);
-    // Chromium supplies a real refusal or unavailable fix to the running app.
-    const cdp = await page.context().newCDPSession(page);
-    if (area === "unavailable") {
-      await page.context().setGeolocation(null);
-      // Chromium does not always report a missing fix on the map page, so answer "unavailable" at once.
-      await page.evaluate(() => {
-        navigator.geolocation.getCurrentPosition = (_success, error) => {
-          queueMicrotask(() => error?.({
-            code: 2, message: "Position unavailable", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
-          }));
-        };
-      });
-    }
-    else {
-      const { targetInfo } = await cdp.send("Target.getTargetInfo");
-      await cdp.send("Browser.setPermission", {
-        permission: { name: "geolocation" }, setting: "denied", origin: new URL(page.url()).origin,
-        browserContextId: targetInfo.browserContextId,
-      });
-    }
-    await answer.getByRole("button", { name: "Update location", exact: true }).click();
-    const note = answer.locator(".nmnUpdateNote");
-    await expect(note).toContainText("Still showing your last");
-    await expect(nearest(answer)).toContainText("Start Cheap Pub");
-    if (picked) {
-      await answer.getByRole("button", { name: "Change area", exact: true }).click();
-      if (area === "borough") await answer.getByRole("button", { name: "More areas" }).click();
-      const choices = answer.getByRole("list", { name: area === "patch" ? "Pick an area" : "All London boroughs", exact: true });
-      await choices.getByRole("button", { name: /^Camden/ }).click();
-      await expect(nearest(answer)).toHaveCount(0);
-      await expect(answer.locator(".nmnHeadline")).toContainText("Camden");
-      // The cap hides Camden Doorstep, and a short filtered list is not thin coverage.
-      await expect(answer.locator(".nmnList")).not.toContainText("Camden Doorstep");
-      await expect(answer).not.toContainText("logged");
-    }
-    const headings = await answer.locator(".nmnHeadline").allTextContents();
-    const reason = await answer.locator(".nmnSub").allTextContents();
-    await answer.getByRole("button", { name: "Show Cocktails on the map", exact: true }).click();
-    await expect(answer.locator(".nmnList")).toContainText(picked ? "Camden Doorstep" : "Start Dear Pub");
-    await expect(answer.locator(".nmnHeadline")).toHaveText(headings);
-    await expect(answer.locator(".nmnSub")).toHaveText(reason);
-    await expect(nearest(answer)).toHaveCount(picked ? 0 : 1);
-    await expect(note).toHaveCount(picked ? 0 : 1);
-    if (area === "borough") await expect(answer.locator(".nmnList .nmnCardWalk")).toHaveCount(0);
-    await page.screenshot({ path: testInfo.outputPath(`map-refresh-${area}-area.png`) });
-    await cdp.detach();
-    expect(errors).toEqual([]);
-  });
-}

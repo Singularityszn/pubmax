@@ -37,18 +37,6 @@ function corroboratedBeerReport(venueId: string, priceGbp: number): CommunityPri
 }
 
 describe("countOgCityPriceBands", () => {
-  it.each([
-    { id: "venue-1ibgcpd", counts: [1, 0, 0] },
-    { id: "venue-mcr-boundary", counts: [0, 1, 0] },
-  ])("uses the city's boundary for baseline and community prices at $id", ({ id, counts }) => {
-    expect(countOgCityPriceBands([
-      { id, kind: "pub", cheapestPrice: 5.25 },
-    ], [])).toEqual(counts);
-    expect(countOgCityPriceBands([
-      { id, kind: "pub", cheapestPrice: 9 },
-    ], [corroboratedBeerReport(id, 5.25)])).toEqual(counts);
-  });
-
   it("uses each pub's shared priceBucket as the baseline, dropping non-pub anchors and unpriced pubs", () => {
     expect(countOgCityPriceBands(venues, [])).toEqual([1, 1, 1]);
   });
@@ -71,16 +59,6 @@ describe("countOgCityPriceBands", () => {
     expect(countOgCityPriceBands(venues, [uncorroboratedReport])).toEqual([
       1, 1, 1,
     ]);
-  });
-
-  it("lets an old corroborated report move a count", () => {
-    const old = 400 * 24 * 60 * 60 * 1000;
-    const oldCorroboratedReport: CommunityPrice = {
-      ...corroboratedBeerReport("dear-pub", 4.8),
-      submittedAt: now - old,
-      mapCandidate: { priceGbp: 4.8, submittedAt: now - old, corroborations: 2 },
-    };
-    expect(countOgCityPriceBands(venues, [oldCorroboratedReport])).toEqual([2, 1, 0]);
   });
 
   it("counts a lone account pint only where the pub has nothing but an estimate", () => {

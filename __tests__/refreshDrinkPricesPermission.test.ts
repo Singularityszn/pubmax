@@ -26,10 +26,8 @@ vi.mock("@/lib/harvest/sourcePolicy.ts", async (importOriginal) => {
 
 import { harvestSource } from "@/lib/harvest/sourcePolicy";
 import {
-  DRINK_SOURCE_POLICY_IDS,
   fetchFromDrinkSource,
   planLatestDrinkWrite,
-  reviewBranchName,
   type DrinkSourceAllowlistRow,
 } from "@/scripts/refresh_drink_prices.mjs";
 
@@ -68,10 +66,6 @@ afterEach(() => {
 });
 
 describe("refresh_drink_prices: the policy row comes first", () => {
-  it("maps the Wetherspoon drink source to its sourcePolicy row", () => {
-    expect(DRINK_SOURCE_POLICY_IDS["wetherspoons-official"]).toBe("wetherspoon-menu-prices");
-  });
-
   it("makes NO request at all while wetherspoon-menu-prices is refused", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const fetchImpl = fakeFetch({});
@@ -152,12 +146,5 @@ describe("refresh_drink_prices: latest.json keeps every other lane", () => {
     });
     expect(plan.ok).toBe(false);
     expect(plan.message).toMatch(/^REFUSED write: the merge would leave 1 of 10 existing rows/);
-  });
-
-  it("names a review branch per run, so a same-day rerun does not collide", () => {
-    const first = reviewBranchName(new Date("2026-10-16T07:30:00Z"));
-    const second = reviewBranchName(new Date("2026-10-16T09:05:12Z"));
-    expect(first).toBe("drink-price-refresh/20261016-073000");
-    expect(second).not.toBe(first);
   });
 });

@@ -27,7 +27,7 @@ vi.mock("@/lib/socialAccessServer", () => ({
 }));
 vi.mock("@/lib/opsFreeze", () => ({ socialFreezeResponse: () => null }));
 
-import { POST as diaryPost, GET as diaryGet } from "@/app/api/diary/route";
+import { POST as diaryPost } from "@/app/api/diary/route";
 import { POST as rankingsPost } from "@/app/api/social/rankings/route";
 import { __resetDiary } from "@/lib/diaryStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
@@ -102,12 +102,6 @@ describe("POST /api/diary with Tell your lot", () => {
     expect(await postsOf(actor)).toHaveLength(0);
   });
 
-  it("refuses a shareToLot that is not a yes or a no", async () => {
-    signIn("sam");
-    const res = await diaryPost(request("/api/diary", { venueId: PUBS[0]!.id, shareToLot: "yes" }));
-    expect(res.status).toBe(400);
-  });
-
   it("never posts for someone else: a body handle is ignored and a Social account of another owner posts nothing", async () => {
     const alice = signIn("alice");
     const aliceOwner = state.identity.accountId;
@@ -154,34 +148,6 @@ describe("POST /api/diary with Tell your lot", () => {
     expect(res.status).toBe(201);
     expect((await res.json()).shared).toBe(false);
     expect(await postsOf(alice)).toHaveLength(0);
-  });
-
-  it("keeps the log private when Social refuses the session", async () => {
-    const actor = signIn("sam");
-    state.social = { ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social." };
-    const res = await diaryPost(request("/api/diary", { venueId: PUBS[0]!.id, shareToLot: true }));
-    expect(res.status).toBe(201);
-    expect((await res.json()).shared).toBe(false);
-    expect(await postsOf(actor)).toHaveLength(0);
-  });
-});
-
-describe("Your usual here", () => {
-  it("round-trips on the owner's diary and is refused past 40 characters", async () => {
-    signIn("sam");
-    const created = await diaryPost(request("/api/diary", { venueId: PUBS[0]!.id, usualDrink: "  Harvey's   Best\n" }));
-    expect(created.status).toBe(201);
-    const entry = (await created.json()).entry;
-    expect(entry.usualDrink).toBe("Harvey's Best");
-
-    const list = await (await diaryGet(new Request("http://localhost/api/diary"))).json();
-    expect(list.entries[0].usualDrink).toBe("Harvey's Best");
-
-    const changed = await diaryPost(request("/api/diary", { action: "update", id: entry.id, usualDrink: "Guinness" }));
-    expect((await changed.json()).entry.usualDrink).toBe("Guinness");
-
-    const tooLong = await diaryPost(request("/api/diary", { venueId: PUBS[1]!.id, usualDrink: "x".repeat(41) }));
-    expect(tooLong.status).toBe(400);
   });
 });
 

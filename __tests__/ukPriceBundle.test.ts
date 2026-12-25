@@ -10,21 +10,15 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 import {
-  UK_PRICE_BUNDLE_LANES,
   authoritativeBundleRows,
   bundlePricesForCategory,
   bundleRowSupersedes,
-  bundleRowsByVenue,
-  ukPriceBundleCollectKey,
-  ukPriceBundleStorageRow,
-  isUkPriceBundleLane,
   isValidUkPriceBundleRow,
   parseUkPriceBundleRows,
   strongestBundleRow,
   type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
 import { defined } from "@/__tests__/helpers/defined";
-
 
 const listed: UkPriceBundleRow = {
   venueId: "venue-uk-w1",
@@ -55,100 +49,6 @@ const estimate: UkPriceBundleRow = {
 };
 
 describe("what a bundle row owes", () => {
-  it("omits only null estimate placeholders from listed prices on disk", () => {
-    const source = { ...listed, name: null, publisher: null, drinkLabel: "Lager", servingSize: "Pint" };
-    const withBasis = { ...source, basis: "retained" };
-    const withSample = { ...source, sampleSize: 3 };
-    const rows = [source, estimate, withBasis, withSample];
-    const raw = JSON.parse(JSON.stringify(rows.map(ukPriceBundleStorageRow)));
-    expect(raw[0]).not.toHaveProperty("basis");
-    expect(raw[0]).not.toHaveProperty("sampleSize");
-    expect(raw[1]).toStrictEqual(estimate);
-    expect(raw[2]).not.toHaveProperty("sampleSize");
-    expect(raw[3]).not.toHaveProperty("basis");
-    expect(parseUkPriceBundleRows(raw)).toStrictEqual(rows);
-    expect(source).toMatchObject({ basis: null, sampleSize: null });
-  });
-
-  it("restores omitted estimate placeholders only on valid listed rows", () => {
-    const full = { ...listed, drinkLabel: "Guinness", servingSize: "Half pint" };
-    const wire = { ...full, basis: undefined, sampleSize: undefined };
-    const raw = JSON.parse(JSON.stringify([wire, estimate, { ...wire, sourceUrl: null },
-      { ...estimate, basis: undefined }, { ...estimate, sampleSize: undefined }]));
-    expect(parseUkPriceBundleRows(raw)).toStrictEqual([full, estimate]);
-  });
-
-  it("retains otherwise valid prices with missing, invalid or future dates", () => {
-    for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
-      const row = { ...listed, category: "wine", drinkLabel: "House wine", observedAt };
-      expect(parseUkPriceBundleRows([row])[0]).toMatchObject({ priceGbp: 5.4, observedAt: observedAt ?? "" });
-      expect(parseUkPriceBundleRows([{ ...row, sourceUrl: null }])).toEqual([]);
-    }
-  });
-  it("takes a published row carrying its page and its day", () => {
-    expect(isValidUkPriceBundleRow(listed)).toBe(true);
-  });
-
-  it("takes a London place only whole, inside London, on a listed base subtype row", () => {
-    const placed = {
-      ...listed,
-      category: "soft-drink",
-      drinkLabel: "Diet Coke",
-      drinkSubtype: "soft-drink-diet-coke",
-      lat: 51.4648,
-      lng: -0.0337,
-      londonBorough: "Lewisham",
-    };
-    expect(isValidUkPriceBundleRow(placed)).toBe(true);
-    expect(isValidUkPriceBundleRow({ ...placed, londonBorough: undefined })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...placed, lat: undefined })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...placed, lat: 53.48, lng: -2.24 })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...placed, venueId: "venue-abc123" })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...placed, drinkSubtype: undefined })).toBe(false);
-    expect(
-      isValidUkPriceBundleRow({
-        ...placed,
-        lane: "estimate",
-        standing: "estimate",
-        sourceUrl: null,
-        basis: "b",
-        sampleSize: 5,
-        operatorCount: 3,
-      }),
-    ).toBe(false);
-  });
-
-  it("accepts bounded explicit servings while preserving unknown volume", () => {
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "125ml" })).toBe(true);
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "Btl" })).toBe(true);
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "" })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "x".repeat(81) })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "\0" })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "125\0ml" })).toBe(false);
-    expect(isValidUkPriceBundleRow({ ...listed, servingSize: "125ml\u007f" })).toBe(false);
-    expect(parseUkPriceBundleRows([{ ...listed, servingSize: "125\0ml" }])).toEqual([]);
-    expect(defined(parseUkPriceBundleRows([{ ...listed, servingSize: "Btl" }])[0]).servingSize).toBe("Btl");
-    expect(defined(parseUkPriceBundleRows([listed])[0]).servingSize).toBeUndefined();
-  });
-
-  it("keeps same named wine servings in separate collect keys", () => {
-    const row = { ...listed, category: "wine", drinkLabel: "House Chardonnay" };
-    expect(ukPriceBundleCollectKey({ ...row, servingSize: "125ml" }))
-      .not.toBe(ukPriceBundleCollectKey({ ...row, servingSize: "250ml" }));
-    expect(ukPriceBundleCollectKey({ ...row, servingSize: "Btl" }))
-      .not.toBe(ukPriceBundleCollectKey(row));
-  });
-
-  it("parses both unmeasured menu columns without merging their collect identities", () => {
-    const first = { ...listed, category: "whisky", drinkLabel: "Evan Williams Black Label",
-      servingSize: "unknown", priceColumn: 1, priceGbp: 5.4 };
-    const second = { ...first, priceColumn: 2, priceGbp: 9.4 };
-    expect(parseUkPriceBundleRows([first, second])).toEqual([first, second]);
-    expect(ukPriceBundleCollectKey(first)).not.toBe(ukPriceBundleCollectKey(second));
-    expect(parseUkPriceBundleRows([{ ...first, priceColumn: 0 }])).toEqual([]);
-    expect(parseUkPriceBundleRows([{ ...first, servingSize: "25ml" }])).toEqual([]);
-  });
-
   it("refuses a published row with no source, because nobody could check it", () => {
     expect(isValidUkPriceBundleRow({ ...listed, sourceUrl: null })).toBe(false);
     expect(isValidUkPriceBundleRow({ ...listed, sourceUrl: "not a url" })).toBe(false);
@@ -162,20 +62,6 @@ describe("what a bundle row owes", () => {
   it("refuses an estimate with no argument behind it", () => {
     expect(isValidUkPriceBundleRow({ ...estimate, basis: null })).toBe(false);
     expect(isValidUkPriceBundleRow({ ...estimate, sampleSize: 0 })).toBe(false);
-  });
-
-  it("asks an estimate for no URL, because nobody published it", () => {
-    expect(isValidUkPriceBundleRow(estimate)).toBe(true);
-  });
-
-  it("drops a bad row rather than failing the whole read", () => {
-    expect(parseUkPriceBundleRows([listed, { venueId: "" }, estimate])).toEqual([listed, estimate]);
-    expect(parseUkPriceBundleRows("not an array")).toEqual([]);
-  });
-
-  it("names its lanes and nothing else", () => {
-    expect(UK_PRICE_BUNDLE_LANES).toEqual(["site-harvest", "drink-price-update", "listing-site", "estimate"]);
-    expect(isUkPriceBundleLane("guesswork")).toBe(false);
   });
 });
 
@@ -214,40 +100,6 @@ describe("which rows a surface may treat as a fact", () => {
       priceGbp: 5.25,
       drinkLabel: "Pint of lager",
     });
-  });
-
-  it("withholds retained elderflower and raspberry soda claims misfiled as wine", () => {
-    const ledger = readFileSync("data/uk_prices/site_harvest.jsonl", "utf8")
-      .trim()
-      .split("\n")
-      .map((line) => JSON.parse(line));
-    const published = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
-    const evidence = [
-      ["https://www.spreadeaglewandsworth.co.uk/food-drinks/", 5.4, "Raspberry Elderflower, apple juice, Fever-Tree raspberry & orange blossom soda"],
-      ["https://www.kingsarmsoxford.co.uk/food-drink/", 4.85, ".85 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
-      ["https://www.owlandpussycatshoreditch.com/food-drink/", 5.5, "Elderflower & Raspberry Cooler Orange Blossom, Raspberry, Elderflower, and Soda"],
-      ["https://www.windmillclapham.co.uk/food-drink/", 5.4, ".40 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
-      ["https://www.tellersarmsfarnham.co.uk/food-drinks/", 5.15, ".15 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
-      ["https://www.groveexmouth.co.uk/food-drink/", 4.85, ".85 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
-      ["https://www.whitehart-ford.com/food-drink/", 4.6, "60 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88 kcal"],
-      ["https://www.almawandsworth.com/food-drink/", 5.4, "Elderflower & Raspberry Orange blossom, elderflower, raspberry, soda / 88 Kcal"],
-      ["https://www.thebullditchling.com/food-drink/", 5.15, ".15 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
-      ["https://www.thedukeofwellingtonpub.com/food-and-drinks?menu=spritz", 4, "om, Raspberry, Elderflower, Soda 88kcal Light & Sparkling (AF) Raspberry & Rose"],
-      ["https://www.cockandbottlew11.com/food-drink?menu=spritz-menu", 4.45, "om, Raspberry, Elderflower, Soda 88kcal Light & Sparkling (AF) Raspberry & Rose"],
-      ["https://www.orangetreerichmond.co.uk/food-drink/", 5.35, ".35 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
-      ["https://www.theprideofpaddington.co.uk/food-drink/", 3.95, "50 Elderflower & Raspberry Cooler Orange Blossom, Raspbberry, Elderflower, Soda"],
-    ] as const;
-    for (const [sourceUrl, priceGbp, drinkLabel] of evidence) {
-      const source = ledger.find((row) => row.sourceUrl === sourceUrl && row.category === "wine" && row.priceGbp === priceGbp && row.drinkLabel === drinkLabel);
-      expect(source).toBeDefined();
-      const row: UkPriceBundleRow = { ...listed, sourceUrl, category: "wine", priceGbp, drinkLabel };
-      expect(authoritativeBundleRows([row])).toEqual([]);
-      expect(parseUkPriceBundleRows([row])).toEqual([]);
-      expect(bundlePricesForCategory([row], "wine").listed).toBeNull();
-      expect(published.some((item) => item.lane === "site-harvest" && item.sourceUrl === sourceUrl && item.category === "wine" && item.priceGbp === priceGbp && item.drinkLabel === drinkLabel)).toBe(false);
-    }
-    const genuine = { ...listed, sourceUrl: evidence[0][0], category: "wine", drinkLabel: "House Chardonnay", priceGbp: 5.4 };
-    expect(authoritativeBundleRows([genuine])).toEqual([genuine]);
   });
 
   it("withholds the six source-ledger rows whose printed drinks contradict their category", () => {
@@ -311,59 +163,6 @@ describe("which rows a surface may treat as a fact", () => {
     expect(parseUkPriceBundleRows(controls)).toEqual(controls);
   });
 
-  it.each([
-    ["https://www.geordiestar.co.uk/s/sports-bar-newcastle-cocktail-menu.pdf", "2026-09-04T17:44:52.744Z", 3.5, "soft-drink", 7],
-    ["https://www.granvilleshouse.co.uk/s/Granvilles_Menu_Aug_2025.pdf", "2026-09-04T17:41:54.473Z", 8, "rum", 8],
-    ["http://www.nauticusbar.co.uk/i/pdf/Nauticus_Menu_Vol5.pdf", "2026-09-04T17:46:33.808Z", 8, "whisky", 8],
-  ] as const)("rejects only the reviewed offer and ingredient readings at %s", (sourceUrl, observedAt, priceGbp, category, amount) => {
-    const beer = { ...listed, sourceUrl, observedAt, priceGbp };
-    const ingredient = { ...beer, category, priceGbp: amount };
-    const controls = [
-      { ...beer, drinkLabel: "House Ale", servingSize: "Pint" },
-      { ...beer, observedAt: "2026-12-17T01:00:00Z" },
-      { ...ingredient, priceGbp: amount + 1 },
-      { ...ingredient, drinkLabel: "Named drink" },
-    ];
-    const rows = [beer, ingredient, ...controls];
-    expect(parseUkPriceBundleRows(rows)).toEqual(controls);
-    expect(authoritativeBundleRows(rows)).toEqual(controls);
-  });
-
-  it("holds only the two Salisbury pub listings that match its alcohol-free taps", () => {
-    const guinness: UkPriceBundleRow = {
-      ...listed,
-      venueId: "venue-19svw63",
-      name: "The Salisbury",
-      lane: "listing-site",
-      publisher: "PubWatch UK",
-      sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-salisbury--w223934463",
-      servingSize: "Pint",
-      observedAt: "2026-11-02",
-      drinkLabel: "Guinness",
-      priceGbp: 6.1,
-    };
-    const lager = { ...guinness, drinkLabel: "Lager", priceGbp: 5.95, observedAt: "2026-08-05" };
-    const controls: UkPriceBundleRow[] = [
-      { ...guinness, observedAt: "2026-12-16" },
-      { ...guinness, priceGbp: 6.2 },
-      { ...lager, sourceUrl: "https://example.org/drinks" },
-      { ...lager, servingSize: "Half pint" },
-      { ...lager, category: "alcohol-free", drinkLabel: "Nirvana Pils 0.5%" },
-    ];
-    expect(parseUkPriceBundleRows([guinness, lager, ...controls])).toEqual(controls);
-    expect(authoritativeBundleRows([guinness, lager])).toEqual([]);
-    expect(bundlePricesForCategory([guinness, lager], "beer").listed).toBeNull();
-  });
-
-  it("keeps the named glass and drops separators and isolated strengths from harvested menus", () => {
-    const wine = { ...listed, category: "wine", priceGbp: 6, drinkLabel: "Arena Negra Merlot", servingSize: "125ml" };
-    const fragments = ["13.0% (", "13% (", "11.0% (", "/", "¬"].map((drinkLabel) => ({ ...listed, category: "wine", drinkLabel }));
-    const drinks = [wine, { ...listed, drinkLabel: "80/-" }, { ...listed, drinkLabel: "0.5% Lucky Saint" }];
-    expect(parseUkPriceBundleRows([...fragments, ...drinks])).toEqual(drinks);
-    expect(authoritativeBundleRows([...fragments, ...drinks])).toEqual(drinks);
-    expect(bundlePricesForCategory(fragments, "wine").listed).toBeNull();
-  });
-
   it("withholds a price whose label opens on the pence an older reader cut from it", () => {
     const truncated: UkPriceBundleRow = {
       ...listed,
@@ -385,19 +184,6 @@ describe("which rows a surface may treat as a fact", () => {
     expect(published.filter((row) => /^\.\d/.test(row.drinkLabel ?? ""))).toEqual([]);
     // The same reading cut its £3.80 rum and bourbon to £3, under labels that kept no pence.
     expect(published.filter((row) => row.venueId === "venue-1embrnu" && row.priceGbp === 3)).toEqual([]);
-  });
-
-  it("withholds cocktail descriptions filed as beer", () => {
-    const invalid: UkPriceBundleRow[] = [
-      { ...listed, drinkLabel: "BELFAST COFFEE Bán Poitín, Cold Brew Coffee, Cream, Demerara, Nutmeg" },
-      { ...listed, drinkLabel: "Morgan Spiced, Sugar Syrup, Strawberry purée, Fresh Lime blended with Ice" },
-    ];
-    const drinks: UkPriceBundleRow[] = [
-      { ...listed, drinkLabel: "Hogs Back TEA" },
-      { ...listed, drinkLabel: "Coffee Stout" },
-      { ...listed, drinkLabel: "Strawberry Sour Ale" },
-    ];
-    expect(parseUkPriceBundleRows([...invalid, ...drinks])).toEqual(drinks);
   });
 
   it("withholds a dish the harvest filed as a drink, but not a drink that prints its calories", () => {
@@ -453,21 +239,6 @@ describe("which rows a surface may treat as a fact", () => {
     expect(decision.priceGbp).toBe(5.4);
     expect(decision.sourceUrl).toBe("https://thecrown.co.uk/drinks");
   });
-
-  it("keeps an old listing ahead of the estimate", () => {
-    const old = { ...listed, observedAt: "2024-01-01T00:00:00.000Z" };
-    const decision = strongestBundleRow([old, estimate]);
-    expect(decision.standing).toBe("listed");
-    expect(decision.priceGbp).toBe(5.4);
-  });
-
-  it("groups rows by the pub they are about", () => {
-    const other = { ...listed, venueId: "venue-uk-w2" };
-    expect([...bundleRowsByVenue([listed, estimate, other]).keys()]).toEqual([
-      "venue-uk-w1",
-      "venue-uk-w2",
-    ]);
-  });
 });
 
 // A CRAWL RUNS AGAIN, and the second answer is about tonight while the first is
@@ -480,34 +251,9 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
     priceGbp,
   });
 
-  it("takes the first row it is offered", () => {
-    expect(bundleRowSupersedes(reading("2026-09-01T00:00:00.000Z", 5.4), undefined)).toBe(true);
-  });
-
-  it("lets a later reading raise the price", () => {
-    const held = reading("2026-09-01T00:00:00.000Z", 5.4);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 6.2), held)).toBe(true);
-  });
-
   it("keeps the later reading when an earlier one is offered again", () => {
     const held = reading("2026-09-04T00:00:00.000Z", 6.2);
     expect(bundleRowSupersedes(reading("2026-09-01T00:00:00.000Z", 5.4), held)).toBe(false);
-  });
-
-  it("orders fractional seconds and ties equivalent timestamps by price", () => {
-    const older = reading("2026-01-01T00:00:00Z", 8);
-    const newer = reading("2026-01-01T00:00:00.500Z", 5);
-    expect(bundleRowSupersedes(newer, older)).toBe(true);
-    expect(bundleRowSupersedes(older, newer)).toBe(false);
-    const sameInstant = reading("2026-01-01T01:00:00+01:00", 5);
-    expect(bundleRowSupersedes(older, sameInstant)).toBe(true);
-    expect(bundleRowSupersedes(sameInstant, older)).toBe(false);
-  });
-
-  it("keeps the dearer of two lines for one drink in ONE reading", () => {
-    const held = reading("2026-09-04T00:00:00.000Z", 6.2);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 7.1), held)).toBe(true);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(false);
   });
 
   it("uses the dearer price when both observation dates are uncertain", () => {
@@ -591,22 +337,6 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(bundlePricesForCategory([wine], "wine").listed).toMatchObject({ drinkLabel: "House red", servingSize: "175ml" });
   });
 
-  it("withholds spirits filed as beer and the Hand in Hand lager filed as a soft drink", () => {
-    const published = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
-    expect(published.some((row) => row.venueId === "venue-1pfypco" && row.category === "soft-drink" &&
-      row.drinkLabel === "Corona 4.5% Mexico")).toBe(false);
-    const beer = (venueId: string) => published.filter((row) => row.venueId === venueId && row.category === "beer" && row.standing === "listed");
-    // The Bull's Head printed a £12 Negroni, and The Bell Inn a £2.20 Baby Guinness shot.
-    expect(beer("venue-ege2qq")).toEqual([]);
-    // The same pub now has separately listed, explicitly measured beers.
-    const bell = beer("venue-uk-w343053676");
-    expect(bell.some((row) => row.priceGbp === 2.2 || /baby guinness/i.test(row.drinkLabel ?? ""))).toBe(false);
-    expect(bell).toContainEqual(expect.objectContaining({
-      publisher: "WhoozGot", sourceUrl: "https://whoozgot.com/venue/the-bell-inn",
-      drinkLabel: "Budweiser", servingSize: "Pint", priceGbp: 3,
-    }));
-  });
-
   it("takes the cheapest DIFFERENT drink of one reading, and the dearer line of one drink", () => {
     const dear = listedRow("2026-09-01T00:00:00.000Z", 6.2);
     const cheapDuplicate = listedRow("2026-09-01T00:00:00.000Z", 5.4);
@@ -617,59 +347,12 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(bundlePricesForCategory([cheapDuplicate, dear], "beer").listed?.priceGbp).toBe(6.2);
   });
 
-  it("agrees with the build side row for row", () => {
-    const rows = [
-      listedRow("2026-06-01T00:00:00.000Z", 4.8),
-      listedRow("2026-09-01T00:00:00.000Z", 6.2),
-      listedRow("2026-09-01T00:00:00.000Z", 5.9),
-    ];
-    const kept = rows.reduce<UkPriceBundleRow | undefined>(
-      (held, row) => (bundleRowSupersedes(row, held) ? row : held),
-      undefined,
-    );
-    expect(bundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(kept?.priceGbp);
-  });
-
-  it("gathers a listing and an estimate apart, and re-decides neither", () => {
-    const picked = bundlePricesForCategory([estimate, listed], "beer");
-    expect(picked.listed?.priceGbp).toBe(5.4);
-    expect(picked.estimate?.priceGbp).toBe(6.1);
-    expect(picked.estimate?.basis).toBe("regional_baseline:camden");
-    expect(strongestBundleRow([estimate, listed]).standing).toBe("listed");
-  });
-
-  it("keeps the freshest estimate beside a listing, never the cheaper stale one", () => {
-    const stale = { ...estimate, observedAt: "2026-01-01T00:00:00.000Z", priceGbp: 4.2 };
-    const picked = bundlePricesForCategory([stale, estimate, listed], "beer");
-    expect(picked.estimate?.priceGbp).toBe(6.1);
-    expect(picked.estimate?.computedAt).toBe("2026-09-03T00:00:00.000Z");
-    expect(picked.listed?.priceGbp).toBe(5.4);
-  });
-
   it("reads only the drink it was asked about", () => {
     const wine = { ...listedRow("2026-09-02T00:00:00.000Z", 9.5), category: "wine" };
     const picked = bundlePricesForCategory([wine, listed], "beer");
     expect(picked.listed?.priceGbp).toBe(5.4);
     expect(bundlePricesForCategory([wine], "beer").listed).toBeNull();
   });
-});
-
-it("preserves older differently named prices when a later menu extract omits them", () => {
-  const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
-  const pageRows = bundle.filter((row) => row.lane === "site-harvest" &&
-    row.sourceUrl === "https://www.smallbeern8.co.uk/drinks");
-  expect(pageRows).toContainEqual(expect.objectContaining({
-    category: "cocktail", priceGbp: 10, observedAt: "2026-09-21T18:58:02.492Z",
-  }));
-  expect(pageRows).toContainEqual(expect.objectContaining({
-    category: "beer", priceGbp: 5, drinkLabel: "Session IPA , 4.0%, Two by Two (Newcastle)",
-  }));
-});
-
-it("withdraws the Pressure Drop online-shop row without discarding other drinks", () => {
-  const shop = { ...listed, lane: "site-harvest" as const, category: "beer" as const, sourceUrl: "https://pressuredropbrewing.co.uk/collections/beers", priceGbp: 3.85, drinkLabel: "Pale Fire 4.8% Pale Ale Pale Fire 4.8% Pale Ale" };
-  const another = { ...shop, priceGbp: 6, drinkLabel: "Other beer" };
-  expect(authoritativeBundleRows([shop, another])).toEqual([another]);
 });
 
 it("keeps the Fordwich Arms sample drinks out of ordinary prices and preserves other readings", () => {

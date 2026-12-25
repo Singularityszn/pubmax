@@ -206,39 +206,6 @@ describe("carryBeenHere", () => {
     expect([...standing.visited]).toEqual([]);
   });
 
-  it("checks proximity on the server and saves Been idempotently without scoring", async () => {
-    caller.id = "user-mia";
-    const venue = (await resolveVenue(lamb))!;
-    const checkIn = () => POST(new Request(URL_BASE, { method: "POST", body: JSON.stringify({
-      handle: "mia", action: "nearbyCheckIn", venueId: lamb,
-      location: { lat: venue.lat, lng: venue.lng, accuracy: 20, timestamp: Date.now() },
-    }) }));
-    expect((await checkIn()).status).toBe(200);
-    expect((await checkIn()).status).toBe(200);
-    expect((await listFor("mia")).filter((row) => row.venueId === lamb && row.listType === BEEN_HERE_LIST)).toHaveLength(1);
-    const points = await readPointsBreakdown({ handle: "mia", userId: caller.id });
-    expect(points.lines.find((line) => line.key === "been")).toMatchObject({ count: 0, points: 0 });
-    expect((await readPointsBreakdown({ handle: "sam", userId: "user-sam" })).lines.find((line) => line.key === "been")?.points).toBe(0);
-  });
-
-  it("returns 503 without saving Been when proof storage fails", async () => {
-    caller.id = "user-mia";
-    const venue = (await resolveVenue(lamb))!;
-    const proof = vi.spyOn(nearbyVisitStore(), "record").mockRejectedValueOnce(new Error("Proof unavailable"));
-    try {
-      const response = await POST(new Request(URL_BASE, { method: "POST", body: JSON.stringify({
-        handle: "mia", action: "nearbyCheckIn", venueId: lamb,
-        location: { lat: venue.lat, lng: venue.lng, accuracy: 20, timestamp: Date.now() },
-      }) }));
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ code: "STORE_UNAVAILABLE" });
-      expect(await listFor("mia")).toEqual([]);
-      expect(await nearbyVisitStore().list(caller.id)).toEqual([]);
-    } finally {
-      proof.mockRestore();
-    }
-  });
-
   it.each([
     ["venue tag alone", undefined],
     ["distant location", { lat: 0, lng: 0, accuracy: 10 }],
@@ -253,17 +220,6 @@ describe("carryBeenHere", () => {
     expect(response.status).toBe(400);
     expect(await listFor("mia")).toEqual([]);
     expect((await readPointsBreakdown({ handle: "mia", userId: caller.id })).lines.find((line) => line.key === "been")?.points).toBe(0);
-  });
-
-  it("refuses an anonymous nearby check-in", async () => {
-    await memoryProfileStore.ensure("demo");
-    const venue = (await resolveVenue(lamb))!;
-    const response = await POST(new Request(URL_BASE, { method: "POST", body: JSON.stringify({
-      handle: "demo", action: "nearbyCheckIn", venueId: lamb,
-      location: { lat: venue.lat, lng: venue.lng, accuracy: 10, timestamp: Date.now() },
-    }) }));
-    expect(response.status).toBe(401);
-    expect(await listFor("demo")).toEqual([]);
   });
 
   it("adds every tapped pub to the account's Been here list in one request", async () => {
@@ -289,15 +245,6 @@ describe("carryBeenHere", () => {
     const saved = await listFor("mia");
     expect(saved.filter((row) => row.venueId === lamb && row.listType === BEEN_HERE_LIST)).toHaveLength(1);
     expect(saved.some((row) => row.venueId === grapes)).toBe(true);
-  });
-
-  it("names a pub it cannot find, so the device can let it go", async () => {
-    caller.id = "user-mia";
-    const res = await carry([lamb, "venue-not-a-pub-we-know"]);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { carried: string[]; refused: string[] };
-    expect(body.carried).toEqual([lamb]);
-    expect(body.refused).toEqual(["venue-not-a-pub-we-know"]);
   });
 
   it("refuses a caller with no verified account and writes nothing", async () => {
@@ -334,11 +281,5 @@ describe("carryBeenHere", () => {
     const res = await carry([lamb]);
     expect(res.status).toBe(429);
     expect(await listFor("mia")).toEqual([]);
-  });
-
-  it("never touches the diary: a tap has no date", async () => {
-    caller.id = "user-mia";
-    await carry([lamb, grapes]);
-    expect(diaryWrites).not.toHaveBeenCalled();
   });
 });

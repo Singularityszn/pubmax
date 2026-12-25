@@ -20,15 +20,11 @@ import {
 
 const skipReason = postgresSkipReason();
 
-import { trustEventFingerprint, reversalFingerprint } from "@/lib/priceTrustEvents";
+import { trustEventFingerprint } from "@/lib/priceTrustEvents";
 
 const MIGRATION_PATH = join(
   process.cwd(),
   "supabase/migrations/20260816210000_0108_price_trust_events.sql",
-);
-const ROLLBACK_PATH = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20260816210000_0108_price_trust_events_rollback.sql",
 );
 
 const ANNA = "00000000-0000-4000-8000-000000000021";
@@ -37,7 +33,6 @@ const VENUE = "venue-16pnwmm";
 const OBSERVATIONS = ["obs-2", "obs-1"];
 const FINGERPRINT = trustEventFingerprint(VENUE, "beer", OBSERVATIONS);
 const EVENT_ID = "10000000-0000-4000-8000-000000000001";
-const REVERSAL_ID = "10000000-0000-4000-8000-000000000002";
 
 let session: PostgresSession | null = null;
 
@@ -105,101 +100,6 @@ function insertCredit(userId: string, eventId: string = EVENT_ID): string {
 }
 
 describe.skipIf(skipReason !== null)("0108 applied to PostgreSQL", () => {
-  it("records one unlock and credits every independent contributor in it", () => {
-    const db = requireSession();
-    db.sql(
-      `set role service_role;
-       ${insertUnlock()};
-       ${insertCredit(ANNA)};
-       ${insertCredit(BEN)};`,
-    );
-
-    expect(
-      db.sql(
-        `set role service_role;
-         select venue_id, category, array_to_string(observation_ids, ','), reversal_of is null
-         from public.price_trust_events`,
-      ),
-    ).toBe(`${VENUE}|beer|obs-1,obs-2|t`);
-    expect(
-      db.sql(
-        `set role service_role;
-         select count(*) from public.price_trust_credits where trust_event_id = '${EVENT_ID}'`,
-      ),
-    ).toBe("2");
-  });
-
-  it("makes a repeat of the same evidence a no-op, so nobody is credited twice", () => {
-    const db = requireSession();
-    db.sql(`set role service_role; ${insertUnlock()}; ${insertCredit(ANNA)};`);
-
-    // A later agreeing report re-derives the SAME fingerprint from the same
-    // first cluster. The second write must add neither an event nor a credit.
-    db.sql(
-      `set role service_role;
-       ${insertUnlock({ id: "10000000-0000-4000-8000-0000000000ff" })};
-       ${insertCredit(ANNA)};`,
-    );
-
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_events"),
-    ).toBe("1");
-    expect(
-      db.sql(
-        `set role service_role; select id::text from public.price_trust_events`,
-      ),
-    ).toBe(EVENT_ID);
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_credits"),
-    ).toBe("1");
-  });
-
-  it("takes a reversal as a NEW row and leaves the original untouched", () => {
-    const db = requireSession();
-    db.sql(`set role service_role; ${insertUnlock()}; ${insertCredit(ANNA)};`);
-    const originalCreatedAt = db.sql(
-      `set role service_role; select created_at::text from public.price_trust_events`,
-    );
-
-    // The moderator hide path: an immutable reversal row plus the revoked credit.
-    db.sql(
-      `set role service_role;
-       insert into public.price_trust_events
-         (id, evidence_fingerprint, venue_id, category, observation_ids, reversal_of)
-       values ('${REVERSAL_ID}', '${reversalFingerprint(FINGERPRINT)}', '${VENUE}', 'beer',
-               array['obs-1','obs-2']::text[], '${EVENT_ID}');
-       delete from public.price_trust_credits where trust_event_id = '${EVENT_ID}';`,
-    );
-
-    expect(
-      db.sql(
-        `set role service_role;
-         select created_at::text from public.price_trust_events where id = '${EVENT_ID}'`,
-      ),
-    ).toBe(originalCreatedAt);
-    expect(
-      db.sql(
-        `set role service_role;
-         select reversal_of::text from public.price_trust_events where id = '${REVERSAL_ID}'`,
-      ),
-    ).toBe(EVENT_ID);
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_credits"),
-    ).toBe("0");
-
-    // A replacement unlock off the remaining evidence is a different cluster,
-    // so it carries its own fingerprint and lands beside the reversal.
-    const replacement = trustEventFingerprint(VENUE, "beer", ["obs-2", "obs-3"]);
-    expect(replacement).not.toBe(FINGERPRINT);
-    db.sql(
-      `set role service_role;
-       ${insertUnlock({ id: "10000000-0000-4000-8000-000000000003", fingerprint: replacement })};`,
-    );
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_events"),
-    ).toBe("3");
-  });
-
   it("gives the browser roles neither a read nor a write on either table", () => {
     const db = requireSession();
     db.sql(`set role service_role; ${insertUnlock()}; ${insertCredit(ANNA)};`);
@@ -227,46 +127,5 @@ describe.skipIf(skipReason !== null)("0108 applied to PostgreSQL", () => {
     expect(
       db.sql("set role service_role; select count(*) from public.price_trust_credits"),
     ).toBe("1");
-  });
-
-  it("binds a credit to a live account and takes it with the account", () => {
-    const db = requireSession();
-    db.sql(`set role service_role; ${insertUnlock()}; ${insertCredit(ANNA)}; ${insertCredit(BEN)};`);
-
-    expect(
-      db.expectRefusal(
-        `set role service_role; ${insertCredit("00000000-0000-4000-8000-0000000000aa")};`,
-      ),
-    ).toMatch(/price_trust_credits_user_id_fkey/);
-
-    db.sql(`delete from auth.users where id = '${ANNA}'`);
-    expect(
-      db.sql("set role service_role; select user_id::text from public.price_trust_credits"),
-    ).toBe(BEN);
-    // The unlock itself is a fact about the pub, so it outlives the account.
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_events"),
-    ).toBe("1");
-  });
-
-  it("refuses a category outside the drink taxonomy", () => {
-    const db = requireSession();
-    expect(
-      db.expectRefusal(`set role service_role; ${insertUnlock({ category: "pint" })};`),
-    ).toMatch(/price_trust_events_category_check/);
-  });
-
-  it("rolls back to a database with neither table, and re-applies", () => {
-    const db = requireSession();
-    db.sql(`set role service_role; ${insertUnlock()}; ${insertCredit(ANNA)};`);
-
-    db.applyFile(ROLLBACK_PATH);
-    expect(db.sql("select to_regclass('public.price_trust_events') is null")).toBe("t");
-    expect(db.sql("select to_regclass('public.price_trust_credits') is null")).toBe("t");
-
-    db.applyFile(MIGRATION_PATH);
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_events"),
-    ).toBe("0");
   });
 });

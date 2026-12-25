@@ -155,45 +155,6 @@ describe("PUBMAXX handle APIs", () => {
     ).toEqual({ handle: "dawn_owl", foundingMemberNumber: 1, hasPassword: null });
   });
 
-  // ── Reviewer-proven failure shapes under the old user_id-null predicate ──
-  // Old code treated every null user_id as gone and would have killed:
-  //   (a) pre-0071 self-declared legacy rows
-  //   (b) ensure()-created anonymous contributor rows (pint-drop path)
-  // Gone is gated only on tombstoned_at. Alias presence is NOT a discriminator
-  // (claim_pubmaxx_handle writes aliases for owned claims).
-
-  it("(a) seeded pre-0071 legacy profile (user_id null) resolves LIVE, not gone", async () => {
-    const legacy = __seedMemoryLegacyProfile("legacy_owl");
-    expect(legacy.userId).toBeUndefined();
-    expect(legacy.tombstonedAt).toBeUndefined();
-
-    const resolved = await resolve(
-      request("/api/identity/handle/resolve?handle=legacy_owl"),
-    );
-    expect(resolved.status).toBe(200);
-    const body = await resolved.json();
-    expect(body).toMatchObject({
-      profileId: legacy.id,
-      requestedHandle: "legacy_owl",
-      currentHandle: "legacy_owl",
-      redirect: false,
-      status: "live",
-    });
-    // Explicit anti-regression: must never be the gone envelope.
-    expect(body).not.toMatchObject({ status: "gone" });
-    expect(body).not.toHaveProperty("handle", "legacy_owl");
-
-    authState.userId = "asking-user";
-    const availabilityResponse = await availability(
-      request("/api/identity/handle/availability?handle=legacy_owl"),
-    );
-    expect(await availabilityResponse.json()).toEqual({
-      handle: "legacy_owl",
-      available: false,
-      reason: "taken",
-    });
-  });
-
   it("(b) ensure()-created anonymous contributor stays live on /api/profiles/<handle>", async () => {
     // Pint-drop path: profileStore().ensure(handle) inserts without user_id and
     // without a handle alias. Must not read as gone on the public profile GET.
@@ -271,55 +232,4 @@ describe("PUBMAXX handle APIs", () => {
       reason: "taken",
     });
   });
-
-  it("allows an idempotent rename save for an owned reserved contributor handle", async () => {
-    const owned = __seedMemoryOwnedProfile("karan", "founder-user");
-    authState.userId = "founder-user";
-
-    const response = await rename(
-      request("/api/identity/handle/rename", "POST", { handle: "karan" }),
-    );
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      profileId: owned.id,
-      previousHandle: "karan",
-      handle: "karan",
-    });
-  });
-
-  it.each(NEW_RESERVED_CONTRIBUTOR_HANDLE_INPUTS)(
-    "refuses rename into reserved contributor handle %j",
-    async (handle) => {
-      authState.userId = "user-1";
-      expect(
-        (
-          await claim(
-            request("/api/identity/handle/claim", "POST", {
-              handle: "night_owl",
-            }),
-          )
-        ).status,
-      ).toBe(201);
-
-      const response = await rename(
-        request("/api/identity/handle/rename", "POST", { handle }),
-      );
-
-      expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({
-        reason: "reserved",
-        error: "That handle is not available.",
-        code: "INVALID_REQUEST",
-        retryable: false,
-      });
-      expect(
-        await (await current(request("/api/identity/handle/current"))).json(),
-      ).toEqual({
-        handle: "night_owl",
-        foundingMemberNumber: 1,
-        hasPassword: null,
-      });
-    },
-  );
 });

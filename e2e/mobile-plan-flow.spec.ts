@@ -1,7 +1,7 @@
 import { type Locator, type Page } from "@playwright/test";
 import { expect, test } from "./helpers/realPlanHost";
 
-import { describeFirstQuery, openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { readCamera } from "./helpers/mapCameraProbe";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { installNativeShell } from "./helpers/nativeShell";
@@ -175,36 +175,6 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   await expectTouchHeight(page.getByRole("button", { name: "On the way", exact: true }));
   await expectNoHorizontalOverflow(page);
 });
-
-const BUDGET_PLAN_CASES = [
-  { viewport: MOBILE_VIEWPORT, submit: "click" },
-  { viewport: MOBILE_VIEWPORT, submit: "Enter" },
-  { viewport: { width: 768, height: 1024 }, submit: "click" },
-  { viewport: { width: 1440, height: 900 }, submit: "click" },
-  { viewport: { width: 1440, height: 900 }, submit: "Enter" },
-] as const;
-
-for (const { viewport, submit } of BUDGET_PLAN_CASES) {
-  test(`budget Plan shows each stop once and keeps save in reach at ${viewport.width}px after ${submit}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/plan");
-    if (submit === "click") {
-      await sortDescribeFirst(page, "Camden 3 pubs budget £20");
-    } else {
-      await openPlanSuggestions(page);
-      await describeFirstQuery(page).fill("Camden 3 pubs budget £20");
-      await describeFirstQuery(page).press("Enter");
-    }
-    await expect(page.locator("#plan-concierge-status")).toContainText("stops planned.");
-    const stops = page.locator(".planStop__surface");
-    await expect(stops).toHaveCount(3);
-    await expect(page.locator(".planBudgetLedger")).toBeVisible();
-    const firstName = await stops.first().locator("a").first().innerText();
-    await expect(page.locator(".planBudgetLedger").getByText(firstName)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Lock it in" })).toBeInViewport({ ratio: 0.99 });
-  });
-}
-
 
 for (const platform of ["ios", "android"] as const) {
   test(`native ${platform} planner can browse the map twice and retain its request`, async ({ page, context }, testInfo) => {

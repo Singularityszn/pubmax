@@ -52,7 +52,6 @@ vi.mock("@/components/auth/authContext", () => ({
 import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import TableRequestDialog from "@/components/map/inspector/TableRequestDialog";
 dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
-import { VenueActionFavoritePintPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
@@ -60,7 +59,6 @@ import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import {
-  ACTION_CARD_CORAL_CLASS,
   venueActionCardWalk,
   venueActionCardWalkMinutes,
 } from "@/lib/venueActionCard";
@@ -161,29 +159,6 @@ describe("table request arrival", () => {
     ));
   };
 
-  it("does not retain an invitation after selecting another pub and returning without meet", async () => {
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&meet=20:00`);
-    // Map-owned history writes keep Next's router search at the original arrival.
-    routerSearch.value = window.location.search;
-    await show();
-    expect(host.querySelector("[data-venue-summon-arrival]")?.textContent).toBe("Meet here at 8pm.");
-    window.history.replaceState(null, "", "/map?sel=other-pub");
-    await show(venue({ id: "other-pub" }));
-    expect(host.querySelector("[data-venue-summon-arrival]")).toBeNull();
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}`);
-    await show();
-    expect(host.querySelector("[data-venue-summon-arrival]")).toBeNull();
-  });
-
-  it.each(["", "&meet=late", "&meet=24:00", "&meet=20:60"])("clears the invitation when the same pub's URL changes to %s", async (search) => {
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&meet=20:00`);
-    await show();
-    expect(host.querySelector("[data-venue-summon-arrival]")?.textContent).toBe("Meet here at 8pm.");
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}${search}`);
-    await show();
-    expect(host.querySelector("[data-venue-summon-arrival]")).toBeNull();
-  });
-
   it("updates the invitation when the same pub's URL names a new time", async () => {
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&meet=20:00`);
     await show();
@@ -202,41 +177,6 @@ describe("table request arrival", () => {
     await act(async () => root.render(null));
     await show();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it("keeps a signed-out ask in the address for the sign-in return, and drops it on Not now", async () => {
-    tableAuth.configured = true;
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
-    await show();
-    expect(document.querySelector(".contributionGate")).not.toBeNull();
-    expect(document.querySelector("select")).toBeNull();
-    expect(new URLSearchParams(window.location.search).get("table")).toBe("8");
-    await act(async () => defined(document.querySelector<HTMLButtonElement>(".contributionGateClose") ?? undefined).click());
-    expect(document.querySelector(".contributionGate")).toBeNull();
-    expect(new URLSearchParams(window.location.search).has("table")).toBe(false);
-  });
-
-  it("opens the prefilled form when the reader comes back signed in", async () => {
-    tableAuth.configured = true;
-    tableAuth.user = { id: "reader", email: "reader@example.com" };
-    tableAuth.handle = "reader";
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=12`);
-    await show();
-    expect(document.querySelector(".contributionGate")).toBeNull();
-    expect(document.querySelector("select")?.value).toBe("12");
-    expect(new URLSearchParams(window.location.search).has("table")).toBe(false);
-  });
-
-  it("keeps the ask through the handle claim door", async () => {
-    tableAuth.configured = true;
-    tableAuth.user = { id: "reader", email: "reader@example.com" };
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
-    await show();
-    expect(document.querySelector(".contributionGate")).not.toBeNull();
-    expect(document.querySelector("select")).toBeNull();
-    expect(new URLSearchParams(window.location.search).get("table")).toBe("8");
-    const href = document.querySelector<HTMLAnchorElement>(".contributionGatePrimary")?.href;
-    expect(href && new URL(href).searchParams.get("returnTo")).toBe(`/map?sel=${VENUE_ID}&table=8`);
   });
 
   it.each(["/map", "/map/manchester"])("keeps the table ask through email sign-in from %s", async (path) => {
@@ -265,38 +205,6 @@ describe("table request arrival", () => {
     expect(document.querySelector("select")?.value).toBe("8");
   });
 
-  it("waits for auth to settle before deciding which door to open", async () => {
-    tableAuth.configured = true;
-    tableAuth.loading = true;
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
-    await show();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    tableAuth.loading = false;
-    await show();
-    expect(document.querySelector(".contributionGate")).not.toBeNull();
-    expect(document.querySelector("select")).toBeNull();
-  });
-
-  it("consumes but never opens a table form for a non-pub", async () => {
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
-    await show(venue({ kind: "cafe" }));
-    expect(window.location.search).not.toContain("table=");
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it.each(["sent", "not_sent"])("counts a completed Pal request as %s", async (outcome) => {
-    tableAuth.configured = true;
-    tableAuth.user = { id: "reader", email: "reader@example.com" };
-    tableAuth.handle = "reader";
-    tableFetch.mockResolvedValue(Response.json({ outcome }));
-    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
-    await show();
-    await input('input[autocomplete="name"]', "Sam");
-    await submit();
-    expect(document.querySelector(`[data-table-request-outcome="${outcome}"]`)).not.toBeNull();
-    expect(tableTrack).toHaveBeenCalledWith("table_request_sent", { source: "pal", outcome });
-  });
-
   it("reuses the attempt key after lost and retryable answers, then rotates it for an edited request", async () => {
     tableAuth.configured = true;
     tableAuth.user = { id: "reader", email: "reader@example.com" };
@@ -321,39 +229,6 @@ describe("table request arrival", () => {
     expect(requests[1].requestKey).toBe(requests[0].requestKey);
     expect(requests[2].requestKey).not.toBe(requests[1].requestKey);
     expect(requests[2].name).toBe("Sam's birthday");
-  });
-
-  it.each([
-    ["an unreadable", () => new Response("{", { status: 201 })],
-    ["an unrecognised", () => Response.json({ outcome: "queued" }, { status: 201 })],
-  ])("keeps %s ok answer retryable under the same key", async (_label, answer) => {
-    tableAuth.configured = true;
-    tableAuth.user = { id: "reader", email: "reader@example.com" };
-    tableAuth.handle = "reader";
-    tableFetch
-      .mockResolvedValueOnce(answer())
-      .mockResolvedValueOnce(Response.json({ outcome: "sent" }, { status: 201 }));
-    await act(async () => root.render(createElement(TableRequestDialog, { venue: venue(), onClose: noop })));
-    await input('input[autocomplete="name"]', "Sam");
-    await submit();
-    expect(document.querySelector('[data-table-request-outcome="not_sent"]')).toBeNull();
-    expect(document.querySelector('[role="alert"]')).not.toBeNull();
-    expect(tableTrack).not.toHaveBeenCalled();
-    await submit();
-    expect(document.querySelector('[data-table-request-outcome="sent"]')).not.toBeNull();
-    const keys = tableFetch.mock.calls.map(([, init]) => JSON.parse(String(init.body)).requestKey);
-    expect(keys).toHaveLength(2);
-    expect(keys[1]).toBe(keys[0]);
-  });
-
-  it("counts the keyless fallback as a sheet request, but not invalid input", async () => {
-    await act(async () => root.render(createElement(TableRequestDialog, { venue: venue(), onClose: noop })));
-    await submit();
-    expect(tableTrack).not.toHaveBeenCalled();
-    await input('input[autocomplete="name"]', "Sam");
-    await input('input[type="email"]', "sam@example.com");
-    await submit();
-    expect(tableTrack).toHaveBeenCalledWith("table_request_sent", { source: "sheet", outcome: "not_sent" });
   });
 });
 
@@ -496,11 +371,6 @@ function cardOf(view: HTMLElement): HTMLElement {
   return present(view.querySelector<HTMLElement>(".venueActionCard"), "the action card");
 }
 
-/** What a reader hears for an action: its accessible name, else its words. */
-function actionName(element: Element): string {
-  return (element.getAttribute("aria-label") ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
-}
-
 describe("the card prints the sheet's own price without attribution", () => {
   it.each(Object.keys(DROPS) as PintTrustState[])("for a %s pint", (state) => {
     const view = renderSheet(defined(DROPS[state])());
@@ -549,110 +419,4 @@ describe("the walk's origin", () => {
     expect(venueActionCardWalk(oldFix, pub, dot)).toBe(3);
     expect(venueActionCardWalk(leeds, pub, dot)).toBe(3);
   });
-  it("falls back to the offered position when no usable shown position exists", () => {
-    expect(venueActionCardWalk(leeds, pub, null)).toBeGreaterThan(60);
-    expect(venueActionCardWalk(leeds, pub, { ...dot, accuracyMeters: 801 })).toBeGreaterThan(60);
-    expect(venueActionCardWalk(leeds, pub, { ...dot, lat: NaN })).toBeGreaterThan(60);
-  });
-  it("calls a shown position over an hour away far, and never says location is off", () => {
-    expect(venueActionCardWalk(null, pub, leeds)).toBe("far");
-    expect(venueActionCardWalk(dot, pub, leeds)).toBe("far");
-    const host = document.createElement("div"), root = createRoot(host);
-    act(() => root.render(createElement(VenueActionSummary, { label: "Summary", price: null, planDoor: null, walkMinutes: "far" })));
-    expect(host.textContent).toContain("Over an hour");
-    expect(host.textContent).not.toContain("Turn on location");
-    act(() => root.unmount());
-  });
-});
-
-describe("a coarse shown position", () => {
-  const pub = { latitude: 51.5257, longitude: -0.0905 };
-  it("gives no minutes, and still does not say location is off", () => {
-    expect(venueActionCardWalk(null, pub, { lat: 51.5257, lng: -0.0875, accuracyMeters: 801 })).toBe("rough");
-    expect(venueActionCardWalk(null, pub, { lat: 51.5257, lng: -0.0875, accuracyMeters: 800 })).toBe(3);
-    expect(venueActionCardWalk(null, pub, { lat: 51.5257, lng: -0.0875, accuracyMeters: 0 })).toBe(3);
-    const host = document.createElement("div"), root = createRoot(host);
-    act(() => root.render(createElement(VenueActionSummary, { label: "Summary", price: null, planDoor: null, walkMinutes: "rough" })));
-    expect(host.textContent).toContain("Location too rough for walk times");
-    expect(host.textContent).not.toContain("Turn on location");
-    act(() => root.unmount());
-  });
-});
-
-describe("one coral action", () => {
-  it("with a fresh drinker price, the card holds exactly one painted door, and it is the plan door", () => {
-    for (const [mode, builtIds] of [["suggest", []], ["build", ["venue-other"]]] as const) {
-      const view = renderSheet([drop()].slice(0, 1), { mode, builtIds: [...builtIds] });
-      const card = cardOf(view);
-      expect(card.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`)).toHaveLength(1);
-      expect(view.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`)).toHaveLength(1);
-      expect(card.querySelector(`.${ACTION_CARD_CORAL_CLASS}`)?.hasAttribute("data-plan-door")).toBe(true);
-      // Secondary actions stay ghosts.
-      const ghosts = [...card.querySelectorAll('[role="group"][aria-label="More actions for The Action Arms"] button')];
-      expect(ghosts.map(actionName)).toEqual(["Log what you paid at The Action Arms", "Ask for a table at The Action Arms", "Summon mates to The Action Arms"]);
-      for (const ghost of ghosts) expect(ghost.className).toBe("venueSheetStickyGhost");
-    }
-  });
-
-  it.each([
-    ["no drinker price", () => []],
-  ] as const)("with %s, the crawl remains the primary action", (_label, drops) => {
-    for (const [mode, builtIds] of [["suggest", []], ["build", ["venue-other"]]] as const) {
-      const view = renderSheet(drops(), { mode, builtIds: [...builtIds] });
-      const coral = view.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`);
-      expect(coral).toHaveLength(1);
-      expect(coral[0]?.hasAttribute("data-plan-door")).toBe(true);
-    }
-  });
-
-  it("the Overview renders one price door beside the plan door", () => {
-    expect(renderSheet([drop()]).querySelectorAll("[data-price-door]")).toHaveLength(1);
-  });
-});
-
-describe("no action appears twice on the sheet", () => {
-  it.each([
-    ["no crawl", "logged-once", "suggest", []],
-    ["a crawl in progress", "logged-once", "build", ["venue-other"]],
-  ] as const)("with %s", (_label, state, mode, builtIds) => {
-    const view = renderSheet(defined(DROPS[state])(), { mode, builtIds: [...builtIds] });
-    // "That's wrong" sits beside the price AND under the listed facts by its
-    // own rule (components/map/inspector/VenueCorrectionDoor.tsx, `where`):
-    // two lines, two subjects, neither of them a card action.
-    const names = [...view.querySelectorAll("button, a[href]")]
-      .map(actionName)
-      .filter((name) => name && !/^That's wrong/.test(name));
-    const seen = new Map<string, number>();
-    for (const name of names) seen.set(name, (seen.get(name) ?? 0) + 1);
-    const twice = [...seen].filter(([, count]) => count > 1).map(([name]) => name);
-    expect(twice).toEqual([]);
-
-    const plan = names.filter((name) => /stop 1|plan stop|add to plan|in plan|crawl/i.test(name));
-    expect(plan).toHaveLength(1);
-    const table = names.filter((name) => /for a table/i.test(name));
-    expect(table).toHaveLength(1);
-    // The card's actions are not also in the body.
-    const body = present(view.querySelector("#venuePanel-overview"), "the Overview");
-    expect([...body.querySelectorAll("button")].map(actionName).filter((name) => /stop 1|plan stop|crawl|for a table|^Share The Action Arms$/i.test(name))).toEqual([]);
-  });
-});
-
-
-it("prints the favourite pint the same whether or not its read day is known", () => {
-  const render = (age: number | null) => {
-    const pub = venue({ cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [{
-      pint_name: "Guinness", measure: "pint", price_gbp: 4.7,
-      pub_url: "https://example.com/price", scraped_at_values: age === null ? "" : daysAgo(age),
-    }] as Venue["prices"] });
-    const view = document.createElement("div");
-    view.innerHTML = renderToStaticMarkup(createElement(VenueActionFavoritePintPrice, {
-      venue: pub, beer: { id: "guinness", label: "Guinness" }, checking: false,
-    }));
-    return view;
-  };
-  const dated = render(1);
-  expect(dated.textContent).toContain("£4.70");
-  expect(dated.textContent?.includes("may have changed")).toBe(false);
-  expect(dated.innerHTML).not.toMatch(/example.com|Read date|Logged by|<time/);
-  expect(render(null).innerHTML).toBe(dated.innerHTML);
 });

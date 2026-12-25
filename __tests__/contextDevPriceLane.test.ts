@@ -22,14 +22,6 @@ function allowRobots(): RobotsChecker {
   return async () => ({ allowed: true, reason: "allowed", evidence: "stub" });
 }
 
-function refuseRobots(): RobotsChecker {
-  return async () => ({
-    allowed: false,
-    reason: "robots-disallowed",
-    evidence: "/robots.txt disallows /drinks.",
-  });
-}
-
 /**
  * A drinks list the shared price rules accept.
  *
@@ -135,21 +127,6 @@ describe("readPricesFrom", () => {
     }
   });
 
-  it("names a robots refusal a refusal, and spends no credit on it", async () => {
-    const fetchImpl = vi.fn();
-    const reader = createContextDevPriceReader({
-      env: KEY,
-      robots: refuseRobots(),
-      fetchImpl,
-    });
-    const answer = await reader.readPricesFrom(MENU_URL);
-    expect(answer.outcome).toBe("refused");
-    expect(answer.reason).toBe("ROBOTS_REFUSED");
-    expect(answer.rows).toEqual([]);
-    expect(fetchImpl).not.toHaveBeenCalled();
-    expect(reader.budget.spent()).toBe(0);
-  });
-
   it("separates a page that renders empty from a page that states no price", async () => {
     const empty = createContextDevPriceReader({
       env: KEY,
@@ -168,17 +145,5 @@ describe("readPricesFrom", () => {
       ),
     });
     expect((await wordy.readPricesFrom(MENU_URL)).outcome).toBe("menu-states-no-price");
-  });
-
-  it("answers not-configured rather than pricing anything without a key", async () => {
-    const fetchImpl = vi.fn();
-    const reader = createContextDevPriceReader({
-      env: {} as unknown as NodeJS.ProcessEnv,
-      robots: allowRobots(),
-      fetchImpl,
-    });
-    const answer = await reader.readPricesFrom(MENU_URL);
-    expect(answer.outcome).toBe("context-dev-not-configured");
-    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

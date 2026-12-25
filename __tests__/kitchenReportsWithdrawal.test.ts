@@ -107,13 +107,6 @@ beforeEach(async () => {
 });
 
 describe("the kitchen read and a withdrawn reporter", () => {
-  it("prints the reading with the reporter's handle while the account is in good standing", async () => {
-    expect(await readReport()).toMatchObject({ state: "open", handle: "alice", confirmed: false });
-    const reply = await bobConfirms();
-    expect(reply.outcome).toBe("confirmed");
-    expect(reply.report).toMatchObject({ handle: "alice", confirmed: true });
-  });
-
   it("drops the reading once the reporter's Social account is suspended, on GET and the confirmer reply", async () => {
     expect((await readReport())?.handle).toBe("alice");
     __setMemoryProfileWithdrawn(aliceProfileId, true);

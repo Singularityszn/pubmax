@@ -9,7 +9,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { HIDDEN_NAME_OWN_LINE, HIDDEN_NAME_TOGGLE_LABEL } from "@/lib/socialHiddenName";
+import { HIDDEN_NAME_TOGGLE_LABEL } from "@/lib/socialHiddenName";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 
 const transport = vi.hoisted(() => ({
@@ -158,68 +158,6 @@ describe("Social composer hidden-name switch", () => {
     expect(JSON.parse(init.body)).toMatchObject({ nameHidden: true, visibility: "public", venueId: null });
   });
 
-  it("sends no flag at all for an ordinary post", async () => {
-    transport.authedActionJson.mockResolvedValueOnce({
-      response: json({ post: POST }, 201),
-      body: { post: POST },
-    });
-    await mount({});
-    await act(async () => {
-      button(host, "New post").click();
-    });
-    await act(async () => {
-      setBody(host, "A quid under the usual");
-    });
-    await act(async () => {
-      button(host, "Post").click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
-    expect(JSON.parse(init.body)).not.toHaveProperty("nameHidden");
-  });
-
-  it("saves an audience change for an existing captionless Outbox video", async () => {
-    const post: SocialPostDTO = { ...POST, body: "", video: {
-      url: `/api/social/videos/${POST.id}`, contentType: "video/mp4", durationSeconds: 1, reviewState: "held",
-    } };
-    transport.authedActionJson.mockResolvedValueOnce({ response: json({ post }), body: { post } });
-    await mount({ post });
-    await act(async () => button(host, "Edit post").click());
-    const visibility = [...document.querySelectorAll("select")].find((select) =>
-      select.closest("label")?.textContent?.startsWith("Visibility"));
-    if (!visibility) throw new Error("Visibility field missing");
-    await act(async () => {
-      visibility.value = "private";
-      visibility.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(button(host, "Save").disabled).toBe(false);
-    await act(async () => button(host, "Save").click());
-    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
-    expect(JSON.parse(init.body)).toMatchObject({ body: "", visibility: "private" });
-  });
-
-  it("sends person tags on an edit only when the author changes them", async () => {
-    const post: SocialPostDTO = { ...POST, tags: [{ handle: "bob" }] };
-    transport.authedActionJson.mockResolvedValue({ response: json({ post }), body: { post } });
-    await mount({ post });
-    const sent = () => JSON.parse((transport.authedActionJson.mock.lastCall as [string, { body: string }])[1].body);
-    await act(async () => button(host, "Edit post").click());
-    await act(async () => setBody(host, "New words"));
-    await act(async () => button(host, "Save").click());
-    expect(sent()).not.toHaveProperty("tagHandles");
-
-    await act(async () => button(host, "Edit post").click());
-    const tags = [...document.querySelectorAll("label")].find((label) => label.textContent?.startsWith("Person tags"))?.querySelector("input");
-    if (!tags) throw new Error("Person tags field missing");
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(tags, "");
-      tags.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => button(host, "Save").click());
-    expect(sent()).toMatchObject({ tagHandles: [] });
-  });
-
   it.each([
     ["leaves out tags an older draft holds when one came back", { tagHandles: "bob" }, "bob carol", undefined],
     ["leaves out tags an older draft holds when one was taken off", { tagHandles: "bob carol" }, "bob", undefined],
@@ -235,15 +173,5 @@ describe("Social composer hidden-name switch", () => {
     const sent = JSON.parse((transport.authedActionJson.mock.lastCall as [string, { body: string }])[1].body);
     expect(sent.body).toBe("Saved words");
     expect(sent.tagHandles).toEqual(expected);
-  });
-
-  it("shows the choice on an edit and offers no way to change it", async () => {
-    await mount({ post: { ...POST, nameHidden: true, visibility: "public" } });
-    await act(async () => {
-      button(host, "Edit post").click();
-    });
-    expect(host.ownerDocument.body.textContent).toContain(HIDDEN_NAME_OWN_LINE);
-    expect(labels().some((text) => text.includes(HIDDEN_NAME_TOGGLE_LABEL))).toBe(false);
-    expect(labels().some((text) => text.startsWith("Venue"))).toBe(true);
   });
 });

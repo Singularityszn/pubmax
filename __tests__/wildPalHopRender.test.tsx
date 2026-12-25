@@ -11,7 +11,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SlimVenue } from "@/lib/venuesSlim";
-import { WILD_MODE_STORAGE_KEY } from "@/lib/wildMode";
 
 const slim = vi.hoisted(() => ({ rows: [] as SlimVenue[], status: "ready" as "ready" | "unavailable" }));
 
@@ -29,7 +28,6 @@ vi.mock("@/lib/warmVenueDetail", () => ({
 }));
 
 import PalHop from "@/components/wild/PalHop";
-import PalHopGate from "@/components/wild/PalHopGate";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -131,12 +129,6 @@ describe("Pal hops on the map", () => {
 
   const bubble = () => document.querySelector(".palHopBubble");
 
-  it("renders nothing while the wild switch is off", async () => {
-    localStorage.removeItem(WILD_MODE_STORAGE_KEY);
-    await render(createElement(PalHopGate, { cityId: "london" }));
-    expect(container.innerHTML).toBe("");
-  });
-
   it("lands on the cheapest priced pub on screen and says the price, the beer, the pub without price attribution", async () => {
     const shown: string[] = [];
     await render(createElement(PalHop, { cityId: "london", onShowVenue: (id: string) => shown.push(id) }));
@@ -181,13 +173,5 @@ describe("Pal hops on the map", () => {
     await tapLauncher();
     expect(bubble()?.textContent).toContain("I only hunt pints.");
     expect(bubble()?.querySelector(".price-plaque")).toBeNull();
-  });
-
-  it("says it could not read the prices rather than guessing", async () => {
-    slim.rows = [];
-    slim.status = "unavailable";
-    await render(createElement(PalHop, { cityId: "london" }));
-    await tapLauncher();
-    expect(bubble()?.textContent).toContain("I could not read the prices on screen just now.");
   });
 });

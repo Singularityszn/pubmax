@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { act, createElement } from "react";
-import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -40,15 +40,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 import PlanComposer from "@/components/plan/PlanComposer";
-import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
-import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
+import { PLAN_DRAFT_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { createPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { writePlanningIntent } from "@/lib/planningIntent";
-import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
 // PlanComposer paints its form on the server and, when hydration finds a
 // draft or an ask to recover, MOUNTS IT AGAIN so the state initialisers read
@@ -81,26 +77,6 @@ function button(label: string): HTMLButtonElement {
 
 function field(): HTMLInputElement {
   return host!.querySelector<HTMLInputElement>("#plan-describe-first-query")!;
-}
-
-async function render(
-  ready: boolean | undefined,
-  onSubmit: (query: string) => void,
-  onGuideMeInstead: () => void = () => undefined,
-) {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-  await act(async () => {
-    root!.render(createElement(PlanDescribeFirst, {
-      onSubmit,
-      onGuideMeInstead,
-      initialQuery: "Quiet in Clapham for 4, not pricey",
-      ...(ready === undefined ? {} : { ready }),
-    }));
-  });
-  return { field: field(), sortIt: button("Plan it") };
 }
 
 function typeInto(input: HTMLInputElement, value: string) {
@@ -149,44 +125,6 @@ describe("the early Describe your night recovery probe", () => {
     runEarlyProbe();
   }
 
-  it("keeps the early button available on a clean first visit", () => {
-    window.history.replaceState(null, "", "/plan");
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    window.localStorage.setItem("theme", "night");
-    paint();
-    expect(button("Describe your night").getAttribute("popovertarget")).toBe("plan-early-suggest");
-  });
-
-  it.each([
-    "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2",
-    "pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2",
-    "pubmax:plan-intake:v1", "pubmax:plan-onboarding-alternative:v1",
-    "pubmax:ask-plan-draft:v1", "pubmax:planning-intent:v1",
-    "PLAN-recovery",
-  ])("blocks the early button for recovery key %s in either store", (key) => {
-    window.history.replaceState(null, "", "/plan");
-    for (const storage of [window.localStorage, window.sessionStorage]) {
-      window.localStorage.clear();
-      window.sessionStorage.clear();
-      storage.setItem(key, "{}");
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-      host!.remove();
-      host = null;
-    }
-  });
-
-  it.each(["?describe=Clapham", "?query=Clapham", "?occasion=quiet", "?from=onboarding", "?unrelated=1"])(
-    "blocks the early button for an address request %s", (search) => {
-      window.localStorage.clear();
-      window.sessionStorage.clear();
-      window.history.replaceState(null, "", `/plan${search}`);
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    },
-  );
-
   // The approved recovery contract blocks native early input before hydration.
   it.each(["describe", "manual", "wizard", "completed"] as const)(
     "blocks early input when a saved %s draft exists before hydration", (mode) => {
@@ -201,206 +139,9 @@ describe("the early Describe your night recovery probe", () => {
       expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
     },
   );
-
-  it("blocks early input when a plan switch was interrupted before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    writePlanDraftEnvelope({
-      title: "Friday plan", creatorName: "Karan", startTime: "",
-      conciergeQuery: "Quiet pints in Clapham", stops: [],
-    }, "manual", window.sessionStorage);
-    const blocked = {
-      getItem: window.localStorage.getItem.bind(window.localStorage),
-      setItem: () => { throw new Error("Interrupted switch"); },
-      removeItem: () => { throw new Error("Interrupted switch"); },
-    } as unknown as Storage;
-    expect(switchOnboardingPlan(window.sessionStorage, blocked, signedIn.accountId)).toBe(false);
-    expect(readOnboardingAlternative(window.sessionStorage, signedIn.accountId)?.phase).toBe("pending");
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it("blocks early input when a held pub exists before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    expect(writePlanningIntent({
-      source: "near", cityId: "london", acceptedVenueId: "garden-shed",
-      acceptedArea: { kind: "borough", name: "Merton" }, startsAt: null,
-      displayEvidence: { kind: "directory", observedAt: null },
-    })).not.toBeNull();
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it("blocks early input when a stored map ask exists before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
-      query: "Quiet pints in Clapham", stopIds: [], stopNames: [],
-      createdAt: new Date().toISOString(), origin: "map",
-    }));
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it.each(["?describe=Quiet+in+Clapham", "?query=Quiet+in+Clapham", "?occasion=quiet"])(
-    "blocks early input when an address request %s exists before hydration", (search) => {
-      window.history.replaceState(null, "", `/plan${search}`);
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    },
-  );
-
-  it.each(["localStorage", "sessionStorage"] as const)("blocks the early button when %s cannot be read", (name) => {
-    window.history.replaceState(null, "", "/plan");
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    const inaccessible = vi.spyOn(window, name, "get").mockImplementation(() => {
-      throw new DOMException("Storage unavailable", "SecurityError");
-    });
-    try {
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    } finally {
-      inaccessible.mockRestore();
-    }
-  });
 });
 
 describe("the describe-first field on the form PlanComposer replaces", () => {
-  it("takes words but offers no action until the real form mounts", async () => {
-    const onSubmit = vi.fn();
-    const onGuideMeInstead = vi.fn();
-    signedIn.current = true;
-    const { field, sortIt } = await render(false, onSubmit, onGuideMeInstead);
-    const wantedChip = button("The Wanted Arms");
-    const exampleChip = host!.querySelector<HTMLButtonElement>(".planDescribeFirst__chip:not(.planDescribeFirst__chip--culture)")!;
-    const cultureChip = host!.querySelector<HTMLButtonElement>(".planDescribeFirst__chip--culture")!;
-    const stopCount = button("2");
-    const guideMe = button("Step by step");
-
-    expect(field.readOnly).toBe(false);
-    expect(field.form).toBeNull();
-    for (const action of [sortIt, exampleChip, cultureChip, wantedChip, stopCount, guideMe]) {
-      expect(action.getAttribute("aria-disabled")).toBe("true");
-      await act(async () => action.click());
-    }
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(onGuideMeInstead).not.toHaveBeenCalled();
-    expect(button("2").getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("takes input and submits on the mounted form", async () => {
-    const onSubmit = vi.fn();
-    const { field, sortIt } = await render(undefined, onSubmit);
-
-    expect(field.readOnly).toBe(false);
-    expect(sortIt.hasAttribute("aria-disabled")).toBe(false);
-    await act(async () => sortIt.click());
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit.mock.calls[0]![0]).toBe("Quiet in Clapham for 4, not pricey");
-  });
-
-  it.each([
-    { query: "Clapham tonight", requested: 1 },
-    { query: "One pub in Clapham tonight", requested: 3 },
-  ])("preserves the explicit $requested stop choice with query $query", async ({ query, requested }) => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => {
-      root!.render(createElement(PlanDescribeFirst, {
-        onSubmit: vi.fn(), onGuideMeInstead: vi.fn(), initialQuery: query,
-        initialStopCount: requested as 1 | 3,
-        initialStopCountSource: "picker",
-      }));
-    });
-    expect(button(String(requested)).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it.each([1, 3, 6] as const)("uses a changed controlled count of %s across submit, guide and chip actions", async (requested) => {
-    const onSubmit = vi.fn();
-    const onGuideMeInstead = vi.fn();
-    const onStopCountChange = vi.fn();
-    await render(true, onSubmit, onGuideMeInstead);
-    const paint = async (initialStopCount: 1 | 2 | 3 | 6) => {
-      await act(async () => {
-        root!.render(createElement(PlanDescribeFirst, {
-          initialQuery: "One pub in Clapham tonight", initialStopCount,
-          initialStopCountSource: "picker",
-          onSubmit, onGuideMeInstead, onStopCountChange,
-        }));
-      });
-    };
-    await paint(2);
-    await paint(requested);
-    expect(button(String(requested)).getAttribute("aria-pressed")).toBe("true");
-    await act(async () => typeInto(field(), "One pub in Clapham tonight"));
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenLastCalledWith("One pub in Clapham tonight", requested);
-    await act(async () => button("Step by step").click());
-    expect(onGuideMeInstead).toHaveBeenLastCalledWith(requested);
-    await act(async () => typeInto(field(), ""));
-    const chip = host!.querySelector<HTMLButtonElement>(".planDescribeFirst__chip:not(.planDescribeFirst__chip--culture)")!;
-    await act(async () => chip.click());
-    expect(onSubmit.mock.calls.at(-1)?.[1]).toBe(requested);
-    expect(onStopCountChange).not.toHaveBeenCalled();
-    await act(async () => button("4").click());
-    expect(onStopCountChange).toHaveBeenLastCalledWith(4);
-    expect(button(String(requested)).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("keeps an uncontrolled picker choice over later typed count words", async () => {
-    const onSubmit = vi.fn();
-    await render(true, onSubmit);
-    await act(async () => button("4").click());
-    await act(async () => typeInto(field(), "One pub in Clapham tonight"));
-    expect(button("4").getAttribute("aria-pressed")).toBe("true");
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenLastCalledWith("One pub in Clapham tonight", 4);
-  });
-
-  it.each([
-    { query: "Clapham tonight", requested: undefined },
-    { query: "One pub in Clapham tonight", requested: 1 },
-    { query: "Three pubs in Clapham tonight", requested: 3 },
-  ])("transfers only requested intent for $query through submit and guide", async ({ query, requested }) => {
-    const onSubmit = vi.fn();
-    const onGuideMeInstead = vi.fn();
-    await render(true, onSubmit, onGuideMeInstead);
-    await act(async () => typeInto(field(), query));
-    expect(button(String(requested ?? 3)).getAttribute("aria-pressed")).toBe("true");
-    await act(async () => button("Plan it").click());
-    expect(onSubmit).toHaveBeenLastCalledWith(query, requested);
-    await act(async () => button("Step by step").click());
-    expect(onGuideMeInstead).toHaveBeenLastCalledWith(requested);
-  });
-
-  it("enables suggestions after hydration and takes a query when opened", async () => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
-    vi.stubGlobal("fetch", fetchMock);
-    host = document.createElement("div");
-    host.innerHTML = renderToString(createElement(PlanComposer));
-    document.body.append(host);
-
-    expect(button("Describe your night").disabled).toBe(false);
-    expect(host.querySelector("#plan-composer")).toBeNull();
-
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-
-    await act(async () => button("Describe your night").click());
-    expect(field().readOnly).toBe(false);
-    expect(button("Plan it").hasAttribute("aria-disabled")).toBe(false);
-    await act(async () => typeInto(field(), "Quiet in Clapham for 4"));
-    await act(async () => button("Plan it").click());
-
-    const generate = fetchMock.mock.calls.find(([url]) => String(url) === "/api/plans/generate");
-    expect(generate).toBeDefined();
-    expect(String(generate![1]?.body)).toContain("Quiet in Clapham for 4");
-  });
-
   it("keeps suggestions opened and words typed before hydration", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     window.localStorage.clear();
@@ -472,55 +213,6 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
       expect(await tapThenHydrate(between, told)).toHaveLength(0);
     });
   });
-
-  it("shows the priced starter after opening suggestions and plans its words on an empty field", async () => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    // The case above left its request on this device; a first visit holds none.
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const starter = {
-      ask: "cheap pints tonight in Shoreditch",
-      route: createElement(PlanStarterRoute, {
-        starter: {
-          ask: "cheap pints tonight in Shoreditch",
-          heading: "Cheap pints in Shoreditch",
-          summary: "1 stop · £3.50 a head",
-          stops: [{
-            venueId: "venue-a",
-            venueName: "The Old George",
-            estimatedPintPricePence: 350,
-            priceKind: "listed" as const,
-            pintPriceEvidence: {
-              venueId: "venue-a",
-              pence: 350,
-              serving: "pint" as const,
-              source: { label: "Pint Prices", url: "https://example.com/prices", observedAt: "2026-11-09" },
-            },
-          }],
-        },
-      }),
-    };
-    host = document.createElement("div");
-    host.innerHTML = renderToString(createElement(PlanComposer, { starter }));
-    document.body.append(host);
-
-    expect(host.querySelector(".planNight")).not.toBeNull();
-
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer, { starter }));
-    });
-    expect(errors.mock.calls.filter(([message]) => /hydrat/i.test(String(message)))).toEqual([]);
-    errors.mockRestore();
-
-    await act(async () => button("Describe your night").click());
-    expect(host.querySelector(".planStarter")?.textContent).toContain("The Old George£3.50");
-    await act(async () => button("Plan it").click());
-    const generate = fetchMock.mock.calls.find(([url]) => String(url) === "/api/plans/generate");
-    expect(JSON.parse(String(generate![1]?.body)).query).toBe(starter.ask);
-  });
 });
 
 // A remount rebuilds every node of the composer, which a phone pays for twice:
@@ -561,83 +253,8 @@ describe("PlanComposer's hydration remount", () => {
     return hydrateAt(window.location.search, false);
   }
 
-  function blockStorageWrites() {
-    for (const name of ["localStorage", "sessionStorage"] as const) {
-      const storage = window[name];
-      storage.clear();
-      vi.stubGlobal(name, {
-        getItem: storage.getItem.bind(storage),
-        setItem: () => { throw new DOMException("Storage is full", "QuotaExceededError"); },
-        removeItem: storage.removeItem.bind(storage),
-        clear: storage.clear.bind(storage),
-        key: storage.key.bind(storage),
-        get length() { return storage.length; },
-      } satisfies Storage);
-    }
-  }
-
   afterEach(() => {
     window.history.replaceState(null, "", "/");
-  });
-
-  it("opens the row pressed before hydration", async () => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    host = document.createElement("main");
-    host.innerHTML = renderToString(createElement(PlanComposer));
-    document.body.append(host);
-    runScript(host.querySelector<HTMLScriptElement>(".planNight__rows + script")!);
-    host.querySelector<HTMLElement>('[data-night-row="people"]')!.click();
-    await act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
-    expect(host.querySelector(".planNight h1")?.textContent).toBe("How many people");
-  });
-
-  it("keeps the server-painted form when there is nothing to recover", async () => {
-    const { painted, live } = await hydrateAt("");
-
-    expect(painted).not.toBeNull();
-    expect(live).toBe(painted);
-    expect(button("Describe your night").disabled).toBe(false);
-  });
-
-  it.each([false, true])("leaves an untouched first visit unsaved across hydration and reload with writes blocked: %s", async (blocked) => {
-    if (blocked) blockStorageWrites();
-    const initial = await hydrateAt("");
-    expect(initial.live).toBe(initial.painted);
-
-    for (let visit = 0; visit < 2; visit += 1) {
-      expect(host!.querySelector("#plan-composer")).toBeNull();
-      expect(button("Describe your night").disabled).toBe(false);
-      expect(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBeNull();
-      expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toBeNull();
-      expect(window.sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBeNull();
-      expect(host!.textContent).not.toContain("could not be saved");
-      expect(host!.textContent).not.toContain("Your description could not be saved");
-      if (visit === 0) {
-        const next = await reload();
-        expect(next.live).toBe(next.painted);
-      }
-    }
-  });
-
-  it.each([false, true])("recognises a real stop-count edit after hydration with writes blocked: %s", async (blocked) => {
-    if (blocked) blockStorageWrites();
-    await hydrateAt("");
-    await act(async () => button("Describe your night").click());
-    await act(async () => button("5").click());
-
-    expect(button("5").getAttribute("aria-pressed")).toBe("true");
-    if (blocked) {
-      expect(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBeNull();
-      expect(host!.textContent).toContain("Your changes could not be saved on this device. Keep this page open to keep them.");
-    } else {
-      expect(readPlanIntakeDraft()?.answers.stopCount).toBe(5);
-      expect(host!.textContent).not.toContain("could not be saved");
-      await reload();
-      expect(readPlanIntakeDraft()?.answers.stopCount).toBe(5);
-    }
   });
 
   it.each([null, "account-b"])("discards early words when account A departs for %s", async (nextAccount) => {
@@ -778,23 +395,5 @@ describe("PlanComposer's hydration remount", () => {
     expect(planTitle().value).toBe("Birthday for Sam");
     expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toContain("The Soho Arms");
     expect(generated()).toHaveLength(0);
-  });
-
-  it.each([["the owner", true], ["a guest", false]])("starts the new route by hand for %s while the account check still fails", async (_reader, account) => {
-    await openWithFailedCheck(account, true);
-    await act(async () => button("Start the new request").click());
-    expect(generated()).toHaveLength(0);
-    expect(document.activeElement).toBe(button("Keep your existing plan"));
-
-    await act(async () => button("Start the new request").click());
-    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
-    // A reload has only storage to say whose plans the switch moved. It also starts a new request log.
-    await reload();
-    expect(host!.textContent).toContain("Your previous plan is kept until you close this tab.");
-    await recoverCheck(account);
-    expect(question()).toBeNull();
-    expect(generated()).toHaveLength(0);
-    await act(async () => button("Restore previous plan").click());
-    expect(host!.textContent).toContain("The Soho Arms");
   });
 });

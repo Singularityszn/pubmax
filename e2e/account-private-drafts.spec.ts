@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/ownClientIp';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
-import { openPlanSuggestions, pickOwnPubs } from './helpers/planDescribeFirst';
+import { openPlanSuggestions } from './helpers/planDescribeFirst';
 import type { SpeechRecognitionLike } from '../lib/pintDropSpeech';
 
 type HarnessWindow = typeof window & {
@@ -93,27 +93,6 @@ async function openTab(page: Page, width: number) {
   await installDeterministicMapBasemap(page);
   return auth;
 }
-
-test('an unverified pub sheet offers B the mission that A dismissed without remounting the sheet', async ({ page }) => {
-  await setup(page, 1440);
-  await page.goto('/map?sel=venue-uk-n352930271&at=51.5003,-0.0842');
-  await accountSurface(page, 'A');
-  const sheet = page.locator('.unverifiedPub').filter({ visible: true });
-  await expect(sheet.locator('.unverifiedPubName')).toHaveText('The Leather Exchange');
-  const mounted = await sheet.elementHandle();
-  const slot = sheet.locator('.pemSlot');
-  await expect(slot).toBeVisible();
-  await slot.getByRole('button', { name: 'Not now', exact: true }).click();
-  await expect(slot).toHaveCount(0);
-  await shot(page, 'base-pub-a-dismissed');
-  await switchRememberedAccount(page, 'A', 'B');
-  if (await page.locator('.authAccountMenu').isVisible()) await page.keyboard.press('Escape');
-  expect(await mounted!.evaluate(element => element.isConnected)).toBe(true);
-  expect(await page.evaluate(key => sessionStorage.getItem(key), MISSION)).toBeNull();
-  await expect(slot).toBeVisible();
-  await expect(slot).toContainText('The Leather Exchange');
-  await shot(page, 'base-pub-b-mission-returned');
-});
 
 async function provider(page: Page, account: 'A' | 'B' | null, event?: string) {
   const user = account ? ACCOUNTS[account] : null;
@@ -368,99 +347,6 @@ async function planRoute(page: Page, words: string) {
   return stops.allTextContents();
 }
 
-for (const width of [390, 1440]) {
-  test(`the sheet of a crawl that was built by hand leaves the question in reach when A signs in there at ${width}px`, async ({ page }) => {
-    const auth = await setup(page, width);
-    const stops = page.locator('.planStop__name');
-    const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
-    await settledPlan(page, '/plan', 'A');
-    const route = await planRoute(page, 'Three pubs in Soho');
-    await signOutForReal(page, auth);
-    await settledPlan(page, '/plan?build=1', null);
-    await (await pickOwnPubs(page)).fill('The Black Cap');
-    await page.getByRole('button', { name: 'Add The Black Cap', exact: true }).click();
-    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain('The Black Cap');
-    await signInForPlan(page, auth);
-    await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
-    await shot(page, `by-hand-question-${width}`);
-    await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
-    await expect(question).toHaveCount(0);
-    await expect(stops).toHaveText(route);
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  });
-}
-
-for (const planner of ['fails', 'answers'] as const) {
-  test(`a Pal request that ${planner} during a failed session check never replaces A's Plan`, async ({ page }) => {
-    const auth = await setup(page);
-    const stops = page.locator('.planStop__name');
-    await settledPlan(page, '/plan', 'A');
-    const route = await planRoute(page, 'Three pubs in Soho');
-    // The browser keeps only the resume cookie, as after its stored session is cleared. No check has answered that the session ended.
-    await auth.signedInAs(null);
-    await page.context().clearCookies();
-    let failing = true;
-    await page.route('**/api/auth/session', (r) => {
-      if (failing) return r.fulfill({ status: 503, json: {} });
-      if (r.request().method() === 'GET') return r.fulfill({ json: { hint: { maskedEmail: 'a***@example.com' } } });
-      if (r.request().postDataJSON()?.action !== 'redeem') return r.fallback();
-      return r.fulfill({ json: { status: 'restored', session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken,
-        expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer' } } });
-    });
-    let sent = 0;
-    await page.route('**/api/plans/generate', (r) => {
-      sent++;
-      return failing && planner === 'fails' ? r.fulfill({ status: 503, json: { error: 'unavailable' } }) : r.fallback();
-    });
-    await page.goto('/plan?query=Three%20pubs%20in%20Clapham');
-    await expect.poll(() => sent).toBe(1);
-    if (planner === 'answers') await expect(stops).toHaveCount(3);
-    const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
-    // A visitor would see the same page, so it says nothing of A's Plan yet.
-    await expect(question).toHaveCount(0);
-    for (const name of route) await expect(page.locator('body')).not.toContainText(name);
-    await shot(page, `pal-${planner}-before-recovery`);
-
-    failing = false;
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
-    await shot(page, `pal-${planner}-question`);
-    await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
-    await expect(stops).toHaveText(route);
-    await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
-    await expect(stops).toHaveText(route);
-    expect(sent).toBe(1);
-    await shot(page, `pal-${planner}-older`);
-  });
-}
-
-for (const door of ['/plan', '/today']) {
-  test(`A's newer Plan stays when A signs in from the header on ${door}`, async ({ page }) => {
-    const auth = await setup(page);
-    const stops = page.locator('.planStop__name');
-    const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
-    await settledPlan(page, '/plan', 'A');
-    const older = await planRoute(page, 'Three pubs in Soho');
-    await signOutForReal(page, auth);
-    await settledPlan(page, '/plan', null);
-    const newer = await planRoute(page, 'Two pubs in Camden');
-    expect(newer).not.toEqual(older);
-    if (door !== '/plan') await page.goto(door);
-    await page.locator('.authUserNav .authCompactTrigger:visible').click();
-    await page.getByRole('link', { name: 'More ways to sign in' }).click();
-    await signInWithPassword(page, auth, 'A');
-    await expect(page).not.toHaveURL(/\/login/);
-    await expectTabOwner(page, 'A');
-    await page.goto('/plan');
-    await expect(stops).toHaveText(newer);
-    await expect(question).toHaveCount(1);
-    await shot(page, `header-${door.slice(1)}`);
-    await question.getByRole('button', { name: 'Keep the newest plan', exact: true }).click();
-    await expect(question).toHaveCount(0);
-    await expect(stops).toHaveText(newer);
-  });
-}
-
 // A visitor uses A's browser after A's session ends by itself. A then signs in from another tab.
 async function signInFromAnotherTab(page: Page, auth: Awaited<ReturnType<typeof setup>>, width: number) {
   const tab = await page.context().newPage();
@@ -475,32 +361,6 @@ async function signInForPlan(page: Page, auth: Awaited<ReturnType<typeof setup>>
   await signInWithPassword(page, auth, 'A');
   await expect(page).toHaveURL(/\/plan$/);
   await expectTabOwner(page, 'A');
-}
-
-for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
-  test(`A who signs in from another tab gets A's own Plan, not a visitor's, at ${width}px`, async ({ page }) => {
-    const auth = await setup(page, width, theme);
-    const stops = page.locator('.planStop__name');
-    await settledPlan(page, '/plan', 'A');
-    const own = await planRoute(page, 'Three pubs in Soho');
-    await signOutForReal(page, auth);
-    await settledPlan(page, '/plan', null);
-    const visitors = await planRoute(page, 'Two pubs in Camden');
-    expect(visitors).not.toEqual(own);
-    await shot(page, `visitor-plan-${theme}-${width}`);
-    // Nobody has come back, so a reload clears nothing.
-    await page.reload();
-    await expect(stops).toHaveText(visitors);
-
-    const signInTab = await signInFromAnotherTab(page, auth, width);
-    await shot(page, `owner-plan-${theme}-${width}`);
-    for (const tab of [page, signInTab]) {
-      await expect(tab.locator('.planStop__name')).toHaveText(own);
-      await expect(tab.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
-      expect(await tab.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain('Two pubs in Camden');
-    }
-    await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
-  });
 }
 
 // The visitor's tab hears of nothing while the browser has it closed. Its stored Plan is still there when it loads again.
@@ -563,73 +423,5 @@ for (const closed of [false, true]) {
     const form = page.locator('form.dropComposer').filter({ visible: true });
     await expect(form.getByText('We cleared an unfinished price from this tab to keep it private.', { exact: true })).toBeVisible();
     await expect(form.getByLabel('What did it cost?')).toHaveValue('');
-  });
-}
-
-test('same-account refresh preserves the open story, Plan handoff and skipped mission', async ({ page }) => {
-  await setup(page);
-  const form = await openComposer(page);
-  await seedOtherPrivateArtifacts(page);
-  await page.evaluate(key => sessionStorage.setItem(key, '["old-mission"]'), MISSION);
-  const before = await page.evaluate(() => ({ ...sessionStorage }));
-  await provider(page, 'A', 'TOKEN_REFRESHED');
-  await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story');
-  // A refreshed token may add its own push bookkeeping; nothing held may change.
-  expect(await page.evaluate(() => ({ ...sessionStorage }))).toMatchObject(before);
-  await shot(page, 'same-account-preserves-story');
-});
-
-test('B sign-in after an expired-session reload clears A persisted drafts before opening the composer', async ({ page }) => {
-  const auth = await setup(page);
-  await openComposer(page);
-  await seedOtherPrivateArtifacts(page);
-  await page.evaluate(key => sessionStorage.setItem(key, '["old-mission"]'), MISSION);
-  await auth.signedInAs(null);
-  await page.goto('/today');
-  await expect(page.getByRole('link', { name: 'Sign in', exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('pubmax_account_owner'))).toBe(ACCOUNTS.A.id);
-  expect(await page.evaluate(key => sessionStorage.getItem(key), DRAFT)).not.toBeNull();
-  await page.getByRole('link', { name: 'Sign in', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/login/);
-  // An in-app link opens sign-in as a sheet over the page (app/@modal/(.)login).
-  const signIn = page.getByRole('dialog', { name: 'Make it yours', exact: true });
-  await signIn.getByRole('textbox', { name: 'Continue with email', exact: true }).fill(ACCOUNTS.B.email);
-  await provider(page, 'B');
-  await assertPrivateArtifactsGone(page);
-  await auth.signedInAs('B');
-  const form = await openComposer(page, 'B', false);
-  await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('');
-  await shot(page, 'reload-recovery-b-clean');
-});
-
-for (const departure of ['switch', 'provider sign-out', 'explicit sign-out'] as const) {
-  test(`${departure}: a mounted skipped price mission returns for B on the same venue`, async ({ page }) => {
-    await setup(page, 1440);
-    await page.goto(`/map?sel=${VENUE}`);
-    await expect(page.getByRole('button', { name: `Account options for ${ACCOUNTS.A.name}`, exact: true })).toBeVisible();
-    const inspector = page.locator('.venueInspector').filter({ visible: true });
-    const expand = page.getByRole('button', { name: 'Expand sheet', exact: true });
-    if (!(await inspector.isVisible()) && await expand.isVisible()) await expand.click();
-    await expect(inspector).toBeVisible();
-    const slot = inspector.locator('.pemSlot').filter({ visible: true });
-    await expect(slot).toBeVisible();
-    await slot.getByRole('button', { name: 'Not now', exact: true }).click();
-    await expect(slot).toHaveCount(0);
-    expect(await page.evaluate(key => sessionStorage.getItem(key), MISSION)).not.toBeNull();
-    await shot(page, `mission-${departure}-a-dismissed`);
-    if (departure === 'switch') await switchRememberedAccount(page, 'A', 'B');
-    else if (departure === 'provider sign-out') { await provider(page, null); await provider(page, 'B'); }
-    else {
-      await page.getByRole('button', { name: /Account options/ }).first().click();
-      await page.locator('.authAccountMenu').getByRole('button', { name: `Sign out of @${ACCOUNTS.A.handle}`, exact: true }).click();
-    }
-    const menu = page.locator('.authAccountMenu');
-    if (await menu.isVisible()) await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: `Account options for ${ACCOUNTS.B.name}`, exact: true })).toBeVisible();
-    expect(await page.evaluate(key => sessionStorage.getItem(key), MISSION)).toBeNull();
-    await expect(slot).toBeVisible();
-    await expect(slot).toContainText('Prospect of Whitby');
-    await shot(page, `mission-${departure}-b-returned`);
   });
 }

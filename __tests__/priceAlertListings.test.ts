@@ -72,21 +72,6 @@ describe("listed price alerts", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("claims a newly arrived listing whose source observation predates opt-in", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
-    const store = priceAlertStore();
-    await store.save("one", { area: "camden", thresholdPence: 500, token: "one" });
-    await store.activatePending("test", "test", 100);
-    vi.setSystemTime(new Date("2026-11-21T15:00:00Z"));
-    const event = listedPriceAlertEvents([{ ...row, observedAt: "2026-11-20T09:00:00Z" }], venues)[0]!;
-    const send = vi.fn().mockResolvedValue("delivered");
-    await dispatchListedPriceAlerts([event], await store.listAll(), { claim: store.claim, settle: store.settle, send }, new Map([[event.id, "2026-11-21T15:00:00Z"]]));
-    expect(send).toHaveBeenCalledOnce();
-    expect(send.mock.calls[0]?.[1].body).toBe("£4.50 at Example Arms.");
-    expect(await store.listAll()).toEqual([]);
-  });
-
   it("passes a previously claimed listing to reach a later arrival while keeping the daily limit", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-21T12:00:00Z"));

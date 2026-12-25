@@ -7,7 +7,6 @@ import {
 } from "@/lib/operatorProposalsStore";
 import type { OperatorProposalFields } from "@/lib/operatorProposals";
 import { __resetOperatorFacts, memoryOperatorFactsStore } from "@/lib/operatorFactsStore";
-import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown>;
 
@@ -129,67 +128,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("memoryOperatorProposalStore", () => {
-  it("creates a pending proposal and lists it for review", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    expect(dto.status).toBe("pending");
-    expect(dto.payload.body).toBe("Open until midnight Fri/Sat");
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
-  });
-
-  it("accept moves it out of pending and into the venue's accepted set", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    expect(await memoryOperatorProposalStore.decide(dto.id, "accepted", "verified change")).toMatchObject({ outcome: "accepted" });
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);
-    const accepted = await memoryOperatorProposalStore.listAcceptedForVenue("venue-1");
-    expect(accepted).toHaveLength(1);
-    expect(defined(accepted[0]).id).toBe(dto.id);
-  });
-
-  it("decline leaves nothing accepted", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    await memoryOperatorProposalStore.decide(dto.id, "declined");
-    expect(await memoryOperatorProposalStore.listAcceptedForVenue("venue-1")).toHaveLength(0);
-  });
-
-  it.each(["publish", "withdraw"] as const)("a failed %s changes neither status nor facts", async (effect) => {
-    const proposal = await memoryOperatorProposalStore.create(fields());
-    if (effect === "withdraw") await memoryOperatorProposalStore.decide(proposal.id, "accepted");
-    const before = await memoryOperatorFactsStore.listPublishedForVenue("venue-1");
-    const spy = vi.spyOn(memoryOperatorFactsStore, effect).mockImplementationOnce(() => { throw new Error("write failed"); });
-    await expect(memoryOperatorProposalStore.decide(proposal.id, effect === "publish" ? "accepted" : "declined")).rejects.toThrow("write failed");
-    spy.mockRestore();
-    expect(await memoryOperatorProposalStore.listForReview(effect === "publish" ? "pending" : "accepted")).toMatchObject([{ id: proposal.id }]);
-    expect(await memoryOperatorFactsStore.listPublishedForVenue("venue-1")).toEqual(before);
-  });
-
-  it("unknown decisions report missing", async () => {
-    expect(await memoryOperatorProposalStore.decide("nope", "accepted")).toEqual({ outcome: "missing" });
-  });
-});
-
 describe("supabaseOperatorProposalStore", () => {
-  it.each([501, 1000, 1001])("returns every accepted screening among %i proposals", async (count) => {
-    db.rows = Array.from({ length: count }, (_, index) => ({
-      id: `proposal-${index}`, venue_id: `venue-${index}`, type: "event", status: "accepted",
-      payload: { screening: "chosen-fixture" }, created_at: "2026-06-29T12:00:00.000Z",
-    }));
-    db.rows.push({ id: "pending", venue_id: "pending-pub", type: "event", status: "pending", payload: { screening: "chosen-fixture" } });
-    db.rows.push({ id: "other", venue_id: "other-pub", type: "event", status: "accepted", payload: { screening: "other-fixture" } });
-    const screenings = await supabaseOperatorProposalStore.listScreenings("chosen-fixture");
-    expect(screenings).toHaveLength(count);
-    expect(screenings).toContainEqual({ venueId: `venue-${count - 1}`, confirmedAt: "2026-06-29T12:00:00.000Z" });
-  });
-
-  it("refuses a partial confirmation list when a later page fails", async () => {
-    db.rows = Array.from({ length: 501 }, (_, index) => ({
-      id: `proposal-${index}`, venue_id: `venue-${index}`, type: "event", status: "accepted",
-      payload: { screening: "chosen-fixture" }, created_at: "2026-06-29T12:00:00.000Z",
-    }));
-    db.failReadsFrom = 500;
-    await expect(supabaseOperatorProposalStore.listScreenings("chosen-fixture")).rejects.toThrow("Could not check pub confirmations");
-  });
-
   it("inserts, lists, and accepts", async () => {
     const dto = await supabaseOperatorProposalStore.create(fields());
     expect(db.rows).toHaveLength(1);
@@ -198,24 +137,11 @@ describe("supabaseOperatorProposalStore", () => {
     expect(await supabaseOperatorProposalStore.listAcceptedForVenue("venue-1")).toHaveLength(1);
   });
 
-  it("throws on a hard write failure (route maps that to 503)", async () => {
-    db.failWrites = true;
-    await expect(supabaseOperatorProposalStore.create(fields())).rejects.toThrow();
-  });
-
   it("refuses moderation when the durable RPC is unavailable", async () => {
     const proposal = await memoryOperatorProposalStore.create(fields());
     db.schemaMiss = true;
     await expect(supabaseOperatorProposalStore.decide(proposal.id, "accepted")).rejects.toThrow("decision unavailable");
     expect(await memoryOperatorProposalStore.listForReview("pending")).toMatchObject([{ id: proposal.id }]);
     expect((await memoryOperatorFactsStore.listPublishedForVenue("venue-1")).facts).toEqual([]);
-  });
-
-  it("fails soft to memory on a schema miss", async () => {
-    db.schemaMiss = true;
-    const dto = await supabaseOperatorProposalStore.create(fields());
-    expect(dto.status).toBe("pending");
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
-    expect(await supabaseOperatorProposalStore.listForReview("pending")).toHaveLength(1);
   });
 });

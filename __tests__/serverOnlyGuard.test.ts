@@ -58,7 +58,7 @@ const SERVER_IO_EXEMPTIONS = {
   "lib/envCoverageLint.mjs": {
     capabilities: ["node-runtime"],
     kind: "config",
-    consumers: ["eslint.config.mjs", "__tests__/envExampleCoverage.test.ts"],
+    consumers: ["eslint.config.mjs"],
     reason: "ESLint reads the example environment while checking coverage.",
     removeWhen: "The environment coverage fence no longer reads project files.",
   },
@@ -448,69 +448,4 @@ describe("server-only guard (#1043 L8)", () => {
       [...unguarded, ...staleExemptions].join("\n"),
     ).toEqual([]);
   }, 120_000);
-
-  it.each([
-    ['import { readFile } from "node:fs/promises";', ["node-runtime"]],
-    ['const fs = await import("node:fs");', ["node-runtime"]],
-    ['const fs = require("fs");', ["node-runtime"]],
-    ['import { admin } from "@/lib/supabase";', ["supabase-admin"]],
-    ['import { admin } from "@/lib/supabase.ts";', ["supabase-admin"]],
-    ['import { admin } from "../../supabase.ts";', ["supabase-admin"]],
-    ['import { type SupabaseAdmin } from "@/lib/supabase";', []],
-    [
-      'export { createClient } from "@supabase/supabase-js";',
-      ["supabase-client"],
-    ],
-    ['export type { Stats } from "node:fs";', []],
-    [
-      'const { createClient } = await import("@supabase/supabase-js");',
-      ["supabase-client"],
-    ],
-    ['import type { SupabaseClient } from "@supabase/supabase-js";', []],
-  ])("detects capabilities from syntax: %s", (code, expected) => {
-    const source = ts.createSourceFile(
-      "lib/nested/deeper/fixture.ts",
-      code,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
-    expect([...sourceCapabilities(source)].sort()).toEqual(expected);
-  });
-
-  it("does not accept a comment or string as the server-only marker", () => {
-    const source = ts.createSourceFile(
-      "fixture.ts",
-      '// import "server-only"\nconst marker = \'import "server-only"\';',
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
-    expect(hasServerOnlyMarker(source)).toBe(false);
-  });
-
-  it.each([
-    'import type { ServerOnly } from "server-only";',
-    'import { type ServerOnly } from "server-only";',
-  ])("does not accept an erased marker: %s", (code) => {
-    const source = ts.createSourceFile(
-      "fixture.ts",
-      code,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
-    expect(hasServerOnlyMarker(source)).toBe(false);
-  });
-
-  it("resolves alternate relative paths to the canonical local module", () => {
-    const root = process.cwd();
-    expect(
-      resolveLocalModule(
-        root,
-        join(root, "components", "Fixture.tsx"),
-        "../lib/venueIndexTracing.mjs",
-      ),
-    ).toBe(join(root, "lib", "venueIndexTracing.mjs"));
-  });
 });

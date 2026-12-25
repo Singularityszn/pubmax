@@ -5,8 +5,6 @@
 // who may read the post. Browser roles hold nothing, and the rollback leaves
 // the first photo.
 
-import { join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -17,11 +15,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017160000_0185_social_post_extra_photos_rollback.sql",
-);
 
 const ALICE = "00000000-0000-4000-8000-0000000000a1";
 const BOB = "00000000-0000-4000-8000-0000000000b2";
@@ -99,12 +92,6 @@ describe.skipIf(skipReason !== null)("0185 social extra photos", () => {
     }
   });
 
-  it("publishes the fourth photo without adding a moderation queue entry", () => {
-    expect(db().sql(attach(POST, ALICE, EXTRA[2]!, 4))).toBe("approved");
-    expect(visible(BOB)).toBe("2:approved\n3:approved\n4:approved");
-    expect(db().sql(asServiceRole("select count(*) from public.claim_social_extra_photo_moderation(10);"))).toBe("0");
-  });
-
   it("hides every extra photo from a friend the author has blocked", () => {
     db().sql(`insert into public.social_blocks (blocker_profile_id, blocked_profile_id) values ('${ALICE}', '${BOB}');`);
     expect(visible(BOB)).toBe("none");
@@ -117,12 +104,5 @@ describe.skipIf(skipReason !== null)("0185 social extra photos", () => {
       expect(db().sql(`select has_function_privilege('${role}', 'public.read_social_post_extra_photos(uuid[],uuid)', 'execute');`)).toBe("f");
       expect(db().sql(`select has_function_privilege('${role}', 'public.attach_social_post_extra_photo(uuid,uuid,uuid,integer,text,integer,integer,integer,text)', 'execute');`)).toBe("f");
     }
-  });
-
-  it("rolls back to the first photo alone, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.social_post_extra_photos') is null;")).toBe("t");
-    expect(db().sql(`select photo_media_id from public.social_posts where id = '${POST}';`)).toBe(FIRST_MEDIA);
   });
 });

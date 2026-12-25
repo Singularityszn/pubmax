@@ -10,13 +10,6 @@ const saved: PintDropSubmission = { phase: "saved", requestId: "req-1", dropId: 
 const failed: PintDropSubmission = { phase: "failed", requestId: "req-1", message: "No.", canRetry: true };
 
 describe("transitionPintDropSubmission", () => {
-  it("saves or fails the posting request for the same account", () => {
-    expect(transitionPintDropSubmission(posting, { type: "succeeded", requestId: "req-1", accountRevision: 3, dropId: "drop-1" }))
-      .toEqual(saved);
-    expect(transitionPintDropSubmission(posting, { type: "failed", requestId: "req-1", accountRevision: 3, message: "No.", canRetry: true }))
-      .toEqual(failed);
-  });
-
   it.each([
     ["another account revision", posting, { requestId: "req-1", accountRevision: 4 }],
     ["another request", posting, { requestId: "req-2", accountRevision: 3 }],

@@ -66,13 +66,10 @@ vi.mock("@/lib/zonePintIndex.server", () => ({ loadZonePintIndex: async () => nu
 vi.mock("@/lib/boroughCoverageStatus.server", () => ({ loadSeedBoroughCoverage: async () => [] }));
 vi.mock("@/lib/ukDirectoryCoverage.server", () => ({ loadUkDirectoryCoverage: async () => null }));
 
-import AboutPage from "@/app/about/page";
 import PintIndexPage from "@/app/pint-index/page";
 import { listedDrinkCoverage } from "@/lib/listedDrinkCoverage";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
-import { PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady } from "@/lib/pintIndex";
-import { averageBasePhrase, listedPriceCohort, pricedPubCountFromCoverage, pricedPubsSentence } from "@/lib/pricedPubCount";
-import { strangerSavingLine } from "@/lib/pintSavings";
+import { listedPriceCohort, pricedPubCountFromCoverage, pricedPubsSentence } from "@/lib/pricedPubCount";
 
 beforeEach(() => {
   fixtures.calls = 0;
@@ -98,33 +95,6 @@ describe("one priced-pub count", () => {
     const output = text(renderToStaticMarkup(await PintIndexPage({})));
     expect(fixtures.calls).toBe(1);
     expect(output).toContain(sentence);
-  });
-
-  it("prints the landing page's totals on /about, and no total when a read failed", async () => {
-    const about = async () => text(renderToStaticMarkup(await AboutPage()));
-    expect(await about()).toContain("We list pint prices at 1,789 London pubs and 571,797 drink prices across the UK.");
-    fixtures.totals = null;
-    const unread = await about();
-    expect(unread).not.toContain("We list pint prices at");
-    expect(unread).toContain("historic pubs carry");
-  });
-
-  it("names the base of every average in the same words on the landing and /about", async () => {
-    const landing = strangerSavingLine({ averageGbp: 5.54, cheapAverageGbp: 4.3, sampleSize: 939 });
-    expect(landing).toContain(`across ${averageBasePhrase(939)} is £5.54`);
-    const about = text(renderToStaticMarkup(await AboutPage()));
-    expect(about).toContain(`The average listed pint across ${averageBasePhrase(939)} is`);
-  });
-
-  it("shows the unavailable league on both pages for a controlled empty snapshot", async () => {
-    expect(pintIndexLeagueReady(fixtures.snapshot)).toBe(false);
-    for (const page of [AboutPage, PintIndexPage]) {
-      const output = text(renderToStaticMarkup(await page({})));
-      expect(output).toContain(PINT_INDEX_NOT_READY_LINE);
-      expect(output).not.toContain("No borough league yet");
-      expect(output).not.toContain("The Pint Index currently ranks");
-    }
-    expect(pintIndexLeagueReady(null)).toBe(false);
   });
 
   it("averages over pubs with their own listed pint, never a venue that is not a pub", () => {

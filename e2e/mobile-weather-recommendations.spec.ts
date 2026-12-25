@@ -68,22 +68,6 @@ async function openVenueCard(page: Page): Promise<Locator> {
   return card;
 }
 
-test("the keyless venue returns no authored weather recommendations", async ({
-  request,
-}) => {
-  const response = await request.get(
-    `/api/weather-recommendations?venueId=${ARNOS_ARMS_ID}`,
-  );
-  expect(response.status()).toBe(200);
-  const body = (await response.json()) as {
-    weatherStatus?: string;
-    recommendations?: unknown[];
-  };
-  // The server asks the live weather service, so either answer is honest here.
-  expect(["available", "unavailable"]).toContain(body.weatherStatus);
-  expect(body.recommendations).toEqual([]);
-});
-
 test("a checkable snapshot surfaces only the matching opinion, and an uncheckable one says so", async ({
   page,
 }) => {

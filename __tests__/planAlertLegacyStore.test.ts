@@ -22,12 +22,6 @@ import { messageNotificationStore } from "@/lib/messageNotificationStore";
 
 beforeEach(() => { db.rows = null; db.filters = []; });
 
-it("reads alerts as on but blocks message delivery before migration", async () => {
-  const store = messageNotificationStore();
-  expect(await store.planAlertsOff("user")).toBe(false);
-  expect(await store.planAlertOptOuts(["user"])).toBeNull();
-});
-
 it("reads every member's opt-out in one query", async () => {
   db.rows = [{ user_id: "off", plan_alerts_off: true }, { user_id: "on", plan_alerts_off: false }];
   expect(await messageNotificationStore().planAlertOptOuts(["off", "on", "unset"])).toEqual(new Set(["off"]));

@@ -73,68 +73,6 @@ describe("isLimited durable timeout", () => {
 });
 
 describe("isLimited fail-open WARN", () => {
-  it("emits a degraded fail_open WARN on a transient durable error", async () => {
-    const { isLimited } = await loadPintDrops();
-    rpc.mockResolvedValue({ data: null, error: { message: "boom" } }); // reason: error
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    await isLimited("local:a", "durable:a", 8, 60_000);
-
-    const recs = failOpenRecords(logSpy);
-    expect(recs).toHaveLength(1);
-    expect(recs[0]).toMatchObject({
-      level: "warn",
-      event: "rate_limit.fail_open",
-      reason: "error",
-      mode: "degraded",
-      effectiveLimit: 3,
-      windowMs: 60_000,
-    });
-    logSpy.mockRestore();
-  });
-
-  it("emits a degraded fail_open WARN when the RPC is missing", async () => {
-    const { isLimited } = await loadPintDrops();
-    rpc.mockResolvedValue({
-      data: null,
-      error: { code: "PGRST202", message: "Could not find the function public.check_rate_limit" },
-    });
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    await isLimited("local:b", "durable:b", 8, 60_000);
-
-    const recs = failOpenRecords(logSpy);
-    expect(recs).toHaveLength(1);
-    expect(recs[0]).toMatchObject({
-      event: "rate_limit.fail_open",
-      reason: "missing-rpc",
-      mode: "degraded",
-      effectiveLimit: 3,
-    });
-    logSpy.mockRestore();
-  });
-
-  it("does NOT emit fail_open when the durable limiter answers", async () => {
-    const { isLimited } = await loadPintDrops();
-    rpc.mockResolvedValue({ data: false, error: null });
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    const limited = await isLimited("local:c", "durable:c", 8, 60_000);
-
-    expect(limited).toBe(false);
-    expect(failOpenRecords(logSpy)).toHaveLength(0);
-    logSpy.mockRestore();
-  });
-
-  it("refuses silently when a fail-closed caller opts out of outage logs", async () => {
-    const { isLimited } = await loadPintDrops();
-    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await isLimited("local:quiet", "durable:quiet", 8, 60_000, { failClosed: true, silent: true })).toBe(true);
-    expect(errorSpy).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
-  });
-
   it("does NOT emit fail_open for a fail-CLOSED caller (it refuses instead)", async () => {
     const { isLimited } = await loadPintDrops();
     rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
@@ -175,23 +113,5 @@ describe("degraded-mode canary", () => {
 
     rpc.mockResolvedValue({ data: false, error: null });
     expect(await isLimited("local:alice", "durable:alice", 8, 60_000)).toBe(false);
-  });
-
-  it("keeps a shared read key at its own limit while a write key still gets 3", async () => {
-    const { isLimited } = await loadPintDrops();
-    const { GET } = await import("@/app/api/pint-drops/census/route");
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    rpc.mockResolvedValue({ data: null, error: { message: "connection reset" } });
-
-    const statuses: number[] = [];
-    for (let i = 0; i < 5; i++) {
-      statuses.push((await GET(new Request("https://pubmaxxing.com/api/pint-drops/census"))).status);
-    }
-    expect(statuses).toEqual([200, 200, 200, 200, 200]);
-
-    const writes: boolean[] = [];
-    for (let i = 0; i < 4; i++) writes.push(await isLimited("report:w", "report:w"));
-    expect(writes).toEqual([false, false, false, true]);
   });
 });

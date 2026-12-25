@@ -2,26 +2,6 @@
   "about": "Shrink-only grandfather list for scripts/assert-e2e-waits.mjs. Each row argues an exact count of one banned kind in one file: waitForTimeout sleeps, test/testInfo.setTimeout budgets, timeout or nonzero retries keys in test.use and test.describe.configure, and nonzero retries in a Playwright config. Removing a violation makes its row stale and fails the gate; adding one has no count left and fails the gate. The list can only shrink. configRetries rows must state reason and ends.",
   "allowed": [
     {
-      "file": "e2e/a11y-core-journeys.spec.ts",
-      "kind": "suiteTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/a11y-core-journeys.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/a11y-keyboard-loop.spec.ts",
-      "kind": "suiteTimeout",
-      "count": 3
-    },
-    {
-      "file": "e2e/a11y-keyboard-loop.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 6
-    },
-    {
       "file": "e2e/accessible-filters.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -80,11 +60,6 @@
       "file": "e2e/cwv-baseline.spec.ts",
       "kind": "waitForTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/desktop-map-chrome-fit.spec.ts",
-      "kind": "testTimeout",
-      "count": 3
     },
     {
       "file": "e2e/diary-log-a-visit.spec.ts",
@@ -150,11 +125,6 @@
       "file": "e2e/map-accessibility.spec.ts",
       "kind": "waitForTimeout",
       "count": 2
-    },
-    {
-      "file": "e2e/map-arrival-card-pins.spec.ts",
-      "kind": "suiteTimeout",
-      "count": 1
     },
     {
       "file": "e2e/map-console-health.spec.ts",
@@ -225,11 +195,6 @@
       "file": "e2e/map-restored-price-pins.spec.ts",
       "kind": "waitForTimeout",
       "count": 2
-    },
-    {
-      "file": "e2e/map-search-area-filter.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
     },
     {
       "file": "e2e/map-search-chunk-failure.spec.ts",
@@ -352,11 +317,6 @@
       "count": 1
     },
     {
-      "file": "e2e/mobile-map-shell-matrix.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/mobile-map-tile-paint.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -372,22 +332,7 @@
       "count": 1
     },
     {
-      "file": "e2e/mobile-pub-pal.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/mobile-rounds-index.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/mobile-the-local.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/mobile-venue-sheet-tabs.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -408,11 +353,6 @@
     },
     {
       "file": "e2e/near-price-trust.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/near-value-actions.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -455,26 +395,6 @@
       "file": "e2e/pal-night-question.spec.ts",
       "kind": "waitForTimeout",
       "count": 3
-    },
-    {
-      "file": "e2e/pal-openvenue.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/pal-original-mesh-acceptance.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/pal-pint-needle.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/pal-pint-needle.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
     },
     {
       "file": "e2e/pal-plan-held-reconcile.spec.ts",
@@ -522,11 +442,6 @@
       "count": 4
     },
     {
-      "file": "e2e/pint-drop-no-age-prompt.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/pint-share.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -562,11 +477,6 @@
       "count": 1
     },
     {
-      "file": "e2e/plan-held-acceptance.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/plan-selected-drink-disposable.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -592,16 +502,6 @@
       "count": 1
     },
     {
-      "file": "e2e/price-colour-law.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/price-contribution-entry.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/price-evidence-missions.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -614,11 +514,6 @@
     {
       "file": "e2e/price-submission.spec.ts",
       "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/price-two-drinkers-receipt-proof.spec.ts",
-      "kind": "testTimeout",
       "count": 1
     },
     {
@@ -637,17 +532,7 @@
       "count": 1
     },
     {
-      "file": "e2e/search-growth-live.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/second-drinker-confirm.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/shared-modal-history.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -709,21 +594,6 @@
     {
       "file": "e2e/venue-acceptance.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/venue-photo-wall.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/vercel-consent-loading.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/wanted-wave-a.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {

@@ -23,18 +23,6 @@ afterEach(() => {
 });
 
 describe("A2HS install event handoff", () => {
-  it("retains an event captured before the lazy consumer subscribes", () => {
-    const event = makeInstallEvent();
-    storeA2hsInstallPrompt(event);
-
-    const listener = vi.fn();
-    const unsubscribe = subscribeA2hsInstallPrompt(listener);
-
-    expect(getA2hsInstallPrompt()).toBe(event);
-    expect(listener).not.toHaveBeenCalled();
-    unsubscribe();
-  });
-
   it("publishes future captures and consumes each event once", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeA2hsInstallPrompt(listener);

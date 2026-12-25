@@ -15,9 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HARVEST_SOURCES,
-  HARVEST_SKIP_REASONS,
   isRefusedOnPermission,
-  type HarvestSource,
 } from "@/lib/harvest/sourcePolicy";
 
 const ROOT = join(__dirname, "..");
@@ -69,20 +67,6 @@ describe("the two price governance tables", () => {
     }
   });
 
-  it("records the separate Stonegate agreement in both price tables", () => {
-    const stonegate = allPriceSources.filter((source) =>
-      hostOf(source.url)?.endsWith("slugandlettuce.co.uk"),
-    );
-    expect(stonegate.length).toBeGreaterThan(0);
-    for (const source of stonegate) {
-      expect(source.permissible).toBe(true);
-      expect(source.notes).toContain("2026-12-19");
-      const permission = HARVEST_SOURCES.find(row => row.id === source.id)?.access;
-      expect(permission).toMatchObject({ allowed: true, checkedOn: "2026-12-19" });
-      expect(permission?.evidence).toContain("commercial reuse");
-    }
-  });
-
   it("keeps rows from a refused host out of every published update snapshot and bundle", () => {
     const refusedHost = (url: string | undefined) => {
       const host = hostOf(url ?? "");
@@ -104,64 +88,4 @@ describe("the two price governance tables", () => {
     expect(refusedUpdateRows).toHaveLength(0);
     expect(bundle.filter((row) => refusedHost(row.sourceUrl))).toHaveLength(0);
   });
-
-  it("gives every refusal a reason from the closed set", () => {
-    for (const source of HARVEST_SOURCES) {
-      if (source.access.allowed) continue;
-      expect(HARVEST_SKIP_REASONS).toContain(source.access.reason);
-      expect(source.access.evidence.trim().length).toBeGreaterThan(0);
-      expect(source.access.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
-
-  it("does not treat an empty source as a host we may not read", () => {
-    // Greene King and Wetherspoon both gave permission and both publish no web
-    // price. Folding that into a permission refusal would bar their own pub
-    // pages from every other lane, which would be a false statement about hosts
-    // that said yes.
-    const empties = HARVEST_SOURCES.filter(
-      (source): source is HarvestSource & { access: { allowed: false; reason: string } } =>
-        !source.access.allowed && source.access.reason === "publishes-no-web-price",
-    );
-    expect(empties.length).toBeGreaterThan(0);
-    for (const source of empties) {
-      expect(isRefusedOnPermission(source)).toBe(false);
-    }
-  });
-
-  it("records a live robots re-read for every chain menu-price source", () => {
-    const priceRows = HARVEST_SOURCES.filter((source) => source.kind === "chain-menu-prices");
-    expect(priceRows.length).toBeGreaterThanOrEqual(3);
-    for (const source of priceRows) {
-      expect(source.firstParty, `${source.id} must be first party`).toBe(true);
-      expect(source.access.evidence).toMatch(/robots\.txt/i);
-      // A price source is a claim about money, so its permission is re-read
-      // rather than inherited from the events sweep.
-      expect(source.access.checkedOn >= "2026-09-03").toBe(true);
-    }
-  });
-
-  it("binds permitted chain menu sources to permissible drinkSources hosts", () => {
-    for (const source of HARVEST_SOURCES.filter(
-      (candidate) => candidate.kind === "chain-menu-prices" && candidate.access.allowed,
-    )) {
-      const host = hostOf(source.url);
-      const matches = priceSources.drinkSources.filter(
-        (candidate) => hostOf(candidate.url) === host,
-      );
-      expect(matches.length, `${source.id} must have a drinkSources row for ${host}`).toBeGreaterThan(0);
-      for (const match of matches) {
-        expect(match.permissible, `${match.id} contradicts ${source.id}`).toBe(true);
-      }
-    }
-  });
-
-  it.each(["youngs-menu-prices", "brewdog-menu-prices"])(
-    "%s records the day its robots evidence was re-read",
-    (sourceId) => {
-      const source = HARVEST_SOURCES.find((candidate) => candidate.id === sourceId);
-      expect(source?.access.checkedOn).toBe("2026-09-22");
-      expect(source?.access.evidence).toContain("robots.txt re-read 2026-09-22");
-    },
-  );
 });

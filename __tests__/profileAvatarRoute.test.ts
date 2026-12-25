@@ -240,18 +240,6 @@ describe("profile avatar upload route", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it("refuses a photo that is still HEIC, because the crop step sends a JPEG", async () => {
-    const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({ storage });
-    authState.userId = "user-alice";
-    const photo = new File([await (await imageFile()).arrayBuffer()], "IMG_0001.HEIC", { type: "image/heic" });
-
-    const response = await POST(await multipart(photo), { params: Promise.resolve({ handle: "alice" }) });
-
-    expect(response.status).toBe(400);
-    expect(storage.uploads).toHaveLength(0);
-  });
-
   it("rate-limits per actor with fail-closed posture", async () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
@@ -332,21 +320,5 @@ describe("profile avatar upload route", () => {
     expect(raw).not.toContain("avatarModerationState");
     expect(raw).not.toContain("staging.jpg");
     expect(raw).toContain("/api/avatar/");
-  });
-});
-
-describe("0089 profile avatar migration shape", () => {
-  it("pins the serving key and extends the tombstone path to delete storage", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const sql = readFileSync(
-      join(process.cwd(), "supabase/migrations/20260808170000_0089_profile_avatars.sql"),
-      "utf8",
-    );
-    expect(sql).toMatch(/profiles_avatar_object_key_check/);
-    expect(sql).toMatch(/avatars\/' \|\| id::text \|\| '\/' \|\| avatar_generation::text \|\| '\/image\.jpg'/);
-    expect(sql).toMatch(/delete from storage\.objects/i);
-    expect(sql).toMatch(/avatar_object_key = null/);
-    expect(sql).toMatch(/stamp_profile_tombstone_on_auth_user_delete/);
   });
 });

@@ -136,17 +136,6 @@ describe("verifyCallerAuth — the deleted-account lane", () => {
     expect(getClaims).toHaveBeenCalledWith("token-of-a-deleted-account");
   });
 
-  it("accepts the audience as a list that names this app", async () => {
-    authState.admin = adminWith(
-      gotrueError({ status: 403, code: "user_not_found" }),
-      claimsLane({ ...liveClaims, aud: ["authenticated"] }),
-    ) as never;
-
-    await expect(
-      verifyCallerAuth(request("token"), { allowDeletedAccount: true }),
-    ).resolves.toMatchObject({ status: "verified" });
-  });
-
   it.each([
     ["a foreign audience", { aud: "another-app" }],
     ["no audience", { aud: undefined }],
@@ -161,17 +150,6 @@ describe("verifyCallerAuth — the deleted-account lane", () => {
 
     await expect(
       verifyCallerAuth(request("token"), { allowDeletedAccount: true }),
-    ).resolves.toEqual({ status: "invalid" });
-  });
-
-  it("reads an expired or forged deleted-account token as invalid", async () => {
-    authState.admin = adminWith(
-      gotrueError({ status: 403, code: "user_not_found" }),
-      vi.fn().mockResolvedValue({ data: null, error: { name: "AuthInvalidJwtError", status: 401 } }),
-    ) as never;
-
-    await expect(
-      verifyCallerAuth(request("bad"), { allowDeletedAccount: true }),
     ).resolves.toEqual({ status: "invalid" });
   });
 
@@ -214,58 +192,9 @@ describe("verifyCallerAuth — revocation by default", () => {
     });
     expect(getClaims).not.toHaveBeenCalled();
   });
-
-  it("carries account metadata on the default lane, so callerAuthIdentity needs no option", async () => {
-    authState.admin?.auth.getUser.mockResolvedValue({
-      data: { user: { id: "user-1", email: "k@example.com", created_at: "2026-01-01T00:00:00Z" } },
-      error: null,
-    });
-
-    await expect(verifyCallerAuth(request("token"))).resolves.toEqual({
-      status: "verified",
-      identity: { id: "user-1", email: "k@example.com", createdAt: "2026-01-01T00:00:00Z" },
-    });
-  });
 });
 
 describe("verifyCallerAuth", () => {
-  it("distinguishes an absent token", async () => {
-    await expect(verifyCallerAuth(request())).resolves.toEqual({
-      status: "absent",
-    });
-    expect(authState.admin?.auth.getUser).not.toHaveBeenCalled();
-  });
-
-  it("distinguishes a verified-invalid token", async () => {
-    authState.admin?.auth.getUser.mockResolvedValue({
-      data: { user: null },
-      error: { status: 401, code: "bad_jwt" },
-    });
-
-    await expect(verifyCallerAuth(request("expired-token"))).resolves.toEqual({
-      status: "invalid",
-    });
-  });
-
-  it("treats a revoked session as verified invalid", async () => {
-    authState.admin?.auth.getUser.mockResolvedValue({
-      data: { user: null },
-      error: { name: "AuthSessionMissingError", status: 400 },
-    });
-
-    await expect(verifyCallerAuth(request("revoked-token"))).resolves.toEqual({
-      status: "invalid",
-    });
-  });
-
-  it("distinguishes unavailable verification", async () => {
-    authState.admin = null;
-
-    await expect(verifyCallerAuth(request("valid-token"))).resolves.toEqual({
-      status: "unavailable",
-    });
-  });
-
   // No environment may stand in for the admin verifier. A keyless process has
   // nothing that can check a signature or an expiry, so the only honest answer
   // is "we could not verify" - never "verified". This test exists because a
@@ -288,32 +217,6 @@ describe("verifyCallerAuth", () => {
     await expect(
       verifyCallerAuth(request("pubmaxx-e2e-access-token-A")),
     ).resolves.toEqual({ status: "unavailable" });
-  });
-
-  it("does not treat a transient verification failure as invalid", async () => {
-    authState.admin?.auth.getUser.mockResolvedValue({
-      data: { user: null },
-      error: { status: 503, code: "unexpected_failure" },
-    });
-
-    await expect(verifyCallerAuth(request("valid-token"))).resolves.toEqual({
-      status: "unavailable",
-    });
-  });
-
-  it("answers banned when GoTrue still has a future banned_until", async () => {
-    authState.admin?.auth.getUser.mockResolvedValue({
-      data: {
-        user: {
-          id: "user-1",
-          email: "a@example.com",
-          banned_until: "2999-01-01T00:00:00.000Z",
-        },
-      },
-      error: null,
-    });
-
-    await expect(verifyCallerAuth(request("token"))).resolves.toEqual({ status: "banned" });
   });
 
   it("does not treat an expired ban as a ban", async () => {

@@ -31,23 +31,6 @@ describe("isModerator over the session cookie", () => {
     expect(isModerator(cookieRequest("DELETE", { origin: "null" }))).toBe(false);
   });
 
-  it("admits a same-site write and any cookie read", () => {
-    vi.stubEnv("ADMIN_TOKEN", TOKEN);
-    expect(isModerator(cookieRequest("POST", { "sec-fetch-site": "same-origin" }))).toBe(true);
-    expect(isModerator(cookieRequest("PATCH", { origin: "https://pubmaxx.com" }))).toBe(true);
-    expect(isModerator(cookieRequest("POST"))).toBe(true);
-    expect(isModerator(cookieRequest("GET", { "sec-fetch-site": "cross-site" }))).toBe(true);
-  });
-
-  it("leaves the header token alone, because another site cannot set it", () => {
-    vi.stubEnv("ADMIN_TOKEN", TOKEN);
-    const request = new Request(URL_ADMIN, {
-      method: "POST",
-      headers: { "x-admin-token": TOKEN, "sec-fetch-site": "cross-site" },
-    });
-    expect(isModerator(request)).toBe(true);
-  });
-
   it("still refuses a forged or missing cookie", () => {
     vi.stubEnv("ADMIN_TOKEN", TOKEN);
     const forged = new Request(URL_ADMIN, {

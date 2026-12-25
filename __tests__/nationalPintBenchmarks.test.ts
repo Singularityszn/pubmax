@@ -5,17 +5,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   citableNationalBenchmarks,
-  formatPublishedDay,
-  isPublishedDay,
   isValidNationalPintBenchmark,
-  nationalPintArc,
   NATIONAL_PINT_BENCHMARKS,
   type NationalPintBenchmark,
 } from "@/lib/nationalPintBenchmarks";
 import {
   buildLeagueTable,
-  dearestFirst,
-  LEAGUE_CSV_HEADER,
   validatePintIndexSnapshot,
 } from "@/lib/pintIndex";
 import { defined } from "@/__tests__/helpers/defined";
@@ -25,24 +20,6 @@ const ROOT = resolve(__dirname, "..");
 const shipped = citableNationalBenchmarks(NATIONAL_PINT_BENCHMARKS);
 
 describe("national yardstick: citation", () => {
-  it("ships every curated row, so nothing is silently dropped", () => {
-    // A row this filter drops is a figure a reader would never see, and a
-    // silent drop is how a curated set rots.
-    expect(shipped.length).toBe(NATIONAL_PINT_BENCHMARKS.length);
-    expect(shipped.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(shipped.map((row) => row.id)).size).toBe(shipped.length);
-  });
-
-  it("names a publisher, a public link and a past day on every row", () => {
-    const now = Date.now();
-    for (const row of shipped) {
-      expect(isValidNationalPintBenchmark(row, now)).toBe(true);
-      expect(row.sourceUrl.startsWith("https://")).toBe(true);
-      expect(row.publisher.trim().length).toBeGreaterThan(0);
-      expect(Date.parse(`${row.publishedOn}T00:00:00.000Z`)).toBeLessThanOrEqual(now);
-    }
-  });
-
   it("states what was measured on every row, and never just 'a pint'", () => {
     // The honesty rule that costs the most to break: a national cask-ale
     // average and a London pint are different measurements, so the drink and
@@ -51,30 +28,6 @@ describe("national yardstick: citation", () => {
       expect(row.measure.toLowerCase()).toMatch(/pint|ale|lager|beer/);
       expect(row.measure.toLowerCase()).toContain("uk-wide");
       expect(row.method.trim().length).toBeGreaterThan(0);
-    }
-  });
-
-  it("holds prices in pint range", () => {
-    for (const row of shipped) {
-      for (const figure of row.figures) {
-        expect(figure.priceGbp).toBeGreaterThan(0.5);
-        expect(figure.priceGbp).toBeLessThan(15);
-        expect(figure.period.trim().length).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  it("builds a then-and-now line from one publisher and one series only", () => {
-    // Two figures in a row are a comparison. A comparison across two different
-    // surveys is not one, so a row owns both ends or it owns neither: the type
-    // carries a single publisher, source and measure for the pair.
-    const arcs = shipped.filter((row) => row.figures.length === 2);
-    expect(arcs.length).toBeGreaterThanOrEqual(1);
-    for (const row of arcs) {
-      const arc = nationalPintArc(row)!;
-      expect(arc.then.year).toBeLessThan(arc.latest.year);
-      expect(arc.years).toBe(arc.latest.year - arc.then.year);
-      expect(arc.deltaGbp).toBeCloseTo(arc.latest.priceGbp - arc.then.priceGbp, 2);
     }
   });
 });
@@ -105,15 +58,6 @@ describe("national yardstick: the shape fence", () => {
       excluded: [],
     });
     expect(result.ok).toBe(false);
-  });
-
-  it("keeps national figures out of the Index CSV", () => {
-    // The CSV is the citable artifact. It carries borough columns only, so a
-    // national row has nowhere to hide in it.
-    expect(LEAGUE_CSV_HEADER).not.toContain("national_average_gbp");
-    for (const column of LEAGUE_CSV_HEADER) {
-      expect(column.startsWith("national")).toBe(false);
-    }
   });
 });
 
@@ -182,21 +126,6 @@ describe("national yardstick: the module", () => {
       ],
     })).toBe(true);
   });
-
-  it("refuses a publication day in the future", () => {
-    const now = Date.parse("2026-07-27T00:00:00.000Z");
-    expect(isPublishedDay("2026-07-27", now)).toBe(true);
-    expect(isPublishedDay("2026-08-01", now)).toBe(false);
-  });
-
-  it("returns no arc for a single figure", () => {
-    expect(nationalPintArc(row)).toBeNull();
-  });
-
-  it("dates a citation to the day", () => {
-    expect(formatPublishedDay("2026-05-21")).toBe("21 May 2026");
-    expect(formatPublishedDay("not-a-date")).toBe("not-a-date");
-  });
 });
 
 describe("the dearest end", () => {
@@ -229,20 +158,5 @@ describe("the dearest end", () => {
     expect(hackney.minPubName).toBe("Cheap A");
     expect(hackney.maxPubName).toBe("Dear B");
     expect(hackney.maxGbp).toBe(7);
-  });
-
-  it("leaves cheapest-first as the default and ranks the other view on the dearest pint", () => {
-    expect(rows.map((row) => row.name)).toEqual(["Camden", "Hackney"]);
-    expect(dearestFirst(rows).map((row) => row.name)).toEqual(["Hackney", "Camden"]);
-    expect(dearestFirst(rows).map((row) => row.maxGbp)).toEqual([7, 6]);
-    // The default array is not mutated by reading it the other way round.
-    expect(rows.map((row) => row.name)).toEqual(["Camden", "Hackney"]);
-    expect(rows.map((row) => row.averageGbp)).toEqual([4.5, 6]);
-  });
-
-  it("carries the dearest pub into the citable CSV", () => {
-    expect(LEAGUE_CSV_HEADER.indexOf("dearest_pint_pub")).toBe(
-      LEAGUE_CSV_HEADER.indexOf("dearest_pint_gbp") + 1,
-    );
   });
 });

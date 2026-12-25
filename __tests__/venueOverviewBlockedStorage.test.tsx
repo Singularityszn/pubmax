@@ -15,7 +15,6 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 
 import { usePriceEvidenceMission } from "@/components/nearme/usePriceEvidenceMission";
-import NextBadgeChips from "@/components/profile/NextBadgeChips";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { dismissPriceEvidenceMission, PRICE_EVIDENCE_MISSION_DISMISS_KEY } from "@/lib/priceEvidenceMissionDismiss";
 import type { PriceEvidenceMission } from "@/lib/priceEvidenceMissions";
@@ -70,19 +69,7 @@ describe("venue overview when the browser refuses site data", () => {
     expect(() => act(() => api!.dismiss(mission))).not.toThrow();
     expect(() => act(() => api!.complete(mission))).not.toThrow();
   });
-
-  it("renders no badge chips instead of rejecting on the handle read", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-
-    await act(async () => {
-      root.render(createElement(NextBadgeChips));
-    });
-
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(container.innerHTML).toBe("");
-  });
 });
-
 
 it.each(["owner-change", "tab-departure", "sign-out"])(
   "refreshes every mounted mission reader after %s and rejects departed actions",

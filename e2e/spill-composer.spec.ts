@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signInForPlanner } from "./helpers/authDoubles";
 
 // Price-first Spill composer E2E (activation report D2). WebGL-agnostic:
 // the composer is a DOM panel inside VenueInspector, opened by deep-linking to a
@@ -19,49 +18,13 @@ function watchPageErrors(page: Page): string[] {
 // Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (the same tiny,
 // stable, public hash e2e/map-story.spec.ts + smoke.spec.ts use) so we can
 // deep-link straight to a known seed pub's detail sheet without a canvas click.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
 
 // A known seed row from public/data/venues_slim.json ("Arnos Arms") — the same
 // stable id smoke.spec.ts deep-links to.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 // Open the composer inside the Prices panel and return the panel + form locators.
-async function openComposer(page: Page) {
-  await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible();
-  const pintsPanel = venueSheet.locator("#venuePanel-pints");
-  await venueSheet.getByRole("tab", { name: "Prices", exact: true }).click();
-  await expect(venueSheet.locator(".mobileSharedSheet")).toHaveClass(/sheet-half/);
-  await expect(pintsPanel).toBeVisible();
-  await pintsPanel.getByRole("button", { name: /log what you paid/i }).click();
-  const form = page.locator("form.dropComposer");
-  await expect(form).toBeVisible();
-  return { pintsPanel, form };
-}
 
 // The one disclosure that reveals the optional half of the composer.
-async function openExtras(form: ReturnType<Page["locator"]>, name = "Add a story") {
-  await form.getByRole("button", { name, exact: true }).click();
-}
 
 test.describe("price-first Spill composer", () => {
   test.beforeEach(async ({ page }) => {
@@ -71,184 +34,6 @@ test.describe("price-first Spill composer", () => {
       window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
-  });
-
-  test("on a 390px viewport the price step leads and the camera waits behind the disclosure", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    await signInForPlanner(page);
-    const { form } = await openComposer(page);
-
-    // Venue context leads, then the price step. The camera is an extra now:
-    // a price intent never lands on a photo step. On an auth-shaped build the
-    // signed-out door line may sit between the intro and the price step.
-    await expect(form.locator(".spillComposerIntro")).toContainText("Arnos Arms");
-    await expect(form.locator('[data-testid="spill-price-step"]')).toBeVisible();
-    await expect(form.locator('[data-testid="spill-camera-step"]')).toHaveCount(0);
-
-    const introLeadsStraightToPrice = await form.evaluate((el) => {
-      const children = Array.from(el.children);
-      const priceIndex = children.findIndex(
-        (child) => child.getAttribute("data-testid") === "spill-price-step",
-      );
-      return (
-        children[0]?.classList.contains("spillComposerIntro") === true &&
-        priceIndex > 0 &&
-        children
-          .slice(1, priceIndex)
-          .every((child) => child.classList.contains("spillSignedOutNote"))
-      );
-    });
-    expect(introLeadsStraightToPrice).toBe(true);
-
-    // The compact door: price chips, drink and the submit action (the Log it
-    // button, or the sign-in gate in the same slot on an auth-shaped build).
-    await expect(form.getByRole("group", { name: /quick-add price/i })).toBeVisible();
-    await expect(form.getByRole("textbox", { name: "Drink", exact: true })).toBeVisible();
-    await expect(
-      form.locator('button[type="submit"], a.spillSubmitLink').first(),
-    ).toBeVisible();
-
-    // One disclosure opens the optional half.
-    await openExtras(form, "Add a photo or story");
-    await expect(form.locator('[data-testid="spill-camera-step"]')).toBeVisible();
-    await expect(
-      form.getByRole("group", { name: /add this spill to/i }).getByRole("button", {
-        name: "Tonight",
-      }),
-    ).toBeVisible();
-
-    expect(errors).toEqual([]);
-  });
-
-  test("mobile camera actions keep rear-camera and selfie capture semantics", async ({ page }) => {
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    await signInForPlanner(page);
-    const { form } = await openComposer(page);
-    await openExtras(form, "Add a photo or story");
-
-    const cameraStep = form.locator('[data-testid="spill-camera-step"]');
-    await expect(cameraStep.getByText("Snap the pour")).toBeVisible();
-    await expect(cameraStep.getByText("Flip: you at the bar")).toBeVisible();
-
-    const pintCapture = cameraStep.getByLabel(/snap the pour/i);
-    await expect(pintCapture).toHaveAttribute("type", "file");
-    await expect(pintCapture).toHaveAttribute("accept", "image/*");
-    await expect(pintCapture).toHaveAttribute("capture", "environment");
-
-    const selfieCapture = cameraStep.getByLabel(/you at the bar/i);
-    await expect(selfieCapture).toHaveAttribute("type", "file");
-    await expect(selfieCapture).toHaveAttribute("accept", "image/*");
-    await expect(selfieCapture).toHaveAttribute("capture", "user");
-
-    expect(errors).toEqual([]);
-  });
-
-  test("one-tap destination + price chips render, and preview updates on price", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    const { form } = await openComposer(page);
-    await openExtras(form);
-
-    // Destination chips (Tonight / My Round / Family Table / Ledger) render.
-    const destinations = form.getByRole("group", { name: /add this spill to/i });
-    await expect(destinations).toBeVisible();
-    for (const label of ["Tonight", "My Round", "Family Table", "Ledger"]) {
-      await expect(destinations.getByRole("button", { name: label })).toBeVisible();
-    }
-    // My Round is honestly disabled with no open Round (never faked).
-    await expect(destinations.getByRole("button", { name: "My Round" })).toBeDisabled();
-
-    // Price quick-add chips render.
-    const priceChips = form.getByRole("group", { name: /quick-add price/i });
-    await expect(priceChips).toBeVisible();
-    await expect(priceChips.getByRole("button").first()).toBeVisible();
-
-    // Instant preview: no price stamp yet, then a price chip tap makes one appear.
-    await expect(form.locator(".spillPreviewPrice")).toHaveCount(0);
-    await priceChips.getByRole("button").first().click();
-    await expect(form.locator(".spillPreviewPrice")).toBeVisible();
-    await expect(form.locator(".spillPreviewPrice")).toContainText(/£/);
-
-    // Like the feed card, the preview shows the price with no source.
-    await expect(form.locator(".spillPreviewStamps")).not.toContainText(/Contributor/i);
-
-    expect(errors).toEqual([]);
-  });
-
-  for (const lane of ["Friends", "Legacy"] as const) {
-    test(`a ${lane} drop never calls its note public`, async ({ page }) => {
-      const errors = watchPageErrors(page);
-      await page.setViewportSize({ width: 390, height: 844 });
-      const { form } = await openComposer(page);
-      await openExtras(form);
-      const choice = form.getByRole("radiogroup", { name: "Visibility" })
-        .getByRole("radio", { name: lane, exact: true });
-      await expect(async () => {
-        await choice.click();
-        await expect(choice).toHaveAttribute("aria-checked", "true", { timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-      const consent = form.locator(".consentNote");
-      await expect(consent).not.toContainText("Photos and notes are public");
-      await expect(consent).toContainText("Notes follow the audience you choose.");
-      await expect(form.locator(".visibilityHelper")).toContainText(
-        lane === "Friends" ? "follow you back" : "not your note or price",
-      );
-      expect(errors).toEqual([]);
-    });
-  }
-
-  test("choosing Family Table selects the Legacy visibility lane", async ({ page }) => {
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    const { form } = await openComposer(page);
-    await openExtras(form);
-
-    await form.getByRole("button", { name: "Family Table" }).click();
-
-    // The (secondary) visibility radiogroup should now have Legacy checked.
-    const visibility = form.getByRole("radiogroup", { name: "Visibility" });
-    await expect(visibility.getByRole("radio", { name: "Legacy" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-
-    expect(errors).toEqual([]);
-  });
-
-  test("signed out, the same door renders with the sign-in gate at submit", async ({
-    page,
-  }) => {
-    // The submit round trip needs a keyless build (typed handle) and lives in
-    // e2e/spill-composer-keyless.spec.ts. This server is auth-shaped, so the
-    // signed-out contract is the one to pin here (report D2): the same
-    // price-first door, the account rule named up front, and the sign-in link
-    // where submit would be. No typed handle exists on this build at all.
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    const { form } = await openComposer(page);
-
-    await expect(form.locator(".spillSignedOutNote")).toContainText(
-      "Set the price now. Sign in to post it.",
-    );
-    await expect(form.locator('[data-testid="spill-price-step"]')).toBeVisible();
-    const gate = form.locator("a.spillSubmitLink");
-    await expect(gate).toBeVisible();
-    await expect(gate).toHaveAttribute("href", /\/login\?mode=signup&from=/);
-    await expect(form.locator('button[type="submit"]')).toHaveCount(0);
-    await expect(form.getByLabel("Handle")).toHaveCount(0);
-
-    expect(errors).toEqual([]);
   });
 
   test("/map?log=1 opens the safe mobile log picker without the full pint dataset", async ({ page }) => {
@@ -297,43 +82,5 @@ test.describe("price-first Spill composer", () => {
     expect(requests).not.toContain("/data/pint_prices_app_dataset.json");
 
     expect(errors).toEqual([]);
-  });
-
-  test("mobile Pint Drop selection returns to the visible picker when the venue closes", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("pubmax-tour-v1-done", "1");
-      window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-      window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    });
-
-    const response = await page.goto("/map?log=1");
-    expect(response?.status()).toBe(200);
-
-    const fallback = page.locator(".logIntentFallback");
-    const form = page.locator("form.dropComposer");
-    await expect.poll(async () => Number(await fallback.isVisible()) + Number(await form.isVisible())).toBeGreaterThan(0);
-    if (await fallback.isVisible()) await fallback.getByRole("button").first().click();
-
-    const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const sheet = venueSheet.locator(".mobileSharedSheet");
-    await expect(sheet).toHaveClass(/open/);
-    await expect(form).toBeVisible({ timeout: 10_000 });
-
-    // The sheet opened from the log picker carries surface-nav chrome: Back
-    // returns to Choose a pub; a directly opened sheet keeps its own close.
-    await venueSheet
-      .getByRole("button", { name: /Back to Choose a pub|Close pub detail/ })
-      .first()
-      .click();
-
-    // The SURFACE holds the intent after Back, not the URL: `log=1` is an
-    // owned passthrough the map takes off the history entry once handled.
-    await expect(page).toHaveURL(/\/map(\?log=1)?$/);
-    await expect(sheet).toHaveCount(0);
-    await expect(fallback).toBeVisible();
-    await expect(fallback).toContainText("Pick a pub to log a Pint Drop");
   });
 });

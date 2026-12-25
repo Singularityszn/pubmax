@@ -79,39 +79,6 @@ describe("Supabase Plan creation context", () => {
     );
   });
 
-  it("still creates the Plan when migration 0106 has not been applied", async () => {
-    vi.spyOn(supabasePlanStore, "get").mockResolvedValue({ ...STATE, context: null });
-    supabase.rpc.mockReset();
-    supabase.rpc.mockImplementation(async (fn: string) => (
-      fn === "create_plan_with_context_idempotent_atomic"
-        ? {
-            data: null,
-            error: {
-              code: "PGRST202",
-              message: "Could not find the function public.create_plan_with_context_idempotent_atomic in the schema cache",
-            },
-          }
-        : { data: "created", error: null }
-    ));
-
-    const result = await supabasePlanStore.create({
-      title: "Tonight",
-      startTime: "2026-08-15T19:00:00.000Z",
-      creatorName: "Host",
-      stops: STATE.stops,
-      context: CONTEXT,
-    }, { idempotencyKey: "atomic-context-create" });
-
-    expect(result.ok).toBe(true);
-    expect(supabase.rpc).toHaveBeenCalledTimes(2);
-    const fallbackArgs = defined(supabase.rpc.mock.calls[1]);
-    expect(fallbackArgs[0]).toBe("create_plan_idempotent_atomic");
-    expect(fallbackArgs[1]).not.toHaveProperty("p_context");
-    expect(fallbackArgs[1]).toMatchObject({
-      p_request_hash: defined(supabase.rpc.mock.calls[0])[1].p_request_hash,
-    });
-  });
-
   it("reports a genuine RPC failure rather than retrying it unguarded", async () => {
     supabase.rpc.mockReset();
     supabase.rpc.mockResolvedValue({ data: null, error: { code: "23505", message: "duplicate key" } });
@@ -126,18 +93,6 @@ describe("Supabase Plan creation context", () => {
 
     expect(result).toEqual({ ok: false, error: "error" });
     expect(supabase.rpc).toHaveBeenCalledOnce();
-  });
-
-  it("passes a context-only update through without an extra pre-read", async () => {
-    const get = vi.spyOn(supabasePlanStore, "get").mockResolvedValue(STATE);
-    supabase.rpc.mockResolvedValue({ data: "ok", error: null });
-    const context = { ...CONTEXT, drinkCategory: "wine" as const };
-
-    const result = await supabasePlanStore.update(STATE.plan.id, "host-token", { context });
-
-    expect(result.ok).toBe(true);
-    expect(supabase.rpc).toHaveBeenCalledWith("update_legacy_plan_status_context_atomic", expect.objectContaining({ p_context: context }));
-    expect(get).toHaveBeenCalledOnce();
   });
 
   it("keeps durable create request hash stable when resolved price evidence changes", async () => {

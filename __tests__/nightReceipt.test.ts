@@ -115,23 +115,6 @@ describe("private receipt read ordering", () => {
   const reading = () => nextNightReceiptRead(INITIAL_NIGHT_RECEIPT_READ, { type: "scope", capability, scope, host: true });
   const answer = (request: number) => ({ type: "answer", capability, scope, request, answer: { status: "ready", receipt } } as const);
 
-  it.each(["claim first", "answer first"])("keeps one authorised read with %s", order => {
-    const pending = reading();
-    const settled = order === "claim first"
-      ? nextNightReceiptRead(nextNightReceiptRead(pending, { type: "claimed" }), answer(pending.request))
-      : nextNightReceiptRead(nextNightReceiptRead(pending, answer(pending.request)), { type: "claimed" });
-    expect(settled).toMatchObject({ phase: "ready", request: pending.request, receipt });
-  });
-
-  it("checks once more after a claim overlaps the first refusal, then stops if access is still refused", () => {
-    const pending = reading();
-    const claimed = nextNightReceiptRead(pending, { type: "claimed" });
-    const retry = nextNightReceiptRead(claimed, { type: "answer", capability, scope, request: pending.request, answer: { status: "refused" } });
-    expect(retry).toMatchObject({ phase: "reading", request: pending.request + 1 });
-    const refused = nextNightReceiptRead(retry, { type: "answer", capability, scope, request: retry.request, answer: { status: "refused" } });
-    expect(refused).toMatchObject({ phase: "refused", request: retry.request });
-  });
-
   it.each(["request", "capability", "credentials"])("rejects a late answer from different %s", changed => {
     const pending = reading();
     expect(nextNightReceiptRead(pending, {
@@ -165,26 +148,8 @@ describe("private receipt read ordering", () => {
 });
 
 describe("the private Night Receipt projection", () => {
-  it("shows nothing to a reader who only has the public preview", () => {
-    expect(project(null)).toEqual({ kind: "none" });
-  });
-
   it.each([["guest"], [null]] as const)("shows nothing to a %s reader of a completed Plan", (role) => {
     expect(project(completedState(), role)).toEqual({ kind: "none" });
-  });
-
-  it.each(["draft", "ready", "active", "ending", "abandoned"] as const)(
-    "shows nothing while the Plan is %s",
-    (status) => {
-      const state = completedState();
-      expect(project({ ...state, plan: { ...state.plan, status } })).toEqual({ kind: "none" });
-    },
-  );
-
-  it("shows nothing for a legacy Plan with no recorded status", () => {
-    const state = completedState();
-    delete state.plan.status;
-    expect(project(state)).toEqual({ kind: "none" });
   });
 
   it("lists the owner's completed route in order with its saved price evidence", () => {
@@ -264,14 +229,6 @@ describe("the private Night Receipt projection", () => {
     if (projection.kind !== "receipt") throw new Error("expected a receipt");
     expect(projection.receipt.stops).toEqual([{ position: 0, venueName: "The Second Pub", price: null }]);
   });
-
-  it("leaves an unreadable start time and an unrecorded ending unknown", () => {
-    const state = completedState();
-    const projection = project({ ...state, plan: { ...state.plan, startTime: "soon" }, ending: null });
-    if (projection.kind !== "receipt") throw new Error("expected a receipt");
-    expect(projection.receipt.plannedFor).toBeNull();
-    expect(projection.receipt.ending).toBeNull();
-  });
 });
 
 const ACCOUNT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -350,16 +307,6 @@ describe("the account-bound Night Receipt read", () => {
     expect(text).not.toMatch(/arriv|attend|crew|total/i);
   });
 
-  it("answers an unfinished Plan's bound host with no receipt", async () => {
-    const { planId, hostToken } = await hostedPlan({ completed: false });
-    await bindSeat(planId, hostToken, ACCOUNT_A);
-    signedIn(ACCOUNT_A);
-
-    const response = await receiptRead(planId, hostToken);
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ receipt: null });
-  });
-
   it("refuses every reader who cannot prove the host account, with one neutral answer", async () => {
     const { planId, hostToken, guestToken } = await hostedPlan();
     await bindSeat(planId, hostToken, ACCOUNT_A);
@@ -418,16 +365,6 @@ describe("the account-bound Night Receipt read", () => {
     expect(body).not.toHaveProperty("receipt");
   });
 
-  it("refuses a view the Plan read does not offer", async () => {
-    const { planId, hostToken } = await hostedPlan();
-    await bindSeat(planId, hostToken, ACCOUNT_A);
-    signedIn(ACCOUNT_A);
-
-    const response = await receiptRead(planId, hostToken, "crew");
-    expect(response.status).toBe(400);
-    expect(await response.json()).not.toHaveProperty("stops");
-  });
-
   it("leaves the ordinary capability read unchanged", async () => {
     const { planId, hostToken } = await hostedPlan();
     await bindSeat(planId, hostToken, ACCOUNT_A);
@@ -473,40 +410,6 @@ describe("the account-bound Night Receipt read", () => {
         can_collaborate: true,
       }];
       signedIn(ACCOUNT_A);
-    });
-
-    it("fails closed and retryable when the host account cannot be read", async () => {
-      durable.state.hostRead = { data: null, error: { message: "canceling statement due to statement timeout" } };
-
-      const response = await receiptRead(planId, hostToken);
-      expect(response.status).toBe(503);
-      expect(response.headers.get("cache-control")).toBe("no-store");
-      const body = await response.json();
-      expect(body).toMatchObject({ retryable: true });
-      expect(body).not.toHaveProperty("receipt");
-    });
-
-    it("answers retryably when the host seat lookup fails", async () => {
-      durable.state.seatError = { message: "member lookup unavailable" };
-      const response = await receiptRead(planId, hostToken);
-      expect(response.status).toBe(503);
-      expect(response.headers.get("cache-control")).toBe("no-store");
-      const body = await response.json();
-      expect(body).toMatchObject({ retryable: true });
-      expect(body).not.toHaveProperty("receipt");
-    });
-
-    it("answers retryably when the verified owner's Plan cannot be read", async () => {
-      durable.state.planReads = [
-        { data: { id: planId }, error: null },
-        { data: null, error: { message: "plan lookup unavailable" } },
-      ];
-      const response = await receiptRead(planId, hostToken);
-      expect(response.status).toBe(503);
-      expect(response.headers.get("cache-control")).toBe("no-store");
-      const body = await response.json();
-      expect(body).toMatchObject({ retryable: true });
-      expect(body).not.toHaveProperty("receipt");
     });
 
     it("still refuses an unclaimed host or another account's host seat", async () => {

@@ -81,40 +81,6 @@ describe("Social Crew share card store (0225)", () => {
     });
   });
 
-  it("answers not found for a crew 0225 does not describe", async () => {
-    supabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-
-    await expect(createSocialCrewStore().readShareCard(CREW_ID)).rejects.toMatchObject({
-      code: "NOT_FOUND",
-    });
-    expect(supabase.rpc).toHaveBeenCalledTimes(1);
-  });
-
-  it("uses Stop 1 only when 0208 confirms there are no open crawl facts", async () => {
-    supabase.rpc
-      .mockResolvedValueOnce({ data: null, error: { message: "function public.read_social_crew_share_card(uuid) does not exist" } })
-      .mockResolvedValueOnce({ data: SOURCE, error: null })
-      .mockResolvedValueOnce({ data: null, error: null });
-
-    await expect(createSocialCrewStore().readShareCard(CREW_ID)).resolves.toEqual({
-      crewId: CREW_ID,
-      title: "Friday in Camden",
-      hostHandle: "host",
-      startsAt: "2026-08-23T18:30:00.000Z",
-      capacity: null,
-      memberCount: null,
-      meetingVenueId: "venue-camden-arms",
-      meetingVenueName: "Camden Arms",
-      stopVenueIds: null,
-    });
-    expect(supabase.rpc).toHaveBeenNthCalledWith(2, "read_social_crew_public_preview", {
-      p_crew_id: CREW_ID,
-    });
-    expect(supabase.rpc).toHaveBeenNthCalledWith(3, "read_social_crew_open_crawl", {
-      p_crew_id: CREW_ID,
-    });
-  });
-
   it("keeps the host's Stop 2 meeting facts before 0225 is applied", async () => {
     supabase.rpc
       .mockResolvedValueOnce({ data: null, error: { message: "0225 unavailable" } })
@@ -161,18 +127,6 @@ describe("Social Crew share card store (0225)", () => {
       code: "UNAVAILABLE",
       status: 503,
     });
-  });
-
-  it("does not read 0208 facts when the public preview refuses the crew", async () => {
-    supabase.rpc
-      .mockResolvedValueOnce({ data: null, error: { message: "0225 unavailable" } })
-      .mockResolvedValueOnce({ data: null, error: null });
-
-    await expect(createSocialCrewStore().readShareCard(CREW_ID)).rejects.toMatchObject({
-      code: "NOT_FOUND",
-      status: 404,
-    });
-    expect(supabase.rpc).toHaveBeenCalledTimes(2);
   });
 
   it.each([

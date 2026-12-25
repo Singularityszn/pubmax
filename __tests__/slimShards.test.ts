@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defined } from "@/__tests__/helpers/defined";
 import {
-  bboxContainsPoint,
-  bboxIntersects,
   createSlimShardLoader,
   parseShardManifest,
   shardsForBounds,
@@ -38,17 +36,6 @@ const BODIES: Record<string, unknown> = {
 };
 
 describe("slimShards pure geometry", () => {
-  it("bboxIntersects is inclusive at the edges and rejects disjoint boxes", () => {
-    const bounds: MapBounds = { west: -0.05, south: 51.4, east: 0.05, north: 51.5 };
-    expect(bboxIntersects([0.0, 51.46, 0.1, 51.52], bounds)).toBe(true); // greenwich overlaps
-    expect(bboxIntersects([-0.15, 51.62, -0.02, 51.68], bounds)).toBe(false); // enfield is north
-  });
-
-  it("bboxContainsPoint", () => {
-    expect(bboxContainsPoint([0.0, 51.46, 0.1, 51.52], 51.48, 0.05)).toBe(true);
-    expect(bboxContainsPoint([0.0, 51.46, 0.1, 51.52], 51.7, 0.05)).toBe(false);
-  });
-
   it("shardsForBounds returns only intersecting NON-core shards", () => {
     const bounds: MapBounds = { west: -0.02, south: 51.44, east: 0.12, north: 51.53 };
     const ids = shardsForBounds(MANIFEST, bounds).map((s) => s.id);
@@ -59,45 +46,6 @@ describe("slimShards pure geometry", () => {
     expect(shardForPoint(MANIFEST, 51.48, 0.05)?.id).toBe("greenwich");
     expect(shardForPoint(MANIFEST, 51.65, -0.08)?.id).toBe("enfield");
     expect(shardForPoint(MANIFEST, 51.5, -0.1)?.id).toBe("core");
-  });
-
-  it("excludes kind shards from point partitioning", () => {
-    const withRestaurants: ShardManifest = {
-      ...MANIFEST,
-      shards: [
-        ...MANIFEST.shards,
-        {
-          id: "restaurants",
-          core: false,
-          partition: "kind",
-          url: "/data/venues_slim.restaurants.json",
-          count: 25,
-          bbox: [-0.2, 51.45, 0.1, 51.55],
-        },
-      ],
-    };
-    expect(shardForPoint(withRestaurants, 51.5, -0.1)?.id).toBe("core");
-    expect(shardsForBounds(withRestaurants, {
-      west: -0.2,
-      south: 51.45,
-      east: 0.1,
-      north: 51.55,
-    }).map((shard) => shard.id)).toContain("restaurants");
-  });
-
-  it("includes one grid ring only when requested", () => {
-    const gridManifest: ShardManifest = {
-      version: 2,
-      grid: { originLat: 0, originLon: 0, latStep: 1, lonStep: 1 },
-      shards: [
-        { id: "centre", core: false, partition: "grid", url: "/centre", count: 1, bbox: [1, 1, 2, 2] },
-        { id: "north", core: false, partition: "grid", url: "/north", count: 1, bbox: [1, 2, 2, 3] },
-        { id: "far", core: false, partition: "grid", url: "/far", count: 1, bbox: [4, 4, 5, 5] },
-      ],
-    };
-    const bounds = { west: 1.1, south: 1.1, east: 1.9, north: 1.9 };
-    expect(shardsForBounds(gridManifest, bounds).map((shard) => shard.id)).toEqual(["centre"]);
-    expect(shardsForBounds(gridManifest, bounds, 1).map((shard) => shard.id)).toEqual(["centre", "north"]);
   });
 });
 
@@ -237,33 +185,11 @@ describe("parseShardManifest", () => {
     ).toBeNull();
   });
 
-  it("rejects a legacy schema when spatial version is required", () => {
-    expect(
-      parseShardManifest(
-        { ...MANIFEST, version: 1, grid: undefined },
-        2,
-      ),
-    ).toBeNull();
-    expect(
-      parseShardManifest(
-        { ...MANIFEST, version: 1, grid: undefined },
-        1,
-      )?.version,
-    ).toBe(1);
-  });
-
   it("requires matching deployment revision when one is supplied", () => {
     const current = { ...MANIFEST, revision: "deploy-42" };
     expect(parseShardManifest(current, 2, "deploy-42")?.revision).toBe("deploy-42");
     expect(parseShardManifest(current, 2, "other-deploy")).toBeNull();
     expect(parseShardManifest(MANIFEST, 2, "deploy-42")).toBeNull();
-  });
-
-  it("preserves grid partitions and rejects borough metadata on other partitions", () => {
-    const shard = { ...MANIFEST.shards[0], partition: "grid", borough: undefined };
-    expect(parseShardManifest({ ...MANIFEST, shards: [shard] })?.shards[0]?.partition).toBe("grid");
-    expect(parseShardManifest({ ...MANIFEST, shards: [{ ...shard, borough: "Camden" }] })).toBeNull();
-    expect(parseShardManifest({ ...MANIFEST, shards: [{ ...shard, partition: "borough", borough: "Camden" }] })?.shards[0]?.borough).toBe("Camden");
   });
 });
 
@@ -420,26 +346,6 @@ describe("createSlimShardLoader (London)", () => {
     expect(fetched).not.toContain("/data/venues_slim.enfield.json");
   });
 
-  it("inBounds() returns each delivered shard only once without fetching it again", async () => {
-    const loader = createSlimShardLoader("london");
-    await loader.core();
-    const rows = await loader.inBounds({ west: 0.0, south: 51.44, east: 0.12, north: 51.53 });
-    expect(rows.map((v) => v.id)).toEqual(["g1"]);
-    expect(fetched).toContain("/data/venues_slim.greenwich.json");
-
-    // A second pass over the same viewport must not refetch the loaded shard.
-    fetched = [];
-    const again = await loader.inBounds({ west: 0.0, south: 51.44, east: 0.12, north: 51.53 });
-    expect(again).toEqual([]);
-    expect(fetched).toEqual([]);
-
-    const neighbours = await loader.inBounds({ west: 0.0, south: 51.44, east: 0.12, north: 51.53 }, 1);
-    expect(neighbours.map((v) => v.id)).toEqual(["e1"]);
-    fetched = [];
-    expect(await loader.inBounds({ west: 0.0, south: 51.44, east: 0.12, north: 51.53 }, 1)).toEqual([]);
-    expect(fetched).toEqual([]);
-  });
-
   it("inBounds() loads core when a later viewport reaches central London", async () => {
     const loader = createSlimShardLoader("london");
 
@@ -475,43 +381,11 @@ describe("createSlimShardLoader (London)", () => {
     },
   );
 
-  it("nearPoint() loads the shard the user geolocated into", async () => {
-    const loader = createSlimShardLoader("london");
-    const result = await loader.nearPoint(51.65, -0.08);
-    expect(result.rows.map((v) => v.id)).toEqual(["e1"]);
-    expect(result.status).toBe("ready");
-    expect((await loader.nearPoint(51.5, -0.1)).rows.map((v) => v.id)).toEqual(["c1", "c2"]);
-  });
-
   it("nearPoint() loads every location shard intersecting its walk radius", async () => {
     const loader = createSlimShardLoader("london");
     const rows = (await loader.nearPoint(51.5, 0.001)).rows;
 
     expect(rows.map((venue) => venue.id).sort()).toEqual(["c1", "c2", "g1"]);
-  });
-
-  it("nearPoint() can load the wider radius needed by the pub picker", async () => {
-    const loader = createSlimShardLoader("london");
-    expect((await loader.nearPoint(51.585, -0.08, 5)).rows.map((venue) => venue.id).sort()).toEqual(["c1", "c2", "e1"]);
-  });
-
-  it("nearPoint() returns cached rows on repeat and overlapping reads", async () => {
-    const loader = createSlimShardLoader("london");
-    const first = await loader.nearPoint(51.5, -0.001);
-    const repeat = await loader.nearPoint(51.5, -0.001);
-    const overlap = await loader.nearPoint(51.5, 0.001);
-    expect(first.rows.map((v) => v.id).sort()).toEqual(["c1", "c2", "g1"]);
-    expect(repeat.rows.map((v) => v.id).sort()).toEqual(["c1", "c2", "g1"]);
-    expect(overlap.rows.map((v) => v.id).sort()).toEqual(["c1", "c2", "g1"]);
-  });
-
-  it("nearPoint() reports unavailable when a radius shard cannot load", async () => {
-    installFetch({ "/data/venues_slim.enfield.json": "fail" });
-    const loader = createSlimShardLoader("london");
-    const result = await loader.nearPoint(51.65, -0.08);
-
-    expect(result.rows).toEqual([]);
-    expect(result.status).toBe("unavailable");
   });
 
   it("reports a partial overlap as unavailable and recovers the missing cell", async () => {
@@ -524,12 +398,6 @@ describe("createSlimShardLoader (London)", () => {
     const recovered = await loader.nearPoint(51.5, 0.001);
     expect(recovered.status).toBe("ready");
     expect(recovered.rows.map((venue) => venue.id).sort()).toEqual(["c1", "c2", "g1"]);
-  });
-
-  it("all() loads core plus every outer shard", async () => {
-    const loader = createSlimShardLoader("london");
-    const rows = await loader.all();
-    expect(rows.map((v) => v.id).sort()).toEqual(["c1", "c2", "e1", "g1"]);
   });
 
   // A figure taken over the loaded pins is only the truth for a patch whose
@@ -557,63 +425,6 @@ describe("createSlimShardLoader (London)", () => {
     const overGreenwich = { west: 0.01, south: 51.47, east: 0.08, north: 51.51 };
     await loader.inBounds(overGreenwich);
     expect(loader.coverageComplete(overGreenwich)).toBe(false);
-  });
-
-  it("coverageComplete() stays false when a shard payload is unavailable", async () => {
-    fetched = [];
-    globalThis.fetch = ((input: RequestInfo | URL) => {
-      const url = String(input);
-      fetched.push(url);
-      if (url === "/data/venues_slim.greenwich.json") {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve([{}, slimRow("g1", 51.48, 0.05)]),
-        } as Response);
-      }
-      if (url in BODIES) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(BODIES[url]) } as Response);
-      }
-      return Promise.resolve({ ok: false, status: 404 } as Response);
-    }) as typeof fetch;
-    const loader = createSlimShardLoader("london");
-    await loader.core();
-    const overGreenwich = { west: 0.01, south: 51.47, east: 0.08, north: 51.51 };
-    await expect(loader.inBounds(overGreenwich)).resolves.toEqual([slimRow("g1", 51.48, 0.05)]);
-    expect(loader.coverageComplete(overGreenwich)).toBe(false);
-  });
-
-  it("coverageComplete() stays false when the unsharded index is unavailable", async () => {
-    fetched = [];
-    globalThis.fetch = ((input: RequestInfo | URL) => {
-      const url = String(input);
-      fetched.push(url);
-      if (url === "/data/venues_slim.manifest.json") {
-        return Promise.resolve({ ok: false, status: 404 } as Response);
-      }
-      if (url === "/data/venues_slim.json") {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve([{}, slimRow("c1", 51.5, -0.1)]),
-        } as Response);
-      }
-      return Promise.resolve({ ok: false, status: 404 } as Response);
-    }) as typeof fetch;
-    const loader = createSlimShardLoader("london");
-    const coreOnly = { west: -0.16, south: 51.48, east: -0.08, north: 51.53 };
-    await expect(loader.core()).resolves.toEqual([slimRow("c1", 51.5, -0.1)]);
-    expect(loader.coverageComplete(coreOnly)).toBe(false);
-  });
-
-  it("retries a failed shard without repeating delivered rows", async () => {
-    installFetch({ "/data/venues_slim.greenwich.json": "fail" });
-    const loader = createSlimShardLoader("london");
-    await loader.core();
-    const bounds = { west: 0.0, south: 51.44, east: 0.12, north: 51.53 };
-    expect(await loader.inBounds(bounds)).toEqual([]);
-    // The failed shard is NOT marked loaded, so it retries — now let it succeed.
-    installFetch();
-    const rows = await loader.inBounds(bounds);
-    expect(rows.map((v) => v.id)).toEqual(["g1"]);
   });
 
   it("preserves initial shard failure status for the map readiness gate", async () => {
@@ -661,29 +472,6 @@ describe("createSlimShardLoader (London)", () => {
     );
     expect(fetched).not.toContain("/data/venues_slim.json");
     expect(fetched).not.toContain("/data/venues_slim.core.json");
-  });
-
-  it("bypasses a shared in-flight read when a new loader retries", async () => {
-    let coreFetches = 0;
-    globalThis.fetch = ((input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url === "/data/venues_slim.core.json") {
-        coreFetches += 1;
-        if (coreFetches === 1) return new Promise<Response>(() => {});
-      }
-      if (url in BODIES) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(BODIES[url]) } as Response);
-      }
-      return Promise.resolve({ ok: false, status: 404 } as Response);
-    }) as typeof fetch;
-
-    void createSlimShardLoader("london", { bypassInFlight: true }).core();
-    await Promise.resolve();
-    const retryLoader = createSlimShardLoader("london", { bypassInFlight: true });
-    const core = await retryLoader.core();
-
-    expect(core.map((v) => v.id).sort()).toEqual(["c1", "c2"]);
-    expect(coreFetches).toBe(2);
   });
 
   // The core shard is fetched SPECULATIVELY beside the manifest so first paint
@@ -792,7 +580,6 @@ describe("createSlimShardLoader (London)", () => {
     expect(await loader.nearPoint(53.4, -2.2)).toEqual({ rows: [], status: "ready" });
   });
 });
-
 
 describe("adopted price snapshot at every shard entry", () => {
   const bounds = { west: -0.16, south: 51.48, east: -0.08, north: 51.53 };

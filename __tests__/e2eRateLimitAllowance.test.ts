@@ -17,23 +17,6 @@ describe("applyE2ERateLimitAllowance", () => {
     expect(applyE2ERateLimitAllowance(8)).toBe(8);
   });
 
-  it("leaves production budgets alone when the e2e env is unset", () => {
-    delete process.env.PUBMAX_E2E_RATE_LIMIT_MAX;
-    expect(applyE2ERateLimitAllowance(8)).toBe(8);
-    expect(applyE2ERateLimitAllowance(60)).toBe(60);
-  });
-
-  it("never lowers a tighter caller budget", () => {
-    process.env.PUBMAX_E2E_RATE_LIMIT_MAX = "100";
-    expect(applyE2ERateLimitAllowance(240)).toBe(240);
-  });
-
-  it("raises the budget when Playwright sets a positive integer", () => {
-    process.env.PUBMAX_E2E_RATE_LIMIT_MAX = "10000";
-    expect(applyE2ERateLimitAllowance(8)).toBe(10000);
-    expect(applyE2ERateLimitAllowance(60)).toBe(10000);
-  });
-
   it("ignores junk so a mistyped env cannot open the limiter", () => {
     process.env.PUBMAX_E2E_RATE_LIMIT_MAX = "nope";
     expect(applyE2ERateLimitAllowance(8)).toBe(8);

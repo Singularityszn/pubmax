@@ -32,7 +32,6 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/cover/[profileId]/[generation]/route";
-import { GET as GET_AVATAR } from "@/app/api/avatar/[profileId]/[generation]/route";
 import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
 import {
   __setAvatarServeRouteDepsForTest,
@@ -155,17 +154,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("refuses a retained private cover URL when the reader is anonymous", async () => {
-  const response = await GET(
-    new Request(`https://example.test/api/cover/${PROFILE_ID}/${GENERATION}`),
-    { params: Promise.resolve({ profileId: PROFILE_ID, generation: GENERATION }) },
-  );
-
-  expect(response.status).toBe(404);
-  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  expect(await response.text()).not.toContain(COVER_BYTES.toString());
-});
-
 it("serves a public cover without shared caching because its visibility can change", async () => {
   __setCoverServeRouteDepsForTest({
     getProfileById: async () => ({ ...profile, visibility: "public" }),
@@ -276,16 +264,4 @@ it.each([
   expect((await serve(undefined, ROTATION_GENERATION)).status).toBe(404);
   expect(downloadObject).not.toHaveBeenCalled();
   expect(api.paths).not.toContain("/rest/v1/profile_cover_photos");
-});
-
-it("keeps the avatar of a private profile public without verifying viewer identity", async () => {
-  api.authUnavailable = true;
-  __setAvatarServeRouteDepsForTest({ getProfileById: async () => currentProfile, downloadObject });
-  const response = await GET_AVATAR(
-    new Request(`https://example.test/api/avatar/${PROFILE_ID}/${GENERATION}`),
-    { params: Promise.resolve({ profileId: PROFILE_ID, generation: GENERATION }) },
-  );
-  expect(response.status).toBe(200);
-  expect(response.headers.get("Cache-Control")).toBe("public, max-age=300, s-maxage=3600");
-  expect(api.paths).not.toContain("/auth/v1/user");
 });

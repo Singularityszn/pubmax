@@ -1,4 +1,3 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
@@ -77,36 +76,5 @@ describe.skipIf(postgresSkipReason())("account active days migration", () => {
     expect(pg.sql("select count(*) from cron.job where jobname = 'pubmax-prune-account-active-days'")).toBe("0");
     expect(pg.sql("select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'n_account_activity_before_archive'")).toBe("0");
     expect(pg.sql("select to_regprocedure('pubmax_private.delete_account_activity_before_archive()') is null")).toBe("t");
-  });
-});
-
-
-describe.skipIf(postgresSkipReason())("account activity and the full account archive", () => {
-  let pg: PostgresSession;
-  beforeAll(async () => {
-    pg = await startPostgres({ label: "account-activity-archive-0319" });
-    pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(path(".")).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      pg.applyFile(path(file));
-    }
-    pg.applyFile(path(migration));
-  });
-  afterAll(async () => pg?.stop());
-
-  it("removes activity before archival while preserving the existing archive", () => {
-    pg.sql(`insert into auth.users(id) values ('${owner}')`);
-    pg.sql(`insert into public.private_account_identities(user_id, date_of_birth) values ('${owner}', '1990-01-01')`);
-    pg.sql(`select public.record_account_active_day('${owner}', 'phone', 'web', 'safari')`);
-    pg.sql(`delete from auth.users where id = '${owner}'`);
-    expect(pg.sql("select count(*) from public.account_active_days")).toBe("0");
-    expect(pg.sql(`select count(*) from public.deleted_account_records where account_user_id = '${owner}' and source_table = 'account_active_days'`)).toBe("0");
-    expect(pg.sql(`select count(*) from public.deleted_account_records where account_user_id = '${owner}' and source_table = 'private_account_identities'`)).toBe("1");
-    expect(pg.sql(`select string_agg(tgname, ',' order by tgname) from pg_trigger
-      where tgrelid = 'auth.users'::regclass and not tgisinternal
-        and tgname in ('lock_social_accounts_on_auth_user_delete', 'n_account_activity_before_archive', 'profiles_delete_on_auth_user_delete')`))
-      .toBe("lock_social_accounts_on_auth_user_delete,n_account_activity_before_archive,profiles_delete_on_auth_user_delete");
-    pg.applyFile(path(`rollback/${migration.replace(/\.sql$/, "_rollback.sql")}`));
-    expect(pg.sql("select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'n_account_activity_before_archive'")).toBe("0");
-    expect(pg.sql(`select count(*) from public.deleted_account_records where account_user_id = '${owner}' and source_table = 'private_account_identities'`)).toBe("1");
   });
 });

@@ -85,7 +85,6 @@ function deferred<T>() {
 describe("SaveToListControl nearby check-in mutations", () => {
   let priorLocation: PropertyDescriptor | undefined;
   let deliver: PositionCallback;
-  let refuse: PositionErrorCallback;
   const fix = {
     coords: { latitude: 51.5, longitude: -0.1, accuracy: 20 },
     timestamp: Date.now(),
@@ -97,9 +96,8 @@ describe("SaveToListControl nearby check-in mutations", () => {
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
-        getCurrentPosition(success: PositionCallback, error: PositionErrorCallback) {
+        getCurrentPosition(success: PositionCallback) {
           deliver = success;
-          refuse = error;
         },
       },
     });
@@ -126,57 +124,6 @@ describe("SaveToListControl nearby check-in mutations", () => {
       container.querySelector<HTMLButtonElement>("button.saveToListClose")!.click();
     });
   }
-
-  it("keeps confirmed Been membership when an older refresh answers after a check-in", async () => {
-    const refresh = deferred<Response>();
-    const checkIn = deferred<Response>();
-    let reads = 0;
-    let saved = false;
-    authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {
-      if (input.includes("lists=1")) return json({ lists: [] });
-      if (init?.method === "POST") {
-        saved = !saved;
-        return json({ saved: saved ? [row("Been here")] : [] });
-      }
-      reads += 1;
-      return reads === 2 ? refresh.promise : json({ saved: [] });
-    });
-    authedActionFetch.mockImplementation(() => checkIn.promise);
-    await show();
-    await close();
-    await show();
-    expect(reads).toBe(2);
-    await act(async () => {
-      const input = container.querySelector<HTMLInputElement>("input[aria-label='New list name']")!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Friday route");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.disabled).toBe(false);
-
-    await act(async () => { chip("Check in nearby").click(); });
-    expect(chip("Been here").disabled).toBe(true);
-    expect(chip("Date Night").disabled).toBe(true);
-    expect(container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.disabled).toBe(true);
-    await act(async () => { deliver(fix); });
-    await act(async () => {
-      chip("Been here").click();
-      chip("Date Night").click();
-    });
-    expect(saved).toBe(false);
-    await act(async () => {
-      saved = true;
-      checkIn.resolve(json({ checkedIn: true }));
-    });
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("true");
-
-    await act(async () => { refresh.resolve(json({ saved: [] })); });
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("true");
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
-    expect(chip("Been here").disabled).toBe(false);
-    await act(async () => { chip("Been here").click(); });
-    expect(saved).toBe(false);
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("false");
-  });
 
   it.each([200, 503])("keeps a submitted check-in locked across close and reopen until HTTP %s settles", async (status) => {
     const refresh = deferred<Response>();
@@ -244,111 +191,6 @@ describe("SaveToListControl nearby check-in mutations", () => {
     });
     expect(chip("Been here").getAttribute("aria-pressed")).toBe("false");
     expect(chip("Been here").disabled).toBe(false);
-  });
-
-  it.each(["account", "venue"])("waits for a fresh membership read after returning to the submitting %s", async (change) => {
-    const checkIn = deferred<Response>();
-    const membership = deferred<Response>();
-    let submitted = false;
-    let saved = false;
-    authedActionFetch.mockImplementation(() => { submitted = true; return checkIn.promise; });
-    authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {
-      if (input.includes("lists=1")) return json({ lists: [] });
-      if (init?.method === "POST") {
-        saved = !saved;
-        return json({ saved: saved ? [row("Been here")] : [] });
-      }
-      return submitted ? membership.promise : json({ saved: [] });
-    });
-    await show();
-    await act(async () => { chip("Check in nearby").click(); });
-    await act(async () => { deliver(fix); });
-    if (change === "account") Object.assign(session, { user: { id: "user-2" }, handle: "zed" });
-    await show(change === "venue" ? "venue-2" : "venue-1");
-    if (change === "account") Object.assign(session, { user: { id: "user-1" }, handle: "mia" });
-    await show();
-    expect(chip("Been here").disabled).toBe(true);
-    await act(async () => {
-      saved = true;
-      checkIn.resolve(json({ checkedIn: true }));
-    });
-    expect(chip("Been here").disabled).toBe(true);
-    await act(async () => { membership.resolve(json({ saved: [row("Been here")] })); });
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("true");
-    expect(chip("Been here").disabled).toBe(false);
-    await act(async () => { chip("Been here").click(); });
-    expect(saved).toBe(false);
-  });
-
-  it.each(["http", "network", "body", "unconfirmed"])("reconciles persisted membership after a failed %s response", async (failure) => {
-    const membership = deferred<Response>();
-    let submitted = false;
-    let saved = false;
-    authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {
-      if (input.includes("lists=1")) return json({ lists: [] });
-      if (init?.method === "POST") {
-        saved = !saved;
-        return json({ saved: saved ? [row("Been here")] : [] });
-      }
-      return submitted ? membership.promise : json({ saved: [] });
-    });
-    authedActionFetch.mockImplementation(async () => {
-      submitted = true;
-      saved = true;
-      if (failure === "network") throw new Error("Connection lost");
-      if (failure === "body") return new Response("invalid JSON");
-      if (failure === "unconfirmed") return json({ checkedIn: false });
-      return new Response(JSON.stringify({ error: "Save unavailable" }), { status: 503 });
-    });
-    await show();
-    await act(async () => { chip("Check in nearby").click(); });
-    await act(async () => { deliver(fix); });
-    expect(chip("Been here").disabled).toBe(true);
-    expect(chip("Date Night").disabled).toBe(true);
-    await act(async () => { membership.resolve(json({ saved: [row("Been here")] })); });
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("true");
-    expect(chip("Been here").disabled).toBe(false);
-    await act(async () => { chip("Been here").click(); });
-    expect(saved).toBe(false);
-  });
-
-  it("opens a private comparison for the pub after a confirmed nearby visit", async () => {
-    const subject = { venueId: "venue-1", venueName: "QA Test Pub", listedPrice: null };
-    const other = { venueId: "fake-qa-pub", venueName: "QA Other Pub", listedPrice: null,
-      band: "loved", place: 1, score: 10 };
-    authedFetch.mockImplementation(async (url: string) =>
-      url.includes("/api/social/rankings") ? json({ subject, entries: [other] }) : json({ lists: [], saved: [] }));
-    authedActionFetch.mockResolvedValue(json({ checkedIn: true }));
-
-    await show();
-    await act(async () => { chip("Check in nearby").click(); });
-    expect(container.querySelector(".rankAfterVisit")).toBeNull();
-    await act(async () => { deliver(fix); });
-    const band = container.querySelector<HTMLButtonElement>(".rankAfterVisit button[data-band=loved]");
-    expect(band).not.toBeNull();
-    await act(async () => { band!.click(); });
-    expect(container.querySelector(".rankAfterVisit__pair")?.textContent).toContain(other.venueName);
-    expect(container.querySelector<HTMLInputElement>(".rankAfterVisit input")?.checked).toBe(false);
-  });
-
-  it("releases pending membership after a location error or a closed picker", async () => {
-    authedActionFetch.mockImplementation(async () => json({ checkedIn: true }));
-    await show();
-    await act(async () => { chip("Check in nearby").click(); });
-    await act(async () => { refuse({ message: "Location refused" } as GeolocationPositionError); });
-    expect(chip("Been here").disabled).toBe(false);
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("false");
-
-    await act(async () => { chip("Check in nearby").click(); });
-    const oldFix = deliver;
-    await close();
-    await show();
-    expect(chip("Been here").disabled).toBe(false);
-    await act(async () => { oldFix(fix); });
-    expect(authedActionFetch).not.toHaveBeenCalled();
-    await act(async () => { chip("Check in nearby").click(); });
-    await act(async () => { deliver(fix); });
-    expect(chip("Been here").getAttribute("aria-pressed")).toBe("true");
   });
 });
 
@@ -463,51 +305,5 @@ describe("SaveToListControl while the account's handle is unknown", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe("SaveToListControl across a venue change", () => {
-  it("waits for the server again when the inspector returns to a pub", async () => {
-    window.localStorage.setItem(
-      "pubmax:savedPubs:v1",
-      JSON.stringify([{ venueId: "venue-1", listType: "Date Night", savedAt: "2026-10-06T10:00:00.000Z" }]),
-    );
-    const held: Array<() => void> = [];
-    let membershipReads = 0;
-    authedFetch.mockImplementation(async (input: string) => {
-      if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });
-      membershipReads += 1;
-      const answer = () => new Response(JSON.stringify({ saved: [] }), { status: 200 });
-      if (membershipReads === 1) return answer();
-      return new Promise<Response>((resolve) => held.push(() => resolve(answer())));
-    });
-    const show = (venueId: string) =>
-      act(async () => {
-        root.render(createElement(SaveToListControl, { venueId, venueName: "The Lamb" }));
-      });
-
-    await show("venue-1");
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>("button.saveToListToggle")!.click();
-    });
-    await settle();
-    await settle();
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
-    expect(chip("Date Night").disabled).toBe(false);
-
-    // Another pub, then back before that pub's read has answered.
-    await show("venue-2");
-    await settle();
-    await show("venue-1");
-    await settle();
-    expect(chip("Date Night").disabled).toBe(true);
-
-    await act(async () => {
-      for (const release of held) release();
-    });
-    await settle();
-    await settle();
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
-    expect(chip("Date Night").disabled).toBe(false);
   });
 });

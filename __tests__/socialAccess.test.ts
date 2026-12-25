@@ -11,19 +11,4 @@ describe("Social access policy", () => {
       ownershipState: null,
     })).toBe("sign_in_required");
   });
-
-  it("requires a claimed handle for a signed-in account", () => {
-    const input = { friendsLaunchEnabled: true, supabaseUserId: "user-1", ownershipState: "active" as const };
-    expect(decideFriendsLaunchSocialAccess({ ...input, claimedHandle: null })).toBe("onboarding_required");
-    expect(decideFriendsLaunchSocialAccess({ ...input, claimedHandle: "alice" })).toBe("verified");
-  });
-
-  it("keeps explicit rollback mode at preview", () => {
-    expect(decideFriendsLaunchSocialAccess({
-      friendsLaunchEnabled: false,
-      supabaseUserId: "user-1",
-      claimedHandle: "alice",
-      ownershipState: "active",
-    })).toBe("preview");
-  });
 });

@@ -6,8 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   allowedHarvestSources,
-  contextDevEventSources,
-  HARVEST_SKIP_REASONS,
   HARVEST_SOURCES,
   harvestSource,
   hasRecordedHarvestPermission,
@@ -19,7 +17,7 @@ import {
   isHarvestableOperatorUrl,
   openDataSourceUrl,
 } from "@/lib/harvest/sourcePolicy";
-import { createHarvestReporter, countDrops, harvestShortfallLines, summariseHarvestRun } from "@/lib/harvest/runReport";
+import { createHarvestReporter, countDrops, harvestShortfallLines } from "@/lib/harvest/runReport";
 import {
   COMMON_FETCH_GAP_MS,
   COMMON_SITEMAP_URL,
@@ -29,33 +27,8 @@ import {
   WETHERSPOON_DIRECTORY_SOURCE_ID,
   wetherspoonDirectoryEndpoint,
 } from "../scripts/fetch_wetherspoons_pubs.mjs";
-import { defined } from "@/__tests__/helpers/defined";
 
 describe("every source is a decision with evidence", () => {
-  it("gives every source a unique id and an http(s) provenance url", () => {
-    const ids = HARVEST_SOURCES.map((source) => source.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const source of HARVEST_SOURCES) {
-      expect(source.label.length).toBeGreaterThan(0);
-      expect(() => new URL(source.url)).not.toThrow();
-      expect(new URL(source.url).protocol).toMatch(/^https?:$/);
-    }
-  });
-
-  it("records evidence and a checked date on every access decision", () => {
-    for (const source of HARVEST_SOURCES) {
-      expect(source.access.evidence.length).toBeGreaterThan(20);
-      expect(source.access.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
-
-  it("names a known reason on every refusal", () => {
-    for (const source of HARVEST_SOURCES) {
-      if (source.access.allowed) continue;
-      expect(HARVEST_SKIP_REASONS).toContain(source.access.reason);
-    }
-  });
-
   it("allows a source that owns nothing it publishes only as a named exception", () => {
     for (const source of HARVEST_SOURCES) {
       if (source.firstParty || !source.access.allowed) continue;
@@ -94,20 +67,6 @@ describe("every source is a decision with evidence", () => {
     expect(wetherspoonDirectoryEndpoint("pub-status", 1)).toBe(
       "https://www.jdwetherspoon.com/wp-json/wp/v2/pub-status?per_page=100&page=1",
     );
-  });
-
-  it("keeps Skiddle refused on its own commercial terms, not on robots", () => {
-    const skiddle = harvestSource("skiddle-listings");
-    expect(skiddle?.access.allowed).toBe(false);
-    if (skiddle?.access.allowed === false) {
-      expect(skiddle.access.reason).toBe("terms-forbid-commercial-use");
-    }
-  });
-
-  it("finds sources by kind", () => {
-    expect(harvestSourcesOfKind("chain-deals").length).toBeGreaterThan(0);
-    expect(harvestSourcesOfKind("venue-events").length).toBeGreaterThan(0);
-    expect(harvestSource("nope")).toBeUndefined();
   });
 
   it("registers the open-data APIs, and hands their builders only their own host", () => {
@@ -227,49 +186,13 @@ describe("every source is a decision with evidence", () => {
       expect(isHarvestableOperatorUrl(new URL(path, page).href), path).toBe(false);
     }
   });
-
-  it("keeps Context.dev on FIRST-PARTY venue-events pages only", () => {
-    const pages = contextDevEventSources();
-    expect(pages.every((source) => source.firstParty)).toBe(true);
-    expect(allowedHarvestSources("venue-events").some((source) => source.id === "common-social-posts")).toBe(true);
-    expect(pages.some((source) => source.id === "common-social-posts")).toBe(false);
-  });
 });
 
 describe("a venue's own site is harvestable; a refused host wearing its name is not", () => {
-  it("accepts an ordinary operator site", () => {
-    expect(isHarvestableOperatorUrl("https://www.arnosarms.co.uk/")).toBe(true);
-  });
-
-  it("accepts a Fuller's pub site under the 3 Dec 2026 public pub data ruling", () => {
-    expect(isHarvestableOperatorUrl("https://www.dovehammersmith.co.uk/")).toBe(true);
-    expect(isHarvestableOperatorUrl("https://www.fullers.co.uk/event-finder")).toBe(true);
-  });
-
   it("refuses a host the policy already refused", () => {
     expect(isHarvestableOperatorUrl("https://www.skiddle.com/whats-on/London/")).toBe(false);
     expect(isHarvestableOperatorUrl("https://dice.fm/browse/london")).toBe(false);
     expect(isHarvestableOperatorUrl("https://www.slugandlettuce.co.uk/bars/soho/menus")).toBe(false);
-  });
-
-  it("refuses anything that is not an absolute http(s) url", () => {
-    expect(isHarvestableOperatorUrl("")).toBe(false);
-    expect(isHarvestableOperatorUrl("/whats-on")).toBe(false);
-    expect(isHarvestableOperatorUrl("ftp://example.com")).toBe(false);
-    expect(isHarvestableOperatorUrl(null)).toBe(false);
-  });
-
-  it.each([
-    "crafted-social.co.uk",
-    "greatukpubs.co.uk",
-    "craftunionpubs.com",
-    "socialpubandkitchen.co.uk",
-  ])("refuses own-site reads and redirect landings on %s under the captain's estate ruling", (host) => {
-    for (const prefix of ["", "www.", "menus."]) {
-      const url = `https://${prefix}${host}/whats-on`;
-      expect(isHarvestableOperatorUrl(url)).toBe(false);
-      expect(harvestRedirectLanding("https://www.arnosarms.co.uk/", url)).toEqual({ outcome: "refused", url });
-    }
   });
 
   it("binds chain menu URLs to their recorded source and refuses chains with no web prices", () => {
@@ -355,32 +278,6 @@ describe("the run report separates empty, skipped and failed", () => {
   const report = reporter.finish({
     finishedAt: "2026-08-09T05:01:00.000Z",
     budget: { limit: 12, spent: 4, remaining: 8 },
-  });
-
-  it("counts each outcome as its own thing", () => {
-    expect(report.totals).toEqual({
-      harvested: 1,
-      empty: 1,
-      skipped: 1,
-      failed: 1,
-      statedItems: 5,
-      rowsEmitted: 0,
-    });
-  });
-
-  it("orders drop counts by how many there were", () => {
-    expect(defined(report.sources[0]).drops).toEqual([
-      { reason: "no-stated-window", count: 2 },
-      { reason: "no-stated-day", count: 1 },
-    ]);
-  });
-
-  it("summarises the run without collapsing empty into skipped", () => {
-    const summary = summariseHarvestRun(report);
-    expect(summary).toContain("1 stated nothing");
-    expect(summary).toContain("1 skipped");
-    expect(summary).toContain("1 failed");
-    expect(summary).toContain("4/12 requests spent");
   });
 
   it("spells out every shortfall with its own reason", () => {

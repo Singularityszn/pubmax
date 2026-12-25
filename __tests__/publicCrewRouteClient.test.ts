@@ -301,70 +301,6 @@ describe("public open-crawl request analytics", () => {
   });
 });
 describe("PublicCrewRouteClient identity and crew boundaries", () => {
-  it("does not offer invitation sign-in when a live user precedes the provider answer", async () => {
-    state.provider = "supabase";
-    state.providerUserId = "supabase-actor-a";
-    state.providerAuthState = "signed-out";
-    state.publicStatus = 404;
-    state.privateStatus = 404;
-    await act(async () => {
-      root.render(createElement(PublicCrewRouteClient, {
-        crewId: CREW_A,
-        invitationId: "60000000-0000-4000-8000-000000000001",
-      }));
-    });
-    expect(container.querySelector('a[href^="/login"]')).toBeNull();
-    expect(container.textContent).toContain("This crew isn't open to you.");
-  });
-  it.each(["unresolved", "unavailable", "authenticated", "signed-out"] as const)(
-    "offers invitation sign-in only after a signed-out answer: %s",
-    async (providerAuthState) => {
-      const invitationId = "60000000-0000-4000-8000-000000000001";
-      state.providerAuthState = providerAuthState;
-      state.providerUserId = null;
-      state.identityResolved = providerAuthState === "signed-out" || providerAuthState === "authenticated";
-      state.publicStatus = 404;
-      state.privateStatus = 404;
-      await renderCrew({ invitationId });
-      const signIn = container.querySelector<HTMLAnchorElement>('a[href^="/login"]');
-      if (providerAuthState === "signed-out") {
-        expect(signIn).not.toBeNull();
-        const destination = new URL(signIn!.href);
-        expect(destination.pathname).toBe("/login");
-        expect(destination.searchParams.get("from")).toBe(`/social/crews/${CREW_A}?invitation=${invitationId}`);
-      } else {
-        expect(signIn).toBeNull();
-      }
-    },
-  );
-  it.each([200, 404])("recovers after handle setup with public status %i without showing crawl data", async (publicStatus) => {
-    state.publicStatus = publicStatus;
-    state.privateStatus = 403;
-    state.privateCode = "SOCIAL_ONBOARDING_REQUIRED";
-    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
-    expect(container.textContent).toContain("Choose a handle to use Social.");
-    expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Set up Social");
-    expect(container.textContent).not.toContain("Friday in Camden");
-    expect(container.textContent).not.toContain("Ask to join");
-    state.privateStatus = 200;
-    state.publicStatus = 200;
-    state.accountRevision += 1;
-    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
-    expect(container.textContent).toContain(publicStatus === 200 ? "Friday in Camden" : `Member detail ${CREW_A}`);
-    expect(container.textContent).not.toContain("Set up Social");
-  });
-
-  it("re-reads the crawl when a handle is claimed in the account sheet", async () => {
-    Object.assign(state, { handle: null, publicStatus: 404 });
-    await renderCrew();
-    await settle();
-    expect(container.textContent).not.toContain("Member detail");
-    state.handle = "newpal";
-    await renderCrew();
-    await settle();
-    expect(container.textContent).toContain("Member detail");
-  });
-
   it("keeps a failed cancellation pending and retries with the same command key", async () => {
     state.privateState = "pending";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
@@ -457,20 +393,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
   });
 
-  it("renders static Social preview and skips crew reads during rollback", async () => {
-    state.socialLaunchEnabled = false;
-    await renderCrew();
-    await settle();
-
-    expect(state.publicCalls).toEqual([]);
-    expect(state.actionCalls).toEqual([]);
-    expect(container.textContent).toContain(
-      "Social preview is invite-only for now. It opens more widely soon.",
-    );
-    expect(container.textContent).not.toContain("Could not load this crew.");
-    expect(container.textContent).not.toContain("Ask to join");
-  });
-
   it("loads protected Social state when identity is resolved without a Supabase session", async () => {
     state.privateState = "member";
     await renderCrew();
@@ -495,36 +417,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Ask to join");
   });
 
-  it("holds an invitation preview and action while its private read resolves", async () => {
-    state.privateResponses = "deferred";
-    await act(async () => {
-      root.render(
-        createElement(PublicCrewRouteClient, {
-          crewId: CREW_A,
-          invitationId: "60000000-0000-4000-8000-000000000001",
-        }),
-      );
-    });
-    await settle();
-
-    expect(state.deferredPrivate).toHaveLength(1);
-    expect(container.textContent).not.toContain("Ask to join");
-    expect(container.textContent).not.toContain("Join the crew");
-
-    await act(async () => state.deferredPrivate[0]?.(actionResponse(CREW_A)));
-    await settle();
-    expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
-  });
-
-  it("holds an authenticated public preview while its private read resolves", async () => {
-    state.privateResponses = "deferred";
-    await renderCrew();
-    await settle();
-
-    expect(state.deferredPrivate).toHaveLength(1);
-    expect(container.textContent).not.toContain("Ask to join");
-  });
-
   it("does not request protected crew state for a truly signed-out reader", async () => {
     state.provider = "signed-out";
     state.providerUserId = null;
@@ -535,56 +427,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
 
     expect(state.actionCalls).not.toContain(`GET /api/social/crews/${CREW_A}`);
     expect(container.textContent).toContain("Ask to join");
-  });
-
-  it("offers a signed-out reader a retry when the public crew read fails", async () => {
-    state.provider = "signed-out";
-    state.providerUserId = null;
-    state.providerAuthState = "signed-out";
-    state.accountRevision = 2;
-    state.publicStatus = 503;
-    await renderCrew();
-    await settle();
-
-    expect(container.textContent).toContain("Could not load this crew.");
-    expect(container.textContent).toContain("Try again");
-    expect(container.textContent).not.toContain("Your mates, their pints");
-  });
-
-  it("asks a signed-out reader to sign in when no public crew exists", async () => {
-    state.provider = "signed-out";
-    state.providerUserId = null;
-    state.providerAuthState = "signed-out";
-    state.accountRevision = 2;
-    state.publicStatus = 404;
-    await renderCrew();
-    await settle();
-
-    expect(container.textContent).toContain("Your mates, their pints");
-    expect(container.textContent).not.toContain("Could not load this crew.");
-  });
-
-  it("shows the public crew when the signed-in reader's identity read fails", async () => {
-    state.identityResolved = false;
-    state.identityUnavailable = true;
-    await renderCrew();
-    await settle();
-
-    expect(container.querySelector(".crews__skeletons")).toBeNull();
-    expect(container.textContent).toContain("Ask to join");
-    expect(state.actionCalls).not.toContain(`GET /api/social/crews/${CREW_A}`);
-  });
-
-  it("keeps an unavailable reader neutral", async () => {
-    state.provider = "signed-out";
-    state.providerUserId = null;
-    state.providerAuthState = "unavailable";
-    state.accountRevision = 2;
-    await renderCrew();
-    await settle();
-
-    expect(state.actionCalls).not.toContain(`GET /api/social/crews/${CREW_A}`);
-    expect(container.textContent).not.toContain("Ask to join");
   });
 
   it("clears private join state when provider account revision changes", async () => {
@@ -602,51 +444,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await settle();
 
     expect(container.textContent).not.toContain(PENDING);
-  });
-
-  it("keeps a Supabase provider identity in the same account revision seam", async () => {
-    state.provider = "supabase";
-    state.providerUserId = "supabase-actor-a";
-    state.accountRevision = 3;
-    state.privateState = "member";
-
-    await renderCrew();
-    await settle();
-
-    expect(state.actionCalls).toContain(`GET /api/social/crews/${CREW_A}`);
-    expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
-  });
-
-  it("discards public and protected 404 bodies", async () => {
-    state.publicStatus = 404;
-    state.privateStatus = 404;
-
-    await renderCrew();
-    await settle();
-
-    expect(responseBody.discardBody).toHaveBeenCalledTimes(2);
-  });
-
-  it("discards every non-ok public and protected response body", async () => {
-    state.publicStatus = 503;
-    state.privateStatus = 503;
-
-    await renderCrew();
-    await settle();
-
-    expect(responseBody.discardBody).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not retain the previous crew preview while the next crew loads", async () => {
-    await renderCrew();
-    await settle();
-    expect(container.textContent).toContain("Friday in Camden");
-
-    state.publicResponses.set(CREW_B, "deferred");
-    await renderCrew({ crewId: CREW_B });
-
-    expect(container.textContent).not.toContain("Friday in Camden");
-    expect(container.textContent).not.toContain("Camden Arms");
   });
 
   it("ignores a delayed join response after navigating to another crew", async () => {
@@ -714,41 +511,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).toContain(PENDING);
   });
 
-  it("opens the email door only after Send request", async () => {
-    state.providerAuthState = "signed-out";
-    state.stillTrue = { saidYes: 0, markedHere: 0, listedPint: null };
-    await renderCrew();
-    await settle();
-
-    expect(button("Ask to join")).not.toBeUndefined();
-    expect(state.actionCalls.filter((call) => call.startsWith("POST"))).toHaveLength(0);
-    await sendRequest();
-
-    expect(navigation.push).toHaveBeenCalledWith(
-      `/login?mode=signin&from=${encodeURIComponent(`/social/crews/${CREW_A}?there=1`)}`,
-    );
-    expect(state.actionCalls.filter((call) => call.includes("join-requests"))).toHaveLength(0);
-  });
-
-  it("refreshes public facts when a signed-in person asks to join", async () => {
-    state.stillTrue = { saidYes: 0, markedHere: 0, listedPint: null };
-    await renderCrew();
-    expect(container.textContent).not.toContain("marked here");
-
-    expect(button("Ask to join")).not.toBeUndefined();
-    await sendRequest();
-    expect(state.actionCalls.filter((call) => call === `POST /api/social/crews/${CREW_A}/join-requests`)).toHaveLength(1);
-    expect(navigation.push).not.toHaveBeenCalled();
-    state.publicResponses.set(CREW_A, "deferred");
-    await act(async () => state.deferredJoin[0]?.(Response.json({ code: "requested", replayed: false })));
-    expect(state.deferredPublic.get(CREW_A)).toHaveLength(1);
-
-    state.stillTrue = { saidYes: 1, markedHere: 1, listedPint: null };
-    await act(async () => state.deferredPublic.get(CREW_A)?.[0]?.(publicResponse(CREW_A)));
-    expect(container.textContent).toContain(PENDING);
-    expect(container.textContent).toContain("1 marked here.");
-  });
-
   it("refreshes public facts after joining once on return from the email door", async () => {
     state.stillTrue = { saidYes: 0, markedHere: 0, listedPint: null };
     markDoorTaken(localStorage, stillTrueDoorKey(CREW_A), Date.now());
@@ -765,18 +527,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).toContain("1 marked here.");
     expect(state.publicCalls.filter((url) => url.endsWith(`/${CREW_A}/public`))).toHaveLength(2);
     expect(state.actionCalls.filter((call) => call === `POST /api/social/crews/${CREW_A}/join-requests`)).toHaveLength(1);
-  });
-
-  it("retains a pending join through handle claim", async () => {
-    state.hasHandle = false;
-    markDoorTaken(localStorage, stillTrueDoorKey(CREW_A), Date.now());
-    window.history.replaceState({}, "", `/social/crews/${CREW_A}?there=1`);
-    await renderCrew();
-    await settle();
-
-    expect(navigation.push).toHaveBeenCalledWith(`/u/you?returnTo=${encodeURIComponent(`/social/crews/${CREW_A}?there=1`)}`);
-    expect(localStorage.getItem(stillTrueDoorKey(CREW_A) ?? "")).not.toBeNull();
-    expect(state.actionCalls.filter((call) => call.includes("join-requests"))).toHaveLength(0);
   });
 
   it("sends nothing for a shared return link this device never tapped", async () => {

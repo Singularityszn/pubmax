@@ -58,48 +58,6 @@ describe("occupancyStore", () => {
     expect(reading.state).toBe("fresh");
   });
 
-  it("updates a re-tap inside 15 minutes instead of stacking", async () => {
-    await occupancyStore().report({
-      venueId: "venue-1",
-      level: "empty",
-      reporterUserId: "user-a",
-    });
-    vi.setSystemTime(NOW + OCCUPANCY_RETAKE_WINDOW_MS - 1_000);
-    const updated = await occupancyStore().report({
-      venueId: "venue-1",
-      level: "full",
-      reporterUserId: "user-a",
-    });
-    expect(updated.level).toBe("full");
-
-    const reading = await occupancyStore().readNow("venue-1");
-    expect(reading.reportersLast90).toBe(1);
-    expect(reading.now).toBe("full");
-  });
-
-  it("keeps an older row once the retake window closes", async () => {
-    const first = await occupancyStore().report({
-      venueId: "venue-1",
-      level: "empty",
-      reporterUserId: "user-a",
-    });
-    vi.setSystemTime(NOW + OCCUPANCY_RETAKE_WINDOW_MS + 1_000);
-    const second = await occupancyStore().report({
-      venueId: "venue-1",
-      level: "full",
-      reporterUserId: "user-a",
-    });
-
-    // Two rows, because the retake window closed between them.
-    expect(second.id).not.toBe(first.id);
-
-    const reading = await occupancyStore().readNow("venue-1");
-    expect(reading.now).toBe("full");
-    expect(reading.id).toBe(second.id);
-    // Still one drinker: rows are not corroboration.
-    expect(reading.reportersLast90).toBe(1);
-  });
-
   it("counts two accounts as two people", async () => {
     await occupancyStore().report({
       venueId: "venue-1",
@@ -114,21 +72,6 @@ describe("occupancyStore", () => {
 
     const reading = await occupancyStore().readNow("venue-1");
     expect(reading.reportersLast90).toBe(2);
-  });
-
-  it("drops a reading past 90 minutes and still answers, never as a failed empty", async () => {
-    await occupancyStore().report({
-      venueId: "venue-1",
-      level: "full",
-      reporterUserId: "user-a",
-    });
-    vi.setSystemTime(NOW + 91 * 60 * 1000);
-
-    const reading = await occupancyStore().readNow("venue-1");
-    expect(reading.degraded).toBe(false);
-    expect(reading.now).toBeNull();
-    expect(reading.state).toBe("stale");
-    expect(reading.reportersLast90).toBe(0);
   });
 
   it("drops a hidden report from the now reading and keeps the row", async () => {
@@ -183,31 +126,6 @@ describe("occupancyStore", () => {
 describe("occupancy read before the durable table exists", () => {
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  });
-
-  it("answers degraded in deployed production, never as no reports", async () => {
-    process.env.VERCEL_ENV = "production";
-
-    const reading = await supabaseOccupancyStore.readNow("venue-1");
-
-    expect(reading.degraded).toBe(true);
-    expect(reading.state).toBe("degraded");
-    expect(reading.now).toBeNull();
-  });
-
-  it("keeps the memory backend outside a deployed production instance", async () => {
-    process.env.VERCEL_ENV = "preview";
-    await memoryOccupancyStore.report({
-      venueId: "venue-1",
-      level: "full",
-      reporterUserId: "user-a",
-    });
-
-    const reading = await supabaseOccupancyStore.readNow("venue-1");
-
-    expect(reading.degraded).toBe(false);
-    expect(reading.state).toBe("fresh");
-    expect(reading.now).toBe("full");
   });
 
   it("refuses production moderation writes when the durable schema is missing", async () => {

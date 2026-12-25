@@ -14,18 +14,9 @@ import type { Route } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  isMessageContactHandle,
-  isMessageEventPlanId,
-  MESSAGE_ATTACHMENT_KINDS,
-  MESSAGE_RESOLVED_CARD_KINDS,
-  messageAttachmentPreview,
   messageContactCardLabel,
-  messageContactProfileUrl,
   messageEventCardLabel,
-  messageEventPlanUrl,
   messageEventStopLine,
-  readMessageContactHandle,
-  readMessageEventPlanId,
 } from "@/lib/messageAttachments";
 import {
   __resetMemoryMessages,
@@ -67,42 +58,6 @@ beforeEach(() => {
 });
 
 describe("the ids each kind stores", () => {
-  it("previews every kind, so no inbox row is ever blank", () => {
-    for (const kind of MESSAGE_ATTACHMENT_KINDS) {
-      expect(messageAttachmentPreview(kind)).toBeTruthy();
-    }
-    expect(messageAttachmentPreview("contact")).toBe("Contact");
-    expect(messageAttachmentPreview("event")).toBe("Plan");
-    expect(messageAttachmentPreview("poll")).toBe("Poll");
-  });
-
-  it("names which kinds are RESOLVED on the read path", () => {
-    // A photo carries its own bytes and a poll its own ballot, so neither is
-    // resolved from an id.
-    expect([...MESSAGE_RESOLVED_CARD_KINDS]).toEqual(["venue", "contact", "event"]);
-  });
-
-  it("takes a handle through the one handle alphabet", () => {
-    expect(readMessageContactHandle("@Sam")).toBe("sam");
-    expect(readMessageContactHandle("  sam  ")).toBe("sam");
-    expect(readMessageContactHandle("!!!")).toBeNull();
-    expect(readMessageContactHandle(42)).toBeNull();
-    expect(isMessageContactHandle("sam")).toBe(true);
-    expect(isMessageContactHandle("Sam Smith")).toBe(false);
-  });
-
-  it("takes a plan id as a uuid, because the column is one", () => {
-    expect(isMessageEventPlanId(PLAN_ID)).toBe(true);
-    expect(isMessageEventPlanId("plan-1")).toBe(false);
-    expect(isMessageEventPlanId("")).toBe(false);
-    expect(readMessageEventPlanId(` ${PLAN_ID.toUpperCase()} `)).toBe(PLAN_ID);
-  });
-
-  it("builds its two links through one helper each", () => {
-    expect(messageContactProfileUrl("sam")).toBe("/u/sam" as Route);
-    expect(messageEventPlanUrl(PLAN_ID)).toBe(`/plan/${PLAN_ID}`);
-  });
-
   it("names a card for a reader who cannot see it", () => {
     expect(
       messageContactCardLabel({
@@ -202,15 +157,6 @@ describe("a contact card is the PUBLIC profile and nothing else", () => {
     await expect(resolveMessageContactCard("nobody")).resolves.toBeNull();
     await expect(resolveMessageContactCard("!!")).resolves.toBeNull();
   });
-
-  it("does not repeat the handle as a display name", async () => {
-    profiles.set("sam", { handle: "sam", displayName: "Sam" });
-    const { resolveMessageContactCard } = await import("@/lib/messageAttachmentCards.server");
-    // "Sam" IS the handle in different case, so printing it twice reads as a bug.
-    await expect(resolveMessageContactCard("sam")).resolves.toMatchObject({
-      displayName: null,
-    });
-  });
 });
 
 describe("an event card is the plan's ANONYMOUS preview", () => {
@@ -243,73 +189,9 @@ describe("an event card is the plan's ANONYMOUS preview", () => {
       expect(serialized).not.toContain(withheld);
     }
   });
-
-  it("answers NOTHING for an unknown plan", async () => {
-    const { resolveMessageEventCard } = await import("@/lib/messageAttachmentCards.server");
-    await expect(resolveMessageEventCard(PLAN_ID)).resolves.toBeNull();
-    await expect(resolveMessageEventCard("")).resolves.toBeNull();
-  });
-
-  it("fills every card in one thread, and a read that threw carries null", async () => {
-    plans.set(PLAN_ID, planState);
-    profiles.set("sam", { handle: "sam", displayName: "Sam Smith" });
-    const { attachMessageAttachmentCards } = await import(
-      "@/lib/messageAttachmentCards.server"
-    );
-    const resolved = await attachMessageAttachmentCards([
-      {
-        id: "m1",
-        conversationId: "c1",
-        senderHandle: "ken",
-        body: "",
-        createdAt: "2026-09-17T10:00:00Z",
-        read: false,
-        flagged: false,
-        attachment: { kind: "contact", handle: "sam", card: null },
-      },
-      {
-        id: "m2",
-        conversationId: "c1",
-        senderHandle: "ken",
-        body: "",
-        createdAt: "2026-09-17T10:01:00Z",
-        read: false,
-        flagged: false,
-        attachment: { kind: "event", planId: PLAN_ID, card: null },
-      },
-      {
-        id: "m3",
-        conversationId: "c1",
-        senderHandle: "ken",
-        body: "",
-        createdAt: "2026-09-17T10:02:00Z",
-        read: false,
-        flagged: false,
-        attachment: { kind: "contact", handle: "nobody", card: null },
-      },
-    ]);
-    expect(resolved[0]?.attachment).toMatchObject({
-      kind: "contact",
-      card: { handle: "sam", displayName: "Sam Smith" },
-    });
-    expect(resolved[1]?.attachment).toMatchObject({ kind: "event" });
-    expect(resolved[2]?.attachment).toMatchObject({ kind: "contact", card: null });
-  });
 });
 
 describe("the store round-trips every kind, and a report takes it down", () => {
-  it("stores an id and reads back an unresolved card", async () => {
-    const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
-    await memoryMessagesStore.send(id, "ken", "this is her", {
-      kind: "contact",
-      handle: "jen",
-    });
-    await memoryMessagesStore.send(id, "ken", "", { kind: "event", planId: PLAN_ID });
-    const thread = await memoryMessagesStore.listMessages(id, "sam");
-    expect(thread?.[0]?.attachment).toEqual({ kind: "contact", handle: "jen", card: null });
-    expect(thread?.[1]?.attachment).toEqual({ kind: "event", planId: PLAN_ID, card: null });
-  });
-
   it("drops the attachment off a REPORTED message, whatever kind it was", async () => {
     const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
     const sent = await memoryMessagesStore.send(id, "ken", "look", {

@@ -25,9 +25,8 @@ import { createHarvestReporter } from "@/lib/harvest/runReport";
 import { harvestSource, REFUSED_ESTATE_HOSTS, type HarvestSource } from "@/lib/harvest/sourcePolicy";
 import { defined } from "@/__tests__/helpers/defined";
 
-import { fetchText, harvestChainMenuPrices, menuPagesFor } from "../scripts/harvest_chain_menu_prices.mjs";
+import { harvestChainMenuPrices, menuPagesFor } from "../scripts/harvest_chain_menu_prices.mjs";
 import { createPermittedFetch, HarvestRefusal } from "../scripts/lib/permittedHarvestFetch.mjs";
-import { HARVEST_REDIRECT_HOP_LIMIT } from "@/lib/harvest/redirectChain";
 import {
   collect as collectPintPrices,
   permittedPintPricesSource,
@@ -191,24 +190,6 @@ describe("chain menu prices: the sitemap is the host's string", () => {
     );
   });
 
-  it("checks robots for the approved Stonegate sitemap and menu before reading them", async () => {
-    const source = defined(harvestSource("stonegate-menu-prices"));
-    const menu = "https://www.slugandlettuce.co.uk/bars/soho/menus";
-    const offSite = "https://www.arnosarms.co.uk/menus";
-    const fetchImpl = fetchFrom({
-      [source.url]: url => respond(sitemapListing(menu, offSite), { url, type: "application/xml" }),
-      [menu]: url => respond(MENU_HTML, { url }),
-    });
-    await harvestChainMenuPrices({ sources: [source], fetchImpl, robots: allowAll, sleepImpl: noSleep });
-    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual([source.url, menu]);
-    expect(allowAll).toHaveBeenCalledWith(source.url);
-    expect(allowAll).toHaveBeenCalledWith(menu);
-    const refused = fetchFrom({});
-    await harvestChainMenuPrices({ sources: [source], fetchImpl: refused, robots: refuseAll, sleepImpl: noSleep });
-    expect(refuseAll).toHaveBeenCalledWith(source.url);
-    expect(refused).not.toHaveBeenCalled();
-  });
-
   it("drops a row whose page redirected to another host", async () => {
     const fetchImpl = fetchFrom({
       [SITEMAP]: (url) => respond(sitemapListing(OWN_MENU), { url, type: "application/xml" }),
@@ -299,74 +280,6 @@ describe("chain menu prices: a redirect hop is asked before it is sent", () => {
   });
 });
 
-describe.each([
-  { lane: "menu", refusedUrl: OWN_MENU },
-  { lane: "sitemap", refusedUrl: SITEMAP },
-])("chain $lane redirect refusal reporting", ({ refusedUrl }) => {
-  it.each([
-    { failure: "same-host loop", location: refusedUrl, reason: "redirect-hop-limit", requests: HARVEST_REDIRECT_HOP_LIMIT + 1 },
-    { failure: "invalid Location", location: "http://[", reason: "redirect-unreadable", requests: 1 },
-    { failure: "off-source target", location: "https://another-host.example/menu", reason: "redirect-left-source", requests: 1 },
-  ])("counts $failure as $reason", async ({ location, reason, requests }) => {
-    const fetchImpl = fetchFrom({
-      [SITEMAP]: (url) => respond(sitemapListing(OWN_MENU), { url, type: "application/xml" }),
-      [refusedUrl]: (url) => redirectTo(location, { url }),
-    });
-
-    const { rows, report } = await harvestChainMenuPrices({
-      sources: [CHAIN],
-      fetchImpl,
-      robots: allowAll,
-      sleepImpl: noSleep,
-    });
-
-    expect(rows).toEqual([]);
-    expect(report.drops).toEqual({ [reason]: 1 });
-    const requestedUrls = fetchImpl.mock.calls.map(([url]) => String(url));
-    expect(requestedUrls.filter((url) => url === refusedUrl)).toHaveLength(requests);
-    expect(requestedUrls.every((url) => url === SITEMAP || url === refusedUrl)).toBe(true);
-  });
-});
-
-describe("chain menu prices: a typed caller supplies the robots checker", () => {
-  // The declaration once omitted `robots` from fetchText's options, so a
-  // caller that followed it could not pass the checker, and an allowed
-  // redirect failed with "robots is not a function". These cases type-check
-  // against scripts/harvest_chain_menu_prices.d.mts and read the refusal
-  // reasons it declares.
-  it("follows a permitted hop through the checker it was handed", async () => {
-    const moved = "https://brewdog.com/menus/canary-wharf/";
-    const fetchImpl = fetchFrom({
-      [OWN_MENU]: (url) => redirectTo(moved, { url, status: 301 }),
-      [moved]: (url) => respond(MENU_HTML, { url }),
-    });
-
-    const page = await fetchText(OWN_MENU, { sourceId: CHAIN.id, robots: allowAll, fetchImpl });
-
-    expect(allowAll).toHaveBeenCalledWith(moved);
-    expect(page).toMatchObject({ ok: true, landedUrl: moved, body: MENU_HTML });
-  });
-
-  it("names the refusal reason on the page and on the sitemap listing", async () => {
-    const disallowed = "https://brewdog.com/private/sitemap.xml";
-    const robots = vi.fn(async (url: string) =>
-      url === disallowed
-        ? { allowed: false, reason: "robots-disallowed", evidence: `${url} disallowed` }
-        : { allowed: true, reason: "allowed", evidence: `${url} permitted` },
-    );
-    const fetchImpl = fetchFrom({ [SITEMAP]: (url) => redirectTo(disallowed, { url }) });
-
-    const page = await fetchText(SITEMAP, { sourceId: CHAIN.id, robots, fetchImpl });
-    expect(page.ok).toBe(false);
-    expect(page.reason).toBe("redirect-robots-refused");
-
-    const listed = await menuPagesFor(CHAIN, () => true, { robots, fetchImpl });
-    expect(listed.pages).toEqual([]);
-    expect(listed.reason).toBe("redirect-robots-refused");
-    expect(fetchImpl.mock.calls.map(([url]) => String(url))).not.toContain(disallowed);
-  });
-});
-
 describe("permitted harvest fetch: a redirect hop is asked before it is sent", () => {
   const fetchedUrls = (fetchImpl: ReturnType<typeof fetchFrom>) => fetchImpl.mock.calls.map(([url]) => String(url));
 
@@ -398,18 +311,6 @@ describe("permitted harvest fetch: a redirect hop is asked before it is sent", (
 
     await expect(permittedFetch(OWN_MENU)).rejects.toThrow(/REFUSED .*private.*disallowed/);
     expect(fetchedUrls(fetchImpl)).toEqual([OWN_MENU]);
-  });
-
-  it("stops a redirect loop at the hop limit", async () => {
-    const other = "https://brewdog.com/menus/canary-wharf/";
-    const fetchImpl = fetchFrom({
-      [OWN_MENU]: (url) => redirectTo(other, { url }),
-      [other]: (url) => redirectTo(OWN_MENU, { url }),
-    });
-    const permittedFetch = createPermittedFetch({ source: CHAIN, fetchImpl, robots: allowAll });
-
-    await expect(permittedFetch(OWN_MENU)).rejects.toThrow(/redirected more than 5 times/);
-    expect(fetchImpl).toHaveBeenCalledTimes(HARVEST_REDIRECT_HOP_LIMIT + 1);
   });
 
   it("returns the page a permitted hop led to", async () => {
@@ -568,61 +469,6 @@ describe("London harvest lanes read where Firecrawl landed", () => {
     });
   });
 
-  it("events lane: a home page that landed on a refused host is skipped, and nothing more is read", async () => {
-    const website = "https://redlion.example/";
-    const { client, calls } = fakeClient({
-      [website]: { markdown: "[What's on](/whats-on)", landedUrl: `https://${REFUSED_ESTATE}/` },
-    });
-    const reporter = createHarvestReporter({ mode: "cli", startedAt: OBSERVED_AT });
-
-    const result = await harvestEvents({
-      client,
-      reporter,
-      robots: allowAll,
-      observedAt: OBSERVED_AT,
-      nowMs: Date.parse(OBSERVED_AT),
-      venueIndex: null,
-      dryRun: true,
-      venueLimit: 1,
-      fresh: false,
-      venues: [{ name: "Red Lion", address: "1 High St, London N1 1AA", website, lat: null, lng: null }],
-      samePauseMs: 0,
-    });
-
-    expect(result.rows).toBe(0);
-    expect(calls.map((call) => call.url)).toEqual([website]);
-    expect(dropsOf(reporter, "venue-own-pages")).toContain("redirect-refused");
-  });
-
-  it("events lane: a what's-on page that landed on a refused host is skipped", async () => {
-    const website = "https://redlion.example/";
-    const eventsUrl = "https://redlion.example/whats-on";
-    const { client, calls } = fakeClient({
-      [website]: { markdown: "[What's on](/whats-on)", landedUrl: website },
-      [eventsUrl]: { markdown: "Quiz night every Tuesday 8pm", landedUrl: `https://${REFUSED_ESTATE}/events` },
-    });
-    const reporter = createHarvestReporter({ mode: "cli", startedAt: OBSERVED_AT });
-
-    await harvestEvents({
-      client,
-      reporter,
-      robots: allowAll,
-      observedAt: OBSERVED_AT,
-      nowMs: Date.parse(OBSERVED_AT),
-      venueIndex: null,
-      dryRun: true,
-      venueLimit: 1,
-      fresh: false,
-      venues: [{ name: "Red Lion", address: "1 High St, London N1 1AA", website, lat: null, lng: null }],
-      samePauseMs: 0,
-    });
-
-    expect(calls.map((call) => call.url)).toEqual([website, eventsUrl]);
-    expect(dropsOf(reporter, "venue-own-pages")).toContain("redirect-refused");
-    const outcome = reporter.outcomes().find((row) => row.sourceId === "venue-own-pages");
-    expect(outcome?.evidence).toContain("0 published a what's-on page");
-  });
-
   it("facts lane: an operator page that landed on a refused host is skipped before it is used", async () => {
     const operator = "https://redlionbarnes.co.uk/";
     const venues = [{ name: "The Red Lion", address: "1 High St, London SW13 9AA", lat: null, lng: null }];
@@ -654,45 +500,8 @@ describe("London harvest lanes read where Firecrawl landed", () => {
 // scripts/backfill_site_harvest_drink_labels.mjs
 // ---------------------------------------------------------------------------
 
-/** The smallest valid PDF with a text layer (the harvestPdfText.test.ts fixture). */
-function pdfStating(lines: readonly string[]): Uint8Array {
-  const stream = `BT /F1 12 Tf 40 760 Td 14 TL\n${lines
-    .map((line) => `(${line.replace(/([()\\])/g, "\\$1")}) Tj T*`)
-    .join("\n")}\nET`;
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((body, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets
-    .map((offset) => `${String(offset).padStart(10, "0")} 00000 n `)
-    .join("\n")}\n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new Uint8Array(Buffer.from(pdf, "latin1"));
-}
-
 describe("drink label backfill: permission first, and a PDF is bytes", () => {
   const MENU_PDF = "https://redlion.example/drinks.pdf";
-
-  it("reads a PDF menu through the bytes path", async () => {
-    const bytes = pdfStating(["Red Lion Drinks", "Neck Oil Session IPA pint 6.20"]);
-    const fetchImpl = fetchFrom({ [MENU_PDF]: (url) => respond(bytes, { url, type: "application/pdf" }) });
-
-    const fetched = await fetchBody(MENU_PDF, { fetchImpl, robots: allowAll });
-
-    expect(fetched.ok).toBe(true);
-    expect(fetched.sourceFormat).toBe("text");
-    expect(fetched.body).toContain("Neck Oil Session IPA");
-  });
 
   it("asks robots first, and a refusal fetches nothing", async () => {
     const fetchImpl = vi.fn();

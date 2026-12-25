@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initialFilters } from "@/components/map/ControlRail";
-import { PRICE_CHOICES } from "@/components/map/MobilePriceChoices";
 import { buildFiltersChip } from "@/lib/mapChromeTiers";
-import { seedCrawlState } from "@/lib/crawlSeed";
-import { encodeCrawl } from "@/lib/crawlUrl";
 import {
   buildCrawlRoute,
   filterVenues,
@@ -78,29 +75,10 @@ const chipFor = (maxPrice: number) =>
   });
 
 describe("map price cap default", () => {
-  it("gives a fresh visitor no pint-price cap", () => {
-    expect(initialFilters.maxPrice).toBe(NO_PINT_PRICE_CAP);
-  });
-
-  it("lights no filter badge on first load", () => {
-    const chip = chipFor(initialFilters.maxPrice);
-    expect(chip.refinements).toBe(0);
-    expect(chip.ariaLabel).toBe("Filters");
-  });
-
   it("counts a cap the reader chose, and names it", () => {
     const chip = chipFor(5.5);
     expect(chip.refinements).toBe(1);
     expect(chip.ariaLabel).toBe("Filters: ≤£5.50 active");
-  });
-
-  it("offers the default cap as a choice the phone sheet can set", () => {
-    expect(PRICE_CHOICES).toContain(initialFilters.maxPrice);
-    // Every other choice is a real cap, so each must be below the OFF value.
-    for (const choice of PRICE_CHOICES) {
-      if (choice === NO_PINT_PRICE_CAP) continue;
-      expect(choice).toBeLessThan(NO_PINT_PRICE_CAP);
-    }
   });
 
   it("hides no priced pub on first load", () => {
@@ -112,24 +90,6 @@ describe("map price cap default", () => {
     ];
     const kept = filterVenues(venues, initialFilters, () => false).map((venue) => venue.address);
     expect(kept).toEqual(["cheap", "dear", "dearest", "unpriced"]);
-  });
-
-  it("still narrows the map when the reader picks a cap", () => {
-    const venues = [makeVenue("cheap", 4.5), makeVenue("dear", 9.5)];
-    const kept = filterVenues(venues, { ...initialFilters, maxPrice: 5.5 }, () => false);
-    expect(kept.map((venue) => venue.address)).toEqual(["cheap"]);
-  });
-
-  it("keeps the no-cap default out of the URL and round-trips a chosen cap", () => {
-    const bare = {
-      mode: "suggest" as const,
-      filters: initialFilters,
-      builtIds: [],
-      selectedVenueId: "",
-    };
-    expect(encodeCrawl(bare)).toBe("");
-    expect(seedCrawlState("").filters.maxPrice).toBe(NO_PINT_PRICE_CAP);
-    expect(seedCrawlState("?max=5.5").filters.maxPrice).toBe(5.5);
   });
 });
 

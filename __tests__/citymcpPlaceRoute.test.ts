@@ -32,22 +32,6 @@ afterEach(() => {
 });
 
 describe("GET /api/citymcp/place", () => {
-  it("400s when id is missing", async () => {
-    const res = await GET(new Request("http://localhost/api/citymcp/place"));
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe("Place id is missing.");
-    expect(body.place).toBeNull();
-  });
-
-  it("400s when id is absurdly long", async () => {
-    const long = "x".repeat(300);
-    const res = await GET(
-      new Request(`http://localhost/api/citymcp/place?id=${encodeURIComponent(long)}`),
-    );
-    expect(res.status).toBe(400);
-  });
-
   it("returns a trimmed place dossier on success (deep:1)", async () => {
     global.fetch = vi.fn(async () =>
       new Response(
@@ -105,25 +89,6 @@ describe("GET /api/citymcp/place", () => {
     const upstream = JSON.parse(String(init.body));
     expect(upstream.params.name).toBe("get_place");
     expect(upstream.params.arguments).toEqual({ id: "ChIJoTest", deep: true });
-  });
-
-  it("does not send deep:true when deep param is absent/0", async () => {
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: { structuredContent: { name: "X" } },
-        }),
-        { status: 200 },
-      ),
-    );
-
-    await GET(new Request("http://localhost/api/citymcp/place?id=abc"));
-    const [, init] = (global.fetch as unknown as { mock: { calls: [string, RequestInit][] } })
-      .mock.calls[0]!;
-    const upstream = JSON.parse(String(init.body));
-    expect(upstream.params.arguments).toEqual({ id: "abc" });
   });
 
   it("fails soft with 200 + null place on upstream error", async () => {

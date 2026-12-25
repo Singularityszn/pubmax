@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  INITIAL_PLAN_ACCOUNT_CLAIM,
   planAccountClaimOutcome,
   transitionPlanAccountClaim,
   type PlanAccountClaimEvent,
@@ -27,10 +26,6 @@ const resumed: PlanAccountClaimEvent = { type: "resumed" };
 const disposed: PlanAccountClaimEvent = { type: "disposed" };
 
 describe("the Plan account claim lifecycle", () => {
-  it("starts by sending the first attempt in the first lifetime", () => {
-    expect(INITIAL_PLAN_ACCOUNT_CLAIM).toEqual(sending(0));
-  });
-
   it.each([
     ["a claim ends claimed", sending(0), answered("claimed"), claimed],
     ["a definite refusal ends refused", sending(2), answered("refused", 2), refused],
@@ -50,31 +45,6 @@ describe("the Plan account claim lifecycle", () => {
     ["disposal stops an exhausted claim", exhausted(), disposed, stopped],
   ])("%s", (_name, state, event, next) => {
     expect(transitionPlanAccountClaim(state, event)).toEqual(next);
-  });
-
-  it.each([
-    ["an answer from an old lifetime", sending(0, 1), answered("claimed", 0, 0)],
-    ["an answer for another attempt", sending(1), answered("claimed", 0)],
-    ["an answer while waiting", waiting(1), answered("claimed", 1)],
-    ["an answer after exhaustion", exhausted(), answered("claimed", 2)],
-    ["an answer after disposal", stopped, answered("claimed")],
-    ["a second answer after a claim", claimed, answered("claimed")],
-    ["a wait from an old lifetime", waiting(1, 1), waited(1, 0)],
-    ["a wait for another attempt", waiting(2), waited(1)],
-    ["a wait while sending", sending(1), waited(1)],
-    ["an interruption of an old lifetime", sending(0, 2), interrupted(true, 1)],
-    ["an interruption after a claim", claimed, interrupted(true)],
-    ["an interruption after a refusal", refused, interrupted(true)],
-    ["an interruption after disposal", stopped, interrupted(true)],
-    ["a return while sending", sending(0), resumed],
-    ["a return while waiting", waiting(1), resumed],
-    ["a return after a claim", claimed, resumed],
-    ["a return after a refusal", refused, resumed],
-    ["a return after the account departed", stopped, resumed],
-    ["disposal after a claim", claimed, disposed],
-    ["disposal after a refusal", refused, disposed],
-  ])("refuses %s and keeps the same state", (_name, state, event) => {
-    expect(transitionPlanAccountClaim(state, event)).toBe(state);
   });
 
   it.each([

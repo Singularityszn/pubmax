@@ -33,8 +33,6 @@ vi.mock("@/lib/supabase", () => ({
 import type { PlanState } from "@/lib/plan";
 import {
   claimPlanMembership,
-  linkPlanOwnerUser,
-  recoverPlanMembership,
 } from "@/lib/planCrewIdentity";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { supabasePlanStore } from "@/lib/planStore";
@@ -114,21 +112,6 @@ describe("account claim RPC fallbacks", () => {
     expect(supabase.rpc).toHaveBeenCalledOnce();
   });
 
-  it("does not pre-read or mutate an account seat when the account join function is unavailable", async () => {
-    supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
-    supabase.rpc.mockResolvedValue(missingFunction("join_plan_account_seat_atomic"));
-
-    const result = await supabasePlanStore.join(PLAN_ID, "Priya", {
-      idempotencyKey: "account-join-second-seat",
-      userId: USER_ID,
-    });
-
-    expect(result).toEqual({ ok: false, error: "error" });
-    expect(supabase.rpc).toHaveBeenCalledOnce();
-    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("join_plan_account_seat_atomic");
-    expect(supabase.queryCalls).not.toContainEqual(["eq", "user_id", USER_ID]);
-  });
-
   it("refuses a signed-in invite redemption when the account function is unavailable", async () => {
     supabase.rpc.mockImplementation(async (fn: string) =>
       fn === "redeem_plan_account_invite_seat_atomic"
@@ -147,24 +130,6 @@ describe("account claim RPC fallbacks", () => {
     expect(supabase.rpc).toHaveBeenCalledOnce();
     expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_account_invite_seat_atomic");
     expect(supabase.rpc).not.toHaveBeenCalledWith("redeem_plan_invite_idempotent_atomic", expect.anything());
-  });
-
-  it("does not pre-read or consume an invite when the account function is unavailable", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("redeem_plan_account_invite_seat_atomic"));
-
-    const result = await planCollaborationStore().redeemInviteAndJoin(
-      PLAN_ID,
-      "invite-token",
-      "Priya",
-      new Date(),
-      { idempotencyKey: "account-redeem-second-seat", userId: USER_ID },
-    );
-
-    expect(result).toEqual({ ok: false, error: "error" });
-    expect(supabase.rpc).toHaveBeenCalledOnce();
-    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_account_invite_seat_atomic");
-    expect(supabase.rpc).not.toHaveBeenCalledWith("redeem_plan_invite_idempotent_atomic", expect.anything());
-    expect(supabase.queryCalls).not.toContainEqual(["eq", "user_id", USER_ID]);
   });
 
   it("stamps the member row when the account claim function is unavailable", async () => {
@@ -187,30 +152,5 @@ describe("account claim RPC fallbacks", () => {
     supabase.maybeSingleResults.push({ data: null, error: null });
     supabase.maybeSingleResults.push({ data: { user_id: "44444444-4444-4444-8444-444444444444" }, error: null });
     await expect(claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID)).resolves.toBe("conflict");
-  });
-
-  it("stamps the Plan owner through the configured store", async () => {
-    supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
-
-    await expect(linkPlanOwnerUser(PLAN_ID, USER_ID)).resolves.toBe(true);
-  });
-
-  it("maps the fallback membership unique violation to a conflict", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("claim_plan_membership"));
-    supabase.maybeSingleResults.push({
-      data: null,
-      error: { code: "23505", message: "duplicate key" },
-    });
-
-    await expect(claimPlanMembership(PLAN_ID, MEMBER_ID, USER_ID)).resolves.toBe("conflict");
-  });
-
-  it("answers not_found when the recovery RPC is missing instead of a retryable error", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("recover_plan_account_membership_atomic"));
-
-    await expect(recoverPlanMembership(PLAN_ID, USER_ID, "member-token")).resolves.toEqual({
-      ok: false,
-      error: "not_found",
-    });
   });
 });

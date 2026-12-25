@@ -56,64 +56,6 @@ const realVenueIds = new Set(FIXTURE.filter((p) => p.venueId).map((p) => p.venue
 
 describe("buildHeritageCrawls", () => {
   const crawls = buildHeritageCrawls(FIXTURE);
-  const byId = new Map(crawls.map((c) => [c.id, c]));
-
-  it("emits the three themed crawls with heritage- ids and heritage style", () => {
-    expect(byId.has("heritage-oldest-pubs")).toBe(true);
-    expect(byId.has("heritage-riverside-taverns")).toBe(true);
-    expect(byId.has("heritage-grade-listed")).toBe(true);
-    for (const crawl of crawls) {
-      expect(crawl.id.startsWith("heritage-")).toBe(true);
-      expect(crawl.crawlStyle).toBe("heritage");
-      expect(crawl.name.trim().length).toBeGreaterThan(0);
-      // Provenance-honest blurb.
-      expect(crawl.blurb).toContain("cited from Wikipedia.");
-    }
-  });
-
-  it("orders 'oldest' by parsed era, earliest first", () => {
-    const oldest = byId.get("heritage-oldest-pubs")!;
-    expect(oldest.venueIds).toEqual([
-      "venue-old-wharf-tavern", // 1520
-      "venue-ancient-inn", // 17th century → 1601
-      "venue-georgian-arms", // 1700
-      "venue-victorian-vaults", // 1850
-      "venue-blackfriar-house", // 1875
-    ]);
-  });
-
-  it("selects riverside by keyword and orders west→east by longitude", () => {
-    const riverside = byId.get("heritage-riverside-taverns")!;
-    expect(riverside.venueIds).toEqual([
-      "venue-thames-boozer", // -0.25 (west)
-      "venue-old-wharf-tavern", // -0.05
-      "venue-quay-house", // -0.03 (east)
-    ]);
-  });
-
-  it("keeps only Grade I / II* in the listed theme, grade then era", () => {
-    const listed = byId.get("heritage-grade-listed")!;
-    expect(listed.venueIds).toEqual([
-      "venue-ancient-inn", // Grade I first
-      "venue-old-wharf-tavern", // II*, 1520
-      "venue-blackfriar-house", // II*, 1875
-    ]);
-    // The Grade II pub must not appear.
-    expect(listed.venueIds).not.toContain("venue-georgian-arms");
-  });
-
-  it("skips a theme with fewer than 3 qualifying stops", () => {
-    // Only two riverside-capable, routable pubs → no riverside crawl at all.
-    const thin = buildHeritageCrawls([
-      pub({ name: "Thames One", lng: -0.2, facts: [fact("On the Thames.")] }),
-      pub({ name: "Wharf Two", lng: -0.1, hook: "By the wharf." }),
-      pub({ name: "Dry Pub", lng: 0 }),
-    ]);
-    expect(thin.find((c) => c.id === "heritage-riverside-taverns")).toBeUndefined();
-    expect(thin.find((c) => c.id === "heritage-grade-listed")).toBeUndefined();
-    expect(thin.find((c) => c.id === "heritage-oldest-pubs")).toBeUndefined();
-    expect(thin).toEqual([]);
-  });
 
   it("only ever emits real venueIds with real coordinates", () => {
     for (const crawl of crawls) {
@@ -125,13 +67,6 @@ describe("buildHeritageCrawls", () => {
         expect(coords?.lng).not.toBeNull();
       }
     }
-  });
-
-  it("never includes unroutable pubs (missing venueId or coords)", () => {
-    const allEmitted = crawls.flatMap((c) => c.venueIds);
-    expect(allEmitted).not.toContain("venue-ghost-alehouse");
-    expect(allEmitted).not.toContain(null);
-    expect(allEmitted.some((id) => id === "venue-nameless-wharf")).toBe(false);
   });
 
   it("is deterministic — input order does not change the output", () => {

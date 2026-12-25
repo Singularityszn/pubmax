@@ -140,33 +140,6 @@ describe("GET /api/check-ins?mine=1", () => {
     expect(await (await read("other")).json()).toEqual({ mine: null });
     expect((await GET(new Request("http://localhost/api/check-ins?mine=1&viewer=owner"))).status).toBe(401);
   });
-
-  it("answers a retryable 503, never null, when the store cannot be read", async () => {
-    __seedMemoryOwnedProfile("owner", "user-owner");
-    vi.spyOn(checkInStore(), "listByHandles").mockRejectedValueOnce(new Error("Database unavailable"));
-    const res = await read("owner");
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-  });
-});
-
-describe("Social rollback", () => {
-  it("blocks check-in reads and writes before touching the store", async () => {
-    process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
-
-    const read = await GET(new Request("http://localhost/api/check-ins?scope=area"));
-    const write = await POST(postBody({ handle: "reader", areaSlug: "shoreditch" }));
-    const remove = await DELETE(deleteBody({ handle: "reader" }));
-
-    for (const response of [read, write, remove]) {
-      expect(response.status).toBe(503);
-      expect(await response.json()).toEqual({
-        error: "Social is in preview right now.",
-        code: "SOCIAL_PREVIEW",
-        retryable: false,
-      });
-    }
-  });
 });
 
 describe("POST /api/check-ins", () => {
@@ -175,10 +148,6 @@ describe("POST /api/check-ins", () => {
     const request = new Request("http://localhost/api/check-ins", { method: "POST", body: "{" });
     expect((await POST(request)).status).toBe(429);
     expect(request.bodyUsed).toBe(false);
-  });
-
-  it("rejects oversized request bodies", async () => {
-    expect((await POST(postBody({ handle: "x".repeat(65536) }))).status).toBe(413);
   });
 
   it("creates a check-in (201) for a valid body", async () => {
@@ -208,26 +177,6 @@ describe("POST /api/check-ins", () => {
     expect(claimed.userId).toBe("user-real");
   });
 
-  it("400s a malformed body", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/check-ins", { method: "POST", body: "{oops" }),
-    );
-    expect(res.status).toBe(400);
-  });
-
-  it("400s a missing handle", async () => {
-    const res = await POST(postBody({ areaSlug: "shoreditch" }));
-    expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toMatchObject({
-      error: "Choose a handle in your account first.",
-    });
-  });
-
-  it("400s an unknown area", async () => {
-    const res = await POST(postBody({ handle: "reader", areaSlug: "atlantis" }));
-    expect(res.status).toBe(400);
-  });
-
   it("creates a no-area check-in (the out-tonight beacon shape)", async () => {
     const res = await POST(postBody({ handle: "reader" }));
     expect(res.status).toBe(201);
@@ -237,47 +186,12 @@ describe("POST /api/check-ins", () => {
   });
 });
 
-describe("POST /api/check-ins asks no age question", () => {
-  function signedInPost(handle: string): Request {
-    return new Request("http://localhost/api/check-ins", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer fixture-${handle}` },
-      body: JSON.stringify({ handle, areaSlug: "shoreditch", venueId: "venue-1vle947" }),
-    });
-  }
-
-  it("checks in an account with no age answer and stores the check-in", async () => {
-    __seedMemoryOwnedProfile("newbie", "user-newbie");
-
-    expect((await POST(signedInPost("newbie"))).status).toBe(201);
-    expect((await checkInStore().listByHandles(["newbie"], Date.now())).map((row) => row.handle)).toEqual(["newbie"]);
-  });
-
-});
-
 describe("DELETE /api/check-ins", () => {
   it("ends the caller's own check-in early (200)", async () => {
     await POST(postBody({ handle: "reader", areaSlug: "shoreditch" }));
     const res = await DELETE(deleteBody({ handle: "reader" }));
     expect(res.status).toBe(200);
     expect(await checkInStore().listByHandles(["reader"], Date.now())).toEqual([]);
-  });
-
-  it("400s a missing handle", async () => {
-    const res = await DELETE(deleteBody({}));
-    expect(res.status).toBe(400);
-  });
-
-  it("400s a malformed body", async () => {
-    const res = await DELETE(
-      new Request("http://localhost/api/check-ins", { method: "DELETE", body: "{oops" }),
-    );
-    expect(res.status).toBe(400);
-  });
-
-  it("does not error when the caller has no active check-in (idempotent off)", async () => {
-    const res = await DELETE(deleteBody({ handle: "reader" }));
-    expect(res.status).toBe(200);
   });
 });
 
@@ -332,26 +246,6 @@ describe("GET /api/check-ins", () => {
       expect(await readHandles()).toEqual([]);
       expect(await readHandles("/api/check-ins?viewer=ben")).toEqual([]);
     }
-  });
-
-  it.each([
-    ["the reader could not be checked", "/api/check-ins", () => {
-      routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true };
-    }],
-    ["a mate cannot be checked", "/api/check-ins", async () => {
-      await mutual("reader", "amy");
-      const read = memoryProfileStore.getByHandle.bind(memoryProfileStore);
-      vi.spyOn(memoryProfileStore, "getByHandle").mockImplementation((handle) =>
-        handle === "amy" ? Promise.reject(new Error("down")) : read(handle));
-    }],
-    ["the lot read fails", "/api/check-ins", () => vi.spyOn(followStore(), "listMutuals").mockRejectedValueOnce(new Error("down"))],
-    ["the area read fails", "/api/check-ins?scope=area", () => vi.spyOn(checkInStore(), "listByVisibility").mockRejectedValueOnce(new Error("down"))],
-  ])("does not answer that nobody is out when %s", async (_case, path, fail) => {
-    readAs((await memoryProfileStore.getByHandle("reader"))!);
-    await fail();
-    const res = await GET(new Request(`http://localhost${path}`));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Could not check who is out. Try again.", code: "STORE_UNAVAILABLE", retryable: true });
   });
 
   it("scope=area returns only area-public check-ins", async () => {

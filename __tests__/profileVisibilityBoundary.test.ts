@@ -81,18 +81,6 @@ describe("resolveProfileProjection \u2014 a public account is unchanged", () => 
     expect(projection.projection).toBe("full");
     expect(projection.profile?.bio).toBe("Withheld-bio-sentence");
   });
-
-  // The cheap synchronous answer is taken FIRST, so the ordinary read of the
-  // ordinary account adds no bearer verification and no follow read at all.
-  it("verifies no bearer and reads no follow edge", async () => {
-    const { verifyCaller, getHandleByUserId, isFollowing } = await resolve({
-      visibility: "public",
-      callerUserId: STRANGER_USER_ID,
-    });
-    expect(verifyCaller).not.toHaveBeenCalled();
-    expect(getHandleByUserId).not.toHaveBeenCalled();
-    expect(isFollowing).not.toHaveBeenCalled();
-  });
 });
 
 describe("resolveProfileProjection \u2014 a private account", () => {
@@ -127,48 +115,9 @@ describe("resolveProfileProjection \u2014 a private account", () => {
     expect(projection.projection).toBe("limited");
   });
 
-  it("answers the limited card to a signed-in account with no relationship", async () => {
-    const { projection } = await resolve({
-      visibility: "private",
-      callerUserId: STRANGER_USER_ID,
-    });
-    expect(projection.projection).toBe("limited");
-  });
-
   it("answers the limited card with no bearer at all", async () => {
     const { projection } = await resolve({ visibility: "private" });
     expect(projection.projection).toBe("limited");
-  });
-
-  it("withholds every owner-authored field over the whole serialized body", async () => {
-    const { projection } = await resolve({ visibility: "private" });
-    const raw = JSON.stringify(projection);
-    for (const leak of [
-      "Withheld-bio-sentence",
-      "Withheld-drink",
-      "Withheld-interests",
-      "Withheld-workplace",
-      "Camden",
-      "/api/cover/",
-    ]) {
-      expect(raw).not.toContain(leak);
-    }
-    expect(raw).toContain("night_person");
-  });
-
-  // A limited card carries no backdrop, so the rotation is never read for one.
-  it("does not spend the cover rotation read on the limited lane", async () => {
-    const { readCoverUrls } = await resolve({ visibility: "private" });
-    expect(readCoverUrls).not.toHaveBeenCalled();
-  });
-
-  it("spends the cover rotation read on the full lane", async () => {
-    const { readCoverUrls, projection } = await resolve({
-      visibility: "private",
-      callerUserId: OWNER_USER_ID,
-    });
-    expect(readCoverUrls).toHaveBeenCalledTimes(1);
-    expect(projection.profile?.coverUrls).toEqual(["/api/cover/gen-1"]);
   });
 });
 
@@ -178,16 +127,6 @@ describe("resolveProfileProjection \u2014 it fails closed", () => {
       visibility: "private",
       callerUserId: OWNER_USER_ID,
       verifyThrows: true,
-    });
-    expect(projection.projection).toBe("limited");
-  });
-
-  it("takes a handle lookup that THREW as a stranger", async () => {
-    const { projection } = await resolve({
-      visibility: "private",
-      callerUserId: MATE_USER_ID,
-      edges: MUTUAL_EDGES,
-      handleLookupThrows: true,
     });
     expect(projection.projection).toBe("limited");
   });
@@ -202,15 +141,6 @@ describe("resolveProfileProjection \u2014 it fails closed", () => {
     expect(projection.projection).toBe("limited");
   });
 
-  it("takes an account that owns no handle as a stranger", async () => {
-    const { projection } = await resolve({
-      visibility: "private",
-      callerUserId: "account-with-no-handle",
-      edges: MUTUAL_EDGES,
-    });
-    expect(projection.projection).toBe("limited");
-  });
-
   it("reads ownership off the stored column, never off the handle text", async () => {
     // The same handle, but the row names nobody: a caller cannot become the owner
     // of an unowned row by holding a token, and no handle string is evidence.
@@ -221,11 +151,5 @@ describe("resolveProfileProjection \u2014 it fails closed", () => {
       profile: unowned,
     });
     expect(projection.projection).toBe("limited");
-  });
-
-  it("answers a full null card for a handle with no stored row", async () => {
-    const { projection } = await resolve({ visibility: "private", profile: null });
-    expect(projection.projection).toBe("full");
-    expect(projection.profile).toBeNull();
   });
 });

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act, createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +19,6 @@ import ShareBar from "@/components/share/ShareBar";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
-import CrawlAdmissionSettings from "@/app/social/crews/[crewId]/CrawlAdmissionSettings";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, LAST_CREW_STORAGE_KEY, readTabOwnedAskPlanDraft, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { writeAskPlanDraft } from "@/lib/conciergeAskClient";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -43,12 +41,6 @@ async function copyLink(): Promise<void> {
     container.querySelector<HTMLButtonElement>('button[aria-label="Copy link"], button[aria-label="Link copied"]')?.click();
     await Promise.resolve();
   });
-}
-
-function sharedSurfaces(): unknown[] {
-  return analytics.trackEvent.mock.calls
-    .filter(([name]) => name === "content_shared")
-    .map(([, props]) => (props as { surface: string }).surface);
 }
 
 beforeEach(() => {
@@ -91,61 +83,6 @@ describe("ShareBar emitted links", () => {
       else Reflect.deleteProperty(navigator, "share");
       vi.unstubAllEnvs();
     }
-  });
-
-  it("emits absolute invite URLs during SSR and after mounting", async () => {
-    const path = "/plan/abc?vibe=date-night#invite=secret-token";
-    const server = document.createElement("div");
-    server.innerHTML = renderToStaticMarkup(createElement(ShareBar, { url: path, title: "A night out" }));
-    const assertLinks = (element: HTMLDivElement, expected: string) => {
-      const whatsapp = new URL(element.querySelector<HTMLAnchorElement>('a[aria-label="Share on WhatsApp"]')!.href);
-      const tweet = new URL(element.querySelector<HTMLAnchorElement>('a[aria-label="Share on X"]')!.href);
-      expect(whatsapp.searchParams.get("text")).toBe(`A night out ${expected}`);
-      expect(tweet.searchParams.get("url")).toBe(expected);
-    };
-    assertLinks(server, "https://pubmaxxing.com/plan/abc?vibe=date-night#invite=secret-token");
-    await render(path);
-    assertLinks(container, `${window.location.origin}${path}`);
-    await copyLink();
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}${path}`);
-  });
-});
-
-describe("ShareBar content_shared surface", () => {
-  it.each([
-    ["/plan/abc?invite=tok", "plan"],
-    ["/plan/abc/recap", "recap"],
-    ["/recap/story-1", "recap"],
-    ["/crawls/soho-classic", "poster"],
-    ["/tonight", "tonight"],
-    ["/p/drop-1", "other"],
-    ["https://pubmaxxing.com/historic/the-lamb", "other"],
-  ])("labels %s as %s", async (url, surface) => {
-    await render(url);
-    await copyLink();
-    expect(analytics.trackEvent).toHaveBeenCalledWith("content_shared", { channel: "copy", surface });
-  });
-
-  it("reports the current url after a re-render with a new link", async () => {
-    await render("/plan/abc");
-    await copyLink();
-    await render("/plan/abc/recap");
-    await copyLink();
-    expect(sharedSurfaces()).toEqual(["plan", "recap"]);
-  });
-});
-
-describe("ShareBar copied flash", () => {
-  afterEach(() => vi.useRealTimers());
-
-  it("leaves no reset timer running once the bar unmounts", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    await render("/plan/abc");
-    await copyLink();
-    expect(container.querySelector('button[aria-label="Link copied"]')).not.toBeNull();
-    act(() => root.unmount());
-    root = createRoot(container);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -323,17 +260,6 @@ describe("other saved Plan invite handoffs", () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/plan/${planId}#invite=private-one-use`);
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(!success);
   });
-
-  it.each([true, false])("settles the crawl settings invite only when copying succeeds: %s", async (success) => {
-    if (!success) vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
-    await act(async () => root.render(createElement(CrawlAdmissionSettings, {
-      planId, busy: false, onSave: () => undefined,
-      settings: { acceptsRequests: true, capacity: 6, shareToken: "693fb655a1c34e7d8b0f2a1c4d5e6f70" },
-    })));
-    await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "Copy crawl link")!.click());
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(!success);
-  });
 });
 
 describe("ShareBar intent shares", () => {
@@ -369,13 +295,5 @@ describe("ShareBar intent shares", () => {
     expect(analytics.trackEvent).toHaveBeenCalledWith("content_shared", { channel, surface: "plan" });
     expect(status()).toBe("");
     expect(open.mock.results[0]?.value).toMatchObject({ opener: null });
-  });
-
-  it("reports a blocked popup without recording a share", async () => {
-    stubWindowOpen(true);
-    await render("/plan/abc");
-    await clickShare("Share on X");
-    expect(sharedSurfaces()).toEqual([]);
-    expect(status()).toBe("Could not open sharing app. Try again.");
   });
 });

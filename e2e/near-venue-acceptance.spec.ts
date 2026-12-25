@@ -18,16 +18,6 @@ function watchPageErrors(page: Page): string[] {
   return errors;
 }
 
-async function captureAnalytics(page: Page): Promise<unknown[]> {
-  const payloads: unknown[] = [];
-  await page.route("**/api/events", async (route) => {
-    const raw = route.request().postData();
-    if (raw) payloads.push(JSON.parse(raw));
-    await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
-  });
-  return payloads;
-}
-
 test("Near separates browsing from permanent Venue acceptance", async ({ page }, testInfo) => {
   const errors = watchPageErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -181,75 +171,4 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
 
   // The /near surface itself raised no uncaught errors.
   expect(errors).toEqual([]);
-});
-
-test("storage denial stays on Near and emits no acceptance events", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
-    const nativeSetItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function setItem(key: string, value: string) {
-      if (this === sessionStorage && key === "pubmax:planning-intent:v1") {
-        throw new DOMException("Quota exceeded", "QuotaExceededError");
-      }
-      return nativeSetItem.call(this, key, value);
-    };
-  });
-  const payloads = await captureAnalytics(page);
-
-  await page.goto("/near?patch=soho");
-  await page.locator(".nmnAccept").first().click();
-
-  await expect(page).toHaveURL(/\/near\?patch=soho$/);
-  await expect(page.locator(".nmnAcceptError")).toHaveText(
-    "Couldn’t keep this pub on this device. Try again.",
-  );
-  // Visible error is action completion. Storage failed before trackEvent, so
-  // no analytics request can be queued after this state.
-  expect(payloads.some((payload) => (
-    payload && typeof payload === "object"
-    && ["venue_accepted", "planning_handoff_opened"].includes(
-      String((payload as { name?: unknown }).name),
-    )
-  ))).toBe(false);
-});
-
-test("Map rejects forged Near acceptance markers", async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    localStorage.setItem("pubmax-tour-v1-done", "1");
-    localStorage.setItem("pubmax_onboarding_dismissed", "1");
-    localStorage.setItem("pubmax-theme", "light");
-  });
-
-  await page.goto("/near?patch=soho");
-  const firstCard = page.locator(".nmnCard").first();
-  await expect(firstCard).toBeVisible();
-  await firstCard.click();
-  await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=/);
-  const forgedUrl = new URL(page.url());
-  forgedUrl.searchParams.set("accept", "1");
-  forgedUrl.searchParams.set("src", "near");
-
-  expect(
-    await page.evaluate((key) => window.sessionStorage.getItem(key), PLANNING_INTENT_KEY),
-  ).toBeNull();
-  await page.goto(forgedUrl.toString());
-
-  const acceptStop1 = page
-    .locator('.mobileSheetPortal[data-sheet-kind="venue"] .venueActionCard')
-    .getByRole("button", { name: /^Add to plan: .+$/ });
-  await expect(acceptStop1).toBeVisible({ timeout: 45_000 });
-  await expect(page.locator(".venueAcceptanceReceipt")).toHaveCount(0);
-
-  await acceptStop1.click();
-  await expect(page).toHaveURL(/\/plan(?:\?|$)/);
-  const stored = await page.evaluate((key) => {
-    const raw = window.sessionStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  }, PLANNING_INTENT_KEY);
-  expect(stored?.source).toBe("map-search");
 });

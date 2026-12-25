@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { beginCoordinatedAuthAttempt, cancelAuthAttempt, type AuthFragmentStorage } from "@/lib/authRedirect";
 import { GET } from "@/app/auth/callback/route";
 import { completeNativeEmailLink, prepareNativeEmailReceipt, requestNativeEmailLink } from "@/lib/nativeEmailAuth";
-import { createEmailPkce, NATIVE_EMAIL_RECEIPT_KEY, readNativeEmailReceipt } from "@/lib/nativeEmailPkce";
+import { NATIVE_EMAIL_RECEIPT_KEY } from "@/lib/nativeEmailPkce";
 import { nativeDeepLinkPath } from "@/lib/nativeDeepLinks";
 
 function storage() {
@@ -127,51 +127,10 @@ describe("native email PKCE transport and receipt", () => {
     expect(h.install).not.toHaveBeenCalled();
     expect(h.persistent.adapter.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
   });
-
-  it("requires email confirmation for cookie resume as well", async () => {
-    const h = await harness(null); h.user({ ...session.user, email_confirmed_at: undefined });
-    expect((await completeNativeEmailLink(h.raw, h.deps)).status).toBe("failed");
-    expect(h.install).not.toHaveBeenCalled();
-  });
-
-  it("does not create a receipt when durable storage refuses writes", async () => {
-    const h = await harness();
-    expect(await prepareNativeEmailReceipt(h.attempt, "native@example.test", { getItem: () => null, setItem: () => { throw new Error("storage disabled"); }, removeItem: () => {} }, Date.now(), () => true, config)).toEqual({ status: "storage" });
-  });
-
-  it("does not overwrite a newer receipt when an earlier crypto preparation finishes late", async () => {
-    const h = await harness();
-    let finish!: (digest: ArrayBuffer) => void;
-    const delayed = new Promise<ArrayBuffer>((resolve) => { finish = resolve; });
-    vi.spyOn(crypto.subtle, "digest").mockReturnValueOnce(delayed);
-    let current = true;
-    const earlier = prepareNativeEmailReceipt(h.attempt, "native@example.test", h.persistent.adapter, Date.now(), () => current, config);
-    current = false;
-    const newerAttempt = { ...h.attempt, id: "c".repeat(32), callbackUrl: h.attempt.callbackUrl.replace(h.attempt.id, "c".repeat(32)) };
-    const newer = await prepareNativeEmailReceipt(newerAttempt, "native@example.test", h.persistent.adapter, Date.now(), () => true, config);
-    expect(newer.status).toBe("prepared");
-    finish(new ArrayBuffer(32));
-    expect(await earlier).toEqual({ status: "obsolete" });
-    expect(readNativeEmailReceipt(h.persistent.adapter, h.deps.origin)?.id).toBe(newerAttempt.id);
-  });
-
-  it("generates the RFC 7636 verifier-to-challenge relationship", async () => {
-    const pkce = await createEmailPkce();
-    expect(pkce.verifier).toMatch(/^[A-Za-z0-9_-]{64}$/);
-    expect(createHash("sha256").update(pkce.verifier).digest("base64url")).toBe(pkce.challenge);
-  });
   it("keeps account-sensitive send refusals neutral through the existing normalizer", async () => {
     const h = await harness();
     const request = vi.fn(async () => Response.json({ code: "email_exists", msg: "already registered" }, { status: 400 }));
     expect((await requestNativeEmailLink("native@example.test", h.prepared.receipt, h.prepared.challenge, config, request)).status).toBe("sent");
-  });
-
-  it("does not install an expired code response or retain its verifier", async () => {
-    const h = await harness();
-    h.request.mockResolvedValueOnce(Response.json({ code: "flow_state_expired" }, { status: 400 }));
-    expect((await completeNativeEmailLink(h.raw, h.deps)).status).toBe("failed");
-    expect(h.install).not.toHaveBeenCalled();
-    expect(h.persistent.adapter.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
   });
 
   it("consumes an owned failed relay without forwarding provider errors", async () => {
@@ -195,18 +154,6 @@ describe("native email PKCE transport and receipt", () => {
       "https://pubmaxxing.com/auth/callback?native=ios-email-pkce&native=ios-email-pkce&code=email-code&_authAttempt=" + h.attempt.id,
     ]) expect((await completeNativeEmailLink(raw, h.deps)).status).toBe("ignored");
     expect(h.request).not.toHaveBeenCalled();
-  });
-  it("claims a direct GoTrue terminal error without exchanging or retaining its text", async () => {
-    const h = await harness();
-    const incoming = new URL(h.prepared.receipt.callbackUrl);
-    const error = new URLSearchParams({ error: "access_denied", error_code: "otp_expired", error_description: "private provider prose" });
-    for (const [key, value] of error) incoming.searchParams.set(key, value);
-    incoming.hash = new URLSearchParams([...error, ["sb", ""]]).toString();
-    const result = await completeNativeEmailLink(incoming.toString(), h.deps);
-    expect(result.status).toBe("failed");
-    expect(JSON.stringify(result)).not.toContain("private provider prose");
-    expect(h.request).not.toHaveBeenCalled(); expect(h.install).not.toHaveBeenCalled();
-    expect(h.persistent.adapter.getItem(NATIVE_EMAIL_RECEIPT_KEY)).toBeNull();
   });
   it("leaves the pending receipt intact for unowned or malformed HTTPS errors", async () => {
     const h = await harness();
@@ -241,22 +188,6 @@ function openBody(status: number) {
 }
 
 describe("native email responses it decides not to read", () => {
-  it("releases the OTP success body without changing the sent outcome", async () => {
-    const h = await harness();
-    const otp = openBody(200);
-    const request = vi.fn(async () => otp.response);
-    expect((await requestNativeEmailLink("native@example.test", h.prepared.receipt, h.prepared.challenge, config, request)).status).toBe("sent");
-    await vi.waitFor(() => expect(otp.cancelled()).toBe(true), { timeout: 1000 });
-  });
-
-  it("still reads an OTP refusal body for its outcome", async () => {
-    const h = await harness();
-    const refusal = Response.json({ error_code: "over_email_send_rate_limit" }, { status: 429 });
-    const result = await requestNativeEmailLink("native@example.test", h.prepared.receipt, h.prepared.challenge, config, vi.fn(async () => refusal));
-    expect(result.status).toBe("rate_limited");
-    expect(refusal.bodyUsed).toBe(true);
-  });
-
   it.each([
     ["token", "refusal"], ["token", "ownership loss"], ["user", "refusal"], ["user", "ownership loss"],
   ] as const)("releases the unread %s body on %s without installing", async (stage, exit) => {

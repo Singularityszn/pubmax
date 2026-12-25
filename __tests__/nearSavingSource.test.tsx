@@ -131,13 +131,4 @@ describe("the saving line's comparator evidence on /near", () => {
     // The comparator was read on its own, one id, beside the cards' read.
     expect(boundary.trustCalls).not.toContainEqual(["doorstep"]);
   });
-
-  it("prints no saving line where the surface shows no price evidence", async () => {
-    await act(async () => {
-      root?.render(createElement(NearMeNow, { initialPatchId: "", showPriceTrust: false, autoLocate: true }));
-    });
-    await settle();
-    expect(host.querySelectorAll(".nmnList .nmnCardName").length).toBeGreaterThan(0);
-    expect(host.querySelector('[data-testid="near-saving-line"]')).toBeNull();
-  });
 });

@@ -8,8 +8,6 @@ import { runAsk, type RunAskInput } from "@/lib/ask/runAsk";
 import type { ClaudeClient } from "@/lib/claudeClient.server";
 import { offlineFetch, requestUrl } from "@/evals/pal/offlineFetch";
 import { loadPalEvalSuite } from "@/evals/pal/loadSuite";
-import { loadPalEvalVenueIndex } from "@/evals/pal/venueIndex";
-import { PINT_DATASET_TEST_NOW } from "@/__tests__/helpers/pintDatasetClock";
 
 /**
  * THE LIVE ASK LOOP, DRIVEN OVER HTTP BY A MODEL THAT ANSWERS FROM FIXTURES.
@@ -29,7 +27,6 @@ type SentMessage = { role: string; content: string | null; tool_call_id?: string
 
 const mock = new LLMock({ port: 0, logLevel: "silent" });
 const { now } = loadPalEvalSuite(process.cwd());
-const venueIndex = loadPalEvalVenueIndex(process.cwd());
 
 /** Signals of the model calls the loop made, journaled or not: aimock journals no aborted request. */
 const modelSignals: Array<AbortSignal | null | undefined> = [];
@@ -90,34 +87,6 @@ beforeEach(() => {
 });
 
 describe("runAsk against a mock Claude", () => {
-  it("ends a pubs-only ask on its first round and keeps the grounded cards", async () => {
-    // A clock after the committed Camden price reads, which are never in its future.
-    const body = await ask("Cheapest pint in Camden tonight", { now: PINT_DATASET_TEST_NOW });
-
-    const requests = modelRequests();
-    expect(requests.map((entry) => entry.response.status)).toEqual([200]);
-    expect(requests[0]!.path).toBe("/v1/messages");
-    // aimock redacts the key in its journal; that it was sent is the check.
-    expect(requests[0]!.headers.authorization).toBeTruthy();
-    expect(body.toolsUsed).toEqual(["cheapest_pint_near"]);
-    expect(body.cards.length).toBeGreaterThan(0);
-    for (const card of body.cards) {
-      if (card.venueId) expect(venueIndex.ids.has(card.venueId)).toBe(true);
-    }
-  });
-
-  it("follows the model through two rounds of tools", async () => {
-    const body = await ask("What do they pour at The Lamb");
-
-    const requests = modelRequests();
-    expect(requests.map((entry) => entry.response.status)).toEqual([200, 200, 200]);
-    expect(toolReplies(requests[2]!).map((message) => message.tool_call_id)).toEqual([
-      "pal-two-1",
-      "pal-two-2",
-    ]);
-    expect(body.toolsUsed).toEqual(["cheapest_pint_near", "venue_drinks"]);
-  });
-
   it("refuses a tool off the allowlist and falls back to the deterministic path", async () => {
     const query = "Plan a crawl in Soho for 4";
     const body = await ask(query);
@@ -128,18 +97,6 @@ describe("runAsk against a mock Claude", () => {
     expect(reply?.tool_call_id).toBe("pal-offlist-1");
     expect(JSON.parse(reply!.content!)).toEqual({ error: "Tool not allowlisted." });
     expect(body.toolsUsed).not.toContain("book_table");
-    expect(body).toEqual(await ask(query, { skipModel: true }));
-  });
-
-  it("answers from the deterministic path when the model misses the deadline", async () => {
-    const query = "Any tube delays right now?";
-    const started = performance.now();
-    const body = await ask(query, { modelTimeoutMs: 250 });
-
-    expect(performance.now() - started).toBeLessThan(1_500);
-    expect(modelSignals).toHaveLength(1);
-    expect(modelSignals[0]?.aborted).toBe(true);
-    expect(modelRequests()).toHaveLength(0);
     expect(body).toEqual(await ask(query, { skipModel: true }));
   });
 

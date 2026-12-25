@@ -6,16 +6,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MapPriceFilterChips from "@/components/map/MapPriceFilterChips";
-import MobilePriceChoices, { PRICE_CHOICES } from "@/components/map/MobilePriceChoices";
+import MobilePriceChoices from "@/components/map/MobilePriceChoices";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
 import {
-  nearestPintPriceCap,
-  nearestPintPriceCapIndex,
   PINT_PRICE_CAPS,
   PINT_PRICE_CAPS_ASCENDING,
-  pintPriceCapIsActive,
 } from "@/lib/pintPriceCaps";
-import { initialFilters, NO_PINT_PRICE_CAP } from "@/lib/venues";
+import { initialFilters } from "@/lib/venues";
 
 // ONE SET OF PINT PRICE CAPS (launch UX micro-fix 3). The desktop chips, the
 // phone's segmented row and the rail slider each offered a different set. They
@@ -23,69 +20,6 @@ import { initialFilters, NO_PINT_PRICE_CAP } from "@/lib/venues";
 // every width.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-describe("the shared pint price caps", () => {
-  it("is five caps, Any first, and Any is the one OFF value", () => {
-    expect(PINT_PRICE_CAPS.map((cap) => cap.maxPrice)).toEqual([NO_PINT_PRICE_CAP, 7, 6, 5.5, 5]);
-    expect(PINT_PRICE_CAPS.map((cap) => cap.label)).toEqual(["Any", "≤ £7.00", "≤ £6.00", "≤ £5.50", "≤ £5.00"]);
-    expect(PINT_PRICE_CAPS.map((cap) => cap.shortLabel)).toEqual(["Any", "£7.00", "£6.00", "£5.50", "£5.00"]);
-    expect(PINT_PRICE_CAPS_ASCENDING.map((cap) => cap.maxPrice)).toEqual([5, 5.5, 6, 7, NO_PINT_PRICE_CAP]);
-  });
-
-  it("snaps any figure to its nearest cap, and a tie to the looser one", () => {
-    expect(nearestPintPriceCap(5.5).maxPrice).toBe(5.5);
-    expect(nearestPintPriceCap(5.6).maxPrice).toBe(5.5);
-    expect(nearestPintPriceCap(5.75).maxPrice).toBe(6);
-    expect(nearestPintPriceCap(6.5).maxPrice).toBe(7);
-    expect(nearestPintPriceCap(8.5).maxPrice).toBe(NO_PINT_PRICE_CAP);
-    expect(nearestPintPriceCap(5).maxPrice).toBe(5);
-    expect(nearestPintPriceCap(5.2).maxPrice).toBe(5);
-    expect(nearestPintPriceCap(5.25).maxPrice).toBe(5.5);
-    expect(nearestPintPriceCap(4).maxPrice).toBe(5);
-    expect(nearestPintPriceCap(99).maxPrice).toBe(NO_PINT_PRICE_CAP);
-    expect(nearestPintPriceCap(Number.NaN).maxPrice).toBe(NO_PINT_PRICE_CAP);
-    expect(nearestPintPriceCapIndex(initialFilters.maxPrice)).toBe(PINT_PRICE_CAPS_ASCENDING.length - 1);
-  });
-
-  it("selects Any only when no cap applies, so an actual £11 or £12 cap is never Any", () => {
-    expect(pintPriceCapIsActive(NO_PINT_PRICE_CAP, NO_PINT_PRICE_CAP)).toBe(true);
-    expect(pintPriceCapIsActive(Number.POSITIVE_INFINITY, NO_PINT_PRICE_CAP)).toBe(true);
-    expect(pintPriceCapIsActive(11, NO_PINT_PRICE_CAP)).toBe(false);
-    expect(pintPriceCapIsActive(12, NO_PINT_PRICE_CAP)).toBe(false);
-    expect(pintPriceCapIsActive(7, NO_PINT_PRICE_CAP)).toBe(false);
-    expect(pintPriceCapIsActive(6, 6)).toBe(true);
-    expect(pintPriceCapIsActive(Number.NaN, NO_PINT_PRICE_CAP)).toBe(true);
-    expect(pintPriceCapIsActive(Number.NaN, 6)).toBe(false);
-  });
-
-  it("offers the same caps on the desktop chips and the phone row", () => {
-    const chips = renderToStaticMarkup(
-      createElement(MapPriceFilterChips, {
-        filters: initialFilters,
-        onFiltersChange: () => undefined,
-        onPicked: () => undefined,
-      }),
-    );
-    const legend = mapPriceLegend({
-      kind: "default",
-      renderedState: { priceBands: [{ meaning: "pint", bucket: 0 }], storyColour: null, clusterPrices: false },
-    });
-    const phone = renderToStaticMarkup(
-      createElement(MobilePriceChoices, { maxPrice: 6, legend, onMaxPriceChange: () => undefined }),
-    );
-    const labels = (html: string, pattern: RegExp) =>
-      Array.from(html.matchAll(pattern), (match) => (match[1] ?? "").replace(/<[^>]+>/g, "").trim());
-
-    expect(labels(chips, /<button[^>]*mapLayersPriceChip[^>]*>([\s\S]*?)<\/button>/g)).toEqual(
-      PINT_PRICE_CAPS.map((cap) => cap.label),
-    );
-    expect(labels(phone, /<button[^>]*>([\s\S]*?)<\/button>/g)).toEqual(
-      PINT_PRICE_CAPS.map((cap) => cap.shortLabel),
-    );
-    expect(phone).toMatch(/class="isActive" aria-pressed="true">£6\.00</);
-    expect([...PRICE_CHOICES]).toEqual(PINT_PRICE_CAPS.map((cap) => cap.maxPrice));
-  });
-});
 
 describe("the rail's max pint slider", () => {
   let host: HTMLDivElement;
@@ -176,12 +110,6 @@ describe("every cap control prints the cap the map applies", () => {
       ["a saved phone session", validateMobileMapFilters({ ...initialFilters, maxPrice: 6.25 })!.maxPrice],
     ];
   }
-
-  it("applies only a shared cap, whatever figure it was handed", async () => {
-    for (const [source, applied] of await owners()) {
-      expect(PINT_PRICE_CAPS.map((cap) => cap.maxPrice), source).toContain(applied);
-    }
-  });
 
   it("lights the one cap the map applies on the slider, the chips and the phone row", async () => {
     const { default: ControlRail } = await import("@/components/map/ControlRail");

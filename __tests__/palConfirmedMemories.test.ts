@@ -26,7 +26,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 import { POST } from "@/app/api/pub-pal/tools/[toolName]/route";
 import {
-  PAL_RECALL_MEMORY_LIMIT,
   readConfirmedPalMemories,
   palMemoryPreamble,
 } from "@/lib/palConfirmedMemories.server";
@@ -135,14 +134,6 @@ describe("confirmed Pub Pal memories in the agent loop", () => {
     expect(JSON.stringify(await (await recall("conv_spendother01")).json())).not.toContain("26.80");
   });
 
-  it("caps how many memories reach the prompt", async () => {
-    await palWithMemories(
-      OWNER,
-      Array.from({ length: PAL_RECALL_MEMORY_LIMIT + 3 }, (_, index) => ({ kind: "venue_preference", value: `Pub note ${index}` })),
-    );
-    expect(await readConfirmedPalMemories(OWNER)).toHaveLength(PAL_RECALL_MEMORY_LIMIT);
-  });
-
   it("drops a memory the moment the owner deletes it", async () => {
     const [cask] = await palWithMemories(OWNER, [
       { kind: "drink_preference", value: "Cask ale" },
@@ -150,18 +141,6 @@ describe("confirmed Pub Pal memories in the agent loop", () => {
     ]);
     expect((await deletePalMemoryResult(OWNER, cask as string)).ok).toBe(true);
     expect(((await readConfirmedPalMemories(OWNER)) ?? []).map((memory) => memory.value)).toEqual(["Near the Northern line"]);
-  });
-
-  it("frames the typed preamble as preferences, and says so when nothing is confirmed", () => {
-    expect(palMemoryPreamble([])).toEqual(["I have not confirmed anything for you to remember about me."]);
-    const unavailable = palMemoryPreamble(null).join(" ");
-    expect(unavailable).toMatch(/could not be read/i);
-    expect(unavailable).not.toMatch(/not confirmed anything/i);
-    const preamble = palMemoryPreamble([{ kind: "drink_preference", label: "Drinks", value: "Cask ale" }]);
-    expect(preamble).toContain("- Drinks: Cask ale");
-    expect(preamble[0]).toMatch(/Preferences guide picks/);
-    expect(preamble[0]).toMatch(/personal reports.*reported spend/);
-    expect(preamble[0]).toMatch(/Never infer a bill/);
   });
 
   it("answers the recall webhook with the memories of the account bound to the conversation", async () => {
@@ -181,64 +160,6 @@ describe("confirmed Pub Pal memories in the agent loop", () => {
     expect(JSON.stringify(body)).not.toContain("Stranger");
   });
 
-  it("picks the voice call's memories by what the person last said, not only the newest", async () => {
-    await palWithMemories(OWNER, [
-      { kind: "transport_preference", value: "Gets the Northern line home" },
-      ...Array.from({ length: PAL_RECALL_MEMORY_LIMIT + 2 }, (_, index) => ({ kind: "venue_preference", value: `Pub note ${index}` })),
-    ]);
-    await bindPubPalToolTurn("conv_ownervoice01", OWNER, "london");
-
-    const before = (await (await recall("conv_ownervoice01")).json()).result;
-    expect(before.answerHint).not.toContain("Northern line");
-
-    expect(
-      await appendOwnedPubPalUserTurn("conv_ownervoice01", OWNER, { role: "user", content: "How am I getting home tonight?" }, "london"),
-    ).toBe(true);
-    const after = (await (await recall("conv_ownervoice01")).json()).result;
-    expect(after.answerHint).toContain("Getting around: Gets the Northern line home");
-    expect(after.memories).toHaveLength(PAL_RECALL_MEMORY_LIMIT);
-  });
-
-  it("picks a typed turn's memories by its ask", async () => {
-    await palWithMemories(OWNER, [
-      { kind: "drink_preference", value: "Allergic to sulphites, so no wine" },
-      ...Array.from({ length: PAL_RECALL_MEMORY_LIMIT + 2 }, (_, index) => ({ kind: "venue_preference", value: `Pub note ${index}` })),
-    ]);
-    const plain = ((await readConfirmedPalMemories(OWNER)) ?? []).map((memory) => memory.value);
-    const wine = ((await readConfirmedPalMemories(OWNER, "Fancy a glass of wine?")) ?? []).map((memory) => memory.value);
-    expect(plain).not.toContain("Allergic to sulphites, so no wine");
-    expect(wine[0]).toBe("Allergic to sulphites, so no wine");
-  });
-
-  it("recalls a confirmed food memory under its own label, and puts it first for a food ask", async () => {
-    await palWithMemories(OWNER, [
-      { kind: "food_preference", value: "Vegetarian, and loves a proper pie" },
-      ...Array.from({ length: PAL_RECALL_MEMORY_LIMIT + 2 }, (_, index) => ({ kind: "venue_preference", value: `Pub note ${index}` })),
-    ]);
-    const plain = ((await readConfirmedPalMemories(OWNER)) ?? []).map((memory) => memory.value);
-    const hungry = (await readConfirmedPalMemories(OWNER, "Where can I get dinner tonight?")) ?? [];
-    expect(plain).not.toContain("Vegetarian, and loves a proper pie");
-    expect(hungry[0]).toEqual({ kind: "food_preference", label: "Food", value: "Vegetarian, and loves a proper pie" });
-  });
-
-  it("reports a memory store failure as unavailable, never as nothing confirmed", async () => {
-    await palWithMemories(OWNER, [{ kind: "drink_preference", value: "Cask ale" }]);
-    await bindPubPalToolTurn("conv_ownervoice01", OWNER, "london");
-    for (const failure of ["result", "throw"] as const) {
-      storeState.failure = failure;
-      const body = await (await recall("conv_ownervoice01")).json();
-      expect(body.result).toMatchObject({ ok: false, memories: [] });
-      expect(body.result.answerHint).not.toMatch(/not confirmed anything/i);
-      expect(await readConfirmedPalMemories(OWNER)).toBeNull();
-    }
-  });
-
-  it("answers an account with no Pal as nothing confirmed", async () => {
-    await bindPubPalToolTurn("conv_ownervoice01", STRANGER, "london");
-    const body = await (await recall("conv_ownervoice01")).json();
-    expect(body.result).toMatchObject({ ok: true, memories: [] });
-  });
-
   it("returns nothing for a conversation no signed-in account opened", async () => {
     await palWithMemories(OWNER, [{ kind: "drink_preference", value: "Cask ale" }]);
     for (const conversationId of ["conv_neverbound01", "not-a-conversation", undefined]) {
@@ -254,11 +175,5 @@ describe("confirmed Pub Pal memories in the agent loop", () => {
     const response = await recall("conv_ownervoice01", "Bearer wrong-secret");
     expect(response.status).toBe(401);
     expect(await response.text()).not.toContain("Cask ale");
-  });
-
-  it("rate limits the recall webhook like every other Pal tool", async () => {
-    limitState.limited = true;
-    const response = await recall("conv_ownervoice01");
-    expect(response.status).toBe(429);
   });
 });

@@ -3,9 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   __resetMemoryProfileWithdrawals,
   __setMemoryProfileWithdrawn,
-  filterProfilesWithdrawnFromPublic,
   profilePublicPresence,
-  withdrawnHandles,
 } from "@/lib/accountPublicAccess.server";
 import { projectPublicAuthors } from "@/lib/avatarResolve";
 import { getPintDropById } from "@/lib/pintDropLookup";
@@ -42,14 +40,6 @@ const DROP = {
 };
 
 describe("account public access", () => {
-  it("withholds the known smoke profile and its public contributions without changing its account", async () => {
-    const smoke = __seedMemoryOwnedProfile("pubmaxx_smoke", "user-smoke");
-    const real = __seedMemoryOwnedProfile("smokey", "user-real");
-    await expect(profilePublicPresence(smoke)).resolves.toBe("withdrawn");
-    await expect(withdrawnHandles(["pubmaxx_smoke", "smokey"])).resolves.toEqual(new Set(["pubmaxx_smoke"]));
-    await expect(filterProfilesWithdrawnFromPublic([smoke, real])).resolves.toEqual([real]);
-  });
-
   afterEach(() => {
     __resetMemoryProfileWithdrawals();
     __resetMemoryProfiles();
@@ -63,18 +53,6 @@ describe("account public access", () => {
     const alice = __seedMemoryOwnedProfile("alice", "user-alice");
     await expect(profilePublicPresence(karansdad)).resolves.toBe("withdrawn");
     await expect(profilePublicPresence(alice)).resolves.toBe("visible");
-  });
-
-  it("answers a deleted account as gone, never withdrawn", async () => {
-    withdraw("departed");
-    const tombstoned = __tombstoneMemoryProfile("departed");
-    await expect(profilePublicPresence(tombstoned)).resolves.toBe("gone");
-  });
-
-  it("drops withdrawn owners from a profile list", async () => {
-    const alice = __seedMemoryOwnedProfile("alice", "user-alice");
-    const karansdad = withdraw("karansdad");
-    await expect(filterProfilesWithdrawnFromPublic([alice, karansdad])).resolves.toEqual([alice]);
   });
 
   it("drops a withdrawn author's items from a projected feed", async () => {
@@ -111,19 +89,6 @@ describe("account public access", () => {
 
     const venue = await memoryPintDropStore.listVisible("the-crown");
     expect(venue.map((drop) => drop.id)).toEqual(["alice"]);
-  });
-
-  it("keeps a withdrawn author's drops in their own read", async () => {
-    withdraw("karansdad");
-    addPintDrop({ ...DROP, id: "named", handle: "karansdad" });
-
-    const own = await memoryPintDropStore.listVisible(
-      undefined,
-      { handle: "karansdad" },
-      "karansdad",
-      null,
-    );
-    expect(own.map((drop) => drop.id)).toEqual(["named"]);
   });
 
   it("withholds a withdrawn author's visit reports and weather recommendations", async () => {

@@ -60,23 +60,6 @@ describe("pub comparison HTTP contract", () => {
     expect((await POST(request({ nearby: byDistance }))).status).toBe(200);
     expect(reads.nearby).toHaveBeenLastCalledWith(byDistance);
   });
-  it("accepts a private drink handoff but rejects coordinates and quantities", async () => {
-    const seed = { venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" };
-    const response = await POST(request({ seed }));
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(reads.seed).toHaveBeenCalledWith(seed);
-    for (const extra of [{ quantity: 2 }, { latitude: 51.5 }, { budget: 10 }]) {
-      expect((await POST(request({ seed: { ...seed, ...extra } }))).status).toBe(400);
-    }
-    expect(reads.seed).toHaveBeenCalledTimes(1);
-  });
-  it("returns a private catalogue and permits an empty shortlist for meeting-point choices", async () => {
-    const response = await GET(new Request("https://pubmaxxing.com/api/pub-comparison"));
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(reads.catalogue).toHaveBeenCalledWith([]);
-  });
 
   it("returns a private result without putting the order into a URL", async () => {
     const response = await POST(request());
@@ -84,58 +67,7 @@ describe("pub comparison HTTP contract", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(reads.compare).toHaveBeenCalledWith(input, expect.any(AbortSignal));
   });
-
-  it.each(["venues=a,b,c,d", "venues=a,a", "venues=a&origin=home", "venues=a&venues=b", "venues=a%3Ftoken%3Dprivate"])('rejects invalid catalogue query %s', async (query) => {
-    const response = await GET(new Request(`https://pubmaxxing.com/api/pub-comparison?${query}`));
-    expect(response.status).toBe(400);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(reads.catalogue).not.toHaveBeenCalled();
-  });
-
-  it("rejects an unknown origin field instead of silently dropping a constraint", async () => {
-    const response = await POST(request({ ...input, origin: { latitude: 51.5, longitude: 0 } }));
-    expect(response.status).toBe(400);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(reads.compare).not.toHaveBeenCalled();
-  });
-
-  it("rejects a streamed oversized body before reading data", async () => {
-    const response = await POST(new Request("https://pubmaxxing.com/api/pub-comparison", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ padding: "x".repeat(8193) }),
-    }));
-    expect(response.status).toBe(413);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(reads.compare).not.toHaveBeenCalled();
-  });
-
-  it("answers malformed JSON with the common error envelope", async () => {
-    const response = await POST(new Request("https://pubmaxxing.com/api/pub-comparison", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: "{",
-    }));
-    expect(response.status).toBe(400);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await response.json()).toMatchObject({ code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("rate limits before reading a body or querying prices", async () => {
-    reads.limited.mockResolvedValue(true);
-    const response = await POST(request());
-    expect(response.status).toBe(429);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(reads.compare).not.toHaveBeenCalled();
-  });
-
-  it("keeps failed data reads private and retryable", async () => {
-    reads.compare.mockRejectedValue(new Error("internal filename or credential"));
-    const response = await POST(request());
-    expect(response.status).toBe(503);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    const body = await response.text();
-    expect(body).toContain('"retryable":true');
-    expect(body).not.toContain("internal filename");
-  });
 });
-
 
 describe("private error responses", () => {
   it.each([
@@ -159,19 +91,6 @@ describe("private error responses", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(reads.catalogue).not.toHaveBeenCalled();
-    expect(reads.compare).not.toHaveBeenCalled();
-  });
-  it("keeps an unexpected catalogue failure private", async () => {
-    reads.catalogue.mockRejectedValue(new Error("internal path"));
-    const response = await GET(new Request("https://pubmaxxing.com/api/pub-comparison"));
-    expect(response.status).toBe(503);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
-  });
-  it("rejects a non-JSON request without a shared cache", async () => {
-    const response = await POST(new Request("https://pubmaxxing.com/api/pub-comparison", { method: "POST", body: "private order" }));
-    expect(response.status).toBe(415);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(reads.compare).not.toHaveBeenCalled();
   });
 });

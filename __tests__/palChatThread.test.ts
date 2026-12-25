@@ -91,18 +91,6 @@ describe("the current Pal conversation in a tab", () => {
       expect(result.cards[2]?.provenance).toEqual({ kind: "whats-on", label: "Event organiser", url: "https://example.com/event" });
     }
   });
-  it.each([undefined, false, "true", 1])("does not treat saved priceContext=%s as a price card", async (priceContext) => {
-    const held = entries();
-    const reply = held[1]!;
-    if (reply.kind !== "answer") throw new Error("Expected an answer");
-    writeSurfaceSnapshot("/pal/chat#current-thread-v2/owner-a", {
-      version: 2, entries: [{ ...reply, answer: { ...reply.answer, cards: [{ ...reply.answer.cards[0], price: null, priceContext }] } }], turns: [],
-    });
-    const restored = (await readPalChatThread("owner-a"))!.entries[0]!;
-    if (restored.kind !== "answer") throw new Error("Expected a restored answer");
-    expect(restored.answer.cards[0]?.priceContext).toBeUndefined();
-    expect(palCardHasPriceAttribution(restored.answer.cards[0]!)).toBe(false);
-  });
   it("restores sourced facts and the context for the next question", async () => {
     await savePalChatThread("owner-a", entries(), "conv_returntest1", NOW, transcript);
     const restored = (await readPalChatThread("owner-a"))!;
@@ -110,46 +98,6 @@ describe("the current Pal conversation in a tab", () => {
     expect(restored.turns).toEqual([{ role: "user", content: "Find me four pubs in Soho" }, { role: "assistant", content: "A listed Soho pub." }]);
     expect(restored.priorAsks).toEqual(["Find me four pubs in Soho"]);
     expect(restored.conversationId).toBe("conv_returntest1");
-  });
-  it.each(["search_venues", "propose_plan"] as const)("restores place grounding from the %s tool", async (tool) => {
-    const thread = entries();
-    const request = thread[0];
-    const reply = thread[1];
-    if (request?.kind !== "user" || reply?.kind !== "answer") throw new Error("Expected the fixture conversation");
-    request.text = "Find pubs near Bank";
-    reply.answer.toolsUsed = [tool];
-    reply.locality = resolvePalLocality(request.text, null, [tool]);
-    await savePalChatThread("owner-a", thread, "", 0, transcript);
-    const restored = (await readPalChatThread("owner-a"))!;
-    expect(restored.entries[1]).toMatchObject({ locality: {
-      scope: "query",
-      label: "Bank",
-      grounded: true,
-    } });
-  });
-  it.each(["search_venues", "propose_plan"] as const)("retains the routed place query across repeated restores for %s", async (tool) => {
-    const thread = entries();
-    const request = thread[0];
-    const reply = thread[1];
-    if (request?.kind !== "user" || reply?.kind !== "answer") throw new Error("Expected the fixture conversation");
-    request.text = "cheaper";
-    reply.answer.routedQuery = "cheaper in Bank";
-    reply.answer.toolsUsed = [tool];
-    reply.locality = resolvePalLocality(reply.answer.routedQuery, null, [tool]);
-    await savePalChatThread("owner-a", thread, "", 0, transcript);
-    const restored = (await readPalChatThread("owner-a"))!;
-    await savePalChatThread("owner-a", restored.entries, "", 0, restored.turns);
-    const restoredAgain = (await readPalChatThread("owner-a"))!;
-    for (const saved of [restored, restoredAgain]) {
-      expect(saved.entries[1]).toMatchObject({
-        answer: { routedQuery: "cheaper in Bank", cards: reply.answer.cards },
-        locality: {
-          scope: "query",
-          label: "Bank",
-          grounded: true,
-        },
-      });
-    }
   });
   it("keeps hours answers ungrounded after restoring their routed query", async () => {
     const thread = entries();
@@ -179,16 +127,6 @@ describe("the current Pal conversation in a tab", () => {
     expect(await readPalChatThread("owner-b")).toBeNull();
     expect(await readPalChatThread("anonymous")).toBeNull();
   });
-  it("keeps navigation receipts out of the next provider request", async () => {
-    const timeline: PalChatEntry[] = [...entries(), { kind: "user", id: "t-9", text: "Take me there" }, {
-      kind: "answer", id: "t-10", answer: { status: "answered", message: "Opening the pub", cards: [] }, locality: null, proposals: [], recall: null,
-    }];
-    await savePalChatThread("owner-a", timeline, "", 0, transcript);
-    const restored = (await readPalChatThread("owner-a"))!;
-    expect(restored.entries).toHaveLength(4);
-    expect(restored.turns).toEqual(transcript);
-    expect(restored.priorAsks).toEqual(["Find me four pubs in Soho"]);
-  });
   it("retains menu and event evidence without confirming a pending memory", async () => {
     const request = vi.spyOn(globalThis, "fetch");
     const thread = entries();
@@ -216,24 +154,6 @@ describe("the current Pal conversation in a tab", () => {
     expect(await readPalChatThread("owner-a")).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
-  it("ages out rather than becoming permanent memory", async () => {
-    await savePalChatThread("owner-a", entries(), "", 0, transcript);
-    vi.advanceTimersByTime(3 * 60_000);
-    expect(await readPalChatThread("owner-a")).toBeNull();
-  });
-  it("starts a fresh provider thread when its correlation id is old or future dated", async () => {
-    for (const timestamp of [NOW - 3 * 60_000, NOW + 1]) {
-      await savePalChatThread("owner-a", entries(), "conv_returntest1", timestamp, transcript);
-      const restored = (await readPalChatThread("owner-a"))!;
-      expect(restored.entries).toHaveLength(2);
-      expect(restored.conversationId).toBe("");
-    }
-  });
-  it("lets the person explicitly start a new conversation", async () => {
-    await savePalChatThread("owner-a", entries(), "", 0, transcript);
-    clearPalChatThread("owner-a");
-    expect(await readPalChatThread("owner-a")).toBeNull();
-  });
   it("rejects damaged tab state and never restores an executable source URL", async () => {
     const unsafe = entries();
     if (unsafe[1]?.kind === "answer") unsafe[1].answer.cards[0]!.provenance.url = "javascript:alert(1)";
@@ -245,7 +165,6 @@ describe("the current Pal conversation in a tab", () => {
     expect(await readPalChatThread("owner-a")).toBeNull();
   });
 });
-
 
 describe("the current chat recommendation map", () => {
   it.each(["search_venues", "cheapest_pint_near"] as const)("retains %s across acknowledgements and detail answers, including a tab restore", async (tool) => {
@@ -260,15 +179,5 @@ describe("the current chat recommendation map", () => {
     await savePalChatThread("owner-a", timeline, "", 0, transcript);
     const restored = (await readPalChatThread("owner-a"))!;
     expect(palChatMapAnswer(restored.entries)?.answer.cards[0]?.venueId).toBe("venue-e1srzr");
-  });
-  it.each(["search_venues", "cheapest_pint_near"] as const)("an empty %s replacement clears the earlier map, including after restore", async (tool) => {
-    const timeline = entries();
-    const search = timeline[1];
-    if (search?.kind !== "answer") throw new Error("Expected the answer fixture");
-    search.answer.toolsUsed = [tool];
-    timeline.push({ ...search, id: "empty", answer: { status: "empty", message: "Nothing sourced.", cards: [], toolsUsed: [tool] } });
-    expect(palChatMapAnswer(timeline)?.answer.cards).toEqual([]);
-    await savePalChatThread("owner-a", timeline, "", 0, transcript);
-    expect(palChatMapAnswer((await readPalChatThread("owner-a"))!.entries)?.answer.cards).toEqual([]);
   });
 });

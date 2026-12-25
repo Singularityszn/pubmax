@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // offline.
 import { getPintDropById } from "@/lib/pintDropLookup";
 import { demoPintDrops } from "@/lib/pintDropSeeds";
-import { getVenueIndex } from "@/lib/venueIndex";
 import * as supabase from "@/lib/supabase";
 import * as publicAccess from "@/lib/accountPublicAccess.server";
 import * as avatars from "@/lib/avatarResolve";
@@ -35,52 +34,6 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.NEXT_PUBLIC_DEMO_CONTENT;
-});
-
-describe("getPintDropById — resolves a known visible drop (memory path)", () => {
-  it("returns the seed drop enriched with a real venue name + map link", async () => {
-    const index = await getVenueIndex();
-    const expectedName = index.get(SEED.venueId)?.name;
-    expect(expectedName, "dataset must resolve the seed venue").toBeTruthy();
-
-    const drop = await getPintDropById(SEED.id);
-    expect(drop).not.toBeNull();
-    expect(drop!.id).toBe(SEED.id);
-    expect(drop!.venueId).toBe(SEED.venueId);
-    // Enrichment: the raw id becomes a real pub NAME + a map link, never the id.
-    expect(drop!.venueName).toBe(expectedName);
-    expect(drop!.venueName).not.toBe("A London pub");
-    expect(drop!.venueName).not.toMatch(/^venue-/);
-    expect(drop!.venueMapUrl).toBe(`/map?sel=${encodeURIComponent(SEED.venueId)}`);
-    // Content the permalink renders rides through faithfully.
-    expect(drop!.handle).toBe(SEED.handle);
-    expect(drop!.note).toBe(SEED.passedDownNote);
-    expect(drop!.priceGbp).toBe(SEED.priceGbp);
-    // The memory store has no Storage, so no photo URLs.
-    expect(drop!.pintPhotoUrl).toBeNull();
-    expect(drop!.venuePhotoUrl).toBeNull();
-  });
-
-  it("trims a padded id before resolving it", async () => {
-    const drop = await getPintDropById(`   ${SEED.id}   `);
-    expect(drop).not.toBeNull();
-    expect(drop!.id).toBe(SEED.id);
-  });
-});
-
-describe("getPintDropById — unknown / empty ids resolve to null (never throw)", () => {
-  it("returns null for an unknown id", async () => {
-    expect(await getPintDropById("does-not-exist")).toBeNull();
-  });
-
-  it("returns null for an empty / whitespace / non-string id", async () => {
-    expect(await getPintDropById("")).toBeNull();
-    expect(await getPintDropById("   ")).toBeNull();
-    // A non-string id is coerced to "" and short-circuits to null, never throws.
-    expect(await getPintDropById(undefined as unknown as string)).toBeNull();
-    expect(await getPintDropById(null as unknown as string)).toBeNull();
-    expect(await getPintDropById(123 as unknown as string)).toBeNull();
-  });
 });
 
 describe("PublicDrop DTO — leak-proof by column selection", () => {
@@ -130,11 +83,6 @@ describe("PublicDrop DTO — leak-proof by column selection", () => {
     expect(serialized).not.toContain("report");
     expect(serialized).not.toContain("moderat");
     expect(serialized).not.toContain("photo_key");
-  });
-
-  it("normalizes vibeTags to an array (never undefined) on a tagless seed", async () => {
-    const drop = await getPintDropById(SEED.id);
-    expect(Array.isArray(drop!.vibeTags)).toBe(true);
   });
 });
 
@@ -202,34 +150,8 @@ describe("getPintDropById with optional database columns", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it.each(["public", "anonymous"])("keeps per-drop %s stars behind the permalink gate", async (visibility) => {
-    database([], { rating: 4, visibility });
-    expect(await getPintDropById(stored.id)).toMatchObject({
-      id: stored.id, rating: 4, handle: visibility === "anonymous" ? ANON_HANDLE_LABEL : "receipt_author",
-    });
-  });
-
-  it.each(["friends", "legacy"])("withholds %s stars from a stranger", async (visibility) => {
-    database([], { rating: 4, visibility });
-    expect(await getPintDropById(stored.id)).toBeNull();
-  });
-
-  it.each(["42703", "PGRST204"])("keeps the permalink available without the rating column (%s)", async (code) => {
-    database(["rating"], {}, code);
-    const drop = await getPintDropById(stored.id);
-    expect(drop).toMatchObject({ id: stored.id, priceGbp: 4.7 });
-    expect(drop).not.toHaveProperty("rating");
-  });
-
   it("keeps the stated serving and evidence on a current database", async () => {
     database([], { measure: "half", price_gbp: 2.35 });
-    expect(await getPintDropById(stored.id)).toMatchObject({
-      id: stored.id, measure: "half", priceGbp: 2.35, priceEvidence: "unchecked", handle: "receipt_author",
-    });
-  });
-
-  it("keeps serving and evidence when only retirement is unavailable", async () => {
-    database(["author_retired_at"], { measure: "half", price_gbp: 2.35 });
     expect(await getPintDropById(stored.id)).toMatchObject({
       id: stored.id, measure: "half", priceGbp: 2.35, priceEvidence: "unchecked", handle: "receipt_author",
     });

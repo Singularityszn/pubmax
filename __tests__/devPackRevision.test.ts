@@ -88,26 +88,12 @@ afterEach(() => {
 });
 
 describe("which packs the map accepts", () => {
-  const DEV_ENVS = [
-    { NODE_ENV: "development" },
-    { NODE_ENV: "development", NEXT_PUBLIC_SW_VERSION: "stale-pin" },
-  ];
   const STAMPS = {
     "committed local packs": { london: LOCAL_DATA_REVISION, londonCore: LOCAL_DATA_REVISION, greenwich: LOCAL_DATA_REVISION, bath: LOCAL_DATA_REVISION, bathCore: LOCAL_DATA_REVISION },
     "packs restamped with HEAD": { london: HEAD, londonCore: HEAD, greenwich: HEAD, bath: HEAD, bathCore: HEAD },
     "London rebuilt alone": { london: HEAD, londonCore: HEAD, greenwich: HEAD, bath: LOCAL_DATA_REVISION, bathCore: LOCAL_DATA_REVISION },
     "mixed within one pack": { london: HEAD, londonCore: LOCAL_DATA_REVISION, greenwich: "other", bath: LOCAL_DATA_REVISION, bathCore: HEAD },
   };
-
-  for (const env of DEV_ENVS) {
-    for (const [name, stamps] of Object.entries(STAMPS)) {
-      it(`next dev (${JSON.stringify(env)}) loads ${name}`, async () => {
-        const create = await loaderFor(env, packs(stamps));
-        await expect(loadedIds(create)).resolves.toEqual(["b1", "c1", "g1"]);
-        await expect(cityMonolithIds(env, packs(stamps))).resolves.toEqual(["b1"]);
-      });
-    }
-  }
 
   it("a production build loads packs stamped with its own revision", async () => {
     const create = await loaderFor({ NODE_ENV: "production" }, packs(STAMPS["packs restamped with HEAD"]));

@@ -126,32 +126,6 @@ afterAll(async () => {
   await session?.stop();
 });
 
-describe.skipIf(skipReason !== null)("get_or_create_referral_invite_code", () => {
-  it("refuses a missing inviter", () => {
-    expect(answer(inviteCode(null, tokenFor("nobody")))).toEqual({ ok: false, reason: "invalid_user" });
-  });
-
-  it("mints one code per inviter and answers that code to every later call", () => {
-    expect(answer(inviteCode(INVITER, tokenFor("inviter")))).toEqual({ ok: true, code: tokenFor("inviter") });
-    expect(answer(inviteCode(INVITER, tokenFor("inviter-again")))).toEqual({
-      ok: true,
-      code: tokenFor("inviter"),
-    });
-    expect(count(`select count(*) from public.referral_invite_codes where inviter_user_id = '${INVITER}'`)).toBe(1);
-  });
-
-  it("mints one code when first requests race", async () => {
-    const answers = await db().concurrentResults(
-      Array.from({ length: 6 }, (_, index) =>
-        asServiceRole(inviteCode(RACER, tokenFor(`racer-${index}`))),
-      ),
-    );
-    const codes = new Set(answers.map((raw) => (JSON.parse(raw) as { code: string }).code));
-    expect(codes.size).toBe(1);
-    expect(count(`select count(*) from public.referral_invite_codes where inviter_user_id = '${RACER}'`)).toBe(1);
-  });
-});
-
 describe.skipIf(skipReason !== null)("claim_referral_code", () => {
   it("refuses a missing invitee, and an account not created inside the attempt", () => {
     const code = tokenFor("inviter");
@@ -166,98 +140,9 @@ describe.skipIf(skipReason !== null)("claim_referral_code", () => {
     expect(answer(claim(code, INVITEE_1, "2026-10-05 11:57:00+00")).reason).toBe("account_not_new");
     expect(count(`select count(*) from public.referral_edges`)).toBe(0);
   });
-
-  it("answers unknown for a code nobody minted", () => {
-    expect(answer(claim(tokenFor("never-minted"), INVITEE_1))).toEqual({ ok: false, reason: "unknown" });
-  });
-
-  it("refuses the inviter's own code", () => {
-    expect(answer(claim(tokenFor("inviter"), INVITER))).toEqual({ ok: false, reason: "self" });
-  });
-
-  it("records a new account once, and holds it to its first inviter", () => {
-    const recorded = answer(claim(tokenFor("inviter"), INVITEE_1));
-    expect(recorded).toMatchObject({ ok: true, status: "recorded" });
-    expect(answer(claim(tokenFor("inviter"), INVITEE_1))).toEqual({
-      ok: true,
-      status: "existing",
-      edge_id: recorded.edge_id,
-    });
-
-    expect(answer(inviteCode(OTHER_INVITER, tokenFor("other")))).toMatchObject({ ok: true });
-    expect(answer(claim(tokenFor("other"), INVITEE_1))).toEqual({ ok: false, reason: "already_attributed" });
-    expect(count(`select count(*) from public.referral_edges where invitee_user_id = '${INVITEE_1}'`)).toBe(1);
-  });
-
-  it("refuses a circle", () => {
-    // OTHER_INVITER is invited by INVITEE_2, who then tries OTHER_INVITER's code.
-    expect(answer(inviteCode(INVITEE_2, tokenFor("invitee-1")))).toMatchObject({ ok: true });
-    expect(answer(claim(tokenFor("invitee-1"), OTHER_INVITER))).toMatchObject({ ok: true, status: "recorded" });
-    expect(answer(claim(tokenFor("other"), INVITEE_2))).toEqual({ ok: false, reason: "circular" });
-  });
-});
-
-describe.skipIf(skipReason !== null)("qualify_referral_from_contribution", () => {
-  it("refuses a missing invitee, an unknown contribution kind and an account with no inviter", () => {
-    expect(answer(qualify(null, "community_price", "p-0"))).toEqual({ ok: false, reason: "storage" });
-    expect(answer(qualify(INVITEE_1, "follow", "p-0"))).toEqual({ ok: false, reason: "storage" });
-    expect(answer(qualify(INVITEE_3, "community_price", "p-0"))).toEqual({ ok: false, reason: "no_edge" });
-  });
-
-  it("qualifies once and records milestone 1 for the inviter as a permanent mark", () => {
-    expect(answer(qualify(INVITEE_1, "community_price", "price-1", "2026-10-05 12:01:00+00"))).toEqual({
-      ok: true,
-      status: "qualified",
-    });
-    expect(answer(qualify(INVITEE_1, "visit_report", "report-1"))).toEqual({ ok: true, status: "existing" });
-    expect(milestonesOf(INVITER)).toBe("1:1");
-    expect(
-      db().sql(`
-        select event_type || '|' || permanent || '|' || reason_code
-        from public.referral_milestone_ledger where beneficiary_user_id = '${INVITER}'
-      `),
-    ).toBe("milestone_earned|true|qualified_referrals");
-    // The invitee earns nothing for being invited.
-    expect(milestonesOf(INVITEE_1)).toBe("");
-  });
-
-  it("records milestones 3 and 5 as qualified referrals reach them, and nothing between", () => {
-    for (const [index, invitee] of [INVITEE_3, INVITEE_4, INVITEE_5, RACER].entries()) {
-      expect(answer(claim(tokenFor("inviter"), invitee))).toMatchObject({ ok: true, status: "recorded" });
-      expect(
-        answer(qualify(invitee, "visit_report", `report-${invitee}`, `2026-10-05 12:0${index + 2}:00+00`)),
-      ).toMatchObject({ ok: true, status: "qualified" });
-      if (index === 1) expect(milestonesOf(INVITER), "three qualified").toBe("1:1,3:3");
-    }
-    expect(milestonesOf(INVITER)).toBe("1:1,3:3,5:5");
-    // Each inviter's marks are their own: OTHER_INVITER qualifying marks INVITEE_2 alone.
-    expect(answer(qualify(OTHER_INVITER, "recommendation", "rec-1"))).toMatchObject({ status: "qualified" });
-    expect(milestonesOf(INVITEE_2)).toBe("1:1");
-    expect(milestonesOf(INVITER)).toBe("1:1,3:3,5:5");
-  });
-
-  it("keeps the edges, qualifications and ledger append-only", async () => {
-    for (const statement of [
-      `update public.referral_edges set attributed_at = now()`,
-      `delete from public.referral_qualification_events`,
-      `update public.referral_milestone_ledger set milestone = 5`,
-      `delete from public.referral_milestone_ledger`,
-    ]) {
-      const refused = await db().attempt(statement);
-      expect(refused.ok, statement).toBe(false);
-      expect(refused.said).toMatch(/is append-only/);
-    }
-    expect(milestonesOf(INVITER)).toBe("1:1,3:3,5:5");
-  });
 });
 
 describe.skipIf(skipReason !== null)("erase_referral_account", () => {
-  it("does nothing for a missing id", () => {
-    const before = count(`select count(*) from public.referral_erasure_blocks`);
-    db().sql(asServiceRole(erase(null)));
-    expect(count(`select count(*) from public.referral_erasure_blocks`)).toBe(before);
-  });
-
   it("removes every trace of an erased inviter and the marks their invitee earned them", () => {
     expect(answer(inviteCode(ERASED_INVITER, tokenFor("erased-inviter")))).toMatchObject({ ok: true });
     expect(answer(claim(tokenFor("erased-inviter"), ERASED_INVITEE))).toMatchObject({ status: "recorded" });

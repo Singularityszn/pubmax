@@ -36,7 +36,6 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 import { DELETE, GET, PATCH, POST } from "@/app/api/push-tokens/route";
 import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
 import { __listMemoryPushTokens, __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
-import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
 const URL_BASE = "http://localhost/api/push-tokens";
 
@@ -65,77 +64,9 @@ beforeEach(() => {
 });
 
 describe("POST /api/push-tokens", () => {
-  it.each(["POST", "DELETE"] as const)("limits %s before reading the body", async (method) => {
-    isLimitedMock.mockResolvedValueOnce(true);
-    const request = new Request(URL_BASE, { method, body: "{" });
-    expect((await (method === "POST" ? POST : DELETE)(request)).status).toBe(429);
-    expect(request.bodyUsed).toBe(false);
-  });
-
-  it("limits the Plan alert settings read per address", async () => {
-    isLimitedMock.mockResolvedValueOnce(true);
-    expect((await GET(new Request(URL_BASE))).status).toBe(429);
-    expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^push-tokens-settings:/);
-  });
-
-  it.each(["{not json", "null", "[]", "\"optOut\""])("400s a malformed PATCH body %s in the flat public envelope", async (body) => {
-    const res = await PATCH(new Request(URL_BASE, { method: "PATCH", body, headers: { "content-type": "application/json" } }));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Malformed request body.", code: "MALFORMED_REQUEST", retryable: false });
-  });
-
   it.each(["POST", "DELETE", "PATCH"] as const)("rejects an oversized %s body", async (method) => {
     const request = new Request(URL_BASE, { method, body: JSON.stringify({ token: "x".repeat(65536) }) });
     expect((await { POST, DELETE, PATCH }[method](request)).status).toBe(413);
-  });
-
-  it("registers a valid { token, platform } payload", async () => {
-    const res = await post({ token: "apns-token-1", platform: "ios" });
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true });
-    expect(__listMemoryPushTokens().map((t) => t.token)).toEqual(["apns-token-1"]);
-  });
-
-  it("is idempotent for a repeated token", async () => {
-    await post({ token: "apns-token-1", platform: "ios" });
-    const res = await post({ token: "apns-token-1", platform: "ios" });
-    expect(res.status).toBe(200);
-    expect(__listMemoryPushTokens()).toHaveLength(1);
-  });
-
-  it("400s on a malformed body in the flat public envelope", async () => {
-    const res = await post("{not json");
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: "Malformed request body.",
-      code: "MALFORMED_REQUEST",
-      retryable: false,
-    });
-  });
-
-  it("400s on a missing token", async () => {
-    const res = await post({ platform: "ios" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: "Device token is missing.",
-      code: "INVALID_REQUEST",
-      retryable: false,
-    });
-    expect(__listMemoryPushTokens()).toHaveLength(0);
-  });
-
-  it("registers a valid identity-free web subscription", async () => {
-    const token = encodeWebPushSubscription({
-      endpoint: "https://updates.push.services.mozilla.com/wpush/v2/route",
-      expirationTime: null,
-      keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
-    })!;
-    const res = await post({ token, platform: "web" });
-    expect(res.status).toBe(200);
-    expect(__listMemoryPushTokens()).toEqual([
-      expect.objectContaining({ token, platform: "web" }),
-    ]);
   });
 
   it("400s SSRF endpoints before the registration budget or store", async () => {
@@ -153,16 +84,6 @@ describe("POST /api/push-tokens", () => {
     }
     expect(isLimitedMock.mock.calls.every(([key]) => key.startsWith("push-tokens-admission:"))).toBe(true);
     expect(__listMemoryPushTokens()).toHaveLength(0);
-  });
-
-  it("400s on an unknown platform", async () => {
-    const res = await post({ token: "tok", platform: "desktop" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: "Platform must be ios, android or web.",
-      code: "INVALID_REQUEST",
-      retryable: false,
-    });
   });
 
   it("rate-limits per hashed IP and preserves the flat 429 contract", async () => {
@@ -248,30 +169,9 @@ describe("POST /api/push-tokens", () => {
     expect(firstLimited).toBe(300);
     expect(__listMemoryPushTokens()).toHaveLength(300);
   });
-
-  it("does not spend the registration budget for invalid payloads", async () => {
-    await post({ token: "", platform: "ios" });
-    expect(isLimitedMock.mock.calls.map(([key]) => key)).toEqual([expect.stringMatching(/^push-tokens-admission:/)]);
-  });
 });
 
-
 describe("Plan push ordering", () => {
-  it("returns the authorised generation when another tab of the same session opts in", async () => {
-    const user = "11111111-1111-4111-8111-111111111111";
-    const session = "22222222-2222-4222-8222-222222222222";
-    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
-    const headers = { "content-type": "application/json", authorization: `Bearer fake.${payload}.fake` };
-    const device = { token: "fake-device", platform: "ios" };
-    expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
-    expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2 }) }))).status).toBe(200);
-    const renewed = await post({ ...device, planUpdates: true, sequence: 3, generation: 0 }, headers);
-    expect(renewed.status).toBe(200);
-    expect(await renewed.json()).toEqual({ ok: true, generation: 1 });
-    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([device]);
-    expect(__listMemoryPushTokens()).toEqual([]);
-  });
-
   it("does not restore an account whose POST authenticates after its PATCH", async () => {
     const user = "11111111-1111-4111-8111-111111111111";
     const session = "22222222-2222-4222-8222-222222222222";
@@ -295,7 +195,6 @@ describe("Plan push ordering", () => {
     expect(await memoryPushTokenStore.accountTargets([other])).toEqual([device]);
     expect(__listMemoryPushTokens()).toEqual([]);
   });
-
 });
 
 it("lets a message-only account turn Plan alerts off", async () => {

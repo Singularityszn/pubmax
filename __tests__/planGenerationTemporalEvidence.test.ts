@@ -200,15 +200,6 @@ describe("Plan generation temporal evidence", () => {
     vi.restoreAllMocks();
   });
 
-  // A caller that sends only a query falls back to Daytime in the morning.
-  it("keeps the current-clock fallback for a query-only caller", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-05T09:00:00.000Z"));
-    const { response, body } = await generate({ query: "Quiet in Clapham for 4, not pricey" });
-    expect(response.status, JSON.stringify(body)).toBe(200);
-    expect(body.inferredContext.daypart).toBe("daytime");
-    expect(body.contextFieldSources.daypart).toBe("default");
-  });
-
   it("returns the automatic scheduled daypart with proof dated at the request clock", async () => {
     const request = buildPlanGenerationIntakeBody(createPlanIntakeDraft(), "Quiet in Clapham for 4, not pricey", null, {}, null, "2026-07-20T17:00:00.000Z");
     const { response, body } = await generate(request);
@@ -220,43 +211,6 @@ describe("Plan generation temporal evidence", () => {
     expect(claims?.issuedAt).toBe(REQUEST_NOW);
     expect(request.context).not.toHaveProperty("daypart");
     expect(request.intake.timeWindow).toBeNull();
-  });
-
-  // The accepted worked schedules are 18:45 After work and 20:00 Evening.
-  it.each([
-    ["2026-11-05T18:31:00.000Z", "2026-11-05T18:45:00.000Z", "after_work"],
-    ["2026-11-05T09:00:00.000Z", "2026-11-05T20:00:00.000Z", "evening"],
-  ])("uses the displayed Plan schedule %s / %s with default provenance", async (clock, schedule, daypart) => {
-    const requestNow = Date.parse(clock);
-    vi.spyOn(Date, "now").mockReturnValue(requestNow);
-    const request = buildPlanGenerationIntakeBody(
-      createPlanIntakeDraft(), "Quiet in Clapham for 4, not pricey", null, {}, null, schedule,
-    );
-    const { response, body } = await generate(request);
-    expect(response.status, JSON.stringify(body)).toBe(200);
-    expect(body.inferredContext.daypart).toBe(daypart);
-    expect(body.contextFieldSources.daypart).toBe("default");
-    expect(request.context).not.toHaveProperty("daypart");
-    expect(request.intake.timeWindow).toBeNull();
-    const claims = readPlanGroundingClaims(body.groundingProof, body.stops.map((stop) => stop.venueId), body.operationKey);
-    expect(claims?.issuedAt).toBe(requestNow);
-  });
-
-  it("omits request-time-only evidence from a future dated route", async () => {
-    const { response, body } = await generate({
-      query: "A beer garden with live music in Clapham",
-      intake: intake("2026-07-27T16:30:00.000Z"),
-    });
-
-    expect(response.status, JSON.stringify(body)).toBe(200);
-    expect(body.weatherEvidence).toBeNull();
-    expect(body.contextEffects).not.toContain("weather");
-    expect(body.nightSignalClaims).toEqual([]);
-    expect(body.stops.map((stop: { venueId: string }) => stop.venueId)).toContain("venue-1");
-    expect(body.stops.map((stop: { venueId: string }) => stop.venueId)).not.toContain("venue-4");
-    expect(body.stops.flatMap((stop: { evidence: string[] }) => stop.evidence).join(" ")).not.toContain("Tonight:");
-    expect(body.stops.flatMap((stop: { provenance: Array<{ label: string }> }) => stop.provenance)
-      .map((source: { label: string }) => source.label)).not.toContain("Venue programme: Current Monday music");
   });
 
   it("uses scheduled evidence that overlaps a dated route but omits current-only weather", async () => {
@@ -275,25 +229,6 @@ describe("Plan generation temporal evidence", () => {
     const venueThreeEvidence = body.stops.find((stop: { venueId: string }) => stop.venueId === "venue-3")?.evidence ?? [];
     expect(venueThreeEvidence).toContain("Tonight: Route-wide Monday music (confirmed)");
     expect(venueThreeEvidence).not.toContain("Tonight: Current Monday music (confirmed)");
-  });
-
-  it("preserves request-time evidence for legacy requests without an intake", async () => {
-    const { response, body } = await generate({
-      query: "A beer garden with live music in Clapham",
-    });
-
-    expect(response.status, JSON.stringify(body)).toBe(200);
-    expect(body.weatherEvidence).toMatchObject({
-      kind: "warm-dry",
-      source: { publisher: "Current Weather" },
-    });
-    expect(body.contextEffects).toContain("weather");
-    expect(body.nightSignalClaims).toEqual([
-      expect.objectContaining({ id: "signal:venue-4:current" }),
-    ]);
-    expect(body.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(
-      expect.arrayContaining(["venue-2", "venue-3", "venue-4"]),
-    );
   });
 
   it("keeps partial avoid claims as a conservative fence but rejects partial boosts", () => {

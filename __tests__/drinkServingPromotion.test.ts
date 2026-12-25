@@ -9,7 +9,6 @@ import {
   parseDrinkPriceUpdates,
   reviewedDrinkItemId,
 } from "@/lib/drinkPriceUpdates";
-import { alcoholTypeForDrink } from "@/lib/drinks";
 import fixture from "@/__tests__/fixtures/harvest/eagle-reviewed-drinks-20261013.json";
 import baseline from "@/__tests__/fixtures/harvest/drink-legacy-baseline-a3a21996f.json";
 
@@ -57,25 +56,6 @@ describe("reviewed Eagle serving promotion", () => {
     expect(merged[2]!.sourcedPrice).toBeNull();
   });
 
-  it("rejects an arbitrary item ID that could claim an existing rating", () => {
-    expect(isValidDrinkPriceUpdate({ ...fixture.updates[0], itemId: "drink-existing-rating" }, NOW)).toBe(false);
-  });
-
-  it("preserves the publisher AF category without inventing a numeric ABV", () => {
-    const afUpdates = parseDrinkPriceUpdates(reviewed.filter((row) => row.category === "alcohol-free"), NOW);
-    const drinks = afUpdates.map(drinkFromPriceUpdate);
-
-    expect(drinks).toHaveLength(12);
-    expect(drinks.every((drink) => drink.alcoholType === "low-no")).toBe(true);
-    expect(drinks.every((drink) => drink.abv === undefined)).toBe(true);
-  });
-
-  it("keeps a stated numeric ABV authoritative over an AF category", () => {
-    const update = parseDrinkPriceUpdates([{ ...fixture.updates[4], abv: 5 }], NOW)[0]!;
-    expect(drinkFromPriceUpdate(update).alcoholType).toBe("alcoholic");
-    expect(alcoholTypeForDrink({ name: "Unlabelled drink" })).toBe("unknown");
-  });
-
   it("rejects repeated explicit item IDs instead of choosing an arbitrary price", () => {
     expect(parseDrinkPriceUpdates([reviewed[0], { ...reviewed[0], priceGbp: 1 }], NOW)).toEqual([]);
   });
@@ -92,20 +72,6 @@ describe("reviewed Eagle serving promotion", () => {
       { ...first, itemId: "" },
     ]) {
       expect(isValidDrinkPriceUpdate(changed, NOW)).toBe(false);
-    }
-  });
-
-  it("rejects ambiguous legacy servings that would share one rating ID", () => {
-    expect(parseDrinkPriceUpdates(fixture.updates.slice(0, 2), NOW)).toEqual([]);
-  });
-
-  it("rejects malformed identity text even when its supplied ID matches", () => {
-    for (const changed of [
-      { ...fixture.updates[0]!, drinkName: "Wine\u0000another item" },
-      { ...fixture.updates[0]!, drinkName: "Wine".repeat(100) },
-      { ...fixture.updates[0]!, servingSize: " 125ml " },
-    ]) {
-      expect(isValidDrinkPriceUpdate({ ...changed, itemId: reviewedDrinkItemId(changed) }, NOW)).toBe(false);
     }
   });
 

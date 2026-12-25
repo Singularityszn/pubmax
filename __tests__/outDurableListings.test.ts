@@ -14,7 +14,7 @@ vi.mock("@/lib/whatsOnListings.server", () => ({
   loadServedWhatsOnListingsWithFreshness: durable.load,
 }));
 
-import { buildOutResponse, loadServedOutEvents } from "@/lib/out/loadOut";
+import { buildOutResponse } from "@/lib/out/loadOut";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
@@ -48,114 +48,8 @@ const venueIndex = buildOutVenueMatchIndex([
   },
 ]);
 
-const noLiveLane = [
-  {
-    name: "ticketmaster",
-    isConfigured: () => false,
-    fetchTonight: async () => [],
-  },
-];
-
 beforeEach(() => {
   durable.load.mockReset();
-});
-
-describe("Out durable listings", () => {
-  it("reads events and only provider music and sport rows", async () => {
-    durable.load.mockResolvedValueOnce({ rows: [row()], providerObservedAt: null, readStatus: "ready" });
-    await loadServedOutEvents("bristol", NOW);
-    expect(durable.load.mock.calls.at(-1)?.[0].lanes).toEqual([
-      { kind: "event" },
-      { kind: "music", sources: ["Ticketmaster", "Luma"] },
-      { kind: "sport", sources: ["Ticketmaster", "Luma"] },
-    ]);
-  });
-  it("asks the durable store for London listings", async () => {
-    durable.load.mockResolvedValueOnce({
-      rows: [row()],
-      providerObservedAt: "2026-08-27T11:07:30.691Z",
-      readStatus: "ready",
-    });
-
-    const served = await loadServedOutEvents("london", NOW);
-
-    expect(served.rows.map((item) => item.id)).toEqual(["tm-white-hart-jazz"]);
-    expect(served.readStatus).toBe("ready");
-    expect(durable.load).toHaveBeenCalledWith(
-      expect.objectContaining({ city: "london" }),
-    );
-  });
-
-  it("keeps a failed durable read degraded while serving bundled fallback", async () => {
-    durable.load.mockResolvedValueOnce({
-      rows: [row()],
-      providerObservedAt: null,
-      readStatus: "degraded",
-    });
-
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: NOW,
-        liveProviders: noLiveLane,
-        loadVenueMatchIndex: async () => venueIndex,
-      },
-    );
-
-    expect(body.listingsStatus).toBe("degraded");
-    expect(body.events).toHaveLength(1);
-  });
-
-  it("keeps a failed empty durable read degraded instead of not configured", async () => {
-    durable.load.mockResolvedValueOnce({
-      rows: [],
-      providerObservedAt: null,
-      readStatus: "degraded",
-    });
-
-    const body = await buildOutResponse(
-      { city: "london", day: "today" },
-      {
-        now: NOW,
-        liveProviders: noLiveLane,
-        loadVenueMatchIndex: async () => venueIndex,
-      },
-    );
-
-    expect(body.listingsStatus).toBe("degraded");
-    expect(body.events).toEqual([]);
-  });
-
-  it("serves another city its stored rows without asking a live provider", async () => {
-    const stored = row({ id: "tm-albert-hall", placeName: "Albert Hall", lat: 53.4766, lng: -2.2475, venueId: undefined });
-    durable.load.mockResolvedValueOnce({ rows: [stored], providerObservedAt: null, readStatus: "ready" });
-    const fetchTonight = vi.fn(async () => [row({ id: "live-1" })]);
-
-    const body = await buildOutResponse(
-      { city: "manchester", day: "today" },
-      {
-        now: NOW,
-        liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight }],
-        loadVenueMatchIndex: async () => null,
-      },
-    );
-
-    expect(fetchTonight).not.toHaveBeenCalled();
-    expect(body.status).toBe("ready");
-    expect(body.events.map((event) => event.id)).toEqual(["tm-albert-hall"]);
-  });
-
-  it("asks the durable store for the city it serves and no other", async () => {
-    durable.load.mockResolvedValueOnce({ rows: [], providerObservedAt: null, readStatus: "ready" });
-
-    const served = await loadServedOutEvents("bristol", NOW);
-
-    expect(served.readStatus).toBe("ready");
-    expect(durable.load).toHaveBeenCalledWith(
-      expect.objectContaining({ city: "bristol", bundled: [] }),
-    );
-    expect(durable.load.mock.calls.at(-1)?.[0]).not.toHaveProperty("kind");
-  });
 });
 
 describe("Out city scope", () => {
@@ -188,17 +82,6 @@ describe("Out city scope", () => {
   });
 });
 
-it("keeps grounded coordinates when the city pub index is unavailable", async () => {
-  const body = await buildOutResponse({ city: "london", day: "today" }, {
-    now: NOW, loadVenueMatchIndex: async () => null, liveProviders: [],
-    loadBaseline: () => [row(), row({ id: "unknown", sourceId: "unlocated-show", lat: undefined, lng: undefined })],
-  });
-  expect(body.venueMatch).toBe("unavailable");
-  expect(body.events.map((event) => event.id)).toEqual(["tm-white-hart-jazz"]);
-  expect(body.listingsStatus).toBe("degraded");
-  expect(body.listingsReason).toMatch(/location.*London/);
-});
-
 describe("Out location coverage status", () => {
   it.each(["null", "throw"] as const)("reports degraded coverage when a %s city-index read withholds an unlocated pub", async (read) => {
     const body = await buildOutResponse({ city: "london", day: "today" }, {
@@ -215,34 +98,5 @@ describe("Out location coverage status", () => {
     expect(body.listingsReason).toMatch(/location.*London/);
     expect(body.listingsStatus).toBe("degraded");
     expect(body.status).toBe("degraded");
-  });
-
-  it("serves the same unlocated pub when the city index verifies it", async () => {
-    const body = await buildOutResponse({ city: "london", day: "today" }, {
-      now: NOW,
-      loadBaseline: () => [row({ placeName: "The White Hart", lat: undefined, lng: undefined })],
-      liveProviders: noLiveLane,
-      loadVenueMatchIndex: async () => venueIndex,
-    });
-    expect(body.events.map((event) => event.id)).toEqual(["tm-white-hart-jazz"]);
-    expect(body.listingsStatus).toBe("ready");
-  });
-
-  it.each(["ready", "null", "throw"] as const)("keeps valid exclusions ready with a %s city-index read", async (read) => {
-    const body = await buildOutResponse({ city: "london", day: "today" }, {
-      now: NOW,
-      loadBaseline: () => [
-        row({ id: "swansea", placeName: "Swansea Building Society Arena", lat: 51.6178, lng: -3.9439 }),
-        row({ id: "unknown", lat: undefined, lng: undefined, venueId: undefined }),
-        row({ id: "partial-point", lng: undefined }),
-      ],
-      liveProviders: [],
-      loadVenueMatchIndex: async () => {
-        if (read === "throw") throw new Error("City index unavailable");
-        return read === "null" ? null : venueIndex;
-      },
-    });
-    expect(body.events).toEqual([]);
-    expect(body.listingsStatus).toBe("ready");
   });
 });

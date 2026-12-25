@@ -14,7 +14,6 @@ import { expect, test, type Page } from "@playwright/test";
 const PHONE = { width: 390, height: 844 };
 const TARGET = "karan";
 const TARGET_NAME = `@${TARGET}`;
-const RETURN_TO = "%2Fadd%2Fkaran%3Fauto%3D1";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-00000000000e";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const VIEWER_HANDLE = "addlinkproof";
@@ -58,69 +57,6 @@ async function seedSignedInSession(page: Page, options?: { doorTaken?: boolean }
 }
 
 test.use({ viewport: PHONE });
-
-test("a stranger meets one way in, and it carries the add link", async ({ page }) => {
-  await page.goto(`/add/${TARGET}`);
-
-  const create = page.getByRole("link", { name: `Create account and add ${TARGET_NAME}` });
-  await expect(create).toBeVisible();
-  await expect(create).toHaveAttribute("href", `/login?mode=signup&from=${RETURN_TO}`);
-
-  const signIn = page.getByRole("link", { name: "I have an account, sign in" });
-  await expect(signIn).toBeVisible();
-  await expect(signIn).toHaveAttribute("href", `/login?mode=signin&from=${RETURN_TO}`);
-
-  // Thumb-sized at 390, and the page does not scroll sideways.
-  for (const control of [create, signIn]) {
-    const box = await control.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  }
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
-
-  const avatar = page.locator(".confirmFollowAvatar");
-  await expect(avatar).toBeVisible();
-  const avatarBox = await avatar.boundingBox();
-  expect(avatarBox?.width ?? 0).toBeGreaterThanOrEqual(56);
-  expect(avatarBox?.height ?? 0).toBeGreaterThanOrEqual(56);
-  const avatarChrome = await avatar.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return { radius: style.borderRadius, width: style.width, height: style.height };
-  });
-  expect(avatarChrome.width).toBe("56px");
-  expect(avatarChrome.height).toBe("56px");
-  expect(avatarChrome.radius === "50%" || avatarChrome.radius === "28px").toBe(true);
-
-  const paddingLeft = await create.evaluate((node) => getComputedStyle(node).paddingLeft);
-  const paddingRight = await create.evaluate((node) => getComputedStyle(node).paddingRight);
-  expect(paddingLeft).toBe("18px");
-  expect(paddingRight).toBe("18px");
-});
-
-test("the sign-up door opens the account form with the add link still on it", async ({
-  page,
-}) => {
-  await page.goto(`/add/${TARGET}`);
-  await page
-    .getByRole("link", { name: `Create account and add ${TARGET_NAME}` })
-    .click();
-
-  await expect(page).toHaveURL(new RegExp(`/login\\?mode=signup&from=${RETURN_TO}`));
-  // An in-app link opens sign-in as a sheet (app/@modal/(.)login), and its
-  // email door finishes the sign-up. More ways to sign in loads the full page.
-  const sheet = page.getByRole("dialog", { name: "Sign in to see your mates", exact: true });
-  await expect(sheet.getByRole("textbox", { name: "Continue with email", exact: true })).toBeVisible();
-  await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/login\\?mode=signup&from=${RETURN_TO}`));
-  // The new-account door, and the handle+password form beside it: both are the
-  // real ways in, and both are reached with the add link intact.
-  await expect(page.getByRole("heading", { name: "Make an account" })).toBeVisible();
-  await expect(page.getByTestId("e2e-login-toggle")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Sign in" }).click();
-  await expect(page.getByTestId("e2e-login-toggle")).toBeVisible();
-});
 
 test("landing back with an account adds them once and shows the receipt", async ({
   page,

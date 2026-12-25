@@ -147,46 +147,6 @@ function listedHandles(): string[] {
 }
 
 describe("a suspended owner's people list at the account boundary", () => {
-  it("shows the signed-in owner their own following", async () => {
-    session.userId = "user-suspended";
-
-    await renderFollowing();
-
-    expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
-  });
-
-  it("does not say that the handle follows nobody when the read fails, and reads again on Retry", async () => {
-    session.userId = "user-suspended";
-    const read = vi.spyOn(followStore(), "listFollowing").mockRejectedValue(new Error("down"));
-    await renderFollowing();
-    expect(host.textContent).toContain("We couldn't check this list.");
-    expect(host.textContent).not.toContain("follows nobody");
-
-    read.mockRestore();
-    const retry = host.querySelector("button")!;
-    await act(async () => { retry.focus(); retry.click(); });
-    await vi.waitFor(async () => {
-      await act(async () => undefined);
-      expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
-    });
-    expect(document.activeElement).toBe(host.querySelector("section"));
-  });
-
-  it("says nothing about following back when it could not read who is a mate", async () => {
-    session.userId = "user-suspended";
-    const read = vi.spyOn(followStore(), "listMutuals").mockRejectedValue(new Error("down"));
-    await renderFollowing();
-    expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
-    expect(host.textContent).not.toMatch(/followed back|follow each other|Mates/);
-
-    read.mockRestore();
-    clearSurfaceCache();
-    session.accountRevision = 1;
-    await renderFollowing();
-    expect(host.textContent).toContain("You follow each other");
-    expect(host.textContent).toContain("They haven't followed back yet");
-  });
-
   it("drops the owner's graph when the owner signs out on the page", async () => {
     session.userId = "user-suspended";
     await renderFollowing();

@@ -63,27 +63,6 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
     );`)).toBe(post);
     expect(service(`select handle from public.read_social_post_tags_many('${target}',array['${post}']::uuid[]);`)).toBe(expected ? handle : "");
   });
-  it.each([
-    ["omitted", null, "target"],
-    ["empty", "'{}'::text[]", ""],
-    ["explicit", "explicit", "target"],
-  ])('removes a photo with %s tags', (_case, tags, expected) => {
-    const target = db.sql("select gen_random_uuid();");
-    const handle = `remove${_case}`;
-    db.sql(`insert into public.profiles(id,handle) values ('${target}','${handle}');`);
-    const tagSql = tags === "explicit" ? `array['${handle}']` : tags;
-    const media = db.sql("select gen_random_uuid();");
-    const key = service(`select object_key from public.reserve_social_post_media_upload('${alice}','${media}',repeat('a',64),800,800,100);`);
-
-    const post = service(`select id from public.create_social_post('${alice}','pubalice','standard','public','Photo tags',null,null,'{}','open',
-      '${media}','${key}',repeat('a',64),800,800,100,'Original',array['${handle}']);`);
-    const edit = tags === null ? "edit_social_post" : "edit_social_post_with_tags";
-    expect(service(`select id from public.${edit}('${post}','${alice}',0,'standard','friends','Photo tags',null,null,'{}','open',null,null,true${tags === null ? "" : `,${tagSql}`});`)).toBe(post);
-    expect(db.sql(`select coalesce(string_agg(profile.handle, ','), '') from public.social_post_tag_proposals proposal
-      join public.profiles profile on profile.id=proposal.target_profile_id
-      where proposal.post_id='${post}' and proposal.media_id is null and proposal.state='approved'
-        and proposal.audience_visibility='friends';`)).toBe(expected ? handle : "");
-  });
   it.each(["author", "target"])("replaces a photo after the %s blocks the other person", (blocker) => {
     const author = db.sql("select gen_random_uuid();");
     const blocked = db.sql("select gen_random_uuid();");

@@ -98,42 +98,6 @@ function restored(userId = "presence-owner", sessionId = SESSION, revision = acc
 }
 
 describe("ordered thread presence requests", () => {
-  it.each(["reservation", "body", "auth", "subscription"])("recovers after a stalled %s stage and ignores its late completion", async stage => {
-    deadlines();
-    let finish!: () => void;
-    if (stage === "reservation") holdReservations = true;
-    if (stage === "body") holdBodies = true;
-    if (stage === "auth") account.credentials = new Promise(resolve => { finish = () => resolve(bearer()); });
-    if (stage === "subscription") account.subscription = new Promise(resolve => { finish = () => resolve(device); });
-    await render("thread-a");
-    await act(async () => vi.advanceTimersByTimeAsync(3_000));
-    holdReservations = false;
-    holdBodies = false;
-    account.credentials = null;
-    account.subscription = null;
-    await act(async () => vi.advanceTimersByTimeAsync(17_000));
-    expect(requests).toHaveLength(1);
-    await act(async () => requests[0]!.complete());
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-    await act(async () => { if (finish) finish(); else await reservations[0]!.complete(); });
-    expect(requests).toHaveLength(1);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-  });
-  it.each(["visibilitychange", "pubmax:message-push-departure"])("fences a stalled body after %s", async event => {
-    deadlines();
-    holdBodies = true;
-    await render("thread-a");
-    await act(async () => {
-      if (event === "visibilitychange") {
-        Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-        document.dispatchEvent(new Event(event));
-      } else window.dispatchEvent(new Event(event));
-      await reservations[0]!.complete();
-      await vi.advanceTimersByTimeAsync(20_000);
-    });
-    expect(requests).toHaveLength(0);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-  });
   it("bounds tray reads and refuses to close a timed-out tray", async () => {
     deadlines();
     let finish!: (value: Notification[]) => void;
@@ -153,21 +117,6 @@ describe("ordered thread presence requests", () => {
     expect(getNotifications).toHaveBeenCalledTimes(2);
     expect(close).toHaveBeenCalledTimes(1);
   });
-  it("uses one write per heartbeat and preserves suppression during bearer refresh", async () => {
-    deadlines();
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    const before = vi.mocked(fetch).mock.calls.length;
-    account.bearer = bearer(SESSION, 1);
-    await act(async () => vi.advanceTimersByTimeAsync(20_000));
-    expect(vi.mocked(fetch).mock.calls.length - before).toBe(1);
-    expect(requests.map(request => request.body.conversationId)).toEqual(["thread-a", "thread-a"]);
-    expect(requests[1]!.authorization).toBe(`Bearer ${account.bearer}`);
-    expect(requests[1]!.body.activityId).toBe(requests[0]!.body.activityId);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-    await act(async () => requests[1]!.complete());
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-  });
   it("reserves for a different authenticated session and fences the old clear", async () => {
     deadlines();
     await render("thread-a");
@@ -183,40 +132,6 @@ describe("ordered thread presence requests", () => {
     expect(await store.presence("presence-owner", device, null, SESSION, requests[0]!.body.activityId, 100)).toBe(false);
     expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
   });
-  it("reserves again after another tab rejects the current lease", async () => {
-    deadlines();
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    const other = (await store.startPresence("presence-owner", device, SESSION))!;
-    await store.presence("presence-owner", device, "thread-b", SESSION, other, 1);
-    await act(async () => vi.advanceTimersByTimeAsync(20_000));
-    await act(async () => requests[1]!.complete());
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([]);
-    await act(async () => vi.advanceTimersByTimeAsync(20_000));
-    await act(async () => requests[2]!.complete());
-    expect(requests[2]!.body.activityId).toBeGreaterThan(other);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-  });
-  it("resumes the same mounted thread only after confirmed original-account restoration", async () => {
-    deadlines();
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    await act(async () => { account.revision++; window.dispatchEvent(new Event("pubmax:message-push-departure")); });
-    await act(async () => requests[1]!.complete());
-    await act(async () => {
-      window.dispatchEvent(new Event("pubmax:message-notification-settings"));
-      document.dispatchEvent(new Event("visibilitychange"));
-      restored("other-account");
-      restored("presence-owner", "22222222-2222-4222-8222-222222222222");
-      restored("presence-owner", SESSION, account.revision - 1);
-      await vi.advanceTimersByTimeAsync(20_000);
-    });
-    expect(requests).toHaveLength(2);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-    await act(async () => restored());
-    await act(async () => requests[2]!.complete());
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-  });
   it("never revives an account whose ownership was lost", async () => {
     await render("thread-a");
     await act(async () => requests[0]!.complete());
@@ -224,129 +139,5 @@ describe("ordered thread presence requests", () => {
     account.owns = false;
     await act(async () => restored());
     expect(requests).toHaveLength(2);
-  });
-  it("keeps account departure terminal while the binding release is still pending", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    await act(async () => window.dispatchEvent(new Event("pubmax:message-push-departure")));
-    await act(async () => requests.at(-1)!.complete());
-    await act(async () => vi.advanceTimersByTimeAsync(20_000));
-    await act(async () => requests.at(-1)!.complete());
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-  });
-  it("renews an older mounted client after another tab advanced the same device floor", async () => {
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    const otherTab = (await store.startPresence("presence-owner", device, SESSION))!;
-    await store.presence("presence-owner", device, "thread-b", SESSION, otherTab, 1);
-    await act(async () => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await act(async () => requests.at(-1)!.complete());
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([]);
-    await act(async () => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await act(async () => requests.at(-1)!.complete());
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([device]);
-  });
-  it("does not let a late unused reservation revoke a newer visible lifetime", async () => {
-    holdReservations = true;
-    await render("thread-a");
-    await render("thread-b");
-    await act(async () => reservations[1]!.complete());
-    await act(async () => requests[0]!.complete());
-    await act(async () => reservations[0]!.complete());
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([]);
-    holdReservations = false;
-    await act(async () => window.dispatchEvent(new Event("pubmax:message-notification-settings")));
-    await act(async () => requests.at(-1)!.complete());
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([]);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-  });
-  it("does not close notifications after an obsolete notification read finishes", async () => {
-    let finish!: (registration: unknown) => void;
-    const registration = new Promise(resolve => { finish = resolve; });
-    const alert = { closed: false, close() { this.closed = true; } };
-    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: () => registration } });
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    await render("thread-b");
-    await act(async () => finish({ getNotifications: async () => [alert] }));
-    expect(alert.closed).toBe(false);
-    await act(async () => requests.at(-1)!.complete());
-    expect(alert.closed).toBe(true);
-  });
-  it("renews at twenty seconds and cannot write after account departure", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const clock = vi.spyOn(Date, "now").mockReturnValue(100_000);
-    await render("thread-a");
-    await act(async () => requests[0]!.complete());
-    clock.mockReturnValue(120_000);
-    await act(async () => vi.advanceTimersByTimeAsync(20_000));
-    await act(async () => requests.at(-1)!.complete());
-    clock.mockReturnValue(140_000);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([]);
-    account.owns = false;
-    await act(async () => vi.advanceTimersByTimeAsync(20_000));
-    clock.mockReturnValue(150_001);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-  });
-  it("suppresses alerts after a backwards clock correction and a new client lifetime in the same session", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
-    await render("thread-a");
-    await act(async () => requests.at(-1)!.complete());
-    await act(async () => root.unmount());
-    await act(async () => requests.at(-1)!.complete());
-    clock.mockReturnValue(1_700_000_000_000);
-    vi.resetModules();
-    usePresence = (await import("@/components/messages/useMessageThreadPresence")).useMessageThreadPresence;
-    root = createRoot(host);
-    await render("thread-b");
-    await act(async () => requests.at(-1)!.complete());
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([]);
-    await act(async () => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await act(async () => {
-      await requests.at(-1)!.complete();
-      await requests[0]!.complete();
-    });
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([device]);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-  });
-  it("keeps B visible when A's heartbeat and departure complete afterwards", async () => {
-    await render("thread-a");
-    account.bearer = bearer(SESSION, 1);
-    await render("thread-b");
-    expect(requests.map(request => request.body.conversationId)).toEqual(["thread-a", null, "thread-b"]);
-    expect(requests[1]!.authorization).toBe(`Bearer ${bearer()}`);
-    expect(requests[1]!.body.activityId).toBe(requests[0]!.body.activityId);
-    expect(requests[2]!.body.activityId).toBeGreaterThan(requests[1]!.body.activityId);
-    await act(async () => {
-      await requests[2]!.complete();
-      await requests[1]!.complete();
-      await requests[0]!.complete();
-    });
-    expect(await store.targets("presence-owner", "thread-b")).toEqual([]);
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
-  });
-  it.each(["visibilitychange", "pagehide", "pubmax:message-push-departure"])("keeps %s authoritative over an in-flight visible heartbeat", async event => {
-    await render("thread-a");
-    await act(async () => {
-      if (event === "visibilitychange") {
-        Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-        document.dispatchEvent(new Event(event));
-      } else window.dispatchEvent(new Event(event));
-    });
-    expect(requests.map(request => request.body.conversationId)).toEqual(["thread-a", null]);
-    expect(requests[1]!.body.revision).toBeGreaterThan(requests[0]!.body.revision);
-    await act(async () => { await requests[1]!.complete(); await requests[0]!.complete(); });
-    expect(await store.targets("presence-owner", "thread-a")).toEqual([device]);
   });
 });

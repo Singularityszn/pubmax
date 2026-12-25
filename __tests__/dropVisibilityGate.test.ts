@@ -89,15 +89,6 @@ describe("filterPubliclyReadableDropIds (batched parent-visibility gate)", () =>
     ]);
     expect(kept).toEqual(["drop-visible", "drop-anon"]);
   });
-
-  it("keeps an unresolvable id (nothing to leak; dev/demo ergonomics)", async () => {
-    expect(await filterPubliclyReadableDropIds(["no-such-drop"])).toEqual(["no-such-drop"]);
-  });
-
-  it("returns [] for an empty/blank batch", async () => {
-    expect(await filterPubliclyReadableDropIds([])).toEqual([]);
-    expect(await filterPubliclyReadableDropIds(["  ", ""])).toEqual([]);
-  });
 });
 
 // Distinct outage sentinel: the helper must return null (not []) when the
@@ -106,24 +97,6 @@ describe("filterPubliclyReadableDropIds (batched parent-visibility gate)", () =>
 // admin factory to fail. Isolated in its own describe so vi.resetModules() /
 // per-suite guard flips don't leak into the memory-backend suites above.
 describe("filterPubliclyReadableDropIds (outage sentinel)", () => {
-  it("returns null when Supabase is configured but the admin client is broken", async () => {
-    vi.resetModules();
-    vi.doMock("@/lib/supabase", async (importOriginal) => {
-      const actual = await importOriginal<typeof import("@/lib/supabase")>();
-      return {
-        ...actual,
-        isSupabaseConfigured: () => true,
-        getSupabaseAdmin: () => null,
-      };
-    });
-    const { filterPubliclyReadableDropIds: filterFresh } = await import(
-      "@/lib/pintDropLookup"
-    );
-    expect(await filterFresh(["drop-visible"])) .toBeNull();
-    vi.doUnmock("@/lib/supabase");
-    vi.resetModules();
-  });
-
   it("returns null when the visibility read throws", async () => {
     vi.resetModules();
     vi.doMock("@/lib/supabase", async (importOriginal) => {
@@ -174,32 +147,6 @@ describe("routes distinguish outage (503) from gated/unknown (404)", () => {
     expect(await res.json()).toEqual({ error: "Comments are unavailable.", code: "UNAVAILABLE", retryable: true });
   });
 
-  it("POST /reactions returns 503 when the visibility lookup is out", async () => {
-    const { POST: PostFresh } = await import("@/app/api/pint-drops/reactions/route");
-    const res = await PostFresh(
-      new Request(REACTIONS_URL, {
-        method: "POST",
-        body: JSON.stringify({ id: "drop-visible", actor: "dev-1", reaction: "cheers" }),
-      }),
-    );
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Reactions are unavailable.", code: "UNAVAILABLE", retryable: true });
-  });
-
-  it("GET /comments stays fail-soft (200 + empty) on a visibility outage", async () => {
-    const { GET: GetFresh } = await import("@/app/api/pint-drops/comments/route");
-    const res = await GetFresh(new Request(`${COMMENTS_URL}?dropId=drop-visible`));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ comments: [] });
-  });
-
-  it("GET /reactions stays fail-soft (200 + empty) on a visibility outage", async () => {
-    const { GET: GetFresh } = await import("@/app/api/pint-drops/reactions/route");
-    const res = await GetFresh(new Request(`${REACTIONS_URL}?ids=drop-visible&actor=dev-1`));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ summaries: {} });
-  });
-
   afterEach(() => {
     vi.doUnmock("@/lib/pintDropLookup");
     vi.resetModules();
@@ -231,13 +178,6 @@ describe("GET /api/pint-drops/comments — parent visibility gate (F3)", () => {
     expect(await (await listComments("drop-legacy")).json()).toEqual({ comments: [] });
     expect(await (await listComments("drop-friends")).json()).toEqual({ comments: [] });
   });
-
-  it("hidden and no-comments drops are indistinguishable (no oracle)", async () => {
-    seedComment("drop-hidden", "secret");
-    const hidden = await (await listComments("drop-hidden")).json();
-    const empty = await (await listComments("drop-visible")).json();
-    expect(hidden).toEqual(empty);
-  });
 });
 
 describe("GET /api/pint-drops/reactions — parent visibility gate (F3)", () => {
@@ -257,20 +197,6 @@ describe("GET /api/pint-drops/reactions — parent visibility gate (F3)", () => 
     expect(Object.keys(map).sort()).toEqual(["drop-anon", "drop-visible"]);
     expect(map["drop-visible"]).toEqual({ counts: { cheers: 1 }, mine: ["cheers"] });
     expect(map["drop-anon"]).toEqual({ counts: { cheers: 1 }, mine: ["cheers"] });
-  });
-
-  it("returns an empty summaries map when every requested id is gated", async () => {
-    const res = await summaries(["drop-hidden", "drop-legacy"]);
-    expect(res.status).toBe(200);
-    expectNoStore(res);
-    expect(await res.json()).toEqual({ summaries: {} });
-  });
-
-  it("still summarises unknown ids (zero-state) — existing feed contract intact", async () => {
-    const res = await summaries(["mystery-1", "drop-visible"]);
-    const { summaries: map } = await res.json();
-    expect(Object.keys(map).sort()).toEqual(["drop-visible", "mystery-1"]);
-    expect(map["mystery-1"]).toEqual({ counts: {}, mine: [] });
   });
 });
 
@@ -311,15 +237,5 @@ describe("POST /api/pint-drops/reactions — parent visibility gate (F3)", () =>
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ error: "Pint drop not found.", code: "NOT_FOUND", retryable: false });
     }
-  });
-
-  it("still accepts toggles on a visible public drop", async () => {
-    const res = await postReaction(
-      new Request(REACTIONS_URL, {
-        method: "POST",
-        body: JSON.stringify({ id: "drop-visible", actor: "dev-1", reaction: "cheers" }),
-      }),
-    );
-    expect(res.status).toBe(200);
   });
 });

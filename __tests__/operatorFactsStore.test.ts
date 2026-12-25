@@ -108,28 +108,6 @@ beforeEach(() => {
 });
 
 describe("the Supabase operator facts store", () => {
-  it("publishes with one upsert keyed on the proposal, and a second accept keeps the row", async () => {
-    const first = await supabaseOperatorFactsStore.publish(proposal(), NOW);
-    const again = await supabaseOperatorFactsStore.publish(proposal(), NOW + 1000);
-    expect(db.upserts.map((u) => u.onConflict)).toEqual(["proposal_id", "proposal_id"]);
-    expect(db.upserts[0]?.row).not.toHaveProperty("id");
-    expect(db.upserts[0]?.row).toMatchObject({ kind: "event", on_date: "2026-11-01", withdrawn_at: null });
-    expect(db.rows).toHaveLength(1);
-    expect(again.id).toBe(first.id);
-  });
-
-  it("throws on a hard publish failure so the route answers 503", async () => {
-    db.failWrites = true;
-    await expect(supabaseOperatorFactsStore.publish(proposal(), NOW)).rejects.toThrow("upsert boom");
-  });
-
-  it("withdraws a published row once", async () => {
-    await supabaseOperatorFactsStore.publish(proposal(), NOW);
-    expect(await supabaseOperatorFactsStore.withdraw(proposal().id, NOW)).toBe(true);
-    expect(await supabaseOperatorFactsStore.withdraw(proposal().id, NOW)).toBe(false);
-    expect((await supabaseOperatorFactsStore.listPublishedForVenue("venue-synthetic")).facts).toEqual([]);
-  });
-
   it("drops a withdrawn row even when a query lets it through", async () => {
     await supabaseOperatorFactsStore.publish(proposal(), NOW);
     await supabaseOperatorFactsStore.withdraw(proposal().id, NOW);

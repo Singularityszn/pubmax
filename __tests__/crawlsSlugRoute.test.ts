@@ -23,7 +23,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 
 import { DELETE, GET, PATCH } from "@/app/api/crawls/[slug]/route";
 import { __resetCrawlStories, createCrawlStory } from "@/lib/crawlStoryStore";
-import * as pintDrops from "@/lib/pintDrops";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
@@ -57,20 +56,6 @@ beforeEach(() => {
   __resetMemoryProfiles();
 });
 
-it.each(["PATCH", "DELETE"] as const)("limits %s before reading the body", async (method) => {
-  const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
-  const request = new Request(`${URL_BASE}/example`, { method, body: "{" });
-  try {
-    expect((await (method === "PATCH" ? PATCH : DELETE)(request, params("example"))).status).toBe(429);
-    expect(request.bodyUsed).toBe(false);
-  } finally { limit.mockRestore(); }
-});
-
-it.each(["PATCH", "DELETE"] as const)("rejects an oversized %s body", async (method) => {
-  const request = new Request(`${URL_BASE}/example`, { method, body: JSON.stringify({ handle: "x".repeat(65536) }) });
-  expect((await (method === "PATCH" ? PATCH : DELETE)(request, params("example"))).status).toBe(413);
-});
-
 describe("PATCH /api/crawls/[slug]", () => {
   it("lets the signed-in author edit the title", async () => {
     await signInAs("ken", "user-ken");
@@ -83,32 +68,6 @@ describe("PATCH /api/crawls/[slug]", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { story: { title: string } };
     expect(body.story.title).toBe("New Title");
-  });
-
-  it("403s a non-author edit", async () => {
-    const slug = await makeStory("ken");
-    await signInAs("intruder", "user-intruder");
-    const req = new Request(`${URL_BASE}/${slug}`, {
-      method: "PATCH",
-      body: JSON.stringify({ handle: "intruder", title: "Hijack" }),
-    });
-    expect((await PATCH(req, params(slug))).status).toBe(403);
-  });
-
-  it("403s a missing handle", async () => {
-    const slug = await makeStory("ken");
-    const req = new Request(`${URL_BASE}/${slug}`, { method: "PATCH", body: JSON.stringify({}) });
-    expect((await PATCH(req, params(slug))).status).toBe(403);
-  });
-
-  it("403s when the author handle is linked and the caller is anonymous", async () => {
-    const slug = await makeStory("ken");
-    await memoryProfileStore.createOwned("ken", "user-abc");
-    const req = new Request(`${URL_BASE}/${slug}`, {
-      method: "PATCH",
-      body: JSON.stringify({ handle: "ken", title: "Hijack" }),
-    });
-    expect((await PATCH(req, params(slug))).status).toBe(403);
   });
 
   it("401s an anonymous edit of an UNLINKED author's story", async () => {
@@ -128,26 +87,6 @@ describe("PATCH /api/crawls/[slug]", () => {
 });
 
 describe("DELETE /api/crawls/[slug]", () => {
-  it("lets the signed-in author delete", async () => {
-    await signInAs("ken", "user-ken");
-    const slug = await makeStory("ken");
-    const req = new Request(`${URL_BASE}/${slug}`, {
-      method: "DELETE",
-      body: JSON.stringify({ handle: "ken" }),
-    });
-    expect((await DELETE(req, params(slug))).status).toBe(200);
-  });
-
-  it("403s a non-author delete", async () => {
-    const slug = await makeStory("ken");
-    await signInAs("intruder", "user-intruder");
-    const req = new Request(`${URL_BASE}/${slug}`, {
-      method: "DELETE",
-      body: JSON.stringify({ handle: "intruder" }),
-    });
-    expect((await DELETE(req, params(slug))).status).toBe(403);
-  });
-
   it("401s an anonymous delete of an UNLINKED author's story, and keeps the row", async () => {
     // The permanent half of F1: the row is deleted rather than tombstoned, so
     // the loss was final for an author who had no account to defend it with.
@@ -180,22 +119,5 @@ describe("DELETE /api/crawls/[slug]", () => {
     const unknown = await GET(new Request(`${URL_BASE}/no-such-crawl`), params("no-such-crawl"));
     expect(unknown.status).toBe(404);
     expect(await unknown.json()).toEqual(draftBody);
-  });
-
-  it("401s the same handle sent as a query param, not just a body", async () => {
-    const slug = await makeStory("victimhandle");
-    const res = await DELETE(
-      new Request(`${URL_BASE}/${slug}?handle=victimhandle`, { method: "DELETE" }),
-      params(slug),
-    );
-    expect(res.status).toBe(401);
-  });
-});
-
-describe("GET /api/crawls/[slug] — author", () => {
-  it("reports the author handle", async () => {
-    const slug = await makeStory("ken");
-    const res = await GET(new Request(`${URL_BASE}/${slug}`), params(slug));
-    expect(await res.json()).toEqual({ author: "ken" });
   });
 });

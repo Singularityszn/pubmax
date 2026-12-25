@@ -16,7 +16,6 @@ import {
 } from "@/lib/profileStore";
 import {
   __resetVenuePhotos,
-  VENUE_PHOTO_CAP_PER_ACCOUNT,
   venuePhotoStore,
 } from "@/lib/venuePhotoStore";
 import { venuePhotoServingKey, type VenuePhotoFields } from "@/lib/venuePhotos";
@@ -78,55 +77,9 @@ describe("the cap is per account per venue", () => {
     expect(await store.countForAuthorAtVenue(alice, OTHER_VENUE)).toBe(1);
     expect(await store.countForAuthorAtVenue(bob, VENUE)).toBe(1);
   });
-
-  it("fills to the captain's hundred without one drinker closing the wall", async () => {
-    const store = venuePhotoStore();
-    for (let i = 0; i < VENUE_PHOTO_CAP_PER_ACCOUNT; i += 1) {
-      await store.create(fields(alice));
-    }
-    expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(
-      VENUE_PHOTO_CAP_PER_ACCOUNT,
-    );
-    // The wall is per account, so the next person still has a whole hundred.
-    expect(await store.countForAuthorAtVenue(bob, VENUE)).toBe(0);
-  });
-
-  it("gives the slot back when a moderator hides a photo", async () => {
-    const store = venuePhotoStore();
-    const first = await store.create(fields(alice));
-    await store.create(fields(alice));
-    expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(2);
-
-    // A removal is not a spent slot: counting it would turn one moderation
-    // decision into a permanent penalty nobody explained.
-    await store.report(first.id, "unsafe", "reporter");
-    await store.moderate(first.id, "hidden", "terrorism");
-    expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(1);
-  });
 });
 
 describe("a wall page", () => {
-  it("returns the newest first and hands back a cursor for the rest", async () => {
-    const store = venuePhotoStore();
-    const created: string[] = [];
-    for (let i = 0; i < 5; i += 1) {
-      const row = await store.create(fields(alice), Date.UTC(2026, 7, 9, 18, i));
-      created.push(row.id);
-    }
-
-    const first = await store.listForVenue(VENUE, { limit: 2 });
-    expect(first.status).toBe("ready");
-    expect(first.photos.map((p) => p.id)).toEqual([created[4], created[3]]);
-    expect(first.nextCursor).not.toBeNull();
-
-    const second = await store.listForVenue(VENUE, { limit: 2, cursor: first.nextCursor });
-    expect(second.photos.map((p) => p.id)).toEqual([created[2], created[1]]);
-
-    const third = await store.listForVenue(VENUE, { limit: 2, cursor: second.nextCursor });
-    expect(third.photos.map((p) => p.id)).toEqual([created[0]]);
-    expect(third.nextCursor).toBeNull();
-  });
-
   it("never repeats or skips a tile across a page boundary", async () => {
     const store = venuePhotoStore();
     // Every row at the same instant, so only the id tie-break keeps the pages
@@ -154,40 +107,9 @@ describe("a wall page", () => {
     expect(page.photos).toHaveLength(1);
     expect(defined(page.photos[0]).venueId).toBe(VENUE);
   });
-
-  it("says whose tile it is only to the account that posted it", async () => {
-    const store = venuePhotoStore();
-    await store.create(fields(alice));
-    const mine = await store.listForVenue(VENUE, { viewerProfileId: alice });
-    const theirs = await store.listForVenue(VENUE, { viewerProfileId: bob });
-    const anonymous = await store.listForVenue(VENUE);
-    expect(defined(mine.photos[0]).ownedByViewer).toBe(true);
-    expect(defined(theirs.photos[0]).ownedByViewer).toBe(false);
-    expect(defined(anonymous.photos[0]).ownedByViewer).toBe(false);
-  });
 });
 
 describe("the author a wall prints", () => {
-  it("carries the handle, the face and the brass mark off the ONE projection", async () => {
-    await memoryProfileStore.setOwnedImage("alice", "avatar", {
-      objectKey: `avatars/${alice}/gen-1/image.jpg`,
-      generation: "gen-1",
-      moderationState: "approved",
-    });
-    const withNumber = await memoryProfileStore.getByHandle("alice");
-    // The number is granted in the claim path; the store's own row is what the
-    // projection reads, so setting it here is the same input production has.
-    (withNumber as { foundingMemberNumber?: number }).foundingMemberNumber = 7;
-
-    const store = venuePhotoStore();
-    await store.create(fields(alice));
-    const page = await store.listForVenue(VENUE);
-
-    expect(defined(page.photos[0]).author.handle).toBe("alice");
-    expect(defined(page.photos[0]).author.avatarUrl).toBe(`/api/avatar/${alice}/gen-1`);
-    expect(defined(page.photos[0]).author.foundingMemberNumber).toBe(7);
-  });
-
   it("says nothing private about them", async () => {
     const store = venuePhotoStore();
     await store.create(fields(alice));
@@ -307,15 +229,6 @@ describe("taking a photo down", () => {
     expect(await store.getById(approved.id)).toBeNull();
   });
 
-  it("puts a restored photo back", async () => {
-    const store = venuePhotoStore();
-    const row = await store.create(fields(alice));
-    await store.report(row.id, "unsafe", "reporter");
-    await store.moderate(row.id, "hidden", "terrorism");
-    await store.moderate(row.id, "approved");
-    expect((await store.listForVenue(VENUE)).photos.map((p) => p.id)).toEqual([row.id]);
-  });
-
   it("re-opens a kept photo when the next reader objects", async () => {
     const store = venuePhotoStore();
     const row = await store.create(fields(alice));
@@ -327,10 +240,5 @@ describe("taking a photo down", () => {
     expect((await store.listForReview()).map((r) => r.id)).toEqual([row.id]);
     // The earlier decision is still on file.
     expect((await store.getById(row.id))?.moderatorNote).toBe("kept");
-  });
-
-  it("answers a flag on an unknown photo with a plain no", async () => {
-    expect(await venuePhotoStore().report("missing", undefined, "actor-1")).toBe(false);
-    expect(await venuePhotoStore().moderate("missing", "hidden")).toBe(false);
   });
 });

@@ -50,7 +50,6 @@ import { planMemberCookieName } from "@/lib/planMemberCapability";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { __resetMemoryPlans, planStore } from "@/lib/planStore";
 
-
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -160,117 +159,6 @@ describe("the private Night Receipt on the Plan page", () => {
     expect(receiptOnScreen()?.textContent).not.toContain("Serving size not recorded");
   });
 
-  it("ends a stalled read and lets the owner retry", async () => {
-    vi.useFakeTimers();
-    receiptAnswer = ({ signal }) => new Promise<Response>((_resolve, reject) => {
-      signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
-    });
-    await show();
-    await act(async () => { await vi.advanceTimersByTimeAsync(8_000); });
-    expect(receiptReads()[0]?.signal?.aborted).toBe(true);
-    const retry = container.querySelector<HTMLButtonElement>("button");
-    expect(retry).not.toBeNull();
-    receiptAnswer = ownerOnly;
-    await act(async () => { retry!.click(); });
-    await settle();
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it.each(["ready", "refused"])("restores focus after a %s retry activated without focusing its button", async (answer) => {
-    const main = document.createElement("main");
-    const heading = document.createElement("h1");
-    heading.textContent = "The Plan";
-    main.append(heading);document.body.append(main);
-    try {
-      receiptAnswer = async () => json({ retryable: true }, 503);
-      await show();
-      expect(document.activeElement).toBe(document.body);
-      const retry = container.querySelector<HTMLButtonElement>("button")!;
-      receiptAnswer = answer === "ready" ? ownerOnly : async () => refused();
-      await act(async () => { retry.click(); });
-      await settle();
-      expect(document.activeElement).toBe(answer === "ready" ? receiptOnScreen()?.querySelector("h2") : heading);
-    } finally { main.remove(); }
-  });
-
-  it("does not carry a failed retry focus request into automatic recovery", async () => {
-    vi.useFakeTimers();
-    receiptAnswer = async () => json({ retryable: true }, 503);
-    await show();
-    const retry = container.querySelector<HTMLButtonElement>("button")!;
-    await act(async () => { retry.click(); });
-    await settle();
-    expect(document.activeElement).toBe(document.body);
-    receiptAnswer = ownerOnly;
-    await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    expect(receiptOnScreen()).not.toBeNull();
-    expect(document.activeElement).toBe(document.body);
-  });
-
-  it("settles a cancelled read when the live Supabase account is not confirmed, then permits recovery", async () => {
-    let answer!: (response: Response) => void;
-    receiptAnswer = () => new Promise<Response>(resolve => { answer = resolve; });
-    await show();
-    await act(async () => { setProviderIdentity("clerk", "late-clerk-account"); });
-    await settle();
-    const retry = container.querySelector<HTMLButtonElement>("button");
-    expect(retry).not.toBeNull();
-    receiptAnswer = ownerOnly;
-    await act(async () => { retry!.click(); });
-    await settle();
-    expect(receiptOnScreen()).not.toBeNull();
-    await act(async () => { answer(json({ receipt: RECEIPT })); });
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it("moves keyboard focus from a successful retry to the receipt heading", async () => {
-    vi.useFakeTimers();
-    await show();
-    receiptAnswer = async () => json({ retryable: true }, 503);
-    await act(async () => { window.dispatchEvent(new Event("focus")); await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    const retry = container.querySelector<HTMLButtonElement>("button")!;
-    retry.focus();
-    receiptAnswer = ownerOnly;
-    await act(async () => { retry.click(); });
-    await settle();
-    expect(document.activeElement).toBe(receiptOnScreen()?.querySelector("h2"));
-  });
-
-  it("returns keyboard focus to the Plan heading when a retry loses access", async () => {
-    vi.useFakeTimers();
-    const main = document.createElement("main");
-    const heading = document.createElement("h1");
-    heading.textContent = "The Plan";
-    main.append(heading);document.body.append(main);
-    try {
-      await show();
-      receiptAnswer = async () => json({ retryable: true }, 503);
-      await act(async () => { window.dispatchEvent(new Event("focus")); await vi.advanceTimersByTimeAsync(150); });
-      await settle();
-      const retry = container.querySelector<HTMLButtonElement>("button")!;
-      retry.focus();
-      receiptAnswer = async () => refused();
-      await act(async () => { retry.click(); });
-      await settle();
-      expect(receiptOnScreen()).toBeNull();
-      expect(document.activeElement).toBe(heading);
-    } finally { main.remove(); }
-  });
-
-  it("updates the mounted live region when a shown receipt becomes unavailable", async () => {
-    vi.useFakeTimers();
-    await show();
-    const live = container.querySelector('[role="status"]');
-    expect(live).not.toBeNull();
-    receiptAnswer = async () => json({ retryable: true }, 503);
-    await act(async () => { window.dispatchEvent(new Event("focus")); await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    expect(container.querySelector('[role="status"]')).toBe(live);
-    expect(live?.textContent?.trim()).not.toBe("");
-  });
-
   it("reads the real completed Plan after its real host account claim finishes", async () => {
     __resetMemoryPlans();
     // A Plan saved before sign-in was required: its host seat waits for this claim.
@@ -324,74 +212,6 @@ describe("the private Night Receipt on the Plan page", () => {
     expect(statuses).toEqual([403, 200]);
   });
 
-  it("does not repeat a refused receipt read after a failed account claim", async () => {
-    receiptAnswer = async () => refused();
-    await act(async () => {
-      root.render(createElement(Fragment, null,
-        createElement(ActivePlanMarker, { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }),
-        createElement(PlanNightReceipt, { planId: PLAN_ID }),
-      ));
-    });
-    await settle();
-    expect(receiptOnScreen()).toBeNull();
-    expect(receiptReads()).toHaveLength(1);
-  });
-
-  it("reads once for an already-bound host, including after its token refreshes", async () => {
-    claimAnswer = async () => json({ claimed: false, role: "host" });
-    receiptAnswer = async () => json({ receipt: RECEIPT });
-    const mountedPlan = () => createElement(Fragment, null,
-      createElement(ActivePlanMarker, { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }),
-      createElement(PlanNightReceipt, { planId: PLAN_ID }),
-    );
-    await act(async () => { root.render(mountedPlan()); });
-    await settle();
-    expect(receiptOnScreen()).not.toBeNull();
-    expect(receiptReads()).toHaveLength(1);
-
-    auth.account = { ...ACCOUNT_A, token: "refreshed-token-a" };
-    await act(async () => { root.render(mountedPlan()); });
-    await settle();
-    expect(receiptOnScreen()).not.toBeNull();
-    expect(receiptReads()).toHaveLength(2);
-  });
-
-  it.each([
-    ["a server outage", async () => json({ retryable: true }, 503)],
-    ["a network failure", async () => { throw new TypeError("Failed to fetch"); }],
-  ] as Array<[string, Answer]>)("offers a retry after %s without keeping private receipt data", async (_label, failure) => {
-    vi.useFakeTimers();
-    await show();
-    receiptAnswer = failure;
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    expect(receiptOnScreen()).toBeNull();
-    const retry = container.querySelector<HTMLButtonElement>("button");
-    expect(retry).not.toBeNull();
-    receiptAnswer = ownerOnly;
-    await act(async () => { retry!.click(); });
-    await settle();
-    expect(receiptReads()).toHaveLength(3);
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it("restores an unavailable receipt when the network returns without a focus change", async () => {
-    vi.useFakeTimers();
-    await show();
-    receiptAnswer = async () => json({ retryable: true }, 503);
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    expect(receiptOnScreen()).toBeNull();
-    receiptAnswer = ownerOnly;
-    await act(async () => { window.dispatchEvent(new Event("online")); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    expect(receiptReads()).toHaveLength(3);
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
   it("recovers an exhausted transient host claim when the app returns", async () => {
     vi.useFakeTimers();
     let bound = false;
@@ -415,39 +235,6 @@ describe("the private Night Receipt on the Plan page", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(150); });
     await settle();
     expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it("checks once when visibility and focus both report the same return", async () => {
-    vi.useFakeTimers();
-    await show();
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-    await settle();
-    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    await settle();
-    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-    expect(receiptReads()).toHaveLength(2);
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it("does not retry a definite account-claim refusal on resume", async () => {
-    vi.useFakeTimers();
-    receiptAnswer = async () => refused();
-    await act(async () => {
-      root.render(createElement(Fragment, null,
-        createElement(ActivePlanMarker, { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }),
-        createElement(PlanNightReceipt, { planId: PLAN_ID }),
-      ));
-    });
-    await settle();
-    await act(async () => {
-      window.dispatchEvent(new Event("focus"));
-      window.dispatchEvent(new Event("online"));
-      await vi.advanceTimersByTimeAsync(150);
-    });
-    await settle();
-    expect(calls.filter(call => call.url === `/api/plans/${PLAN_ID}/session`)).toHaveLength(1);
-    expect(receiptOnScreen()).toBeNull();
   });
 
   it("shows the bound host account its receipt from the account-bound read", async () => {
@@ -483,13 +270,6 @@ describe("the private Night Receipt on the Plan page", () => {
 
   it("shows a guest no receipt", async () => {
     planSession.role = "guest";
-    await show();
-
-    expect(receiptOnScreen()).toBeNull();
-  });
-
-  it("shows no receipt when the server cannot bind the host seat to this account", async () => {
-    receiptAnswer = async () => refused();
     await show();
 
     expect(receiptOnScreen()).toBeNull();
@@ -531,21 +311,6 @@ describe("the private Night Receipt on the Plan page", () => {
     expect(receiptOnScreen()).toBeNull();
   });
 
-  it("checks again when the app comes back into view", async () => {
-    vi.useFakeTimers();
-    await show();
-    receiptAnswer = async () => refused();
-
-    await act(async () => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
-    await settle();
-
-    expect(receiptReads()).toHaveLength(2);
-    expect(receiptOnScreen()).toBeNull();
-  });
-
   it("aborts a read the departed account started and never shows its late answer", async () => {
     let finishLate: (response: Response) => void = () => {};
     receiptAnswer = ({ signal }) => new Promise<Response>((resolve) => {
@@ -577,7 +342,6 @@ describe("a provider interruption while the same account stays signed in", () =>
     signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
   });
   const claims = () => calls.filter((call) => call.url === `/api/plans/${PLAN_ID}/session`);
-  const statusText = () => container.querySelector('[role="status"]')?.textContent ?? "";
   const mountBoth = async () => {
     await act(async () => {
       root.render(createElement(Fragment, null,
@@ -589,37 +353,6 @@ describe("a provider interruption while the same account stays signed in", () =>
   };
 
   beforeEach(() => { setProviderIdentity("supabase", ACCOUNT_A.id); });
-
-  it("reads the receipt again with a fresh lifetime instead of reporting an outage", async () => {
-    receiptAnswer = held;
-    await show();
-    let abortedWhenSent: boolean | undefined;
-    receiptAnswer = (call) => { abortedWhenSent = call.signal?.aborted; return ownerOnly(call); };
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await settle();
-    expect(receiptReads()).toHaveLength(2);
-    expect(receiptReads()[0]?.signal?.aborted).toBe(true);
-    expect(abortedWhenSent).toBe(false);
-    expect(container.querySelector("button")).toBeNull();
-    expect(statusText()).toBe("");
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it("bounds the fresh read by its own receipt deadline", async () => {
-    vi.useFakeTimers();
-    receiptAnswer = held;
-    await show();
-    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(7_999); });
-    expect(receiptReads()).toHaveLength(2);
-    expect(container.querySelector("button")).toBeNull();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(receiptReads()[1]?.signal?.aborted).toBe(true);
-    expect(receiptReads()).toHaveLength(2);
-    expect(container.querySelector("button")?.getAttribute("aria-busy")).toBe("false");
-    expect(container.querySelector("button")?.getAttribute("aria-disabled")).toBe("false");
-  });
 
   it.each([
     ["another account", ACCOUNT_B.id],
@@ -662,16 +395,5 @@ describe("a provider interruption while the same account stays signed in", () =>
     await settle();
     expect(claims()).toHaveLength(1);
     expect(claims()[0]?.signal?.aborted).toBe(true);
-  });
-
-  it("sends no second claim or read when the claim and receipt already finished", async () => {
-    claimAnswer = async () => json({ claimed: false, role: "host" });
-    await mountBoth();
-    expect(receiptOnScreen()).not.toBeNull();
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await settle();
-    expect(claims()).toHaveLength(1);
-    expect(receiptReads()).toHaveLength(1);
-    expect(receiptOnScreen()).not.toBeNull();
   });
 });

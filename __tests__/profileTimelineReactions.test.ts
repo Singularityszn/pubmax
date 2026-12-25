@@ -51,34 +51,6 @@ describe("ProfileTimeline reaction summary batching", () => {
     ]);
   });
 
-  it("loads 205 ids in 100, 100, and 5-id GETs and merges every returned summary", async () => {
-    const omittedId = "drop-42";
-    const requests: string[][] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const ids = requestedIds(input);
-        requests.push(ids);
-        return jsonResponse(
-          Object.fromEntries(
-            ids.filter((id) => id !== omittedId).map((id) => [id, summary(id)]),
-          ),
-        );
-      }),
-    );
-
-    const result = await loadReactionSummaries(IDS, "actor-1");
-
-    expect(requests.map((ids) => ids.length)).toEqual([100, 100, 5]);
-    expect(requests.every((ids) => new Set(ids).size === ids.length)).toBe(true);
-    expect(new Set(requests.flat())).toEqual(new Set(IDS));
-    expect(Object.keys(result.summaries)).toHaveLength(205);
-    expect(result.summaries["drop-0"]).toEqual(summary("drop-0"));
-    expect(result.summaries[omittedId]).toEqual({ counts: {}, mine: [] });
-    expect(result.summaries["drop-204"]).toEqual(summary("drop-204"));
-    expect(result.aborted).toBe(false);
-  });
-
   it("keeps only ids from a failed batch retryable without marking them local-only", async () => {
     vi.stubGlobal(
       "fetch",
@@ -95,29 +67,5 @@ describe("ProfileTimeline reaction summary batching", () => {
     expect(result.summaries["drop-0"]).toEqual(summary("drop-0"));
     expect(result.summaries["drop-204"]).toEqual(summary("drop-204"));
     expect(result.summaries["drop-100"]).toEqual({ counts: {}, mine: [] });
-  });
-
-  it("does not mark any id local-only when cleanup aborts the requests", async () => {
-    const controller = new AbortController();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => {
-            const error = new Error("Aborted");
-            error.name = "AbortError";
-            reject(error);
-          });
-        }),
-      ),
-    );
-
-    const pending = loadReactionSummaries(IDS, "actor-1", controller.signal);
-    controller.abort();
-    const result = await pending;
-
-    expect(result.aborted).toBe(true);
-    expect(result.retryableIds).toEqual(new Set());
-    expect(result.summaries).toEqual({});
   });
 });

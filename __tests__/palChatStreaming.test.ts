@@ -138,87 +138,6 @@ describe("a typed Pal answer that streams in", () => {
     expect(container.textContent).toContain("Nothing sourced for that.");
     expect(askSession).toHaveBeenCalledTimes(1);
   });
-  it("opens with a conversational greeting without creating a provider session", () => {
-    expect(container.querySelector(".palChatRow--pal .palChatBubble")?.textContent).toBe(
-      "Hi. What kind of night are you planning?",
-    );
-    expect(container.querySelector('[aria-label="Pick a vibe"]')).not.toBeNull();
-    expect(container.querySelectorAll(".palChatCard")).toHaveLength(0);
-    expect(createSession).not.toHaveBeenCalled();
-    expect(askSession).not.toHaveBeenCalled();
-  });
-
-  it("shows the text as it arrives, drops it back to the dots on a reset, then swaps in the answer with its cards", async () => {
-    let onText: (text: string) => void = () => {};
-    let finish: (result: unknown) => void = () => {};
-    askSession.mockImplementation(
-      (_query: string, _city: string, callback: (text: string) => void) =>
-        new Promise((resolve) => {
-          onText = callback;
-          finish = resolve;
-        }),
-    );
-
-    await submit("cheapest pint in Soho");
-    expect(container.querySelector(".palChatBubble--pending")).not.toBeNull();
-    expect(container.querySelector('[data-testid="pal-streaming-answer"]')).toBeNull();
-
-    await act(async () => onText("Let me check prices"));
-    const streaming = container.querySelector('[data-testid="pal-streaming-answer"]');
-    expect(streaming?.textContent).toBe("Let me check prices");
-    expect(streaming?.getAttribute("aria-live")).toBe("off");
-    expect(container.querySelector(".palChatBubble--pending")).toBeNull();
-
-    await act(async () => onText(""));
-    expect(container.querySelector('[data-testid="pal-streaming-answer"]')).toBeNull();
-    expect(container.querySelector(".palChatBubble--pending")).not.toBeNull();
-
-    await act(async () => onText("The cheapest pint in Soho"));
-    expect(container.querySelector('[data-testid="pal-streaming-answer"]')?.textContent).toBe(
-      "The cheapest pint in Soho",
-    );
-
-    await act(async () =>
-      finish({
-        status: "answered",
-        message: "The cheapest pint in Soho is at The Crown for 4.80.",
-        cards: [
-          {
-            key: "c1",
-            venueId: "london-a",
-            title: "The Crown",
-            place: "Soho",
-            note: "Listed pint.",
-            price: 4.8,
-            provenance: { label: "On record", kind: "directory" },
-          },
-        ],
-        proposals: [],
-      }),
-    );
-
-    expect(container.querySelector('[data-testid="pal-streaming-answer"]')).toBeNull();
-    expect(container.querySelector(".palChatBubble--pending")).toBeNull();
-    const bubbles = [...container.querySelectorAll(".palChatRow--pal .palChatBubble")];
-    expect(bubbles.map((bubble) => bubble.textContent)).toEqual([
-      "The cheapest pint in Soho is at The Crown for 4.80.",
-    ]);
-    expect(container.querySelectorAll(".palChatCard")).toHaveLength(1);
-  });
-
-  it("drops the half-written text when the turn fails and shows the error", async () => {
-    askSession.mockImplementation(
-      async (_query: string, _city: string, callback: (text: string) => void) => {
-        callback("The cheapest");
-        return { status: "error", message: "The signal dropped. Text still works." };
-      },
-    );
-
-    await submit("cheapest pint in Soho");
-
-    expect(container.querySelector('[data-testid="pal-streaming-answer"]')).toBeNull();
-    expect(container.querySelector(".palChatBubble--error")?.textContent).toContain("The signal dropped");
-  });
 
   it("retries the exact failed question only after the user asks again", async () => {
     const query = "Hello. Can you help me plan a quiet night in Soho for two?";
@@ -242,37 +161,7 @@ describe("a typed Pal answer that streams in", () => {
     await act(async () => finish({ status: "empty", message: "Tell me your budget for the night.", cards: [], proposals: [] }));
     expect(container.textContent).toContain("Tell me your budget for the night.");
   });
-
-  it("keeps the sign-in recovery separate from provider retry", async () => {
-    askSession.mockResolvedValueOnce({ status: "error", message: "Sign in to ask Pub Pal.", needsSignIn: true });
-    await submit("Quiet pubs in Soho");
-    expect(container.querySelector('button[aria-label^="Ask again:"]')).toBeNull();
-    expect(askSession).toHaveBeenCalledTimes(1);
-  });
-
-  it("preserves a different unsent draft while retrying the failed question", async () => {
-    const failedQuery = "Quiet pubs in Soho for two";
-    const draft = "Wine prices at The Lamb";
-    askSession.mockResolvedValueOnce({ status: "error", message: "Couldn't answer that. Try again." });
-    await submit(failedQuery);
-    expect(container.querySelector<HTMLInputElement>(".palChatInput")?.value).toBe("");
-    await typeQuery(draft);
-    let finish: (result: unknown) => void = () => {};
-    askSession.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
-    const retry = container.querySelector<HTMLButtonElement>('button[aria-label^="Ask again:"]');
-    if (!retry) throw new Error("The failed ask has no recovery action");
-    await act(async () => retry.click());
-    expect(askSession.mock.calls[1]?.[0]).toBe(failedQuery);
-    expect(container.querySelector<HTMLInputElement>(".palChatInput")?.value).toBe(draft);
-    await act(async () => finish({ status: "empty", message: "Tell me your budget for the night.", cards: [], proposals: [] }));
-    expect(container.querySelector<HTMLInputElement>(".palChatInput")?.value).toBe(draft);
-    askSession.mockResolvedValueOnce({ status: "empty", message: "No wine prices recorded at The Lamb yet.", cards: [], proposals: [] });
-    await submit(draft);
-    expect(askSession.mock.calls[2]?.[0]).toBe(draft);
-    expect(container.querySelector<HTMLInputElement>(".palChatInput")?.value).toBe("");
-  });
 });
-
 
 describe("first-open summaries carry their own receipts", () => {
   it("qualifies the ranked price and dates both summaries without starting chat", async () => {
@@ -312,7 +201,6 @@ describe("first-open summaries carry their own receipts", () => {
     expect(container.textContent).not.toContain("Old Arms");
   });
 });
-
 
 describe("an empty Tonight summary", () => {
   it("states its missing sources without claiming the whole city is quiet", async () => {

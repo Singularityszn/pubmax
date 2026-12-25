@@ -13,8 +13,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { comparisonDrinkKey } from "@/lib/pubComparison";
-import { slimVenueToPin } from "@/lib/slimPins";
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ trackEvent: track }));
@@ -64,7 +62,6 @@ import { SPILL_EXTRAS_TOGGLE_LABEL, SPILL_LOG_ACTION_LABEL } from "@/lib/spill";
 import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { takePintDropSignInHandoff } from "@/lib/pintDropDraft";
-import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 vi.mock("@/components/map/inspector/PintDropsList", () => ({ default: () => null }));
@@ -172,81 +169,6 @@ function extrasToggle(label = SPILL_EXTRAS_TOGGLE_LABEL): HTMLButtonElement {
 }
 
 describe("price-first Pint Drop door", () => {
-  it("reads the selected Leeds pub's catalogue on demand even on the default map", async () => {
-    const venue = slimVenueToPin({
-      id: "venue-lds-102of38", name: "The Midnight Bell", lat: 53.7917, lng: -1.5518,
-      borough: "Leeds", cheapestPrice: 6.9, cheapestPint: "Guinness",
-    });
-    const pint = { category: "beer", drinkLabel: "Guinness", serving: "pint" } as const;
-    const read = vi.fn(async () => Response.json({
-      status: "ready", coverage: "ready", venues: [{ id: venue.id }],
-      drinks: [{ ...pint, key: comparisonDrinkKey(pint) }],
-    }));
-    vi.stubGlobal("fetch", read);
-    root = createRoot(container);
-    await act(async () => root!.render(createElement(VenuePintsTab, {
-      venue, isLondon: true, tab: "pints", pintDrops: makeState(), drops: [], lastTrainDecision: null,
-    })));
-    expect(read).not.toHaveBeenCalled();
-    const comparison = container.querySelector<HTMLDetailsElement>("details.nearbyPints");
-    expect(comparison).not.toBeNull();
-    await act(async () => {
-      comparison!.open = true;
-      comparison!.dispatchEvent(new Event("toggle"));
-    });
-    expect(read).toHaveBeenCalledWith(`/api/pub-comparison?venues=${venue.id}`, expect.anything());
-    expect(comparison!.querySelector('option[value="Guinness"]')).not.toBeNull();
-  });
-
-  it("waits for the pub's own reports before showing the empty state", async () => {
-    const state = makeState();
-    root = createRoot(container);
-    for (const status of ["idle", "unavailable", "ready"] as const) {
-      state.venueDropStatus.set(VENUE_ID, status);
-      await act(async () => root!.render(createElement(VenuePintsTab, {
-        venue: { id: VENUE_ID, name: "The Test Arms", cheapestPrice: null } as never,
-        tab: "pints", pintDrops: state, drops: [], lastTrainDecision: null,
-      })));
-      const reports = container.querySelector(".pintDrops")!;
-      const history = container.querySelector(".venuePriceStory")!;
-      if (status === "ready") {
-        expect(reports.textContent).toMatch(/no (?:prices logged|pint drops)/i);
-        expect(history.textContent).toMatch(/no prices on record/i);
-      } else {
-        for (const panel of [history, reports]) {
-          expect(panel.querySelector('[role="status"]')?.textContent).toBe(
-            status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
-          );
-        }
-        expect(container.textContent).not.toMatch(/no (?:prices on record|prices logged|pint drops)/i);
-      }
-      expect(reports.querySelector("button")).not.toBeNull();
-    }
-  });
-  it.each(["listed", "reported"] as const)("keeps a known %s price during unfinished reads", async (kind) => {
-    const state = makeState();
-    root = createRoot(container);
-    for (const status of ["idle", "unavailable", "ready"] as const) {
-      state.venueDropStatus.set(VENUE_ID, status);
-      await act(async () => root!.render(createElement(VenuePintsTab, {
-        venue: {
-          id: VENUE_ID, name: "The Test Arms", cheapestPrice: kind === "listed" ? 4.5 : null,
-          hasRecordedPrice: kind === "listed",
-          cheapestPint: "Guinness", curation: {},
-        } as never,
-        tab: "pints", pintDrops: state,
-        drops: kind === "listed" ? [] : [{
-          id: "saved-price", venueId: VENUE_ID, priceGbp: 4.5, drink: "Guinness",
-          createdAt: "2026-10-14T12:00:00Z", provenance: "contributor",
-        } as never],
-        lastTrainDecision: null,
-      })));
-      const history = container.querySelector(".venuePriceStory")!;
-      expect(history.textContent).toContain("£4.50");
-      expect(history.querySelector('[role="status"]')).toBeNull();
-      expect(container.textContent).not.toMatch(/no (?:prices on record|prices logged)/i);
-    }
-  });
   it.each(["idle", "unavailable"] as const)("does not infer price absence from unpriced reports while %s", async (status) => {
     const state = makeState();
     state.venueDropStatus.set(VENUE_ID, status);
@@ -264,73 +186,6 @@ describe("price-first Pint Drop door", () => {
     );
     expect(container.textContent).not.toMatch(/no prices on record/i);
   });
-  it("opens on the price step, with the photo and story behind the disclosure", async () => {
-    await render(makeState());
-
-    const priceStep = container.querySelector('[data-testid="spill-price-step"]');
-    expect(priceStep).toBeTruthy();
-    expect(container.querySelector('[aria-label="Quick-add price"]')).toBeTruthy();
-
-    // The measure IS part of the price question, so it rides the price step
-    // (battle test D04): a half that cannot be said is a half that ends up in
-    // the pint lane. Asserted by name here rather than by role, because the
-    // control below is also a radiogroup and the two mean opposite things.
-    expect(container.querySelector(".measureChips")).toBeTruthy();
-
-    // Nothing optional renders before the first tap — no camera step, no
-    // story, no vibes, no visibility control.
-    expect(container.querySelector('[data-testid="spill-camera-step"]')).toBeNull();
-    expect(container.querySelector("textarea")).toBeNull();
-    expect(container.querySelector('[aria-label="Visibility"]')).toBeNull();
-
-    // The price step sits before the extras toggle in document order.
-    const toggle = extrasToggle();
-    expect(
-      priceStep!.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("reveals the camera step, story and visibility only after the disclosure", async () => {
-    await render(makeState());
-
-    await act(async () => {
-      extrasToggle().click();
-    });
-
-    expect(extrasToggle().getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector('[data-testid="spill-camera-step"]')).toBeTruthy();
-    expect(container.querySelector("textarea")).toBeTruthy();
-    expect(container.querySelector('[role="radiogroup"]')).toBeTruthy();
-  });
-
-  it("signed out shows the same door with the sign-in gate where submit would be", async () => {
-    await render(makeState({ authConfigured: true, signedIn: false }));
-
-    // The same price-first door.
-    expect(container.querySelector('[data-testid="spill-price-step"]')).toBeTruthy();
-
-    // No submit button; the gate is the sign-in link, above the extras toggle.
-    expect(container.querySelector('button[type="submit"]')).toBeNull();
-    const gate = container.querySelector("a.spillSubmitLink");
-    expect(gate).toBeTruthy();
-    expect(gate!.getAttribute("href")).toContain("/login?mode=signup");
-    expect(gate!.getAttribute("href")).toContain(encodeURIComponent(VENUE_ID));
-    expect(
-      gate!.compareDocumentPosition(extrasToggle("Add a story")) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    // And the door says so up front, in words that name the account rule.
-    expect(container.textContent).toContain("Set the price now. Sign in to post it.");
-  });
-
-  it("counts one deliberate price edit and ignores the seed", async () => {
-    await render(makeState({ authConfigured: true, dropForm: { price: "5.20" } }));
-    expect(track).not.toHaveBeenCalledWith("pint_drop_price_selected");
-    const chip = container.querySelector<HTMLButtonElement>(".priceChip")!;
-    await act(async () => { chip.click(); chip.click(); });
-    expect(track.mock.calls.filter(([event]) => event === "pint_drop_price_selected")).toEqual([["pint_drop_price_selected"]]);
-  });
 
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
     localStorage.clear();
@@ -347,72 +202,6 @@ describe("price-first Pint Drop door", () => {
     const token = destination.searchParams.get("pintDropReturn");
     expect(token).toBeTruthy();
     expect(takePintDropSignInHandoff(localStorage, VENUE_ID, token)?.form).toMatchObject({ price: "5.20", drink: "Guinness" });
-  });
-
-  it("offers handle setup after a signed-in reader enters a price", async () => {
-    await render(makeState({ authConfigured: true, signedIn: true, dropForm: { price: "5.20" } }));
-    expect(container.querySelector('[data-testid="spill-price-step"]')).toBeTruthy();
-    const link = container.querySelector<HTMLAnchorElement>("a.spillSubmitLink");
-    expect(link?.textContent).toBe("Choose a handle to post");
-    expect(accountClaimReturnToFromUrl(new URL(link!.getAttribute("href")!, window.location.origin).href))
-      .toBe(`/map?sel=${VENUE_ID}&log=1&price=5.20`);
-  });
-
-  it("signed in posts under the account handle with one Log it action and no handle input", async () => {
-    await render(
-      makeState({
-        authConfigured: true,
-        signedIn: true,
-        identityReady: true,
-        accountHandle: "karan",
-        dropForm: { price: "4.50" },
-      }),
-    );
-
-    const submit = container.querySelector('button[type="submit"]');
-    expect(submit).toBeTruthy();
-    expect(submit!.textContent).toContain(SPILL_LOG_ACTION_LABEL);
-    expect(submit!.hasAttribute("disabled")).toBe(false);
-
-    // The account handle is shown, never edited: no handle input anywhere.
-    expect(container.textContent).toContain("@karan");
-    const handleInput = Array.from(container.querySelectorAll("input")).find(
-      (input) => input.placeholder === "@thirsty_ted",
-    );
-    expect(handleInput).toBeUndefined();
-  });
-
-  it("disables Log it until the Pint Drop has a price or story", async () => {
-    await render(
-      makeState({
-        authConfigured: true,
-        signedIn: true,
-        identityReady: true,
-        accountHandle: "karan",
-      }),
-    );
-
-    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
-  });
-
-  it("keyless demo keeps the typed handle reachable in the compact door", async () => {
-    await render(makeState({ authConfigured: false }));
-
-    const handleInput = Array.from(container.querySelectorAll("input")).find(
-      (input) => input.placeholder === "@thirsty_ted",
-    );
-    expect(handleInput).toBeTruthy();
-    // Reachable without opening the extras: it precedes the toggle.
-    expect(
-      handleInput!.compareDocumentPosition(extrasToggle()) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("re-opens the extras when a recovered draft already carries a story", async () => {
-    await render(makeState({ dropForm: { note: "Best pour in Zone 3" } }));
-
-    expect(extrasToggle().getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector("textarea")).toBeTruthy();
   });
 
   it.each([

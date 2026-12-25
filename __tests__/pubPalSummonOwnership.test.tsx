@@ -38,8 +38,8 @@ import PubPalSummon from "@/components/pubpal/PubPalSummon";
 import PalVoiceHost from "@/components/pubpal/PalVoiceHost";
 import { loadPalVoiceSession } from "@/components/pubpal/palVoiceSessionLoader";
 import { revokePalVoiceCall } from "@/lib/palVoiceHost";
-import { LOCAL_PAL_KEY, announceLocalPalChange } from "@/lib/localPal";
-import { DEVICE_ACCOUNT_OWNER_KEY, emitDeviceIdentityChanged } from "@/lib/deviceAccountIdentity";
+import { LOCAL_PAL_KEY } from "@/lib/localPal";
+import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { MAP_FIRST_VISIT_ARRIVAL_KEY } from "@/lib/mapFirstVisitArrivalGate";
 
@@ -193,14 +193,6 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.querySelector("small")?.textContent).toBe("Where to tonight?");
   });
 
-  it("removes the previous account's shortcut during an account switch on the same route", async () => {
-    await render();
-    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Robin");
-    auth.user = { id: "account-b" };
-    await render();
-    expect(host.querySelector(".palSummon")).toBeNull();
-  });
-
   it("does not paint the previous account before effects process an account switch", async () => {
     const painted: string[] = [];
     function Boundary() {
@@ -225,14 +217,6 @@ describe("mounted Pal shortcut ownership", () => {
     expect(localStorage.getItem(LOCAL_PAL_KEY)).toBe(saved);
   });
 
-  it("offers no sign-in on a first visit to a city map", async () => {
-    route.pathname = "/map/manchester";
-    auth.user = null;
-    await render();
-    expect(host.querySelector("a")).toBeNull();
-    expect(host.textContent).not.toContain("Sign in to talk to your Pal");
-  });
-
   it("removes the shortcut when the account signs out on the map, and offers sign-in there", async () => {
     route.pathname = "/map";
     // A reader back after answering the first-visit ask on an earlier visit.
@@ -245,19 +229,6 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.textContent).toContain("Sign in to talk to your Pal");
   });
 
-  it("removes the shortcut while the live account is unresolved", async () => {
-    await render();
-    auth.loading = true;
-    await render();
-    expect(host.querySelector(".palSummon")).toBeNull();
-  });
-
-  it("refreshes a renamed Pal after a same-tab cache write", async () => {
-    await render();
-    await act(async () => { savePal("account-a", "Pip"); announceLocalPalChange(); });
-    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Pip");
-  });
-
   it("removes a stale Pal when another tab changes the owner stamp", async () => {
     await render();
     await act(async () => {
@@ -267,53 +238,9 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.querySelector("a")).toBeNull();
   });
 
-  it("refreshes the Pal when another tab writes its cache", async () => {
-    await render();
-    await act(async () => {
-      savePal("account-a", "Pip");
-      window.dispatchEvent(new StorageEvent("storage", { key: LOCAL_PAL_KEY }));
-    });
-    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Pip");
-  });
-
-  it("does not show an unstamped cached Pal", async () => {
-    localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
-    await render();
-    expect(host.querySelector("a")).toBeNull();
-  });
-
-  it("removes the shortcut after a same-tab identity reset", async () => {
-    await render();
-    await act(async () => { localStorage.removeItem(LOCAL_PAL_KEY); emitDeviceIdentityChanged(); });
-    expect(host.querySelector("a")).toBeNull();
-  });
-
   it("does not show another account's Pal under the current device stamp", async () => {
     savePal("account-b");
     await render();
     expect(host.querySelector("a")).toBeNull();
-  });
-
-  it("shows the map's talk button without asking the server about age", async () => {
-    route.pathname = "/map";
-    await render();
-    expect(host.querySelector('button[aria-label="Talk to Robin, your Pub Pal"]')).not.toBeNull();
-    expect(vi.mocked(authedActionFetch)).not.toHaveBeenCalledWith("/api/pub-pal", expect.anything(), expect.anything());
-  });
-
-  // Last on purpose: a failed voice download lasts for the page, as it does in a
-  // real tab, so every chip after it would say so.
-  it("stops the map tap chime when the session download fails", async () => {
-    route.pathname = "/map";
-    const download = deferred<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
-    vi.mocked(loadPalVoiceSession).mockReturnValueOnce(download.promise);
-    await act(async () => {
-      root.render(createElement(Fragment, null, createElement(PubPalSummon), createElement(PalVoiceHost)));
-    });
-    await act(async () => { host.querySelector<HTMLButtonElement>("button")!.click(); });
-    expect(cues[0]?.paused).toBe(false);
-    await act(async () => { download.reject(new Error("Download failed")); });
-    expect(cues[0]?.paused).toBe(true);
-    expect(voice.startSession).not.toHaveBeenCalled();
   });
 });

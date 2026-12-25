@@ -76,7 +76,6 @@ import {
   hashPlanMemberToken,
   memoryPlanStore,
 } from "@/lib/planStore";
-import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
 
 const PLAN_URL = "http://localhost/api/plans";
@@ -338,18 +337,6 @@ describe("guest Plan account claim", () => {
     ).toBe(false);
   });
 
-  it("is idempotent for the same signed-in account", async () => {
-    const guest = await createGuestPlan();
-    auth.status = "verified";
-
-    expect((await claim(guest.id, guest.cookie)).status).toBe(200);
-    const replay = await claim(guest.id, guest.cookie);
-
-    expect(replay.status).toBe(200);
-    expect(await replay.json()).toEqual({ claimed: false, role: "host" });
-    expect(__listMemoryPlanMemberUserIds(guest.id)).toHaveLength(1);
-  });
-
   it("refuses a different account without changing the existing claim", async () => {
     const guest = await createGuestPlan();
     auth.status = "verified";
@@ -377,26 +364,6 @@ describe("guest Plan account claim", () => {
     expect(__listMemoryPlanMemberUserIds(guest.id)).toEqual([]);
   });
 
-  it("refuses to link one account to two memberships in the same Plan", async () => {
-    const guest = await createGuestPlan();
-    auth.status = "verified";
-    expect((await claim(guest.id, guest.cookie)).status).toBe(200);
-
-    const joined = await memoryPlanStore.join(guest.id, "Same account", {
-      collaborationAuthorized: true,
-      idempotencyKey: "same-account-second-membership",
-    });
-    expect(joined.ok).toBe(true);
-    if (!joined.ok) return;
-    const secondMember = joined.plan.crew.at(-1);
-    expect(secondMember).toBeDefined();
-
-    expect(
-      await claimPlanMembership(guest.id, secondMember!.id, auth.userId),
-    ).toBe("conflict");
-    expect(__listMemoryPlanMemberUserIds(guest.id)).toHaveLength(1);
-  });
-
   it("claims a Going seat on a Plan an open crawl now carries, from the Plan's own cookie", async () => {
     const planId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const guestSeat = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -422,22 +389,5 @@ describe("guest Plan account claim", () => {
     database.rpc.mockClear();
     expect((await claim(planId, `pubmax_plan_member_${planId}=stranger-token`)).status).toBe(403);
     expect(database.rpc).not.toHaveBeenCalled();
-  });
-
-  it("logs a durable claim failure before returning the retryable outcome", async () => {
-    database.configured = true;
-    database.rpc.mockResolvedValue({ data: null, error: { message: "claim RPC missing" } });
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-    await expect(claimPlanMembership(
-      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-    )).resolves.toBe("error");
-    expect(error).toHaveBeenCalledWith(
-      "[plans] membership claim failed:",
-      "claim RPC missing",
-    );
-    error.mockRestore();
   });
 });

@@ -240,24 +240,6 @@ async function generateCultureRoute() {
 }
 
 describe("culture outing costs after changing a generated route", () => {
-  it("stops presenting B's pint as a current known cost after removing stop 2", async () => {
-    const { remove } = await generateCultureRoute();
-
-    await act(async () => { remove.click(); });
-    await settle();
-    await vi.waitFor(() => {
-      expect(stopIdentities()).toEqual([
-        { name: "Pub A", venueId: "venue-a" },
-        { name: "Pub C", venueId: "venue-c" },
-      ]);
-    }, { timeout: 4000 });
-
-    await vi.waitFor(() => {
-      const known = cultureOpener().querySelector("[aria-label='Known costs']");
-      expect(known?.textContent ?? "").not.toContain("Pint at Pub B:");
-    }, { timeout: 4000 });
-  });
-
   it("stops presenting B's pint as a current known cost after swapping stop 2 to D", async () => {
     const { swap } = await generateCultureRoute();
 

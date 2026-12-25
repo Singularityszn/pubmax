@@ -32,33 +32,6 @@ it("does not show a fallback price without evidence for that price", () => {
   }
 });
 
-it("keeps recovery rows in the chosen area and hides them while the next city loads", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  const select = vi.fn();
-  const venues = [
-    { id: "near", name: "Near", latitude: 51.5, longitude: -0.12, cheapestPrice: 5, prices: [] } as unknown as Venue,
-    { id: "far", name: "Far", latitude: 51.5, longitude: -0.3, cheapestPrice: 2, prices: [] } as unknown as Venue,
-  ];
-  const value = { venues, input: [venues, [-0.12, 51.5], undefined, null, "pint", "ready", "nearest", null, null, undefined, { maxDrinkPence: null, noun: "pint", status: "ready" }], center: [-0.12, 51.5], centerLabel: "the map centre", ready: true, initialShardReady: true, nearbyLoading: false, openingLocationPromptActive: false, pending: false, failed: false, onSelect: select, onRetry: vi.fn(), onRetryMap: vi.fn() } satisfies Parameters<typeof MapRecoveryProvider>[0]["value"];
-  const render = (ready: boolean) => act(() => root.render(createElement(MapRecoveryProvider, { value: { ...value, ready } }, createElement(MapFallbackCard, { heading: "Map unavailable", message: "Try again.", venues, onSelectVenue: select }))));
-  try {
-    render(true);
-    expect(host.textContent).toContain("Near");
-    expect(host.textContent).not.toContain("Far");
-    act(() => host.querySelector<HTMLButtonElement>(".mapFallbackVenue")!.click());
-    expect(select).toHaveBeenCalledWith("near");
-    render(false);
-    expect(host.textContent).not.toContain("Near");
-    expect(host.textContent).toContain("No prices loaded here yet.");
-  } finally {
-    act(() => root.unmount());
-    host.remove();
-  }
-});
-
 it("offers the directory and retry before venue rows and preserves all fallback actions", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");

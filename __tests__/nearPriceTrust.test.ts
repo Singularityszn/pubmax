@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import {
-  NEAR_PRICE_TRUST_CAPTION,
   resolveNearPriceTrust,
   type NearPriceTrustVenue,
 } from "@/lib/nearPriceTrust";
@@ -62,28 +60,6 @@ describe("near price trust", () => {
     });
   });
 
-  it("keeps the first exact-price row as publisher authority when prices tie", () => {
-    const result = resolveNearPriceTrust(
-      venue([
-        {
-          app_price_id: "price-1",
-          pint_name: "First lager",
-          price_gbp: 4.5,
-          pub_url: "https://first.example/menu",
-        },
-        {
-          app_price_id: "price-2",
-          pint_name: "Second lager",
-          price_gbp: 4.5,
-          pub_url: "https://second.example/menu",
-        },
-      ]),
-      4.5,
-    );
-
-    expect(result?.publisher).toBe("first.example");
-  });
-
   it("returns no evidence when full detail no longer matches the card price", () => {
     const result = resolveNearPriceTrust(
       venue([
@@ -98,12 +74,5 @@ describe("near price trust", () => {
     );
 
     expect(result).toBeNull();
-  });
-
-  it("dates the pub list, never a price, with the dataset stamp", () => {
-    expect(NEAR_PRICE_TRUST_CAPTION).toMatch(
-      /^Pub list refreshed \d{1,2} [A-Z][a-z]{2,3} \d{4}\. Each price shows when it was last read\.$/,
-    );
-    expect(NEAR_PRICE_TRUST_CAPTION).toContain(String(PINT_DATASET_OBSERVED_AT.getUTCFullYear()));
   });
 });

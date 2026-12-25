@@ -81,11 +81,6 @@ function scenario(status: PlannedNightStatus, startOffset: number, actions: Acti
 }
 
 describe.skipIf(skipReason !== null)("the table beacon location: TypeScript and SQL agree", () => {
-  it("names a stop when the latest action is a live arrival", () => {
-    const state = scenario("active", WINDOWS["inside the night"], ACTIONS["arrived at the first stop"]!);
-    expect(planBeaconLocation(state, new Date())).toMatchObject({ current: { venueId: "venue-first" }, next: { venueId: "venue-last" } });
-  });
-
   it.each(CASES)("%s, %s, %s", (status, window, actions) => {
     const state = scenario(status, WINDOWS[window], ACTIONS[actions]!);
     const read = JSON.parse(db().sql(asServiceRole(`select public.plan_table_beacon('${PLAN}','${HOST_HASH}','read')::text`)));

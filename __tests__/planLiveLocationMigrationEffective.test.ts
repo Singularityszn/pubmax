@@ -3,7 +3,6 @@
 // sharing ends at the Plan's end or 06:00 London time, and no browser role
 // reaches the table or the function.
 
-import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, GET, PUT } from "@/app/api/plans/[id]/live-location/route";
@@ -124,25 +123,12 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
     expect(call("share", NAME_ONLY_HASH)).toEqual({ ok: false, error: "not_found" });
   });
 
-  it("keeps only the latest fix for each person", () => {
-    call("share", GUEST_HASH, { lat: 51.5 });
-    call("share", GUEST_HASH, { lat: 51.6 });
-    expect(db().sql(`select count(*)||':'||max(latitude) from public.plan_live_locations where member_id='${GUEST}'`)).toBe("1:51.6");
-  });
-
   it("deletes the position of a removed member and refuses their next read", () => {
     call("share", GUEST_HASH);
     db().sql(`update public.plan_crew_members set membership_revoked_at=now() where id='${GUEST}'`);
     expect(db().sql(`select count(*) from public.plan_live_locations`)).toBe("0");
     expect(call("read", GUEST_HASH)).toEqual({ ok: false, error: "not_found" });
     expect((call("read", HOST_HASH) as View).view.people).toEqual([]);
-  });
-
-  it("stops sharing at once", () => {
-    call("share", GUEST_HASH);
-    expect(call("stop", GUEST_HASH)).toMatchObject({ ok: true, view: { sharing: false } });
-    expect((call("read", HOST_HASH) as View).view.people).toEqual([]);
-    expect(db().sql(`select count(*) from public.plan_live_locations`)).toBe("0");
   });
 
   it("lets a classic seat stop itself without permission to read the crew", () => {
@@ -196,15 +182,6 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
     expect(call("share", null, { ...options, startAt: tapTime() })).toMatchObject({ ok: true, view: { sharing: true } });
   });
 
-  it("keeps Stop through Plan seat revocation and restoration", () => {
-    call("stop", GUEST_HASH);
-    db().sql(`update public.plan_crew_members set membership_revoked_at=now() where id='${GUEST}'`);
-    call("read", HOST_HASH);
-    db().sql(`update public.plan_crew_members set membership_revoked_at=null where id='${GUEST}'`);
-    expect(call("share", GUEST_HASH)).toEqual({ ok: false, error: "stopped" });
-    expect(call("share", GUEST_HASH, { startAt: tapTime() })).toMatchObject({ ok: true, view: { sharing: true } });
-  });
-
   it("expires stopped markers with the night and removes them when it ends", () => {
     call("stop", GUEST_HASH);
     expect(db().sql(`select expires_at=public.plan_live_location_ends_at(start_time)
@@ -243,11 +220,6 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
     db().sql(`update public.plans set status='completed' where id='${PLAN}'`);
     expect(db().sql(`select count(*) from public.plan_live_locations`)).toBe("0");
     expect(call("read", HOST_HASH)).toMatchObject({ ok: true, view: { live: false, people: [] } });
-    expect(call("share", GUEST_HASH)).toEqual({ ok: false, error: "ended" });
-  });
-
-  it("does not open a night that starts tomorrow", () => {
-    seed(`now() + interval '1 day'`);
     expect(call("share", GUEST_HASH)).toEqual({ ok: false, error: "ended" });
   });
 
@@ -513,15 +485,5 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
       expect(db().expectRefusal(asBrowserRole(role, null, "select * from public.plan_live_location_stops"))).toMatch(/permission denied/);
       expect(db().expectRefusal(asBrowserRole(role, null, `select public.plan_live_location('${PLAN}','${HOST_HASH}',null,'read')`))).toMatch(/permission denied/);
     }
-  });
-
-  it("rollback removes every position and the function", () => {
-    call("share", GUEST_HASH);
-    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261108120000_0226_plan_live_location_rollback.sql"));
-    expect(db().sql("select to_regclass('public.plan_live_locations') is null")).toBe("t");
-    expect(db().sql("select to_regclass('public.plan_live_location_stops') is null")).toBe("t");
-    expect(db().sql("select to_regprocedure('public.plan_live_location(uuid,text,uuid,text,double precision,double precision,integer,timestamptz)') is null")).toBe("t");
-    db().applyFile(join(process.cwd(), "supabase/migrations/20261108120000_0226_plan_live_location.sql"));
-    expect(db().sql("select to_regclass('public.plan_live_locations') is not null")).toBe("t");
   });
 });

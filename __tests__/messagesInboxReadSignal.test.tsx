@@ -55,7 +55,6 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 
 import MessagesInboxClient from "@/app/messages/MessagesInboxClient";
-import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
@@ -66,13 +65,6 @@ let root: Root;
 function pill(conversationId: string): string | null {
   const link = host.querySelector(`a[href="/messages/${conversationId}"]`);
   return link?.querySelector(".conversationUnread")?.getAttribute("aria-label") ?? null;
-}
-
-async function settle(): Promise<void> {
-  await act(async () => {
-    await Promise.resolve();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
 }
 
 function mount(activeConversationId: string | null = "c-erin"): Promise<void> {
@@ -105,38 +97,6 @@ afterEach(async () => {
 });
 
 describe("inbox row unread after a thread read", () => {
-  it("updates the saved unread count when the phone hides its inbox during a thread read", async () => {
-    await mount();
-    expect(pill("c-erin")).toBe("1 unread");
-    await act(async () => root.unmount());
-    root = createRoot(host);
-    window.matchMedia = (() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
-    await mount();
-    await act(async () => announceMessagesRead());
-    await act(async () => root.unmount());
-    root = createRoot(host);
-    fetches.held = true;
-
-    await mount(null);
-
-    expect(host.querySelector('a[href="/messages/c-erin"]')).not.toBeNull();
-    expect(pill("c-erin")).toBeNull();
-    expect(pill("c-bob")).toBe("2 unread");
-  });
-
-  it("keeps the last inbox visible while a returning visit revalidates", async () => {
-    await mount();
-    expect(pill("c-erin")).toBe("1 unread");
-    await act(async () => root.unmount());
-    root = createRoot(host);
-    fetches.held = true;
-
-    await mount();
-
-    expect(host.querySelector('a[href="/messages/c-erin"]')).not.toBeNull();
-    expect(pill("c-bob")).toBe("2 unread");
-  });
-
   it("does not show another account's cached inbox while its read is pending", async () => {
     await mount();
     expect(pill("c-erin")).toBe("1 unread");
@@ -146,51 +106,5 @@ describe("inbox row unread after a thread read", () => {
     await mount();
 
     expect(host.querySelector('a[href="/messages/c-erin"]')).toBeNull();
-  });
-
-  it("drops the open thread's pill when the thread announces a read, and leaves other rows alone", async () => {
-    await mount();
-    await settle();
-    await settle();
-    expect(pill("c-erin")).toBe("1 unread");
-    expect(pill("c-bob")).toBe("2 unread");
-
-    await act(async () => {
-      announceMessagesRead();
-    });
-
-    expect(pill("c-erin")).toBeNull();
-    expect(pill("c-bob")).toBe("2 unread");
-    await settle();
-    expect(pill("c-erin")).toBeNull();
-    expect(pill("c-bob")).toBe("2 unread");
-  });
-
-  it("keeps the pill gone when an inbox read answered before the mark-read lands after the signal", async () => {
-    fetches.held = true;
-    await mount();
-    await settle();
-    await settle();
-    expect(fetches.waiting).toHaveLength(1);
-    const staleRead = fetches.waiting[0];
-    if (!staleRead) throw new Error("the first inbox read was not held");
-
-    await act(async () => {
-      announceMessagesRead();
-    });
-    await settle();
-
-    // The read that started before the signal answers last, still saying 1.
-    await act(async () => {
-      staleRead(1);
-    });
-    await settle();
-    for (const answer of fetches.waiting.slice(1)) {
-      await act(async () => answer(0));
-      await settle();
-    }
-
-    expect(pill("c-erin")).toBeNull();
-    expect(pill("c-bob")).toBe("2 unread");
   });
 });

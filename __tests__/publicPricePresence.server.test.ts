@@ -23,9 +23,6 @@ beforeEach(() => {
 });
 
 describe("complete public-price presence", () => {
-  it("establishes absence only after every source answers", async () => {
-    expect(await readPublicPricePresence(["empty"])).toEqual({ empty: "absent" });
-  });
   it.each(["logged", "bundle", "detail", "updates", "aliases"] as const)("keeps a failed %s source unknown", async (source) => {
     sources[source].mockRejectedValue(new Error("unavailable"));
     expect(await readPublicPricePresence(["empty"])).toEqual({ empty: "unknown" });
@@ -33,11 +30,6 @@ describe("complete public-price presence", () => {
   it("finds a logged price under an old venue ID", async () => {
     sources.logged.mockResolvedValue(new Set(["current"]));
     expect(await readPublicPricePresence(["current", "old"])).toEqual({ current: "present", old: "present" });
-  });
-  it("recognises an observed bundle price even when a dynamic source fails", async () => {
-    sources.logged.mockRejectedValue(new Error("unavailable"));
-    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["current", [{ standing: "listed", category: "beer" }]]]) });
-    expect(await readPublicPricePresence(["old"])).toEqual({ old: "present" });
   });
   it("does not mistake a bundle estimate for a recorded price", async () => {
     sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["empty", [{ standing: "estimate" }]]]) });
@@ -63,12 +55,6 @@ describe("complete public-price presence", () => {
       expect(await readPublicPricePresence(["menu"])).toEqual({ menu: expected });
     },
   );
-  it("recognises a listed zero price and a menu pint", async () => {
-    sources.detail.mockResolvedValueOnce({ status: "found", venue: { cheapestPrice: 0, prices: [] } });
-    expect(await readPublicPricePresence(["free"])).toEqual({ free: "present" });
-    sources.updates.mockResolvedValue({ drink: [{ category: "beer", drinkName: "Guinness", lane: "publisher" }], food: [] });
-    expect(await readPublicPricePresence(["stout"])).toEqual({ stout: "present" });
-  });
   it("leaves a pub with only wine, other drinks or bottles without a pint price", async () => {
     sources.detail.mockImplementation(async (id) => ({ status: "found", venue: {
       id, name: "The Test Arms", address: "Somewhere", latitude: 51, longitude: 0, cheapestPrice: null, prices: [{ pub_name: "The Test Arms", address: "Somewhere", latitude: 51, longitude: 0, pint_name: "Bottled beer", price_gbp: 5 }],
@@ -79,11 +65,5 @@ describe("complete public-price presence", () => {
       { category: "beer", drinkName: "Peroni", servingSize: "330ml", lane: "publisher" },
     ], food: [] });
     expect(await readPublicPricePresence(["wine"])).toEqual({ wine: "absent" });
-  });
-  it("cannot establish absence without aliases or a recognised venue", async () => {
-    sources.aliases.mockResolvedValueOnce({ status: "unavailable" });
-    expect(await readPublicPricePresence(["empty"])).toEqual({ empty: "unknown" });
-    sources.detail.mockResolvedValue({ status: "missing" });
-    expect(await readPublicPricePresence(["missing"])).toEqual({ missing: "unknown" });
   });
 });

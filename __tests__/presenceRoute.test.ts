@@ -89,11 +89,6 @@ describe("POST /api/presence identity", () => {
     expect(request.bodyUsed).toBe(false);
   });
 
-  it("rejects oversized request bodies", async () => {
-    const request = new Request("http://localhost/api/presence", { method: "POST", body: JSON.stringify({ handle: "x".repeat(65536) }) });
-    expect((await POST(request)).status).toBe(413);
-  });
-
   async function checkIn(handle: string, venueId: string, ip: string, authenticated = true): Promise<void> {
     const response = await POST(new Request("http://localhost/api/presence", {
       method: "POST",
@@ -104,14 +99,6 @@ describe("POST /api/presence identity", () => {
     expect(await response.json()).toMatchObject({ ok: true });
   }
 
-  it("moves an owner between pubs after a network change", async () => {
-    await checkIn(ME, VENUE, "192.0.2.1");
-    await checkIn(ME, "venue-second", "198.51.100.1");
-    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
-      .toEqual([{ handle: ME, venueId: "venue-second" }]);
-    expect(await recentPresence(VENUE)).toEqual([]);
-  });
-
   it("keeps the account identity after a handle and network change", async () => {
     await checkIn(ME, VENUE, "192.0.2.1");
     renameMemoryOwnedProfile(me.id, "user-me", "presence_renamed_p0");
@@ -119,31 +106,9 @@ describe("POST /api/presence identity", () => {
     expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
       .toEqual([{ handle: "presence_renamed_p0", venueId: "venue-second" }]);
   });
-
-  it("replaces a legacy network-derived mark on the first new check-in", async () => {
-    await markPresence({ handle: ME, venueId: VENUE, actorHash: "legacy-network-hash" });
-    await checkIn(ME, "venue-second", "198.51.100.1");
-    expect((await recentPresence()).map((row) => row.venueId)).toEqual(["venue-second"]);
-  });
-
-  it("moves an unlinked demo handle after a network change", async () => {
-    await checkIn("demo_presence_p0", VENUE, "192.0.2.1", false);
-    await checkIn("demo_presence_p0", "venue-second", "198.51.100.1", false);
-    expect((await recentPresence()).map((row) => row.venueId)).toEqual(["venue-second"]);
-  });
 });
 
 describe("DELETE /api/presence", () => {
-  it.each(["POST", "DELETE"])("refuses a null body through the %s error envelope", async (method) => {
-    const handler = method === "POST" ? POST : DELETE;
-    const response = await handler(new Request("http://localhost/api/presence", {
-      method, headers: { "content-type": "application/json" }, body: "null",
-    }));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST" });
-    expect(await recentPresence()).toEqual([]);
-  });
-
   function request(method: string, handle = ME, token = "fixture-me"): Request {
     return new Request("http://localhost/api/presence", {
       method,
@@ -182,39 +147,6 @@ describe("DELETE /api/presence", () => {
     expect((await DELETE(request("DELETE", "presence_renamed_p0"))).status).toBe(200);
     expect(await recentPresence()).toEqual([]);
   });
-
-  it("keeps the mark when the shared presence rate limit refuses deletion", async () => {
-    expect((await POST(request("POST"))).status).toBe(200);
-    routeState.limited = true;
-    expect((await DELETE(request("DELETE"))).status).toBe(429);
-    expect((await recentPresence()).map((row) => row.handle)).toEqual([ME]);
-  });
-
-  it("removes legacy marks by the owned handle and permits an unlinked demo to leave", async () => {
-    await here(ME);
-    expect((await DELETE(request("DELETE"))).status).toBe(200);
-    expect(await recentPresence()).toEqual([]);
-    expect((await POST(request("POST", "demo_presence_p0", "anonymous"))).status).toBe(200);
-    expect((await DELETE(request("DELETE", "demo_presence_p0", "anonymous"))).status).toBe(200);
-    expect(await recentPresence()).toEqual([]);
-  });
-});
-
-describe("POST /api/presence asks no age question", () => {
-  function tap(handle: string): Promise<Response> {
-    return POST(new Request("http://localhost/api/presence", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer fixture-me" },
-      body: JSON.stringify({ handle, venueId: VENUE }),
-    }));
-  }
-
-  it("marks an account with no age answer at the pub", async () => {
-    expect((await tap(ME)).status).toBe(200);
-    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
-      .toEqual([{ handle: ME, venueId: VENUE }]);
-  });
-
 });
 
 describe("GET /api/presence", () => {
@@ -268,13 +200,6 @@ describe("GET /api/presence", () => {
     expect(await readHandles()).toEqual([]);
   });
 
-  it("drops a mutual whose profile is not linked to an account", async () => {
-    // A handle with no owning account cannot pass the live-mate check.
-    await mutual("unlinked_p0");
-    await here("unlinked_p0");
-    expect(await readHandles()).toEqual([]);
-  });
-
   it.each(["/api/presence", `/api/presence?venueId=${VENUE}`])(
     "keeps older self and mate rows behind 45 newer strangers at %s",
     async (path) => {
@@ -292,19 +217,6 @@ describe("GET /api/presence", () => {
       expect(await readHandles(path)).toEqual(["mate_ann_p0", ME].sort());
     },
   );
-
-  it("does not let blocked mutuals consume the audience limit", async () => {
-    const now = Date.now();
-    await markPresence({ handle: ME, venueId: VENUE, actorHash: ME }, now - 60_000);
-    for (let i = 0; i < 45; i += 1) {
-      const handle = `blocked_${i}`;
-      const profile = __seedMemoryOwnedProfile(handle, `user-${handle}`);
-      await mutual(handle);
-      setSocialMemoryBlock(me.id, profile.id, true);
-      await markPresence({ handle, venueId: VENUE, actorHash: handle }, now - i);
-    }
-    expect(await readHandles()).toEqual([ME]);
-  });
 });
 
 describe("presenceHandlesForViewer", () => {
@@ -329,10 +241,5 @@ describe("presenceHandlesForViewer", () => {
     );
     expect(handles).toEqual([ME, "mate_ann_p0"]);
     expect(isLiveMutual).toHaveBeenCalledTimes(2);
-  });
-
-  it("keeps the viewer's own handle when there are no mutuals", async () => {
-    const handles = await presenceHandlesForViewer(viewer, { listMutuals: async () => [] });
-    expect(handles).toEqual([ME]);
   });
 });

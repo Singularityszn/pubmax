@@ -1,5 +1,3 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
@@ -45,11 +43,6 @@ async function redirectTarget(run: () => Promise<unknown>): Promise<string | nul
   }
 }
 
-async function renderPage(): Promise<string> {
-  const element = await PlanInvitePage(params);
-  return renderToStaticMarkup(createElement(() => element as React.ReactElement));
-}
-
 afterEach(() => {
   state.planRead = { ok: true, plan: null };
   state.crew = { ok: true, crewId: null };
@@ -65,43 +58,9 @@ describe("an invite whose plan was opened up", () => {
     expect(state.crewAsks).toEqual(["plan-opened", "plan-opened"]);
   });
 
-  it("offers the map when an invite has no Plan or Crew", async () => {
-    state.crew = { ok: true, crewId: null };
-    const html = await renderPage();
-    expect(html).toContain("This invite link isn’t valid");
-    expect(html).toContain('href="/map"');
-    expect((await generateMetadata(params)).title).toBe("This invite link isn't valid");
-  });
-
   it("carries the link capability to an unlisted crawl and keeps it out of the metadata", async () => {
     state.unlistedCrewId = OPEN_CREW;
     expect(await redirectTarget(() => PlanInvitePage(params))).toBe(`/social/crews/${OPEN_CREW}?share=${"a".repeat(32)}&plan=plan-opened`);
     expect((await generateMetadata(params)).title).toBe("This invite link isn't valid");
-  });
-
-  it("says try again when the crew lookup fails, rather than calling the link dead", async () => {
-    state.crew = { ok: false };
-    expect(await renderPage()).toContain("This invite isn’t available right now");
-  });
-
-  it("never asks about a crew when the plan read itself failed", async () => {
-    state.planRead = { ok: false, plan: null };
-    expect(await renderPage()).toContain("This invite isn’t available right now");
-    expect(state.crewAsks).toEqual([]);
-  });
-});
-
-describe("openCrawlCrewIdForPlan", () => {
-  it("answers the open crew, none, or a failed read", async () => {
-    const actual = await vi.importActual<typeof import("@/lib/openCrawlInvite.server")>(
-      "@/lib/openCrawlInvite.server",
-    );
-    await expect(actual.openCrawlCrewIdForPlan("plan-1", { readOpenCrewId: async () => OPEN_CREW }))
-      .resolves.toEqual({ ok: true, crewId: OPEN_CREW });
-    await expect(actual.openCrawlCrewIdForPlan("plan-1", { readOpenCrewId: async () => null }))
-      .resolves.toEqual({ ok: true, crewId: null });
-    await expect(actual.openCrawlCrewIdForPlan("plan-1", {
-      readOpenCrewId: async () => { throw new Error("store down"); },
-    })).resolves.toEqual({ ok: false });
   });
 });

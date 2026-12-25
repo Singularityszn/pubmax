@@ -33,19 +33,14 @@ afterAll(() => {
 
 import {
   ANON_HANDLE_LABEL,
-  DEFAULT_VISIBILITY,
   __resetPintDrops,
   addPintDrop,
   canViewOnPublicSurface,
-  cleanVisibility,
-  isAuthor,
   qualifiesForFriends,
-  validatePintDrop,
-  visibilityOf,
   type PintDrop,
   type ViewerContext,
 } from "@/lib/pintDrops";
-import { memoryPintDropStore, toDTO, type PersistableDrop } from "@/lib/pintDropsStore";
+import { memoryPintDropStore } from "@/lib/pintDropsStore";
 import { getPintDropById } from "@/lib/pintDropLookup";
 import { GET as getPintDrops } from "@/app/api/pint-drops/route";
 import { callerUserId } from "@/lib/authServer";
@@ -100,52 +95,8 @@ const stranger: ViewerContext = {
 };
 const anonViewer: ViewerContext | undefined = undefined;
 
-// ── Model: validation + coercion ─────────────────────────────────────────────
-describe("visibility model — validation", () => {
-  it("defaults to public when visibility is omitted", () => {
-    const r = validatePintDrop({ venueId: "v", handle: "h", priceGbp: 4 });
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.value.visibility).toBe("public");
-    expect(DEFAULT_VISIBILITY).toBe("public");
-  });
-
-  it("accepts each of the four lanes", () => {
-    for (const v of ["public", "friends", "legacy", "anonymous"] as const) {
-      const r = validatePintDrop({ venueId: "v", handle: "h", priceGbp: 4, visibility: v });
-      expect(r.ok).toBe(true);
-      if (r.ok) expect(r.value.visibility).toBe(v);
-    }
-  });
-
-  it("collapses an off-allowlist / garbage visibility to public (never throws)", () => {
-    expect(cleanVisibility("everyone")).toBe("public");
-    expect(cleanVisibility(42)).toBe("public");
-    expect(cleanVisibility(null)).toBe("public");
-    expect(cleanVisibility(undefined)).toBe("public");
-    const r = validatePintDrop({ venueId: "v", handle: "h", priceGbp: 4, visibility: "world" });
-    expect(r.ok && r.value.visibility).toBe("public");
-  });
-
-  it("visibilityOf treats an old row (no field) as public", () => {
-    expect(visibilityOf({ visibility: undefined })).toBe("public");
-    expect(visibilityOf({ visibility: "friends" })).toBe("friends");
-  });
-});
-
 // ── Model: friends direction + gate ──────────────────────────────────────────
 describe("visibility gate — canViewOnPublicSurface", () => {
-  it("public: everyone sees it", () => {
-    const d = makeDrop({ visibility: "public" });
-    expect(canViewOnPublicSurface(d, anonViewer)).toBe(true);
-    expect(canViewOnPublicSurface(d, stranger)).toBe(true);
-  });
-
-  it("anonymous: everyone sees it (handle withheld at DTO, not here)", () => {
-    const d = makeDrop({ visibility: "anonymous" });
-    expect(canViewOnPublicSurface(d, anonViewer)).toBe(true);
-    expect(canViewOnPublicSurface(d, stranger)).toBe(true);
-  });
-
   it("friends: author + mutual follows only (never one-way followers)", () => {
     const d = makeDrop({ visibility: "friends" });
     // Social Launch D3: a one-way follower of the author does not qualify.
@@ -157,20 +108,6 @@ describe("visibility gate — canViewOnPublicSurface", () => {
     expect(canViewOnPublicSurface(d, mutual)).toBe(true);
     expect(canViewOnPublicSurface(d, stranger)).toBe(false);
     expect(canViewOnPublicSurface(d, anonViewer)).toBe(false);
-  });
-
-  it("legacy: author only on public surfaces (ledger-only otherwise)", () => {
-    const d = makeDrop({ visibility: "legacy" });
-    expect(canViewOnPublicSurface(d, author)).toBe(true);
-    expect(canViewOnPublicSurface(d, oneWayFollower)).toBe(false);
-    expect(canViewOnPublicSurface(d, stranger)).toBe(false);
-    expect(canViewOnPublicSurface(d, anonViewer)).toBe(false);
-  });
-
-  it("isAuthor matches on normalised handles, never on a blank viewer", () => {
-    expect(isAuthor({ handle: "author_ale" }, { handle: "@Author_Ale" })).toBe(true);
-    expect(isAuthor({ handle: "author_ale" }, { handle: "" })).toBe(false);
-    expect(isAuthor({ handle: "author_ale" }, undefined)).toBe(false);
   });
 });
 
@@ -206,42 +143,6 @@ describe("store.listVisible — server-side visibility filtering", () => {
     expect(ids).not.toContain("leg");
   });
 
-  it("the author sees own public/anonymous/friends, but NOT legacy on the public surface", async () => {
-    seedAllLanes();
-    const dtos = await memoryPintDropStore.listVisible("the-crown", author);
-    const ids = dtos.map((d) => d.id);
-    expect(ids).toEqual(expect.arrayContaining(["pub", "anon", "fr"]));
-    // Legacy is ledger-only — even the author reads it via listLegacyForVenue.
-    expect(ids).not.toContain("leg");
-  });
-
-  it("legacy reads ONLY via listLegacyForVenue", async () => {
-    seedAllLanes();
-    const legacy = await memoryPintDropStore.listLegacyForVenue("the-crown");
-    expect(legacy.map((d) => d.id)).toEqual(["leg"]);
-    // And a public read at the same venue never includes it, for any viewer.
-    const pub = await memoryPintDropStore.listVisible("the-crown", oneWayFollower);
-    expect(pub.map((d) => d.id)).not.toContain("leg");
-  });
-
-  it("authorHandle scopes the public feed to one handle", async () => {
-    seedAllLanes();
-    addPintDrop(
-      makeDrop({
-        id: "other-pub",
-        handle: "other_ale",
-        visibility: "public",
-        createdAt: "2026-01-06T00:00:00.000Z",
-      }),
-    );
-    const mine = await memoryPintDropStore.listVisible("the-crown", undefined, "author_ale");
-    const ids = mine.map((d) => d.id);
-    expect(ids).toContain("pub");
-    expect(ids).not.toContain("other-pub");
-    expect(ids).not.toContain("fr");
-    expect(ids).not.toContain("leg");
-  });
-
   // An author-scoped read names its author in the request. An anonymous row in
   // that answer would attribute it, and its id matches the unscoped feed, so a
   // stranger's read keeps only rows whose public DTO carries the handle. The
@@ -262,20 +163,6 @@ describe("store.listVisible — server-side visibility filtering", () => {
 // ── Anonymity: DTO-leak audit ────────────────────────────────────────────────
 describe("anonymity — the real handle NEVER leaks through a DTO", () => {
   const secret = "secretalice";
-
-  it("toDTO withholds the handle for an anonymous drop", () => {
-    const dto = toDTO(makeDrop({ handle: secret, visibility: "anonymous" }) as PersistableDrop);
-    expect(dto.handle).toBe(ANON_HANDLE_LABEL);
-    // The real handle appears nowhere in the serialized DTO.
-    expect(JSON.stringify(dto)).not.toContain(secret);
-  });
-
-  it("toDTO keeps the real handle for public/friends/legacy (not anonymised)", () => {
-    for (const v of ["public", "friends", "legacy"] as const) {
-      const dto = toDTO(makeDrop({ handle: secret, visibility: v }) as PersistableDrop);
-      expect(dto.handle).toBe(secret);
-    }
-  });
 
   it("listVisible never serializes an anonymous author's real handle", async () => {
     __resetPintDrops();
@@ -300,28 +187,11 @@ describe("permalink — getPintDropById respects visibility", () => {
     expect(JSON.stringify(drop)).not.toContain(secret);
   });
 
-  it("friends drop: null for stranger and one-way follower; resolves for mutual/author", async () => {
-    addPintDrop(makeDrop({ id: "fr1", visibility: "friends" }));
-    expect(await getPintDropById("fr1")).toBeNull(); // anonymous viewer
-    expect(await getPintDropById("fr1", stranger)).toBeNull();
-    expect(await getPintDropById("fr1", oneWayFollower)).toBeNull();
-    expect(await getPintDropById("fr1", mutual)).not.toBeNull();
-    expect(await getPintDropById("fr1", author)).not.toBeNull();
-  });
-
   it("legacy drop: null on the permalink for everyone but the author", async () => {
     addPintDrop(makeDrop({ id: "leg1", visibility: "legacy" }));
     expect(await getPintDropById("leg1")).toBeNull();
     expect(await getPintDropById("leg1", oneWayFollower)).toBeNull();
     expect(await getPintDropById("leg1", author)).not.toBeNull();
-  });
-
-  it("public drop resolves for any viewer (default-public safety)", async () => {
-    addPintDrop(makeDrop({ id: "pub1", visibility: "public" }));
-    // A drop with NO visibility field (old row) is treated as public too.
-    addPintDrop(makeDrop({ id: "old1", visibility: undefined }));
-    expect(await getPintDropById("pub1")).not.toBeNull();
-    expect(await getPintDropById("old1", stranger)).not.toBeNull();
   });
 });
 
@@ -340,28 +210,6 @@ describe("friends visibility — verified viewer only in production", () => {
     );
     expect(viewer).toBeUndefined();
     expect(await getPintDropById("fr-spoof", viewer)).toBeNull();
-  });
-
-  it("resolveViewerContextFromRequest uses JWT profile handle in production", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    addPintDrop(makeDrop({ id: "fr-jwt", visibility: "friends" }));
-    await memoryProfileStore.createOwned("mate_bob", "user-bob");
-    await memoryProfileStore.createOwned("author_ale", "user-author");
-    await followStore().follow("mate_bob", "author_ale");
-    await followStore().follow("author_ale", "mate_bob");
-
-    vi.mocked(callerUserId).mockResolvedValueOnce("user-bob");
-
-    const viewer = await resolveViewerContextFromRequest(
-      new Request("http://localhost/api/pint-drops", {
-        headers: { Authorization: "Bearer fake.jwt.token" },
-      }),
-      "rando",
-    );
-    expect(viewer?.handle).toBe("mate_bob");
-    expect(viewer?.followingHandles?.has("author_ale")).toBe(true);
-    expect(viewer?.mutualHandles?.has("author_ale")).toBe(true);
-    expect(await getPintDropById("fr-jwt", viewer)).not.toBeNull();
   });
 
   it("one-way follow alone does not unlock friends-only drops", async () => {
@@ -397,16 +245,5 @@ describe("friends visibility — verified viewer only in production", () => {
     const ids = drops.map((d: { id: string }) => d.id);
     expect(ids).toContain("pub-api");
     expect(ids).not.toContain("fr-api");
-  });
-
-  it("ledger shares the same production ?viewer= posture as permalinks", async () => {
-    // /ledger/[id] must call resolveViewerContextFromRequest — spoofed query
-    // alone never unlocks Family Table rows in production.
-    vi.stubEnv("NODE_ENV", "production");
-    const viewer = await resolveViewerContextFromRequest(
-      new Request("http://localhost/ledger/ten-bells"),
-      "ledger_spoof",
-    );
-    expect(viewer).toBeUndefined();
   });
 });

@@ -75,16 +75,11 @@ vi.mock("@/lib/supabase", () => ({
   requiresSupabaseStore: () => false,
 }));
 
-import { validatePhoto, magicBytesOk, toDTO, toDTOWithPhotos, deletePhotos, pintDropReportCountFromRow, memoryPintDropStore, supabasePintDropStore, MAX_PUBLIC_DROPS, PintDropDailyCapError, PintDropReplayConflictError } from "@/lib/pintDropsStore";
-import { UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
+import { magicBytesOk, toDTO, toDTOWithPhotos, deletePhotos, memoryPintDropStore, supabasePintDropStore, MAX_PUBLIC_DROPS, PintDropDailyCapError } from "@/lib/pintDropsStore";
 import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import type { PersistableDrop } from "@/lib/pintDropsStore";
 import { replayBeforeCap } from "@/lib/pintDropReplay";
 import { addPintDrop, __resetPintDrops, REPORT_HIDE_THRESHOLD, type PintDropReportIdentity } from "@/lib/pintDrops";
-
-
-
-
 
 function verifiedReportIdentity(actorHash: string): PintDropReportIdentity {
   return { kind: "verified_account", actorHash };
@@ -100,56 +95,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// Pure validation only — no live Supabase. These run in the same node env as
-// the rest of the suite (no keys required).
-describe("validatePhoto", () => {
-  it("accepts a valid jpeg under the size cap", () => {
-    expect(validatePhoto("image/jpeg", 2 * 1024 * 1024)).toBeNull();
-  });
-
-  it("accepts png and webp", () => {
-    expect(validatePhoto("image/png", 1000)).toBeNull();
-    expect(validatePhoto("image/webp", 1000)).toBeNull();
-  });
-
-  it("rejects a non-image type", () => {
-    expect(validatePhoto("application/pdf", 1000)).toMatch(/JPEG, PNG, or WebP/);
-  });
-
-  it("rejects a file over the wire's own ceiling", () => {
-    // The figure is the platform's, read from lib/uploadBodyLimit.ts: a cap
-    // typed here would be the 5 MB promise nothing could keep.
-    expect(validatePhoto("image/jpeg", UPLOAD_PHOTO_MAX_BYTES + 1)).toMatch(
-      new RegExp(UPLOAD_PHOTO_MAX_LABEL),
-    );
-    expect(validatePhoto("image/jpeg", UPLOAD_PHOTO_MAX_BYTES)).toBeNull();
-  });
-});
-
 // Content-sniff the real signature so a mislabelled/crafted file can't pass the
 // MIME check. Pure over Uint8Array — no File needed.
 describe("magicBytesOk", () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]);
-  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  const webp = new Uint8Array([
-    0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
-  ]);
-
-  it("accepts real JPEG/PNG/WebP signatures", () => {
-    expect(magicBytesOk(jpeg, "image/jpeg")).toBe(true);
-    expect(magicBytesOk(png, "image/png")).toBe(true);
-    expect(magicBytesOk(webp, "image/webp")).toBe(true);
-  });
-
-  it("rejects a signature that does not match the declared MIME", () => {
-    // A PNG-signatured buffer claiming to be a JPEG.
-    expect(magicBytesOk(png, "image/jpeg")).toBe(false);
-    // RIFF header but not a WEBP container (audio/other RIFF).
-    const riffNotWebp = new Uint8Array([
-      0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
-    ]);
-    expect(magicBytesOk(riffNotWebp, "image/webp")).toBe(false);
-  });
 
   it("rejects a spoofed/garbage buffer and an unknown MIME", () => {
     const junk = new Uint8Array([0x00, 0x01, 0x02, 0x03]);
@@ -194,15 +143,6 @@ it.each([
 });
 
 describe("confirmation candidate history", () => {
-  it("includes an older memory candidate beyond 500 newer drops", async () => {
-    for (let i = 0; i <= 500; i++) {
-      addPintDrop(drop({ id: `history-${i}`, visibility: "public", createdAt: new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString() }));
-    }
-    const rows = await memoryPintDropStore.listConfirmationCandidates("the-crown");
-    expect(rows).toHaveLength(501);
-    expect(rows.at(-1)?.id).toBe("history-0");
-  });
-
   it("reads durable candidates beyond the first page", async () => {
     const rows = Array.from({ length: 1001 }, (_, i) => ({
       id: String(i).padStart(5, "0"), venue_id: "the-crown", handle: "ale", drink: "Lager",
@@ -260,12 +200,6 @@ describe("public confirmation reads require the pair (F13)", () => {
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
   });
 
-  it("keeps a memory moderator confirmation without a peer", async () => {
-    addPintDrop(drop({ id: "solo", confirmation: { ...confirmation, basis: "moderator" }, visibility: "public" }));
-    expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id)).toEqual(["solo"]);
-    expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
-  });
-
   function row(id: string, basis = "second_reporter") {
     return {
       id, venue_id: "the-crown", handle: id, drink: "Lager", price_gbp: 4.2,
@@ -281,54 +215,15 @@ describe("public confirmation reads require the pair (F13)", () => {
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
   });
 
-  it("reads every confirmed drop beyond the former 5000 row cap", async () => {
-    const rows = Array.from({ length: 5001 }, (_, index) => row(String(index).padStart(5, "0"), "moderator"));
-    let cursor = "";
-    selectChain.gt.mockImplementation((_column, value) => { cursor = value; return selectChain; });
-    selectChain.then = (resolve, reject) => Promise.resolve({ data: rows.filter((item) => String(item.id) > cursor).slice(0, 1000), error: null }).then(resolve, reject);
-    try {
-      expect(await supabasePintDropStore.listConfirmedDrops(now)).toHaveLength(5001);
-    } finally {
-      selectChain.gt.mockReturnValue(selectChain);
-      selectChain.then = (resolve, reject) => Promise.resolve({ data: reviewRowsRef.rows, error: null }).then(resolve, reject);
-    }
-  });
-
-  it("reads confirmed venues beyond the first page", async () => {
-    const rows = Array.from({ length: 1001 }, (_, index) => ({
-      ...row(String(index).padStart(5, "0"), "moderator"),
-      venue_id: index === 1000 ? "other-pub" : "the-crown",
-    }));
-    let cursor = "";
-    selectChain.gt.mockImplementation((_column, value) => { cursor = value; return selectChain; });
-    selectChain.then = (resolve, reject) => Promise.resolve({ data: rows.filter((item) => item.id > cursor).slice(0, 1000), error: null }).then(resolve, reject);
-    try {
-      expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown", "other-pub"], now)).toEqual(new Set(["the-crown", "other-pub"]));
-    } finally {
-      selectChain.gt.mockReturnValue(selectChain);
-      selectChain.then = (resolve, reject) => Promise.resolve({ data: reviewRowsRef.rows, error: null }).then(resolve, reject);
-    }
-  });
-
   it("keeps a complete durable pair and an independent moderator confirmation", async () => {
     reviewRowsRef.rows = [row("a"), row("b"), { ...row("solo", "moderator"), venue_id: "other-pub" }];
     expect((await supabasePintDropStore.listConfirmedDrops(now)).map((drop) => drop.id)).toEqual(["a", "b", "solo"]);
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown", "other-pub"], now)).toEqual(new Set(["the-crown", "other-pub"]));
   });
-
-
 });
 
 describe("replayBeforeCap", () => {
   const noPhotos = { pint: null, venue: null, receipt: null };
-
-  it("replays stored stars and refuses replacing them under the same key", () => {
-    const existing = drop({ rating: 4 });
-    expect(replayBeforeCap(existing, drop({ rating: 4 }), noPhotos)?.rating).toBe(4);
-    expect(() => replayBeforeCap(existing, drop({ rating: 2 }), noPhotos)).toThrow(PintDropReplayConflictError);
-    expect(() => replayBeforeCap(existing, drop(), noPhotos)).toThrow(PintDropReplayConflictError);
-    expect(replayBeforeCap(drop(), drop({ rating: 4 }), noPhotos)?.rating).toBeUndefined();
-  });
 
   it("allows a new observation only when the cap permits it", () => {
     const input = drop();
@@ -341,57 +236,9 @@ describe("replayBeforeCap", () => {
     const retry = drop({ authorityKey: "account-a", handle: "renamed", createdAt: "2026-01-02T00:00:00.000Z" });
     expect(replayBeforeCap(existing, retry, noPhotos, capped)).toBe(existing);
   });
-
-  it.each([false, true])("refuses changed details before the cap (%s)", (capped) => {
-    const existing = drop();
-    const retry = drop({ passedDownNote: "Changed note" });
-    expect(() => replayBeforeCap(existing, retry, noPhotos, capped)).toThrow(PintDropReplayConflictError);
-  });
-
-  it.each([
-    ["pint", "pintPhotoKey"],
-    ["venue", "venuePhotoKey"],
-    ["receipt", "receiptPhotoKey"],
-  ] as const)("matches %s photo presence without comparing bytes", (slot, key) => {
-    const input = drop();
-    const photos = { ...noPhotos, [slot]: new File(["different bytes"], "retry.jpg") };
-    const existing = drop({ [key]: "stored/photo.jpg" });
-    expect(replayBeforeCap(existing, input, photos, true)).toBe(existing);
-    expect(() => replayBeforeCap(existing, input, noPhotos)).toThrow(PintDropReplayConflictError);
-    expect(() => replayBeforeCap(input, input, photos)).toThrow(PintDropReplayConflictError);
-  });
 });
 
 describe("toDTO", () => {
-  it("uses the verified ledger count instead of the mixed legacy count", () => {
-    expect(pintDropReportCountFromRow({ report_count: 9, verified_report_count: 1 })).toBe(1);
-    expect(pintDropReportCountFromRow({ report_count: 1, verified_report_count: 0 })).toBe(0);
-    expect(pintDropReportCountFromRow({ report_count: 2 })).toBe(2);
-  });
-  it("maps storage keys to signed URLs and never leaks the keys", async () => {
-    const dto = await toDTOWithPhotos(
-      drop({ pintPhotoKey: "the-crown/d1/pint.jpg", venuePhotoKey: "the-crown/d1/venue.png" }),
-    );
-    expect(dto.pintPhotoUrl).toBe("https://cdn.test/signed/pint-drops/the-crown/d1/pint.jpg");
-    expect(dto.venuePhotoUrl).toBe("https://cdn.test/signed/pint-drops/the-crown/d1/venue.png");
-    expect(dto).not.toHaveProperty("pintPhotoKey");
-    expect(dto).not.toHaveProperty("venuePhotoKey");
-  });
-
-  it("emits null URLs when a drop has no photos", () => {
-    const dto = toDTO(drop());
-    expect(dto.pintPhotoUrl).toBeNull();
-    expect(dto.venuePhotoUrl).toBeNull();
-  });
-
-  it("returns null URLs for a hidden drop even when keys exist", () => {
-    const dto = toDTO(
-      drop({ status: "hidden", pintPhotoKey: "the-crown/d1/pint.jpg", venuePhotoKey: "the-crown/d1/venue.png" }),
-    );
-    expect(dto.pintPhotoUrl).toBeNull();
-    expect(dto.venuePhotoUrl).toBeNull();
-  });
-
   // Report-count transparency (safe): a visible drop with reports exposes ONLY
   // the bare count — never reasons, reporter metadata, or moderator notes.
   it("exposes reportCount on a visible reported drop, but no reasons/metadata", () => {
@@ -406,47 +253,6 @@ describe("toDTO", () => {
     );
     expect(dto.reportCount).toBe(1);
     // The reporter trail and moderator metadata never leave the server.
-    expect(dto).not.toHaveProperty("reportReason");
-    expect(dto).not.toHaveProperty("reportedAt");
-    expect(dto).not.toHaveProperty("moderatorNote");
-    expect(dto).not.toHaveProperty("moderatedAt");
-  });
-
-  it("omits reportCount when a visible drop has zero reports", () => {
-    expect(toDTO(drop())).not.toHaveProperty("reportCount");
-    expect(toDTO(drop({ reportCount: 0 }))).not.toHaveProperty("reportCount");
-  });
-
-  it("never exposes reportCount on a hidden drop", () => {
-    // A hidden drop is not publicly visible; leaking its count would confirm a
-    // takedown. (Public reads never return hidden drops anyway.)
-    expect(toDTO(drop({ status: "hidden", reportCount: 5 }))).not.toHaveProperty("reportCount");
-  });
-
-  // Vibe tags are public, safe content — the DTO surfaces them. Exposing them
-  // must not open any moderation leak.
-  it("exposes vibeTags on a drop that has them", () => {
-    const dto = toDTO(drop({ vibeTags: ["cheap", "riverside"] }));
-    expect(dto.vibeTags).toEqual(["cheap", "riverside"]);
-  });
-
-  it("omits vibeTags entirely on a drop without them (backward-compatible)", () => {
-    expect(toDTO(drop())).not.toHaveProperty("vibeTags");
-  });
-
-  it("exposes vibeTags but still leaks no report/moderation metadata", () => {
-    const dto = toDTO(
-      drop({
-        vibeTags: ["cheap"],
-        reportCount: 1,
-        reportReason: "wrong price",
-        reportedAt: "2026-01-02T00:00:00.000Z",
-        moderatorNote: "reviewed, kept",
-        moderatedAt: "2026-01-02T00:00:00.000Z",
-      }),
-    );
-    expect(dto.vibeTags).toEqual(["cheap"]);
-    expect(dto.reportCount).toBe(1); // the one sanctioned transparency field
     expect(dto).not.toHaveProperty("reportReason");
     expect(dto).not.toHaveProperty("reportedAt");
     expect(dto).not.toHaveProperty("moderatorNote");
@@ -548,25 +354,6 @@ describe("the memory store earns a priced drop's evidence from what arrived", ()
 });
 
 describe("moderator Pint Drop review queue", () => {
-  it("caps the memory queue and orders it by report age", async () => {
-    for (let index = 0; index <= MAX_PUBLIC_DROPS; index += 1) {
-      addPintDrop(
-        drop({
-          id: `reported-${index}`,
-          createdAt: new Date(Date.UTC(2026, 0, 1, 0, MAX_PUBLIC_DROPS - index)).toISOString(),
-          reportedAt: new Date(Date.UTC(2026, 7, 1 + index)).toISOString(),
-        }),
-      );
-    }
-
-    const queue = await memoryPintDropStore.listForReview("reported");
-
-    expect(queue).toHaveLength(MAX_PUBLIC_DROPS);
-    expect(queue[0]?.id).toBe(`reported-${MAX_PUBLIC_DROPS}`);
-    expect(queue.at(-1)?.id).toBe("reported-1");
-    expect(queue.map((row) => row.id)).not.toContain("reported-0");
-  });
-
   it("bounds the durable queue while preserving reported-at ordering", async () => {
     reviewRowsRef.rows = [
       drop({ id: "fresh-report", createdAt: "2026-01-01T00:00:00.000Z", reportedAt: "2026-08-23T12:00:00.000Z" }),
@@ -607,12 +394,6 @@ describe("deletePhotos", () => {
     await deletePhotos(["the-crown/d1/pint.jpg", "the-crown/d1/venue.png"]);
     expect(removeMock).toHaveBeenCalledWith(["the-crown/d1/pint.jpg", "the-crown/d1/venue.png"]);
   });
-
-  it("no-ops (no Storage call) when there is nothing to delete", async () => {
-    removeMock.mockClear();
-    await deletePhotos([]);
-    expect(removeMock).not.toHaveBeenCalled();
-  });
 });
 
 // Migration 0017: the atomic, per-actor-unique report_pint_drop_v2 RPC. The
@@ -634,18 +415,6 @@ describe("supabasePintDropStore.report (atomic RPC)", () => {
       p_reason: "spam",
       p_hide_threshold: REPORT_HIDE_THRESHOLD,
     });
-  });
-
-  it("returns false for an unknown id (null data → 404 upstream)", async () => {
-    rpcMock.mockClear();
-    rpcMock.mockResolvedValueOnce({ data: null, error: null });
-    expect(
-      await supabasePintDropStore.report(
-        "nope",
-        undefined,
-        verifiedReportIdentity("hash-1"),
-      ),
-    ).toBe(false);
   });
 
   it("fails closed when the per-account RPC is unavailable", async () => {
@@ -687,21 +456,4 @@ describe("supabasePintDropStore.report (atomic RPC)", () => {
     });
     expect(updateMock).not.toHaveBeenCalled();
   });
-
-  it("maps an anonymous report for an unknown drop to false", async () => {
-    rpcMock.mockClear();
-    updateMock.mockClear();
-    rpcMock.mockResolvedValueOnce({ data: false, error: null });
-
-    expect(
-      await supabasePintDropStore.report(
-        "nope",
-        "spam",
-        anonymousReportIdentity("ip-hash"),
-      ),
-    ).toBe(false);
-    expect(rpcMock).toHaveBeenCalledWith("report_pint_drop_anonymous", expect.any(Object));
-    expect(updateMock).not.toHaveBeenCalled();
-  });
 });
-

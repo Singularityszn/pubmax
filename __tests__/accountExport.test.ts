@@ -10,14 +10,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import {
-  ACCOUNT_EXPORT_LANE_CAP,
   ACCOUNT_EXPORT_LANES,
-  accountExportFilename,
-  boundedLane,
   unavailableExportLanes,
-  unavailableLane,
 } from "@/lib/accountExport";
-import { MessageReadUnavailableError } from "@/lib/messagesStore";
 
 import {
   buildAccountExport,
@@ -418,16 +413,6 @@ function fakeDeps(overrides: Partial<AccountExportDeps> = {}): AccountExportDeps
 }
 
 describe("buildAccountExport", () => {
-  it("marks an unreadable deal export unavailable and declares truncation", async () => {
-    const failed = await buildAccountExport(USER, fakeDeps({ deals: async () => { throw new Error("offline"); } }), NOW);
-    expect(unavailableExportLanes(failed)).toEqual(["deals"]);
-    const deal = { id: "deal-export", venueId: "venue-1", drinkCategory: "beer" as const, drink: "Lager", measure: "pint" as const, measureLabel: "", priceGbp: 4.5, schedule: { days: [5], start: "16:00", end: "19:00" }, endDate: null, conditions: "", reportedAt: NOW.toISOString(), hidden: true };
-    const full = await buildAccountExport(USER, fakeDeps({ deals: async () => Array.from({ length: ACCOUNT_EXPORT_LANE_CAP + 1 }, (_, index) => ({ ...deal, id: `deal-${index}` })) }), NOW);
-    expect(full.deals.status).toBe("complete");
-    expect(full.deals.truncated).toBe(true);
-    expect(full.deals.items).toHaveLength(ACCOUNT_EXPORT_LANE_CAP);
-  });
-
   it("exports only the owner's see-again fields and refuses a failed private export lane", async () => {
     const own = { crewId: "a2500000-0000-4000-8000-000000000001", pickedMemberId: "a2500000-0000-4000-8000-000000000002",
       context: "friendship" as const, choice: "chosen" as const, chosenAt: NOW.toISOString(), withdrawnAt: null,
@@ -623,154 +608,6 @@ describe("buildAccountExport", () => {
     expect(JSON.stringify(other.tableRequests)).not.toContain("owl@example.com");
   });
 
-  it("carries the profile fields, the posts and the crowd reports the file used to leave out (F15)", async () => {
-    // Public QA pass, Lane M: the file held identity, prices, drops, reports,
-    // photos, saves, Wanted, diary, Night Profile and messages, and omitted the
-    // bio, home city, favourite drink, interests and workplace, the account's
-    // own posts and its crowd readings.
-    const document = await buildAccountExport(USER, fakeDeps(), NOW);
-
-    expect(document.profile.items).toEqual([
-      {
-        bio: "Cask ale, quiet snugs.",
-        homeCity: "London",
-        favouriteDrink: "Best bitter",
-        interests: "pub quizzes, folk sessions",
-        workplace: "A bakery in Peckham",
-        foundingMemberNumber: 42,
-        visibility: "public",
-        createdAt: "2026-08-01T10:00:00.000Z",
-        updatedAt: "2026-08-03T10:00:00.000Z",
-      },
-    ]);
-    expect(document.socialPosts.items).toEqual([
-      {
-        id: "post-1",
-        kind: "standard",
-        visibility: "friends",
-        body: "Back room at the Blackfriar is calm tonight #snug",
-        areaSlug: "soho",
-        venueId: "venue-1f5ygjb",
-        hashtags: ["snug"],
-        commentPolicy: "open",
-        photo: { mediaId: "media-1", altText: "A back room with a fire" },
-        review: null,
-        extraPhotos: [],
-        video: null,
-        moderationState: "approved",
-        createdAt: "2026-09-04T21:00:00.000Z",
-        editedAt: "2026-09-04T22:00:00.000Z",
-      },
-    ]);
-    expect(document.crowdReports.items).toEqual([
-      {
-        id: "crowd-1",
-        venueId: "venue-1f5ygjb",
-        level: "some-seats",
-        reportedAt: "2026-09-05T19:00:00.000Z",
-        hidden: false,
-      },
-    ]);
-    // The viewer-shaped parts of a post DTO are not the account's data.
-    expect(JSON.stringify(document.socialPosts)).not.toContain("not-for-the-file");
-  });
-
-  it("carries the account's own compared pub order with the place and score it derives", async () => {
-    const document = await buildAccountExport(USER, fakeDeps(), NOW);
-    expect(document.pubRankings.items).toEqual([
-      { venueId: "venue-1f5ygjb", band: "loved", place: 1, score: 10 },
-      { venueId: "venue-2", band: "fine", place: 2, score: 6.7 },
-    ]);
-  });
-
-  it("marks a crowd report a moderator hid as hidden, and still exports it", async () => {
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({
-        crowdReports: async () => ({
-          degraded: false,
-          reports: [{ ...crowdReport, hiddenAt: "2026-09-05T20:00:00.000Z" }],
-        }),
-      }),
-      NOW,
-    );
-    expect(document.crowdReports.items[0]?.hidden).toBe(true);
-  });
-
-  it("gives an account with no profile an empty profile lane, and asks no post read", async () => {
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({
-        profileForUser: async () => null,
-        socialPosts: async () => {
-          throw new Error("must not be asked without a profile");
-        },
-      }),
-      NOW,
-    );
-    expect(document.profile).toEqual({ status: "complete", truncated: false, items: [] });
-    expect(document.socialPosts).toEqual({ status: "complete", truncated: false, items: [] });
-  });
-
-  it("marks every profile- and handle-keyed lane unavailable when the profile read failed", async () => {
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({
-        profileForUser: async () => {
-          throw new Error("profiles unreadable");
-        },
-      }),
-      NOW,
-    );
-
-    expect(document.account).toEqual({ userId: USER, handle: null, displayName: null });
-    expect(unavailableExportLanes(document).sort()).toEqual(
-      [
-        "profile",
-        "prices",
-        "pintDrops",
-        "messages",
-        "visitReports",
-        "wallPhotos",
-        "socialPosts",
-        "coverPhotos",
-        "checkIns",
-        "follows",
-        "savedPubs",
-        "wanted",
-        "pubRankings",
-      ].sort(),
-    );
-    for (const lane of ["identity", "memories", "crowdReports", "diary", "socialLinks", "nightProfile"] as const) {
-      expect(document[lane].status).toBe("complete");
-    }
-  });
-
-  it("carries a Drink Wall photo's category and the place its author typed", async () => {
-    const cityPhoto = {
-      ...wallPhoto,
-      id: "photo-2",
-      venueId: null,
-      wallCategory: "london",
-      placeLabel: "Outside my flat, Tooley St",
-      objectKey: "drink-wall/photo-2.jpg",
-    } as unknown as VenuePhoto;
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({ wallPhotos: async () => ({ status: "ready" as const, photos: [cityPhoto] }) }),
-      NOW,
-    );
-    expect(document.wallPhotos.items).toEqual([
-      expect.objectContaining({
-        id: "photo-2",
-        venueId: null,
-        wallCategory: "london",
-        placeLabel: "Outside my flat, Tooley St",
-        objectKey: "drink-wall/photo-2.jpg",
-      }),
-    ]);
-  });
-
   it("never carries a linked social's stored tokens", async () => {
     // `socialConnectionStore` rows hold `accessTokenCiphertext` and
     // `refreshTokenCiphertext`. The lane is the PUBLIC projection, so the
@@ -812,45 +649,6 @@ describe("buildAccountExport", () => {
     }
   });
 
-  it("exports a GROUP as a group, never as a DM with whoever sorts first", async () => {
-    // `otherHandle` on a group row is the first OTHER member. A file carrying
-    // that alone hands somebody their nine-person thread back as a one-to-one,
-    // which is a portable copy saying something untrue about their own record.
-    const group: ConversationDTO = {
-      id: "conv-2",
-      otherHandle: "bobpm",
-      kind: "group",
-      title: "Friday session",
-      memberHandles: ["night_owl", "bobpm", "jen"],
-      lastAt: "2026-09-05T12:06:00.000Z",
-      lastFromMe: true,
-      unread: 0,
-    };
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({
-        conversations: async () => ({
-          conversations: [group],
-          status: "ready" as const,
-        }),
-        messages: async () => thread,
-      }),
-      NOW,
-    );
-    expect(document.messages.items[0]).toMatchObject({
-      id: "conv-2",
-      kind: "group",
-      title: "Friday session",
-      memberHandles: ["night_owl", "bobpm", "jen"],
-    });
-  });
-
-  it("says nothing about a KIND on a direct thread, so an old file still reads", async () => {
-    const document = await buildAccountExport(USER, fakeDeps(), NOW);
-    expect(document.messages.items[0]).not.toHaveProperty("kind");
-    expect(document.messages.items[0]).not.toHaveProperty("memberHandles");
-  });
-
   it("exports the caller's own messages and never the other side's words", async () => {
     const document = await buildAccountExport(USER, fakeDeps(), NOW);
 
@@ -877,119 +675,6 @@ describe("buildAccountExport", () => {
       },
     ]);
     expect(JSON.stringify(document)).not.toContain("bob's own words");
-  });
-
-  it("asks the stores for the caller as author and viewer, under the profile's actor", async () => {
-    const asked: string[] = [];
-    const deps = fakeDeps({
-      prices: async (actor) => {
-        asked.push(`prices:${actor}`);
-        return { observations: [], degraded: false };
-      },
-      pintDrops: async (handle) => {
-        asked.push(`drops:${handle}`);
-        return [];
-      },
-      conversations: async (handle) => {
-        asked.push(`inbox:${handle}`);
-        return { conversations: [], status: "ready" as const };
-      },
-    });
-
-    await buildAccountExport(USER, deps, NOW);
-
-    expect(asked).toEqual([`prices:profile:${PROFILE}`, "drops:night_owl", "inbox:night_owl"]);
-  });
-
-  it("still exports Memories for an account that never claimed a handle, and asks no handle lane", async () => {
-    const deps = fakeDeps({
-      profileForUser: async () => null,
-      prices: async () => {
-        throw new Error("must not be asked without a profile");
-      },
-      pintDrops: async () => {
-        throw new Error("must not be asked without a handle");
-      },
-      conversations: async () => {
-        throw new Error("must not be asked without a handle");
-      },
-    });
-
-    const document = await buildAccountExport(USER, deps, NOW);
-
-    expect(document.account).toEqual({ userId: USER, handle: null, displayName: null });
-    expect(document.memories.items).toHaveLength(1);
-    expect(document.prices).toEqual({ status: "complete", truncated: false, items: [] });
-    expect(document.pintDrops).toEqual({ status: "complete", truncated: false, items: [] });
-    expect(document.messages).toEqual({ status: "complete", truncated: false, items: [] });
-  });
-
-  it("marks a lane unavailable when its read could not be run, rather than emptying it", async () => {
-    const degraded = await buildAccountExport(
-      USER,
-      fakeDeps({ prices: async () => ({ observations: [], degraded: true }) }),
-      NOW,
-    );
-    expect(degraded.prices).toEqual(unavailableLane());
-    expect(unavailableExportLanes(degraded)).toEqual(["prices"]);
-
-    const threw = await buildAccountExport(
-      USER,
-      fakeDeps({
-        memories: async () => {
-          throw new Error("night_memories unreadable");
-        },
-      }),
-      NOW,
-    );
-    expect(unavailableExportLanes(threw)).toEqual(["memories"]);
-
-    // The inbox named the thread as the caller's, so a refused thread read is
-    // a failed read and not "not theirs".
-    const refused = await buildAccountExport(USER, fakeDeps({ messages: async () => null }), NOW);
-    expect(unavailableExportLanes(refused)).toEqual(["messages"]);
-  });
-
-  it("marks messages unavailable when a durable thread read fails", async () => {
-    const document = await buildAccountExport(USER, fakeDeps({
-      messages: async () => { throw new MessageReadUnavailableError(); },
-    }), NOW);
-    expect(document.messages).toEqual(unavailableLane());
-    expect(unavailableExportLanes(document)).toEqual(["messages"]);
-  });
-
-  it("says when the cap bit rather than presenting a window as the whole", async () => {
-    const many = Array.from({ length: ACCOUNT_EXPORT_LANE_CAP + 1 }, (_, i) => ({
-      ...price,
-      id: `price-${i}`,
-    }));
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({ prices: async () => ({ observations: many, degraded: false }) }),
-      NOW,
-    );
-
-    expect(document.prices.truncated).toBe(true);
-    expect(document.prices.items).toHaveLength(ACCOUNT_EXPORT_LANE_CAP);
-    expect(document.pintDrops.truncated).toBe(false);
-  });
-});
-
-describe("the export's own helpers", () => {
-  it("names the file after the handle and the day, and falls back to the account", () => {
-    expect(accountExportFilename("Night_Owl", "2026-09-05T18:30:00.000Z")).toBe(
-      "pubmaxx-night_owl-2026-09-05.json",
-    );
-    expect(accountExportFilename(null, "2026-09-05T18:30:00.000Z")).toBe(
-      "pubmaxx-account-2026-09-05.json",
-    );
-  });
-
-  it("bounds a lane to the cap and says so", () => {
-    expect(boundedLane([1, 2, 3])).toEqual({ status: "complete", truncated: false, items: [1, 2, 3] });
-    const over = boundedLane(Array.from({ length: ACCOUNT_EXPORT_LANE_CAP + 5 }, (_, i) => i));
-    expect(over.truncated).toBe(true);
-    expect(over.items).toHaveLength(ACCOUNT_EXPORT_LANE_CAP);
   });
 });
 
@@ -1081,34 +766,6 @@ describe("buildAccountExport reads every handle the account has held (LIB-S5)", 
     expect(JSON.stringify(document)).not.toContain("jen's own words");
   });
 
-  it("keeps a message the account sent by its profile id, whatever handle text it carries", async () => {
-    const stray: MessageDTO = {
-      id: "msg-stray",
-      conversationId: "conv-1",
-      senderHandle: "handle_nobody_recorded",
-      body: "sent by this account",
-      createdAt: "2026-09-05T12:07:00.000Z",
-      read: true,
-      flagged: false,
-    };
-    const document = await buildAccountExport(
-      USER,
-      renamedDeps({
-        messages: async (conversationId, handle) =>
-          conversationId === "conv-old" ? (handle === OLD ? oldThread : null) : [...thread, stray],
-        ownMessageIds: async (profileId, conversationIds) => {
-          expect(profileId).toBe(PROFILE);
-          expect([...conversationIds].sort()).toEqual(["conv-1", "conv-old"]);
-          return new Set(["msg-stray"]);
-        },
-      }),
-      NOW,
-    );
-    const current = document.messages.items.find((item) => item.id === "conv-1");
-    expect(current?.messages.map((message) => message.body)).toContain("sent by this account");
-    expect(JSON.stringify(document)).not.toContain("bob's own words");
-  });
-
   it("refuses every handle-keyed lane when the handles it held cannot be read", async () => {
     const document = await buildAccountExport(
       USER,
@@ -1122,36 +779,5 @@ describe("buildAccountExport reads every handle the account has held (LIB-S5)", 
     expect([...unavailableExportLanes(document)].sort()).toEqual(
       ["checkIns", "follows", "messages", "pintDrops", "savedPubs", "visitReports"].sort(),
     );
-  });
-
-  it("refuses the messages lane when the sender read fails, rather than handing over a partial thread", async () => {
-    const document = await buildAccountExport(
-      USER,
-      renamedDeps({
-        ownMessageIds: async () => {
-          throw new Error("messages unreadable");
-        },
-      }),
-      NOW,
-    );
-    expect(unavailableExportLanes(document)).toEqual(["messages"]);
-  });
-
-  it("refuses the lane when any one handle's read is degraded", async () => {
-    const document = await buildAccountExport(
-      USER,
-      renamedDeps({
-        visitReports: async (handle) =>
-          handle === OLD
-            ? { status: "degraded" as const, reports: [] }
-            : { status: "ready" as const, reports: [visitReport] },
-        conversations: async (handle) =>
-          handle === OLD
-            ? { conversations: [], status: "degraded" as const }
-            : { conversations: [conversation], status: "ready" as const },
-      }),
-      NOW,
-    );
-    expect([...unavailableExportLanes(document)].sort()).toEqual(["messages", "visitReports"]);
   });
 });

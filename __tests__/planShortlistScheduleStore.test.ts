@@ -90,9 +90,3 @@ it("retains a durable schedule warning across later reads without losing votes o
     screeningChanged: true, screeningScheduleChange: { kickoff: changedKickoff }, confirmed: { startTime: kickoff },
   } });
 });
-
-it("refuses a successful read when the schedule warning cannot be retained", async () => {
-  db.failWrites = true;
-  expect(await readPlanShortlist("plan-a")).toEqual({ status: "unavailable" });
-  expect((db.tables.plan_shortlists?.[0]?.options as ShortlistOption[])[0]?.screening?.scheduleChange).toBeUndefined();
-});

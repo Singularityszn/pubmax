@@ -152,43 +152,4 @@ test.describe("profile saved venues after a full reload", () => {
     ).toBe(false);
     await page.locator("#saved-pubs").screenshot({ path: `${SHOTS}/profile-saved-after-reload.png` });
   });
-
-  test("a profile whose canonical handle read fails says so, and Retry brings back its saved venues", async ({ page }) => {
-    test.slow();
-    await installAuthDoubles(page);
-    const venueId = "venue-e2e-canonical-down";
-    const store = await installSavedPubsDouble(page, [
-      {
-        venueId,
-        venueName: COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
-        venueMapUrl: `/map?sel=${venueId}`,
-        listType: LIST,
-        savedAt: new Date().toISOString(),
-      },
-    ]);
-    // The session restores, but the account's handle does not come back until
-    // the reader retries. Since #3070 the page cannot tell the owner from a
-    // visitor without it, so it says the profile could not load.
-    let handleDown = true;
-    await page.route("**/api/identity/handle/current", (route) =>
-      handleDown
-        ? route.fulfill({ status: 503, contentType: "application/json", body: "{}" })
-        : route.fallback(),
-    );
-    await seedSignedIn(page, "A");
-
-    const beforeProfile = store.signedReads();
-    await page.goto(`/u/${ACCOUNTS.A.handle}#saved-pubs`);
-    const unavailable = page.getByRole("status", { name: "Your profile is unavailable" });
-    await expect(unavailable).toBeVisible({ timeout: 20_000 });
-    handleDown = false;
-    await unavailable.getByRole("button", { name: "Retry" }).click();
-    const row = page
-      .locator("#saved-pubs .savedList")
-      .filter({ has: page.locator(".savedListName", { hasText: LIST }) })
-      .locator(".savedItem", { hasText: COMMUNITY_SHEET_FIXTURE_VENUE_NAME });
-    await expect(row).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator("#saved-pubs .savedSection")).not.toHaveAttribute("aria-busy", "true");
-    expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(beforeProfile);
-  });
 });

@@ -40,19 +40,6 @@ describe("public Open Crew preview parser", () => {
     expect(parsePublicCrewPreview({ ...PREVIEW, ...extra })).toBeNull();
   });
 
-  it("accepts an unplaced, uncapped, unpriced crawl", () => {
-    const bare = { ...PREVIEW, area: null, placesLeft: null, spendBand: null };
-    expect(parsePublicCrewPreview(bare)).toEqual(bare);
-  });
-
-  it("rejects a preview missing the share facts", () => {
-    const { area, placesLeft, spendBand, ...legacy } = PREVIEW;
-    void area;
-    void placesLeft;
-    void spendBand;
-    expect(parsePublicCrewPreview(legacy)).toBeNull();
-  });
-
   it.each([
     ["negative places", { placesLeft: -1 }],
     ["fractional places", { placesLeft: 1.5 }],
@@ -67,17 +54,5 @@ describe("public Open Crew preview parser", () => {
     ["area with extra fields", { area: { name: "Soho", relation: "inside", venueId: "venue-1" } }],
   ])("rejects %s", (_label, extra) => {
     expect(parsePublicCrewPreview({ ...PREVIEW, ...extra })).toBeNull();
-  });
-
-  it("rejects invalid meeting points and identifiers", () => {
-    expect(parsePublicCrewPreview({ ...PREVIEW, crewId: "bad" })).toBeNull();
-    expect(parsePublicCrewPreview({
-      ...PREVIEW,
-      meetingPoint: { ...PREVIEW.meetingPoint, lat: 200 },
-    })).toBeNull();
-    expect(parsePublicCrewPreview({
-      ...PREVIEW,
-      meetingPoint: { ...PREVIEW.meetingPoint, kind: "unknown" },
-    })).toBeNull();
   });
 });

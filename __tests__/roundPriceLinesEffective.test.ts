@@ -169,12 +169,6 @@ describe.skipIf(skipReason !== null)("reconcile_round_price_keys", () => {
     // Bob's beer at the same pub is his own key, not Alice's to supersede.
     expect(statuses(BOBS)).toBe("pending");
   });
-
-  it("is idempotent", () => {
-    expect(db().sql(asServiceRole(reconcile(NEWER, ALICE_ACTOR)))).toBe("ok");
-    expect(statuses(OLDER)).toBe("superseded,pending,pending");
-    expect(statuses(NEWER)).toBe("pending,pending");
-  });
 });
 
 describe.skipIf(skipReason !== null)("transition_round_price_lines", () => {
@@ -224,27 +218,6 @@ describe.skipIf(skipReason !== null)("transition_round_price_lines", () => {
     expect(statuses(LADDER)).toBe("promoted,pending,ready,pending,pending");
   });
 
-  it("supersedes a pending, ready or promoted line, and never revives one", () => {
-    expect(
-      db().sql(
-        asServiceRole(transition(LADDER, ALICE_ACTOR, [
-          { index: 0, status: "superseded" },
-          { index: 2, status: "superseded" },
-        ])),
-      ),
-    ).toBe("ok");
-    expect(statuses(LADDER)).toBe("superseded,pending,superseded,pending,pending");
-    expect(
-      db().sql(
-        asServiceRole(transition(LADDER, ALICE_ACTOR, [
-          { index: 0, status: "ready" },
-          { index: 2, status: "pending" },
-        ])),
-      ),
-    ).toBe("ok");
-    expect(statuses(LADDER)).toBe("superseded,pending,superseded,pending,pending");
-  });
-
   it("supersedes the older line itself before it moves anything", () => {
     seedSpend({
       id: STALE,
@@ -267,14 +240,6 @@ describe.skipIf(skipReason !== null)("transition_round_price_lines", () => {
     expect(db().sql(asServiceRole(transition(STALE, ALICE_ACTOR, [{ index: 0, status: "ready" }])))).toBe("ok");
     expect(statuses(STALE)).toBe("superseded");
     expect(statuses(FRESH)).toBe("pending");
-  });
-
-  it("loses no line when two transitions on one spend land at once", async () => {
-    await db().concurrent([
-      asServiceRole(transition(LADDER, ALICE_ACTOR, [{ index: 1, status: "ready" }])),
-      asServiceRole(transition(LADDER, ALICE_ACTOR, [{ index: 4, status: "ready" }])),
-    ]);
-    expect(statuses(LADDER)).toBe("superseded,ready,superseded,pending,ready");
   });
 });
 

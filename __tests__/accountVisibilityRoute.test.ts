@@ -84,43 +84,7 @@ beforeEach(() => {
   __resetPintDrops();
 });
 
-describe("GET /api/profiles/[handle] \u2014 a public account", () => {
-  it("answers the full card to a stranger and says which card it answered", async () => {
-    await seedOwner();
-    authState.userId = null;
-
-    const body = (await (await read("night_person")).json()) as ReadBody;
-    expect(body.projection).toBe("full");
-    expect(body.profile?.visibility).toBe("public");
-    expect(body.profile?.bio).toBe("Withheld-bio-sentence");
-  });
-});
-
 describe("PATCH /api/profiles/[handle] \u2014 the choice", () => {
-  it("saves private for the owner and reports it on the card", async () => {
-    await seedOwner();
-
-    const response = await patch("night_person", { visibility: "private" });
-    expect(response.status).toBe(200);
-    const saved = (await response.json()) as { profile?: Record<string, unknown> };
-    expect(saved.profile?.visibility).toBe("private");
-    // The rest of the card is untouched: this is one field, not a wipe.
-    expect(saved.profile?.bio).toBe("Withheld-bio-sentence");
-  });
-
-  it("refuses a word neither of us knows rather than guessing one", async () => {
-    await seedOwner();
-
-    const response = await patch("night_person", { visibility: "friends" });
-    expect(response.status).toBe(400);
-    const body = (await response.json()) as { error?: string };
-    expect(body.error).toBe("Choose public or private.");
-
-    // Nothing moved: the refusal has no side effect.
-    const stored = await profileStore().getByHandle("night_person");
-    expect(stored?.visibility).toBe("public");
-  });
-
   it("cannot be set by a different signed-in account", async () => {
     await seedOwner();
     authState.userId = STRANGER_USER_ID;

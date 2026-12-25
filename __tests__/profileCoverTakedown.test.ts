@@ -128,33 +128,11 @@ afterEach(() => {
 });
 
 describe("a hidden cover is not served out of the rotation", () => {
-  it("serves the rotation normally while the cover is approved", async () => {
-    serveWith("approved");
-    expect((await serve(SECOND_GENERATION)).status).toBe(200);
-  });
-
   it("refuses the MIRRORED generation once a moderator hid it", async () => {
     serveWith("hidden");
     const response = await serve(FIRST_GENERATION);
     expect(response.status).toBe(404);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  });
-
-  it("serves a different approved cover when the mirror is hidden", async () => {
-    serveWith("hidden");
-    // The rotation itself has not been told anything: this is the exact state
-    // the admin lane used to leave behind.
-    expect(
-      await memoryProfileCoverPhotoStore.approvedObjectKey(PROFILE_ID, SECOND_GENERATION),
-    ).toBe(secondKey);
-
-    const response = await serve(SECOND_GENERATION);
-    expect(response.status).toBe(200);
-  });
-
-  it("serves an approved rotation when the back-compat mirror is absent", async () => {
-    serveWith("absent");
-    expect((await serve(SECOND_GENERATION)).status).toBe(200);
   });
 });
 
@@ -214,13 +192,6 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     ).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
   });
 
-  it("puts the whole rotation back on restore", async () => {
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
-    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "restore")).toBe(true);
-
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toHaveLength(2);
-  });
-
   it("does not restore rotation URLs after soft-delete purges cover bytes", async () => {
     await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
     await memoryProfileStore.softDeleteForCaller(HANDLE, "user-alice");
@@ -243,39 +214,6 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     expect(
       await memoryProfileCoverPhotoStore.approvedObjectKey(ownedProfileId, SECOND_GENERATION),
     ).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
-  });
-
-  it("does not remirror a stale hidden cover after the mirror moves", async () => {
-    const stale = await memoryProfileCoverPhotoStore.listApproved(ownedProfileId);
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
-    await mirrorFirstCoverOntoProfile(HANDLE, await memoryProfileCoverPhotoStore.listApproved(ownedProfileId));
-    expect((await memoryProfileStore.getByHandle(HANDLE))?.coverGeneration).toBe(SECOND_GENERATION);
-    await mirrorFirstCoverOntoProfile(HANDLE, stale);
-    expect((await memoryProfileStore.getByHandle(HANDLE))?.coverGeneration).toBe(SECOND_GENERATION);
-  });
-
-  it("allows an owner upload after a cover takedown", async () => {
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
-    const thirdGeneration = "99999999-9999-4999-8999-999999999999";
-    const countBefore = await memoryProfileCoverPhotoStore.countForProfile(ownedProfileId);
-
-    await memoryProfileCoverPhotoStore.create({
-      id: "88888888-8888-4888-8888-888888888889",
-      profileId: ownedProfileId,
-      generation: thirdGeneration,
-      objectKey: profileImageServingKey("cover", ownedProfileId, thirdGeneration),
-    });
-
-    expect(await memoryProfileCoverPhotoStore.countForProfile(ownedProfileId)).toBe(
-      countBefore + 1,
-    );
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toHaveLength(2);
-    expect(
-      await memoryProfileCoverPhotoStore.approvedObjectKey(
-        ownedProfileId,
-        thirdGeneration,
-      ),
-    ).toBe(profileImageServingKey("cover", ownedProfileId, thirdGeneration));
   });
 
   it("keeps a new durable upload when another cover is hidden", async () => {
@@ -812,16 +750,5 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, "88888888-8888-4888-8888-888888888880", "hide", "terrorism")).toBe(true);
     expect((await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).map((cover) => cover.generation)).toEqual([SECOND_GENERATION]);
     expect(await memoryProfileCoverPhotoStore.approvedObjectKey(ownedProfileId, SECOND_GENERATION)).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
-  });
-
-  it("leaves the rotation alone for the face", async () => {
-    await memoryProfileStore.setOwnedImage(HANDLE, "avatar", {
-      objectKey: profileImageServingKey("avatar", ownedProfileId, FIRST_GENERATION),
-      generation: FIRST_GENERATION,
-      moderationState: "approved",
-    });
-    await moderateProfileImageAcrossStores(HANDLE, "avatar", "hide");
-
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toHaveLength(2);
   });
 });

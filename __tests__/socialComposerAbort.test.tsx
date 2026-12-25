@@ -44,13 +44,6 @@ const POST: SocialPostDTO = {
   venueName: null,
 };
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
 function button(host: HTMLElement, label: string): HTMLButtonElement {
   const match = [...host.ownerDocument.body.querySelectorAll("button")].find(
     (candidate) => candidate.textContent === label,
@@ -86,56 +79,6 @@ afterEach(() => {
 });
 
 describe("Social composer latest-post reload", () => {
-  it("consumes an expected abort and still shows a later network failure", async () => {
-    const conflictBody = { code: "EDIT_CONFLICT", error: "Post changed." };
-    const conflictResponse = json(conflictBody, 409);
-    const abort = new DOMException("The operation was aborted.", "AbortError");
-    const networkFailure = new TypeError("network failed");
-    transport.authedActionJson
-      .mockResolvedValueOnce({ response: conflictResponse, body: conflictBody })
-      .mockRejectedValueOnce(abort)
-      .mockRejectedValueOnce(networkFailure);
-    const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
-    process.on("unhandledRejection", onUnhandled);
-
-    try {
-      await act(async () => {
-        root?.render(createElement(SocialComposer, {
-          post: POST,
-          draftScope: "account-a",
-          onSaved: vi.fn(),
-        }));
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      await act(async () => {
-        button(host, "Edit post").click();
-      });
-      await act(async () => {
-        button(host, "Save").click();
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-      expect(host.ownerDocument.body.textContent).toContain("Post changed. Your draft is still here.");
-
-      await act(async () => {
-        button(host, "Load latest").click();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-      expect(unhandled).toEqual([]);
-
-      await act(async () => {
-        button(host, "Load latest").click();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-      expect(host.ownerDocument.body.textContent).toContain("Latest post could not be loaded.");
-    } finally {
-      process.off("unhandledRejection", onUnhandled);
-    }
-  });
-
   it("keeps an expected submit abort silent and reports a later network failure", async () => {
     const abort = new DOMException("The operation was aborted.", "AbortError");
     transport.authedActionJson

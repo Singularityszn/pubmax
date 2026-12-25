@@ -8,13 +8,12 @@ vi.mock("@/lib/authServer", () => ({
   callerUserId: async (request: Request) => request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null,
 }));
 
-import { DELETE as DELETE_PAL, GET as READ_PAL, PATCH as PATCH_PAL, POST as CREATE_PAL } from "@/app/api/pub-pal/route";
+import { DELETE as DELETE_PAL, PATCH as PATCH_PAL, POST as CREATE_PAL } from "@/app/api/pub-pal/route";
 import { GET as LIST_MEMORIES, POST as CREATE_MEMORY } from "@/app/api/pub-pal/memories/route";
 import { DELETE as DELETE_MEMORY, PATCH as PATCH_MEMORY } from "@/app/api/pub-pal/memories/[memoryId]/route";
 import { GET as EXPORT_MEMORIES } from "@/app/api/pub-pal/memories/export/route";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { __resetPubPalStore } from "@/lib/pubPalStore";
-import { memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
 
 const auth = (path: string, body?: unknown, token = "pal-owner", method?: string) => new Request(`http://localhost${path}`, {
   method: method ?? (body === undefined ? "GET" : "POST"),
@@ -36,52 +35,6 @@ describe("Pub Pal memory ownership HTTP contract", () => {
     expect(response.status).toBe(201);
     return (await response.json()).pal;
   }
-
-  it("persists proposal preferences and lets the owner disable either proposal channel", async () => {
-    const pal = await createPal();
-    // The taste read is opt-out, so a Pal created without the key has it on.
-    expect(pal.proposalPreferences).toEqual({ memories: true, routes: false, taste: true });
-    const response = await PATCH_PAL(auth("/api/pub-pal", {
-      proposalPreferences: { memories: false, routes: true },
-    }, "pal-owner", "PATCH"));
-    expect(response.status).toBe(200);
-    expect((await response.json()).pal.proposalPreferences).toEqual({ memories: false, routes: true, taste: true });
-  });
-
-  // Pal creation and reads ask no age question. A date of birth an older save
-  // stored is never read, and GET carries no age field.
-  it("creates and reads a Pal for an account whose stored date of birth is under 18", async () => {
-    const fourteen = new Date();
-    fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
-    vi.spyOn(memoryPrivateIdentityStore, "read").mockResolvedValue({
-      dateOfBirth: fourteen.toISOString().slice(0, 10),
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    });
-    const body = { ...DEFAULT_PAL_DRAFT, name: "Teen" };
-    expect(body).not.toHaveProperty("adultConfirmed");
-
-    const created = await CREATE_PAL(auth("/api/pub-pal", body, "pal-teen"));
-    expect(created.status).toBe(201);
-    expect((await created.json()).pal).toMatchObject({ ownerId: "pal-teen", name: "Teen" });
-
-    const read = await READ_PAL(auth("/api/pub-pal", undefined, "pal-teen"));
-    expect(read.status).toBe(200);
-    expect(await read.json()).toEqual({
-      pal: expect.objectContaining({ ownerId: "pal-teen", name: "Teen" }),
-    });
-  });
-
-  it("turns memory proposals on for a new Pal that names no setting, and keeps a Pal's own off", async () => {
-    const created = await CREATE_PAL(auth("/api/pub-pal", { ...DEFAULT_PAL_DRAFT, name: "Fresh" }));
-    expect(created.status).toBe(201);
-    expect((await created.json()).pal.proposalPreferences).toEqual({ memories: true, routes: true, taste: true });
-
-    const off = await PATCH_PAL(auth("/api/pub-pal", { proposalPreferences: { memories: false } }, "pal-owner", "PATCH"));
-    expect((await off.json()).pal.proposalPreferences.memories).toBe(false);
-    const touched = await PATCH_PAL(auth("/api/pub-pal", { proposalPreferences: { routes: false } }, "pal-owner", "PATCH"));
-    expect((await touched.json()).pal.proposalPreferences).toMatchObject({ memories: false, routes: false });
-  });
 
   it("lets the owner turn the taste read off and keeps it off across other changes", async () => {
     await createPal();

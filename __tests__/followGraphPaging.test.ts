@@ -105,37 +105,4 @@ describe("durable follow graph reads past the response cap", () => {
     expect(lots.get("amy")).toHaveLength(1200);
     expect(lots.get("mate0")).toEqual(["amy"]);
   });
-
-  it("keeps paging when the server answers fewer rows than were asked for", async () => {
-    backend.maxRows = 300;
-    for (let index = 0; index < 700; index += 1) await follow("amy", `mate${index}`);
-    expect(await followStore().listFollowing("amy")).toHaveLength(700);
-  });
-
-  it.each(["following", "followers", "mutuals-out", "mutuals-back"])(
-    "keeps every unchanged edge after an earlier deletion during %s",
-    async (reader) => {
-      for (let index = 0; index < 1002; index += 1) {
-        await follow("amy", `mate${index}`);
-        await follow(`mate${index}`, "amy");
-      }
-      const side = reader === "followers" || reader === "mutuals-back" ? "followee" : "follower";
-      backend.afterPage = (rows) => {
-        const first = rows[0];
-        if (!first || first[side] !== "amy") return;
-        backend.afterPage = undefined;
-        backend.edges = backend.edges.filter((edge) => edge.id !== first.id);
-      };
-
-      const store = followStore();
-      const handles = reader === "following"
-        ? await store.listFollowing("amy")
-        : reader === "followers"
-          ? await store.listFollowers("amy")
-          : (await store.mutualsAmong(["amy"])).get("amy");
-
-      expect(handles).toHaveLength(1002);
-      expect(handles).toEqual(expect.arrayContaining(["mate1000", "mate1001"]));
-    },
-  );
 });

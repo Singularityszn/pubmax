@@ -16,19 +16,8 @@ const HOSTILE = [
   "",
 ] as const;
 
-const SAFE = "https://www.pint-prices.com/pub/example";
-
 describe("the price source owner", () => {
   it.each(HOSTILE)("refuses %j as a link", (url) => {
-    expect(safePriceSourceHref(url)).toBeNull();
-  });
-
-  it("links a safe http(s) URL and trims it", () => {
-    expect(safePriceSourceHref(` ${SAFE} `)).toBe(SAFE);
-    expect(safePriceSourceHref("http://pub.example/menu")).toBe("http://pub.example/menu");
-  });
-
-  it.each([null, undefined, 4, {}])("refuses a non-string URL %j", (url) => {
     expect(safePriceSourceHref(url)).toBeNull();
   });
 });

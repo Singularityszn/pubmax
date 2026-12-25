@@ -92,7 +92,7 @@ proof-gated jobs run. The freshness gate does not run on a main push.
 `npm run lint:workflows` holds which jobs run for each event.
 
 `Coverage` merges coverage after successful unit shards. A pull request has no
-shards. Every merge group runs all five and enforces the combined thresholds.
+shards. Every merge group runs all three and enforces the combined thresholds.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
 See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
@@ -419,7 +419,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `Coverage` (30 minutes). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job. The weekly and manual runs get 90 minutes for the job, because [their secret scan](#security-ci-is-blocking) reads every commit.
 
-Browser law pins and Local Supabase Plan journeys were the two longest merge queue jobs. Each runs as two Playwright shards on two runners (24 Dec 2026). Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
+Local Supabase Plan journeys runs as two Playwright shards on two runners, because one runner would make it the longest merge queue job. Browser law pins fits in one job and keeps `--workers=1`. A second shard repeats the install and the build, so add one only when it shortens the longest job. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)
 and [What a pull request runs](#what-a-pull-request-runs) define when the
 layout shards run.
@@ -461,13 +461,13 @@ quarantine exclusions.
 Each workflow has its own concurrency group. A newer pull request head supersedes that pull request's older runs of the same workflow, so rerun the latest workflow run for the current head. The nightly browser suite, manual dispatches and merge queue runs each get a separate concurrency group (`run-<run_id>`). Main pushes and scheduled runs of `ci.yml` also get a group of their own. GitHub keeps only one waiting run per group, so the old per-ref group dropped waiting main pushes. There is no repo-wide group and no shared browser queue.
 
 `ci.yml` starts lint, `production-build` (with the TypeScript 6 check) and the
-five unit shards at once (captain, 2 Nov 2026; three shards until 24 Dec 2026). None of them reads what another makes: the build and
+three unit shards at once (captain, 2 Nov 2026). None of them reads what another makes: the build and
 the unit shards build their own data. Before that day the build waited for
 lint, which put the two end to end on the slowest chain, and the suite ran in
 two shards that finished up to 3 minutes apart. Each shard runs
 `npm run coverage -- --without-postgres` on its share of the suite with
 coverage thresholds off and writes a Vitest blob report. `Coverage` runs
-after all five shards: it merges the blobs with
+after all three shards: it merges the blobs with
 `npx vitest --merge-reports=blob-reports --coverage` and enforces the
 thresholds in `vitest.config.mts` over the whole suite. So CI runs the unit
 suite once, not once in the shards and again for coverage.

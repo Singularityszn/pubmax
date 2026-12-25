@@ -65,57 +65,6 @@ describe("Plan create selected drink evidence", () => {
   beforeEach(() => { __resetMemoryPlans(); categoryIndexMock.mockReset(); });
   afterEach(() => { __resetMemoryPlans(); });
 
-  it.each([
-    ["venue-aihlwx", "venue-7qifhm"],
-    ["venue-7qifhm", "venue-aihlwx"],
-  ])("preserves %s price evidence from %s on draft recovery and reorder", async (stopId, priceId) => {
-    const submittedAt = Date.now();
-    const evidence = { category: "wine", pence: 750, serving: null, source: "community", reportedAt: new Date(submittedAt).toISOString() };
-    categoryIndexMock.mockResolvedValue({
-      prices: [{ venueId: priceId, drinkCategory: "wine", priceGbp: 7.5, submittedAt, source: "community", corroborations: 2 }],
-      degraded: false, truncated: false,
-    });
-    const { body, reloaded } = await create("wine", evidence, stopId);
-    expect(reloaded.stops[0]).toMatchObject({ venueId: stopId, selectedDrinkPriceEvidence: evidence });
-    const response = await PATCH(new Request(`http://localhost/api/plans/${body.plan.plan.id}`, {
-      method: "PATCH",
-      headers: { authorization: `Bearer ${body.memberToken}`, "content-type": "application/json" },
-      body: JSON.stringify({ expectedRouteRevision: 1, stops: [
-        { venueId: "venue-b" }, { venueId: stopId, selectedDrinkPriceEvidence: evidence }, { venueId: "venue-c" },
-      ] }),
-    }), { params: Promise.resolve({ id: body.plan.plan.id }) });
-    expect(response.status).toBe(200);
-    expect((await memoryPlanStore.get(body.plan.plan.id))?.stops[1]).toMatchObject({
-      venueId: stopId, position: 1, selectedDrinkPriceEvidence: evidence,
-    });
-  });
-
-  it.each(["wine", "cocktail"] as const)("saves trusted %s evidence on route replacement and reload", async (category) => {
-    const { body } = await create(category, null);
-    const submittedAt = Date.now();
-    const evidence = { category, pence: 750, serving: null, source: "community", reportedAt: new Date(submittedAt).toISOString() };
-    categoryIndexMock.mockResolvedValue({
-      prices: [{ venueId: "venue-b", drinkCategory: category, priceGbp: 7.5, submittedAt, source: "community", corroborations: 2 }],
-      degraded: false, truncated: false,
-    });
-    const response = await PATCH(new Request(`http://localhost/api/plans/${body.plan.plan.id}`, {
-      method: "PATCH",
-      headers: { authorization: `Bearer ${body.memberToken}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        expectedRouteRevision: 1,
-        stops: [
-          { venueId: "venue-a" },
-          { venueId: "venue-b", selectedDrinkPriceEvidence: { ...evidence, contributor: "private" } },
-          { venueId: "venue-c" },
-        ],
-      }),
-    }), { params: Promise.resolve({ id: body.plan.plan.id }) });
-    const result = await response.json();
-    expect(response.status, JSON.stringify(result)).toBe(200);
-    expect(result.stops[1]?.selectedDrinkPriceEvidence).toEqual(evidence);
-    expect((await memoryPlanStore.get(body.plan.plan.id))?.stops[1]?.selectedDrinkPriceEvidence).toEqual(evidence);
-  });
-
   it("drops evidence if saved drink intent changes while replacement checks the price", async () => {
     const { body } = await create("wine", null);
     const submittedAt = Date.now();

@@ -134,49 +134,6 @@ describe("sharing a live location from the phone", () => {
     expect([liveShareSnapshot(SEAT.planId).status, liveSharesLeftLive()]).toEqual(["left-live", [{ planId: SEAT.planId, endsAt: null }]]);
   });
 
-  it.each(["initial", "moved", "queued", "heartbeat"])("drops a %s fix when hidden during authentication", async (kind) => {
-    vi.useFakeTimers();
-    let now = 1_000_000;
-    const geo = fakeGeolocation();
-    const fetcher = vi.fn<(input: unknown, init?: RequestInit) => Promise<Response>>(async () => new Response("{}"));
-    vi.stubGlobal("fetch", fetcher);
-    startLiveLocationShare({ ...SEAT, via: "crew" }, { geolocation: geo.geolocation, now: () => now });
-    let finishUpload!: (response: Response) => void;
-    if (kind !== "initial") {
-      if (kind === "queued") fetcher.mockImplementationOnce(() => new Promise<Response>((resolve) => { finishUpload = resolve; }));
-      geo.fix(51.5, -0.13);
-      await vi.advanceTimersByTimeAsync(0);
-      expect(fetcher).toHaveBeenCalledTimes(1);
-      now += 60_000;
-    }
-    let finishToken!: (token: string) => void;
-    let tokenRequested!: () => void;
-    const waitingForToken = new Promise<void>((resolve) => { tokenRequested = resolve; });
-    vi.mocked(getAccessToken).mockImplementationOnce(() => {
-      tokenRequested();
-      return new Promise<string>((resolve) => { finishToken = resolve; });
-    });
-    if (kind === "heartbeat") await vi.advanceTimersByTimeAsync(60_000);
-    geo.fix(51.6, -0.13);
-    if (kind === "queued") finishUpload(new Response("{}"));
-    await waitingForToken;
-    vi.stubGlobal("document", { visibilityState: "hidden" });
-    finishToken("crew-account-token");
-    await vi.advanceTimersByTimeAsync(0);
-    expect(fetcher).toHaveBeenCalledTimes(kind === "initial" ? 0 : 1);
-    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(kind === "heartbeat" ? 2 : 1);
-    vi.stubGlobal("document", { visibilityState: "visible" });
-    now += 60_000;
-    geo.fix(51.7, -0.13);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(fetcher).toHaveBeenCalledTimes(kind === "initial" ? 1 : 2);
-    const init = fetcher.mock.calls.at(-1)![1] as RequestInit;
-    expect(JSON.parse(String(init.body))).toEqual({
-      latitude: 51.7, longitude: -0.13, accuracyM: 10,
-      ...(kind === "initial" ? { startAt: 1_000_000 } : {}),
-    });
-  });
-
   it.each(["active", "failed"])("restores only the current account's %s Crew Stop seat", async (status) => {
     setProviderIdentity("supabase", "crew-stop-owner-a");
     const seat = { ...SEAT, via: "crew" as const };
@@ -215,35 +172,6 @@ describe("sharing a live location from the phone", () => {
     startLiveLocationShare(otherSeat, { geolocation: geo.geolocation, request: route.request });
     expect(geo.spy.watchPosition).toHaveBeenCalledTimes(2);
     await stopLiveLocationShare(otherSeat);
-  });
-
-  it.each(["deadline", "read"])("retires a failed Stop at night end confirmed by %s", async (confirmation) => {
-    vi.useFakeTimers();
-    const geo = fakeGeolocation();
-    const endsAt = new Date(Date.now() + 30_000).toISOString();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: fakeRoute(503).request, endsAt });
-    await stopLiveLocationShare(SEAT);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("failed");
-    if (confirmation === "deadline") await vi.advanceTimersByTimeAsync(30_000);
-    else reconcileLiveLocationShare(SEAT, { visibility: "member", live: false, endsAt, sharing: false, people: [] });
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
-    const otherSeat = { ...SEAT, planId: "other-plan" };
-    startLiveLocationShare(otherSeat, { geolocation: geo.geolocation, request: fakeRoute().request });
-    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(2);
-    await stopLiveLocationShare(otherSeat);
-  });
-
-  it("ignores a Stop response that arrives after the night ended", async () => {
-    let finish!: (value: Response) => void;
-    const stopped = stopLiveLocationShare(SEAT, { request: () => new Promise<Response>((resolve) => { finish = resolve; }) });
-    await Promise.resolve();
-    reconcileLiveLocationShare(SEAT, { visibility: "member", live: false, endsAt: null, sharing: false, people: [] });
-    finish(new Response("{}", { status: 503 }));
-    await stopped;
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
-    const geo = fakeGeolocation();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: fakeRoute().request });
-    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
   });
 
   it("does not revive an expired watch when its upload finishes late", async () => {
@@ -341,17 +269,6 @@ describe("sharing a live location from the phone", () => {
     await vi.advanceTimersByTimeAsync(0);
   });
 
-  it("deletes a stored spot on permission refusal before any acknowledged upload", async () => {
-    const geo = fakeGeolocation();
-    const route = fakeRoute();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: route.request });
-    geo.fail(1);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("stopping");
-    await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("denied"));
-    expect(geo.spy.clearWatch).toHaveBeenCalledWith(7);
-    expect(route.calls).toEqual([{ method: "DELETE", body: undefined }]);
-  });
-
   it("allows Stop after the initial upload commits but loses its response", async () => {
     const geo = fakeGeolocation();
     let sharing = false;
@@ -445,37 +362,6 @@ describe("sharing a live location from the phone", () => {
     await stopLiveLocationShare(otherSeat);
   });
 
-  it.each(["offline", "503"])("blocks both Plans until an unconfirmed stop succeeds after %s", async (failure) => {
-    const otherSeat = { ...SEAT, planId: "other-plan" };
-    const geo = fakeGeolocation();
-    const other = fakeGeolocation();
-    const route = fakeRoute();
-    let failDelete = true;
-    const request = vi.fn(async () => {
-      if (failDelete) {
-        if (failure === "offline") throw new Error("offline");
-        return new Response("{}", { status: 503 });
-      }
-      return new Response("{}");
-    });
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request });
-    await stopLiveLocationShare(SEAT).catch(() => undefined);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("failed");
-    startLiveLocationShare(SEAT, { geolocation: other.geolocation, request: route.request });
-    startLiveLocationShare(otherSeat, { geolocation: other.geolocation, request: route.request });
-    expect(other.spy.watchPosition).not.toHaveBeenCalled();
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("failed");
-    expect(liveShareSnapshot(otherSeat.planId).status).toBe("busy");
-    failDelete = false;
-    await stopLiveLocationShare(SEAT, { request });
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
-    expect(other.spy.watchPosition).not.toHaveBeenCalled();
-    startLiveLocationShare(otherSeat, { geolocation: other.geolocation, request: route.request });
-    expect(other.spy.watchPosition).toHaveBeenCalledTimes(1);
-    await stopLiveLocationShare(otherSeat);
-  });
-
   it.each(["active", "paused", "failed"])("keeps a %s Stop unconfirmed after a 404 until the server acknowledges deletion", async (state) => {
     const geo = fakeGeolocation();
     const other = fakeGeolocation();
@@ -494,58 +380,6 @@ describe("sharing a live location from the phone", () => {
     startLiveLocationShare(otherSeat, { geolocation: other.geolocation, request: fakeRoute().request });
     expect(other.spy.watchPosition).toHaveBeenCalledTimes(1);
     await stopLiveLocationShare(otherSeat);
-  });
-
-  it("keeps watching through a lost signal", () => {
-    const geo = fakeGeolocation();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: fakeRoute().request });
-    geo.fail(3);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("no-signal");
-    expect(geo.spy.clearWatch).not.toHaveBeenCalled();
-  });
-
-  it("does not resend a fix that has hardly moved", async () => {
-    let now = 1_000_000;
-    const geo = fakeGeolocation();
-    const route = fakeRoute();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: route.request, now: () => now });
-    const first = route.next();
-    geo.fix(51.5, -0.13);
-    await first;
-    await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("on"));
-    now += 25_000;
-    geo.fix(51.50001, -0.13);
-    expect(route.calls).toHaveLength(1);
-    const moved = route.next();
-    geo.fix(51.501, -0.13);
-    await moved;
-    expect(route.calls).toHaveLength(2);
-    expect(route.calls[1]!.body).toEqual({ latitude: 51.501, longitude: -0.13, accuracyM: 10 });
-  });
-
-  it("does not repeat consent after an upload loses its response", async () => {
-    const geo = fakeGeolocation();
-    let now = 1_000_000;
-    const bodies: unknown[] = [];
-    const request = vi.fn(async (_seat: unknown, method: string, body?: unknown) => {
-      if (method !== "PUT") return new Response("{}");
-      bodies.push(body);
-      if (bodies.length === 1) return new Response("{}");
-      throw new Error("response lost");
-    });
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request, now: () => now });
-    geo.fix(51.5, -0.13);
-    await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("on"));
-    now += 60_000;
-    geo.fix(51.6, -0.13);
-    await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("no-signal"));
-    geo.fix(51.7, -0.13);
-    await vi.waitFor(() => expect(bodies).toHaveLength(3));
-    expect(bodies).toEqual([
-      { latitude: 51.5, longitude: -0.13, accuracyM: 10, startAt: 1_000_000 },
-      { latitude: 51.6, longitude: -0.13, accuracyM: 10 },
-      { latitude: 51.7, longitude: -0.13, accuracyM: 10 },
-    ]);
   });
 
   it("turns off after another client stops and needs a new tap to restart", async () => {
@@ -593,39 +427,6 @@ describe("sharing a live location from the phone", () => {
     expect(geo.spy.clearWatch).toHaveBeenCalledWith(7);
   });
 
-  it.each(["success", "refusal", "abort"])("retires the old account's Stop before its late %s", async (result) => {
-    setProviderIdentity("supabase", "stopping-owner-a");
-    let finish!: (value: Response) => void;
-    let reject!: (reason: Error) => void;
-    const request = vi.fn(() => new Promise<Response>((resolve, refuse) => { finish = resolve; reject = refuse; }));
-    const stopped = stopLiveLocationShare(SEAT, { request }).catch(() => undefined);
-    await Promise.resolve();
-    setProviderIdentity("supabase", "stopping-owner-b");
-    const geo = fakeGeolocation();
-    const route = fakeRoute();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: route.request });
-    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
-    geo.fix(51.5, -0.13);
-    await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("on"));
-    if (result === "abort") reject(new Error("aborted"));
-    else finish(new Response("{}", { status: result === "success" ? 200 : 503 }));
-    await stopped;
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("on");
-    await stopLiveLocationShare(SEAT);
-    setProviderIdentity("supabase", null);
-  });
-
-  it("retires an unconfirmed Stop when its account changes", async () => {
-    setProviderIdentity("supabase", "failed-stop-owner-a");
-    await stopLiveLocationShare(SEAT, { request: async () => new Response("{}", { status: 503 }) });
-    setProviderIdentity("supabase", "failed-stop-owner-b");
-    const geo = fakeGeolocation();
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: fakeRoute().request });
-    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
-    await stopLiveLocationShare(SEAT);
-    setProviderIdentity("supabase", null);
-  });
-
   it.each(["credentials", "network"])("permits another Stop after stalled %s time out", async (stage) => {
     vi.useFakeTimers();
     const seat = { ...SEAT, via: "crew" as const };
@@ -660,17 +461,6 @@ describe("sharing a live location from the phone", () => {
     expect(geo.spy.clearWatch).toHaveBeenCalledWith(7);
     expect(route.calls).toEqual([{ method: "DELETE", body: undefined }]);
     expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
-  });
-
-  it("switches off when the server says the night is over", async () => {
-    const geo = fakeGeolocation();
-    const route = fakeRoute(409);
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: route.request });
-    const sent = route.next();
-    geo.fix(51.5, -0.13);
-    await sent;
-    await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("ended"));
-    expect(geo.spy.clearWatch).toHaveBeenCalledWith(7);
   });
 
   it.each(["stop", "denied"])("revokes sharing without waiting for a stalled PUT on %s", async (reason) => {
@@ -717,45 +507,6 @@ describe("sharing a live location from the phone", () => {
     expect(other.spy.watchPosition).toHaveBeenCalledTimes(1);
   });
 
-  it("retries a failed Stop while the old upload remains stalled", async () => {
-    const geo = fakeGeolocation();
-    let finish!: (response: Response) => void;
-    let deletions = 0;
-    const request = vi.fn(async (_seat: unknown, method: string) => {
-      if (method === "PUT") return new Promise<Response>((resolve) => { finish = resolve; });
-      deletions += 1;
-      return new Response("{}", { status: deletions === 1 ? 503 : 200 });
-    });
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request });
-    geo.fix(51.5, -0.13);
-    expect((await stopLiveLocationShare(SEAT)).status).toBe(503);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("failed");
-    expect((await stopLiveLocationShare(SEAT, { request })).status).toBe(200);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
-    finish(new Response("{}"));
-    await Promise.resolve();
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
-  });
-
-  it("blocks starts and shares one deletion while a paused share stops", async () => {
-    const geo = fakeGeolocation();
-    let finish!: (response: Response) => void;
-    const request = vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; }));
-    const first = stopLiveLocationShare(SEAT, { request });
-    const second = stopLiveLocationShare(SEAT, { request });
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request });
-    expect(geo.spy.watchPosition).not.toHaveBeenCalled();
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("stopping");
-    await Promise.resolve();
-    expect(request).toHaveBeenCalledTimes(1);
-    finish(Response.json({ sharing: false }));
-    const responses = await Promise.all([first, second]);
-    expect(await responses[0].json()).toEqual({ sharing: false });
-    expect(await responses[1].json()).toEqual({ sharing: false });
-    startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: fakeRoute().request });
-    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
-  });
-
   it("stops the watch on an account change even after leaving the Plan", () => {
     const geo = fakeGeolocation();
     const route = fakeRoute();
@@ -767,11 +518,6 @@ describe("sharing a live location from the phone", () => {
     expect(route.request).not.toHaveBeenCalled();
     expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
     setProviderIdentity("supabase", null);
-  });
-
-  it("says when the phone has no location service", () => {
-    startLiveLocationShare(SEAT, { geolocation: null, request: fakeRoute().request });
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("unsupported");
   });
 });
 

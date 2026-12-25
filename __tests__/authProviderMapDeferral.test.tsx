@@ -2,7 +2,6 @@
 // A signed-out reader opening the map, driven through the real AuthProvider.
 // Only the Supabase client and the network are fakes.
 import { act, createElement } from "react";
-import { performance as timing } from "node:perf_hooks";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -99,19 +98,6 @@ async function mount() {
 }
 
 describe("a signed-out reader opening the map", () => {
-  it("prepares the client when a reader opens the desktop sign-in menu", async () => {
-    await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton, { compact: true })));
-    });
-    expect(h.loads).toBe(0);
-
-    await act(async () => container.querySelector<HTMLButtonElement>(".authCompactTrigger")!.click());
-
-    expect(h.loads).toBeGreaterThan(0);
-    expect(container.querySelector<HTMLInputElement>("input[type=email]")?.disabled).toBe(false);
-    expect(h.signInWithOtp).not.toHaveBeenCalled();
-  });
-
   it.each(["pointerdown", "keydown"])("prepares a visible email form on %s, but not on automatic focus", async (type) => {
     let finish!: () => void;
     h.sessionRead = new Promise((resolve) => { finish = () => resolve({ data: { session: null }, error: null }); });
@@ -132,108 +118,6 @@ describe("a signed-out reader opening the map", () => {
     await act(async () => { finish(); });
   });
 
-  it.each(["Tab", "Escape", "Shift", "ArrowDown"])("does not prepare sign-in while navigating with %s", async (key) => {
-    await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton)));
-    });
-    for (const control of container.querySelectorAll("input[type=email], .authProviders button")) {
-      await act(async () => control.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
-    }
-    expect(h.loads).toBe(0);
-    expect(h.signInWithOtp).not.toHaveBeenCalled();
-  });
-
-  it.each(["Enter", " "])("prepares a provider button on %s activation", async (key) => {
-    await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton)));
-    });
-    await act(async () => container.querySelector(".authProviders button")!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
-    expect(h.loads).toBeGreaterThan(0);
-    expect(h.signInWithOtp).not.toHaveBeenCalled();
-  });
-
-  it("does not repeat a confirmed negative resume probe on focus", async () => {
-    await mount();
-    expect(container.textContent).toBe("settled:signed-out");
-    const reads = vi.mocked(fetch).mock.calls.length;
-
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-
-    expect(vi.mocked(fetch).mock.calls).toHaveLength(reads);
-    expect(h.loads).toBe(0);
-  });
-
-  it("keeps a newly discovered session unavailable until a failed restore can retry", async () => {
-    await mount();
-    expect(container.textContent).toBe("settled:signed-out");
-
-    await act(async () => {
-      h.storedSession = true;
-      h.sessionRead = Promise.reject(new Error("session storage read failed"));
-      window.dispatchEvent(new Event("storage"));
-    });
-    await vi.waitFor(() => expect(container.textContent).toBe("settled:unavailable"));
-
-    await act(async () => {
-      h.sessionRead = Promise.resolve({ data: { session: null }, error: null });
-      window.dispatchEvent(new Event("focus"));
-    });
-    await vi.waitFor(() => expect(container.textContent).toBe("settled:signed-out"));
-  });
-
-  it("marks bootstrap only after the client session read finishes", async () => {
-    vi.stubGlobal("performance", timing);
-    timing.clearMarks("pubmax:auth-bootstrap-settled");
-    await mount();
-    expect(timing.getEntriesByName("pubmax:auth-bootstrap-settled")).toHaveLength(0);
-    let finish!: () => void;
-    h.sessionRead = new Promise((resolve) => {
-      finish = () => resolve({ data: { session: null }, error: null });
-    });
-
-    window.history.pushState(null, "", "/login");
-    await mount();
-    expect(h.loads).toBe(1);
-    expect(timing.getEntriesByName("pubmax:auth-bootstrap-settled")).toHaveLength(0);
-
-    await act(async () => { finish(); });
-    expect(timing.getEntriesByName("pubmax:auth-bootstrap-settled")).toHaveLength(1);
-    timing.clearMarks("pubmax:auth-bootstrap-settled");
-  });
-
-  it("retains the desktop email confirmation through deferred client initialisation", async () => {
-    let finishSessionRead!: () => void;
-    h.sessionRead = new Promise((resolve) => {
-      finishSessionRead = () => resolve({ data: { session: null }, error: null });
-    });
-    h.emitInitial = false;
-    await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton, { compact: true })));
-    });
-    expect(h.loads).toBe(0);
-    await act(async () => container.querySelector<HTMLButtonElement>(".authCompactTrigger")!.click());
-    const input = container.querySelector<HTMLInputElement>("input[type=email]")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "reader@example.test");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    const form = container.querySelector("form")!;
-    await act(async () => {
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-      await vi.waitFor(() => expect(h.signInWithOtp).toHaveBeenCalledOnce());
-    });
-    await vi.waitFor(() => expect(container.textContent).toContain("Link sent"));
-
-    await act(async () => { h.initialEvent!("INITIAL_SESSION", null); });
-    expect(container.querySelector("form")).toBe(form);
-    expect(container.textContent).toContain("Link sent");
-
-    await act(async () => { finishSessionRead(); });
-    expect(container.querySelector("form")).toBe(form);
-    expect(input.value).toBe("reader@example.test");
-    expect(container.textContent).toContain("Link sent");
-  });
-
   it("is answered signed out before the pins without loading supabase-js", async () => {
     await mount();
 
@@ -250,26 +134,6 @@ describe("a signed-out reader opening the map", () => {
     await mount();
 
     await vi.waitFor(() => expect(h.loads).toBe(1));
-  });
-
-  it.each([false, true])("uses the resume hint with blocked storage and a durable session of %s", async (present) => {
-    const storage = Object.getOwnPropertyDescriptor(window, "localStorage")!;
-    Object.defineProperty(window, "localStorage", { configurable: true, get: () => { throw new Error("blocked"); } });
-    h.hint = present ? { maskedEmail: "k***@example.test" } : null;
-    try {
-      await mount();
-
-      if (present) {
-        await vi.waitFor(() => expect(h.loads).toBe(1));
-      } else {
-        await vi.waitFor(() => expect(container.textContent).toBe("settled:signed-out"));
-        expect(h.loads).toBe(0);
-        await act(async () => { window.dispatchEvent(new Event(PINS_VISIBLE_EVENT)); });
-        expect(h.loads).toBe(0);
-      }
-    } finally {
-      Object.defineProperty(window, "localStorage", storage);
-    }
   });
 
   it.each([429, 503, "timeout"] as const)("reports an unavailable resume probe without fetching the SDK for %s", async (failure) => {

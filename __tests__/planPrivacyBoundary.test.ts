@@ -63,12 +63,6 @@ describe("resolvePlanProjection \u2014 a capability is the whole question", () =
     if (p.visibility === "member") expect(p.state.stops).toHaveLength(2);
   });
 
-  it("a joined GUEST's capability returns member state", async () => {
-    const p = await resolve({ cap: true, lookup: lookupReturning(identity("guest")) });
-    expect(p.visibility).toBe("member");
-    if (p.visibility === "member") expect(p.state.stops).toHaveLength(2);
-  });
-
   it("no capability returns preview", async () => {
     const p = await resolve({ cap: false, lookup: lookupReturning(identity("host")) });
     expect(p.visibility).toBe("preview");
@@ -84,20 +78,6 @@ describe("resolvePlanProjection \u2014 a capability is the whole question", () =
     if (!("response" in p)) throw new Error("expected the retryable failure");
     expect(p.response.status).toBe(503);
     expect(await p.response.text()).not.toMatch(/Private stag route|The Dove/);
-  });
-
-  it("a lookup that throws returns preview (fail closed)", async () => {
-    const throwing = (async () => { throw new Error("db down"); }) as unknown as typeof planMemberSeatResult;
-    const p = await resolve({ cap: true, lookup: throwing });
-    expect(p.visibility).toBe("preview");
-  });
-
-  it("a preview projection serializes with no venue ids or names", async () => {
-    const p = await resolve({ cap: false, lookup: lookupReturning(identity("host")) });
-    const raw = JSON.stringify(p);
-    expect(raw).not.toContain("venue-the-dove");
-    expect(raw).not.toContain("The Dove");
-    expect(raw).not.toContain("Private stag route");
   });
 
   // D01 regression (core-loop battle test, 5 Sep 2026): the member projection

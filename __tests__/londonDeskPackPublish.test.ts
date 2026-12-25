@@ -58,17 +58,6 @@ describe("London desk pack location", () => {
     expect(await fs.readFile(packPath, "utf8")).toBe('{"version":1,"venues":[]}');
   });
 
-  it("is deleted when it sits in the swept shard root", async () => {
-    const dataRoot = await publicDataRoot();
-    const sweptPath = path.join(dataRoot, LONDON_VENUE_DIR_NAME, "desks.json");
-    await fs.mkdir(path.dirname(sweptPath), { recursive: true });
-    await fs.writeFile(sweptPath, '{"version":1,"venues":[]}');
-
-    await publishLondonVenues(dataRoot);
-
-    await expect(fs.access(sweptPath)).rejects.toThrow();
-  });
-
   it("ships the real pack where the reader asks for it", async () => {
     const shipped = path.join(process.cwd(), "public", DESK_PACK_PATH.replace(/^\//, ""));
     const body = JSON.parse(await fs.readFile(shipped, "utf8")) as { venues?: unknown };

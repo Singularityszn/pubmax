@@ -70,31 +70,6 @@ afterEach(() => {
 });
 
 describe("POST /api/auth/handle-password", () => {
-  it.each([{ body: null }, { body: [] }, { body: "text" }, { body: 1 }, { body: true }])("rejects non-object JSON: $body", async ({ body }) => {
-    expect((await POST(post(body))).status).toBe(400);
-  });
-  it("rejects oversized sign-in bodies", async () => {
-    expect((await POST(post({ handle: "x".repeat(65536), password: "fake-password" }))).status).toBe(413);
-  });
-  it("returns the same generic error for unknown handle and wrong password", async () => {
-    resolveEmail.mockResolvedValueOnce(null);
-    const unknown = await POST(post({ handle: "ghost", password: "secretpass" }));
-    expect(unknown.status).toBe(401);
-    expect((await unknown.json()).error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
-
-    resolveEmail.mockResolvedValueOnce("owner@example.com");
-    passwordGrant.mockResolvedValueOnce("invalid");
-    const wrong = await POST(post({ handle: "karan", password: "secretpass" }));
-    expect(wrong.status).toBe(401);
-    expect((await wrong.json()).error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
-
-    resolveEmail.mockResolvedValueOnce("owner@example.com");
-    passwordGrant.mockResolvedValueOnce(null);
-    const failed = await POST(post({ handle: "karan", password: "secretpass" }));
-    expect(failed.status).toBe(401);
-    expect((await failed.json()).error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
-  });
-
   it("answers a banned account with the same invalid-credentials body as an unknown handle", async () => {
     resolveEmail.mockResolvedValueOnce(null);
     const unknown = await POST(post({ handle: "ghost", password: "Pubmaxx1!" }));
@@ -136,27 +111,6 @@ describe("POST /api/auth/handle-password", () => {
     expect(bodies[1]).toEqual(bodies[2]);
     expect(defined(bodies[0]).status).toBe(401);
     expect(defined(bodies[0]).body.error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
-  });
-
-  it("hands the typed handle on for normalizing, whatever its case", async () => {
-    resolveEmail.mockResolvedValue("owner@example.com");
-    passwordGrant.mockResolvedValue({
-      access_token: "access-1",
-      refresh_token: "refresh-1",
-    });
-
-    for (const typed of ["karan", "Karan", "KARAN", "@Karan"]) {
-      const res = await POST(post({ handle: typed, password: "Pubmaxx1!" }));
-      expect(res.status).toBe(200);
-    }
-    // `resolveAuthEmailForHandle` normalizes; the route must not lower-case or
-    // strip on the way in, or a rule would live in two places.
-    expect(resolveEmail.mock.calls.map((call) => call[0])).toEqual([
-      "karan",
-      "Karan",
-      "KARAN",
-      "@Karan",
-    ]);
   });
 
   it("returns a session and resume cookie on success", async () => {

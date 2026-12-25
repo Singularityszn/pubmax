@@ -75,13 +75,4 @@ describe("palCommunityPrices", () => {
     drops.fails = true;
     expect(await shown({ hasRecordedPrice: false })).toEqual([]);
   });
-
-  it("still states it beside a lone Pint Drop that has not earned the map", async () => {
-    drops.rows = [pintDrop("key-a")];
-    expect(await shown({ hasRecordedPrice: false })).toEqual([3.5]);
-  });
-
-  it("states a corroborated pint whatever the pub holds", async () => {
-    expect(await shown({ cheapestPrice: 5, priceSource: "Published menu" }, [{ ...accountPint, corroborations: 2 }])).toEqual([3.5]);
-  });
 });

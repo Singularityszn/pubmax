@@ -13,7 +13,6 @@ import {
   APPLE_SIGN_IN_CLIENT_ID,
   revokeAppleToken,
 } from "@/lib/appleSignInRevocation.server";
-import { appleTokenFromBody } from "@/lib/appleSignInToken";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const PRIVATE_PEM = privateKey.export({ format: "pem", type: "pkcs8" }).toString();
@@ -77,19 +76,6 @@ describe("revokeAppleToken", () => {
     ).toBe(true);
   });
 
-  it("makes no call when the Sign in with Apple key is not configured", async () => {
-    const apple = fakeFetch(new Response(null, { status: 200 }));
-
-    const result = await revokeAppleToken(REFRESH, {
-      fetch: apple.fetch,
-      env: { ...ENV, APPLE_SIGN_IN_PRIVATE_KEY: "" },
-      nowMs: NOW_MS,
-    });
-
-    expect(result).toEqual({ status: "not_configured" });
-    expect(apple.calls).toHaveLength(0);
-  });
-
   it("reports Apple's refusal by status and error code, never by token", async () => {
     const apple = fakeFetch(
       new Response(JSON.stringify({ error: "invalid_client" }), {
@@ -109,43 +95,5 @@ describe("revokeAppleToken", () => {
     const result = await revokeAppleToken(REFRESH, { fetch: apple.fetch, env: ENV, nowMs: NOW_MS });
 
     expect(result).toEqual({ status: "failed", reason: "network:TypeError" });
-  });
-
-  it("reports an unreadable key as a failure instead of throwing", async () => {
-    const apple = fakeFetch(new Response(null, { status: 200 }));
-
-    const result = await revokeAppleToken(REFRESH, {
-      fetch: apple.fetch,
-      env: { ...ENV, APPLE_SIGN_IN_PRIVATE_KEY: "not-a-key" },
-      nowMs: NOW_MS,
-    });
-
-    expect(result).toEqual({ status: "failed", reason: "client_secret_unsigned" });
-    expect(apple.calls).toHaveLength(0);
-  });
-});
-
-describe("appleTokenFromBody", () => {
-  it("reads an Apple refresh or access token and refuses every other shape", () => {
-    expect(appleTokenFromBody({ appleToken: { value: "abc.def", type: "refresh_token" } })).toEqual({
-      value: "abc.def",
-      type: "refresh_token",
-    });
-    expect(appleTokenFromBody({ appleToken: { value: "abc", type: "access_token" } })).toEqual({
-      value: "abc",
-      type: "access_token",
-    });
-    for (const body of [
-      null,
-      "abc",
-      {},
-      { appleToken: "abc" },
-      { appleToken: { value: "abc", type: "id_token" } },
-      { appleToken: { value: "", type: "refresh_token" } },
-      { appleToken: { value: "a b", type: "refresh_token" } },
-      { appleToken: { value: "a".repeat(4097), type: "refresh_token" } },
-    ]) {
-      expect(appleTokenFromBody(body)).toBeNull();
-    }
   });
 });

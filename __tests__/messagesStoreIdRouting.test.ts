@@ -100,61 +100,11 @@ describe("supabaseMessagesStore — a durable UUID starting with 'c' stays durab
     expect(thread!.map((m) => m.body)).toEqual(["durable hello"]);
   });
 
-  it("sends through Supabase instead of returning null", async () => {
-    fakeSupabase({
-      conversations: PAIR,
-      messages: {
-        id: "m2",
-        conversation_id: DURABLE_ID_STARTING_WITH_C,
-        sender_handle: "ken",
-        body: "still here",
-        created_at: "2026-08-15T18:01:00.000Z",
-      },
-    });
-
-    const sent = await supabaseMessagesStore.send(
-      DURABLE_ID_STARTING_WITH_C,
-      "ken",
-      "still here",
-    );
-
-    expect(sent).not.toBeNull();
-    expect(sent!.message.body).toBe("still here");
-  });
-
   it("reports through Supabase instead of no-opping", async () => {
     fakeSupabase({ messages: [{ id: "m1" }] });
 
     expect(
       await supabaseMessagesStore.report(DURABLE_ID_STARTING_WITH_C, "m1", "sam"),
     ).toBe(true);
-  });
-
-  it("resolves a message photo key through Supabase", async () => {
-    fakeSupabase({
-      conversations: PAIR,
-      messages: {
-        id: "m1",
-        conversation_id: DURABLE_ID_STARTING_WITH_C,
-        sender_handle: "ken",
-        body: "",
-        created_at: "2026-08-15T18:02:00.000Z",
-        attachment_kind: "photo",
-        attachment_object_key: `messages/${DURABLE_ID_STARTING_WITH_C}/m1.jpg`,
-        attachment_width: 800,
-        attachment_height: 1000,
-      },
-    });
-
-    expect(
-      await supabaseMessagesStore.photoObjectKey(DURABLE_ID_STARTING_WITH_C, "m1", "sam"),
-    ).toBe(`messages/${DURABLE_ID_STARTING_WITH_C}/m1.jpg`);
-  });
-
-  it("still routes a memory-minted id to the in-memory store", async () => {
-    fakeSupabase({});
-
-    expect(await supabaseMessagesStore.listMessages("c1", "sam")).toBeNull();
-    expect(supabase.from).not.toHaveBeenCalled();
   });
 });

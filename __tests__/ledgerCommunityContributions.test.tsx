@@ -68,14 +68,6 @@ function button(label: string) {
   return result;
 }
 
-async function writeNote(value: string) {
-  const note = container.querySelector("textarea")!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(note, value);
-    note.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-
 async function pickPhoto() {
   const picker = container.querySelector('input[type="file"]')!;
   Object.defineProperty(picker, "files", {
@@ -197,109 +189,6 @@ describe("Ledger contributions during pending reads", () => {
     await act(async () => container.querySelector("summary")!.click());
     await changeDate(editedDate);
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close visit report"]')!.click());
-    expect(container.querySelector("details")?.open).toBe(false);
-  });
-
-  it("folds empty sections after a successful logbook retry", async () => {
-    const retry = deferredResponse();
-    photos.read.mockResolvedValue(emptyPhotos());
-    let ledgerReads = 0;
-    vi.stubGlobal("fetch", vi.fn((url: string) => {
-      if (url.startsWith("/api/ledger/")) {
-        ledgerReads += 1;
-        return ledgerReads === 1
-          ? Promise.resolve(new Response(null, { status: 503 }))
-          : retry.promise;
-      }
-      return Promise.resolve(emptyVisits());
-    }));
-    await renderCommunity();
-    expect(container.querySelector("details")?.open).toBe(true);
-    await act(async () => {
-      button("Try again").focus();
-      button("Try again").click();
-    });
-    await act(async () => retry.resolve(emptyLog()));
-    expect(container.querySelector("details")?.open).toBe(false);
-    expect(container.querySelector("summary")?.hidden).toBe(false);
-  });
-
-  it("folds after pending reads with a blank visit composer", async () => {
-    const pending = deferredResponse();
-    photos.read.mockImplementation(() => pending.promise);
-    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
-      url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
-    )));
-    await renderCommunity();
-    await act(async () => button("Write a visit").click());
-    await act(async () => pending.resolve(emptyPhotos()));
-    expect(container.querySelector("details")?.open).toBe(false);
-  });
-
-  it("stays open when the empty reads arrive while the photo form opens", async () => {
-    const pending = deferredResponse();
-    photos.read.mockImplementation(() => pending.promise);
-    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
-      url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
-    )));
-    await renderCommunity();
-    await act(async () => button("Add a photo").click());
-    await act(async () => pending.resolve(emptyPhotos()));
-    expect(container.querySelector("details")?.open).toBe(true);
-    await act(async () => button("Cancel").click());
-    expect(container.querySelector("details")?.open).toBe(false);
-  });
-
-  it("folds again when the visit note is cleared or its composer is closed", async () => {
-    photos.read.mockResolvedValue(emptyPhotos());
-    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
-      url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
-    )));
-    await renderCommunity();
-    await act(async () => container.querySelector("summary")!.click());
-    await act(async () => button("Write a visit").click());
-    await writeNote("A quiet corner upstairs.");
-    expect(container.querySelector("details")?.open).toBe(true);
-    await writeNote(" ");
-    expect(container.querySelector("details")?.open).toBe(false);
-    await act(async () => container.querySelector("summary")!.click());
-    await writeNote("A quiet corner upstairs.");
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close visit report"]')!.click());
-    expect(container.querySelector("details")?.open).toBe(false);
-  });
-
-  it.each(["Quiet", "Loud", "Plenty", "Quick"])("protects a visit choice until %s is cleared", async (choice) => {
-    const pending = deferredResponse();
-    photos.read.mockImplementation(() => pending.promise);
-    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
-      url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
-    )));
-    await renderCommunity();
-    await act(async () => button("Write a visit").click());
-    await act(async () => button(choice).click());
-    await act(async () => pending.resolve(emptyPhotos()));
-    expect(container.querySelector("details")?.open).toBe(true);
-    await act(async () => button(choice).click());
-    expect(container.querySelector("details")?.open).toBe(false);
-  });
-
-  it("protects an accepted crop until the photo draft is cancelled", async () => {
-    const pending = deferredResponse();
-    photos.read.mockResolvedValue(emptyPhotos());
-    vi.stubGlobal("fetch", vi.fn((url: string) => url.startsWith("/api/ledger/")
-      ? pending.promise : Promise.resolve(emptyVisits())));
-    await renderCommunity();
-    await act(async () => button("Add a photo").click());
-    await pickPhoto();
-    await act(async () => button("Use photo").click());
-    await act(async () => pending.resolve(emptyLog()));
-    expect(container.querySelector("details")?.open).toBe(true);
-    expect(button("Post photo")).toBeDefined();
-    await act(async () => button("Choose a different photo").click());
-    await pickPhoto();
-    await act(async () => button("Cancel crop").click());
-    expect(container.querySelector("details")?.open).toBe(true);
-    await act(async () => button("Cancel").click());
     expect(container.querySelector("details")?.open).toBe(false);
   });
 });

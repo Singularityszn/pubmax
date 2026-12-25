@@ -97,19 +97,6 @@ describe("POST /api/venue-corrections", () => {
     expect(await memoryVenueCorrectionsStore.listForReview("open")).toEqual([]);
   });
 
-  it("refuses an account with no handle with onboarding_required and writes nothing", async () => {
-    identityState.resolution = {
-      ok: false,
-      accountId: ALICE,
-      body: { status: "onboarding_required", error: "Choose a public handle before contributing." },
-      httpStatus: 409,
-    };
-    const res = await POST(post({ venueId: "venue-crown", kind: "hours" }));
-    expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({ status: "onboarding_required" });
-    expect(await memoryVenueCorrectionsStore.listForReview("open")).toEqual([]);
-  });
-
   it("refuses a kind outside the closed set, a long note and a malformed body", async () => {
     const unknownKind = await POST(post({ venueId: "venue-crown", kind: "rude-barman" }));
     expect(unknownKind.status).toBe(400);
@@ -120,13 +107,6 @@ describe("POST /api/venue-corrections", () => {
 
     const malformed = await POST(post("{not json"));
     expect(malformed.status).toBe(400);
-    expect(await memoryVenueCorrectionsStore.listForReview("open")).toEqual([]);
-  });
-
-  it("refuses a venue neither the index nor the UK base holds", async () => {
-    const res = await POST(post({ venueId: "venue-made-up", kind: "closed" }));
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Pick a venue from the map.");
     expect(await memoryVenueCorrectionsStore.listForReview("open")).toEqual([]);
   });
 

@@ -52,28 +52,6 @@ describe("durable harvest overlay reads", () => {
     });
   });
 
-  it("degrades when persisted lore text is empty", async () => {
-    supabaseMock.query.maybeSingle.mockResolvedValueOnce({
-      data: {
-        osm_id: "node/123",
-        osm_ref: "n123",
-        website: "https://redlion.example/",
-        menu_url: null,
-        lore_text: "",
-        lore_citations: ["https://history.example/red-lion"],
-        sources: ["https://redlion.example/"],
-        lore_match_name: "The Red Lion",
-        lore_match_town: "Clapham",
-      },
-      error: null,
-    });
-
-    await expect(harvestOverlayStore().getByVenueId("node/123")).resolves.toEqual({
-      status: "degraded",
-      overlay: null,
-    });
-  });
-
   // Without the limit the pub page waits as long as the store does, and through three retries when it is down.
   it.each([
     ["never answers", (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {

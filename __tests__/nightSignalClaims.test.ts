@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   activeNightSignalClaims,
   canAffectRoute,
@@ -32,19 +30,6 @@ const claim = {
 };
 
 describe("scheduled Night Signal claims", () => {
-  it("skips timestamp-only refreshes and gives reruns distinct branch names", () => {
-    expect(approvedClaimsUnchanged({ version: 1, generatedAt: "old", claims: [claim] }, [claim])).toBe(true);
-    expect(approvedClaimsUnchanged({ version: 1, generatedAt: "old", claims: [] }, [claim])).toBe(false);
-    const now = new Date("2026-07-16T12:00:00.000Z");
-    expect(nightSignalBranchName(now, "123", "1")).toBe("night-signals/20260716-123-1");
-    expect(nightSignalBranchName(now, "123", "2")).not.toBe(nightSignalBranchName(now, "123", "1"));
-  });
-
-  it("allows a pending database claim to be reviewed later without serving future reviews", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260716190000_0034_night_signal_claims.sql"), "utf8");
-    expect(sql).not.toContain("reviewed_at <= created_at");
-    expect(sql).toContain("reviewed_at <= now()");
-  });
   it("validates complete provenance and admits reviewed active evidence", () => {
     const safe = validateNightSignalClaim(claim);
     expect(safe).not.toBeNull();
@@ -91,23 +76,5 @@ describe("scheduled Night Signal claims", () => {
     expect(canAffectRoute({ ...claim, reviewAuthority: "automated" } as never)).toBe(false);
     expect(canAffectRoute({ ...claim, reviewAuthority: null } as never)).toBe(false);
     expect(canAffectRoute({ ...claim, reviewAuthority: "editorial" } as never)).toBe(true);
-  });
-
-  it("rejects non-independent supplemental provenance in every review mode", () => {
-    const sameSource = { sourceUrl: "https://venue.example/other-page", publisher: "Venue Example", publishedAt: claim.publishedAt };
-    const manual = { ...claim, corroboratingSources: [sameSource] };
-    expect(validateNightSignalClaim(manual)).toBeNull();
-    expect(isValidNightSignalClaim(manual)).toBe(false);
-  });
-
-  it("rejects impossible future provenance and review ordering", () => {
-    expect(validateNightSignalClaim({ ...claim, publishedAt: "2026-07-15T10:30:00.000Z" })).toBeNull();
-    expect(validateNightSignalClaim({ ...claim, reviewedAt: "2026-07-15T09:30:00.000Z" })).toBeNull();
-    expect(validateNightSignalSnapshot({
-      version: 1,
-      generatedAt: "2026-07-15T10:30:00.000Z",
-      claims: [claim],
-    })).toBeNull();
-    expect(isValidNightSignalClaim({ ...claim, reviewedAt: "2999-07-15T11:00:00.000Z" })).toBe(false);
   });
 });

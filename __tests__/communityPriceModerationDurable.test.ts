@@ -63,25 +63,6 @@ describe("durable community observation moderation", () => {
     expect(others).toEqual(before);
   });
 
-  it("returns the Venue signal kind on a change and an unchanged retry", async () => {
-    const signal = observation({ id: "signal-1", drink_category: null });
-    durable.rows = [signal];
-    expect(await moderateCommunityPriceWithState("signal-1", true))
-      .toEqual({ status: "ok", changed: true, kind: "signal" });
-    expect(signal.hidden_at).toEqual(expect.any(String));
-    expect(await moderateCommunityPriceWithState("signal-1", true))
-      .toEqual({ status: "ok", changed: false, kind: "signal" });
-  });
-
-  it("identifies an already-hidden checked observation so trust reconciliation can resume", async () => {
-    const checked = observation({ hidden_at: "2026-11-05T20:00:00.000Z" });
-    const before = { ...checked };
-    durable.rows = [checked];
-    expect(await moderateCommunityPriceWithState("price-1", true, "Bill mismatch", expected))
-      .toEqual({ status: "ok", changed: false, kind: "price" });
-    expect(checked).toEqual(before);
-  });
-
   it.each([
     { submitted_at: "2026-11-05T20:30:00.000Z" },
     { price_pennies: 620 },

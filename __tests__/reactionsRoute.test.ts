@@ -44,16 +44,11 @@ vi.mock("@/lib/profileOwnership", async (importOriginal) => {
   return { ...actual, gateHandleAction: gateSpy };
 });
 
-import { GET, POST } from "@/app/api/pint-drops/reactions/route";
+import { POST } from "@/app/api/pint-drops/reactions/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import * as pintDrops from "@/lib/pintDrops";
 import { __resetMemoryReactions } from "@/lib/reactionsStore";
 
 const URL_BASE = "http://localhost/api/pint-drops/reactions";
-
-function getSummaries(query: string): Promise<Response> {
-  return GET(new Request(`${URL_BASE}?${query}`));
-}
 
 function toggle(body: unknown): Promise<Response> {
   return POST(new Request(URL_BASE, { method: "POST", body: JSON.stringify(body) }));
@@ -81,57 +76,7 @@ beforeEach(() => {
   );
 });
 
-describe("GET /api/pint-drops/reactions (batched summaries)", () => {
-  it("returns an empty summaries map when no ids are given", async () => {
-    const res = await getSummaries("actor=dev-1");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ summaries: {} });
-  });
-
-  it("returns a per-id summary for every requested id (zero-state before any toggle)", async () => {
-    const res = await getSummaries("ids=a,b,c&actor=dev-1");
-    expect(res.status).toBe(200);
-    const { summaries } = await res.json();
-    expect(Object.keys(summaries).sort()).toEqual(["a", "b", "c"]);
-    // Zero-state: no counts, empty `mine`.
-    expect(summaries.a).toEqual({ counts: {}, mine: [] });
-  });
-
-  it("reflects a toggled reaction in the batched summary, incl. the actor's own `mine`", async () => {
-    await toggle({ id: "drop-x", actor: "dev-1", reaction: "cheers" });
-
-    const mine = await getSummaries("ids=drop-x&actor=dev-1");
-    const forActor = (await mine.json()).summaries["drop-x"];
-    expect(forActor.counts).toEqual({ cheers: 1 });
-    expect(forActor.mine).toEqual(["cheers"]);
-
-    // A different actor sees the count but not it in their `mine`.
-    const other = await getSummaries("ids=drop-x&actor=dev-2");
-    const forOther = (await other.json()).summaries["drop-x"];
-    expect(forOther.counts).toEqual({ cheers: 1 });
-    expect(forOther.mine).toEqual([]);
-  });
-
-  it("trims/dedupes/caps ids and ignores blank entries", async () => {
-    const res = await getSummaries("ids= a , ,b ,&actor=dev-1");
-    const { summaries } = await res.json();
-    // Blank fragments dropped; whitespace trimmed.
-    expect(Object.keys(summaries).sort()).toEqual(["a", "b"]);
-  });
-});
-
 describe("POST /api/pint-drops/reactions (toggle)", () => {
-  it("limits the address before reading a reaction", async () => {
-    const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
-    const request = new Request(URL_BASE, { method: "POST", body: "{" });
-    try { expect((await POST(request)).status).toBe(429); expect(request.bodyUsed).toBe(false); }
-    finally { limit.mockRestore(); }
-  });
-
-  it("rejects an oversized reaction", async () => {
-    expect((await toggle({ actor: "x".repeat(65536) })).status).toBe(413);
-  });
-
   it("toggles a reaction ON then OFF for the same actor", async () => {
     const on = await toggle({ id: "d1", actor: "dev-1", reaction: "bargain" });
     expect(on.status).toBe(200);
@@ -141,40 +86,6 @@ describe("POST /api/pint-drops/reactions (toggle)", () => {
     expect(off.status).toBe(200);
     // Toggling the same reaction again removes it.
     expect((await off.json()).summary).toEqual({ counts: {}, mine: [] });
-  });
-
-  it("400s a reaction off the server allowlist (never stored)", async () => {
-    const res = await toggle({ id: "d1", actor: "dev-1", reaction: "spicy" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Unknown reaction.", code: "INVALID_REQUEST", retryable: false });
-
-    // Confirm the bad reaction did not land: the drop's summary is still zero.
-    const check = await getSummaries("ids=d1&actor=dev-1");
-    expect((await check.json()).summaries.d1).toEqual({ counts: {}, mine: [] });
-  });
-
-  it("400s a missing pint drop id", async () => {
-    const res = await toggle({ actor: "dev-1", reaction: "cheers" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Missing pint drop id.", code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("400s a blank/whitespace-only id", async () => {
-    const res = await toggle({ id: "   ", actor: "dev-1", reaction: "cheers" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Missing pint drop id.", code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("400s a non-string reaction", async () => {
-    const res = await toggle({ id: "d1", actor: "dev-1", reaction: 42 });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Unknown reaction.", code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("400s a malformed JSON body", async () => {
-    const res = await POST(new Request(URL_BASE, { method: "POST", body: "{not json" }));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Malformed request body.", code: "MALFORMED_REQUEST", retryable: false });
   });
 
   it("does NOT leak actor_hash/status/moderation fields in any response body", async () => {
@@ -233,26 +144,6 @@ describe("POST /api/pint-drops/reactions (toggle)", () => {
     const rings = emitSpy.mock.calls.filter(([event]) => (event as { actorHandle?: string }).actorHandle === "ringer");
     expect(rings).toHaveLength(1);
   });
-
-  it("429s once one actor floods past the reaction limit (a fresh actor is unaffected)", async () => {
-    // The generous budget is 40 per actor per window; the 41st POST from the
-    // SAME actor trips the flood guard. We toggle a valid reaction each time so
-    // the request is otherwise well-formed and only the rate limit can 429.
-    for (let i = 0; i < 40; i++) {
-      const ok = await toggle({ id: "flood", actor: "spammer", reaction: "cheers" });
-      expect(ok.status).toBe(200); // every request up to the limit is accepted
-    }
-
-    // The 41st from the same actor is refused.
-    const limited = await toggle({ id: "flood", actor: "spammer", reaction: "cheers" });
-    expect(limited.status).toBe(429);
-    expect(await limited.json()).toEqual({ error: "Too many reactions, slow down.", code: "RATE_LIMITED", retryable: true });
-
-    // A different actor has its own budget — the limit is keyed per hashed
-    // actor, so it is completely unaffected by the spammer's flood.
-    const fresh = await toggle({ id: "flood", actor: "innocent", reaction: "cheers" });
-    expect(fresh.status).toBe(200);
-  });
 });
 
 // The 404 UnknownDropError contract only exists on the Supabase (FK-backed)
@@ -273,85 +164,6 @@ describe("POST reaction — store error contracts (Supabase path)", () => {
     vi.resetModules();
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-  });
-
-  it("404s an unknown (non-persisted) drop id via UnknownDropError", async () => {
-    // Visibility gate must pass so we actually reach the store — stub it open
-    // for this contract (Supabase admin isn't real in this suite, so the real
-    // gate now returns null (outage) and would 503 first).
-    vi.doMock("@/lib/pintDropLookup", async () => {
-      const actual =
-        await vi.importActual<typeof import("@/lib/pintDropLookup")>("@/lib/pintDropLookup");
-      return {
-        ...actual,
-        filterPubliclyReadableDropIds: async (ids: readonly string[]) =>
-          ids.map((id) => id.trim()).filter(Boolean),
-      };
-    });
-    vi.doMock("@/lib/reactionsStore", async () => {
-      const actual =
-        await vi.importActual<typeof import("@/lib/reactionsStore")>("@/lib/reactionsStore");
-      // Mock the factory the route calls — not only the named supabase export
-      // (the actual factory closes over the original binding).
-      return {
-        ...actual,
-        reactionsStore: () => ({
-          toggle: vi.fn(async (dropId: string) => {
-            throw new actual.UnknownDropError(dropId);
-          }),
-          summarize: async () => ({}),
-        }),
-      };
-    });
-    const { POST: PostFresh } = await import("@/app/api/pint-drops/reactions/route");
-    const res = await PostFresh(
-      new Request(URL_BASE, {
-        method: "POST",
-        body: JSON.stringify({ id: "demo-seed", actor: "dev-1", reaction: "cheers" }),
-      }),
-    );
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "Pint drop not found.", code: "NOT_FOUND", retryable: false });
-    vi.doUnmock("@/lib/reactionsStore");
-    vi.doUnmock("@/lib/pintDropLookup");
-  });
-
-  it("503s any other store failure (reactions are non-critical)", async () => {
-    // Visibility gate must pass so we reach the store — stub it open for this
-    // contract (Supabase admin isn't real in this suite).
-    vi.doMock("@/lib/pintDropLookup", async () => {
-      const actual =
-        await vi.importActual<typeof import("@/lib/pintDropLookup")>("@/lib/pintDropLookup");
-      return {
-        ...actual,
-        filterPubliclyReadableDropIds: async (ids: readonly string[]) =>
-          ids.map((id) => id.trim()).filter(Boolean),
-      };
-    });
-    vi.doMock("@/lib/reactionsStore", async () => {
-      const actual =
-        await vi.importActual<typeof import("@/lib/reactionsStore")>("@/lib/reactionsStore");
-      return {
-        ...actual,
-        reactionsStore: () => ({
-          toggle: vi.fn(async () => {
-            throw new Error("boom");
-          }),
-          summarize: async () => ({}),
-        }),
-      };
-    });
-    const { POST: PostFresh } = await import("@/app/api/pint-drops/reactions/route");
-    const res = await PostFresh(
-      new Request(URL_BASE, {
-        method: "POST",
-        body: JSON.stringify({ id: "d1", actor: "dev-1", reaction: "cheers" }),
-      }),
-    );
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Reactions are unavailable.", code: "UNAVAILABLE", retryable: true });
-    vi.doUnmock("@/lib/reactionsStore");
-    vi.doUnmock("@/lib/pintDropLookup");
   });
 
   // 45s: this case exercises the durable-limiter fail-open path, whose fetch

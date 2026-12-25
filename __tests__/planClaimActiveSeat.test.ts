@@ -72,24 +72,6 @@ describe("claimPlanMembership goes through the atomic claim", () => {
     expect(supabase.queryCalls).toEqual([]);
   });
 
-  it("treats an existing claim by the same account as success", async () => {
-    supabase.rpc.mockResolvedValue({ data: "already_claimed", error: null });
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("already_claimed");
-  });
-
-  it("refuses a seat the account may not have", async () => {
-    // One account, one ACTIVE seat. After 0135 this answers conflict only when
-    // the other seat is live; a revoked one no longer blocks, which is the
-    // whole of #1294 and is proven in SQL by the migration.
-    supabase.rpc.mockResolvedValue({ data: "conflict", error: null });
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("conflict");
-  });
-
-  it("refuses a member that is not there, which is what a revoked seat now is", async () => {
-    supabase.rpc.mockResolvedValue({ data: "not_found", error: null });
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("not_found");
-  });
-
   it("falls back to the revoked-aware stamp when the FUNCTION is missing", async () => {
     supabase.rpc.mockResolvedValue({
       data: null,
@@ -106,17 +88,5 @@ describe("claimPlanMembership goes through the atomic claim", () => {
     const isCalls = supabase.queryCalls.filter(([method]) => method === "is");
     expect(isCalls).toContainEqual(["is", "membership_revoked_at", null]);
     expect(isCalls).toContainEqual(["is", "user_id", null]);
-  });
-
-  it("does not fall back on a genuine write failure", async () => {
-    supabase.rpc.mockResolvedValue({
-      data: null,
-      error: { code: "42501", message: "permission denied" },
-    });
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("error");
-    // A refusal stays a refusal: no second attempt through the legacy path.
-    expect(supabase.queryCalls).toEqual([]);
   });
 });

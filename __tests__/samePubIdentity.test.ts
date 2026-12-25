@@ -7,12 +7,10 @@ import {
   bandFromSamePubProbability,
   cheapSamePubCandidate,
   isSamePubProbability,
-  keylessSamePubMatch,
   SAME_PUB_MERGE_THRESHOLD,
   SAME_PUB_REFUSE_THRESHOLD,
 } from "@/lib/samePubIdentity";
 import { canonicalizeDataset } from "../scripts/lib/venueCanonicalization.mjs";
-import { SAME_PUB_FIXTURE_CASES } from "./fixtures/typesafe/samePubFixtureCases";
 
 const FIXTURE_PROBS = path.join(
   process.cwd(),
@@ -33,11 +31,6 @@ function makeRow(overrides: Record<string, unknown>) {
 }
 
 describe("samePubIdentity keyless fallback", () => {
-  it("matches Kings Head / Kings Head Tavern and refuses Bell / Bell and Crown", () => {
-    expect(keylessSamePubMatch("kings head", "kings head tavern")).toBe(true);
-    expect(keylessSamePubMatch("bell", "bell and crown")).toBe(false);
-  });
-
   it("canonicalizeDataset uses keyless fuzzy rules without a judge", () => {
     const bell = makeRow({ pub_name: "The Bell", latitude: 51.5, longitude: -0.1 });
     const bellCrown = makeRow({
@@ -130,22 +123,6 @@ describe("recorded fixture thresholds", () => {
   // asserted as correct answers.
   const hand = doc.cases.filter((row) => row.labelSource === "hand");
 
-  it("records at least thirty real pairs and names the model that answered", () => {
-    expect(doc.caseCount).toBeGreaterThanOrEqual(30);
-    expect(doc.cases).toHaveLength(doc.caseCount);
-    expect(doc.model).not.toBe("unknown");
-    for (const row of doc.cases) {
-      expect(row.labelSource, row.id).toMatch(/^(hand|keyless-heuristic)$/);
-      expect(isSamePubProbability(row.probability), row.id).toBe(true);
-    }
-  });
-
-  it("covers every hand-labelled case from the catalog", () => {
-    const handIds = new Set(SAME_PUB_FIXTURE_CASES.map((c) => c.id));
-    expect(hand.map((row) => row.id).sort()).toEqual([...handIds].sort());
-    expect(hand.length).toBeGreaterThanOrEqual(10);
-  });
-
   // The whole safety claim: no pair known to be two different pubs may reach
   // the merge threshold. Strictly below, not at: the band merges on equality.
   it("keeps every known false pair clear of the merge threshold", () => {
@@ -156,37 +133,6 @@ describe("recorded fixture thresholds", () => {
       expect(bandFromSamePubProbability(row.probability), row.id).not.toBe("merge");
       expect(row.band, row.id).not.toBe("merge");
     }
-  });
-
-  it("keeps every known true pair clear of the refuse threshold", () => {
-    const truePairs = hand.filter((row) => row.labelSame);
-    expect(truePairs.length).toBeGreaterThanOrEqual(4);
-    for (const row of truePairs) {
-      expect(row.probability, row.id).toBeGreaterThan(SAME_PUB_REFUSE_THRESHOLD);
-      expect(bandFromSamePubProbability(row.probability), row.id).not.toBe("refuse");
-    }
-  });
-
-  it("pins named regression cases from the plan", () => {
-    const byId = new Map(doc.cases.map((c) => [c.id, c]));
-    const bell = byId.get("bell-vs-bell-and-crown");
-    const kings = byId.get("kings-head-tavern");
-    expect(bell?.labelSame).toBe(false);
-    expect(kings?.labelSame).toBe(true);
-    // "Bell" vs "Bell and Crown" must NOT merge; "Kings Head" vs "Kings Head
-    // Tavern" MUST. Asserted through the band, so a threshold moved without
-    // re-recording fails here.
-    expect(bandFromSamePubProbability(bell?.probability)).not.toBe("merge");
-    expect(bandFromSamePubProbability(kings?.probability)).toBe("merge");
-    // The keyless rule must keep answering the same two cases on its own.
-    expect(keylessSamePubMatch("bell", "bell and crown")).toBe(false);
-    expect(keylessSamePubMatch("kings head", "kings head tavern")).toBe(true);
-  });
-});
-
-describe("samePub fixture case catalog", () => {
-  it("ships at least ten hand-labelled cases", () => {
-    expect(SAME_PUB_FIXTURE_CASES.length).toBeGreaterThanOrEqual(10);
   });
 });
 

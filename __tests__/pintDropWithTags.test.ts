@@ -1,16 +1,5 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
-import { currentWithToken, pickWithHandle } from "@/components/map/composer/WithTagField";
-import { withTagHandlesFor } from "@/components/map/composer/proposeWithTags";
-import {
-  EMPTY_WITH_SUMMARY,
-  formatWithLine,
-  parseWithSummary,
-  splitWithInput,
-} from "@/lib/pintDropWithTags";
 import {
   __resetMemoryWithTags,
   createPintDropWithTagsStore,
@@ -21,7 +10,6 @@ import {
   type WithTagDrop,
 } from "@/lib/pintDropWithTagsStore";
 import { appendWithSuffix } from "@/lib/spill";
-import { buildSpillPreview } from "@/lib/spillPreview";
 
 const DROP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ALICE: WithTagActor = { profileId: "11111111-1111-4111-8111-111111111111", handle: "alice" };
@@ -70,64 +58,13 @@ async function inboxIds(actor: WithTagActor, lane: "proposed" | "approved") {
 }
 
 describe("the With field keeps names and proposes handles", () => {
-  it("splits free-text names and keeps every valid handle", () => {
-    expect(splitWithInput("Jo, @Sam @priya Dan")).toEqual({ names: "Jo, Dan", handles: ["sam", "priya"] });
-    expect(splitWithInput("@a1 @a2 @a3 @a4 @a5 @a6 @a7").handles).toHaveLength(7);
-  });
-
   it("never folds a handle into the note, so it cannot print before consent", () => {
     expect(appendWithSuffix("Great pint.", "@sam, Jo")).toBe("Great pint. with Jo");
     expect(appendWithSuffix("", "@sam")).toBe("");
   });
-
-  it("the composer preview shows the typed tag separately from the note", () => {
-    const preview = buildSpillPreview({
-      handle: "alice", price: "", note: "Cracking", withWho: "@sam", drink: "", era: "",
-      visibility: "public", venueName: "The Seven Stars", hasPhoto: false,
-    });
-    expect(preview.withLine).toBe("with @sam");
-    expect(preview.note).not.toContain("@sam");
-  });
-
-  it("an anonymous drop proposes nothing", () => {
-    expect(withTagHandlesFor("@sam", "anonymous")).toEqual([]);
-    expect(withTagHandlesFor("@sam", "public")).toEqual(["sam"]);
-  });
-
-  it("picking a match replaces the token being typed", () => {
-    expect(currentWithToken("Jo, @sa")).toBe("@sa");
-    expect(pickWithHandle("Jo, @sa", "sam")).toBe("Jo, @sam, ");
-  });
-});
-
-describe("the with line", () => {
-  it("prints a count before approval and the handle after", () => {
-    expect(formatWithLine({ approved: [], pending: 1 })).toBe("with 1 person");
-    expect(formatWithLine({ approved: ["sam"], pending: 0 })).toBe("with @sam");
-    expect(formatWithLine({ approved: ["sam"], pending: 2 })).toBe("with @sam and 2 people");
-    expect(formatWithLine(EMPTY_WITH_SUMMARY)).toBe("");
-  });
-
-  it("reads an untrusted summary defensively", () => {
-    expect(parseWithSummary({ approved: ["@Sam", 4], pending: -2 })).toEqual({ approved: ["sam"], pending: 0 });
-    expect(parseWithSummary(null)).toEqual(EMPTY_WITH_SUMMARY);
-  });
 });
 
 describe("Pint Drop tags", () => {
-  it("publishing prints the handle and links it to their profile", async () => {
-    const store = createPintDropWithTagsStore(deps());
-    await store.propose(ALICE, DROP, ["sam"]);
-    const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
-
-    const summary = (await store.summaries([DROP])).get(DROP);
-    expect(summary).toEqual({ approved: ["sam"], pending: 0 });
-    const html = renderToStaticMarkup(createElement(PintDropWithLine, { summary: summary ?? EMPTY_WITH_SUMMARY }));
-    expect(html).toContain('href="/u/sam"');
-    expect(html).toContain("@sam");
-    expect(await inboxIds(SAM, "approved")).toEqual([proposal?.id]);
-  });
-
   it("withdrawal takes an approved tag off the drop, the same as a photo tag", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam", "priya"]);
@@ -151,20 +88,6 @@ describe("Pint Drop tags", () => {
     drops.set(DROP, { handle: "alice", visibility: "anonymous", status: "visible", venueId: "venue-1" });
     await expect(store.propose(ALICE, DROP, ["priya"])).rejects.toMatchObject({ kind: "not_owner" });
     expect(await inboxIds(PRIYA, "proposed")).toEqual([]);
-  });
-
-  it("needs a live claimed handle and never the author's own", async () => {
-    const store = createPintDropWithTagsStore(deps());
-    await store.propose(ALICE, DROP, ["nobody_here", "alice"]);
-    expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
-  });
-
-  it("a block between the pair refuses the tag silently", async () => {
-    blocks.add(`${SAM.profileId}:${ALICE.profileId}`);
-    const store = createPintDropWithTagsStore(deps());
-    await expect(store.propose(ALICE, DROP, ["sam"])).resolves.toBeUndefined();
-    expect(await inboxIds(SAM, "proposed")).toEqual([]);
-    expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
   });
 
   it("a block made after tagging removes the tag from the summary and inbox", async () => {

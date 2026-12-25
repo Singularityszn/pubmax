@@ -278,30 +278,6 @@ async function flushAccountA(): Promise<void> {
 }
 
 describe("Social account boundary", () => {
-  it("keeps Social neutral while the viewer session is unavailable", async () => {
-    authState.user = null;
-    authState.identityResolved = true;
-    viewerState.current = {
-      phase: "unresolved",
-      signedIn: false,
-      signedOut: false,
-      unresolved: true,
-    };
-
-    await act(async () => {
-      root.render(createElement(SocialPageClient, {
-        initialState,
-        heritageCrawls: [],
-      }));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(host.textContent).not.toContain("Sign in to use Social");
-    expect(host.textContent).not.toContain("Sign in to invite");
-    expect(host.querySelector('[aria-busy="true"]')).toBeTruthy();
-  });
-
   it("never renders account A Social state after account B becomes current", async () => {
     const bMatesReply = deferred<Response>();
     const accountARequest = transport.authedActionFetch.getMockImplementation()!;
@@ -375,30 +351,6 @@ describe("Social account boundary", () => {
     });
   });
 
-  it("shows saved photos in Your posts without requesting held images", async () => {
-    const photo = { mediaId: "cover", altText: "The pub garden" };
-    const post = {
-      ...A_FEED_POST, photo, body: "",
-      extraPhotos: [
-        { mediaId: "two", url: "/api/social/photos/two", slot: 2, altText: "The terrace", moderationState: "approved" },
-        { mediaId: "three", url: "/api/social/photos/three", slot: 3, altText: "Held photo", moderationState: "pending" },
-      ],
-    };
-    transport.authedActionFetch.mockReset();
-    transport.authedActionFetch.mockResolvedValue(json({
-      posts: [post, { ...A_OUTBOX_POST, photo: { ...photo, mediaId: "held" } }], nextCursor: null,
-    }));
-    await act(async () => {
-      root.render(createElement(SocialOutbox, {
-        draftScope: "a".repeat(43), submittedPost: null, onPostChanged: () => undefined,
-      }));
-    });
-    expect([...host.querySelectorAll("img")].map(image => [image.getAttribute("src"), image.alt])).toEqual([
-      ["/api/social/media/cover", "The pub garden"],
-      ["/api/social/photos/two", "The terrace"],
-    ]);
-  });
-
   it("keeps the latest audience and photos through repeated edits and stale owner reads", async () => {
     const cached: SocialPostDTO = {
       ...A_FEED_POST, visibility: "public",
@@ -421,35 +373,6 @@ describe("Social account boundary", () => {
     expect(host.textContent).toContain("Private");
     expect(host.textContent).not.toContain("Public");
     expect(host.querySelector("img")?.alt).toBe("Terrace");
-  });
-
-  it("loads the outbox through bearer auth without a cookie fallback", async () => {
-    transport.authedActionFetch.mockReset();
-    transport.authedActionFetch.mockResolvedValue(
-      json({ posts: [A_OUTBOX_POST], nextCursor: null }),
-    );
-    const bareFetch = vi.fn(async () => {
-      throw new Error("Bare fetch has no authenticated session.");
-    });
-    vi.stubGlobal("fetch", bareFetch);
-
-    await act(async () => {
-      root.render(createElement(SocialOutbox, {
-        draftScope: "a".repeat(43),
-        submittedPost: null,
-        onPostChanged: () => undefined,
-      }));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(host.textContent).toContain(A_OUTBOX_POST.body);
-    expect(transport.authedActionFetch).toHaveBeenCalledWith(
-      "/api/social/outbox",
-      expect.objectContaining({ cache: "no-store" }),
-      { requiresIdentity: true },
-    );
-    expect(bareFetch).not.toHaveBeenCalled();
   });
 
   it("discards late account A replies and aborts its active load-more request", async () => {

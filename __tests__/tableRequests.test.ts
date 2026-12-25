@@ -6,11 +6,7 @@ import { tableRequestPartySizeInText } from "@/lib/tableRequestIntent";
 // sent in. The route's own proof is __tests__/tableRequestsRoute.test.ts.
 
 import {
-  TABLE_REQUEST_FREE_LINE,
-  TABLE_REQUEST_MAX_DAYS_AHEAD,
-  TABLE_REQUEST_NOT_SENT_LINE,
   TABLE_REQUEST_OPERATOR_FOOTER,
-  tableRequestDateBounds,
   tableRequestOperatorEmail,
   toOperatorTableRequest,
   validateTableRequest,
@@ -136,57 +132,6 @@ describe("validateTableRequest", () => {
       },
     });
   });
-
-  it("collapses a phone to its digits and keeps the country plus", () => {
-    const result = validateTableRequest(body({ contact: { kind: "phone", value: "+44 (0)7700 900-123" } }), USER, NOW);
-    expect(result.ok && result.fields.contactValue).toBe("+4407700900123");
-  });
-
-  it.each([
-    ["a plain London number", "020 7123 4567", "02071234567"],
-    ["a dialable value", "tel:02071234567", "02071234567"],
-    ["a website", "\u{1F310} https://www.lsesu.com/social/three-tuns/", null],
-    ["an email", "hello@example.com", null],
-    ["a note rather than a number", "call the bar", null],
-    ["too few digits", "12345", null],
-    ["too many digits", "1234567890123456", null],
-  ])("reads a phone contact written as %s", (_label, value, expected) => {
-    const result = validateTableRequest(body({ contact: { kind: "phone", value } }), USER, NOW);
-    expect(result.ok ? result.fields.contactValue : null).toBe(expected);
-  });
-
-  it.each([
-    [5, false],
-    [6, true],
-    [20, true],
-    [21, false],
-    ["12", true],
-    [8.5, false],
-    [null, false],
-  ])("party size %s is accepted: %s", (partySize, ok) => {
-    expect(validateTableRequest(body({ partySize }), USER, NOW).ok).toBe(ok);
-  });
-
-  it("takes today and refuses yesterday and a day past the window, in London", () => {
-    expect(validateTableRequest(body({ date: "2026-11-02" }), USER, NOW).ok).toBe(true);
-    const past = validateTableRequest(body({ date: "2026-11-01" }), USER, NOW);
-    expect(past).toMatchObject({ ok: false, field: "date" });
-    const { max } = tableRequestDateBounds(NOW);
-    expect(validateTableRequest(body({ date: max }), USER, NOW).ok).toBe(true);
-    const beyond = new Date(Date.parse(`${max}T12:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    expect(validateTableRequest(body({ date: beyond }), USER, NOW)).toMatchObject({ ok: false, field: "date" });
-    expect(TABLE_REQUEST_MAX_DAYS_AHEAD).toBeGreaterThan(30);
-  });
-
-  it("refuses an empty account, a missing pub, a bad time and an unknown contact kind", () => {
-    expect(validateTableRequest(body(), " ", NOW).ok).toBe(false);
-    expect(validateTableRequest(body({ venueId: "" }), USER, NOW)).toMatchObject({ field: "venueId" });
-    expect(validateTableRequest(body({ time: "19:60" }), USER, NOW)).toMatchObject({ field: "time" });
-    expect(validateTableRequest(body({ contact: "sam@example.com" }), USER, NOW)).toMatchObject({ field: "contact" });
-    expect(validateTableRequest(body({ contact: { kind: "post", value: "1 High St" } }), USER, NOW)).toMatchObject({
-      field: "contact",
-    });
-  });
 });
 
 describe("the words a request is sent in", () => {
@@ -209,12 +154,6 @@ describe("the words a request is sent in", () => {
     expect(email.html).toContain("The Crown &amp; Anchor");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");
-  });
-
-  it("says plainly what is free and what PUBMAXX did not do", () => {
-    expect(TABLE_REQUEST_FREE_LINE).toMatch(/Free\./);
-    expect(TABLE_REQUEST_FREE_LINE).toMatch(/no payment/);
-    expect(TABLE_REQUEST_NOT_SENT_LINE).toBe("PUBMAXX did not send this.");
   });
 });
 

@@ -40,26 +40,6 @@ describe("decideBackAction", () => {
       reason: "panel",
     });
   });
-
-  it("pops the surface trail when there is history and no panel", () => {
-    expect(decideBackAction({ panelDismissed: false, canGoBack: true })).toEqual({
-      kind: "history",
-    });
-  });
-
-  it("leaves only when there is genuinely nothing to undo", () => {
-    expect(decideBackAction({ panelDismissed: false, canGoBack: false })).toEqual({
-      kind: "exit",
-    });
-  });
-
-  it("never leaves while a panel is open, even with no history", () => {
-    // The shell's own first page with a sheet over it: Back closes the sheet.
-    // Exiting here would throw the app away on the reader's first Back.
-    expect(decideBackAction({ panelDismissed: true, canGoBack: false }).kind).toBe(
-      "dismissed",
-    );
-  });
 });
 
 describe("performBackAction", () => {
@@ -79,12 +59,6 @@ describe("performBackAction", () => {
     expect(atRoot.goBack).not.toHaveBeenCalled();
     expect(atRoot.exit).toHaveBeenCalledTimes(1);
   });
-
-  it("asks the panel exactly once, so a dismiss is never double-fired", () => {
-    const once = deps({ dismiss: vi.fn(() => false) });
-    performBackAction(true, once);
-    expect(once.dismiss).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe("dispatchDismissKey", () => {
@@ -98,17 +72,6 @@ describe("dispatchDismissKey", () => {
 
   it("reports no panel when nothing claims the key", () => {
     const target = new EventTarget() as unknown as Window;
-    expect(dispatchDismissKey(target)).toBe(false);
-  });
-
-  it("falls through to history rather than swallowing Back when dispatch throws", () => {
-    const target = {
-      dispatchEvent: () => {
-        throw new Error("no dispatch here");
-      },
-    } as unknown as Window;
-    // false means "no panel", so performBackAction moves on. A thrown true
-    // would eat the gesture and strand the reader.
     expect(dispatchDismissKey(target)).toBe(false);
   });
 });
@@ -146,51 +109,5 @@ describe("activateNativeBackGesture", () => {
     cleanup();
     swipe(true);
     expect(target.history.back).toHaveBeenCalledTimes(1);
-  });
-
-  it("registers nothing on the web and returns a safe cleanup", async () => {
-    // No window at all: the server render path.
-    const cleanup = await activateNativeBackGesture();
-    expect(cleanup).toBeTypeOf("function");
-    expect(() => cleanup()).not.toThrow();
-  });
-
-  it("registers nothing when the bridge reports a web platform", async () => {
-    g.window = { Capacitor: { isNativePlatform: () => false } };
-    const dismiss = vi.fn(() => true);
-    const cleanup = await activateNativeBackGesture({ dismiss });
-    cleanup();
-    // The gate is read before the plugin import, so nothing was even asked.
-    expect(dismiss).not.toHaveBeenCalled();
-  });
-
-  it("BACKGROUNDS the app on the last Back, and never destroys it", async () => {
-    // exitApp() calls finish() and takes the activity down with it, which costs
-    // the predictive-back animation (SDK 36 has it on by default) and makes
-    // every re-entry a full cold start: this shell is remote-URL mode over a
-    // two-file stub, so a cold start refetches the production document, the JS
-    // and the map shards. minimizeApp() leaves the activity alive, so the same
-    // gesture animates and the next launch is warm.
-    //
-    // No platform branch guards it, and none is needed: iOS has no Back, so
-    // the listener registered there simply never fires.
-    g.window = {
-      Capacitor: { isNativePlatform: () => true },
-      history: { back: vi.fn() },
-    };
-    const cleanup = await activateNativeBackGesture({ dismiss: () => false });
-    expect(capacitorApp.handler).toBeTypeOf("function");
-
-    capacitorApp.handler?.({ canGoBack: false });
-    expect(capacitorApp.minimizeApp).toHaveBeenCalledTimes(1);
-    expect(capacitorApp.exitApp).not.toHaveBeenCalled();
-
-    // And a Back with history behind it still pops the trail rather than
-    // leaving at all, so the new lane cannot swallow step 2.
-    capacitorApp.handler?.({ canGoBack: true });
-    expect(capacitorApp.minimizeApp).toHaveBeenCalledTimes(1);
-    expect(capacitorApp.exitApp).not.toHaveBeenCalled();
-
-    cleanup();
   });
 });

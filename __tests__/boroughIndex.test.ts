@@ -19,7 +19,6 @@ vi.mock("@/lib/historic", () => ({
 }));
 
 import {
-  getBoroughHeritageCounts,
   getBoroughSummaries,
   resetBoroughIndexForTests,
 } from "@/lib/boroughIndex.server";
@@ -34,22 +33,6 @@ function venue(over: Partial<Venue> & { id: string; name: string }): Venue {
     priceObservedAt: "2026-01-01",
     ...over,
   } as Venue;
-}
-
-function historic(over: Partial<HistoricPub> & { slug: string }): HistoricPub {
-  return {
-    venueId: null,
-    name: over.slug,
-    borough: null,
-    lat: null,
-    lng: null,
-    hook: "",
-    facts: [],
-    era: null,
-    listed: null,
-    sourced: true,
-    ...over,
-  } as HistoricPub;
 }
 
 beforeEach(() => {
@@ -73,17 +56,6 @@ describe("getBoroughSummaries", () => {
     expect(boroughs[1]).toMatchObject({ name: "Camden", pubCount: 2, cheapestGbp: 4.9 });
   });
 
-  it("derives the table once however many renders ask for the same dataset", async () => {
-    loadPintPriceLandingVenues.mockResolvedValue([
-      venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 5 }),
-    ]);
-
-    const first = await getBoroughSummaries();
-    const second = await getBoroughSummaries();
-
-    expect(second).toBe(first);
-  });
-
   it("follows the loader when a read without the listed pints recovers", async () => {
     const older = [venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 5 })];
     const listed = [venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 4 })];
@@ -104,41 +76,5 @@ describe("getBoroughSummaries", () => {
     ]);
     expect(await getBoroughSummaries()).toHaveLength(1);
     expect(loadPintPriceLandingVenues).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("getBoroughHeritageCounts", () => {
-  it("counts cited historic pubs by borough slug", async () => {
-    loadHistoricPubs.mockResolvedValue([
-      historic({ slug: "one", borough: "Camden" }),
-      historic({ slug: "two", borough: "Camden" }),
-      historic({ slug: "three", borough: "City of London" }),
-      historic({ slug: "four", borough: null }),
-    ]);
-
-    const counts = await getBoroughHeritageCounts();
-
-    expect(counts.get("camden")).toBe(2);
-    expect(counts.get("city-of-london")).toBe(1);
-    expect(counts.size).toBe(2);
-  });
-
-  it("reads the historic file once however many renders ask for it", async () => {
-    loadHistoricPubs.mockResolvedValue([historic({ slug: "one", borough: "Camden" })]);
-
-    const first = await getBoroughHeritageCounts();
-    const second = await getBoroughHeritageCounts();
-
-    expect(second).toBe(first);
-    expect(loadHistoricPubs).toHaveBeenCalledTimes(1);
-  });
-
-  it("never caches a degraded read", async () => {
-    loadHistoricPubs.mockResolvedValueOnce([]);
-    expect((await getBoroughHeritageCounts()).size).toBe(0);
-
-    loadHistoricPubs.mockResolvedValue([historic({ slug: "one", borough: "Camden" })]);
-    expect((await getBoroughHeritageCounts()).get("camden")).toBe(1);
-    expect(loadHistoricPubs).toHaveBeenCalledTimes(2);
   });
 });

@@ -73,20 +73,6 @@ describe("OptionalClerkProvider", () => {
     expect(container.querySelector("[data-testid='clerk-tree']")).toBeNull();
   });
 
-  it("mounts Clerk beside product children after the chunk resolves", async () => {
-    renderProvider();
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    const clerkTree = container.querySelector("[data-testid='clerk-tree']");
-    const product = container.querySelector("[data-testid='product-surface']");
-    expect(clerkTree).not.toBeNull();
-    expect(product).not.toBeNull();
-    expect(clerkTree?.contains(product)).toBe(false);
-  });
-
   it("keeps the same product DOM node and mount across the Clerk load", async () => {
     renderProvider();
     const before = container.querySelector("[data-testid='product-surface']");

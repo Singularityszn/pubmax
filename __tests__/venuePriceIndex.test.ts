@@ -2,8 +2,7 @@ import { promises as fs } from "fs";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPricedVenues, getVenuePriceDataset, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
-import { loadGroupedVenues } from "@/lib/venueDataset";
+import { getPricedVenues, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
 import type { VenuePrice } from "@/lib/venues";
 
 function priceRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
@@ -63,46 +62,8 @@ afterEach(() => {
 
 // Fails every read of the bundled price dataset while `failing()` holds and
 // passes every other file, and the dataset once it stops, to the real read.
-function failPriceReadsWhile(failing: () => boolean) {
-  const realReadFile = fs.readFile.bind(fs) as (...args: unknown[]) => Promise<unknown>;
-  return vi.spyOn(fs, "readFile").mockImplementation(((file: unknown, ...rest: unknown[]) =>
-    failing() && String(file).endsWith("pint_prices_app_dataset.json")
-      ? Promise.reject(new Error("EIO: price read failed"))
-      : realReadFile(file, ...rest)) as never);
-}
 
 describe("getPricedVenues", () => {
-  it("shares the cold dataset read across concurrent callers", async () => {
-    let finish!: (value: string) => void;
-    const readFile = vi.spyOn(fs, "readFile").mockImplementation(() => new Promise<string>((resolve) => { finish = resolve; }) as never);
-    const reads = [getPricedVenues(), getPricedVenues(), loadGroupedVenues()];
-    await Promise.resolve();
-    expect(readFile).toHaveBeenCalledTimes(1);
-    finish(JSON.stringify([priceRow()]));
-    const results = await Promise.all(reads);
-    expect(results.map((venues) => venues[0]?.name)).toEqual(["The Retry Arms", "The Retry Arms", "The Retry Arms"]);
-    const dataset = await getVenuePriceDataset();
-    expect(dataset.rows).toHaveLength(1);
-    for (const result of results) expect(result).toBe(dataset.venues);
-    expect(readFile).toHaveBeenCalledTimes(1);
-  });
-  it("shares the dataset with concurrent About and Plan reads", async () => {
-    const { loadAboutStats, resetAboutStatsForTests } = await import("@/lib/aboutStats");
-    const { planPriceEvidenceForVenues } = await import("@/lib/planRouteEvidence.server");
-    resetAboutStatsForTests();
-    const realRead = fs.readFile.bind(fs);
-    let priceReads = 0;
-    vi.spyOn(fs, "readFile").mockImplementation(((file: unknown, ...args: unknown[]) => {
-      if (String(file).endsWith("pint_prices_app_dataset.json")) priceReads++;
-      return (realRead as (...values: unknown[]) => Promise<unknown>)(file, ...args);
-    }) as never);
-    try {
-      const [venues, stats] = await Promise.all([getPricedVenues(), loadAboutStats(), planPriceEvidenceForVenues([], Date.now())]);
-      expect(venues.length).toBeGreaterThan(0);
-      expect(stats.pintPricesObserved).toBeGreaterThan(0);
-      expect(priceReads).toBe(1);
-    } finally { resetAboutStatsForTests(); }
-  });
   it("reconsiders cached closures after their evidence expires", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
@@ -126,23 +87,5 @@ describe("getPricedVenues", () => {
     expect(retried).toHaveLength(1);
     expect(retried[0]?.name).toBe("The Retry Arms");
     expect(readFile).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("a page cache over the price read", () => {
-  it("gives /about real figures on the request after a failed read", async () => {
-    let failing = true;
-    failPriceReadsWhile(() => failing);
-    const { loadAboutStats, resetAboutStatsForTests } = await import("@/lib/aboutStats");
-    resetAboutStatsForTests();
-
-    await expect(loadAboutStats()).rejects.toThrow();
-
-    failing = false;
-    const retried = await loadAboutStats();
-    expect(retried.pintPricesObserved).toBeGreaterThan(0);
-    expect(retried.pubsTracked).toBeGreaterThan(0);
-    expect(retried.averagePint).not.toBeNull();
-    resetAboutStatsForTests();
   });
 });

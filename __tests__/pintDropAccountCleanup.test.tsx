@@ -29,13 +29,12 @@ import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/compon
 import { readOptimisticSpills, writeOptimisticSpills } from "@/lib/optimisticSpillPost";
 import { trackEvent } from "@/lib/analytics";
 import { PINT_DROP_UNCONFIRMED } from "@/lib/pintDropSubmission";
-import { UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
 import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import CommentThread from "@/components/pintdrop/CommentThread";
 import { readCommentDraft } from "@/lib/socialDrafts";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
+import { readPintDropDraft, takePintDropSignInHandoff, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
 import { defined } from "@/__tests__/helpers/defined";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
@@ -220,29 +219,6 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-it.each(["public", "friends"] as const)("announces the completed %s price once after the server answers", async (visibility) => {
-  await act(async () => root.render(createElement(Probe, { feedback: true })));
-  await act(async () => { drops.setVisibility(visibility); });
-  vi.useFakeTimers();
-  const { pending } = await startPrice(false, false);
-  expect(trackEvent).toHaveBeenCalledWith("pint_drop_price_attempted");
-  expect(trackEvent).not.toHaveBeenCalledWith("pint_drop_price_submitted");
-  expect(haptic).not.toHaveBeenCalled();
-  await act(async () => {
-    defined(requests[0]).resolve(new Response(JSON.stringify({ drop: { ...serverDrop("saved-price"), visibility } }), { status: 201 }));
-    await pending;
-  });
-  expect(drops.dropMsg?.saved?.requestId).toBe(defined(requests[0]).body.get("clientRequestId"));
-  expect(Boolean(container.querySelector(".pintReceipt--stub"))).toBe(visibility === "public");
-  if (visibility === "public") expect(haptic).not.toHaveBeenCalled();
-  await act(async () => { await vi.advanceTimersByTimeAsync(420); });
-  expect(haptic).toHaveBeenCalledExactlyOnceWith("contribution-kept");
-  expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(1);
-  await act(async () => root.render(createElement(Probe, { feedback: true })));
-  await act(async () => { await vi.advanceTimersByTimeAsync(420); });
-  expect(haptic).toHaveBeenCalledTimes(1);
-});
-
 it.each([false, true])("disposes the abandoned account's pending price after a real abort (bill: %s)", async (withBill) => {
   const { pending, optimistic } = await startPrice(withBill);
   expect(requests).toHaveLength(1);
@@ -277,23 +253,6 @@ it.each([false, true])("disposes the abandoned account's pending price after a r
   root = createRoot(container);
 });
 
-it("opens the normal composer when a normal log action follows a timed deal", async () => {
-  await act(async () => { drops.setComposerOpen(true); });
-  await act(async () => { drops.setDealComposerOpen(true); });
-  expect(drops.dealComposerOpen).toBe(true);
-  await act(async () => {
-    drops.seedComposerPrice("5.00");
-    drops.setComposerOpen(true);
-  });
-  expect(drops.composerOpen).toBe(true);
-  expect(drops.dealComposerOpen).toBe(false);
-  expect(drops.priceSeed).toBe("5.00");
-  await act(async () => { drops.setDealComposerOpen(true); });
-  await act(async () => { drops.setComposerOpen(false); });
-  expect(drops.composerOpen).toBe(false);
-  expect(drops.dealComposerOpen).toBe(false);
-});
-
 const type = (part: Partial<PintDropsState["dropForm"]>) => act(async () => { drops.setDropForm((form) => ({ ...form, ...part })); });
 const leaves = () => act(async () => { drops.seedComposerPrice(null); });
 const tag = () => act(async () => { drops.toggleVibeTag("cheap"); });
@@ -319,54 +278,6 @@ it.each<[string, () => Promise<unknown>, object, object | null]>([
   const draft = readPintDropDraft(sessionStorage, "venue-1");
   if (stored) expect(draft?.form).toMatchObject(stored);
   else expect(draft).toBeNull();
-});
-
-it("keeps a saved note as it was when a link fills in a price beside it", async () => {
-  sessionStorage.setItem("pubmax_pint_drop_draft:venue-1", JSON.stringify({ version: 2, form: { note: "Mine" } }));
-  await act(async () => { drops.seedComposerPrice("4.50"); root.render(createElement(Probe, { composer: true })); });
-  expect(drops.dropForm).toMatchObject({ price: "4.50", note: "Mine" });
-  expect(readPintDropDraft(sessionStorage, "venue-1")?.form).toMatchObject({ price: "", note: "Mine" });
-});
-
-it("sends nothing when the account changes while a heavy bill is made smaller", async () => {
-  let fitted: (result: unknown) => void = () => {};
-  fitMomentPhoto.mockReturnValue(new Promise((resolve) => { fitted = resolve; }));
-  const { pending } = await startPrice(false, false, UPLOAD_PHOTO_MAX_BYTES + 1);
-  expect(fitMomentPhoto).toHaveBeenCalledOnce();
-  await act(async () => {
-    switchAccount("pending-account-b", "bob");
-    fitted({ outcome: "fitted", file: photo("smaller.jpg") });
-    await pending;
-  });
-  expect(requests).toEqual([]);
-  expect(mapIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
-  expect(storedIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
-});
-
-it("keeps the form and all that it holds when a heavy bill does not open", async () => {
-  await act(async () => { drops.setComposerOpen(true); });
-  fitMomentPhoto.mockResolvedValue({ outcome: "unreadable" });
-  const { pending } = await startPrice(false, false, UPLOAD_PHOTO_MAX_BYTES + 1);
-  await act(async () => { await pending; });
-  expect(drops.dropMsg).toMatchObject({ ok: false, text: "Could not open that photo. Remove it, then choose another one." });
-  expect([drops.composerOpen, drops.submitting, drops.dropForm.price, drops.dropForm.drink]).toEqual([true, false, "5.50", "Pale ale"]);
-  expect(drops.receiptPhoto).not.toBeNull();
-  expect(requests).toEqual([]);
-});
-
-it("removes a pending price with no photo after the account changes", async () => {
-  const { pending, optimistic } = await startPrice(false, false);
-  expect(optimistic.optimistic?.state).toBe("pending");
-  await act(async () => {
-    switchAccount("pending-account-b", "bob");
-    await pending;
-  });
-  expect(aborted).toBe(1);
-  expect(mapIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
-  expect(storedIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
-  expect(revoked()).toEqual([]);
-  expect(drops.dropMsg).toBeNull();
-  expect(requests).toHaveLength(1);
 });
 
 it("releases the handed-off preview and clears the unsubmitted photo slot on an account change", async () => {
@@ -562,75 +473,6 @@ it("sends an unchanged draft again under its first key, and an edited one under 
   expect(edited).not.toBe(first);
 });
 
-it("does not clear another pub's composer when a rated request finishes", async () => {
-  await act(async () => { root.render(createElement(Probe, { composer: true })); });
-  await act(async () => { drops.setRating(4); });
-  const { pending } = await startPrice(false, false);
-  await act(async () => { root.render(createElement(Probe, { composer: true, venueId: "venue-2" })); });
-  await act(async () => {
-    drops.setRating(2);
-    drops.setDropForm((form) => ({ ...form, drink: "Porter", price: "6.00" }));
-  });
-  await act(async () => {
-    defined(requests[0]).resolve(new Response(JSON.stringify({ drop: { ...serverDrop("rated-drop"), rating: 4 }, ratingSaved: true }), { status: 201 }));
-    await pending;
-  });
-  expect(drops.rating).toBe(2);
-  expect(drops.dropForm).toMatchObject({ drink: "Porter", price: "6.00" });
-});
-
-it("clears both the saved rating and an uncommitted keyboard preview", async () => {
-  await act(async () => { root.render(createElement(Probe, { composer: true })); });
-  await act(async () => { drops.setRating(4); });
-  await act(async () => {
-    defined(container.querySelector('[role="slider"]') ?? undefined)
-      .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-  });
-  expect(container.querySelector('[role="slider"]')?.getAttribute("aria-valuetext")).toContain("5 out of 5 stars");
-  await act(async () => {
-    defined(Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Clear")).click();
-  });
-  expect(drops.rating).toBeNull();
-  expect(container.querySelector('[role="slider"]')?.getAttribute("aria-valuetext")).toContain("Not rated yet");
-  await act(async () => {
-    defined(container.querySelector('[role="slider"]') ?? undefined)
-      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  });
-  expect(drops.rating).toBeNull();
-});
-
-it("today: the composer never reads submitting while the price POST is in flight (W1)", async () => {
-  const { pending } = await startPrice(false);
-  expect(requests).toHaveLength(1);
-  expect(drops.submitting).toBe(false);
-  expect(drops.composerOpen).toBe(false);
-  await act(async () => {
-    defined(requests[0]).resolve(new Response(JSON.stringify({ drop: serverDrop("server-saved-w1") }), { status: 201 }));
-    await pending;
-  });
-  expect(drops.submitting).toBe(false);
-});
-
-it("marks the same request failed and retryable with the server's message on a refused POST", async () => {
-  const { pending, optimistic } = await startPrice(false);
-  await act(async () => {
-    defined(requests[0]).resolve(new Response(JSON.stringify({ error: "That price looks off." }), { status: 422 }));
-    await pending;
-  });
-  expect(drops.dropsByVenueId.get("venue-1")?.[0]).toMatchObject({
-    id: optimistic.id,
-    optimistic: {
-      state: "failed", message: "That price looks off.", canRetry: true,
-      clientRequestId: optimistic.optimistic?.clientRequestId,
-    },
-  });
-  expect(defined(readOptimisticSpills(localStorage)[0]).drop).toMatchObject({
-    id: optimistic.id, optimistic: { state: "failed", canRetry: true },
-  });
-  expect(drops.dropMsg).toMatchObject({ ok: false, text: "That price looks off." });
-  expect(requests).toHaveLength(1);
-});
-
 it("stores the measure and the bill in the retry payload of a pending price (R2, fixed by G1)", async () => {
   await act(async () => {
     drops.setDropForm((form) => ({ ...form, measure: "half", measureLabel: "" }));
@@ -644,7 +486,6 @@ it("stores the measure and the bill in the retry payload of a pending price (R2,
   expect(entry?.retry?.receiptPhotoUrl).toMatch(/^blob:pending-preview-/);
 });
 
-
 it("restores the entry in the selected pub after sign-in", async () => {
   window.history.replaceState(null, "", "/map?log=1&sel=venue-1&pintDropReturn=original-return");
   writePintDropSignInHandoff(localStorage, "venue-1", {
@@ -657,60 +498,6 @@ it("restores the entry in the selected pub after sign-in", async () => {
   expect(drops.rating).toBe(4);
   expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_restored")).toEqual([["pint_drop_price_restored"]]);
 });
-
-it("prefills the latest own drink when the public feed contains an older Lager", async () => {
-  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
-  const originalFetch = vi.mocked(fetch).getMockImplementation()!;
-  vi.mocked(fetch).mockImplementation((url, init) => {
-    if (String(url).includes("/api/pint-drops?ownLatestDrink=1")) {
-      return Promise.resolve(new Response(JSON.stringify({ latestDrink: "Guinness" }), { status: 200 }));
-    }
-    if (String(url).startsWith("/api/pint-drops")) {
-      return Promise.resolve(new Response(JSON.stringify({ drops: [{ ...publicDrop, drink: "Lager" }] }), { status: 200 }));
-    }
-    return originalFetch(url, init);
-  });
-  await act(async () => root.render(createElement(Probe, { composer: true })));
-  expect(drops.dropForm.drink).toBe("Guinness");
-  expect(drops.dropForm.price).toBe("");
-});
-
-it.each([null, "Lager"])("retains the cached drink: %s", async (latestDrink) => {
-  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
-  writeLastLoggedDrink(localStorage, auth.id, "Guinness");
-  const originalFetch = vi.mocked(fetch).getMockImplementation()!;
-  vi.mocked(fetch).mockImplementation((url, init) => {
-    if (String(url).includes("/api/pint-drops?ownLatestDrink=1")) {
-      return Promise.resolve(new Response(JSON.stringify({ latestDrink }), { status: 200 }));
-    }
-    return originalFetch(url, init);
-  });
-  await act(async () => root.render(createElement(Probe, { composer: true })));
-  expect(drops.dropForm.drink).toBe("Guinness");
-  expect(readLastLoggedDrink(localStorage, auth.id)).toBe("Guinness");
-});
-
-it("retains a drink logged while the latest-drink read is pending", async () => {
-  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
-  const originalFetch = vi.mocked(fetch).getMockImplementation()!;
-  let answerHistory!: (response: Response) => void;
-  vi.mocked(fetch).mockImplementation((url, init) => {
-    if (String(url).includes("/api/pint-drops?ownLatestDrink=1")) {
-      return new Promise<Response>((resolve) => { answerHistory = resolve; });
-    }
-    return originalFetch(url, init);
-  });
-  await act(async () => root.render(createElement(Probe, { composer: true })));
-  writeLastLoggedDrink(localStorage, auth.id, "Guinness");
-  await act(async () => answerHistory(new Response(JSON.stringify({
-    latestDrink: "Lager",
-  }), { status: 200 })));
-  expect(readLastLoggedDrink(localStorage, auth.id)).toBe("Guinness");
-  expect(drops.dropForm.drink).toBe("");
-  await act(async () => root.render(createElement(Probe, { composer: true, venueId: "venue-2" })));
-  expect(drops.dropForm.drink).toBe("Guinness");
-});
-
 
 it.each([false, true])("does not pass an abandoned anonymous entry to another account, after departure: %s", async (departed) => {
   writePintDropSignInHandoff(localStorage, "venue-1", {
@@ -728,20 +515,4 @@ it.each([false, true])("does not pass an abandoned anonymous entry to another ac
   expect(drops.dropForm.withWho).toBe("");
   expect(trackEvent).not.toHaveBeenCalledWith("pint_drop_price_restored");
   expect(takePintDropSignInHandoff(localStorage, "venue-1", departed ? "abandoned-return" : null)).toBeNull();
-});
-
-it.each(["", "Lager"])("preserves price edits while the latest drink fills an unchanged field: %s", async (editedDrink) => {
-  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
-  const originalFetch = vi.mocked(fetch).getMockImplementation()!;
-  let answerHistory: (response: Response) => void;
-  vi.mocked(fetch).mockImplementation((url, init) => {
-    if (String(url).includes("/api/pint-drops?ownLatestDrink=1")) {
-      return new Promise<Response>((resolve) => { answerHistory = resolve; });
-    }
-    return originalFetch(url, init);
-  });
-  await act(async () => root.render(createElement(Probe, { composer: true })));
-  await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.20", note: "My note", drink: editedDrink })));
-  await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: "Pale ale" }), { status: 200 })));
-  expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
 });

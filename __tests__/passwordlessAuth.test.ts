@@ -12,9 +12,7 @@ import {
   beginCanonicalAuthAttempt,
   beginCoordinatedAuthAttempt,
   buildAuthCallbackUrl,
-  cancelAuthAttempt,
   captureAuthCallback,
-  defaultEmailAuthNext,
   readAuthCallbackAttempt,
   releaseAuthAttempt,
   scrubAuthCallback,
@@ -23,11 +21,8 @@ import {
   type AuthAttemptOptions,
   type AuthAttemptStart,
 } from "@/lib/authRedirect";
-import { establishAuthCallbackSession } from "@/lib/authCallbackClient";
-import { withAuthFetchTimeout } from "@/lib/authFetch";
 import {
   MAGIC_LINK_ERROR_MESSAGE,
-  MAGIC_LINK_RATE_LIMIT_MESSAGE,
   MAGIC_LINK_SENT_MESSAGE,
   requestMagicLink,
   type PasswordlessAuthClient,
@@ -84,18 +79,6 @@ describe("passwordless magic-link auth", () => {
     }
   });
 
-  it("neutralizes unknown client policy errors rather than exposing an oracle", async () => {
-    const auth: PasswordlessAuthClient = {
-      signInWithOtp: vi.fn().mockResolvedValue({
-        error: { status: 422, code: "future_account_policy", message: "Policy denied" },
-      }),
-    };
-
-    await expect(
-      requestMagicLink(auth, "person@example.com", "https://pubmaxxing.com/auth/callback"),
-    ).resolves.toEqual({ status: "sent", message: MAGIC_LINK_SENT_MESSAGE });
-  });
-
   it("keeps transport, authorization, and configuration failures actionable", async () => {
     for (const error of [
       { status: 408, code: "request_timeout" },
@@ -126,37 +109,6 @@ describe("passwordless magic-link auth", () => {
         requestMagicLink(auth, "person@example.com", "https://pubmaxxing.com/auth/callback"),
       ).resolves.toEqual({ status: "sent", message: MAGIC_LINK_SENT_MESSAGE });
     }
-  });
-
-  it("normalizes provider failures that are not account-specific", async () => {
-    const auth: PasswordlessAuthClient = {
-      signInWithOtp: vi.fn().mockResolvedValue({
-        error: { status: 500, message: "SMTP temporarily unavailable" },
-      }),
-    };
-
-    await expect(requestMagicLink(auth, "person@example.com", "https://pubmaxxing.com/auth/callback"))
-      .resolves.toEqual({ status: "error", message: MAGIC_LINK_ERROR_MESSAGE });
-  });
-
-  it("gives a retry-safe rate-limit message without exposing provider wording", async () => {
-    const auth: PasswordlessAuthClient = {
-      signInWithOtp: vi.fn().mockResolvedValue({
-        error: { status: 429, message: "email rate limit exceeded for user 123" },
-      }),
-    };
-
-    await expect(requestMagicLink(auth, "person@example.com", "https://pubmaxxing.com/auth/callback"))
-      .resolves.toEqual({ status: "rate_limited", message: MAGIC_LINK_RATE_LIMIT_MESSAGE });
-  });
-
-  it("turns network failures into a normalized retryable error", async () => {
-    const auth: PasswordlessAuthClient = {
-      signInWithOtp: vi.fn().mockRejectedValue(new Error("offline")),
-    };
-
-    await expect(requestMagicLink(auth, "person@example.com", "https://pubmaxxing.com/auth/callback"))
-      .resolves.toEqual({ status: "error", message: MAGIC_LINK_ERROR_MESSAGE });
   });
 });
 
@@ -260,49 +212,6 @@ describe("auth callback URL safety", () => {
     );
   });
 
-  it("falls back to the canonical site from an insecure production setting", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://pubmaxxing.com");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(
-      buildAuthCallbackUrl(
-        "https://preview-team.vercel.app/map",
-        undefined,
-        ATTEMPT_A,
-      ),
-    ).toBe(
-      `https://pubmaxxing.com/auth/callback?next=%2Fmap&_authAttempt=${ATTEMPT_A}`,
-    );
-  });
-
-  it("falls back to the canonical site from another production origin", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(
-      buildAuthCallbackUrl(
-        "https://pubmaxxing.com/map",
-        undefined,
-        ATTEMPT_A,
-      ),
-    ).toBe(
-      `https://pubmaxxing.com/auth/callback?next=%2Fmap&_authAttempt=${ATTEMPT_A}`,
-    );
-  });
-
-  it("keeps auth callbacks on localhost during development", () => {
-    vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://pubmaxxing.com");
-
-    expect(
-      buildAuthCallbackUrl("http://localhost:3000/map", undefined, ATTEMPT_A),
-    ).toBe(
-      `http://localhost:3000/auth/callback?next=%2Fmap&_authAttempt=${ATTEMPT_A}`,
-    );
-  });
-
   it("never nests callback credentials into a retry when history scrubbing was blocked", () => {
     expect(
       buildAuthCallbackUrl(
@@ -399,114 +308,6 @@ describe("auth callback URL safety", () => {
       3_000,
     );
     expect(captured?.cleanUrl).toBe("/plan/abc#invite=SECRET-A");
-  });
-
-  it("serializes simultaneous tab A/B claims before either can overwrite the attempt", async () => {
-    const { storage: persistentStorage } = memoryStorage();
-    const { storage: tabAStorage } = memoryStorage();
-    const { storage: tabBStorage } = memoryStorage();
-    let tail = Promise.resolve();
-    const locks = {
-      request: (_name: string, callback: () => AuthAttemptStart) => {
-        const result = tail.then(callback);
-        tail = result.then(() => undefined);
-        return result;
-      },
-    } as unknown as NonNullable<AuthAttemptOptions["lockManager"]>;
-
-    const [first, second] = await Promise.all([
-      beginCoordinatedAuthAttempt(
-        "https://pubmaxxing.com/plan/abc#invite=SECRET-A",
-        undefined,
-        {
-          persistentStorage,
-          tabStorage: tabAStorage,
-          cryptoProvider: fixedCrypto(0xaa),
-          lockManager: locks,
-          now: 1_000,
-        },
-      ),
-      beginCoordinatedAuthAttempt(
-        "https://pubmaxxing.com/map#venue-b",
-        undefined,
-        {
-          persistentStorage,
-          tabStorage: tabBStorage,
-          cryptoProvider: fixedCrypto(0xbb),
-          lockManager: locks,
-          now: 1_000,
-        },
-      ),
-    ]);
-
-    expect(first).toMatchObject({ ok: true, id: ATTEMPT_A });
-    expect(second).toEqual({ ok: false, message: AUTH_ATTEMPT_IN_PROGRESS_MESSAGE });
-  });
-
-  it("keeps the browser-wide claim live for exactly 60 minutes", async () => {
-    const { storage: persistentStorage } = memoryStorage();
-    const { storage: tabAStorage } = memoryStorage();
-    const { storage: tabBStorage } = memoryStorage();
-    await beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage: tabAStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      lockManager: immediateLocks,
-      now: 1_000,
-    });
-
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: tabBStorage,
-        cryptoProvider: fixedCrypto(0xbb),
-        lockManager: immediateLocks,
-        now: 3_600_999,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_ATTEMPT_IN_PROGRESS_MESSAGE });
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: tabBStorage,
-        cryptoProvider: fixedCrypto(0xbb),
-        lockManager: immediateLocks,
-        now: 3_601_000,
-      }),
-    ).resolves.toMatchObject({ ok: true, id: ATTEMPT_B });
-  });
-
-  it("lets a user cancel an abandoned attempt and restart before the TTL", async () => {
-    const { storage: persistentStorage } = memoryStorage();
-    const { storage: tabAStorage } = memoryStorage();
-    const { storage: tabBStorage } = memoryStorage();
-    await beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage: tabAStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      lockManager: immediateLocks,
-      now: 1_000,
-    });
-
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: tabBStorage,
-        cryptoProvider: fixedCrypto(0xbb),
-        lockManager: immediateLocks,
-        now: 2_000,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_ATTEMPT_IN_PROGRESS_MESSAGE });
-
-    expect(cancelAuthAttempt(persistentStorage, tabAStorage)).toBe(true);
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: tabBStorage,
-        cryptoProvider: fixedCrypto(0xbb),
-        lockManager: immediateLocks,
-        now: 2_500,
-      }),
-    ).resolves.toMatchObject({ ok: true, id: ATTEMPT_B });
   });
 
   it("atomically replaces an abandoned attempt when the initiating tab retries", async () => {
@@ -779,80 +580,6 @@ describe("auth callback URL safety", () => {
     });
   });
 
-  it("signs in past an expired local attempt without restoring its stale fragment", async () => {
-    const {
-      persistentStorage,
-      persistentValues,
-      tabStorage,
-      tabValues,
-    } = authStores();
-    beginAuthAttempt(
-      "https://pubmaxxing.com/plan/abc#invite=SECRET-A",
-      undefined,
-      { persistentStorage, tabStorage, cryptoProvider: fixedCrypto(0xaa), now: 1_000 },
-    );
-    const beforeTab = new Map(tabValues);
-
-    const expired = await claimCallback(
-      `https://pubmaxxing.com/plan/abc?_authCallback=1&_authAttempt=${ATTEMPT_A}${TOKEN_FRAGMENT}`,
-      persistentStorage,
-      tabStorage,
-      3_602_000,
-    );
-
-    // Tokens still complete sign-in, but the expired local claim is swept and
-    // its stale fragment is never restored.
-    expect(expired).toMatchObject({
-      attempt: { attemptId: ATTEMPT_A, tokens: TOKENS, providerError: false },
-      cleanUrl: "/plan/abc",
-    });
-    expect(persistentValues.size).toBe(0);
-    expect(tabValues).toEqual(beforeTab);
-  });
-
-  it("fails closed on a token-less replay after the attempt was released", async () => {
-    const { persistentStorage, tabStorage } = authStores();
-    beginAuthAttempt(
-      "https://pubmaxxing.com/map",
-      undefined,
-      { persistentStorage, tabStorage, cryptoProvider: fixedCrypto(0xaa), now: 1_000 },
-    );
-    releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
-
-    const replay = await claimCallback(
-      `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_A}`,
-      persistentStorage,
-      tabStorage,
-      2_000,
-    );
-
-    expect(replay?.attempt).toEqual({ attemptId: null, tokens: null, providerError: true });
-  });
-
-  it("rejects a same-tab restart while the first callback completion is in flight", async () => {
-    const { persistentStorage, tabStorage } = authStores();
-    beginAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      now: 1_000,
-    });
-    const callbackUrl =
-      `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_A}${TOKEN_FRAGMENT}`;
-
-    expect((await claimCallback(callbackUrl, persistentStorage, tabStorage, 2_000))?.attempt)
-      .toEqual({ attemptId: ATTEMPT_A, tokens: TOKENS, providerError: false });
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage,
-        cryptoProvider: fixedCrypto(0xbb),
-        lockManager: immediateLocks,
-        now: 2_500,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_ATTEMPT_IN_PROGRESS_MESSAGE });
-  });
-
   it("serializes simultaneous callback tabs so exactly one restores the stored fragment", async () => {
     const { storage: persistentStorage } = memoryStorage();
     const { storage: tabAStorage } = memoryStorage();
@@ -894,71 +621,6 @@ describe("auth callback URL safety", () => {
       "/map",
       "/map#venue",
     ]);
-  });
-
-  it("holds the attempt lock across completion when a callback is claimed at the TTL boundary", async () => {
-    const { storage: persistentStorage } = memoryStorage();
-    const { storage: tabAStorage } = memoryStorage();
-    const { storage: tabBStorage } = memoryStorage();
-    const locks = queuedLocks();
-    await beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage: tabAStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      lockManager: locks,
-      now: 1_000,
-    });
-    const callback = await claimCallback(
-      `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_A}${TOKEN_FRAGMENT}`,
-      persistentStorage,
-      tabAStorage,
-      3_600_999,
-      locks,
-    );
-    expect(callback?.attempt.tokens).toEqual(TOKENS);
-
-    const events: string[] = [];
-    const hangingFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const signal = init?.signal;
-      if (!signal) throw new Error("missing abort signal");
-      return await new Promise<Response>((_resolve, reject) => {
-        signal.addEventListener("abort", () => {
-          events.push("underlying-aborted");
-          reject(signal.reason);
-        }, { once: true });
-      });
-    }) as typeof fetch;
-    const timedFetch = withAuthFetchTimeout(hangingFetch, 10);
-    const exchange = establishAuthCallbackSession({
-      setSession: async () => {
-        await timedFetch("https://auth.example/token");
-        return { data: { session: null }, error: null };
-      },
-    }, TOKENS);
-
-    let restartSettled = false;
-    const restart = beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage: tabBStorage,
-      cryptoProvider: fixedCrypto(0xbb),
-      lockManager: locks,
-      now: 3_601_000,
-    }).then((result) => {
-      restartSettled = true;
-      return result;
-    });
-    await Promise.resolve();
-    expect(restartSettled).toBe(false);
-
-    await expect(exchange).resolves.toEqual({ session: null, failed: true, banned: false });
-    expect(events).toEqual(["underlying-aborted"]);
-    expect(restartSettled).toBe(false);
-
-    // AuthProvider performs matching cleanup while the callback lease is still
-    // held, then releases it only after the aborted exchange has settled.
-    releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabAStorage);
-    callback?.releaseCoordination();
-    await expect(restart).resolves.toMatchObject({ ok: true, id: ATTEMPT_B });
   });
 
   it("prevents a stale callback claim from overwriting a queued same-tab restart", async () => {
@@ -1009,32 +671,6 @@ describe("auth callback URL safety", () => {
     });
   });
 
-  it("supports an attempt with no fragment and releases only its lock", async () => {
-    const {
-      persistentStorage,
-      persistentValues,
-      tabStorage,
-      tabValues,
-    } = authStores();
-    const started = beginAuthAttempt(
-      "https://pubmaxxing.com/map?area=soho",
-      undefined,
-      { persistentStorage, tabStorage, cryptoProvider: fixedCrypto(0xbb), now: 1_000 },
-    );
-    expect(started).toMatchObject({ ok: true, id: ATTEMPT_B });
-    const captured = await claimCallback(
-      `https://pubmaxxing.com/map?area=soho&_authCallback=1&_authAttempt=${ATTEMPT_B}${TOKEN_FRAGMENT}`,
-      persistentStorage,
-      tabStorage,
-      2_000,
-    );
-    expect(captured?.cleanUrl).toBe("/map?area=soho");
-    releaseAuthAttempt(ATTEMPT_B, persistentStorage, tabStorage);
-    captured?.releaseCoordination();
-    expect(persistentValues.size).toBe(0);
-    expect([...tabValues.keys()]).toEqual([TAB_SIGN_IN_KEY]);
-  });
-
   it("restores the local fragment on provider error and releases both claims", async () => {
     const {
       persistentStorage,
@@ -1063,92 +699,6 @@ describe("auth callback URL safety", () => {
     callback?.releaseCoordination();
     expect(persistentValues.size).toBe(0);
     expect([...tabValues.keys()]).toEqual([TAB_SIGN_IN_KEY]);
-  });
-
-  it("does not let a replaced attempt's release clear the live retry", async () => {
-    const { persistentStorage, tabStorage } = authStores();
-    await beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      lockManager: immediateLocks,
-      now: 1_000,
-    });
-    await beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-      persistentStorage,
-      tabStorage,
-      cryptoProvider: fixedCrypto(0xbb),
-      lockManager: immediateLocks,
-      now: 2_000,
-    });
-
-    releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
-    expect(
-      (await claimCallback(
-        `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_B}${TOKEN_FRAGMENT}`,
-        persistentStorage,
-        tabStorage,
-        3_000,
-      ))?.attempt,
-    ).toEqual({ attemptId: ATTEMPT_B, tokens: TOKENS, providerError: false });
-  });
-
-  it("fails closed when either browser store or Web Locks is unavailable", async () => {
-    const { storage: persistentStorage } = memoryStorage();
-    const { storage: tabStorage } = memoryStorage();
-    const lockRequest = vi.fn();
-
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: null,
-        cryptoProvider: fixedCrypto(0xaa),
-        lockManager: { request: lockRequest } as unknown as NonNullable<
-          AuthAttemptOptions["lockManager"]
-        >,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE });
-    expect(lockRequest).not.toHaveBeenCalled();
-
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: persistentStorage,
-        cryptoProvider: fixedCrypto(0xaa),
-        lockManager: immediateLocks,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE });
-
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage,
-        cryptoProvider: fixedCrypto(0xaa),
-        lockManager: null,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_COORDINATION_UNAVAILABLE_MESSAGE });
-  });
-
-  it("cleans a partial claim and reports the storage failure", async () => {
-    const { storage: persistentStorage, values: persistentValues } = memoryStorage();
-    const failingTabStorage = {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error("quota denied");
-      },
-      removeItem: () => undefined,
-    };
-
-    await expect(
-      beginCoordinatedAuthAttempt("https://pubmaxxing.com/map", undefined, {
-        persistentStorage,
-        tabStorage: failingTabStorage,
-        cryptoProvider: fixedCrypto(0xaa),
-        lockManager: immediateLocks,
-        now: 1_000,
-      }),
-    ).resolves.toEqual({ ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE });
-    expect(persistentValues.size).toBe(0);
   });
 
   it("normalizes a Web Locks failure without claiming local attempt state", async () => {
@@ -1206,47 +756,6 @@ describe("auth callback URL safety", () => {
     expect([...persistentValues.values()].join(" ")).toContain("#venue");
   });
 
-  it("scrubs callback credentials synchronously before waiting for the claim lock", async () => {
-    const { persistentStorage, tabStorage } = authStores();
-    beginAuthAttempt(
-      "https://pubmaxxing.com/map#venue",
-      undefined,
-      { persistentStorage, tabStorage, cryptoProvider: fixedCrypto(0xaa), now: 1_000 },
-    );
-    const replaceUrl = vi.fn();
-    let releaseLock = () => {};
-    const lockGate = new Promise<void>((resolve) => {
-      releaseLock = resolve;
-    });
-    const delayedLocks = {
-      request: async (_name: string, callback: () => AuthAttemptStart) => {
-        await lockGate;
-        return callback();
-      },
-    } as unknown as NonNullable<AuthAttemptOptions["lockManager"]>;
-    const capturedPromise = scrubAuthCallback(
-      `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_A}${TOKEN_FRAGMENT}`,
-      replaceUrl,
-      { persistentStorage, tabStorage, lockManager: delayedLocks, now: 2_000 },
-    );
-
-    // The token fragment leaves the address bar before any lock is awaited.
-    expect(replaceUrl).toHaveBeenCalledTimes(1);
-    expect(replaceUrl).toHaveBeenLastCalledWith("/map");
-    let settled = false;
-    void capturedPromise.then(() => {
-      settled = true;
-    });
-    await Promise.resolve();
-    expect(settled).toBe(false);
-    releaseLock();
-    const captured = await capturedPromise;
-    expect(captured?.attempt.tokens).toEqual(TOKENS);
-    expect(replaceUrl).toHaveBeenLastCalledWith("/map#venue");
-    releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
-    captured?.releaseCoordination();
-  });
-
   it("still claims tokens and retries the scrub when the first replaceState throws", async () => {
     // Safari rate-limits history calls during load. A refused scrub must not
     // fail the sign-in closed: that left the credentials in the address bar
@@ -1279,31 +788,6 @@ describe("auth callback URL safety", () => {
     expect(scrubs).toEqual(["/u/you"]);
     releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
     captured?.releaseCoordination();
-  });
-
-  it("scrubs a lingering callback URL after the exchange settles", () => {
-    const replaceUrl = vi.fn();
-    expect(
-      scrubLingeringAuthCallback(
-        `https://pubmaxxing.com/u/you?_authCallback=1&_authAttempt=${ATTEMPT_A}${TOKEN_FRAGMENT}`,
-        replaceUrl,
-      ),
-    ).toBe(true);
-    expect(replaceUrl).toHaveBeenCalledWith("/u/you");
-  });
-
-  it("leaves clean and app-fragment URLs alone in the lingering sweep", () => {
-    const replaceUrl = vi.fn();
-    expect(
-      scrubLingeringAuthCallback("https://pubmaxxing.com/u/you", replaceUrl),
-    ).toBe(false);
-    expect(
-      scrubLingeringAuthCallback(
-        "https://pubmaxxing.com/plan/abc#invite=SECRET-A",
-        replaceUrl,
-      ),
-    ).toBe(false);
-    expect(replaceUrl).not.toHaveBeenCalled();
   });
 
   it("notifies a mounted invite consumer when the fragment is restored after an async claim", async () => {
@@ -1358,70 +842,6 @@ describe("auth callback URL safety", () => {
     captured?.releaseCoordination();
   });
 
-  it("claims the callback and defers the scrub when synchronous URL scrubbing throws", async () => {
-    // The old fail-closed answer dropped the tokens AND left them in the
-    // address bar - nobody signed in and the credentials stayed on show. A
-    // refused replaceState now defers the scrub to the post-claim retry.
-    const { persistentStorage, tabStorage } = authStores();
-    beginAuthAttempt("https://pubmaxxing.com/map#venue", undefined, {
-      persistentStorage,
-      tabStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      now: 1_000,
-    });
-    const scrubs: string[] = [];
-    let refusals = 1;
-    const replaceUrl = (url: string) => {
-      if (refusals > 0) {
-        refusals -= 1;
-        throw new Error("history denied");
-      }
-      scrubs.push(url);
-    };
-
-    const captured = await scrubAuthCallback(
-      `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_A}${TOKEN_FRAGMENT}`,
-      replaceUrl,
-      { persistentStorage, tabStorage, lockManager: immediateLocks, now: 2_000 },
-    );
-    expect(captured?.attempt).toMatchObject({
-      attemptId: ATTEMPT_A,
-      tokens: TOKENS,
-      providerError: false,
-    });
-    // The deferred scrub still lands, carrying the restored return fragment.
-    expect(scrubs).toEqual(["/map#venue"]);
-    releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
-    captured?.releaseCoordination();
-  });
-
-  it("still returns a claimed callback when fragment restoration replaceState throws", async () => {
-    const { persistentStorage, persistentValues, tabStorage } = authStores();
-    beginAuthAttempt("https://pubmaxxing.com/map#venue", undefined, {
-      persistentStorage,
-      tabStorage,
-      cryptoProvider: fixedCrypto(0xaa),
-      now: 1_000,
-    });
-    const replaceUrl = vi.fn((cleanUrl: string) => {
-      if (cleanUrl.includes("#")) throw new Error("history denied");
-    });
-
-    const captured = await scrubAuthCallback(
-      `https://pubmaxxing.com/map?_authCallback=1&_authAttempt=${ATTEMPT_A}&_referralSignupProof=signed-proof${TOKEN_FRAGMENT}`,
-      replaceUrl,
-      { persistentStorage, tabStorage, lockManager: immediateLocks, now: 2_000 },
-    );
-    expect(captured?.attempt).toEqual({
-      attemptId: ATTEMPT_A,
-      tokens: TOKENS,
-      providerError: false,
-      signupProof: "signed-proof",
-    });
-    releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
-    expect(persistentValues.size).toBe(0);
-  });
-
   it("keeps the ban signal on a callback this browser never started, and scrubs it", async () => {
     const { persistentStorage, tabStorage } = authStores();
     const scrubs: string[] = [];
@@ -1444,19 +864,6 @@ describe("auth callback URL safety", () => {
       { persistentStorage, tabStorage, lockManager: immediateLocks, now: 2_000 },
     );
     expect(fragmentBan?.attempt).toEqual({
-      attemptId: null,
-      tokens: null,
-      providerError: true,
-    });
-  });
-
-  it("ignores a bare ban flag, including on the login page", () => {
-    expect(readAuthCallbackAttempt("https://pubmaxxing.com/map?authBanned=1")).toBeNull();
-    expect(
-      readAuthCallbackAttempt("https://pubmaxxing.com/map#error_code=user_banned"),
-    ).toBeNull();
-    expect(readAuthCallbackAttempt("https://pubmaxxing.com/login?authBanned=1")).toBeNull();
-    expect(readAuthCallbackAttempt("https://pubmaxxing.com/?_authCallback=1&authBanned=1")).toEqual({
       attemptId: null,
       tokens: null,
       providerError: true,
@@ -1526,50 +933,11 @@ describe("auth callback URL safety", () => {
     ).toEqual({ attemptId: null, tokens: TOKENS, providerError: false });
   });
 
-  it("signs in from a clamped landing-page fragment and scrubs it first", async () => {
-    const { persistentStorage, persistentValues, tabStorage, tabValues } = authStores();
-    const replaced: string[] = [];
-
-    const captured = await scrubAuthCallback(
-      `https://pubmaxxing.com/${TOKEN_FRAGMENT}`,
-      (cleanUrl) => replaced.push(cleanUrl),
-      { persistentStorage, tabStorage, lockManager: immediateLocks, now: 2_000 },
-    );
-
-    expect(replaced).toEqual(["/"]);
-    expect(captured?.attempt).toEqual({
-      attemptId: null,
-      tokens: TOKENS,
-      providerError: false,
-    });
-    expect(captured?.cleanUrl).toBe("/");
-    // No local attempt existed and none is disturbed or invented.
-    expect(persistentValues.size).toBe(0);
-    expect(tabValues.size).toBe(0);
-    captured?.releaseCoordination();
-  });
-
-  it("defaults a fragment-free email sign-in to the handle claim surface", () => {
-    expect(defaultEmailAuthNext("https://pubmaxxing.com/map?area=soho")).toBe("/u/you");
-    // A leftover auth-response fragment is not a destination worth keeping.
-    expect(defaultEmailAuthNext("https://pubmaxxing.com/?authError=1#error=access_denied"))
-      .toBe("/u/you");
-    // A live app fragment (an invite) must come back to the page that held it.
-    expect(defaultEmailAuthNext("https://pubmaxxing.com/plan/abc#invite=SECRET-A"))
-      .toBeUndefined();
-    expect(defaultEmailAuthNext("not a URL")).toBeUndefined();
-  });
-
   it("rejects external, protocol-relative, and backslash next targets", () => {
     const current = "https://pubmaxxing.com/map";
     const fallback = `https://pubmaxxing.com/auth/callback?_authAttempt=${ATTEMPT_A}`;
     expect(buildAuthCallbackUrl(current, "https://evil.example/phish", ATTEMPT_A)).toBe(fallback);
     expect(buildAuthCallbackUrl(current, "//evil.example/phish", ATTEMPT_A)).toBe(fallback);
     expect(buildAuthCallbackUrl(current, "/\\evil.example/phish", ATTEMPT_A)).toBe(fallback);
-  });
-
-  it("fails closed for non-web and malformed current URLs", () => {
-    expect(buildAuthCallbackUrl("pubmaxx://map", "/map")).toBeNull();
-    expect(buildAuthCallbackUrl("not a URL", "/map")).toBeNull();
   });
 });

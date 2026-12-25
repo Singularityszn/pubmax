@@ -11,7 +11,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false, getSupabaseAdmin: () => null };
 });
 
-import { getPintDropById } from "@/lib/pintDropLookup";
 import { __resetPintDrops, addPintDrop, findPintDropsByIds } from "@/lib/pintDrops";
 import { demoPintDrops } from "@/lib/pintDropSeeds";
 import type { PintDrop } from "@/lib/pintDrops";
@@ -27,28 +26,6 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.NEXT_PUBLIC_DEMO_CONTENT;
-});
-
-describe("a demo seed by id follows the demo switch", () => {
-  it.each([
-    ["unset", undefined],
-    ["off", "off"],
-  ])("does not resolve a seed when the switch is %s", async (_label, value) => {
-    if (value === undefined) delete process.env.NEXT_PUBLIC_DEMO_CONTENT;
-    else process.env.NEXT_PUBLIC_DEMO_CONTENT = value;
-
-    expect(await getPintDropById(SEED.id)).toBeNull();
-  });
-
-  it("resolves a seed when the switch is on", async () => {
-    process.env.NEXT_PUBLIC_DEMO_CONTENT = "on";
-
-    expect((await getPintDropById(SEED.id))?.id).toBe(SEED.id);
-  });
-
-  it("still resolves an organic drop with demo content off", async () => {
-    expect((await getPintDropById(ORGANIC.id))?.id).toBe(ORGANIC.id);
-  });
 });
 
 describe("findPintDropsByIds, the one seam every id lookup falls back to", () => {

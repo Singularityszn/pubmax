@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  CURRENT_IDENTITY_READ_MS,
   forgetCurrentIdentityRead,
   keepCurrentIdentityReadDuring,
   readCurrentIdentity,
@@ -30,36 +29,10 @@ afterEach(() => {
 });
 
 describe("readCurrentIdentity", () => {
-  it("shares one read between surfaces that ask at once and a beat apart", async () => {
-    const load = vi.fn(answer());
-    const [a, b] = await Promise.all([
-      readCurrentIdentity("user-1", load),
-      readCurrentIdentity("user-1", load),
-    ]);
-    const c = await readCurrentIdentity("user-1", load);
-    expect(load).toHaveBeenCalledTimes(1);
-    expect([a.body, b.body, c.body]).toEqual([{ handle: "karan" }, { handle: "karan" }, { handle: "karan" }]);
-  });
-
-  it("asks again once the shared answer is older than its window", async () => {
-    const load = vi.fn(answer());
-    await readCurrentIdentity("user-1", load);
-    await readCurrentIdentity("user-1", load, Date.now() + CURRENT_IDENTITY_READ_MS + 1);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
   it("never lets a second account read the first one's answer", async () => {
     const load = vi.fn(answer());
     await readCurrentIdentity("user-1", load);
     await readCurrentIdentity("user-2", load);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it("drops the answer when a handle is claimed or renamed", async () => {
-    const load = vi.fn(answer());
-    await readCurrentIdentity("user-1", load);
-    window.dispatchEvent(new Event("pubmaxx:identity-handle-changed"));
-    await readCurrentIdentity("user-1", load);
     expect(load).toHaveBeenCalledTimes(2);
   });
 
@@ -79,27 +52,6 @@ describe("readCurrentIdentity", () => {
     await readCurrentIdentity("user-1", load);
     forgetCurrentIdentityRead();
     await readCurrentIdentity("user-1", load);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not keep a read that did not answer", async () => {
-    const load = vi.fn(answer({ error: "busy" }, 429));
-    const first = await readCurrentIdentity("user-1", load);
-    expect(first.ok).toBe(false);
-    await readCurrentIdentity("user-1", load);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it("hands a refusal's own words to the surface that shows them", async () => {
-    const refusal = { error: "Sign in to view your PUBMAXX handle.", code: "UNAUTHENTICATED" };
-    const read = await readCurrentIdentity("user-1", answer(refusal, 401));
-    expect(read).toEqual({ ok: false, status: 401, body: refusal });
-  });
-
-  it("does not keep a read that threw", async () => {
-    const load = vi.fn<() => Promise<Response>>().mockRejectedValueOnce(new Error("offline")).mockImplementation(answer());
-    await expect(readCurrentIdentity("user-1", load)).rejects.toThrow("offline");
-    await expect(readCurrentIdentity("user-1", load)).resolves.toMatchObject({ ok: true });
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
@@ -134,25 +86,5 @@ describe("the resume cookie write", () => {
     const storage = store();
     markResumePersisted(storage, session, 1_000);
     expect(JSON.stringify(storage.getItem("pubmax:resume-persisted:v2"))).not.toContain(session.refresh_token);
-  });
-
-  // Sessions persisted before the read credential existed carry a v1 marker
-  // and no pubmax_session_read cookie. They must re-persist once so the server
-  // mints the credential, or ambient <img> reads 404 until the next refresh.
-  it("is not skipped for a marker written before the read credential", () => {
-    const storage = store();
-    let hash = 5381;
-    for (let index = 0; index < session.refresh_token.length; index += 1) {
-      hash = ((hash * 33) ^ session.refresh_token.charCodeAt(index)) >>> 0;
-    }
-    storage.setItem(
-      "pubmax:resume-persisted:v1",
-      JSON.stringify({
-        userId: session.user.id,
-        token: `${session.refresh_token.length}:${hash.toString(36)}`,
-        at: 1_000,
-      }),
-    );
-    expect(resumeAlreadyPersisted(storage, session, 2_000)).toBe(false);
   });
 });

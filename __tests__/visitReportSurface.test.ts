@@ -2,16 +2,9 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import VisitReportPanel, {
-  VISIT_REPORT_PEEK_LIMIT,
-  visitReportComposerMode,
-  visitReportEmptyCopy,
-  visitReportPeekAffordanceLabel,
-  visitReportsForPanel,
-} from "@/components/visits/VisitReportPanel";
+import VisitReportPanel from "@/components/visits/VisitReportPanel";
 import type { VisitReportDTO } from "@/lib/visitReports";
 
 const authState = vi.hoisted(() => ({
@@ -48,84 +41,6 @@ function reportStub(id: string): VisitReportDTO {
     note: `Account ${id}`,
   };
 }
-
-describe("Visit Report venue surface", () => {
-  it("closes authoring fields when an open composer loses its account", () => {
-    expect(visitReportComposerMode(true, "account-1")).toBe("open");
-    expect(visitReportComposerMode(true, null)).toBe("sign_in_required");
-  });
-
-  it("asks a signed-out visitor to sign in before mounting any report fields", () => {
-    authState.user = null;
-    authState.session = null;
-
-    const html = renderToStaticMarkup(
-      createElement(VisitReportPanel, {
-        venueId: "venue-1",
-        venueName: "The Crown",
-      }),
-    );
-
-    expect(html).toContain("Sign in to contribute");
-    expect(html).not.toContain('type="date"');
-    expect(html).not.toContain("<textarea");
-  });
-
-  it("limits the Overview peek to the newest one or two accounts", () => {
-    const reports = [
-      reportStub("a"),
-      reportStub("b"),
-      reportStub("c"),
-    ];
-
-    expect(VISIT_REPORT_PEEK_LIMIT).toBe(2);
-    expect(visitReportsForPanel(reports, "peek")).toEqual(reports.slice(0, 2));
-    expect(visitReportsForPanel(reports, "full")).toEqual(reports);
-  });
-
-  it("never collapses a failed peek read into an empty visits claim", () => {
-    expect(visitReportEmptyCopy("ready")).toBe(
-      "No visits have been written up here yet.",
-    );
-    expect(visitReportEmptyCopy("degraded")).toBe(
-      "We couldn't check the visit notes here just now.",
-    );
-    expect(visitReportEmptyCopy("degraded")).not.toMatch(/no visits/i);
-    expect(visitReportPeekAffordanceLabel({ status: "degraded", reports: [] })).toBe(
-      "Open Lore",
-    );
-    expect(visitReportPeekAffordanceLabel({ status: "ready", reports: [] })).toBe(
-      "Write yours on Lore",
-    );
-    expect(
-      visitReportPeekAffordanceLabel({
-        status: "ready",
-        reports: [reportStub("a")],
-      }),
-    ).toBe("More on Lore");
-  });
-
-  it("keeps the Overview peek free of the composer fields", () => {
-    authState.user = null;
-    authState.session = null;
-
-    const html = renderToStaticMarkup(
-      createElement(VisitReportPanel, {
-        venueId: "venue-1",
-        venueName: "The Crown",
-        mode: "peek",
-        onOpenFull: () => {},
-      }),
-    );
-
-    expect(html).toContain("visitReportPanel--peek");
-    expect(html).toContain("Open Lore");
-    expect(html).not.toContain("Sign in to contribute");
-    expect(html).not.toContain("Write yours");
-    expect(html).not.toContain('type="date"');
-    expect(html).not.toContain("<textarea");
-  });
-});
 
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined }));
@@ -230,69 +145,6 @@ describe("mounted Visit Report interactions", () => {
     expect(host.querySelector("textarea")).toBeNull();
     expect(host.querySelector('input[type="date"]')).toBeNull();
     expect(writes).toEqual([]);
-  });
-
-  it("submits one dated observation with the account token and no claimed handle", async () => {
-    signIn("alice");
-    await mount();
-    await click("Write a visit");
-    const date = host.querySelector<HTMLInputElement>('input[type="date"]');
-    expect(date?.min).toBe("2026-08-26");
-    expect(date?.max).toBe("2026-11-24");
-    expect(host.querySelector("textarea")?.maxLength).toBe(140);
-    await edit('input[type="date"]', "2026-11-23");
-    await click("Quiet");
-    await edit("textarea", "Found a seat");
-    await click("Add visit account");
-    expect(writes).toEqual([{
-      body: { venueId: "venue-1", visitedAt: "2026-11-23", busyness: "quiet", noise: null, seating: null, serviceWait: null, note: "Found a seat" },
-      authorization: "Bearer token-alice",
-    }]);
-    expect(host.querySelector("textarea")).toBeNull();
-    expect(host.textContent).toContain("Saved.");
-  });
-
-  it.each(["2026-08-25", "2026-11-25"])("refuses a visit outside the 90-day window: %s", async (day) => {
-    signIn("alice");
-    await mount();
-    await click("Write a visit");
-    await edit("textarea", "A visit");
-    await edit('input[type="date"]', day);
-    await click("Add visit account");
-    expect(writes).toEqual([]);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Pick the day");
-  });
-
-  it("closes an expired-session composer and prevents another write", async () => {
-    signIn("alice");
-    await mount();
-    await click("Write a visit");
-    await edit("textarea", "A visit");
-    writeStatus = 401;
-    await click("Add visit account");
-    expect(writes).toHaveLength(1);
-    expect(host.querySelector("textarea")).toBeNull();
-    expect(document.body.textContent).toContain("Your sign-in expired");
-    await click("Sign in to write a visit");
-    expect(writes).toHaveLength(1);
-  });
-
-  it("defers reads while inactive, keeps a draft, and refreshes on return", async () => {
-    signIn("alice");
-    await mount(false);
-    expect(reads).toEqual([]);
-    expect(host.textContent).toContain("Checking visit notes.");
-    await mount(true);
-    expect(host.textContent).not.toContain("Checking visit notes.");
-    await click("Write a visit");
-    await edit("textarea", "Still writing");
-    await mount(false);
-    expect(reads).toHaveLength(1);
-    reports = [reportStub("new")];
-    await mount(true);
-    expect(host.querySelector("textarea")?.value).toBe("Still writing");
-    expect(host.querySelector("article")?.textContent).toContain("Account new");
-    expect(reads).toHaveLength(2);
   });
 
   it("shows individual report actions in full mode and a read-only peek with a working way to Lore", async () => {

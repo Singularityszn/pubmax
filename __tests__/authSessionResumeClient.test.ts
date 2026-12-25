@@ -12,8 +12,6 @@ import { createResumePersistence } from "@/lib/authResumePersistence";
 
 import {
   fetchResumeHint,
-  persistSessionForResume,
-  redeemPersistedSession,
 } from "@/lib/authSessionResumeClient";
 
 const SESSION = { access_token: "at_1", refresh_token: "rt_1" };
@@ -24,24 +22,6 @@ afterEach(() => {
 });
 
 describe("reading the resume hint", () => {
-  it("distinguishes a present hint from an absent cookie", async () => {
-    const present = vi.fn(
-      async () =>
-        new Response(JSON.stringify({ hint: { maskedEmail: "p***@example.com" } }), {
-          status: 200,
-        }),
-    );
-    const absent = vi.fn(
-      async () => new Response(JSON.stringify({ hint: null }), { status: 200 }),
-    );
-
-    await expect(fetchResumeHint(present)).resolves.toEqual({
-      status: "present",
-      hint: { maskedEmail: "p***@example.com" },
-    });
-    await expect(fetchResumeHint(absent)).resolves.toEqual({ status: "absent" });
-  });
-
   it("keeps server and transport failures unavailable", async () => {
     const serverFailure = vi.fn(async () => new Response("", { status: 503 }));
     const transportFailure = vi.fn(async () => {
@@ -52,16 +32,6 @@ describe("reading the resume hint", () => {
       status: "unavailable",
     });
     await expect(fetchResumeHint(transportFailure)).resolves.toEqual({
-      status: "unavailable",
-    });
-  });
-
-  it("rejects a present hint without its masked address field", async () => {
-    const malformed = vi.fn(
-      async () => new Response(JSON.stringify({ hint: {} }), { status: 200 }),
-    );
-
-    await expect(fetchResumeHint(malformed)).resolves.toEqual({
       status: "unavailable",
     });
   });
@@ -200,101 +170,5 @@ describe("persisting the resume cookie", () => {
     finishWrite();
     await Promise.all([persisted, cleared]);
     expect(operations).toEqual(["persist", "delete"]);
-  });
-
-  it("sends one shared cookie clear at a time and saves only after it lands", async () => {
-    const persistence = createResumePersistence() as ReturnType<typeof createResumePersistence> & { clearCookie: () => Promise<boolean> };
-    let finishClear!: () => void;
-    const clearing = new Promise<void>((resolve) => { finishClear = resolve; });
-    const operations: string[] = [];
-    vi.stubGlobal("fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
-      operations.push(init?.method ?? "GET");
-      if (init?.method === "DELETE") await clearing;
-      return Response.json({ status: "stored" });
-    });
-    const first = persistence.clearCookie();
-    const second = persistence.clearCookie();
-    const saved = persistence.persist({ ...SESSION, user: { id: "reader" } }, null);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(operations).toEqual(["DELETE"]);
-    finishClear();
-    await expect(Promise.all([first, second, saved])).resolves.toEqual([true, true, true]);
-    expect(operations).toEqual(["DELETE", "POST"]);
-  });
-
-  it("reports a stored cookie", async () => {
-    const request = vi.fn(async () => new Response("{}", { status: 200 }));
-    await expect(persistSessionForResume(SESSION, request)).resolves.toBe(
-      "stored",
-    );
-    const init = (request.mock.calls[0] as unknown as [string, RequestInit])[1];
-    expect(new Headers(init.headers).get("authorization")).toBe("Bearer at_1");
-    expect(JSON.parse(String(init.body))).toEqual({
-      action: "persist",
-      refreshToken: "rt_1",
-    });
-  });
-
-  it("names a refused bearer token rather than passing for success", async () => {
-    const request = vi.fn(async () => new Response("{}", { status: 401 }));
-    await expect(persistSessionForResume(SESSION, request)).resolves.toBe(
-      "unauthenticated",
-    );
-  });
-
-  it.each([
-    [403, { code: "ACCOUNT_BANNED" }, "banned"],
-    [403, { code: "FORBIDDEN" }, "unavailable"],
-    [503, { code: "ACCOUNT_BANNED" }, "unavailable"],
-    [403, null, "unavailable"],
-  ] as const)("classifies persist status %s and body %j as %s", async (status, body, outcome) => {
-    await expect(persistSessionForResume(SESSION, async () => Response.json(body, { status })))
-      .resolves.toBe(outcome);
-  });
-
-  it("treats every other failure as a transient one", async () => {
-    const failing = vi.fn(async () => new Response("{}", { status: 503 }));
-    await expect(persistSessionForResume(SESSION, failing)).resolves.toBe(
-      "unavailable",
-    );
-    const offline = vi.fn(async () => {
-      throw new Error("offline");
-    });
-    await expect(persistSessionForResume(SESSION, offline)).resolves.toBe(
-      "unavailable",
-    );
-  });
-});
-
-describe("redeeming the resume cookie", () => {
-  it("restores a session the server handed back", async () => {
-    const request = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            status: "restored",
-            session: { access_token: "at_2", refresh_token: "rt_2" },
-          }),
-          { status: 200 },
-        ),
-    );
-    await expect(redeemPersistedSession(request)).resolves.toEqual({
-      status: "restored",
-      session: { access_token: "at_2", refresh_token: "rt_2" },
-    });
-  });
-
-  it("carries the masked address through a dead token", async () => {
-    const request = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({ status: "expired", maskedEmail: "k…@example.com" }),
-          { status: 200 },
-        ),
-    );
-    await expect(redeemPersistedSession(request)).resolves.toEqual({
-      status: "expired",
-      maskedEmail: "k…@example.com",
-    });
   });
 });

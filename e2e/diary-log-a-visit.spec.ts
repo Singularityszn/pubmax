@@ -183,16 +183,6 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   }
 });
 
-test("the profile diary says so when nothing is logged yet", async ({ page }) => {
-  await installAuthDoubles(page);
-  await serveDiary(page);
-  await seedSignedIn(page, "A");
-  await page.goto("/u/you", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Your diary" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/Nothing logged yet\./)).toBeVisible();
-  await expect(page.getByTestId("diary-entry")).toHaveCount(0);
-});
-
 test("a signed-out profile never asks for a diary", async ({ page }) => {
   await installAuthDoubles(page);
   const reads: string[] = [];

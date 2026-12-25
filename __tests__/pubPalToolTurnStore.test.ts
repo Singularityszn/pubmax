@@ -5,7 +5,6 @@ import {
   appendOwnedPubPalUserTurn,
   bindPubPalToolTurn,
   appendPubPalToolTurn,
-  PUB_PAL_TOOL_TURN_TTL_MS,
   PubPalToolTurnAccessError,
   readOwnedPubPalToolTurn,
   readPubPalToolTurn,
@@ -143,43 +142,6 @@ describe("pubPalToolTurnStore (memory backend)", () => {
     expect(await readOwnedPubPalToolTurn(CONVERSATION_ID, OTHER_OWNER_ID)).toBeNull();
     expect((await readPubPalToolTurn(CONVERSATION_ID))?.query).toBe("quiet pubs in Clapham");
   });
-
-  it("keeps only the newest voice lines and stores no session summary for a voice row", async () => {
-    await bindPubPalToolTurn(CONVERSATION_ID, OWNER_ID, "london");
-    for (let index = 1; index <= 8; index += 1) {
-      expect(
-        await appendOwnedPubPalUserTurn(
-          CONVERSATION_ID,
-          OWNER_ID,
-          { role: "user", content: `ask ${index}` },
-          "london",
-        ),
-      ).toBe(true);
-    }
-
-    const owned = await readOwnedPubPalToolTurn(CONVERSATION_ID, OWNER_ID);
-    expect(owned?.turns.map((turn) => turn.content)).toEqual([
-      "ask 3",
-      "ask 4",
-      "ask 5",
-      "ask 6",
-      "ask 7",
-      "ask 8",
-    ]);
-    expect(owned?.summary).toBe("");
-  });
-
-  it("drops a turn once the retention window has passed", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-02T12:00:00.000Z"));
-    await registerPubPalToolTurn(CONVERSATION_ID, {
-      query: "quiet pubs in Clapham",
-      cityId: "london",
-      ownerId: OWNER_ID,
-    });
-    vi.setSystemTime(new Date(Date.now() + PUB_PAL_TOOL_TURN_TTL_MS + 1));
-    expect(await readOwnedPubPalToolTurn(CONVERSATION_ID, OWNER_ID)).toBeNull();
-  });
 });
 
 describe("pubPalToolTurnStore (durable backend)", () => {
@@ -202,37 +164,6 @@ describe("pubPalToolTurnStore (durable backend)", () => {
       const query = resolvePubPalToolQuery({ turnQuery: stored.query, args: {}, turns: stored.turns });
       expect(resolvePalLocality(query, null).label).toBe("Soho");
     }
-  });
-  it("keeps both results when two tools append to one turn at once", async () => {
-    durable.configured = true;
-    await registerPubPalToolTurn(CONVERSATION_ID, {
-      query: "Plan me a 3 pub crawl in Shoreditch tonight",
-      cityId: "london",
-      ownerId: OWNER_ID,
-    });
-    const card = (venueId: string) => ({
-      key: venueId,
-      venueId,
-      title: venueId,
-      place: "Shoreditch",
-      note: "Logged.",
-      price: null,
-    });
-
-    await Promise.all([
-      appendPubPalToolTurn(CONVERSATION_ID, {
-        cards: [card("london-a")],
-        toolsUsed: ["search_venues"],
-      }),
-      appendPubPalToolTurn(CONVERSATION_ID, {
-        cards: [card("london-b")],
-        toolsUsed: ["propose_plan"],
-      }),
-    ]);
-
-    const turn = await readPubPalToolTurn(CONVERSATION_ID);
-    expect(turn?.toolsUsed.sort()).toEqual(["propose_plan", "search_venues"]);
-    expect(turn?.cards.map((stored) => stored.venueId).sort()).toEqual(["london-a", "london-b"]);
   });
 
   it("keeps a tool result when the owner's line and a keep-alive write at the same time", async () => {

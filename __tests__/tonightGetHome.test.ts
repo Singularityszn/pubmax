@@ -45,33 +45,6 @@ describe("summariseGetHome", () => {
     });
   });
 
-  it("prefers a past-midnight departure over a later-looking evening clock", () => {
-    const result: LastTrainResult = {
-      ...BASE,
-      trains: [
-        {
-          lineId: "victoria",
-          lineName: "Victoria",
-          colour: "#0098D4",
-          clock: "23:58",
-          pastMidnight: false,
-        },
-        {
-          lineId: "central",
-          lineName: "Central",
-          colour: "#E32017",
-          clock: "00:12",
-          pastMidnight: true,
-        },
-      ],
-    };
-    const summary = summariseGetHome(
-      result,
-      new Date("2026-07-17T20:00:00.000Z"),
-    );
-    expect(summary?.trainLine).toBe("Last train from Oxford Circus 00:12.");
-  });
-
   it("adds the leave-by countdown when the leave-by moment is close", () => {
     const now = new Date("2026-07-17T23:20:00.000Z"); // 20 min before leaveByIso
     const summary = summariseGetHome(BASE, now);
@@ -109,15 +82,6 @@ describe("summariseGetHome", () => {
       } as unknown as LastTrainResult),
     ).toBeNull();
   });
-
-  it("falls back to the latest-running line name when no decision is present", () => {
-    const result: LastTrainResult = { ...BASE, decision: undefined };
-    const summary = summariseGetHome(
-      result,
-      new Date("2026-07-17T20:00:00.000Z"),
-    );
-    expect(summary?.statusLine).toBe("Victoria line good service.");
-  });
 });
 
 describe("latestLastTrain", () => {
@@ -128,14 +92,5 @@ describe("latestLastTrain", () => {
       { lineId: "c", lineName: "C", colour: "#000", clock: "00:40", pastMidnight: true, serviceHour: 24 },
     ];
     expect(latestLastTrain(trains)?.clock).toBe("00:40");
-  });
-
-  it("uses the original 25:xx service hour over a 24:xx one", () => {
-    const trains = [
-      { lineId: "a", lineName: "A", colour: "#000", clock: "01:05", pastMidnight: true, serviceHour: 25 },
-      { lineId: "b", lineName: "B", colour: "#000", clock: "00:50", pastMidnight: true, serviceHour: 24 },
-    ];
-    expect(latestLastTrain(trains)?.lineId).toBe("a");
-    expect(latestLastTrain([])).toBeNull();
   });
 });

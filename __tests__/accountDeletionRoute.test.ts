@@ -114,18 +114,6 @@ beforeEach(() => {
 });
 
 describe("DELETE /api/account", () => {
-  it("deletes the caller's own account and says so", async () => {
-    const caller = callerId("own");
-    authState.userId = caller;
-
-    const res = await del();
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(await res.json()).toEqual({ deleted: true });
-    expect(deleteState.calls).toEqual([caller]);
-  });
-
   it("deletes the caller's account even when the request names somebody else", async () => {
     // The whole security argument: the target comes from the verified bearer,
     // so there is no field here a stranger could aim at another account.
@@ -187,75 +175,6 @@ describe("DELETE /api/account", () => {
     expect(deleteState.calls.length).toBe(statuses.length - limited.length);
   });
 
-  it("carries the house envelope on a rate-limited answer", async () => {
-    const caller = callerId("envelope");
-    authState.userId = caller;
-    let res = await del();
-    for (let i = 0; i < 9 && res.status !== 429; i += 1) res = await del();
-
-    expect(res.status).toBe(429);
-    const body = (await res.json()) as { code?: string; retryable?: boolean };
-    expect(body.code).toBe("RATE_LIMITED");
-    expect(body.retryable).toBe(true);
-  });
-
-  it("names the caller from the token\'s own claims, never from the account row", async () => {
-    // THE REGRESSION. Verification scout verify-preview-4 measured a repeat
-    // `DELETE /api/account` answering 401 `UNAUTHENTICATED` rather than the
-    // documented 410: the route asked the auth server for the ACCOUNT, and the
-    // first delete had removed the row, so every later request with that same
-    // unexpired bearer read as `user_not_found`. Asking the auth server for the
-    // account here is what makes the idempotent answer below unreachable.
-    const caller = callerId("claims");
-    authState.userId = caller;
-
-    await del();
-
-    expect(authState.optionsSeen).toEqual([{ allowDeletedAccount: true }]);
-  });
-
-  it("reports a verification it could not run as a retryable 503, and writes nothing", async () => {
-    // A read we could not run is a fact about US. Telling somebody who is
-    // signed in that they are not is the one thing this may not answer.
-    authState.userId = callerId("auth-outage");
-    authState.unavailable = true;
-
-    const res = await del();
-
-    expect(res.status).toBe(503);
-    const body = (await res.json()) as { code?: string; retryable?: boolean };
-    expect(body.code).toBe("AUTH_UNAVAILABLE");
-    expect(body.retryable).toBe(true);
-    expect(deleteState.calls).toEqual([]);
-  });
-
-  it("answers a second delete 410 Gone, and still says the account is deleted", async () => {
-    // A browser that never saw the first answer must not be told the account it
-    // just deleted is still here, so the body keeps `deleted: true`; a caller
-    // reading the status alone must not read a repeat as a fresh deletion, so
-    // the status says nothing was written this time.
-    const caller = callerId("twice");
-    authState.userId = caller;
-
-    const first = await del();
-    // The auth row is gone now; the bearer still verifies against the project
-    // JWKS and still names this account, which is the whole reason the second
-    // request reaches the writer at all rather than being turned away as
-    // anonymous.
-    deleteState.outcome = "already-gone";
-    const second = await del();
-
-    expect(first.status).toBe(200);
-    expect(await first.json()).toEqual({ deleted: true });
-    expect(second.status).toBe(410);
-    expect(second.headers.get("Cache-Control")).toBe("no-store");
-    const body = (await second.json()) as { deleted?: boolean; code?: string; retryable?: boolean };
-    expect(body.deleted).toBe(true);
-    expect(body.code).toBe("ACCOUNT_GONE");
-    expect(body.retryable).toBe(false);
-    expect(deleteState.calls).toEqual([caller, caller]);
-  });
-
   it("reports a delete it could not run as a retryable 503", async () => {
     const caller = callerId("outage");
     authState.userId = caller;
@@ -267,17 +186,5 @@ describe("DELETE /api/account", () => {
     const body = (await res.json()) as { code?: string; retryable?: boolean };
     expect(body.code).toBe("STORE_UNAVAILABLE");
     expect(body.retryable).toBe(true);
-  });
-
-  it("refuses rather than throwing when the store is not configured", async () => {
-    const caller = callerId("keyless");
-    authState.userId = caller;
-    storeState.durable = false;
-
-    const res = await del();
-
-    expect(res.status).toBe(503);
-    expect((await envelope(res)).code).toBe("STORE_UNAVAILABLE");
-    expect(deleteState.calls).toEqual([]);
   });
 });

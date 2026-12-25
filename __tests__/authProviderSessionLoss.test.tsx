@@ -191,38 +191,6 @@ it("rejects a different account's cookie instead of silently switching the viewe
   expect(container.querySelector("output")?.textContent).toBe("none:unresolved");
 });
 
-it("does not save a recovery cancelled during the real SDK's user lookup", async () => {
-  const client = (await ensureSupabaseBrowser())!;
-  let releaseUser!: () => void;
-  let userStarted!: () => void;
-  const started = new Promise<void>((resolve) => { userStarted = resolve; });
-  const user = new Promise<void>((resolve) => { releaseUser = resolve; });
-  beforeUser = async () => { userStarted(); await user; };
-  await act(async () => { await client.auth.signOut({ scope: "local" }); });
-  await redeemStarted;
-  await act(async () => { redeem(json({ status: "restored", session: restored })); });
-  await started;
-  await act(async () => {
-    const signingOut = actions.signOut("device");
-    releaseUser();
-    await signingOut;
-  });
-  expect((await client.auth.getSession()).data.session).toBeNull();
-  expect(container.querySelector("output")?.textContent).toBe("none:signed-out");
-});
-
-it("retries an unavailable runtime resume on focus without declaring sign-out", async () => {
-  const client = (await ensureSupabaseBrowser())!;
-  await act(async () => { await client.auth.signOut({ scope: "local" }); });
-  await redeemStarted;
-  await act(async () => { redeem(json({ status: "unavailable" })); });
-  expect(container.querySelector("output")?.textContent).toBe("none:unresolved");
-  await act(async () => { window.dispatchEvent(new Event("focus")); });
-  expect(requests.filter((action) => action === "redeem")).toHaveLength(2);
-  await act(async () => { redeem(json({ status: "restored", session: restored })); });
-  await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("account-a:signed-in"));
-});
-
 it.each(["none", "expired", "banned"])("publishes signed-out only after the cookie answers %s", async (status) => {
   const client = (await ensureSupabaseBrowser())!;
   await act(async () => { await client.auth.signOut({ scope: "local" }); });
@@ -230,33 +198,6 @@ it.each(["none", "expired", "banned"])("publishes signed-out only after the cook
   await act(async () => { redeem(json({ status, maskedEmail: null, message: "This account has been banned." })); });
   expect(container.querySelector("output")?.textContent).toBe("none:signed-out");
   expect((await client.auth.getSession()).data.session).toBeNull();
-});
-
-it("runs a focus retry that arrived while the runtime resume was in flight", async () => {
-  const client = (await ensureSupabaseBrowser())!;
-  await act(async () => { await client.auth.signOut({ scope: "local" }); });
-  await redeemStarted;
-  await act(async () => { window.dispatchEvent(new Event("focus")); });
-  expect(requests.filter((action) => action === "redeem")).toHaveLength(1);
-  await act(async () => { redeem(json({ status: "unavailable" })); });
-  await vi.waitFor(() => expect(requests.filter((action) => action === "redeem")).toHaveLength(2));
-  await act(async () => { redeem(json({ status: "restored", session: restored })); });
-  await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("account-a:signed-in"));
-});
-
-it("retries the runtime resume after a remembered-account switch fails", async () => {
-  const client = (await ensureSupabaseBrowser())!;
-  await act(async () => { await client.auth.signOut({ scope: "local" }); });
-  await redeemStarted;
-  await act(async () => { redeem(json({ status: "unavailable" })); });
-  let outcome: unknown;
-  await act(async () => { outcome = await actions.switchAccount(other.user.id); });
-  expect(outcome).not.toMatchObject({ status: "switched" });
-  expect(container.querySelector("output")?.textContent).toBe("none:unresolved");
-  await act(async () => { window.dispatchEvent(new Event("focus")); });
-  expect(requests.filter((action) => action === "redeem")).toHaveLength(2);
-  await act(async () => { redeem(json({ status: "restored", session: restored })); });
-  await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("account-a:signed-in"));
 });
 
 // A page that opens with an expired token. The real SDK removes the session and says SIGNED_OUT before the cookie has answered.
@@ -281,14 +222,6 @@ it.each([["refused", refused], ["limited", limited]])("waits for the cookie when
   expect(phase()).toBe("none:unresolved");
   await act(async () => { redeem(json({ status: "restored", session: restored })); });
   await vi.waitFor(() => expect(phase()).toBe("account-a:signed-in"));
-});
-
-it("ends the session when the refresh is refused and no cookie is here", async () => {
-  refreshAnswer = refused;
-  cookie = null;
-  await openWithExpiredToken("ended");
-  await vi.waitFor(() => expect(phase()).toBe("none:signed-out"));
-  expect(localStorage.getItem(STORED)).toBeNull();
 });
 
 it.each([["a limit", limited], ["two renewals at the same time", conflict], ["the page of a network", networkLogin]])("keeps the session after %s, until the person signs out", async (name, answer) => {

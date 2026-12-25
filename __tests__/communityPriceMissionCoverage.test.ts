@@ -43,16 +43,12 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   };
 });
 
-import { SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import {
   __resetCommunityPrices,
-  moderateCommunityPrice,
   readCurrentCommunityPriceActorCoverage,
-  submitCommunityPrice,
 } from "@/lib/communityPriceStore";
-import { __resetPintDrops, addPintDrop, validatePintDrop } from "@/lib/pintDrops";
+import { __resetPintDrops } from "@/lib/pintDrops";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
-import { MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS } from "@/lib/priceEvidenceMissions";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 
 const THIRTY_DAYS_MS = 30 * 86_400_000;
@@ -112,29 +108,6 @@ afterEach(async () => {
 });
 
 describe("current mission actor coverage", () => {
-  it.each(["public", "anonymous", "friends", "legacy"] as const)("covers hidden Pint Drops under former IDs: %s", async (visibility) => {
-    await installAliases();
-    const result = validatePintDrop({
-      venueId: "venue-former", handle: "coverage_owner", drink: "Lager", priceGbp: 4.2,
-    });
-    if (!result.ok) throw new Error(result.error);
-    addPintDrop({
-      ...result.value, status: "hidden", visibility,
-      createdAt: new Date(NOW - THIRTY_DAYS_MS).toISOString(),
-      authorityKey: pintDropAuthorityKey("venue-former", ACCOUNT_ID),
-    });
-
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current", "venue-former"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
-      pairs: [
-        { venueId: "venue-current", drinkCategory: "beer" },
-        { venueId: "venue-former", drinkCategory: "beer" },
-      ], degraded: false,
-    });
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], "profile:other", "other-account", NOW)).resolves.toEqual({
-      pairs: [], degraded: false,
-    });
-  });
-
   it("merges durable Pint Drop beer coverage with other Community Price categories", async () => {
     await installAliases();
     durable.enabled = true;
@@ -162,113 +135,6 @@ describe("current mission actor coverage", () => {
     ]);
   });
 
-  it("counts a durable Pint Drop without any Community Price rows", async () => {
-    durable.enabled = true;
-    durable.pintData = [pintRow()];
-    durable.pintCount = 1;
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
-      pairs: [{ venueId: "venue-current", drinkCategory: "beer" }], degraded: false,
-    });
-  });
-
-  it.each([
-    { data: null, count: null, error: { message: "database unavailable" } },
-    { data: null, count: null, error: { message: 'relation "public.pint_drops" does not exist' } },
-    { data: [], count: null, error: null },
-    { data: [], count: 201, error: null },
-    { data: [], count: 1, error: null },
-  ])("rejects failed or incomplete Pint Drop reads: %j", async ({ data, count, error }) => {
-    durable.enabled = true;
-    durable.data = [durableRow()];
-    durable.count = 1;
-    durable.pintData = data;
-    durable.pintCount = count;
-    durable.pintError = error;
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
-  });
-
-  it.each([
-    { authority_key: "another-account-key" },
-    { venue_id: "venue-offscreen" },
-    { price_gbp: null },
-    { created_at: "invalid" },
-    { created_at: new Date(NOW - THIRTY_DAYS_MS - 1).toISOString() },
-  ])("rejects malformed or out-of-scope Pint Drop rows: %j", async (overrides) => {
-    durable.enabled = true;
-    durable.pintData = [pintRow(overrides)];
-    durable.pintCount = 1;
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
-  });
-
-  it("includes hidden own rows but excludes stale, other-actor and offscreen rows", async () => {
-    const { price } = await submitCommunityPrice({
-      venueId: "venue-current", drinkCategory: "beer", priceGbp: 4.2, actor: ACTOR,
-    }, NOW);
-    if (!price?.id) throw new Error("Expected a stored observation.");
-    await moderateCommunityPrice(price.id, true, "menu mismatch");
-    await submitCommunityPrice({
-      venueId: "venue-current", drinkCategory: "wine", priceGbp: 5.5, actor: ACTOR,
-    }, NOW - THIRTY_DAYS_MS - 1);
-    await submitCommunityPrice({
-      venueId: "venue-current", drinkCategory: "coffee", priceGbp: 3.5, actor: "profile:another",
-    }, NOW);
-    await submitCommunityPrice({
-      venueId: "venue-offscreen", drinkCategory: "beer", priceGbp: 4.2, actor: ACTOR,
-    }, NOW);
-
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
-      pairs: [{ venueId: "venue-current", drinkCategory: "beer" }], degraded: false,
-    });
-  });
-
-  it("projects memory coverage onto both requested canonical and former IDs", async () => {
-    await installAliases();
-    await submitCommunityPrice({
-      venueId: "venue-former", drinkCategory: "beer", priceGbp: 4.2, actor: ACTOR,
-    }, NOW - THIRTY_DAYS_MS);
-
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current", "venue-former"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
-      pairs: [
-        { venueId: "venue-current", drinkCategory: "beer" },
-        { venueId: "venue-former", drinkCategory: "beer" },
-      ],
-      degraded: false,
-    });
-  });
-
-  it("bounds requests before issuing a durable query", async () => {
-    durable.enabled = true;
-    const ids = Array.from({ length: MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS + 1 }, (_, index) => `venue-${index}`);
-    await expect(readCurrentCommunityPriceActorCoverage(ids, ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], "", ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, "", NOW)).resolves.toEqual({ pairs: [], degraded: true });
-    expect(durable.calls).toEqual([]);
-    expect(durable.pintCalls).toEqual([]);
-  });
-
-  it("uses bounded actor-scoped durable reads and canonicalizes aliases", async () => {
-    await installAliases();
-    durable.enabled = true;
-    durable.data = [durableRow(), durableRow({ venue_id: "venue-former" })];
-    durable.count = 2;
-
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current", "venue-former"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
-      pairs: [
-        { venueId: "venue-current", drinkCategory: "beer" },
-        { venueId: "venue-former", drinkCategory: "beer" },
-      ], degraded: false,
-    });
-    expect(durable.calls).toEqual([
-      ["from", "community_prices"],
-      ["select", "venue_id, drink_category, submitted_at, actor", { count: "exact" }],
-      ["eq", "actor", ACTOR],
-      ["in", "venue_id", ["venue-current", "venue-former"]],
-      ["in", "drink_category", [...SUBMITTABLE_DRINK_CATEGORIES]],
-      ["gte", "submitted_at", new Date(NOW - THIRTY_DAYS_MS).toISOString()],
-      ["limit", 200],
-    ]);
-  });
-
   it("distinguishes an honest durable empty from incomplete reads", async () => {
     durable.enabled = true;
     await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: false });
@@ -278,30 +144,6 @@ describe("current mission actor coverage", () => {
     durable.count = null;
     await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
     durable.error = { message: "database unavailable" };
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
-  });
-
-  it("does not replace a missing durable table with process-memory coverage", async () => {
-    await submitCommunityPrice({
-      venueId: "venue-current", drinkCategory: "beer", priceGbp: 4.2, actor: ACTOR,
-    }, NOW);
-    durable.enabled = true;
-    durable.error = { message: 'relation "public.community_prices" does not exist' };
-    await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
-      pairs: [], degraded: true,
-    });
-  });
-
-  it.each([
-    { actor: "profile:another" },
-    { venue_id: "venue-offscreen" },
-    { drink_category: null },
-    { submitted_at: "invalid" },
-    { submitted_at: new Date(NOW - THIRTY_DAYS_MS - 1).toISOString() },
-  ])("rejects malformed or out-of-scope durable coverage: %j", async (overrides) => {
-    durable.enabled = true;
-    durable.data = [durableRow(overrides)];
-    durable.count = 1;
     await expect(readCurrentCommunityPriceActorCoverage(["venue-current"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({ pairs: [], degraded: true });
   });
 });

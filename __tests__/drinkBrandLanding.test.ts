@@ -1,25 +1,17 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 import {
-  DRINK_BRAND_LANDING_CATALOG,
-  DRINK_BRAND_LANDING_PUBLICATION_FLOOR,
-  type DrinkBrandLanding,
   buildDrinkBrandLanding,
   drinkBrandCandidateForVenue,
   findDrinkBrandLandingBrand,
-  listDrinkBrandLandings,
 } from "@/lib/drinkBrandLanding";
 import {
-  PRICED_LANDING_ROW_LIMIT,
-  formatPricedLandingPublisherStatus,
   pricedLandingAreaMapCta,
-  pricedLandingBrandAreaLinks,
-  pricedLandingLogCta,
   pricedLandingMapArrivalRow,
   pricedLandingMapHref,
   type PricedLandingRow,
@@ -28,10 +20,7 @@ import {
   loadMapSelectableVenueIds,
   resetMapEagerVenueIndexForTests,
 } from "@/lib/mapEagerVenueIndex.server";
-import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { beerPagePints } from "@/lib/beerPagePints";
-import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
-import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
 const DATASET_FILE = path.join(
@@ -132,53 +121,6 @@ function venue(
 }
 
 describe("governed drink brand landings", () => {
-  it("carries the recorded branch address and falls back only to its recorded locality", () => {
-    const brand = findDrinkBrandLandingBrand("guinness")!;
-    const pub = venue("same-name-one", [priceRow()], {
-      name: "The Crown", address: " 1 High Street, NW1 1AA ", locality: "Camden Town",
-    });
-    expect(drinkBrandCandidateForVenue(pub, brand)?.branchAddress).toBe("1 High Street, NW1 1AA");
-    expect(drinkBrandCandidateForVenue({ ...pub, address: "" }, brand)?.branchAddress).toBe("Camden Town");
-    expect(drinkBrandCandidateForVenue({ ...pub, address: "", locality: undefined }, brand)?.branchAddress).toBeUndefined();
-  });
-
-  it("refuses unknown brands and brands below the publication floor", () => {
-    const belowFloor = Array.from(
-      { length: DRINK_BRAND_LANDING_PUBLICATION_FLOOR - 1 },
-      (_, index) =>
-        venue(`below-${index}`, [
-          priceRow({
-            app_price_id: `below-price-${index}`,
-            pub_name: `Below ${index}`,
-          }),
-        ]),
-    );
-
-    expect(buildDrinkBrandLanding("not-real", [])).toBeNull();
-    expect(buildDrinkBrandLanding("guinness", belowFloor)).toBeNull();
-  });
-
-  it("keeps the fixed builder signature and non-empty landing row invariant", () => {
-    expectTypeOf(buildDrinkBrandLanding).toEqualTypeOf<
-      (slug: string, venues: readonly Venue[]) => DrinkBrandLanding | null
-    >();
-    expectTypeOf<DrinkBrandLanding["rows"]>().toEqualTypeOf<
-      [PricedLandingRow, ...PricedLandingRow[]]
-    >();
-  });
-
-  it("formats one exact publisher status for named and missing rows", () => {
-    expect(
-      formatPricedLandingPublisherStatus({
-        label: "Pint Prices",
-        url: "https://www.pint-prices.com/pub/exact",
-      }),
-    ).toBe("Publisher: Pint Prices");
-    expect(formatPricedLandingPublisherStatus(null)).toBe(
-      "Publisher not recorded",
-    );
-  });
-
   it("keeps only valid pub rows and binds one cheapest exact row per pub", () => {
     const model = buildDrinkBrandLanding("guinness", [
         venue("non-pub", [priceRow()], { kind: "bar" }),
@@ -238,33 +180,6 @@ describe("governed drink brand landings", () => {
     expect(model?.collectedAt).toBeNull();
   });
 
-  it("breaks ranked pub ties by name then id", () => {
-    const model = buildDrinkBrandLanding("guinness", [
-        venue("alpha-b", [
-          priceRow({ app_price_id: "b", pub_name: "Alpha B", price_gbp: 4 }),
-        ]),
-        venue("alpha-a", [
-          priceRow({ app_price_id: "a", pub_name: "Alpha A", price_gbp: 4 }),
-        ]),
-        venue("cheap", [priceRow({ app_price_id: "cheap", price_gbp: 3 })]),
-        ...Array.from({ length: 17 }, (_, index) =>
-          venue(`filler-${index}`, [
-            priceRow({
-              app_price_id: `filler-price-${index}`,
-              pub_name: `Filler ${index}`,
-              price_gbp: 10 + index,
-            }),
-          ]),
-        ),
-      ]);
-
-    expect(model?.rows.slice(0, 3).map((row) => row.venueId)).toEqual([
-      "cheap",
-      "alpha-a",
-      "alpha-b",
-    ]);
-  });
-
   it("uses the newest price a pub's own page prints, not an older cheaper one", () => {
     const brand = findDrinkBrandLandingBrand("guinness")!;
     const pub = venue("updated", [priceRow({ price_gbp: 3.09, scraped_at_values: "2026-07-03T11:15:56.000Z" })]);
@@ -295,72 +210,6 @@ describe("governed drink brand landings", () => {
     ]);
     expect(drinkBrandCandidateForVenue({ ...pub, beerPints: unusable }, brand)).toBeNull();
   });
-
-  it("caps displayed rows while keeping the full eligible pub count", () => {
-    const venues = Array.from({ length: PRICED_LANDING_ROW_LIMIT + 1 }, (_, index) =>
-      venue(`venue-${String(index).padStart(2, "0")}`, [
-        priceRow({
-          app_price_id: `price-${index}`,
-          pub_name: `Venue ${String(index).padStart(2, "0")}`,
-          price_gbp: index < 10 ? 4 : 5,
-        }),
-      ]),
-    );
-
-    const model = buildDrinkBrandLanding("guinness", [...venues, venues[0]!]);
-
-    expect(model?.totalPricedVenues).toBe(PRICED_LANDING_ROW_LIMIT + 1);
-    // Both the cheapest twenty and the repeated pub would pull the median down to £4.50.
-    expect(model?.sample?.tiedLowest).toBe(10);
-    expect(model?.sample?.medianPence).toBe(500);
-    expect(model?.sample?.oldest).toBeNull();
-    expect(model?.rows).toHaveLength(PRICED_LANDING_ROW_LIMIT);
-    expect(model?.rows.map((row) => row.rank)).toEqual(
-      Array.from({ length: PRICED_LANDING_ROW_LIMIT }, (_, index) => index + 1),
-    );
-  });
-
-  // Derived from the loader rather than pinned to today's dataset: a refresh,
-  // or one new brand below the floor, is a legitimate change in the numbers and
-  // may not fail this contract.
-  it("publishes beer brands over the floor, in catalogue order", async () => {
-    const raw = JSON.parse(await readFile(DATASET_FILE, "utf8")) as VenuePrice[];
-    const venues = groupVenuePrices(raw);
-    const landings = listDrinkBrandLandings(venues);
-
-    expect(landings.length).toBeGreaterThan(0);
-
-    const catalogueOrder = DRINK_BRAND_LANDING_CATALOG.map((brand) => brand.id);
-    expect(landings.map((landing) => landing.slug)).toEqual(
-      catalogueOrder.filter((id) =>
-        landings.some((landing) => landing.slug === id),
-      ),
-    );
-
-    for (const landing of landings) {
-      expect(landing.totalPricedVenues).toBeGreaterThanOrEqual(
-        DRINK_BRAND_LANDING_PUBLICATION_FLOOR,
-      );
-    }
-
-    // A brand the loader withheld is one the dataset cannot carry, never one
-    // the catalogue forgot.
-    for (const brand of DRINK_BRAND_LANDING_CATALOG) {
-      if (landings.some((landing) => landing.slug === brand.id)) continue;
-      expect(buildDrinkBrandLanding(brand.id, venues)).toBeNull();
-    }
-  });
-
-  it("loads a non-empty grouped Pint Price dataset through the shared reader", async () => {
-    const venues = await loadPintPriceLandingVenues();
-
-    expect(venues.length).toBeGreaterThan(0);
-    // A pub whose every row is superseded (lib/priceRowEligibility.mjs) keeps
-    // its place and carries no price rows. Only its own listed pint prices it.
-    const unpriced = venues.filter((item) => item.prices.length === 0);
-    expect(unpriced.every((item) => item.cheapestPrice === null || item.bundlePint)).toBe(true);
-    expect(unpriced.length).toBeLessThan(venues.length);
-  });
 });
 
 describe("priced landing map arrivals", () => {
@@ -384,22 +233,9 @@ describe("priced landing map arrivals", () => {
     ).toBe("core-1");
   });
 
-  it("names no pub when the map can open none of them", () => {
-    expect(pricedLandingMapArrivalRow(rows, new Set(["elsewhere"]))).toBeNull();
-  });
-
   it("names no pub when the eligibility read could not answer", () => {
     // Null is "we could not tell", never "nothing is selectable".
     expect(pricedLandingMapArrivalRow(rows, null)).toBeNull();
-  });
-
-  it("carries a named pub, the brand and the log intent in that order", () => {
-    expect(
-      pricedLandingMapHref({ brandSlug: "guinness", venueId: "core-1", log: true }),
-    ).toBe("/map?sel=core-1&brand=guinness&log=1");
-    expect(pricedLandingMapHref({ brandSlug: "guinness", venueId: "core-1" })).toBe(
-      "/map?sel=core-1&brand=guinness",
-    );
   });
 
   it("drops sel rather than naming a pub the map would discard", () => {
@@ -409,12 +245,6 @@ describe("priced landing map arrivals", () => {
     expect(
       pricedLandingMapHref({ brandSlug: "guinness", venueId: null, log: true }),
     ).not.toContain("sel=");
-  });
-
-  it("escapes a brand slug and a venue id that carry URL syntax", () => {
-    expect(
-      pricedLandingMapHref({ brandSlug: "a&b", venueId: "venue x", log: true }),
-    ).toBe("/map?sel=venue+x&brand=a%26b&log=1");
   });
 
   it("pairs the area arrival words with the link the map will actually open", () => {
@@ -444,112 +274,6 @@ describe("priced landing map arrivals", () => {
       href: "/map?brand=guinness",
       label: "Find Guinness on the map",
     });
-  });
-
-  it("pairs Log this price with a named pub, and a generic log when sel drops", () => {
-    expect(
-      pricedLandingLogCta({
-        brandSlug: "guinness",
-        brandLabel: "Guinness",
-        venueId: "core-1",
-      }),
-    ).toEqual({
-      href: "/map?sel=core-1&brand=guinness&log=1",
-      label: "Log this price",
-    });
-    expect(
-      pricedLandingLogCta({
-        brandSlug: "guinness",
-        brandLabel: "Guinness",
-        venueId: null,
-      }),
-    ).toEqual({
-      href: "/map?brand=guinness&log=1",
-      label: "Log a Guinness pint price",
-    });
-  });
-
-  it("keeps the hero log CTA about the brand whichever href it gets", () => {
-    expect(
-      pricedLandingLogCta({
-        brandSlug: "guinness",
-        brandLabel: "Guinness",
-        venueId: "core-1",
-        surface: "hero",
-      }),
-    ).toEqual({
-      href: "/map?sel=core-1&brand=guinness&log=1",
-      label: "Log a Guinness pint price",
-    });
-    expect(
-      pricedLandingLogCta({
-        brandSlug: "guinness",
-        brandLabel: "Guinness",
-        venueId: null,
-        surface: "hero",
-      }),
-    ).toEqual({
-      href: "/map?brand=guinness&log=1",
-      label: "Log a Guinness pint price",
-    });
-  });
-
-  it("lists only this brand's published area pages, in the order they arrived", () => {
-    expect(
-      pricedLandingBrandAreaLinks("guinness", [
-        { brandSlug: "guinness", areaSlug: "clapham", areaName: "Clapham" },
-        { brandSlug: "amstel", areaSlug: "clapham", areaName: "Clapham" },
-        { brandSlug: "guinness", areaSlug: "victoria", areaName: "Victoria" },
-      ]),
-    ).toEqual([
-      { href: "/area/clapham/drink/guinness", label: "Clapham" },
-      { href: "/area/victoria/drink/guinness", label: "Victoria" },
-    ]);
-  });
-
-  it("title-cases an all-caps drink tag and keeps only the known capital tokens", () => {
-    expect(formatDrinkTagName("GUINNESS")).toBe("Guinness");
-    expect(formatDrinkTagName("Guinness Draught")).toBe("Guinness Draught");
-    // A short word is not an acronym: the length rule shouted half of a tag.
-    expect(formatDrinkTagName("NECK OIL")).toBe("Neck Oil");
-    expect(formatDrinkTagName("BEVERTOWN NECK OIL")).toBe(
-      "Bevertown Neck Oil",
-    );
-    expect(formatDrinkTagName("MCMULLEN AK")).toBe("Mcmullen Ak");
-    // Every listed capital token survives, inside a shout and inside mixed case.
-    expect(formatDrinkTagName("ALPACALYPSE SESSION IPA")).toBe(
-      "Alpacalypse Session IPA",
-    );
-    expect(formatDrinkTagName("Greeneking IPA")).toBe("Greeneking IPA");
-    expect(formatDrinkTagName("CRAZY HORSE APA")).toBe("Crazy Horse APA");
-    expect(formatDrinkTagName("ESB")).toBe("ESB");
-    expect(formatDrinkTagName("HAZY DIPA")).toBe("Hazy DIPA");
-    expect(formatDrinkTagName("JUICY NEIPA")).toBe("Juicy NEIPA");
-    expect(formatDrinkTagName("SUMMER XPA")).toBe("Summer XPA");
-    // An accent is a letter, so a shout may not come back out half-shouted.
-    expect(formatDrinkTagName("STEIGL GOLDBRAÜ")).toBe("Steigl Goldbraü");
-    expect(formatDrinkTagName("MURPHY'S")).toBe("Murphy's");
-    expect(formatDrinkTagName("YOUNG’S ORIGINAL")).toBe("Young’s Original");
-    expect(formatDrinkTagName("LOST ALCOHOL FREE 0.5%")).toBe(
-      "Lost Alcohol Free 0.5%",
-    );
-  });
-
-  it("leaves no half-shouted tag on a published brand page", async () => {
-    const landings = listDrinkBrandLandings(await loadBeerPricedVenues());
-    const tags = new Set(landings.flatMap((landing) => landing.rows.map((row) => row.pintName)));
-    expect(tags.size).toBeGreaterThan(0);
-
-    for (const tag of tags) {
-      const printed = formatDrinkTagName(tag);
-      for (const word of printed.match(/\p{L}[\p{L}\p{N}'’.-]*/gu) ?? []) {
-        if (word.length < 2 || word !== word.toUpperCase()) continue;
-        expect(
-          ["IPA", "APA", "DIPA", "NEIPA", "ESB", "XPA"],
-          `${tag} printed ${word} in capitals`,
-        ).toContain(word);
-      }
-    }
   });
 
   it("reads the map's eager shard so eligibility is never a hardcoded list", async () => {

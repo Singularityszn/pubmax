@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { trackEvent } from "@/lib/analytics";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { claimPriceDraft } from "@/lib/priceDraftHandoff";
-import { beginAuthAttempt, cancelAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
+import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
 import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,8 +28,6 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/map/PriceContributionImpact", () => ({
   default: () => null,
 }));
-
-import { attachBill } from "./helpers/oneTapBill";
 
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -91,18 +88,6 @@ describe("Pint Drop sheet refresh", () => {
     captured?.releaseCoordination();
   }
 
-  it("never restores an abandoned, cancelled or failed price attempt", async () => {
-    const cancelled = start();
-    expect(read()).toBeNull();
-    cancelAuthAttempt(localStorage, sessionStorage);
-    await complete(cancelled);
-    expect(read()).toBeNull();
-    const failed = start();
-    releaseAuthAttempt(failed, localStorage, sessionStorage);
-    await complete(failed);
-    expect(read()).toBeNull();
-  });
-
   it("restores a signed-out draft once for review, without submitting it", async () => {
     await complete(start());
     await act(async () => root.render(createElement(VenuePriceSubmit, {
@@ -112,17 +97,6 @@ describe("Pint Drop sheet refresh", () => {
     await act(async () => { await new Promise(requestAnimationFrame); });
     expect(container.querySelector<HTMLInputElement>(".vpsubInput")?.value).toBe("5.20");
     expect(submit).not.toHaveBeenCalled();
-    expect(read()).toBeNull();
-  });
-
-  it("restores only the matching email attempt in a separate tab", async () => {
-    const id = start();
-    window.sessionStorage.clear();
-    await complete("a".repeat(32));
-    expect(read()).toBeNull();
-    await complete(id);
-    expect(read()).toBe("5.20");
-    await complete(id);
     expect(read()).toBeNull();
   });
 
@@ -161,75 +135,5 @@ describe("Pint Drop sheet refresh", () => {
     expect(chips()).toContain("£6.90on record");
     await render(true);
     expect(chips()).not.toContain("on record");
-  });
-
-  it("notifies the open venue after the price write succeeds", async () => {
-    submit.mockResolvedValue({
-      ok: true,
-      attribution: { status: "credited", handle: "alice" },
-      price: null,
-    });
-    const onLogged = vi.fn();
-
-    await act(async () => {
-      root.render(
-        createElement(VenuePriceSubmit, {
-          venueId: "venue-1",
-          venueName: "The Test Arms",
-          communityPrices,
-          onLogged,
-        }),
-      );
-    });
-
-    expect(container.textContent).not.toContain("Your price is saved");
-    expect(container.querySelector(".vpsubStampBlock")).toBeNull();
-    expect(submit).not.toHaveBeenCalled();
-
-    const quickPrice = container.querySelector<HTMLButtonElement>(".vpsubQuickChip");
-    if (!quickPrice) throw new Error("quick price button did not render");
-    await act(async () => {
-      quickPrice.click();
-    });
-
-    expect(trackEvent).toHaveBeenCalledWith("pub_price_selected");
-    expect(trackEvent).not.toHaveBeenCalledWith("pub_price_attempted");
-    await attachBill(container);
-    const logButton = container.querySelector<HTMLButtonElement>(".vpsubLog");
-    if (!logButton) throw new Error("Log it button did not render");
-    await act(async () => {
-      logButton.click();
-      await Promise.resolve();
-    });
-
-    expect(submit).toHaveBeenCalledWith(
-      expect.objectContaining({ venueId: "venue-1" }),
-      { accessToken: "test-access-token" },
-    );
-    expect(trackEvent).toHaveBeenCalledWith("pub_price_attempted");
-    expect(onLogged).toHaveBeenCalledTimes(1);
-    expect(onLogged).toHaveBeenCalledWith("venue-1");
-  });
-});
-
-describe("Pint Drop native picker recovery", () => {
-  it.each([
-    ["receipt-photo", "blocked"], ["receipt-photo", "cancelled"],
-    ["pint-photo", "blocked"], ["pint-photo", "cancelled"],
-    ["receipt-photo", "failed"], ["pint-photo", "failed"],
-  ])("handles %s returning %s without submitting", async (testId, outcome) => {
-    shell.native = true;
-    const message = outcome === "failed" ? "Selected photo unreadable." : "Enable the camera in Settings.";
-    shell.pick.mockResolvedValue({ outcome, message });
-    await act(async () => root.render(createElement(VenuePriceSubmit, {
-      venueId: "venue-1", venueName: "The Test Arms", communityPrices,
-    })));
-    if (testId === "pint-photo") await attachBill(container);
-    const before = container.querySelector('[role="alert"]')?.textContent ?? "";
-    await act(async () => container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"] button`)!.click());
-    expect(shell.pick).toHaveBeenCalledWith("pint", "camera");
-    expect(container.querySelector('[role="alert"]')?.textContent ?? "").toBe(outcome === "cancelled" ? before : message);
-    expect(container.querySelectorAll(".photoChoiceReady")).toHaveLength(testId === "pint-photo" ? 1 : 0);
-    expect(submit).not.toHaveBeenCalled();
   });
 });

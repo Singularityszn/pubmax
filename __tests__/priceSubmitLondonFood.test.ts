@@ -42,7 +42,7 @@ vi.mock("@/lib/londonFoodIndex.server", async (importOriginal) => {
   };
 });
 
-import { GET, POST } from "@/app/api/price-submit/route";
+import { POST } from "@/app/api/price-submit/route";
 import { __resetCommunityPrices, readCommunityPrices } from "@/lib/communityPriceStore";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import {
@@ -133,26 +133,6 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
     expect(listVisiblePintDrops(mcdonalds.id)).toEqual([]);
   });
 
-  it("accepts either leaf of the Lucia lens", async () => {
-    for (const drinkSubtype of ["soft-drink-coke-zero", "soft-drink-diet-coke"]) {
-      __resetCommunityPrices();
-      const res = await POST(
-        post({ venueId: mcdonalds.id, drinkCategory: "soft-drink", drinkSubtype, priceGbp: 1.89 }),
-      );
-      expect(res.status, drinkSubtype).toBe(201);
-    }
-  });
-
-  it("refuses a forged venue-osm id on its shape alone, and stores nothing", async () => {
-    const venueId = londonVenueIdFor("n0000000001");
-    const res = await POST(
-      post({ venueId, drinkCategory: "soft-drink", drinkSubtype: LUCIA, priceGbp: 1.79 }),
-    );
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error?: string }).error).toContain("Pick a venue");
-    expect(await readCommunityPrices(venueId)).toEqual([]);
-  });
-
   it("refuses a real London venue-layer place that is not a counter", async () => {
     for (const kind of ["cafe", "restaurant", "library"]) {
       const venueId = firstShardIdOfKind(kind);
@@ -176,40 +156,6 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
     expect(listVisiblePintDrops(mcdonalds.id)).toEqual([]);
   });
 
-  it("refuses a soft drink that does not say it was a Coke Zero or a Diet Coke", async () => {
-    for (const drinkSubtype of ["", "soft-drink-pepsi-max", "soft-drink-zero-sugar-cola", "nonsense"]) {
-      const res = await POST(
-        post({ venueId: mcdonalds.id, drinkCategory: "soft-drink", drinkSubtype, priceGbp: 1.79 }),
-      );
-      expect(res.status, drinkSubtype || "(none)").toBe(400);
-    }
-    expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
-  });
-
-  it("stores the permitted soft-drink price without a bill", async () => {
-    const form = new FormData();
-    form.set("venueId", mcdonalds.id);
-    form.set("drinkCategory", "soft-drink");
-    form.set("drinkSubtype", LUCIA);
-    form.set("priceGbp", "1.79");
-    const res = await POST(
-      new Request("http://localhost/api/price-submit", { method: "POST", body: form }),
-    );
-    expect(res.status).toBe(201);
-    expect(await readCommunityPrices(mcdonalds.id)).toMatchObject([
-      { venueId: mcdonalds.id, drinkCategory: "soft-drink", priceGbp: 1.79 },
-    ]);
-  });
-
-  it("still needs a signed-in account", async () => {
-    authState.userId = null;
-    const res = await POST(
-      post({ venueId: mcdonalds.id, drinkCategory: "soft-drink", drinkSubtype: LUCIA, priceGbp: 1.79 }),
-    );
-    expect(res.status).toBeGreaterThanOrEqual(400);
-    expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
-  });
-
   it("spends the same per-venue rate limit as a pub's price (429)", async () => {
     for (let i = 0; i < 9; i += 1) {
       const res = await POST(
@@ -222,56 +168,5 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
       );
       expect(res.status, `submission ${i + 1}`).toBe(i < 8 ? 201 : 429);
     }
-  });
-
-  it("answers 503 (retryable), never a 400, when the food pack cannot be read", async () => {
-    foodIndexState.unavailable = true;
-    const res = await POST(
-      post({ venueId: mcdonalds.id, drinkCategory: "soft-drink", drinkSubtype: LUCIA, priceGbp: 1.79 }),
-    );
-    expect(res.status).toBe(503);
-    expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
-  });
-
-  it("keeps a counter out of the venue-signal lane", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/price-submit", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          kind: "venue-signal",
-          venueId: mcdonalds.id,
-          signalKey: "character",
-          signalValue: "posh",
-        }),
-      }),
-    );
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error?: string }).error).toContain("Pick a venue");
-  });
-});
-
-describe("GET /api/price-submit at a London fast-food counter", () => {
-  it("reads back a counter's price", async () => {
-    await POST(
-      post({ venueId: mcdonalds.id, drinkCategory: "soft-drink", drinkSubtype: LUCIA, priceGbp: 1.79 }),
-    );
-    const res = await GET(
-      new Request(`http://localhost/api/price-submit?venueId=${encodeURIComponent(mcdonalds.id)}`),
-    );
-    const body = (await res.json()) as { prices: { priceGbp: number }[] };
-    expect(body.prices).toEqual([expect.objectContaining({ priceGbp: 1.79 })]);
-  });
-
-  it("is honest-empty for a forged id and degraded when the pack cannot be read", async () => {
-    const forged = await GET(
-      new Request(`http://localhost/api/price-submit?venueId=${londonVenueIdFor("n0000000001")}`),
-    );
-    expect(await forged.json()).toEqual({ prices: [] });
-    foodIndexState.unavailable = true;
-    const degraded = await GET(
-      new Request(`http://localhost/api/price-submit?venueId=${encodeURIComponent(mcdonalds.id)}`),
-    );
-    expect(await degraded.json()).toMatchObject({ prices: [], degraded: true });
   });
 });

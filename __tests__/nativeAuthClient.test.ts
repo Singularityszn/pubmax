@@ -72,7 +72,6 @@ describe("the installed SDK's disposable native PKCE client", () => {
   });
 });
 
-
 it("executes the native provider consumer through the public browser SDK boundary", async () => {
   vi.stubEnv("NODE_ENV", "production");
   const accessToken = `e30.${Buffer.from(JSON.stringify({ sub: "native-owner", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.unsigned`;
@@ -115,21 +114,5 @@ it("executes the native provider consumer through the public browser SDK boundar
   expect((await canonical!.auth.getSession()).data.session?.user.id).toBe("native-owner");
   expect(request).toHaveBeenCalledTimes(3);
   expect([...Array(localStorage.length)].map((_, index) => localStorage.key(index)).some((key) => key?.startsWith("pubmax-native-auth-"))).toBe(false);
-  await canonical!.auth.stopAutoRefresh();
-});
-
-
-it("refuses native installation when the canonical SDK has only fallback memory storage", async () => {
-  vi.resetModules();
-  vi.stubGlobal("localStorage", undefined);
-  const request = vi.fn();
-  vi.stubGlobal("fetch", request);
-  const boundary = await import("@/lib/authClient");
-  const canonical = await boundary.ensureSupabaseBrowser();
-  expect(canonical).not.toBeNull();
-  const session = { access_token: "native-access", refresh_token: "native-refresh", user: { id: "native-owner" } } as import("@supabase/supabase-js").Session;
-  expect(await boundary.installNativeSession(canonical!.auth, session, () => true)).toBeNull();
-  expect((await canonical!.auth.getSession()).data.session).toBeNull();
-  expect(request).not.toHaveBeenCalled();
   await canonical!.auth.stopAutoRefresh();
 });

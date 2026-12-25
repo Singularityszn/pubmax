@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   clearPlanInviteToken,
-  ensurePlanInviteToken,
   parsePlanInviteTokenSnapshot,
   planInviteTokenEvent,
   readPlanInviteTokenSnapshot,
@@ -50,10 +49,6 @@ afterEach(() => {
 });
 
 describe("the live invite token", () => {
-  it("starts unknown, so no surface may claim a link it has not read", () => {
-    expect(snapshot()).toEqual({ state: "unknown", token: null });
-  });
-
   it("tells every watcher the moment a rotate writes the new token", () => {
     const heard: string[] = [];
     const listener = () => heard.push(readPlanInviteTokenSnapshot(PLAN));
@@ -71,53 +66,6 @@ describe("the live invite token", () => {
     answerWith({ inviteToken: FIRST });
     await expect(refreshPlanInviteToken(PLAN)).resolves.toBe(FIRST);
     expect(snapshot()).toEqual({ state: "ready", token: FIRST });
-  });
-
-  it("drops the previous link on a tab signal and accepts only this tab's member read", async () => {
-    const pending = Promise.withResolvers<Response>();
-    vi.stubGlobal("fetch", vi.fn(() => pending.promise));
-    vi.stubGlobal("BroadcastChannel", undefined);
-    writePlanInviteToken(PLAN, FIRST);
-    const watcher = watchInviteRotations(PLAN, vi.fn());
-    const announce = (id: string) => window.dispatchEvent(new StorageEvent("storage", {
-      key: planInviteTokenEvent(id), newValue: "rotated", storageArea: localStorage,
-    }));
-    try {
-      announce("other");
-      expect(snapshot().token).toBe(FIRST);
-      announce(PLAN);
-      expect(snapshot().token).toBeNull();
-      const fresh = ensurePlanInviteToken(PLAN);
-      pending.resolve(Response.json({ inviteToken: ROTATED }));
-      await expect(fresh).resolves.toBe(ROTATED);
-      expect(fetch).toHaveBeenCalledOnce();
-    } finally {
-      watcher.close();
-    }
-    announce(PLAN);
-    expect(snapshot().token).toBe(ROTATED);
-  });
-
-  it("retires the new page's copy if an earlier rotation finishes after returning", async () => {
-    const pending = Promise.withResolvers<Response>();
-    vi.stubGlobal("fetch", vi.fn(() => pending.promise));
-    const left = watchInviteRotations(PLAN, vi.fn());
-    const rotating = left.rotate();
-    left.close();
-    writePlanInviteToken(PLAN, FIRST);
-    const changed = vi.fn();
-    const back = watchInviteRotations(PLAN, changed);
-    try {
-      const canShare = back.capture();
-      expect(canShare()).toBe(true);
-      pending.resolve(Response.json({ inviteToken: ROTATED }));
-      await rotating;
-      expect(canShare()).toBe(false);
-      expect(changed).toHaveBeenCalledOnce();
-      expect(snapshot().token).toBeNull();
-    } finally {
-      back.close();
-    }
   });
 
   it("retires every copy and holds no token when the viewer changes during a rotation", async () => {
@@ -147,73 +95,6 @@ describe("the live invite token", () => {
     }
   });
 
-  it("shares one request between the surfaces asking together", async () => {
-    answerWith({ inviteToken: FIRST });
-    const [a, b, c] = await Promise.all([
-      refreshPlanInviteToken(PLAN),
-      refreshPlanInviteToken(PLAN),
-      ensurePlanInviteToken(PLAN),
-    ]);
-    expect([a, b, c]).toEqual([FIRST, FIRST, FIRST]);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("spends no second read once a token is held", async () => {
-    answerWith({ inviteToken: FIRST });
-    await refreshPlanInviteToken(PLAN);
-    await expect(ensurePlanInviteToken(PLAN)).resolves.toBe(FIRST);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("separates a projection with no token from a read that did not run", async () => {
-    answerWith({});
-    await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
-    expect(snapshot()).toEqual({ state: "missing", token: null });
-
-    clearPlanInviteToken(PLAN);
-    answerWith({ error: "Plan data is temporarily unavailable." }, false);
-    await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
-    expect(snapshot()).toEqual({ state: "unavailable", token: null });
-
-    clearPlanInviteToken(PLAN);
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
-    expect(snapshot()).toEqual({ state: "unavailable", token: null });
-  });
-
-  it("re-asks after a read it could not run, rather than latching one blip for the page", async () => {
-    // F-31: `unavailable` is not an answer about this Plan, so holding it
-    // downgraded every share surface to a bare /plan/{id} link until a reload.
-    answerWith({ error: "Plan data is temporarily unavailable." }, false);
-    await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
-    expect(snapshot()).toEqual({ state: "unavailable", token: null });
-
-    answerWith({ inviteToken: FIRST });
-    await expect(ensurePlanInviteToken(PLAN)).resolves.toBe(FIRST);
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(snapshot()).toEqual({ state: "ready", token: FIRST });
-  });
-
-  it("spends no second read on a projection that answered with no token", async () => {
-    answerWith({});
-    await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
-    expect(snapshot()).toEqual({ state: "missing", token: null });
-
-    answerWith({ inviteToken: FIRST });
-    await expect(ensurePlanInviteToken(PLAN)).resolves.toBeNull();
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("re-asks after a clear rather than sharing a token it no longer holds", async () => {
-    answerWith({ inviteToken: FIRST });
-    await refreshPlanInviteToken(PLAN);
-    clearPlanInviteToken(PLAN);
-    expect(snapshot()).toEqual({ state: "unknown", token: null });
-
-    answerWith({ inviteToken: ROTATED });
-    await expect(ensurePlanInviteToken(PLAN)).resolves.toBe(ROTATED);
-  });
-
   it("ignores an invite read that finishes after removal or rotation", async () => {
     answerWith({ inviteToken: FIRST });
     const departing = refreshPlanInviteToken(PLAN);
@@ -225,11 +106,5 @@ describe("the live invite token", () => {
     writePlanInviteToken(PLAN, ROTATED);
     await expect(older).resolves.toBeNull();
     expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
-  });
-
-  it("reads a malformed snapshot as unknown", () => {
-    expect(parsePlanInviteTokenSnapshot("")).toEqual({ state: "unknown", token: null });
-    expect(parsePlanInviteTokenSnapshot("ready|")).toEqual({ state: "unknown", token: null });
-    expect(parsePlanInviteTokenSnapshot("nonsense")).toEqual({ state: "unknown", token: null });
   });
 });

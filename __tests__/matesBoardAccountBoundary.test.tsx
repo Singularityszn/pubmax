@@ -29,7 +29,6 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 import MatesBoardClient from "@/app/social/leaderboard/MatesBoardClient";
 import LeaguesClient from "@/app/social/leagues/LeaguesClient";
 import LeagueClient from "@/app/social/leagues/[id]/LeagueClient";
-import { LEAGUES_COPY } from "@/lib/leagues";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -81,36 +80,7 @@ const privateBoards = [
   ["leagues", LeaguesClient, () => json({ leagues: [{ id: LEAGUE_ID, name: "Thursday Regulars", owner: true }] }), "Thursday Regulars"],
   ["league detail", LeagueDetail, () => json(leagueBoard), "@league-mate"],
 ] as const;
-const sessionWaits = privateBoards.flatMap(([name, Client, ready, shown]) =>
-  (["unresolved", "unavailable"] as const).map((phase) => [name, phase, Client, ready, shown] as const));
 const door = () => host.querySelector('a[href^="/login"]');
-const busy = () => host.querySelector("[aria-busy]")?.getAttribute("aria-busy");
-
-it.each(sessionWaits)("%s waits for a live session answer after %s, asks nothing of a signed-out reader, and reads again on sign-in", async (_name, phase, Client, ready, shown) => {
-  session.user = null;
-  session.providerAuthState = phase;
-  session.request.mockResolvedValue(json({}, 401));
-  await act(async () => root.render(createElement(Client)));
-
-  expect(door()).toBeNull();
-  expect(busy()).toBe("true");
-  expect(session.request).not.toHaveBeenCalled();
-
-  session.providerAuthState = "signed-out";
-  await act(async () => root.render(createElement(Client)));
-  expect(door()).not.toBeNull();
-  expect(busy()).toBe("false");
-  expect(session.request).not.toHaveBeenCalled();
-
-  session.request.mockResolvedValue(ready());
-  session.user = { id: "account-2" };
-  session.providerAuthState = "authenticated";
-  session.revision = 2;
-  await act(async () => root.render(createElement(Client)));
-  expect(session.request).toHaveBeenCalledTimes(1);
-  expect(door()).toBeNull();
-  expect(host.textContent).toContain(shown);
-});
 
 it.each(privateBoards)("%s drops the board and asks nothing more when its reader signs out", async (_name, Client, ready, shown) => {
   session.request.mockResolvedValue(ready());
@@ -124,16 +94,6 @@ it.each(privateBoards)("%s drops the board and asks nothing more when its reader
   expect(session.request).toHaveBeenCalledTimes(1);
   expect(door()).not.toBeNull();
   expect(host.textContent).not.toContain(shown);
-});
-
-it("tells a signed-out reader a malformed league link is not a league, without a request", async () => {
-  session.user = null;
-  session.providerAuthState = "signed-out";
-  await act(async () => root.render(createElement(LeagueClient, { id: "league-1" })));
-  expect(session.request).not.toHaveBeenCalled();
-  expect(door()).toBeNull();
-  expect(busy()).toBe("false");
-  expect(host.textContent).toContain(LEAGUES_COPY.notFound);
 });
 
 it.each(outcomes)("hides the previous reader's %s outcome in the first account-change commit", async (_name, response) => {

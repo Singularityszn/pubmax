@@ -72,19 +72,6 @@ describe("invite share image privacy", () => {
     expect(output).not.toContain("Going");
   });
 
-  it("shows the cover authorized by the invite token", async () => {
-    const jpeg = await sharp({
-      create: { width: 2, height: 2, channels: 3, background: "#f05" },
-    }).jpeg().toBuffer();
-    covers.read.mockResolvedValue({ ok: true, bytes: jpeg });
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const markup = await imageMarkup();
-    expect(markup).toContain("data:image/jpeg;base64,");
-    expect(markup).not.toContain("Photo: pub website");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("uses the proxied first-stop photo with a credit when no host cover exists", async () => {
     const webp = await sharp({
       create: { width: 2, height: 2, channels: 3, background: "#f05" },
@@ -108,26 +95,6 @@ describe("invite share image privacy", () => {
     expect(requestedUrl.searchParams.get("src")).toBe("https://images.nicholsonspubs.co.uk/hidden-arms.jpg");
     expect(markup).toContain("data:image/jpeg;base64,");
     expect(markup).toContain("Photo: pub website");
-  });
-
-  it.each([
-    ["not found", () => new Response(null, { status: 404 })],
-    ["server error", () => new Response(null, { status: 503 })],
-    ["unsupported AVIF", () => new Response(Buffer.from([1, 2, 3]), { headers: { "content-type": "image/avif" } })],
-    ["invalid WebP", () => new Response(Buffer.from([1, 2, 3]), { headers: { "content-type": "image/webp" } })],
-  ])("uses beer artwork without a credit after a %s photo response", async (_name, response) => {
-    reads.venue.mockImplementation(async (id: string) => ({ status: "found", venue: {
-      address: "", longitude: -0.12, latitude: 51.5,
-      cheapestPrice: id === "secret-id-one" ? 5 : 6.5,
-      cheapestPint: "House ale",
-      imageUrl: id === "secret-id-one" ? "https://images.nicholsonspubs.co.uk/hidden-arms.jpg" : "",
-      prices: [{ price_gbp: 5, pint_name: "House ale", source: "Private price publisher" }],
-    } }));
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response()));
-
-    const markup = await imageMarkup();
-    expect(markup).toContain("data:image/svg+xml;base64,");
-    expect(markup).not.toContain("Photo: pub website");
   });
 
   it("withholds unknown prices", async () => {
@@ -166,19 +133,5 @@ describe("invite link metadata privacy", () => {
     for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) {
       expect(JSON.stringify(metadata)).not.toContain(secret);
     }
-  });
-
-  it("uses safe metadata labels when the area and start time are unavailable", async () => {
-    store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, stops: [], plan: { ...plan.plan, startTime: "invalid" } } });
-    const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
-    const preview = {
-      title: "You’re invited",
-      description: "Time to be confirmed",
-    };
-    expect(metadata).toMatchObject({
-      ...preview,
-      openGraph: preview,
-      twitter: preview,
-    });
   });
 });

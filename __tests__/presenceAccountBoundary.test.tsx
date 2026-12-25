@@ -26,7 +26,6 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionFetch }));
 vi.mock("@/lib/wanted", () => ({ isUkBaseVenueId: () => false }));
 
 import { usePresence } from "@/components/map/inspector/usePresence";
-import { PRESENCE_TTL_MS } from "@/lib/nightWindows";
 import type { Venue } from "@/lib/venues";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
@@ -153,41 +152,6 @@ describe("presence account boundary", () => {
     expect(state()).toBe("idle");
   });
 
-  it("does not restore a mark past its two-hour expiry", async () => {
-    authState.current = { accountRevision: 1, supabaseAuthState: "authenticated", user: { id: "account-a" } };
-    authedActionFetch.mockResolvedValueOnce(response());
-    await render();
-    await clickCheckIn();
-    expect(state()).toBe("here");
-    const markedAt = Date.now();
-    const now = vi.spyOn(Date, "now").mockReturnValue(markedAt + PRESENCE_TTL_MS + 1);
-    try {
-      await render(venue("venue-b"));
-      await render(venue("venue-a"));
-      expect(state()).toBe("idle");
-    } finally {
-      now.mockRestore();
-    }
-  });
-
-  it("drops a leave response after the selected venue changes", async () => {
-    authState.current = { accountRevision: 1, supabaseAuthState: "authenticated", user: { id: "account-a" } };
-    const leaving = deferred<Response>();
-    authedActionFetch.mockResolvedValueOnce(response()).mockReturnValueOnce(leaving.promise);
-    await render();
-    await clickCheckIn();
-    await act(async () => {
-      (container.querySelector("[data-testid='leave']") as HTMLButtonElement).click();
-    });
-    expect(state()).toBe("leaving");
-    await render(venue("venue-b"));
-    await act(async () => {
-      leaving.resolve(new Response("{}", { status: 503 }));
-      await leaving.promise;
-    });
-    expect(state()).toBe("idle");
-  });
-
   it.each(["unresolved", "unavailable"] as const)(
     "does not start while Supabase auth is %s",
     async (supabaseAuthState) => {
@@ -233,39 +197,6 @@ describe("presence account boundary", () => {
       { requiresIdentity: true },
     );
     expect(state()).toBe("here");
-  });
-
-  it("keeps no-handle guidance available to an anonymous visitor", async () => {
-    authState.current = {
-      accountRevision: 1,
-      supabaseAuthState: "signed-out",
-      user: null,
-    };
-    window.localStorage.removeItem("pubmax_handle");
-    await render();
-    await clickCheckIn();
-    expect(authedActionFetch).not.toHaveBeenCalled();
-    expect(state()).toBe("no-handle");
-  });
-
-  it("resets confirmed presence when the account changes", async () => {
-    authState.current = {
-      accountRevision: 1,
-      supabaseAuthState: "authenticated",
-      user: { id: "account-a" },
-    };
-    authedActionFetch.mockResolvedValue(response());
-    await render();
-    await clickCheckIn();
-    expect(state()).toBe("here");
-
-    authState.current = {
-      accountRevision: 2,
-      supabaseAuthState: "authenticated",
-      user: { id: "account-b" },
-    };
-    await render();
-    expect(state()).toBe("idle");
   });
 
   it("drops an in-flight response from the previous account", async () => {

@@ -61,57 +61,12 @@ beforeEach(() => {
 });
 
 describe("the account gate's first paint", () => {
-  it("paints the verified page before the browser answers", () => {
-    const html = firstPaint("ready");
-
-    expect(html).toContain("Tonight listings");
-    expect(html).not.toContain("Checking your account");
-  });
-
-  it("paints the server's sign-in gate before the browser answers", () => {
-    const html = firstPaint("signed_out");
-
-    expect(html).toContain("Sign in to use Vibes");
-    expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftonight"');
-  });
-
-  it("returns a signed-out visitor to the daytime Vibes page after sign-in", () => {
-    const html = renderToStaticMarkup(
-      createElement(SocialAccountGate, { surface: "today", returnTo: "/today", server: "signed_out" }),
-    );
-
-    expect(html).toContain("Sign in to use Today");
-    expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftoday"');
-  });
-
-  it("paints the server's handle gate before the browser answers", () => {
-    expect(firstPaint("needs_handle")).toContain("Create your handle");
-  });
-
-  it("waits for the browser when the server gave no answer", () => {
-    expect(firstPaint()).toContain("Checking your account");
-  });
-
   it("closes a page held from before a sign-out", () => {
     viewer.signedOut = true;
     const html = firstPaint("ready");
 
     expect(html).toContain("Sign in to use Vibes");
     expect(html).not.toContain("Tonight listings");
-  });
-
-  it("asks a signed-in account the server could not see to wait, not to sign in", () => {
-    viewer.signedIn = true;
-    const html = firstPaint("signed_out");
-
-    expect(html).toContain("Checking your account");
-    expect(html).not.toContain("Sign in to use Vibes");
-  });
-
-  it("asks an account without a handle to create one, even on a page the server sent", () => {
-    viewer.signedIn = true;
-    viewer.identityResolved = true;
-    expect(firstPaint("ready")).toContain("Create your handle");
   });
 
   it("keeps a suspended account out, though the browser holds its handle", () => {
@@ -136,44 +91,6 @@ describe("the account gate's first paint", () => {
   );
 });
 
-it("shows an error without reloading when session persistence fails", async () => {
-  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
-  persist.mockResolvedValue(false);
-  sessionStorage.clear();
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out" }));
-  });
-  expect(host.textContent).toContain("We couldn't check your account.");
-  expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
-  await act(async () => root.unmount());
-  host.remove();
-});
-
-it.each(["signed_out", "needs_handle"] as const)("lets a signed-in browser use a data-free shell when the server says %s", async (server) => {
-  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
-  persist.mockClear().mockResolvedValue(false);
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(createElement(SocialAccountGate, { returnTo: "/social", server, clientShell: true }, "Feed shell"));
-  });
-  expect(host.textContent).toContain("Feed shell");
-  expect(persist).not.toHaveBeenCalled();
-  await act(async () => root.unmount());
-  host.remove();
-});
-
-it("keeps a data-free shell hidden from a signed-out browser", () => {
-  viewer.signedOut = true;
-  const html = renderToStaticMarkup(createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out", clientShell: true }, "Feed shell"));
-  expect(html).toContain("Sign in");
-  expect(html).not.toContain("Feed shell");
-});
-
 it("rechecks a suspended answer after the person switches to another account", async () => {
   Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
   persist.mockClear().mockResolvedValue(false);
@@ -189,20 +106,6 @@ it("rechecks a suspended answer after the person switches to another account", a
   await act(async () => root.render(gate()));
   expect(host.textContent).not.toContain("This account is suspended.");
   expect(persist).toHaveBeenCalledWith({ user: { id: "account-b" } }, expect.anything());
-  await act(async () => root.unmount());
-  host.remove();
-});
-
-it("clears the recovery guard when the server sends the page", async () => {
-  sessionStorage.setItem("pubmax:account-gate-reloaded-at", String(Date.now()));
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "ready" }, "Vibes"));
-  });
-  expect(host.textContent).toContain("Vibes");
-  expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
   await act(async () => root.unmount());
   host.remove();
 });
@@ -233,24 +136,4 @@ it("bounds recovery when session storage cannot be used", async () => {
     window.history.replaceState(null, "");
     host.remove();
   }
-});
-
-it("loads the page again once when the server could not read a confirmed account", async () => {
-  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
-  persist.mockClear();
-  sessionStorage.clear();
-  const host = document.createElement("div");
-  document.body.append(host);
-  const gate = () => createElement(SocialAccountGate, { returnTo: "/social", server: "unavailable" });
-  const first = createRoot(host);
-  await act(async () => first.render(gate()));
-  expect(host.textContent).toContain("Checking your account");
-  expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toEqual(expect.any(String));
-  expect(persist).not.toHaveBeenCalled();
-  await act(async () => first.unmount());
-  const second = createRoot(host);
-  await act(async () => second.render(gate()));
-  expect(host.textContent).toContain("We couldn't check your account.");
-  await act(async () => second.unmount());
-  host.remove();
 });

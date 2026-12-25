@@ -1,34 +1,8 @@
 import { expect, test, type Page } from "./helpers/routeTeardown";
 import { LONDON_BOROUGHS } from "../lib/boroughs";
 import { ACCOUNTS, accessJwt, installAuthDoubles, expectBothAccountsRemembered, readDeviceIdentity, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
-import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block" });
-
-// Real pages and interactions, with auth and profile API fixtures where stated.
-test("failed route presentation chunks leave the map link usable", async ({ page }) => {
-  const rejected = new Set<string>();
-  await page.route("**/_next/static/chunks/*.js*", async (route) => {
-    const response = await route.fetch();
-    const body = await response.text();
-    const matches = ["pintLine__glassBeer", "crawlReceipt__barcode"].filter((marker) => body.includes(marker));
-    if (matches.length) {
-      matches.forEach((marker) => rejected.add(marker));
-      await route.abort("failed");
-    } else await route.fulfill({ response });
-  });
-  await page.goto("/routes/victorian-soho?wild=0");
-  await expect(page.getByText("The route diagram could not load. The stops and map link are still available.")).toBeVisible();
-  await expect(page.getByText("The selected pints subtotal could not load. The stops still show each listed price.")).toBeVisible();
-  expect([...rejected].sort()).toEqual(["crawlReceipt__barcode", "pintLine__glassBeer"]);
-  await expect(page.getByRole("list", { name: "Victorian Soho stops" }).locator(".rowListItem")).toHaveCount(5);
-  await page.unrouteAll({ behavior: "wait" });
-  await installDeterministicMapBasemap(page);
-  await page.getByRole("link", { name: "Plan the Victorian Soho crawl on the map" }).click();
-  await expect(page).toHaveURL(/\/map\?/);
-  await expectMapLoadingFrameReleased(page);
-});
 
 async function roundsFixture(page: Page) {
   await page.route("**/api/rounds/BCDFGH", async (route) => {

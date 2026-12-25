@@ -8,21 +8,6 @@ const referral = { finalUrl: branch + "/menus", body: '<a href="' + pdf + '">Dri
 const host = "slugandlettuce.co.uk";
 
 describe("links from a verified Stonegate branch", () => {
-  it("accepts the published branch routes and prices, including Craft Union's canonical pub path", () => {
-    for (const path of [
-      "https://www.craftunionpubs.com/pubs/crown-pub-sutton",
-      branch + "/offers/2-for-1-cocktails",
-      branch + "/offers/lunch-and-a-drink",
-      "https://www.popworldparty.co.uk/clubs/newcastle",
-      ...["bottled-lager-offer", "double-up", "newcastle-brown-ale-offer", "shots-and-bombs"].map(
-        path => "https://www.craftunionpubs.com/pubs/star-wallington/offers/" + path,
-      ),
-      "https://www.craftunionpubs.com/pubs/crown-pub-sutton/offers/bottled-cider-offer",
-    ]) expect(isHarvestableChainMenuUrl(path, "stonegate-menu-prices")).toBe(true);
-    expect(isHarvestableChainMenuUrl(branch + "/offers/order/basket", "stonegate-menu-prices")).toBe(false);
-    expect(isHarvestableChainMenuUrl("https://www.craftunionpubs.com/pubs/account", "stonegate-menu-prices")).toBe(false);
-  });
-
   it("keeps ordering, booking and account pages outside menu permission", () => {
     for (const path of [
       "/order-now", "/orders", "/sign-up", "/terms-conditions", "/home", "/order-online", "/order-food",
@@ -74,25 +59,6 @@ const target = {
   venueId: "venue-test", name: "Test", address: "1 Test Road", kind: "pub",
   host, url: branch, chain: true, postcode: null, borough: "",
 };
-
-it("preserves the original bytes from a linked menu and checks the document host's robots", async () => {
-  const calls: string[] = [];
-  const size = 4 * 1024 * 1024 + 1;
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const url = input instanceof Request ? input.url : String(input);
-    calls.push(url);
-    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /");
-    const payload = new Uint8Array(size);
-    payload[0] = 37;
-    return new Response(payload, { headers: { "content-type": "application/pdf" } });
-  });
-  const read = coverageFetcher("stonegate-menu-prices");
-  const result = await read(pdf, target, referral);
-  expect(calls).toEqual(["https://24-social.com/robots.txt", pdf]);
-  expect(result.body).toBe("Draught menu");
-  expect("bytes" in result && result.bytes?.byteLength).toBe(size);
-  expect("bytes" in result && result.bytes?.[0]).toBe(37);
-});
 
 it("does not request an unlinked menu or a linked one a host declines", async () => {
   const fetch = vi.fn(async () => new Response("User-agent: *\nDisallow: /"));

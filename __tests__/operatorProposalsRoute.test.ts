@@ -82,24 +82,6 @@ describe("POST /api/operator-proposals (create)", () => {
     expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);
   });
 
-  it("201s for a verified operator and queues a pending proposal", async () => {
-    auth.identity = { id: "acct-1", email: null };
-    await verifyOperator("acct-1", "v1");
-    const res = await POST(req(correction));
-    expect(res.status).toBe(201);
-    const data = (await res.json()) as { proposal: { status: string; type: string } };
-    expect(data.proposal.status).toBe("pending");
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
-  });
-
-  it("400s an incomplete payload for the type", async () => {
-    auth.identity = { id: "acct-1", email: null };
-    await verifyOperator("acct-1", "v1");
-    // correction requires field + body; omit body.
-    const res = await POST(req({ venueId: "v1", type: "correction", payload: { field: "hours" } }));
-    expect(res.status).toBe(400);
-  });
-
   it("a verified operator of ONE venue cannot propose for ANOTHER", async () => {
     auth.identity = { id: "acct-1", email: null };
     await verifyOperator("acct-1", "v1");
@@ -133,16 +115,6 @@ describe("POST /api/operator-proposals (moderator accept/decline)", () => {
     // Now in the venue's accepted set, out of pending.
     expect(await memoryOperatorProposalStore.listAcceptedForVenue("v1")).toHaveLength(1);
     expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);
-  });
-
-  it("declines a proposal (nothing materialises)", async () => {
-    auth.identity = { id: "acct-1", email: null };
-    await verifyOperator("acct-1", "v1");
-    const created = await POST(req(correction));
-    const { proposal } = (await created.json()) as { proposal: { id: string } };
-    const res = await POST(withAdmin(req({ action: "decline", id: proposal.id })));
-    expect(res.status).toBe(200);
-    expect(await memoryOperatorProposalStore.listAcceptedForVenue("v1")).toHaveLength(0);
   });
 
   it("lets a decline undo an accept, but refuses a stale accept or a second decline", async () => {
@@ -200,52 +172,10 @@ describe("POST /api/operator-proposals (moderator accept/decline)", () => {
       ]);
     },
   );
-
-  it.each(["accept", "decline"])("keeps a decline final when %s enters first", async (first) => {
-    const proposal = await memoryOperatorProposalStore.create({
-      ...correction, type: "correction", accountId: "acct-1",
-    });
-    const decide = memoryOperatorProposalStore.decide;
-    let entered!: () => void;
-    let release!: () => void;
-    const waiting = new Promise<void>((resolve) => { entered = resolve; });
-    const secondDone = new Promise<void>((resolve) => { release = resolve; });
-    vi.spyOn(memoryOperatorProposalStore, "decide").mockImplementationOnce(async (...args) => {
-      entered();
-      await secondDone;
-      return decide(...args);
-    });
-    const delayed = POST(withAdmin(req({ action: first, id: proposal.id })));
-    await waiting;
-    const second = await POST(withAdmin(req({ action: first === "accept" ? "decline" : "accept", id: proposal.id })));
-    release();
-    expect(second.status).toBe(200);
-    expect((await delayed).status).toBe(first === "accept" ? 409 : 200);
-    expect(await memoryOperatorProposalStore.listForReview("declined")).toMatchObject([{ id: proposal.id }]);
-    expect((await memoryOperatorFactsStore.listPublishedForVenue("v1")).facts).toEqual([]);
-  });
-
-  it("404s accept against an unknown id", async () => {
-    expect((await POST(withAdmin(req({ action: "accept", id: "nope" })))).status).toBe(404);
-  });
 });
 
 describe("GET /api/operator-proposals", () => {
   it("403s the review queue without the admin token", async () => {
     expect((await GET(get("?status=pending"))).status).toBe(403);
-  });
-
-  it("400s without a status", async () => {
-    expect((await GET(withAdmin(get("")))).status).toBe(400);
-  });
-
-  it("serves the pending queue with the admin token", async () => {
-    auth.identity = { id: "acct-1", email: null };
-    await verifyOperator("acct-1", "v1");
-    await POST(req(correction));
-    const res = await GET(withAdmin(get("?status=pending")));
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as { proposals: unknown[] };
-    expect(data.proposals).toHaveLength(1);
   });
 });

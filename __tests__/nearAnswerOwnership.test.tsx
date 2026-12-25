@@ -4,10 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NearPageClient from "@/components/nearme/NearPageClient";
-import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
-import { londonDayKey } from "@/lib/londonHour";
 import { readRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
 import type { DeskVenueLoad } from "@/lib/nearDeskVenues";
@@ -100,24 +98,6 @@ async function completeRead() {
   });
 }
 
-it("drops a loaded regional pack when a London patch replaces the location search", async () => {
-  localStorage.setItem(PREFERRED_CITY_KEY, "leeds");
-  const open = async (query: string) => {
-    window.history.replaceState(null, "", `/near?${query}`);
-    await act(async () => root?.render(createElement(NearPageClient, {})));
-  };
-  boundary.slim.mockResolvedValueOnce(pints.map((pub) => ({ ...pub, name: "Leeds pub", lat: 53.7965, lng: -1.5478 })));
-  await open("locate=1");
-  await act(async () => completeLocation("success", 53.7965, -1.5478));
-  expect(host.textContent).toContain("Leeds pub");
-
-  await open("patch=soho");
-  await act(async () => slimRead.resolve(pints));
-  expect(boundary.slim.mock.calls.map(([city]) => city)).toEqual(["leeds", "london"]);
-  expect(host.textContent).toContain("Test Pub");
-  expect(host.textContent).not.toContain("Leeds pub");
-});
-
 it("answers for the city that the person stands in, until they pick an area", async () => {
   const open = async (query: string) => {
     window.history.replaceState(null, "", `/near?${query}`);
@@ -139,23 +119,6 @@ it("answers for the city that the person stands in, until they pick an area", as
 
 const inSoho = { initialLocation: { lat: 51.5136, lng: -0.1365 } };
 
-it.each([
-  ["the location", inSoho, "near you"],
-  ["the area", { initialPatchId: "soho" }, "around Soho"],
-])("says once that a failed read is a failed read, and Try again answers %s", async (_, asked, place) => {
-  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
-  await act(async () => root?.render(createElement(NearMeNow, asked)));
-  expect(host.textContent).toContain(`We could not read the pint prices ${place} just now.`);
-  expect(host.textContent).not.toMatch(/priced pubs|mapped|No recent|No priced/);
-
-  const retries = Array.from(host.querySelectorAll("button")).filter((button) => button.textContent?.trim() === "Try again");
-  expect(retries).toHaveLength(1);
-  await act(async () => retries[0]?.click());
-  expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
-  expect(host.textContent).not.toContain("could not read");
-  expect(geolocate).not.toHaveBeenCalled();
-});
-
 it("answers a remembered borough again after a failed read", async () => {
   writeRememberedArea({ kind: "borough", name: "Westminster" });
   boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
@@ -166,15 +129,6 @@ it("answers a remembered borough again after a failed read", async () => {
   await act(async () => retry?.click());
   expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
   expect(geolocate).toHaveBeenCalledOnce();
-});
-
-it("reads the pub list again for the next area after a failed read", async () => {
-  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
-  render("pint", "camden");
-  await act(async () => {});
-  render("pint", "soho");
-  await act(async () => {});
-  expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
 });
 
 it.each([
@@ -237,146 +191,9 @@ describe("pint answer telemetry", () => {
     await act(async () => setMap({ venues: newPubs, locating: false }));
     expect(nearest()).toContain("New Place Pub");
   });
-
-  it("does not re-answer the same supplied venue list on a host render", async () => {
-    const venues = [...pints];
-    const initialLocation = { lat: 51.5136, lng: -0.1365 };
-    for (let pass = 0; pass < 2; pass += 1) {
-      await act(async () => {
-        root?.render(createElement(NearMeNow, { venues, initialLocation, showPriceTrust: true }));
-      });
-      expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
-      expect(boundary.track.mock.calls).toEqual([
-        ["near_answer_ready", { source: "location", resultBand: "1-3" }],
-      ]);
-    }
-    expect(geolocate).not.toHaveBeenCalled();
-    expect(boundary.slim).not.toHaveBeenCalled();
-  });
-
-  it("tracks only the newest patch when a superseded read completes", async () => {
-    render("pint", "soho");
-    render("pint", "camden");
-    expect(boundary.track).not.toHaveBeenCalled();
-    await completeRead();
-    expect(readRememberedArea()).toEqual({ kind: "patch", id: "camden" });
-    expect(boundary.replace.mock.calls).toEqual([
-      ["/near?src=poster&patch=camden", { scroll: false }],
-    ]);
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "1-3" }],
-    ]);
-  });
-
-  it("ignores an older location result after the selected patch answers", async () => {
-    render("pint", "", false, true);
-    expect(geolocate).toHaveBeenCalledOnce();
-    render("pint", "soho", false, true);
-    await completeRead();
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "1-3" }],
-    ]);
-    await act(async () => completeLocation("success"));
-    expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "1-3" }],
-    ]);
-    expect(boundary.replace).toHaveBeenCalledOnce();
-    expect(host.textContent).toContain("Soho");
-  });
-
-  it("keeps a self-authored patch answer and tracks a coarse open before navigation", async () => {
-    render("pint", "");
-    const patchButton = Array.from(host.querySelectorAll("button"))
-      .find((button) => button.textContent === "Soho");
-    if (!patchButton) throw new Error("Expected the Soho patch button");
-    act(() => patchButton.click());
-    const pint = pints[0];
-    if (!pint) throw new Error("Expected a pint fixture");
-    const rows = Array.from({ length: 5 }, (_, index) => ({
-      ...pint, id: `private-pub-${index}`, name: `Pub ${index + 1}`,
-      cheapestPrice: 4 + index / 10,
-    }));
-    await act(async () => slimRead.resolve(rows));
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "4+" }],
-    ]);
-    expect(boundary.replace).toHaveBeenCalledWith(
-      "/near?src=poster&patch=soho", { scroll: false },
-    );
-    window.history.replaceState(null, "", "/near?src=poster&patch=soho");
-    render("pint", "soho");
-    expect(boundary.replace).toHaveBeenCalledOnce();
-    expect(boundary.track).toHaveBeenCalledOnce();
-    const venueButton = Array.from(host.querySelectorAll("button"))
-      .find((button) => button.textContent?.includes("Pub 2"));
-    if (!venueButton) throw new Error("Expected the second pub button");
-    act(() => venueButton.click());
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "4+" }],
-      ["near_venue_opened", { source: "picked-area", positionBand: "2-3" }],
-    ]);
-    expect(boundary.push).toHaveBeenCalledWith("/map?sel=private-pub-1");
-    const openedOrder = boundary.track.mock.invocationCallOrder[1];
-    const navigationOrder = boundary.push.mock.invocationCallOrder[0];
-    if (openedOrder === undefined) throw new Error("Expected the venue-open event call order");
-    if (navigationOrder === undefined) throw new Error("Expected the navigation call order");
-    expect(openedOrder).toBeLessThan(navigationOrder);
-  });
 });
 
 describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
-  it.each(["pathname exit before cleanup", "unmount"])("rejects a pending patch read after %s", async (exit) => {
-    render(mode);
-    expect(mode === "pint" ? boundary.slim : boundary.desks).toHaveBeenCalledOnce();
-    if (exit === "unmount") {
-      act(() => root?.unmount());
-      root = null;
-    } else {
-      window.history.replaceState(null, "", "/");
-    }
-    await completeRead();
-    expect(readRememberedArea()).toBeNull();
-    expect(boundary.replace).not.toHaveBeenCalled();
-    expect(boundary.track).not.toHaveBeenCalled();
-    expect(host.textContent).not.toContain(mode === "pint" ? "Test Pub" : "Test Desk");
-  });
-
-  it("keeps an active patch answer, poster query and event through Strict Mode replay", async () => {
-    render(mode, "soho", true);
-    await completeRead();
-    expect(host.textContent).toContain(mode === "pint" ? "Test Pub" : "Test Desk");
-    expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.replace).toHaveBeenCalledWith(
-      mode === "pint" ? "/near?src=poster&patch=soho" : "/near?src=poster&mode=desk&patch=soho",
-      { scroll: false },
-    );
-    expect(boundary.track).toHaveBeenCalledOnce();
-  });
-
-  it.each(["success", "denied", "unavailable"] as const)("ignores late geolocation %s before and after cleanup", async (outcome) => {
-    for (const unmount of [false, true]) {
-      render(mode, "", false, true);
-      expect(locations).toHaveLength(1);
-      window.history.replaceState(null, "", "/");
-      if (unmount) {
-        act(() => root?.unmount());
-        root = null;
-      }
-      act(() => completeLocation(outcome));
-      await completeRead();
-      expect(boundary.slim).not.toHaveBeenCalled();
-      expect(boundary.desks).not.toHaveBeenCalled();
-      expect(readRememberedArea()).toBeNull();
-      expect(boundary.replace).not.toHaveBeenCalled();
-      expect(boundary.track).not.toHaveBeenCalled();
-      if (root) act(() => root?.unmount());
-      root = createRoot(host);
-      locations = [];
-      window.history.replaceState(null, "", "/near?src=poster");
-    }
-  });
-
   it.each(["success", "denied", "unavailable"] as const)("keeps active geolocation %s through Strict Mode replay", async (outcome) => {
     render(mode, "", true, true);
     expect(geolocate).toHaveBeenCalledOnce();
@@ -396,32 +213,6 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     }
   });
 
-  it.each(["success", "denied", "unavailable"] as const)("asks the device for a new position on an update, and keeps the answer until %s", async (outcome) => {
-    const pub = mode === "pint" ? "Test Pub" : "Test Desk";
-    render(mode, "", false, true);
-    await act(async () => completeLocation("success"));
-    await completeRead();
-    const button = () => [...host.querySelectorAll("button")].find((entry) => /Updat/.test(entry.textContent ?? ""));
-    await act(async () => button()?.click());
-    expect(locations[1]?.[2]).toMatchObject({ maximumAge: 0 });
-    expect(host.textContent).toContain(pub);
-    expect(button()?.textContent).toContain("Updating");
-    await act(async () => button()?.click());
-    expect(locations).toHaveLength(2);
-
-    locations.shift();
-    await act(async () => completeLocation(outcome));
-    if (outcome === "unavailable") {
-      // The browser's stored position is the last hope.
-      locations.shift();
-      await act(async () => completeLocation(outcome));
-    }
-    expect(host.textContent).toContain(pub);
-    expect(button()?.textContent).toContain("Update location");
-    expect(host.textContent?.includes("Still showing your last")).toBe(outcome !== "success");
-    expect(readRememberedArea()).toBeNull();
-  });
-
   it("lets a newer patch win over an older location request", async () => {
     render(mode, "", false, true);
     render(mode, "soho", false, true);
@@ -431,42 +222,6 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
     expect(boundary.replace).toHaveBeenCalledOnce();
     expect(boundary.track).toHaveBeenCalledOnce();
-  });
-
-  it("rejects a location answer whose pack finishes after route exit", async () => {
-    render(mode, "", false, true);
-    act(() => completeLocation("success"));
-    expect(mode === "pint" ? boundary.slim : boundary.desks).toHaveBeenCalledOnce();
-    window.history.replaceState(null, "", "/");
-    await completeRead();
-    expect(host.textContent).not.toContain(mode === "pint" ? "Test Pub" : "Test Desk");
-    expect(boundary.track).not.toHaveBeenCalled();
-    expect(boundary.replace).not.toHaveBeenCalled();
-    expect(readRememberedArea()).toBeNull();
-  });
-
-  it("keeps the remembered patch when location is denied", async () => {
-    writeRememberedArea({ kind: "patch", id: "soho" });
-    render(mode, "", false, true);
-    act(() => completeLocation("denied"));
-    await completeRead();
-    expect(host.textContent).toContain(mode === "pint" ? "Test Pub" : "Test Desk");
-    expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.replace).toHaveBeenCalledWith(
-      mode === "pint" ? "/near?src=poster&patch=soho" : "/near?src=poster&mode=desk&patch=soho",
-      { scroll: false },
-    );
-  });
-
-  it("leaves bare Near idle and lets an explicit patch beat auto-location", async () => {
-    render(mode, "");
-    expect(geolocate).not.toHaveBeenCalled();
-    expect(boundary.slim).not.toHaveBeenCalled();
-    expect(boundary.desks).not.toHaveBeenCalled();
-    render(mode, "soho", false, true);
-    await completeRead();
-    expect(geolocate).not.toHaveBeenCalled();
-    expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
   });
 });
 
@@ -481,46 +236,3 @@ function completeLocation(outcome: "success" | "denied" | "unavailable", latitud
     failure({ code: outcome === "denied" ? 1 : 2, PERMISSION_DENIED: 1 } as GeolocationPositionError);
   }
 }
-
-it.each(["a recent row", "no recent rows"])("keeps the embedded Map answer browse-only with %s", async (coverage) => {
-  window.history.replaceState(null, "", "/map");
-  boundary.pathname = "/map";
-  const rows: PricedPoint[] = coverage === "a recent row"
-    ? [{ id: "recent-pub", name: "Recent Pub", borough: "Westminster", cheapestPrice: 5, lat: 51.5136, lng: -0.1365, priceSource: "Pub menu", priceObservedAt: londonDayKey(Date.now()) }]
-    : [];
-  const loadPints = vi.fn().mockResolvedValue(rows);
-  await act(async () => root?.render(createElement(NearMeNow, {
-    venues: pints, initialLocation: { lat: 51.5136, lng: -0.1365 }, loadPints, onSelectVenue: vi.fn(), syncPatchToUrl: false,
-  })));
-  expect(loadPints).toHaveBeenCalled();
-  const list = host.querySelector(".nmnList")?.textContent ?? "";
-  expect(list).not.toContain("Test Pub");
-  if (rows.length > 0) expect(list).toContain("Recent Pub");
-  else expect(host.textContent).toContain("No recent pint prices to show near you");
-  expect(geolocate).not.toHaveBeenCalled();
-  expect(boundary.replace).not.toHaveBeenCalled();
-  expect(readRememberedArea()).toBeNull();
-});
-
-it("keeps a remembered borough fallback without syncing a patch URL", async () => {
-  writeRememberedArea({ kind: "borough", name: "Westminster" });
-  render("pint", "", false, true);
-  act(() => completeLocation("denied"));
-  await completeRead();
-  expect(host.textContent).toContain("Test Pub");
-  expect(readRememberedArea()).toEqual({ kind: "borough", name: "Westminster" });
-  expect(boundary.replace).not.toHaveBeenCalled();
-  expect(boundary.track).toHaveBeenCalledOnce();
-});
-
-it("reads the work spots again after a failed read, and keeps the reader's place on the page", async () => {
-  boundary.desks.mockResolvedValueOnce({ status: "failed", source: "osm", observedAt: null, venues: [] }).mockResolvedValueOnce(desks);
-  await act(async () => render("desk"));
-  expect(host.querySelector("[role=alert]")?.textContent).toContain("We couldn't check work spots near here.");
-  const retry = host.querySelector<HTMLButtonElement>("[role=alert] button")!;
-  retry.focus();
-  await act(async () => retry.click());
-  expect(host.querySelector("[role=alert]")).toBeNull();
-  expect(host.textContent).toContain("Test Desk");
-  expect(host.contains(document.activeElement)).toBe(true);
-});

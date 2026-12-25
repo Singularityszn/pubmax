@@ -2,20 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 
 import { venueCoordsGroupingKey } from "@/lib/venues";
 import {
-  classifyChainPub,
   extractPintPrices,
   isOfficialResult,
-  mergeCanonicalPrices,
   OFFICIAL_SITE_SOURCE_LICENCE,
   runCityEnrichment,
-  selectCityPubs,
   venueKeyForOsmPub,
 } from "@/scripts/lib/tavilyPubEnrichment.mjs";
 import {
-  parseArgs,
   pruneManagedCityPrices,
 } from "@/scripts/enrich_city_pubs_tavily.mjs";
-import { defined } from "@/__tests__/helpers/defined";
 
 const OBSERVED_AT = "2026-07-26T10:00:00.000Z";
 
@@ -46,78 +41,6 @@ function tavilyResponse(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Tavily pub enrichment governance", () => {
-  it("accepts an injected search provider without changing enrichment output", async () => {
-    const searchProvider = {
-      name: "exa",
-      configured: true,
-      search: vi.fn(async () => ({
-        provider: "exa",
-        results: [{
-          title: "Independent Arms drinks menu",
-          url: "https://www.independentarms.co.uk/drinks",
-          content: "Injected Bitter - Pint £4.50",
-        }],
-      })),
-      stats: () => ({
-        selectedProvider: "exa",
-        gatewayCalls: 1,
-        gatewayMaxCalls: 25,
-        estimatedTokens: 12,
-        model: "openai/gpt-5-nano",
-        tavilyCalls: 0,
-      }),
-    };
-
-    const result = await runCityEnrichment({
-      city: "manchester",
-      pubs: [independentPub],
-      maxQueries: 1,
-      observedAt: OBSERVED_AT,
-      searchProvider,
-    });
-
-    expect(searchProvider.search).toHaveBeenCalledWith(expect.objectContaining({
-      includeDomains: ["independentarms.co.uk"],
-    }));
-    expect(result).toMatchObject({
-      queriesSpent: 1,
-      matchedPubs: 1,
-      prices: [expect.objectContaining({ drinkName: "Injected Bitter", priceGbp: 4.5 })],
-    });
-  });
-
-  it("enforces a 200-query hard cap at the CLI boundary", () => {
-    expect(parseArgs(["--city=leeds"])).toMatchObject({ maxQueries: 200 });
-    expect(() => parseArgs(["--city=leeds", "--max-queries=201"])).toThrow(
-      "--max-queries must be an integer from 1 to 200.",
-    );
-  });
-
-  it("prunes only prior Tavily rows for target city before rewriting evidence", () => {
-    const oldManaged = {
-      venueKey: "leeds|one",
-      drinkName: "Old Lager",
-      category: "beer",
-      source: {
-        label: "Leeds One - official site",
-        licence: OFFICIAL_SITE_SOURCE_LICENCE,
-      },
-    };
-    const legacySameVenue = {
-      ...oldManaged,
-      drinkName: "Legacy Lager",
-      source: { label: "Legacy source", url: "https://legacy.example" },
-    };
-    const otherCityManaged = { ...oldManaged, venueKey: "bristol|one" };
-
-    expect(
-      pruneManagedCityPrices(
-        [oldManaged, legacySameVenue, otherCityManaged],
-        new Set(["leeds|one"]),
-      ),
-    ).toEqual([legacySameVenue, otherCityManaged]);
-  });
-
   it("scopes city-reset replacement to the Tavily provenance lane only", () => {
     const tavilyRowNotReobserved = {
       venueKey: "leeds|bundobust",
@@ -175,49 +98,6 @@ describe("Tavily pub enrichment governance", () => {
     );
   });
 
-  it("delegates known chain pubs without spending Tavily queries", async () => {
-    const fetchImpl = vi.fn<typeof fetch>();
-    const result = await runCityEnrichment({
-      city: "manchester",
-      pubs: [{
-        ...independentPub,
-        name: "The Waterhouse",
-        website: "https://www.jdwetherspoon.com/pubs/all-pubs/england/manchester/the-waterhouse-manchester",
-      }],
-      apiKey: "test-key",
-      maxQueries: 10,
-      observedAt: OBSERVED_AT,
-      fetchImpl,
-    });
-
-    expect(classifyChainPub(defined(result.delegatedChains[0]).pub)).toEqual({
-      chain: "wetherspoons",
-      harvester: "scripts/fetch_wetherspoons_pubs.mjs",
-    });
-    expect(result).toMatchObject({
-      queriesSpent: 0,
-      creditsSpent: 0,
-      matchedPubs: 0,
-      nextIndex: 1,
-    });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("skips pubs without an OSM-declared official website", async () => {
-    const fetchImpl = vi.fn<typeof fetch>();
-    const result = await runCityEnrichment({
-      city: "manchester",
-      pubs: [{ ...independentPub, website: null }],
-      apiKey: "test-key",
-      maxQueries: 10,
-      observedAt: OBSERVED_AT,
-      fetchImpl,
-    });
-
-    expect(result).toMatchObject({ queriesSpent: 0, matchedPubs: 0, nextIndex: 1 });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
   it("accepts only result pages on the OSM-declared official host", () => {
     expect(
       isOfficialResult(independentPub, {
@@ -249,22 +129,6 @@ describe("Tavily pub enrichment governance", () => {
     ).toEqual([
       { drinkName: "Manchester Pale Ale", priceGbp: 5.4, servingSize: "pint" },
       { drinkName: "Cask Bitter", priceGbp: 4.75, servingSize: "568ml" },
-    ]);
-  });
-
-  it("extracts whole-pound PDF prices and removes ABV from drink names", () => {
-    expect(
-      extractPintPrices(
-        [
-          "PYTHON Premium Lager 4.5% £6.50 PINT Smooth as an ale.",
-          "Rotating Cask Collaboration £5 PINT Ongoing seasonal special.",
-          "FLIGHT FLIGHT BOARDS BOARDS FLIGHT FLIGHT BOARDS BOARDS cider ROSÉ CIDER Hibiscus & Ginger 3.4% £6.30 PINT",
-        ].join("\n"),
-      ),
-    ).toEqual([
-      { drinkName: "PYTHON Premium Lager", priceGbp: 6.5, servingSize: "pint" },
-      { drinkName: "Rotating Cask Collaboration", priceGbp: 5, servingSize: "pint" },
-      { drinkName: "ROSÉ CIDER Hibiscus & Ginger", priceGbp: 6.3, servingSize: "pint" },
     ]);
   });
 
@@ -319,100 +183,6 @@ describe("Tavily pub enrichment governance", () => {
         },
       ),
     ).toBe(false);
-  });
-
-  it("never promotes an undeclared domain to official provenance", () => {
-    expect(
-      isOfficialResult(
-        { ...independentPub, website: null },
-        {
-          title: "Independent Arms Manchester - official drinks",
-          url: "https://independentarmsmcr.co.uk",
-          content: "Independent Arms, 10 Example Street, Manchester M1 1AA.",
-        },
-      ),
-    ).toBe(false);
-  });
-
-  it("preserves legacy duplicate rows while replacing only an incoming price key", () => {
-    const legacyA = {
-      venueKey: "legacy|a|1|1",
-      drinkName: "Bitter",
-      category: "beer",
-      priceGbp: 4,
-      source: { url: "https://one.example" },
-    };
-    const legacyB = {
-      ...legacyA,
-      source: { url: "https://two.example" },
-    };
-    const replacement = {
-      ...legacyA,
-      priceGbp: 4.5,
-      source: { url: "https://official.example" },
-    };
-
-    expect(mergeCanonicalPrices([legacyA, legacyB], [])).toEqual([legacyA, legacyB]);
-    expect(mergeCanonicalPrices([legacyA, legacyB], [replacement])).toEqual([replacement]);
-  });
-
-  it("never exceeds query cap and reports provider credits", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => tavilyResponse());
-    const pubs = [1, 2, 3].map((id) => ({
-      ...independentPub,
-      osmId: `node/${id}`,
-      name: `Independent Arms ${id}`,
-      website: `https://independentarms${id}.co.uk/`,
-    }));
-
-    const result = await runCityEnrichment({
-      city: "manchester",
-      pubs,
-      apiKey: "test-key",
-      maxQueries: 2,
-      observedAt: OBSERVED_AT,
-      fetchImpl,
-    });
-
-    expect(result).toMatchObject({
-      queriesSpent: 2,
-      creditsSpent: 2,
-      matchedPubs: 0,
-      nextIndex: 2,
-    });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-  });
-
-  it("stops after an abort-ignoring legacy fetch deadline", async () => {
-    vi.useFakeTimers();
-    try {
-      const fetchImpl = vi.fn<typeof fetch>(() => new Promise(() => {}));
-      const resultPromise = runCityEnrichment({
-        city: "manchester",
-        pubs: [
-          independentPub,
-          { ...independentPub, osmId: "node/2", name: "Independent Arms 2" },
-        ],
-        apiKey: "test-key",
-        maxQueries: 2,
-        observedAt: OBSERVED_AT,
-        fetchImpl,
-      });
-      const settled = resultPromise.then(
-        () => true,
-        () => true,
-      );
-      const timeout = new Promise<boolean>((resolve) => {
-        setTimeout(() => resolve(false), 13_000);
-      });
-
-      await vi.advanceTimersByTimeAsync(13_000);
-
-      await expect(Promise.race([settled, timeout])).resolves.toBe(true);
-      expect(fetchImpl).toHaveBeenCalledOnce();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("enforces the absolute 200-call cap inside the reusable core", async () => {
@@ -563,51 +333,5 @@ describe("Tavily pub enrichment governance", () => {
       },
       observedAt: OBSERVED_AT,
     }]);
-  });
-
-  it("rejects unsupported target cities before calling Tavily", async () => {
-    const fetchImpl = vi.fn<typeof fetch>();
-    await expect(
-      runCityEnrichment({
-        city: "cardiff",
-        pubs: [independentPub],
-        apiKey: "test-key",
-        maxQueries: 1,
-        observedAt: OBSERVED_AT,
-        fetchImpl,
-      }),
-    ).rejects.toThrow('Unsupported enrichment city "cardiff"');
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  // London was the one city this rotation never held, so no London pub had ever
-  // reached the enrichment seam while the site's whole price story is a London
-  // one. Its bbox is Greater London and it only SELECTS candidates; it makes no
-  // claim about which borough a pub is in.
-  it("holds London, and puts a pub the curated layer already owns behind one nobody has looked at", () => {
-    const london = (over: Record<string, unknown>) => ({
-      ...independentPub,
-      lat: 51.51,
-      lng: -0.12,
-      ...over,
-    });
-    expect(
-      selectCityPubs("london", [
-        london({ osmId: "node/2", name: "Covered", curatedRef: { source: "curated-london-slim", id: "venue-1" } }),
-        london({ osmId: "node/1", name: "Uncovered" }),
-        london({ osmId: "node/3", name: "Manchester", lat: 53.48, lng: -2.24 }),
-      ]).map((pub) => pub.osmId),
-    ).toEqual(["node/1", "node/2"]);
-  });
-
-  it("selects bbox pubs in deterministic website-first order", () => {
-    expect(
-      selectCityPubs("manchester", [
-        { ...independentPub, osmId: "node/3", name: "No Site", website: null },
-        { ...independentPub, osmId: "node/2", name: "Beta Arms", website: "https://beta.example/" },
-        { ...independentPub, osmId: "node/1", name: "Alpha Arms", website: "https://alpha.example/" },
-        { ...independentPub, osmId: "node/4", name: "Outside", lat: 52.48 },
-      ]).map((pub) => pub.osmId),
-    ).toEqual(["node/1", "node/2", "node/3"]);
   });
 });

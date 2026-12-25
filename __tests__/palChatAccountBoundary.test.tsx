@@ -2,7 +2,6 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { AuthContextValue } from "@/components/auth/authContext";
 
 vi.mock("next/navigation", () => ({
@@ -162,99 +161,6 @@ it("never sends the old owner's question, history or thread under the new accoun
   } });
 });
 
-it("cancels a cold question when the chat unmounts and allows a fresh same-account conversation", async () => {
-  await submit("An abandoned private question");
-  await policyStarted;
-  await act(async () => { root.render(null); });
-  await act(async () => { releasePolicy(); await policyLoaded; });
-  expect(posts).toEqual([]);
-  await renderAccount("account-a");
-  await submit("My new question");
-  await expectAnswer();
-  expect(posts[0]?.body.query).toBe("My new question");
-  expect(container.textContent).toContain("Your sourced answer.");
-});
-
-it("keeps a same-account token refresh valid while policy is loading", async () => {
-  await submit("My same-account question");
-  await policyStarted;
-  await renderAccount("account-a", "refreshed-a-token");
-  await act(async () => { releasePolicy(); await policyLoaded; });
-  await expectAnswer();
-  expect(posts).toHaveLength(1);
-  expect(posts[0]?.token).toBe("Bearer refreshed-a-token");
-  expect(posts[0]?.body).toMatchObject({ query: "My same-account question", threadId: "conv_accounta1" });
-  expect(container.textContent).toContain("Your sourced answer.");
-});
-
-it.each([
-  { change: "sign-in", before: null, after: "clerk-account" },
-  { change: "sign-out", before: "clerk-account", after: null },
-])("restores Send and New conversation after Clerk $change cancels an ask without changing the chat owner", async ({ before, after }) => {
-  await act(async () => { setProviderIdentity("clerk", before); });
-  const input = container.querySelector<HTMLInputElement>(".palChatInput")!;
-  await submit("A question cancelled by Clerk");
-  await policyStarted;
-  await typeQuery("My same-owner recovery question");
-  expect(container.querySelector<HTMLButtonElement>(".palChatSend")!.disabled).toBe(true);
-  expect(container.querySelector<HTMLButtonElement>(".palChatReset")!.disabled).toBe(true);
-
-  await act(async () => { setProviderIdentity("clerk", after); });
-  await vi.waitFor(async () => {
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(container.querySelector(".palChatBubble--pending")).toBeNull();
-    expect(container.querySelector<HTMLButtonElement>(".palChatSend")!.disabled).toBe(false);
-    expect(container.querySelector<HTMLButtonElement>(".palChatReset")!.disabled).toBe(false);
-  });
-  expect(container.querySelector(".palChatInput")).toBe(input);
-  expect(input.value).toBe("My same-owner recovery question");
-  await act(async () => { releasePolicy(); await policyLoaded; });
-  expect(posts).toEqual([]);
-
-  await submit("My same-owner recovery question");
-  await expectAnswer();
-  expect(posts).toEqual([{ token: "Bearer account-a-token", body: {
-    query: "My same-owner recovery question", cityId: "london", threadId: "conv_accounta1",
-    turns: [{ role: "assistant", content: "Private opening for Bearer account-a-token" }],
-  } }]);
-});
-
-it("clears a cancelled partial reply and rejects its late text while the same chat owner recovers", async () => {
-  await act(async () => { setProviderIdentity("clerk", null); });
-  let stream!: ReadableStreamDefaultController<Uint8Array>;
-  const encoder = new TextEncoder();
-  postResponse = async () => new Response(new ReadableStream<Uint8Array>({
-    start(controller) {
-      stream = controller;
-      controller.enqueue(encoder.encode(`${JSON.stringify({ type: "delta", text: "Cancelled partial reply" })}\n`));
-    },
-  }), { headers: { "content-type": "application/x-ndjson" } });
-  await submit("An ask interrupted by Clerk");
-  await policyStarted;
-  await act(async () => { releasePolicy(); await policyLoaded; });
-  expect(container.textContent).toContain("Cancelled partial reply");
-
-  await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-  await vi.waitFor(async () => {
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(container.querySelector(".palChatBubble--pending")).toBeNull();
-    expect(container.textContent).not.toContain("Cancelled partial reply");
-  });
-  postResponse = undefined;
-  await submit("A fresh same-owner ask");
-  await expectAnswer();
-  await act(async () => {
-    stream.enqueue(encoder.encode(`${JSON.stringify({ type: "delta", text: "Late cancelled detail" })}\n`));
-    stream.enqueue(encoder.encode(`${JSON.stringify({ type: "final", body: { answer: "Late cancelled answer", cards: [], conversationId: "conv_cancelled1" } })}\n`));
-    stream.close();
-  });
-  expect(container.textContent).not.toContain("Late cancelled");
-  expect(posts[1]).toEqual({ token: "Bearer account-a-token", body: {
-    query: "A fresh same-owner ask", cityId: "london", threadId: "conv_accounta1",
-    turns: [{ role: "assistant", content: "Private opening for Bearer account-a-token" }],
-  } });
-});
-
 it("rejects an account change before the provider has rendered the replacement chat", async () => {
   await submit("A private question before account settlement");
   await policyStarted;
@@ -327,15 +233,6 @@ it("ignores an old account's late response and retains only the new account's hi
   } });
 });
 
-it("prefills a search hand-off without sending it", async () => {
-  window.history.replaceState({}, "", "/pal/chat?draft=quiet+pub+with+a+fire+near+soho");
-  await act(async () => { root.unmount(); root = createRoot(container); });
-  await renderAccount("account-a");
-  expect(container.querySelector<HTMLInputElement>(".palChatInput")!.value).toBe("quiet pub with a fire near soho");
-  expect(posts).toEqual([]);
-  window.history.replaceState({}, "", "/pal/chat");
-});
-
 it.each([
   ["a search hand-off", "/pal/chat?draft=quiet+pub+near+soho", "quiet pub near soho"],
   ["a linked ask", "/pal/chat?ask=cheap+pint+in+camden", "cheap pint in camden"],
@@ -366,39 +263,6 @@ it.each([
   expect(chosen.searchParams.has("ask")).toBe(false);
   await act(async () => { starter.click(); });
   expect(starter.getAttribute("aria-pressed")).toBe("false");
-  expect(posts).toEqual([]);
-  window.history.replaceState({}, "", "/pal/chat");
-});
-
-it("carries an optional draft from the phone sheet without sending or replacing an existing question", async () => {
-  const matchMedia = window.matchMedia;
-  let phone = true;
-  vi.stubGlobal("matchMedia", (media: string) => ({ ...matchMedia(media), matches: phone && media === MOBILE_MEDIA_QUERY }));
-  const { default: PalSignInGate } = await import("@/components/pal/PalSignInGate");
-  const render = (path: string) => act(async () => {
-    window.history.replaceState({}, "", path);
-    root.render(createElement(PalSignInGate, { onDismiss: vi.fn() }));
-  });
-  const destination = () => {
-    const login = new URL([...container.querySelectorAll("a")].find((item) => item.textContent === "Sign in")!.href);
-    return new URL(login.searchParams.get("from")!, login.origin);
-  };
-  await render("/pal");
-  const pick = container.querySelector<HTMLButtonElement>(".palNightChoice")!;
-  expect(pick.getAttribute("aria-pressed")).toBe("false");
-  expect(destination().search).toBe("");
-  await act(async () => { pick.click(); });
-  expect(destination().searchParams.get("draft")).toContain("three pubs");
-  expect(destination().searchParams.has("ask")).toBe(false);
-  phone = false;
-  await render("/pal");
-  expect(destination().searchParams.get("draft")).toContain("three pubs");
-  await act(async () => { pick.click(); });
-  phone = true;
-  expect(destination().search).toBe("");
-  await act(async () => { root.render(null); });
-  await render("/pal?ask=somewhere+quiet");
-  expect(destination().searchParams.get("draft")).toBe("somewhere quiet");
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });

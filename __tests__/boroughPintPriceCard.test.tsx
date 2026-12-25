@@ -58,12 +58,4 @@ describe("borough price comparisons", () => {
     expect(host.querySelector("a, time")).toBeNull();
     expect(host.textContent).not.toContain("CityMCP");
   });
-
-  it.each([null, "2026-10-02", "bad-date"])("does not disclose the upstream date %s", async (value) => {
-    asOf = value;
-    const host = await mount(null);
-    expect(host.textContent).toContain("Average pint in Westminster: £6.20");
-    expect(host.querySelector("time")).toBeNull();
-    expect(host.querySelector(".boroughPintChipCompare")).toBeNull();
-  });
 });

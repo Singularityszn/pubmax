@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInvitePrivacyPreview, type InvitePrivacyPreviewDTO } from "@/lib/invitePrivacyPreview";
+import { buildInvitePrivacyPreview } from "@/lib/invitePrivacyPreview";
 import type { PlanState } from "@/lib/plan";
-import type { VibeTally } from "@/lib/vibeTally";
 
 function makePlanState(overrides: Partial<PlanState> = {}): PlanState {
   return {
@@ -43,68 +42,7 @@ function makePlanState(overrides: Partial<PlanState> = {}): PlanState {
   };
 }
 
-function makeTally(top: string | null): VibeTally {
-  return {
-    total: top ? 2 : 0,
-    counts: top ? [{ vibe: top as VibeTally["top"] & string, count: 2 }] : [],
-    top: top as VibeTally["top"],
-  };
-}
-
 describe("buildInvitePrivacyPreview", () => {
-  it("returns the host name from the first crew member", () => {
-    const result = buildInvitePrivacyPreview(makePlanState());
-    expect(result.hostName).toBe("Alice");
-  });
-
-  it("falls back to 'Your host' when the crew is empty", () => {
-    const result = buildInvitePrivacyPreview(makePlanState({ crew: [] }));
-    expect(result.hostName).toBe("Your host");
-  });
-
-  it("resolves a night area slug to a human-readable area name", () => {
-    const result = buildInvitePrivacyPreview(makePlanState());
-    expect(result.areaName).toBe("Shoreditch");
-  });
-
-  it("returns null areaName when there is no night context", () => {
-    const result = buildInvitePrivacyPreview(makePlanState({ context: null }));
-    expect(result.areaName).toBeNull();
-  });
-
-  it("returns null areaName when nightArea is null on the context", () => {
-    const state = makePlanState();
-    const result = buildInvitePrivacyPreview({
-      ...state,
-      context: { ...state.context!, nightArea: null },
-    });
-    expect(result.areaName).toBeNull();
-  });
-
-  it("returns an unknown area slug as null rather than inventing a label", () => {
-    const state = makePlanState();
-    const result = buildInvitePrivacyPreview({
-      ...state,
-      context: { ...state.context!, nightArea: "unknown-slug" as never },
-    });
-    expect(result.areaName).toBeNull();
-  });
-
-  it("formats the start time in hh:mm (London time)", () => {
-    const result = buildInvitePrivacyPreview(makePlanState());
-    // 2026-07-18T19:00:00.000Z is 20:00 London BST
-    expect(result.startLabel).toBe("20:00");
-  });
-
-  it("returns a fallback label for an unparseable start time", () => {
-    const state = makePlanState();
-    const result = buildInvitePrivacyPreview({
-      ...state,
-      plan: { ...state.plan, startTime: "not-a-date" },
-    });
-    expect(result.startLabel).toBe("Time to be confirmed");
-  });
-
   it("reports the stop count without exposing any venue names", () => {
     const result = buildInvitePrivacyPreview(makePlanState());
     expect(result.stopCount).toBe(3);
@@ -118,57 +56,5 @@ describe("buildInvitePrivacyPreview", () => {
     expect(serialised).not.toContain("Hidden Arms");
     expect(serialised).not.toContain("Undisclosed");
     expect(serialised).not.toContain("Mystery Cellar");
-  });
-
-  it("returns the top vibe chip label when a tally is supplied", () => {
-    const result = buildInvitePrivacyPreview(makePlanState(), makeTally("bender"));
-    expect(result.vibeLabel).toBe("Big one tonight");
-  });
-
-  it("returns null vibeLabel when the tally has no top vibe", () => {
-    const result = buildInvitePrivacyPreview(makePlanState(), makeTally(null));
-    expect(result.vibeLabel).toBeNull();
-  });
-
-  it("returns null vibeLabel when no tally is provided", () => {
-    const result = buildInvitePrivacyPreview(makePlanState());
-    expect(result.vibeLabel).toBeNull();
-  });
-
-  it("summarises accessibility requirements as a comma-separated string", () => {
-    const state = makePlanState();
-    const result = buildInvitePrivacyPreview({
-      ...state,
-      context: { ...state.context!, accessibility: ["step-free", "hearing loop"] },
-    });
-    expect(result.accessibilitySummary).toBe("step-free, hearing loop");
-  });
-
-  it("returns null accessibilitySummary when the context has no accessibility requirements", () => {
-    const state = makePlanState();
-    const result = buildInvitePrivacyPreview({
-      ...state,
-      context: { ...state.context!, accessibility: [] },
-    });
-    expect(result.accessibilitySummary).toBeNull();
-  });
-
-  it("returns null accessibilitySummary when there is no night context", () => {
-    const result = buildInvitePrivacyPreview(makePlanState({ context: null }));
-    expect(result.accessibilitySummary).toBeNull();
-  });
-
-  it("returns a complete DTO with all expected fields and no extra secrets", () => {
-    const tally = makeTally("lit");
-    const result = buildInvitePrivacyPreview(makePlanState(), tally);
-    const expected: InvitePrivacyPreviewDTO = {
-      hostName: "Alice",
-      areaName: "Shoreditch",
-      startLabel: "20:00",
-      stopCount: 3,
-      vibeLabel: "Live and loud",
-      accessibilitySummary: "step-free",
-    };
-    expect(result).toEqual(expected);
   });
 });

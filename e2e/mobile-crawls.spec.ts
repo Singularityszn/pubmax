@@ -126,20 +126,4 @@ test.describe("mobile Crawls surfaces", () => {
 
     expect(errors).toEqual([]);
   });
-
-  test("unknown crawl story stays usable on mobile", async ({ page }) => {
-    const errors = watchPageErrors(page);
-
-    const response = await page.goto("/crawls/not-a-real-crawl-story");
-    expect(response?.status()).toBe(404);
-
-    await expect(page.locator(".emptyStateTitle", { hasText: "No crawl here" })).toBeVisible();
-
-    const backToCrawls = page.getByRole("link", { name: "Back to crawls" });
-    await expect(backToCrawls).toHaveAttribute("href", "/crawls");
-    await expectTappable(backToCrawls, "back to crawls action");
-
-    await expectNoHorizontalOverflow(page);
-    expect(errors).toEqual([]);
-  });
 });

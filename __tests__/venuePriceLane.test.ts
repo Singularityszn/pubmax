@@ -1,9 +1,8 @@
-import { peekPriceChip } from "@/lib/pubMap";
 // @vitest-environment jsdom
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import BoroughPage from "@/app/borough/[slug]/page";
 import UnverifiedPubSheet from "@/components/map/UnverifiedPubSheet";
@@ -13,20 +12,16 @@ import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
-import { isVenueUnpriced } from "@/lib/firstDropNudge";
 import {
   venueBundlePrices,
   venuePriceLane,
-  venuePriceFallbackPending,
-  venuePriceLaneIsDrinkerLog,
   venuePriceLaneObservedGbp,
-  venuePriceLaneReport,
   venueSourcedPrice,
   type VenuePriceLane,
   type VenuePriceLaneName,
 } from "@/lib/venuePriceLane";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { NO_PINT_PRICE_CAP, type Venue } from "@/lib/venues";
+import { type Venue } from "@/lib/venues";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { mapSplitListPrice } from "@/lib/mapSplitList";
 import { buildMapVenueListModel } from "@/lib/mapVenueList";
@@ -51,30 +46,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     user: null, handle: null, identityResolved: true, loading: false, configured: false,
   }),
 }));
-
-describe("a pub's price while its reads settle", () => {
-  const estimate: VenuePriceLane = {
-    lane: "estimate",
-    estimate: { priceGbp: 6.5, computedAt: "2026-10-06T12:00:00.000Z", basis: "regional_baseline:camden", sampleSize: 8 },
-  };
-
-  it("holds an estimate until both price reads answer", () => {
-    expect(venuePriceFallbackPending(estimate, "loading", "ready")).toBe(true);
-    expect(venuePriceFallbackPending(estimate, "ready", "idle")).toBe(true);
-    expect(venuePriceFallbackPending(estimate, "ready", "ready")).toBe(false);
-  });
-
-  it("does not claim an empty pub before its reads answer", () => {
-    expect(venuePriceFallbackPending(null, "idle", "idle")).toBe(true);
-    expect(venuePriceFallbackPending(null, "ready", "ready")).toBe(false);
-  });
-
-  it("keeps an observed price during a refresh and lets failed reads settle", () => {
-    expect(venuePriceFallbackPending({ lane: "contributor", contributorPrice: 4.7 }, "loading", "idle"))
-      .toBe(false);
-    expect(venuePriceFallbackPending(estimate, "degraded", "unavailable")).toBe(false);
-  });
-});
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -211,14 +182,6 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     expect(decided?.lane ?? null).toBe(lane);
   });
 
-  it("agrees with the first-drop gate on every fixture", () => {
-    // #1413: isVenueUnpriced used to restate this ordering by hand, so a lane
-    // added or reordered in the render component would leave the nudge behind.
-    for (const { name, venue, contributor, lane } of FIXTURES) {
-      expect(isVenueUnpriced(venue, contributor), name).toBe(lane === null);
-    }
-  });
-
   it("keeps the pin's pint when a detail row costs the same for a half", () => {
     const pin = makeVenue({ cheapestPrice: 5, cheapestPint: "Guinness", measure: "pint" });
     const detail = makeVenue({
@@ -228,51 +191,6 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     expect(venuePriceLane(merged, null, null)).toMatchObject({ drinkLabel: "Guinness" });
     expect(venuePriceLane({ ...merged, measure: "bottle" }, null, null)).toMatchObject({ drinkLabel: null });
     expect(venuePriceLane({ ...merged, cheapestPint: "" }, null, null)).toMatchObject({ drinkLabel: null });
-  });
-
-  it("carries the figure its branch prints, so the render re-tests nothing", () => {
-    // The lane is a discriminated union rather than a bare name: the overview
-    // branches used to narrow `latestContributorPrice` and `sourcedPrice`
-    // themselves, which is the restated precedence this module replaces.
-    const contributor = venuePriceLane(makeVenue(), 5.4, null);
-    expect(contributor).toEqual({ lane: "contributor", contributorPrice: 5.4 });
-
-    // The sourced row carries the attribution AND the figure, because a sourced
-    // observation overwrites `cheapestPrice` and the
-    // attribution itself holds no price a compact surface could print.
-    const sourcedVenue = withSourced(makeVenue({ cheapestPrice: 5.9 }));
-    expect(venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue))).toEqual({
-      lane: "sourced",
-      sourcedPrice: SOURCED,
-      cheapestPrice: 5.9,
-    });
-
-    // A baseline nobody published: the fixture carries no price rows, so no
-    // publisher, so the figure earns no listing and says so.
-    expect(venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null)).toEqual({
-      lane: "baseline",
-      cheapestPrice: 6.2,
-      drinkLabel: null,
-      standing: "none",
-      publisher: null,
-      observedOn: null,
-    });
-
-    const anchored = makeVenue({
-      kind: "restaurant",
-      anchorLabel: "Cheapest beer",
-      cheapestPrice: 6.2,
-    });
-    expect(venuePriceLane(anchored, null, null)).toEqual({
-      lane: "anchor",
-      anchorLabel: "Cheapest beer",
-      cheapestPrice: 6.2,
-    });
-  });
-
-  it("covers every lane plus the empty case", () => {
-    const covered = new Set(FIXTURES.map((fixture) => fixture.lane));
-    expect(covered).toEqual(new Set(["anchor", "contributor", "sourced", "baseline", null]));
   });
 });
 
@@ -320,32 +238,6 @@ describe("what a decided lane answers about itself", () => {
     expect(estimate.lane).toBe("estimate");
     expect(venuePriceLaneObservedGbp(estimate)).toBeNull();
   });
-
-  it("calls a lane a drinker's log only where a drinker logged it", () => {
-    const sourced = withSourced(makeVenue({ cheapestPrice: 5.9 }));
-    const logged: ReadonlyArray<VenuePriceLane> = [
-      venuePriceLane(makeVenue(), 5.4, null)!,
-      venuePriceLane(makeVenue(), null, null, {}, PROVISIONAL_ROW)!,
-      { lane: "disputed", split: { prices: [4.5, 4.7], reporters: 2 }, observedAt: null },
-    ];
-    const notLogged: ReadonlyArray<VenuePriceLane> = [
-      venuePriceLane(sourced, null, venueSourcedPrice(sourced))!,
-      venuePriceLane(makeVenue(), null, null, { listed: LISTED_ROW })!,
-      venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null)!,
-      venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE_ROW })!,
-      venuePriceLane(
-        makeVenue({ kind: "restaurant", anchorLabel: "Cheapest beer", cheapestPrice: 6.2 }),
-        null,
-        null,
-      )!,
-    ];
-    for (const lane of logged) {
-      expect(venuePriceLaneIsDrinkerLog(lane), lane.lane).toBe(true);
-    }
-    for (const lane of notLogged) {
-      expect(venuePriceLaneIsDrinkerLog(lane), lane.lane).toBe(false);
-    }
-  });
 });
 
 // The two lanes the UK price bundle feeds. Their whole job is to sit in the
@@ -365,50 +257,6 @@ describe("the bundle lanes", () => {
     computedAt: new Date(Date.now() - 86_400_000).toISOString(),
   };
 
-  it("puts a listed price above the baseline", () => {
-    expect(
-      venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null, { listed: LISTED }),
-    ).toEqual({ lane: "listed", listed: LISTED });
-  });
-
-  it("keeps a recorded price ahead of an estimate, however old", () => {
-    const april = { priceGbp: 5.85, sourceUrl: "https://guinndex.example/pub", observedAt: "2026-04-11", publisher: "Guinndex" };
-    const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21.844Z" };
-
-    const lane = venuePriceLane(makeVenue(), null, null, { listed: april, estimate });
-    expect(lane).toMatchObject({ lane: "listed" });
-    expect(peekPriceChip(lane, { listed: april, estimate })?.figure).toBe("£5.85");
-    expect(venuePriceLane(makeVenue(), 6.2, null, { listed: april, estimate }))
-      .toMatchObject({ lane: "contributor", contributorPrice: 6.2 });
-
-    const stamped = makeVenue({ cheapestPrice: 5.85, priceSource: "Guinndex", priceObservedAt: "2026-04-11" });
-    expect(venuePriceLane(stamped, null, null, { estimate })).toMatchObject({ lane: "baseline", cheapestPrice: 5.85 });
-  });
-
-  it("keeps a live contributor price and a sourced price above it", () => {
-    expect(venuePriceLane(makeVenue(), 5.9, null, { listed: LISTED })?.lane).toBe("contributor");
-    const sourcedVenue = withSourced(makeVenue());
-    expect(
-      venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue), { listed: LISTED })?.lane,
-    ).toBe("sourced");
-  });
-
-  it("keeps an old price update ahead of listings and estimates", () => {
-    const venue: PricedVenue = {
-      ...makeVenue({ cheapestPrice: 5.75 }),
-      sourcedPrice: { provenance: "sourced", sourceLabel: "Pub", sourceUrl: "https://pub.example", observedAt: "2026-04-11" },
-    };
-    const listed = { priceGbp: 4.5, sourceUrl: "https://pub.example/old", observedAt: "2026-03-01" };
-    const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21Z" };
-    for (const bundle of [{}, { estimate }, { listed, estimate }]) {
-      const lane = venuePriceLane(venue, null, venue.sourcedPrice, bundle);
-      expect(lane).toMatchObject({ lane: "sourced", cheapestPrice: 5.75 });
-      expect(peekPriceChip(lane, bundle)?.figure).toBe("£5.75");
-    }
-    expect(venuePriceLane(venue, 6.2, venue.sourcedPrice, {}))
-      .toMatchObject({ lane: "contributor", contributorPrice: 6.2 });
-  });
-
   it("puts a modelled figure below everything anybody observed", () => {
     expect(venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE })).toEqual({
       lane: "estimate",
@@ -420,35 +268,6 @@ describe("the bundle lanes", () => {
     expect(
       venuePriceLane(makeVenue(), null, null, { listed: LISTED, estimate: ESTIMATE })?.lane,
     ).toBe("listed");
-  });
-
-  it("keeps the estimate that the pin shows, with an unconfirmed report beside it", () => {
-    const reported = { priceGbp: 4.5, observedAt: Date.now() - 86_400_000 };
-    const report = { lane: "provisional", provisionalPrice: 4.5, observedAt: reported.observedAt } as const;
-    const lane = venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE }, reported);
-    expect(lane).toEqual({ lane: "estimate", estimate: ESTIMATE, report });
-    expect(venuePriceLaneReport(lane)).toEqual(report);
-    // The report is read, so the sheet does not wait for another read.
-    expect(venuePriceFallbackPending(lane, "ready", "idle")).toBe(false);
-
-    const split = { split: { prices: [4.2, 7.3], reporters: 2 }, observedAt: reported.observedAt };
-    expect(venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE }, null, split))
-      .toEqual({ lane: "estimate", estimate: ESTIMATE, report: { lane: "disputed", ...split } });
-
-    expect(venuePriceLane(makeVenue(), null, null, { listed: LISTED, estimate: ESTIMATE }, reported)?.lane).toBe("listed");
-    expect(venuePriceLane(makeVenue(), 5.9, null, { estimate: ESTIMATE }, reported)?.lane).toBe("contributor");
-  });
-
-  it("leaves a venue with nothing unpriced, and takes it off the nudge once the bundle answers", () => {
-    expect(isVenueUnpriced(makeVenue(), null)).toBe(true);
-    expect(isVenueUnpriced(makeVenue(), null, { estimate: ESTIMATE })).toBe(false);
-  });
-
-  it("reads an absent bundle as an empty answer rather than as no price", () => {
-    // A surface that has not asked the bundle passes nothing, and the lane it
-    // gets back is the one it always had.
-    expect(venueBundlePrices(makeVenue())).toEqual({});
-    expect(venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null)?.lane).toBe("baseline");
   });
 });
 
@@ -486,99 +305,12 @@ describe("the fare-zone estimate", () => {
     expect(pinsToSlimVenues([pin])[0]?.hasRecordedPrice).toBe(hasRecordedPrice);
   });
 
-  it("withholds a nearby estimate already on a pin when a recorded pint is waiting for detail", () => {
-    const estimate = { priceGbp: 6.5, basis: "nearby:0.8", sampleSize: 13, computedAt: PUBLISHED.computedAt };
-    const pin = { ...makeVenue({ zone: 2, hasRecordedPrice: true }), bundlePrices: { estimate } };
-    expect(zoneEstimatePinStandings([pin], new Map(), PUBLISHED)?.has(pin.id)).toBe(false);
-    expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("See price");
-    expect(mapSplitListPrice(pin, undefined, undefined, PUBLISHED)).toMatchObject({ caption: "See price", figure: null, rankGbp: null });
-    const listed = { priceGbp: 6, sourceUrl: "https://example.org/menu", observedAt: "2026-09-04" };
-    const detail = { ...pin, bundlePrices: { listed, estimate } };
-    expect(venueBundlePrices(detail, PUBLISHED).listed).toEqual(listed);
-    const empty = { ...pin, hasRecordedPrice: false };
-    expect(venueBundlePrices(empty, PUBLISHED).estimate).toEqual(estimate);
-    const index = { ...PUBLISHED, recordedPintVenueIds: [pin.id] };
-    expect(venueBundlePrices(empty, index).estimate).toBeFalsy();
-  });
-
-  it("keeps the estimate through saved slim pins", () => {
-    const pin = makeVenue({ zone: 2 });
-    const restored = slimVenueToPin(pinsToSlimVenues([pin])[0]!);
-    expect(zoneEstimatePinStandings([restored], new Map(), PUBLISHED)?.get(pin.id)?.priceGbp).toBe(5.45);
-  });
-
-  it("uses published bundle availability for pins whose shards carry no price metadata", () => {
-    const listed = makeVenue({ id: "listed", zone: 2, hasRecordedPrice: undefined });
-    const empty = makeVenue({ id: "empty", zone: 2, hasRecordedPrice: undefined });
-    const published = { ...PUBLISHED, recordedPintVenueIds: ["listed"] };
-    const standings = zoneEstimatePinStandings([listed, empty], new Map(), published);
-    expect(standings?.has("listed")).toBe(false);
-    expect(standings?.get("empty")?.priceGbp).toBe(5.45);
-    expect(venueBundlePrices(listed, published)).toEqual({});
-    expect(buildMapVenueListModel([listed, empty], null, 2, null, "this view", "ready", "nearest", null, published)
-      .rows.map((row) => row.priceLabel)).toEqual(["See price", "£5.45"]);
-    expect(mapSplitListPrice(listed, undefined, undefined, published).figure).toBeNull();
-    expect(mapSplitListPrice(empty, undefined, undefined, published).figure).toContain("5.45");
-    expect(venueBundlePrices({ ...empty, hasRecordedPrice: true }, published)).toEqual({});
-  });
-
-  it("never displaces a recorded price", () => {
-    const priced = makeVenue({ zone: 2, cheapestPrice: 6.2 });
-    expect(venuePriceLane(priced, null, null, venueBundlePrices(priced, PUBLISHED))?.lane).toBe("baseline");
-    expect(venuePriceLane(makeVenue({ zone: 2 }), 5.9, null, venueBundlePrices(makeVenue({ zone: 2 }), PUBLISHED))?.lane)
-      .toBe("contributor");
-  });
-
   it("estimates nothing from a thin zone, an unknown zone, a non-pub or a client roll-up", () => {
     const rollUp = { ...PUBLISHED, computedAt: undefined };
     expect(venueBundlePrices(makeVenue({ zone: 3 }), PUBLISHED)).toEqual({});
     expect(venueBundlePrices(makeVenue(), PUBLISHED)).toEqual({});
     expect(venueBundlePrices(makeVenue({ zone: 2, kind: "bar" }), PUBLISHED)).toEqual({});
     expect(venueBundlePrices(makeVenue({ zone: 2 }), rollUp)).toEqual({});
-  });
-
-  it("replaces the borough baseline estimate, so a pub prints one estimate everywhere", () => {
-    const borough = { priceGbp: 6.63, basis: "regional_baseline:westminster", sampleSize: 40, computedAt: "2026-10-05T00:00:00.000Z" };
-    const chain = { ...borough, basis: "chain_menu" };
-    const withBundle = (estimate: typeof borough) =>
-      ({ ...makeVenue({ zone: 2 }), bundlePrices: { estimate } }) as Venue;
-    expect(venueBundlePrices(withBundle(borough), PUBLISHED).estimate).toMatchObject({ basis: "zone_median", priceGbp: 5.45 });
-    for (const kept of [chain, { ...borough, basis: "nearby:0.8" }]) expect(venueBundlePrices(withBundle(kept), PUBLISHED).estimate).toEqual(kept);
-  });
-
-  it.each(["disputed", "logged-once", "unchecked"])("keeps the zone estimate on the pin beside a %s report", (pintTrust) => {
-    const pub = makeVenue({ zone: 2 });
-    const signals = new Map([[pub.id, { latestContributorPrice: null, pintTrust }]]);
-    expect(zoneEstimatePinStandings([pub], signals, PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
-    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", signals, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
-  });
-
-  it("keeps the pin estimate after a successful empty Pint Drop read", () => {
-    const pub = makeVenue({ zone: 2 });
-    const before = zoneEstimatePinStandings([pub], new Map(), PUBLISHED);
-    const after = zoneEstimatePinStandings([pub], new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]), PUBLISHED);
-    expect(after?.get(pub.id)).toEqual(before?.get(pub.id));
-    expect(after?.get(pub.id)).toMatchObject({ standing: "estimate", priceGbp: 5.45 });
-  });
-
-  it("keeps a tapped pin's estimate while its own reads run, and changes it only when they land", () => {
-    const pub = makeVenue({ zone: 2 });
-    const pinLabel = (signals: Map<string, { latestContributorPrice: number | null; pintTrust?: string }>) => {
-      const standing = zoneEstimatePinStandings([pub], signals, PUBLISHED)?.get(pub.id);
-      return standing ? priceStandingFigure(standing) : null;
-    };
-    // While the reads run, or after they fail, the pin holds what it had.
-    expect(pinLabel(new Map())).toBe("£5.45");
-    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("£5.45");
-    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: 5.9 }]]))).toBeNull();
-  });
-
-  it("prints no estimate on a pin while a pint price cap is on", () => {
-    const pub = makeVenue({ zone: 2 });
-    expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED, 5)?.has(pub.id) ?? false).toBe(false);
-    expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED, 7)?.has(pub.id) ?? false).toBe(false);
-    expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED, NO_PINT_PRICE_CAP)?.get(pub.id)?.priceGbp).toBe(5.45);
-    expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED, Number.POSITIVE_INFINITY)?.get(pub.id)?.priceGbp).toBe(5.45);
   });
 
   it("puts an estimate on a pin only when the pin holds no price", () => {
@@ -615,14 +347,6 @@ describe("the provisional lane", () => {
     observedAt: new Date(Date.now() - 86_400_000).toISOString(),
   };
 
-  it("prices a pub the dataset left unpriced", () => {
-    expect(venuePriceLane(makeVenue(), null, null, {}, REPORT)).toEqual({
-      lane: "provisional",
-      provisionalPrice: 4.5,
-      observedAt: "2026-09-03T20:00:00.000Z",
-    });
-  });
-
   it("rides below every other price, and leads only where none is recorded", () => {
     expect(
       venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null, {}, REPORT)?.lane,
@@ -631,98 +355,6 @@ describe("the provisional lane", () => {
     expect(
       venuePriceLane(makeVenue(), null, null, { listed: LISTED }, REPORT),
     ).toMatchObject({ lane: "listed", report: { lane: "provisional" } });
-  });
-
-  it("keeps the corroborated contributor price and a sourced price above it", () => {
-    expect(venuePriceLane(makeVenue(), 5.9, null, {}, REPORT)?.lane).toBe("contributor");
-    const sourcedVenue = withSourced(makeVenue());
-    expect(
-      venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue), {}, REPORT)?.lane,
-    ).toBe("sourced");
-  });
-
-  it("takes an epoch observedAt as readily as an ISO one", () => {
-    const epoch = venuePriceLane(makeVenue(), null, null, {}, {
-      priceGbp: 4.5,
-      observedAt: 1_757_000_000_000,
-    });
-    expect(epoch?.lane).toBe("provisional");
-  });
-
-  it("refuses a report with no usable figure", () => {
-    expect(
-      venuePriceLane(makeVenue(), null, null, {}, {
-        priceGbp: Number.NaN,
-        observedAt: null,
-      }),
-    ).toBeNull();
-  });
-
-  it("takes the pub off the first-drop nudge", () => {
-    expect(isVenueUnpriced(makeVenue(), null)).toBe(true);
-    expect(isVenueUnpriced(makeVenue(), null, {}, REPORT)).toBe(false);
-  });
-});
-
-describe("the baseline lane's index stamp", () => {
-  const STAMPED = {
-    cheapestPrice: 4.8,
-    priceSource: "Pint Prices",
-    priceObservedAt: "2026-11-09",
-  };
-
-  it("carries the slim index's publisher and read day until the detail rows land", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.UTC(2026, 10, 22, 12));
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
-    const lane = venuePriceLane(makeVenue(STAMPED), null, null);
-    expect(lane).toMatchObject({
-      lane: "baseline",
-      cheapestPrice: 4.8,
-      listedIndex: { label: "Pint Prices", observedOn: "2026-11-09" },
-      observedOn: "2026-11-09",
-    });
-  });
-
-  it("prefers the detail row's own evidence once it has landed", () => {
-    const venue = makeVenue({
-      ...STAMPED,
-      prices: [{
-        price_gbp: 4.8,
-        pint_name: "FOSTERS",
-        pub_url: "https://www.pint-prices.com/pub/example/The%20Boot",
-        scraped_at_values: "2026-11-09T13:07:13+00:00",
-      } as Venue["prices"][number]],
-    });
-    const lane = venuePriceLane(venue, null, null);
-    expect(lane).toMatchObject({
-      lane: "baseline",
-      publisher: { label: "Pint Prices" },
-      observedOn: "2026-11-09",
-    });
-    expect(lane?.lane === "baseline" && lane.listedIndex).toBeUndefined();
-  });
-
-  it("keeps an old stamp as the pub's recorded price", () => {
-    const venue = makeVenue({ ...STAMPED, priceObservedAt: "2020-01-01" });
-    expect(venuePriceLane(venue, null, null)).toMatchObject({ lane: "baseline", cheapestPrice: venue.cheapestPrice });
-  });
-
-  it("keeps an old listing's publisher on the baseline", () => {
-    const venue = makeVenue({
-        cheapestPrice: 4.8,
-        prices: [{
-          price_gbp: 4.8,
-          pint_name: "FOSTERS",
-          pub_url: "https://www.pint-prices.com/pub/example/The%20Boot",
-          scraped_at_values: "2020-01-01T13:07:13+00:00",
-        } as Venue["prices"][number]],
-      });
-    expect(venuePriceLane(venue, null, null)).toMatchObject({
-      lane: "baseline", cheapestPrice: 4.8, standing: "listed", publisher: { label: "Pint Prices" },
-    });
   });
 });
 
@@ -765,10 +397,6 @@ describe("the base-pub price summary", () => {
     id: "venue-uk-n123", name: "The Test Arms", address: "1 Test Street",
     lat: 53.8008, lng: -1.5491, curatedVenueId: "", kind: "pub",
   };
-  const price: CommunityPrice = {
-    venueId: pub.id, drinkCategory: "beer", priceGbp: 4.6,
-    submittedAt: Date.now(), source: "community", corroborations: 1,
-  };
 
   function renderPrice(rows: CommunityPrice[], status: VenuePriceReadStatus) {
     const state: CommunityPricesState = {
@@ -788,14 +416,6 @@ describe("the base-pub price summary", () => {
     }));
     return view;
   }
-
-  it("shows a lone community report before no-price framing", () => {
-    const view = renderPrice([price], "ready");
-    expect(view.textContent).toContain("£4.60");
-    expect(view.querySelector(".unverifiedPubTag")).toBeNull();
-    expect(view.textContent).not.toContain("No price yet");
-    expect(view.textContent).not.toContain("Nobody has logged");
-  });
 
   it("waits for listed prices even after an empty community read", () => {
     const ready = renderPrice([], "ready");

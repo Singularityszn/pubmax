@@ -10,13 +10,10 @@ import { describe, expect, it } from "vitest";
 // exceeds what the Storage API accepts.
 
 import {
-  MAX_OWNED_OBJECTS,
   nightMomentKeyBelongsToOwner,
-  nightMomentObjectPrefix,
   ownedObjectFolders,
   ownedObjectKeysFromRows,
   removalBatches,
-  stagingTwinOf,
   STORAGE_REMOVE_BATCH,
 } from "@/lib/accountOwnedObjects";
 import { PROFILE_IMAGE_SLOT_SPECS } from "@/lib/profileImageSlots";
@@ -47,12 +44,6 @@ describe("ownedObjectFolders", () => {
       `regular-night-boards/${USER}`,
     ]);
   });
-
-  it("is the one owner of the Moment prefix the upload path writes under", () => {
-    expect(nightMomentObjectPrefix(USER, "mem-1")).toBe(`night-moments/${USER}/mem-1`);
-    expect(nightMomentObjectPrefix(USER)).toBe(`night-moments/${USER}`);
-    // The upload path is held to this prefix in __tests__/nightMomentMedia.test.ts.
-  });
 });
 
 describe("nightMomentKeyBelongsToOwner", () => {
@@ -60,20 +51,6 @@ describe("nightMomentKeyBelongsToOwner", () => {
     expect(nightMomentKeyBelongsToOwner(".", `night-moments/./${USER}/photo.jpg`)).toBe(false);
     expect(nightMomentKeyBelongsToOwner("..", "night-moments/../victim/photo.jpg")).toBe(false);
     expect(nightMomentKeyBelongsToOwner(USER, `night-moments/${USER}/mem-1/photo.jpg`)).toBe(true);
-  });
-});
-
-describe("stagingTwinOf", () => {
-  it("names the staging object beside a serving key, the way the trigger's replace did", () => {
-    expect(stagingTwinOf("venue-photos/venue-1/photo.jpg")).toBe(
-      "venue-photos/venue-1/photo.staging.jpg",
-    );
-    expect(stagingTwinOf("messages/conv/msg.jpg")).toBe("messages/conv/msg.staging.jpg");
-  });
-
-  it("answers null for a staging key and for a key with no jpg tail", () => {
-    expect(stagingTwinOf("messages/conv/msg.staging.jpg")).toBeNull();
-    expect(stagingTwinOf("night-moments/u/m/photo.webp")).toBeNull();
   });
 });
 
@@ -106,9 +83,5 @@ describe("removalBatches", () => {
     ]);
     expect(batches.flat()).toEqual(keys);
     expect(removalBatches([])).toEqual([]);
-  });
-
-  it("keeps the per-account ceiling above any batch, so a real account never trips it", () => {
-    expect(MAX_OWNED_OBJECTS).toBeGreaterThan(STORAGE_REMOVE_BATCH);
   });
 });

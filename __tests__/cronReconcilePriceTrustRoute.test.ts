@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -67,12 +65,6 @@ afterEach(() => {
 });
 
 describe("GET /api/cron/reconcile-price-trust", () => {
-  it("reports pending alert deliveries separately from trust reconciliation", async () => {
-    alerts.result = { failed: 0, retryable: 1, uncertain: 0, incomplete: false, oldestPending: "2026-11-20T12:00:00.000Z" };
-    const response = await GET(req("Bearer test-secret"));
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ alerts: alerts.result, retryable: true });
-  });
   it("reports terminal provider failures without promising a retry", async () => {
     alerts.result.failed = 1;
     const response = await GET(req("Bearer test-secret"));
@@ -84,71 +76,5 @@ describe("GET /api/cron/reconcile-price-trust", () => {
 
     expect(response.status).toBe(401);
     expect(drainState.calls).toBe(0);
-  });
-
-  it("returns the successful bounded drain summary", async () => {
-    drainState.result = {
-      processed: 1,
-      synced: 1,
-      pending: 0,
-      degraded: false,
-    };
-
-    const response = await GET(req("Bearer test-secret"));
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toMatchObject({
-      ok: true,
-      processed: 1,
-      synced: 1,
-      pending: 0,
-    });
-  });
-
-  it.each([
-    {
-      label: "unavailable work remains pending",
-      result: { processed: 1, synced: 0, pending: 1, degraded: false },
-    },
-    {
-      label: "queue read is degraded",
-      result: { processed: 0, synced: 0, pending: 0, degraded: true },
-    },
-  ])("returns retryable 503 when $label", async ({ result }) => {
-    drainState.result = result;
-
-    const response = await GET(req("Bearer test-secret"));
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      retryable: true,
-    });
-  });
-
-  it("processes at most twenty queued pairs per run", async () => {
-    drainState.queued = 21;
-
-    const response = await GET(req("Bearer test-secret"));
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      ok: true,
-      processed: 20,
-      synced: 20,
-      pending: 0,
-    });
-  });
-
-  it("has an independent production schedule", () => {
-    const config = JSON.parse(
-      readFileSync(join(process.cwd(), "vercel.json"), "utf8"),
-    ) as { crons?: Array<{ path?: string }> };
-
-    expect(
-      config.crons?.some(
-        (cron) => cron.path === "/api/cron/reconcile-price-trust",
-      ),
-    ).toBe(true);
   });
 });

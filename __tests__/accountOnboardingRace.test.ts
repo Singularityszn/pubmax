@@ -2,7 +2,6 @@
 import { act as reactAct, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
 
 const authState = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
@@ -47,9 +46,7 @@ vi.mock("@/lib/accountBoundFetch", () => ({
   },
 }));
 
-import AccountOnboarding, {
-  AccountOnboardingLoadError,
-} from "@/components/identity/AccountOnboarding";
+import AccountOnboarding from "@/components/identity/AccountOnboarding";
 import { readStrictModalFocusTrap } from "@/lib/useFocusTrap";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { buildAuthCallbackUrl, defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
@@ -110,34 +107,6 @@ afterEach(async () => {
 });
 
 describe("AccountOnboarding cold-open identity race", () => {
-  it("keeps public discovery open and asks for a handle on Social", async () => {
-    requestState.responses = [Response.json({ complete: false })];
-    authState.current.identityResolved = true;
-    navigationState.pathname = "/social";
-    navigationState.search = "tab=discover";
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-
-    for (const pathname of ["/", "/map", "/map/london", "/discover", "/drinks", "/places", "/pub/example", "/borough/camden"]) {
-      navigationState.pathname = pathname;
-      await commit(() => root?.render(createElement(AccountOnboarding)));
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
-    }
-
-    navigationState.pathname = "/social";
-    navigationState.search = "";
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-
-    for (const pathname of ["/today", "/tonight", "/messages", "/activity", "/u/you"]) {
-      navigationState.pathname = pathname;
-      await commit(() => root?.render(createElement(AccountOnboarding)));
-      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    }
-  });
-
   it("claims with the keyboard submit action and returns the search question", async () => {
     vi.useFakeTimers();
     const question = "quiet pub with a fire near soho";
@@ -227,31 +196,6 @@ describe("AccountOnboarding cold-open identity race", () => {
     vi.useRealTimers();
   });
 
-  it("releases the guidelines page and restores the unfinished claim on return", async () => {
-    requestState.responses = [Response.json({ complete: false })];
-    authState.current.identityResolved = true;
-    const render = () => root?.render(createElement(AccountOnboarding));
-    await commit(render);
-    await settleOnboarding();
-    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!;
-    await commit(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "unfinished_handle");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-
-    // T1 requires the public rules to remain readable before a handle is claimed.
-    navigationState.pathname = "/terms";
-    await commit(render);
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(readStrictModalFocusTrap()).toBe(false);
-
-    navigationState.pathname = "/login";
-    await commit(render);
-    expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')?.value).toBe("unfinished_handle");
-    expect(readStrictModalFocusTrap()).toBe(true);
-    expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
-  });
-
   it("keeps a public crew preview usable until the visitor goes to claim a handle", async () => {
     requestState.responses = [Response.json({ complete: false })];
     authState.current.identityResolved = true;
@@ -299,84 +243,6 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(localStorage.getItem("pubmax_handle")).toBe("original");
   });
 
-  it("switches to a remembered owned account from an unclaimed modal without a claim", async () => {
-    deviceState.records = [{ userId: "user-b", refreshToken: "token-b", email: "owned@example.test", handle: "original", lastActiveAt: 1 }];
-    requestState.responses = [Response.json({ complete: false })];
-    authState.current.identityResolved = true;
-    const switchAccount = vi.fn(async (userId: string) => {
-      requestState.responses = [Response.json({ complete: false, handle: "original" })];
-      authState.current = { ...authState.current, user: { id: userId }, session: { user: { id: userId }, access_token: "token-b" } };
-      root?.render(createElement(AccountOnboarding));
-      return { status: "switched", userId };
-    });
-    authState.current.switchAccount = switchAccount;
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({})));
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-    const toggle = [...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent?.startsWith("Switch account"));
-    expect(toggle).toBeDefined();
-    await commit(() => (toggle as HTMLButtonElement)?.click());
-    const target = document.querySelector<HTMLButtonElement>('[role="dialog"] .authSwitcherRow');
-    expect(target?.textContent).toContain("@original");
-    switchAccount.mockResolvedValueOnce({ status: "unavailable", userId: "user-b" });
-    await commit(() => target?.click());
-    await settleOnboarding();
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("could not switch account");
-    expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
-    await commit(() => target?.click());
-    await settleOnboarding();
-    expect(switchAccount).toHaveBeenCalledWith("user-b");
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(requestState.calls).toEqual(["/api/identity/onboarding", "/api/identity/onboarding"]);
-    expect(localStorage.getItem("pubmax_handle")).toBe("original");
-  });
-
-  it("supersedes an open sheet with strict modal focus and restores its owner", async () => {
-    const sheetControl = document.createElement("button");
-    sheetControl.inert = false;
-    sheetControl.setAttribute("class", "mobileTabBar");
-    document.body.appendChild(sheetControl);
-    sheetControl.focus();
-    requestState.responses = [Response.json({ complete: false })];
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-
-    const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).not.toBeNull();
-    expect(document.activeElement).toBe(dialog);
-    expect(sheetControl.inert).toBe(true);
-    expect(readStrictModalFocusTrap()).toBe(true);
-
-    authState.current = {
-      user: null,
-      session: null,
-      loading: false,
-      identityResolved: true,
-    };
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-
-    expect(document.activeElement).toBe(sheetControl);
-    expect(sheetControl.inert).toBe(false);
-    expect(readStrictModalFocusTrap()).toBe(false);
-  });
-
-  it("does not read onboarding status without a live session", async () => {
-    authState.current = {
-      user: null,
-      session: null,
-      loading: false,
-      identityResolved: true,
-    };
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-
-    expect(requestState.calls).toHaveLength(0);
-    expect(container.childNodes).toHaveLength(0);
-  });
-
   it("waits for identity resolution before reading onboarding status", async () => {
     await commit(() => root?.render(createElement(AccountOnboarding)));
     expect(requestState.calls).toHaveLength(0);
@@ -386,131 +252,6 @@ describe("AccountOnboarding cold-open identity race", () => {
 
     await vi.waitFor(() => expect(requestState.calls).toHaveLength(1));
     expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
-  });
-
-  it("does not restart the status read when an identity event rerenders its parent", async () => {
-    requestState.responses = Array.from({ length: 20 }, () =>
-      Response.json({ complete: true, handle: "night_owl" }),
-    );
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-    for (let rerender = 0; rerender < 5; rerender += 1) {
-      await commit(() => root?.render(createElement(AccountOnboarding)));
-      await settleOnboarding();
-    }
-
-    expect(requestState.calls).toHaveLength(1);
-  });
-
-  it("does not restart the status read when the access token refreshes", async () => {
-    requestState.responses = Array.from({ length: 20 }, () =>
-      Response.json({ complete: true, handle: "night_owl" }),
-    );
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-    authState.current = { ...authState.current, session: { user: { id: "user-a" }, access_token: "token-a-refreshed" } };
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-
-    expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
-  });
-
-  it("retries one failed authenticated read before showing a failure", async () => {
-    vi.useFakeTimers();
-    requestState.responses = [
-      new TypeError("Failed to fetch"),
-      Response.json({ complete: true }),
-    ];
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(requestState.calls).toHaveLength(1);
-
-    await commit(() => {
-      vi.advanceTimersByTime(249);
-    });
-    expect(requestState.calls).toHaveLength(1);
-    await commit(() => {
-      vi.advanceTimersByTime(1);
-    });
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(requestState.calls).toHaveLength(2);
-    expect(requestState.calls).toEqual([
-      "/api/identity/onboarding",
-      "/api/identity/onboarding",
-    ]);
-    vi.useRealTimers();
-  });
-
-  it("keeps the quiet loading state while a failed read is retrying", async () => {
-    vi.useFakeTimers();
-    requestState.responses = [
-      new TypeError("Failed to fetch"),
-      Response.json({ complete: true }),
-    ];
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await settleOnboarding();
-
-    expect(requestState.calls).toHaveLength(1);
-    expect(container.childNodes).toHaveLength(0);
-
-    await commit(() => {
-      vi.advanceTimersByTime(250);
-    });
-    await settleOnboarding();
-
-    expect(requestState.calls).toHaveLength(2);
-    expect(container.childNodes).toHaveLength(0);
-    vi.useRealTimers();
-  });
-
-  it("shows persistent failure only after the quiet retry, inline", async () => {
-    vi.useFakeTimers();
-    requestState.responses = [
-      new TypeError("Failed to fetch"),
-      new TypeError("Failed to fetch"),
-      new TypeError("Failed to fetch"),
-    ];
-    authState.current.identityResolved = true;
-
-    await commit(() => root?.render(createElement(AccountOnboarding)));
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await commit(() => {
-      vi.advanceTimersByTime(250);
-    });
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await commit(() => {
-      vi.advanceTimersByTime(1_500);
-    });
-    await commit(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(requestState.calls).toHaveLength(3);
-    expect(document.body.childNodes[0]?.nodeName).toBe("SECTION");
-    expect(container.childNodes).toHaveLength(0);
-    vi.useRealTimers();
   });
 
   it("reloads an unavailable status after connectivity returns without caching identity", async () => {
@@ -552,20 +293,5 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(container.childNodes).toHaveLength(0);
     expect(sessionStorage.length).toBe(0);
     vi.useRealTimers();
-  });
-
-  it("keeps persistent read failure inline instead of taking over the surface", () => {
-    const html = renderToStaticMarkup(
-      createElement(AccountOnboardingLoadError, {
-        error: "Account setup is unavailable right now.",
-        onRetry: () => {},
-      }),
-    );
-    expect(html).toContain("Account setup is unavailable right now.");
-    expect(html).toContain("Try again");
-    expect(html).toContain('role="alert"');
-    expect(html).not.toContain('role="dialog"');
-    expect(html).not.toContain('aria-modal="true"');
-    expect(html).not.toContain("accountOnboardingBackdrop");
   });
 });

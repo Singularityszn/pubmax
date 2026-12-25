@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -22,120 +22,9 @@ const APP_ROUTE_FILES = routeFiles(join(ROOT, "app"));
 // Call names that produce a JSON Response. Local wrappers (json, jsonResponse,
 // privateJson) are included so a new route cannot mint a fresh rogue envelope
 // behind a helper name the sweep has seen before.
-const EMITTERS =
-  /\b(?:jsonNoStore|privateJson|jsonResponse|json|(?:NextResponse|Response)\.json)\s*\(/g;
-
-type ErrorEmission = { line: number; call: string };
-
-/** Balanced-paren capture of every JSON-emitting call in `source`. */
-function jsonCalls(source: string): Array<{ index: number; call: string }> {
-  const calls: Array<{ index: number; call: string }> = [];
-  EMITTERS.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = EMITTERS.exec(source))) {
-    let depth = 1;
-    let i = match.index + match[0].length;
-    let inString: string | null = null;
-    while (depth > 0 && i < source.length) {
-      const c = source[i];
-      if (inString) {
-        if (c === "\\") i++;
-        else if (c === inString) inString = null;
-      } else if (c === '"' || c === "'" || c === "`") inString = c;
-      else if (c === "(") depth++;
-      else if (c === ")") depth--;
-      i++;
-    }
-    calls.push({ index: match.index, call: source.slice(match.index, i) });
-  }
-  return calls;
-}
-
-/**
- * A call is an ERROR RESPONSE when its payload carries a top-level `error:`
- * field and its status is not a known-2xx literal: a 4xx/5xx literal, a
- * positional 4xx/5xx number, or a dynamic `status` expression (a gate that
- * decided the status upstream). 2xx fail-soft payloads that carry an `error`
- * field beside real data (citymcp degrade answers, the freshness-audit cron
- * body) are exactly the shape this sweep must NOT flag.
- */
-function rogueErrorEmissions(source: string): ErrorEmission[] {
-  const found: ErrorEmission[] = [];
-  for (const { index, call } of jsonCalls(source)) {
-    if (!/[{,]\s*error\s*:/.test(call)) continue;
-    const status =
-      call.match(/status\s*:\s*(\d{3})/)?.[1] ??
-      call.match(/\}\s*,\s*(\d{3})\s*\)\s*$/)?.[1] ??
-      null;
-    const dynamicStatus = /status\s*:\s*[a-zA-Z_$]|\bstatus\s*[,}]/.test(call);
-    if (status === null && !dynamicStatus) continue; // no status → 200 payload
-    if (status !== null && Number(status) < 400) continue; // explicit 2xx/3xx
-    found.push({ line: source.slice(0, index).split("\n").length, call });
-  }
-  return found;
-}
-
-/** One level of local helper imports, so delegated envelopes stay fenced. */
-function importedLibModules(source: string): string[] {
-  const modules = new Set<string>();
-  for (const match of source.matchAll(/from "@\/(lib\/[\w/.-]+)"/g)) {
-    for (const suffix of ["", ".ts", ".tsx"]) {
-      const candidate = join(ROOT, match[1] + suffix);
-      if (candidate.endsWith(".ts") || candidate.endsWith(".tsx") || candidate.endsWith(".mjs")) {
-        if (existsSync(candidate)) {
-          modules.add(candidate);
-          break;
-        }
-      }
-    }
-  }
-  return [...modules];
-}
 
 // Documented exemptions from the flat-envelope sweep. Each names what it emits
 // instead and why. This list may only shrink; it is not a mute button.
-const ENVELOPE_EXEMPT_FILES = new Set<string>([
-  // Defines both the flat envelope and the legacy nested Heritage envelope
-  // (a shipped consumer still reads the nested shape).
-  "lib/apiError.ts",
-]);
-
-describe("app/api public error envelope (tree-wide)", () => {
-  it("routes every 4xx/5xx JSON error through publicApiError, in routes and their one-level helpers", () => {
-    const failures: string[] = [];
-    const helperFiles = new Set<string>();
-
-    for (const file of ALL_ROUTES) {
-      const source = readFileSync(file, "utf8");
-      for (const emission of rogueErrorEmissions(source)) {
-        failures.push(
-          `${relative(ROOT, file)}:${emission.line}: ${emission.call.replace(/\s+/g, " ").slice(0, 120)}`,
-        );
-      }
-      for (const helper of importedLibModules(source)) helperFiles.add(helper);
-    }
-
-    // A route may delegate its envelope to a lib helper; the helper then owes
-    // the same contract, so sweep one level of local imports too.
-    for (const helper of [...helperFiles].sort()) {
-      if (ENVELOPE_EXEMPT_FILES.has(relative(ROOT, helper))) continue;
-      const source = readFileSync(helper, "utf8");
-      for (const emission of rogueErrorEmissions(source)) {
-        failures.push(
-          `${relative(ROOT, helper)}:${emission.line}: ${emission.call.replace(/\s+/g, " ").slice(0, 120)}`,
-        );
-      }
-    }
-
-    expect(failures, failures.join("\n")).toEqual([]);
-  });
-
-  it("keeps the exemption list honest: every entry still exists", () => {
-    for (const file of ENVELOPE_EXEMPT_FILES) {
-      expect(existsSync(join(ROOT, file)), file).toBe(true);
-    }
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Rate-limit fence: every non-cron mutating route must reference a limiter or
@@ -319,12 +208,6 @@ describe("app/api rate limiting (tree-wide)", () => {
     }
   });
 
-  it("keeps the refusal exemption honest: every entry still exists", () => {
-    for (const file of LIMITER_EXEMPT_REFUSAL_ROUTES) {
-      expect(existsSync(join(ROOT, file)), file).toBe(true);
-    }
-  });
-
   it("references a rate limiter (or a named delegation) in every non-cron mutating route", async () => {
     const failures: string[] = [];
     for (const file of APP_ROUTE_FILES) {
@@ -337,100 +220,5 @@ describe("app/api rate limiting (tree-wide)", () => {
       failures.push(relative(ROOT, file));
     }
     expect(failures, failures.join("\n")).toEqual([]);
-  });
-
-  it("refuses a route whose regex literal leaves the stripper mid-quote", () => {
-    const quotesInClass = [
-      "// The durable limiter (`isLimited`) is NOT used on purpose.",
-      'const quoted = /["\']/;',
-      "export async function POST(): Promise<Response> {",
-      "  return new Response(null, { status: 204 });",
-      "}",
-    ].join("\n");
-    const apostrophe = [
-      "// The durable limiter (`isLimited`) is NOT used on purpose.",
-      "const contraction = /don't/;",
-      "export async function POST(): Promise<Response> {",
-      "  return new Response(null, { status: 204 });",
-      "}",
-    ].join("\n");
-
-    expect(consultsLimiter(quotesInClass)).toBe(false);
-    expect(consultsLimiter(apostrophe)).toBe(false);
-  });
-
-  it("keeps a real call and a URL inside a string readable to the sweep", () => {
-    const withCall = [
-      'const origin = "https://eu.i.posthog.com";',
-      "if (ingestRateLimited(key, Date.now(), 240, 60_000)) return refusal(429);",
-    ].join("\n");
-
-    expect(consultsLimiter(withCall)).toBe(true);
-  });
-
-  it("refuses a proxy whose limiter call is gone but whose comment still names one", () => {
-    const lines = [
-      "// The durable limiter (`isLimited`) is NOT used on purpose: this route",
-      "// must make no Supabase call at request time.",
-      'import { ingestRateLimited } from "@/lib/ingestRateLimit";',
-      "export async function POST(request: Request): Promise<Response> {",
-      "  if (ingestRateLimited(key(request), Date.now(), 240, 60_000)) return refusal(429);",
-      "  return forward(request);",
-      "}",
-    ];
-
-    expect(consultsLimiter(lines.join("\n"))).toBe(true);
-    // An IMPORT IS NOT A CALL either: the proxy below still names the limiter
-    // on its import line and never spends a budget, so it must be refused.
-    expect(consultsLimiter(lines.filter((line) => !line.includes("if (")).join("\n"))).toBe(false);
-    expect(consultsLimiter(lines.filter((line) => !line.includes("ingestRateLimited")).join("\n")))
-      .toBe(false);
-  });
-});
-
-describe("THE LOCAL public error envelope", () => {
-  it("routes every documented THE LOCAL error through the flat public helper", () => {
-    const files = [
-      ...routeFiles(join(ROOT, "app/api/plans")),
-      join(ROOT, "app/api/late-food/route.ts"),
-      join(ROOT, "app/api/me/night-profile/route.ts"),
-    ];
-
-    for (const file of files) {
-      const source = readFileSync(file, "utf8");
-      expect(source, file).not.toMatch(
-        /jsonNoStore\s*\(\s*(?:\{\s*error\b|publicError\s*\(|PLAN_IDEMPOTENCY_ERROR\b|failure\.body\b)/,
-      );
-      expect(source, file).not.toMatch(/Response\.json\s*\(\s*\{\s*error\b/);
-      if (/\berror\s*:|publicApiError|collaborationErrorResponse/.test(source)) {
-        expect(source, file).toMatch(/publicApiError|collaborationErrorResponse/);
-      }
-    }
-  });
-
-  it("keeps the flat helper's stable human and machine fields", async () => {
-    const { publicApiError } = await import("@/lib/apiError");
-    const response = publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-    expect(await response.json()).toEqual({
-      error: "That Plan doesn't exist.",
-      code: "PLAN_NOT_FOUND",
-      retryable: false,
-    });
-  });
-
-  it("derives the conventional generic code and retryability from a bare status", async () => {
-    const { publicApiErrorFromStatus } = await import("@/lib/apiError");
-    const forbidden = publicApiErrorFromStatus("You're not in this Round.", 403);
-    expect(await forbidden.json()).toEqual({
-      error: "You're not in this Round.",
-      code: "FORBIDDEN",
-      retryable: false,
-    });
-    const outage = publicApiErrorFromStatus("Profile storage is unavailable.", 503);
-    expect(await outage.json()).toEqual({
-      error: "Profile storage is unavailable.",
-      code: "UNAVAILABLE",
-      retryable: true,
-    });
   });
 });

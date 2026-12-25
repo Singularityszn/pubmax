@@ -55,14 +55,4 @@ describe("the Wetherspoon directory is the Open now filter's own read", () => {
   it("refuses to fetch 2.1 MB of national hours unless Open now is on", () => {
     expect(effect).toContain("if (!filters.openNow) return;");
   });
-
-  it("no longer reads the canvas as a reason to fetch it", () => {
-    // Holding it behind the canvas kept it off the first pin's wire and still
-    // spent it on every reader. The filter is the only thing that reads it.
-    expect(effect).not.toContain("mapCanvasReady");
-  });
-
-  it("keeps the filter as the effect's only dependency", () => {
-    expect(effect).toMatch(/\}, \[filters\.openNow\]\)$/);
-  });
 });

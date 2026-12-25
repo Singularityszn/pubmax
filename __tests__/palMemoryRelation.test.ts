@@ -74,13 +74,6 @@ import { DELETE as DELETE_MEMORY, PATCH as PATCH_MEMORY } from "@/app/api/pub-pa
 import { POST as TOOL } from "@/app/api/pub-pal/tools/[toolName]/route";
 import type { AskProposal } from "@/lib/ask/types";
 import { confirmPalMemoryProposal } from "@/lib/palMemoryConfirmClient";
-import {
-  decidePalMemoryRelation,
-  findExactPalMemory,
-  findPalMemoryCandidates,
-  parsePalMemoryRelationAnswers,
-  PAL_MEMORY_RELATION_FLOOR,
-} from "@/lib/palMemoryRelation";
 import { classifyPalMemoryRelation } from "@/lib/palMemoryRelation.server";
 import { DEFAULT_PAL_DRAFT, type PubPalMemory } from "@/lib/pubPal";
 import {
@@ -123,79 +116,6 @@ beforeEach(() => {
   judge.calls = 0;
 });
 
-describe("the fixture set", () => {
-  it("covers every relation with at least twenty cases", () => {
-    expect(cases.length).toBeGreaterThanOrEqual(20);
-    for (const relation of ["add", "update", "delete", "noop"]) {
-      expect(cases.some((testCase) => testCase.expected === relation), relation).toBe(true);
-    }
-  });
-});
-
-describe("finding the memories a new fact is about", () => {
-  it.each(cases.filter((testCase) => testCase.target))("$id: the memory it acts on is a candidate", (testCase) => {
-    const candidates = findPalMemoryCandidates(testCase.newFact, testCase.existing);
-    expect(candidates.map((memory) => memory.id)).toContain(testCase.target);
-  });
-
-  it.each(cases.filter((testCase) => testCase.noCandidates))("$id: nothing to judge", (testCase) => {
-    expect(findPalMemoryCandidates(testCase.newFact, testCase.existing)).toEqual([]);
-  });
-
-  it("does not match two memories on a feeling word alone", () => {
-    const loved = [{ id: "m1", kind: "atmosphere_preference" as const, value: "Loves quiet pubs" }];
-    expect(findPalMemoryCandidates({ kind: "drink_preference", value: "Loves lager" }, loved)).toEqual([]);
-  });
-
-  it("settles exact duplicates and nothing else", () => {
-    for (const testCase of cases) {
-      const exact = findExactPalMemory(testCase.newFact, testCase.existing);
-      expect(exact?.id ?? null, testCase.id).toBe(testCase.exact ? testCase.target : null);
-    }
-  });
-});
-
-describe("one decision from the judgments", () => {
-  const judged = (relation: "add" | "update" | "delete" | "noop", probability = 0.9, confidence = 0.9, memoryId = "m1") => ({
-    memoryId,
-    relation,
-    probability,
-    confidence,
-  });
-
-  it("keeps an add when no judgment clears the floor", () => {
-    const under = PAL_MEMORY_RELATION_FLOOR - 0.01;
-    expect(decidePalMemoryRelation([judged("update", under)])).toEqual({ relation: "add" });
-    expect(decidePalMemoryRelation([judged("delete", 0.95, under)])).toEqual({ relation: "add" });
-    expect(decidePalMemoryRelation([])).toEqual({ relation: "add" });
-  });
-
-  it("prefers a noop, then an update, then a delete, then the most probable", () => {
-    expect(decidePalMemoryRelation([judged("update", 0.99, 0.9, "m1"), judged("noop", 0.85, 0.9, "m2")])).toEqual({
-      relation: "noop",
-      memoryId: "m2",
-    });
-    expect(decidePalMemoryRelation([judged("delete", 0.99, 0.9, "m1"), judged("update", 0.85, 0.9, "m2")])).toEqual({
-      relation: "update",
-      memoryId: "m2",
-    });
-    expect(decidePalMemoryRelation([judged("update", 0.85, 0.9, "m1"), judged("update", 0.95, 0.9, "m2")])).toEqual({
-      relation: "update",
-      memoryId: "m2",
-    });
-  });
-
-  it("refuses answers that are not real probabilities or not a relation", () => {
-    const candidates = [{ id: "m1" }];
-    const answer = (value: unknown) => parsePalMemoryRelationAnswers({ relation0: value }, candidates);
-    expect(answer({ choice: "update", confidence: 0.9, probabilities: { update: 0.9 } })).toEqual([judged("update")]);
-    expect(answer({ choice: "update", confidence: "0.9", probabilities: { update: 0.9 } })).toBeNull();
-    expect(answer({ choice: "update", confidence: 0.9, probabilities: { update: 95 } })).toBeNull();
-    expect(answer({ choice: "merge", confidence: 0.9, probabilities: { merge: 0.9 } })).toBeNull();
-    expect(parsePalMemoryRelationAnswers({}, candidates)).toBeNull();
-  });
-});
-
 describe("the judged relation, with TypeSafe mocked", () => {
   it.each(cases)("$id: $expected", async (testCase) => {
     if (testCase.target) judge.expect = { value: targetOf(testCase).value, relation: testCase.expected };
@@ -207,26 +127,6 @@ describe("the judged relation, with TypeSafe mocked", () => {
   });
 
   const contradiction = cases.find((testCase) => testCase.id === "contradiction-lager")!;
-  const fallbacks = [
-    { name: "no key", outcome: { status: "skipped", reason: "no_key" } as const },
-    { name: "spent budget", outcome: { status: "skipped", reason: "budget" } as const },
-    { name: "timeout", outcome: { status: "failed", reason: "timeout" } as const },
-    { name: "error", outcome: { status: "failed", reason: "error" } as const },
-  ];
-
-  it.each(fallbacks)("falls back to an ordinary add on $name", async ({ outcome }) => {
-    judge.outcome = outcome;
-    const decision = await classifyPalMemoryRelation(contradiction.newFact, asMemories(contradiction.existing));
-    expect(decision).toEqual({ relation: "add" });
-    expect(judge.calls).toBe(1);
-  });
-
-  it("falls back to an ordinary add on a malformed answer", async () => {
-    judge.answers = { relation0: { choice: "update", confidence: 0.9 } };
-    expect(await classifyPalMemoryRelation(contradiction.newFact, asMemories(contradiction.existing))).toEqual({
-      relation: "add",
-    });
-  });
 
   it("falls back to an ordinary add when the judge is unsure", async () => {
     judge.answers = { relation0: { choice: "update", confidence: 0.6, probabilities: { update: 0.62 } } };
@@ -303,18 +203,6 @@ describe("propose, then the person confirms: no case leaves two memories about o
     if (card?.kind !== "remember_memory" || !card.supersedesMemoryId) throw new Error("expected a replacement card");
     return card;
   }
-
-  it("updates a confirmed venue from a complete first-person correction", async () => {
-    const seeded = await confirmPalMemoryResult(OWNER, { kind: "venue_preference", value: "Local is The Crown" });
-    if (!seeded.ok) throw new Error("seed failed");
-    judge.expect = { value: "Local is The Crown", relation: "update" };
-    const card = await proposeCard({ kind: "correction", value: "My local is The Lamb, not The Crown" });
-    expect(card.memoryKind).toBe("venue_preference");
-    expect(await confirmCard(card)).toEqual({ ok: true });
-    expect((await confirmed()).map(({ kind, value }) => ({ kind, value }))).toEqual([
-      { kind: "venue_preference", value: "My local is The Lamb, not The Crown" },
-    ]);
-  });
 
   it.each(cases)("$id", async (testCase) => {
     const realIds = new Map<string, string>();

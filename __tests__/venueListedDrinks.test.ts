@@ -40,13 +40,4 @@ describe("venueListedDrinkRows", () => {
       listed("Carling", "beer", 4.2, undefined, "dataset"),
     ])).toEqual([{ id: "guinness", label: "Guinness", unit: "Pint", priceGbp: 7.65, source: "Menu", observedAt: "2026-11-20" }]);
   });
-
-  it("treats an unrecorded published beer serving as a pint", () => {
-    expect(venueListedDrinkRows([listed("GUINNESS", "beer", 6.7, "unknown")])[0])
-      .toMatchObject({ id: "guinness", unit: "Pint", priceGbp: 6.7 });
-  });
-
-  it("skips the drinks the sheet already prices", () => {
-    expect(venueListedDrinkRows(MENU, ["lager", "wine"]).map((row) => row.id)).toEqual(["ale", "guinness", "cider"]);
-  });
 });

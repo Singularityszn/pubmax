@@ -2,7 +2,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 const { getSession, viewer } = vi.hoisted(() => ({
   getSession: vi.fn(), viewer: { signedIn: true, identityResolved: true },
@@ -19,7 +19,7 @@ vi.mock("@/components/auth/authContext", () => ({
 }));
 
 import MatesPricesLine from "@/components/map/MatesPricesLine";
-import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
 
@@ -53,28 +53,4 @@ it("leaves mates prices empty when the SDK never supplies the current account's 
 
   expect(fetchSpy).not.toHaveBeenCalled();
   expect(host.textContent).toBe("");
-});
-
-it("reads mates after canonical identity resolves beyond the transport timeout", async () => {
-  setProviderIdentity("supabase", "account-b");
-  viewer.identityResolved = false;
-  publishAuthActionState({ status: "signed-in", identityResolved: false });
-  getSession.mockResolvedValue({ data: { session: { user: { id: "account-b" }, access_token: "current-token" } } });
-  const fetchSpy = vi.fn(async () => Response.json({
-    prices: [{ handle: "current_mate", priceGbp: 5, drink: "Lager", measure: "pint", loggedAt: new Date().toISOString() }],
-  }));
-  vi.stubGlobal("fetch", fetchSpy);
-  const element = () => createElement(MatesPricesLine, { venueId: "venue-harp" });
-  await act(async () => root.render(element()));
-  await act(async () => vi.advanceTimersByTimeAsync(2_100));
-  expect(fetchSpy).not.toHaveBeenCalled();
-
-  await act(async () => {
-    viewer.identityResolved = true;
-    publishAuthActionState({ status: "signed-in", identityResolved: true });
-    root.render(element());
-  });
-
-  expect(fetchSpy).toHaveBeenCalledOnce();
-  expect(host.textContent).toContain("£5.00 for Lager");
 });

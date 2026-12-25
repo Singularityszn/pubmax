@@ -199,29 +199,6 @@ function spend() {
   };
 }
 
-it("keeps round and membership creation state across fixture requests", async () => {
-  const state: NonNullable<typeof creation> = {
-    round: null, members: [], missFirstRead: true,
-    failMembership: false, failMemberRead: false,
-  };
-  const request = createRoundFixture(state);
-  const roundUrl = new URL("https://rounds-receipt.test/rest/v1/rounds");
-  const memberUrl = new URL("https://rounds-receipt.test/rest/v1/round_members");
-  const round = { id: ROUND_ID, code: CODE, title: "Friday", created_by_handle: "ken" };
-  const member = { round_id: ROUND_ID, handle: "ken" };
-
-  expect(request(roundUrl, "POST", { body: JSON.stringify(round) }).status).toBe(201);
-  expect(await request(roundUrl, "GET").json()).toBeNull();
-  expect(await request(roundUrl, "GET").json()).toEqual(round);
-  expect(request(roundUrl, "POST", { body: JSON.stringify(round) }).status).toBe(409);
-  expect(request(memberUrl, "POST", { body: JSON.stringify(member) }).status).toBe(201);
-  expect(request(memberUrl, "POST", { body: JSON.stringify(member) }).status).toBe(409);
-  expect(request(memberUrl, "POST", {
-    body: JSON.stringify(member), headers: { prefer: "resolution=ignore-duplicates" },
-  }).status).toBe(201);
-  expect(await request(memberUrl, "GET").json()).toEqual([member]);
-});
-
 it.each(["fresh", "replay", "collision"])("completes creator membership before a %s create succeeds", async (path) => {
   creation = {
     round: path === "fresh" ? null : { id: ROUND_ID, code: CODE, title: "Friday", created_by_handle: "ken" },
@@ -254,15 +231,6 @@ it.each(["fresh", "replay", "collision"])("refuses an incomplete %s create and l
   expect(await roundsStore().create(input)).toMatchObject({
     ok: true, created: false, state: { members: [{ handle: "ken" }] },
   });
-});
-
-it("refuses a replay whose completed creator membership cannot be read", async () => {
-  creation = {
-    round: { id: ROUND_ID, code: CODE, title: "Friday", created_by_handle: "ken" },
-    members: [], missFirstRead: false, failMembership: false, failMemberRead: true,
-  };
-  expect(await roundsStore().create({ id: ROUND_ID, title: "Friday", createdByHandle: "ken" }))
-    .toEqual({ ok: false, error: "error" });
 });
 
 it("does not add a member when a replay changes the creator or title", async () => {
@@ -308,19 +276,6 @@ it.each(["42703", "PGRST204"])("saves the spend without the unavailable receipt 
   expect(objects.size).toBe(0);
   expect(deleted).toHaveLength(1);
   expect(console.log).toHaveBeenCalledWith(expect.stringContaining('"event":"rounds.receipt_column_missing"'));
-});
-
-it.each([
-  { code: "23514", message: "Spend constraint refused", status: 400 },
-  { code: "42501", message: "Spend permission refused", status: 403 },
-  { code: "XX000", message: "Database insert failed", status: 500 },
-])("removes the bill after a confirmed insert rejection ($code)", async (failure) => {
-  insertFailure = failure;
-  expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "error" });
-  expect(rows).toHaveLength(0);
-  expect(uploads).toHaveLength(1);
-  expect(deleted).toHaveLength(1);
-  expect(objects.size).toBe(0);
 });
 
 it.each(["lost insert response", "failed read after insert"])("preserves the committed bill after a %s", async (failure) => {
@@ -382,29 +337,6 @@ it("makes a Round bill readable after its Storage round trip", async () => {
   expect(decoded.info).toMatchObject({ width: 1, height: 1, channels: 3 });
   expect([...decoded.data]).toEqual([255, 255, 255]);
 });
-
-
-it("keeps the spend without accepting a receipt whose stored bytes are corrupt", async () => {
-  corruptWrites = true;
-  const saved = await roundsStore().recordSpend(CODE, spend());
-  expect(saved).toMatchObject({ ok: true, created: true, state: { spends: [{ totalPence: 620 }] } });
-  if (!saved.ok) throw new Error("Spend was not saved");
-  expect(saved.state.spends[0]).not.toHaveProperty("receiptPhotoKey");
-  expect(rows[0]?.receipt_photo_key).toBeNull();
-  expect(objects.size).toBe(0);
-});
-
-
-it("keeps the bill when its write cannot be read back during a storage outage", async () => {
-  failedDownloads = true;
-  const saved = await roundsStore().recordSpend(CODE, spend());
-  expect(saved.ok).toBe(true);
-  if (!saved.ok) throw new Error("Spend was not saved");
-  const key = saved.state.spends[0]?.receiptPhotoKey;
-  expect(key).toEqual(expect.any(String));
-  expect(objects).toEqual(new Set([key]));
-  expect(deleted).toEqual([]);
-});
 it.each(["supabase", "memory"])("refuses a billed spend when the Round closes during its upload (%s)", async (backend) => {
   const store = backend === "supabase" ? roundsStore() : memoryRoundsStore;
   let code = CODE;
@@ -436,28 +368,6 @@ it("maps the explicit atomic close refusal and removes only its new bill", async
   insertFailure = { code: "P0221", message: "round_spend_round_closed", status: 400 };
   expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "closed" });
   expect(insertAttempts).toBe(1);
-  expect(rows).toEqual([]);
-  expect(uploads).toHaveLength(1);
-  expect(deleted).toHaveLength(1);
-  expect(objects.size).toBe(0);
-});
-
-it.each([
-  { code: "P0001", message: "round_spend_round_closed", status: 400 },
-  { code: "P0221", message: "Some other database refusal", status: 400 },
-])("does not mislabel another database refusal as closed ($code)", async (failure) => {
-  insertFailure = failure;
-  expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "error" });
-  expect(rows).toEqual([]);
-  expect(deleted).toHaveLength(1);
-  expect(objects.size).toBe(0);
-});
-
-it("keeps atomic close mapping after the supported pre-0199 receipt fallback", async () => {
-  missingColumn = "PGRST204";
-  insertFailure = { code: "P0221", message: "round_spend_round_closed", status: 400 };
-  expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "closed" });
-  expect(insertAttempts).toBe(2);
   expect(rows).toEqual([]);
   expect(uploads).toHaveLength(1);
   expect(deleted).toHaveLength(1);

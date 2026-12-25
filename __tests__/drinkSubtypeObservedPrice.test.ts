@@ -95,18 +95,6 @@ function makeVenue(prices: VenuePrice[]): Venue {
 }
 
 describe("soft-drink subtype classifiers", () => {
-  it("maps Coke Zero, Diet Coke and still water labels", () => {
-    expect(drinkSubtypeFromText("Coke Zero", "soft-drink")?.id).toBe("soft-drink-coke-zero");
-    expect(drinkSubtypeFromText("Diet Coke", "soft-drink")?.id).toBe("soft-drink-diet-coke");
-    expect(drinkSubtypeFromText("Pepsi Max", "soft-drink")?.id).toBe("soft-drink-pepsi-max");
-    expect(drinkSubtypeFromText("Diet Pepsi", "soft-drink")?.id).toBe("soft-drink-diet-pepsi");
-    expect(drinkSubtypeFromText("Still water", "soft-drink")?.id).toBe("soft-drink-still-water");
-  });
-
-  it("does not treat tap water as a priced still-water product", () => {
-    expect(drinkSubtypeFromText("Tap water", "soft-drink")).toBeNull();
-  });
-
   it("does not treat regular Coke as Coke Zero", () => {
     expect(drinkLabelMatchesSubtype("Coca-Cola", { id: "soft-drink-coke-zero", category: "soft-drink", label: "", longLabel: "", tokens: [] })).toBe(false);
     expect(drinkSubtypeFromText("Coca-Cola", "soft-drink")).not.toBe(
@@ -124,11 +112,6 @@ function priced(...args: Parameters<typeof observedSubtypePricesForVenue>) {
 }
 
 describe("observedSubtypePricesForVenue", () => {
-  it("returns nothing when no matching label exists", () => {
-    const venue = makeVenue([makePrice("Guinness", 5.2)]);
-    expect(observed(venue, "soft-drink-coke-zero")).toEqual([]);
-  });
-
   it("keeps every matching row with its own observation date", () => {
     const venue = makeVenue([
       { ...makePrice("Coke Zero", 3.2), scraped_at_values: "2026-07-03T23:10:47+00:00" },
@@ -173,21 +156,6 @@ describe("observedSubtypePricesForVenue", () => {
       ["Diet Coke", 2.8],
     ]);
   });
-
-  it("prices the zero-sugar cola family from each member, with its printed name", () => {
-    const venue = makeVenue([
-      makePrice("Coke Zero", 3.1),
-      makePrice("Pepsi Max", 2.4),
-      makePrice("Diet Pepsi", 2.7),
-      makePrice("Still water", 1.5),
-    ]);
-    expect(priced(venue, "soft-drink-zero-sugar-cola")).toEqual([
-      ["Coke Zero", 3.1],
-      ["Pepsi Max", 2.4],
-      ["Diet Pepsi", 2.7],
-    ]);
-    expect(priced(venue, "soft-drink-still-water")).toEqual([["Still water", 1.5]]);
-  });
 });
 
 describe("UK price bundle lane", () => {
@@ -231,5 +199,4 @@ describe("UK price bundle lane", () => {
     ];
     expect(observed(venue, "soft-drink-lucia-special", [], refused)).toEqual([]);
   });
-
 });

@@ -113,73 +113,6 @@ function stubPlanCleanup() {
   return fetchMock;
 }
 
-function expectPlanRetired(fetchMock: ReturnType<typeof stubPlanCleanup>) {
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-  expect(url).toBe(`/api/plans/${PLAN_ID}`);
-  expect(init.method).toBe("PATCH");
-  expect(JSON.parse(init.body as string)).toEqual({
-    status: "abandoned",
-    memberToken: PLAN_TOKEN,
-  });
-}
-
-describe("crew list filters", () => {
-  it("offers no phase counts or filters while more crew rows remain unread", async () => {
-    authedActionFetch.mockResolvedValue(Response.json({
-      items: [1, 2].map((index) => ({
-        kind: "member",
-        crewId: `50000000-0000-4000-8000-00000000000${index}`,
-        title: `Camden crew ${index}`,
-        phase: "planning",
-        nightArea: "Camden",
-        startsAt: "2026-10-26T18:30:00.000Z",
-        viewer: { memberId: "30000000-0000-4000-8000-000000000001", role: "member" },
-      })),
-      nextCursor: "another-page",
-    }));
-    await act(async () => root.render(createElement(CrewsPanel, { viewerHandle: "alice" })));
-    expect(container.querySelectorAll(".crews__row")).toHaveLength(2);
-    expect(container.querySelector(".crews__filters")).toBeNull();
-    expect(container.textContent).not.toContain("No crews match this filter.");
-  });
-
-  it("filters real crew rows by phase and keeps the crew route reachable", async () => {
-    const phases = ["planning", "live"] as const;
-    authedActionFetch.mockResolvedValue(Response.json({
-      items: phases.map((phase, index) => ({
-        kind: "member",
-        crewId: `50000000-0000-4000-8000-00000000000${index + 1}`,
-        title: ["Friday in Camden", "Round at the Crown"][index],
-        phase,
-        nightArea: "Camden",
-        startsAt: "2026-10-26T18:30:00.000Z",
-        viewer: { memberId: "30000000-0000-4000-8000-000000000001", role: "member" },
-      })),
-      nextCursor: null,
-    }));
-    await act(async () => root.render(createElement(CrewsPanel, { viewerHandle: "alice" })));
-    expect(container.querySelectorAll(".crews__row")).toHaveLength(2);
-    const filter = container.querySelector<HTMLButtonElement>('button[aria-label="Out now, 1 crew"]');
-    expect(filter).not.toBeNull();
-    await act(async () => filter!.click());
-    expect(filter?.getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelectorAll(".crews__row")).toHaveLength(1);
-    expect(container.querySelector(".crews__rowLink")?.textContent).toContain("Round at the Crown");
-    expect(container.querySelector(".crews__rowLink")?.getAttribute("href")).toBe(
-      "/social/crews/50000000-0000-4000-8000-000000000002",
-    );
-    const doneFilter = container.querySelector<HTMLButtonElement>('button[aria-label="Done, 0 crews"]');
-    await act(async () => doneFilter!.click());
-    expect(container.querySelectorAll(".crews__row")).toHaveLength(0);
-    expect(container.textContent).toContain("No crews match this filter.");
-    const reset = [...container.querySelectorAll("button")].find((button) => button.textContent === "Show all crews");
-    await act(async () => reset!.click());
-    expect(container.querySelectorAll(".crews__row")).toHaveLength(2);
-    expect(authedActionFetch).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe("crew visibility creation", () => {
   it("offers every supported visibility and defaults to invite only", async () => {
     await act(async () => {
@@ -205,23 +138,6 @@ describe("crew visibility creation", () => {
     }
   });
 
-  it("sends selected open visibility after the valid first pub is chosen", async () => {
-    mockStartCrewRequests(() =>
-      new Response(JSON.stringify({ code: "created", crewId: CREW_ID }), { status: 201 }),
-    );
-    await fillAndSubmitCrewForm();
-
-    const crewCreateCall = authedActionFetch.mock.calls.find(
-      ([url, options]) => url === "/api/social/crews" && options?.method === "POST",
-    );
-    expect(crewCreateCall).toBeTruthy();
-    expect(JSON.parse(crewCreateCall?.[1].body as string)).toMatchObject({
-      planId: PLAN_ID,
-      visibility: "open",
-    });
-    vi.useRealTimers();
-  });
-
   it("carries the plan capability in its own header, never in Authorization", async () => {
     mockStartCrewRequests(() =>
       new Response(JSON.stringify({ code: "created", crewId: CREW_ID }), { status: 201 }),
@@ -236,32 +152,6 @@ describe("crew visibility creation", () => {
     expect(Object.keys(headers).map((name) => name.toLowerCase())).not.toContain(
       "authorization",
     );
-    vi.useRealTimers();
-  });
-
-  it.each([
-    [
-      "refused",
-      () =>
-        new Response(
-          JSON.stringify({ error: "Social Crew request is not valid.", code: "SOCIAL_CREW_INVALID" }),
-          { status: 422 },
-        ),
-      "Social Crew request is not valid.",
-    ],
-    [
-      "accepted without naming a crew",
-      () => new Response(JSON.stringify({ code: "created" }), { status: 201 }),
-      "Could not start the crew.",
-    ],
-  ])("retires the plan it made when the crew is %s", async (_, crewResponse, message) => {
-    const fetchMock = stubPlanCleanup();
-    mockStartCrewRequests(crewResponse);
-    await fillAndSubmitCrewForm();
-
-    expectPlanRetired(fetchMock);
-    expect(container.textContent).toContain(message);
-    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 

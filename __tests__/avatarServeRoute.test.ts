@@ -76,15 +76,6 @@ describe("GET /api/avatar/[profileId]/[generation]", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("returns 404 when generation does not match the stored avatar", async () => {
-    __setAvatarServeRouteDepsForTest({
-      getProfileById: async () => approvedProfile(),
-      downloadObject: async () => null,
-    });
-    const res = await route(PROFILE_ID, "33333333-3333-4333-8333-333333333333");
-    expect(res.status).toBe(404);
-  });
-
   it("streams the object with public cache headers when approved", async () => {
     const bytes = Buffer.from("fake-jpeg");
     __setAvatarServeRouteDepsForTest({

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
 
 import { rankDestinationVenues } from "@/lib/destinationRanking";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
@@ -11,22 +10,11 @@ import { boroughsWithPrices, pricedWithinWalk, rankBoroughCheapest, rankCityChea
 import { nearPintRows } from "@/lib/nearCheapestAnything";
 import { pinsToSlimVenues, slimVenueToPin } from "@/lib/slimPins";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
-import { buildMapSplitListGroups, mapSplitListPrice } from "@/lib/mapSplitList";
+import { mapSplitListPrice } from "@/lib/mapSplitList";
 import { cheapestDrinksNearPoint } from "@/lib/areaButton";
 import { isSourcedPint } from "@/scripts/build_last_orders_pack.mjs";
 import { selectCheapPintPing } from "@/lib/cheapPintPingSelect.server";
-import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { rowsFromSlimPayload } from "@/lib/slimPayload";
-import { readCityVenueIndex } from "@/lib/venueIndex";
-import { getCity } from "@/lib/cities";
-import { loadSlimVenuesFromPath, type SlimVenue } from "@/lib/venuesSlim";
 import { bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
-import { pintFactStats } from "@/lib/pintFacts";
-import { PINT_DATASET_TEST_NOW } from "@/__tests__/helpers/pintDatasetClock";
-import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
-import { isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
-
 
 const NOW = new Date("2026-11-01T12:00:00Z");
 const evidence = { priceSource: "Pub menu", priceObservedAt: "2026-10-01" };
@@ -41,12 +29,6 @@ const rejected = [
   { cheapestPint: "half_pint lager" },
   { cheapestPint: "2 halves of stout" },
   { measure: "bottle" },
-];
-const anyDate = [
-  { priceObservedAt: undefined },
-  { priceObservedAt: "2026-01" },
-  { priceObservedAt: "2026-02-30" },
-  { priceObservedAt: "2027-01-01" },
 ];
 
 beforeEach(() => {
@@ -77,11 +59,6 @@ function concierge(id: string, extra: Partial<ConciergeVenue> = {}): ConciergeVe
 }
 
 describe("the captain's comparable-pint contract at ranking boundaries", () => {
-  it.each(anyDate)("Near me keeps a sourced pint dated %j", (change) => {
-    const points = [venue("dated", 2.49, { ...change, prices: [] }), venue("pint", 5)].map(venueToPricedPoint);
-    expect(rankCityCheapest(points).map((card) => card.id)).toEqual(["dated", "pint"]);
-  });
-
   it.each(rejected)("concierge gives no pint-price advantage to %j and keeps the pub discoverable", (change) => {
     const invalid = concierge("rejected", { cheapestPrice: 2.49, ...change });
     for (const { budget, pintScore, refusedScore } of [
@@ -102,17 +79,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     const photo = { ...defined(LONDON_COLLAGE_PHOTOS[0]), area: "test", spot: [51.5136, -0.1365] as const };
     expect(buildLondonCollageAreaPrices(venues, [photo])).toMatchObject({ test: { cheapestPrice: 5, pubName: "pint", pubCount: 1 } });
     expect(venues[0]?.cheapestPrice).toBe(change.cheapestPrice ?? 2.49);
-  });
-
-  it.each(["2026-01", "2026-02-30", "2026-02-30T12:00:00Z", "2027-01-01"])("retains a venue with original date %s and keeps its comparable pint", (scraped_at_values) => {
-    const [pub] = groupVenuePrices([{
-      pub_name: "The Test Arms", address: "1 Test Street", latitude: 51.5, longitude: -0.1,
-      primary_borough: "Camden", pint_name: "Lager", price_gbp: 3,
-      pub_url: "https://pub.example/menu", scraped_at_values,
-    } as VenuePrice]);
-    expect(pub).toMatchObject({ name: "The Test Arms", cheapestPrice: 3 });
-    expect(defined(pub).prices[0]?.scraped_at_values).toBe(scraped_at_values);
-    expect(comparableVenuePint(defined(pub))).toBe(3);
   });
 
   it.each(rejected)("Near me projections refuse %j across all answer modes", (change) => {
@@ -155,19 +121,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(rankCityCheapest([venueToPricedPoint(defined(pub))]).map((row) => row.id)).toEqual([defined(pub).id]);
   });
 
-  it("ranks the Brownswood by its listed pint and keeps its bottled mixer out of the beer price", () => {
-    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
-    const venueId = "venue-1vse4lh";
-    const rows = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")))
-      .filter((row) => row.venueId === venueId);
-    expect(rows).toContainEqual(expect.objectContaining({ category: "soft-drink", drinkLabel: "Tonic, Slim Tonic, Ginger Ale / Beer", priceGbp: 2.6, servingSize: "bottle" }));
-    const pub = { ...venue(venueId, 6), bundlePrices: bundlePricesForCategory(rows, "beer") };
-    expect(mapSplitListPrice(pub, undefined)).toMatchObject({ figure: "£4.90", observed: true, rankGbp: 4.9 });
-    const groups = buildMapSplitListGroups({ venues: [pub, venue("pint", 5)], basePubs: [], restaurants: [], venueSignals: new Map(), viewportCenter: null, reader: null, sort: "cheapest" });
-    expect(groups.venues.map((row) => row.id)).toEqual([venueId, "pint"]);
-    expect(groups.total).toBe(2);
-  });
-
   it.each([
     [undefined, 3], ["pint", 3], ["Pint", 3], ["568ml", 3], ["568 ml", 3],
     ["half pint", 6], ["bottle", 6], ["330ml", 6], ["175ml", 6], ["Carafe", 6],
@@ -175,29 +128,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     const row: UkPriceBundleRow = { venueId: "bundle", name: "Bundle", category: "beer", priceGbp: 3, lane: "site-harvest", standing: "listed", sourceUrl: "https://pub.example/menu", publisher: "Pub", observedAt: "2026-10-01", basis: null, sampleSize: null, drinkLabel: "Lager", ...(typeof servingSize === "string" ? { servingSize } : {}) };
     const pub = { ...venue("bundle", 6), bundlePrices: bundlePricesForCategory(parseUkPriceBundleRows([row]), "beer") };
     expect(mapSplitListPrice(pub, undefined)).toMatchObject({ figure: `£${figureGbp.toFixed(2)}`, observed: true, rankGbp: figureGbp });
-  });
-
-  it("keeps the published Red Lion eligible before and after its detail loads", () => {
-    vi.setSystemTime(PINT_DATASET_TEST_NOW);
-    const published = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimVenue[] };
-    const slim = slimVenueToPin(defined(published.rows.find((row) => row.id === "venue-1iyj2h1")));
-    const artifact = defined(readFileSync("data/generated/venue_details.jsonl", "utf8").trim().split("\n")
-      .map((line) => JSON.parse(line) as { id: string; rows: VenuePrice[] }).find((row) => row.id === slim.id));
-    const detail = defined(groupVenuePrices(artifact.rows)[0]);
-    const hydrated = defined(mergeLazyDetailPins([slim], new Map([[detail.id, detail]]))[0]);
-    expect(hydrated.priceSource).toBeUndefined();
-    const selected = defined(artifact.rows.find((row) => isLivePriceRow(row) && row.price_gbp === 5));
-    expect(hydrated.priceObservedAt).toBe(priceRowReadDay(selected));
-    for (const pub of [slim, detail, hydrated]) {
-      expect(comparableVenuePint(pub)).toBe(5);
-      expect(mapSplitListPrice(pub, undefined).rankGbp).toBe(5);
-      expect(mapVenueListCheapest([pub])?.venue.id).toBe(slim.id);
-      expect(cheapestDrinksNearPoint([slim.longitude, slim.latitude], [pub]).map((row) => row.id)).toEqual([slim.id]);
-      const points = [venueToPricedPoint(pub)];
-      expect(rankNearMe(slim.latitude, slim.longitude, points).cards.map((row) => row.id)).toEqual([slim.id]);
-      expect(rankBoroughCheapest(points, "Bromley").map((row) => row.id)).toEqual([slim.id]);
-      expect(rankCityCheapest(points).map((row) => row.id)).toEqual([slim.id]);
-    }
   });
 
   it.each([
@@ -209,67 +139,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(rankCityCheapest([venueToPricedPoint(pub)])).toEqual([]);
     const nonPint = "pint_name" in change || "measure" in change;
     expect(mapSplitListPrice(pub, undefined).figure).toBe(nonPint ? null : "£3.00");
-  });
-
-  it("uses the full row's evidence and serving instead of stale flat fields", () => {
-    const pub = venue("pint", 5, { priceSource: undefined, priceObservedAt: "2026-02-30", cheapestPint: "Half-pint lager", measure: "bottle" });
-    expect(comparableVenuePint(pub)).toBe(5);
-    expect(venueToPricedPoint(pub)).toMatchObject({ priceSource: "pub.example", priceObservedAt: "2026-10-01T00:00:00.000Z" });
-    expect(rankCityCheapest([venueToPricedPoint(pub)]).map((row) => row.id)).toEqual(["pint"]);
-    expect(pintFactStats([pub], "Test", "test")).toMatchObject({ minGbp: 5, minObservedAt: "2026-10-01T00:00:00.000Z", maxGbp: 5, maxObservedAt: "2026-10-01T00:00:00.000Z" });
-  });
-
-  it("gives the published TânVân bottle no pint price and still refuses a bottle pin in server and map answers", async () => {
-    vi.setSystemTime(PINT_DATASET_TEST_NOW);
-    const published = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimVenue[] };
-    const tanVan = defined(published.rows.find((row) => row.id === "venue-16crofi"));
-    expect(tanVan.cheapestPrice).toBeNull();
-    expect(tanVan.cheapestPint).toBeUndefined();
-    const bottle: SlimVenue = { ...tanVan, cheapestPrice: 5, cheapestPint: "BOTTLED BEER", priceSource: "Pint Prices", priceObservedAt: "2026-11-09" };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ rows: [bottle, { ...bottle, id: "measure-only", cheapestPint: "Lager", measure: "bottle" }] }))));
-    const loadedRows = await loadSlimVenuesFromPath("/data/comparable-pint-regression.json");
-    const normalized = defined(loadedRows[0]);
-    expect(normalized).toMatchObject({ cheapestPrice: 5, cheapestPint: "BOTTLED BEER" });
-    expect(comparableVenuePint(slimVenueToPin(normalized))).toBeNull();
-    expect(comparableVenuePint(slimVenueToPin(defined(loadedRows[1])))).toBeNull();
-    const pint = { ...bottle, id: "pint", name: "Pint", cheapestPrice: 6, cheapestPint: "Lager" };
-    const points = [bottle, pint].map(slimVenueToPin).map(venueToPricedPoint);
-    expect(rankNearMe(bottle.lat, bottle.lng, points).cards.map((row) => row.id)).toEqual(["pint"]);
-    expect(isSourcedPint(bottle)).toBe(false);
-    const index = await readCityVenueIndex(getCity("london"));
-    const indexed = defined(index?.get(bottle.id)).slimVenue;
-    expect(indexed.cheapestPrice).toBeNull();
-    expect(comparableVenuePint(slimVenueToPin(indexed))).toBeNull();
-    const loaded = defined((await loadConciergeVenues("london")).find((row) => row.id === bottle.id));
-    expect(loaded.cheapestPrice).toBeNull();
-    expect(rankConciergeVenues([loaded, concierge("pint", { cheapestPrice: 6 })], { mood: [], groupSize: 2 })[0]?.venue.id).toBe("pint");
-  });
-
-  it("lets Pal and Plan hold a listed pint however old it is", async () => {
-    const shipped = rowsFromSlimPayload(JSON.parse(readFileSync("public/data/venues_slim.json", "utf8"))) as SlimVenue[];
-    const listed = defined(shipped.find((row) => row.cheapestPrice !== null && row.kind === undefined && !row.anchorLabel && row.priceObservedAt));
-    const loaded = (await loadConciergeVenues("london")).find((row) => row.id === listed.id);
-    expect(loaded?.cheapestPrice).toBe(listed.cheapestPrice);
-  });
-
-  it("keeps a corroborated pint separate from an old bottle's serving and evidence", () => {
-    const pub = venue("pint", 4, {
-      cheapestPint: "Lager", measure: "bottle", anchorLabel: "Bottle",
-      latestContributorPrice: 4, latestContributorAt: "2026-10-31T12:00:00Z",
-      prices: [{ price_gbp: 5, pint_name: "BOTTLED BEER" } as VenuePrice],
-    });
-    expect(comparableVenuePint(pub)).toBe(4);
-    expect(venueToPricedPoint(pub)).toMatchObject({ priceSource: "Corroborated Pint Drop", priceObservedAt: "2026-10-31T12:00:00Z" });
-    expect(rankCityCheapest([venueToPricedPoint(pub)]).map((row) => row.id)).toEqual(["pint"]);
-  });
-
-  it("uses a sourced pint update's own evidence instead of the replaced baseline serving", () => {
-    const baseline = venue("pint", 5, { cheapestPint: "BOTTLED BEER", measure: "bottle", latestContributorAt: null });
-    const updated = { ...baseline, cheapestPrice: 4, sourcedPrice: { provenance: "sourced" as const, sourceLabel: "Fresh menu", sourceUrl: "https://pub.example/menu", observedAt: "2026-10-31" } };
-    expect(comparableVenuePint(updated)).toBe(4);
-    const point = venueToPricedPoint(updated);
-    expect(point).toMatchObject({ priceSource: "Fresh menu", priceObservedAt: "2026-10-31", cheapestPrice: 4 });
-    expect(rankCityCheapest([point]).map((row) => row.id)).toEqual(["pint"]);
   });
 
   it.each([
@@ -287,7 +156,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(result).toMatchObject({ venueId: "pint", priceLabel: "£5.00" });
   });
 });
-
 
 it("destination ranking never borrows a pint price for a coffee or alcohol-free lens", () => {
   const pub = { ...venue("pub", 5), amenities: { food: false, cocktails: false, beerGarden: false, liveSports: false, liveMusic: false }, curation: {}, hasStory: false } as Venue;

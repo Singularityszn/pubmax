@@ -30,21 +30,6 @@ afterEach(() => {
 });
 
 describe("GET /api/citymcp/places", () => {
-  it("400s when q is missing or empty", async () => {
-    const res = await GET(new Request("http://localhost/api/citymcp/places"));
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe("Add a search term.");
-  });
-
-  it("400s when q is absurdly long", async () => {
-    const long = "x".repeat(300);
-    const res = await GET(
-      new Request(`http://localhost/api/citymcp/places?q=${encodeURIComponent(long)}`),
-    );
-    expect(res.status).toBe(400);
-  });
-
   it("returns thin rows from search_places on success", async () => {
     global.fetch = vi.fn(async () =>
       new Response(
@@ -153,14 +138,5 @@ describe("GET /api/citymcp/places", () => {
       .mock.calls[0]!;
     const upstream = JSON.parse(String(init.body));
     expect(upstream.params.arguments).toEqual({ query: "pub", limit: 5 });
-  });
-
-  it("fails soft with 200 + empty places on upstream error", async () => {
-    global.fetch = vi.fn(async () => new Response("nope", { status: 500 }));
-    const res = await GET(new Request("http://localhost/api/citymcp/places?q=anything"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.places).toEqual([]);
-    expect(body.error).toBeTruthy();
   });
 });

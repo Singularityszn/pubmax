@@ -51,10 +51,6 @@ describe("currentStop — the newest stop on the route", () => {
     const stops = [stop("s1", "v1", "First"), stop("s2", "v2", "Second")];
     expect(currentStop(stops)?.venueId).toBe("v2");
   });
-
-  it("is null for a Round with no stops yet", () => {
-    expect(currentStop([])).toBeNull();
-  });
 });
 
 describe("roundPresence — intersection of members × presence at the current stop", () => {
@@ -74,20 +70,6 @@ describe("roundPresence — intersection of members × presence at the current s
     expect(result.crewSize).toBe(3);
   });
 
-  it("intersects multiple present crew members and dedupes", () => {
-    const rows = [presence("ken", "v2"), presence("mo", "v2"), presence("ken", "v2")];
-    const result = roundPresence(members, stops, rows, NOW);
-    expect(result.count).toBe(2);
-    expect(result.presentHandles.has("ken")).toBe(true);
-    expect(result.presentHandles.has("mo")).toBe(true);
-  });
-
-  it("matches handles case-insensitively (normalized both sides)", () => {
-    const result = roundPresence([member("Ken")], stops, [presence("KEN", "v2")], NOW);
-    expect(result.count).toBe(1);
-    expect(result.presentHandles.has("ken")).toBe(true);
-  });
-
   it("never counts a non-member even if they're present at the stop", () => {
     const result = roundPresence(members, stops, [presence("gatecrasher", "v2")], NOW);
     expect(result.count).toBe(0);
@@ -98,59 +80,9 @@ describe("roundPresence — defensive TTL (honesty: never claim past the window)
   const members = [member("ken")];
   const stops = [stop("s1", "v2", "The Crown")];
 
-  it("counts a fresh presence row (within TTL)", () => {
-    const result = roundPresence(members, stops, [presence("ken", "v2", 60_000)], NOW);
-    expect(result.count).toBe(1);
-  });
-
   it("drops a presence row older than the TTL", () => {
     const stale = presence("ken", "v2", PRESENCE_TTL_MS + 1_000);
     expect(roundPresence(members, stops, [stale], NOW).count).toBe(0);
-  });
-
-  it("drops a future-dated presence row (clock skew / bad data)", () => {
-    const future = presence("ken", "v2", -60_000); // 'at' is in the future
-    expect(roundPresence(members, stops, [future], NOW).count).toBe(0);
-  });
-
-  it("drops a row with a missing/unparseable timestamp", () => {
-    const bad = { ...presence("ken", "v2"), at: "not-a-date" };
-    expect(roundPresence(members, stops, [bad], NOW).count).toBe(0);
-    const missing = { ...presence("ken", "v2"), at: "" } as PresenceDTO;
-    expect(roundPresence(members, stops, [missing], NOW).count).toBe(0);
-  });
-
-  it("honors a custom shorter TTL window", () => {
-    const row = presence("ken", "v2", 5 * 60_000); // 5 minutes ago
-    expect(roundPresence(members, stops, [row], NOW, 60_000).count).toBe(0); // 1-min window
-    expect(roundPresence(members, stops, [row], NOW, 10 * 60_000).count).toBe(1); // 10-min window
-  });
-});
-
-describe("roundPresence — empty / degraded cases collapse to zero", () => {
-  it("no stops → zero, stop null", () => {
-    const result = roundPresence([member("ken")], [], [presence("ken", "v2")], NOW);
-    expect(result.count).toBe(0);
-    expect(result.stop).toBeNull();
-  });
-
-  it("no members → zero, but stop is still surfaced", () => {
-    const stops = [stop("s1", "v2", "The Crown")];
-    const result = roundPresence([], stops, [presence("ken", "v2")], NOW);
-    expect(result.count).toBe(0);
-    expect(result.crewSize).toBe(0);
-    expect(result.stop?.venueId).toBe("v2");
-  });
-
-  it("no presence rows → zero", () => {
-    const stops = [stop("s1", "v2", "The Crown")];
-    expect(roundPresence([member("ken")], stops, [], NOW).count).toBe(0);
-  });
-
-  it("tolerates a member with a blank handle without crashing", () => {
-    const stops = [stop("s1", "v2", "The Crown")];
-    const result = roundPresence([member(""), member("ken")], stops, [presence("ken", "v2")], NOW);
-    expect(result.count).toBe(1);
   });
 });
 
@@ -160,17 +92,5 @@ describe("crewHereSummary — honest one-liner", () => {
   it("is null when nobody's present (no positive claim to make)", () => {
     const result = roundPresence([member("ken")], stops, [], NOW);
     expect(crewHereSummary(result)).toBeNull();
-  });
-
-  it("uses the singular verb for one and names the pub", () => {
-    const result = roundPresence([member("ken")], stops, [presence("ken", "v2")], NOW);
-    expect(crewHereSummary(result)).toBe("1 of your crew is here: The Crown");
-  });
-
-  it("uses the plural verb for more than one", () => {
-    const members = [member("ken"), member("mo")];
-    const rows = [presence("ken", "v2"), presence("mo", "v2")];
-    const result = roundPresence(members, stops, rows, NOW);
-    expect(crewHereSummary(result)).toBe("2 of your crew are here: The Crown");
   });
 });

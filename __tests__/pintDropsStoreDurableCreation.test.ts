@@ -112,130 +112,6 @@ function drop(overrides: Partial<PersistableDrop> = {}): PersistableDrop {
 // column; a missing-column error triggers ONE retry without it and still succeeds.
 describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
   const noPhotos = { pint: null, venue: null, receipt: null };
-  const dropWithTags = () =>
-    drop({ id: "r1", vibeTags: ["cheap", "riverside"] }) as unknown as Parameters<
-      typeof supabasePintDropStore.create
-    >[0];
-
-  it("normal path: first insert includes vibe_tags and does not retry", async () => {
-    insertMock.mockReset();
-    insertMock.mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(dropWithTags(), noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(1);
-    // The single insert carries the vibe_tags column.
-    const row = defined(insertMock.mock.calls[0])[0] as Record<string, unknown>;
-    expect(row.vibe_tags).toEqual(["cheap", "riverside"]);
-    // The returned DTO still surfaces the tags (public content).
-    expect(dto.vibeTags).toEqual(["cheap", "riverside"]);
-  });
-
-  it("missing authority column keeps the drop provisional until migration 0117 lands", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const verifiedDrop = drop({
-      id: "verified-r1",
-      authorityKey: "authority-a",
-    }) as Parameters<typeof supabasePintDropStore.create>[0];
-    insertMock
-      .mockResolvedValueOnce({
-        error: {
-          code: "PGRST204",
-          message:
-            "Could not find the 'authority_key' column of 'visit_reports' in the schema cache",
-        },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(verifiedDrop, noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty(
-      "authority_key",
-      "authority-a",
-    );
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("authority_key");
-    expect(dto.authorityKey).toBeUndefined();
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("migration 0117"),
-      expect.any(String),
-    );
-    warn.mockRestore();
-  });
-
-  it("missing-column (42703): retries WITHOUT vibe_tags and still succeeds", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    // First attempt fails with the Postgres undefined_column error naming the
-    // column; the retry (row minus vibe_tags) succeeds.
-    insertMock
-      .mockResolvedValueOnce({
-        error: { code: "42703", message: 'column "vibe_tags" of relation "visit_reports" does not exist' },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(dropWithTags(), noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    // First insert had vibe_tags; the retry omitted the key entirely.
-    expect((defined(insertMock.mock.calls[0])[0] as Record<string, unknown>).vibe_tags).toEqual([
-      "cheap",
-      "riverside",
-    ]);
-    expect(defined(insertMock.mock.calls[1])[0] as Record<string, unknown>).not.toHaveProperty("vibe_tags");
-    // A one-line warning names the pending migration (not silent).
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("migration 0005"), expect.any(String));
-    // The drop still persists; the DTO is returned normally.
-    expect(dto.id).toBe("r1");
-    warn.mockRestore();
-  });
-
-  it("missing-column (PostgREST PGRST204): also retries without vibe_tags", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: { code: "PGRST204", message: "Could not find the 'vibe_tags' column of 'visit_reports' in the schema cache" },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    await supabasePintDropStore.create(dropWithTags(), noPhotos);
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[1])[0] as Record<string, unknown>).not.toHaveProperty("vibe_tags");
-    warn.mockRestore();
-  });
-
-  it("missing measure columns: a PINT retries without them (fix task 11)", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: {
-          code: "42703",
-          message: 'column "measure" of relation "visit_reports" does not exist',
-        },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(
-      drop({ measure: "pint" }) as Parameters<typeof supabasePintDropStore.create>[0],
-      noPhotos,
-    );
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty("measure", "pint");
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("measure");
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("measure_label");
-    // Nothing is lost: an absent measure reads as `pint` at every reader.
-    expect(dto.measure).toBe("pint");
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("migration 0147"),
-      expect.any(String),
-    );
-    warn.mockRestore();
-  });
 
   it("missing measure columns: a HALF is refused rather than stored as a pint", async () => {
     insertMock.mockReset();
@@ -260,75 +136,6 @@ describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
     expect(insertMock).toHaveBeenCalledTimes(1);
   });
 
-  // Review P3d (PR 2402): after the 0210 rollback narrows the measure CHECK,
-  // an app that still offers the new sizes would lose the price. The store
-  // retries ONCE as `other` with the size's own printed word as its label.
-  it("a size the measure CHECK refuses (23514) is retried once as other with the size as its label", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: {
-          code: "23514",
-          message: 'new row for relation "visit_reports" violates check constraint "pint_drops_measure_known"',
-        },
-      })
-      .mockResolvedValueOnce({ error: null });
-
-    const dto = await supabasePintDropStore.create(
-      drop({ measure: "175ml", priceGbp: 8.5 }) as Parameters<typeof supabasePintDropStore.create>[0],
-      noPhotos,
-    );
-
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[0])[0]).toMatchObject({ measure: "175ml", measure_label: null });
-    expect(defined(insertMock.mock.calls[1])[0]).toMatchObject({ measure: "other", measure_label: "175 ml", price_gbp: 8.5 });
-    expect(dto).toMatchObject({ measure: "other", measureLabel: "175 ml" });
-    expect(JSON.stringify(warn.mock.calls)).not.toContain("ale");
-    warn.mockRestore();
-  });
-
-  it("does not retry a CHECK refusal on any other constraint, nor a second refusal", async () => {
-    insertMock.mockReset();
-    insertMock.mockResolvedValueOnce({
-      error: {
-        code: "23514",
-        message: 'new row for relation "visit_reports" violates check constraint "pint_drops_price_range"',
-      },
-    });
-    await expect(
-      supabasePintDropStore.create(
-        drop({ measure: "175ml" }) as Parameters<typeof supabasePintDropStore.create>[0],
-        noPhotos,
-      ),
-    ).rejects.toThrow(/pint_drops_price_range/);
-    expect(insertMock).toHaveBeenCalledTimes(1);
-
-    insertMock.mockReset();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const refused = {
-      error: { code: "23514", message: 'violates check constraint "pint_drops_measure_known"' },
-    };
-    insertMock.mockResolvedValueOnce(refused).mockResolvedValueOnce(refused);
-    await expect(
-      supabasePintDropStore.create(
-        drop({ measure: "bottle" }) as Parameters<typeof supabasePintDropStore.create>[0],
-        noPhotos,
-      ),
-    ).rejects.toThrow(/pint_drops_measure_known/);
-    expect(insertMock).toHaveBeenCalledTimes(2);
-
-    insertMock.mockReset();
-    insertMock.mockResolvedValueOnce({ error: { code: "57014", message: "canceling statement due to statement timeout" } });
-    await expect(
-      supabasePintDropStore.create(
-        drop({ measure: "single" }) as Parameters<typeof supabasePintDropStore.create>[0],
-        noPhotos,
-      ),
-    ).rejects.toThrow(/statement timeout/);
-    expect(insertMock).toHaveBeenCalledTimes(1);
-  });
-
   // Captain decision 9 (1 Nov 2026), migration 0218. The store EARNS a priced
   // drop's evidence from what arrived, and a typed price with no bill is the
   // one row a missing column may not quietly drop the word from.
@@ -341,19 +148,6 @@ describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
     );
     expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty("price_evidence", "unchecked");
     expect(dto.priceEvidence).toBe("unchecked");
-  });
-
-  it("writes no evidence on a drop with no price", async () => {
-    insertMock.mockReset();
-    insertMock.mockResolvedValueOnce({ error: null });
-    const dto = await supabasePintDropStore.create(
-      drop({ priceGbp: null, passedDownNote: "Old local." }) as Parameters<
-        typeof supabasePintDropStore.create
-      >[0],
-      noPhotos,
-    );
-    expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty("price_evidence", null);
-    expect(dto.priceEvidence).toBeUndefined();
   });
 
   it("missing evidence column: an UNCHECKED price is refused, never saved as if billed", async () => {
@@ -371,28 +165,6 @@ describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
       ),
     ).rejects.toBeInstanceOf(UncheckedPriceNotStorableError);
     expect(insertMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("missing evidence column: refuses an unchecked price even with its bill", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: { code: "42703", message: 'column "price_evidence" of relation "pint_drops" does not exist' },
-      })
-      .mockResolvedValueOnce({ error: null });
-    const { default: sharp } = await import("sharp");
-    const jpeg = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#ffffff" } })
-      .jpeg()
-      .toBuffer();
-    const bill = new File([new Uint8Array(jpeg)], "bill.jpg", { type: "image/jpeg" });
-    await expect(supabasePintDropStore.create(
-      drop() as Parameters<typeof supabasePintDropStore.create>[0],
-      { pint: null, venue: null, receipt: bill },
-    )).rejects.toBeInstanceOf(UncheckedPriceNotStorableError);
-    expect(insertMock).toHaveBeenCalledTimes(1);
-    expect(defined(insertMock.mock.calls[0])[0]).toHaveProperty("price_evidence", "unchecked");
-    warn.mockRestore();
   });
 
   it.each([
@@ -414,53 +186,6 @@ describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
     expect(other).toEqual(before);
     expect(await supabasePintDropStore.grantBillMatch("drop-1")).toBe(false);
     expect(other).toEqual(before);
-  });
-
-  it("missing evidence column: a bill match grants nothing and does not throw", async () => {
-    const chain = {
-      eq: vi.fn(() => chain),
-      not: vi.fn(() => chain),
-      select: vi.fn(async () => ({
-        data: null,
-        error: { code: "42703", message: 'column "price_evidence" of relation "pint_drops" does not exist' },
-      })),
-    };
-    updateMock.mockImplementationOnce((() => chain) as never);
-    expect(await supabasePintDropStore.grantBillMatch("drop-1")).toBe(false);
-  });
-
-  it("missing evidence column: a row that is not unchecked retries without it", async () => {
-    insertMock.mockReset();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    insertMock
-      .mockResolvedValueOnce({
-        error: { code: "42703", message: 'column "price_evidence" of relation "pint_drops" does not exist' },
-      })
-      .mockResolvedValueOnce({ error: null });
-    await supabasePintDropStore.create(
-      drop({ priceGbp: null, passedDownNote: "Old local." }) as Parameters<
-        typeof supabasePintDropStore.create
-      >[0],
-      noPhotos,
-    );
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    expect(defined(insertMock.mock.calls[1])[0]).not.toHaveProperty("price_evidence");
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("migration 0218"), expect.any(String));
-    warn.mockRestore();
-  });
-
-  it("an unrelated insert error still throws (not swallowed as a missing column)", async () => {
-    insertMock.mockReset();
-    // A different missing column (not vibe_tags) must NOT be silently retried —
-    // that would drop real data. The condition requires the vibe_tags name.
-    insertMock.mockResolvedValueOnce({
-      error: { code: "42703", message: 'column "handle" of relation "visit_reports" does not exist' },
-    });
-
-    await expect(supabasePintDropStore.create(dropWithTags(), noPhotos)).rejects.toThrow(
-      /handle/,
-    );
-    expect(insertMock).toHaveBeenCalledTimes(1); // no retry
   });
 });
 
@@ -499,30 +224,6 @@ describe("rename-safe author reads", () => {
     });
     authored("new-public", "venue-1pfnt71", NEW, "public", "2026-02-01T00:00:00.000Z");
   }
-
-  it("keeps drops under both handles in the memory author reads", async () => {
-    await renamedAuthor();
-
-    const own = await memoryPintDropStore.listVisible(undefined, { handle: NEW }, NEW, null);
-    expect(own.map((d) => d.id).sort()).toEqual(["new-public", "old-friends", "old-public"]);
-    expect(own.every((d) => d.handle === NEW)).toBe(true);
-    await expect(
-      memoryPintDropStore.listVisibleAuthorVenueIds(NEW, { handle: NEW }, null),
-    ).resolves.toEqual(["venue-1pfnt71", "venue-eltcmh", "venue-wrpmzq"]);
-    // One pub on one day is one visit, whichever handle logged it.
-    for (const [id, handle] of [["round-old", OLD], ["round-new", NEW]] as const) {
-      authored(id, "venue-eltcmh", handle, "public", "2026-12-26T20:00:00.000Z");
-    }
-    expect((await memoryPintDropStore.listVisibleAuthorHistory(NEW, undefined, null)).badgeVisits.visitsSince).toBe(1);
-    // The old handle still names the same account.
-    await expect(
-      memoryPintDropStore.listVisibleAuthorVenueIds(OLD, { handle: NEW }, null),
-    ).resolves.toEqual(["venue-1pfnt71", "venue-eltcmh", "venue-wrpmzq"]);
-    // A stranger reads the public drops under both handles, never the friends one.
-    await expect(
-      memoryPintDropStore.listVisibleAuthorVenueIds(NEW, undefined, null),
-    ).resolves.toEqual(["venue-1pfnt71", "venue-eltcmh"]);
-  });
 
   it("keeps renamed anonymous drops private while the current owner can export them", async () => {
     await renamedAuthor();

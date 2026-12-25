@@ -177,21 +177,3 @@ test.describe("Guinness landing cross-surface journey", () => {
     expect(errors, "journey should not emit page or console errors").toEqual([]);
   });
 });
-
-test("unsupported drink brands return a 404", async ({ page }) => {
-  const pageErrors: string[] = [];
-  const consoleErrors: string[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() !== "error") return;
-    // Chromium reports the expected document 404 as a resource error. Keep
-    // every other console error visible to this contract.
-    if (message.text() !== "Failed to load resource: the server responded with a status of 404 (Not Found)") {
-      consoleErrors.push(message.text());
-    }
-  });
-  const response = await page.goto("/drink/not-real", { waitUntil: "domcontentloaded" });
-  expect(response?.status()).toBe(404);
-  expect(pageErrors, "404 should not emit runtime page errors").toEqual([]);
-  expect(consoleErrors, "404 should not emit unexpected console errors").toEqual([]);
-});

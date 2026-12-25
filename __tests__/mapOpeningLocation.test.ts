@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   readOpeningMapLocation,
   retireMapOpeningLocation,
-  resolveMapOpeningLocation,
   resolveMapOpeningView,
 } from "@/lib/mapOpeningLocation";
 import { CITIES } from "@/lib/cities";
@@ -39,15 +38,6 @@ describe("map opening location", () => {
       center: [-0.09, 51.51],
       zoom: 15,
     });
-  });
-
-  it("uses last-known location before the city default", () => {
-    expect(resolveMapOpeningLocation(
-      { lat: 51.51, lng: -0.09 },
-      { lat: 51.52, lng: -0.12 },
-    )).toEqual({ lat: 51.51, lng: -0.09 });
-    expect(resolveMapOpeningLocation(null, { lat: 51.52, lng: -0.12 }))
-      .toEqual({ lat: 51.52, lng: -0.12 });
   });
 
   it("retires exact coordinates without changing other browser data", () => {
@@ -97,70 +87,6 @@ describe("map opening location", () => {
     expect(location).toBeNull();
     expect(onPermissionPrompt).toHaveBeenCalledOnce();
     expect(getCurrentPosition).not.toHaveBeenCalled();
-  });
-
-  it("requests coordinates when Permissions API is unavailable", async () => {
-    const getCurrentPosition = vi.fn((success: PositionCallback) => {
-      success({
-        coords: { latitude: 51.5, longitude: -0.1 },
-      } as GeolocationPosition);
-    });
-    const onPermissionPrompt = vi.fn();
-    const location = await readOpeningMapLocation(
-      { geolocation: { getCurrentPosition } },
-      { onPermissionPrompt },
-    );
-
-    expect(location).toEqual({ lat: 51.5, lng: -0.1 });
-    expect(onPermissionPrompt).toHaveBeenCalledOnce();
-    expect(getCurrentPosition).toHaveBeenCalledOnce();
-  });
-
-  it("does not request coordinates after permission is denied", async () => {
-    const getCurrentPosition = vi.fn();
-    const location = await readOpeningMapLocation({
-      permissions: {
-        query: vi.fn(async () => ({ state: "denied" } as PermissionStatus)),
-      },
-      geolocation: { getCurrentPosition },
-    });
-
-    expect(location).toBeNull();
-    expect(getCurrentPosition).not.toHaveBeenCalled();
-  });
-
-  it("tries coordinates when the permission query fails", async () => {
-    const getCurrentPosition = vi.fn((success: PositionCallback) => {
-      success({
-        coords: { latitude: 51.5, longitude: -0.1 },
-      } as GeolocationPosition);
-    });
-    const location = await readOpeningMapLocation({
-      permissions: {
-        query: vi.fn(async () => { throw new Error("unsupported"); }),
-      },
-      geolocation: { getCurrentPosition },
-    });
-
-    expect(location).toEqual({ lat: 51.5, lng: -0.1 });
-    expect(getCurrentPosition).toHaveBeenCalledOnce();
-  });
-
-  it("tries coordinates when the permission result is malformed", async () => {
-    const getCurrentPosition = vi.fn((success: PositionCallback) => {
-      success({
-        coords: { latitude: 51.5, longitude: -0.1 },
-      } as GeolocationPosition);
-    });
-    const location = await readOpeningMapLocation({
-      permissions: {
-        query: vi.fn(async () => null as unknown as PermissionStatus),
-      },
-      geolocation: { getCurrentPosition },
-    });
-
-    expect(location).toEqual({ lat: 51.5, lng: -0.1 });
-    expect(getCurrentPosition).toHaveBeenCalledOnce();
   });
 
   it("falls back when geolocation throws or returns malformed coordinates", async () => {

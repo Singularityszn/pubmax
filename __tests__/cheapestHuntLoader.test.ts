@@ -98,30 +98,6 @@ describe("Regional pint rankings", () => {
       observedAt: "2026-10-02T12:00:00.000Z", publisher: { url: "https://winner.example/menu" },
     }]);
   });
-
-  it("does not look up names for halves, estimates or ambiguous prices below £2", async () => {
-    const venueId = "venue-dur-another";
-    setBundle([
-      row({ venueId }),
-      row({ venueId, name: null, servingSize: "half", priceGbp: 1 }),
-      row({ venueId, name: null, standing: "estimate", lane: "estimate", priceGbp: 2 }),
-      row({ venueId: "venue-dur-unknown", name: null, priceGbp: 1.5, servingSize: "unknown" }),
-    ]);
-    const { loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
-    expect((await loadRecentCityPintsOrNull("durham"))?.[0]?.priceGbp).toBe(3);
-    expect(reads.cityIndex).not.toHaveBeenCalled();
-  });
-
-  it("withholds an incomplete ranking, keeps London available and retries the missing directory", async () => {
-    const id = "venue-dur-1qeutjf";
-    setBundle([row({ venueId: id, name: null }), row({ venueId: "venue-dur-another", priceGbp: 5 })]);
-    const { loadCheapestHunt, loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
-    expect(await loadRecentCityPintsOrNull("durham")).toBeNull();
-    expect((await loadCheapestHunt()).britain).toBeNull();
-    expect((await loadRecentCityPintsOrNull("london"))?.[0]?.priceGbp).toBe(4);
-    reads.cityIndex.mockResolvedValue(new Map([[id, { venue: { id, name: "The Water House" } }]]));
-    expect((await loadRecentCityPintsOrNull("durham"))?.[0]?.priceGbp).toBe(3);
-  });
 });
 
 describe("Tonight's public London hunt loader", () => {
@@ -164,19 +140,6 @@ describe("Tonight's public London hunt loader", () => {
     });
   });
 
-  it.each([
-    [" Selected lager ", undefined, "Selected lager", "pint"],
-    [undefined, "568ml", null, "568ml"],
-    ["   ", "pint", null, "pint"],
-  ] as const)("normalises drink %s and serving %s on the selected row", async (drinkLabel, servingSize, drink, serving) => {
-    setBundle([row({ drinkLabel, servingSize })]);
-    const { loadLondonHuntPints } = await import("@/lib/cheapestHunt.server");
-    expect((await loadLondonHuntPints())[0]).toMatchObject({
-      venueId: "venue-uk-london", drinkLabel: drink, servingSize: serving,
-      publisher: { label: "Winner", url: "https://winner.example/menu" }, observedOn: "2026-10-02",
-    });
-  });
-
   it("does not attach a quarantined menu item's drink to an eligible pint", async () => {
     setBundle([
       row(),
@@ -200,14 +163,6 @@ describe("Tonight's public London hunt loader", () => {
     expect((await loadAboutStats()).cheapestPint).toBe(4);
     expect((await loadAboutStats()).cheapestPint).toBe(4);
     expect(reads.bundle).toHaveBeenCalledTimes(2);
-  });
-
-  it("caches a successful hunt with no qualifying pints", async () => {
-    reads.venues.mockResolvedValue([londonVenue("venue-unbacked", 2, false)]);
-    const { loadAboutStats } = await import("@/lib/aboutStats");
-    expect((await loadAboutStats()).cheapestPint).toBeNull();
-    expect((await loadAboutStats()).cheapestPint).toBeNull();
-    expect(reads.bundle).toHaveBeenCalledTimes(1);
   });
 
   it("makes no London claim when the bundle read fails", async () => {

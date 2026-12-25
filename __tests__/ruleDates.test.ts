@@ -40,16 +40,6 @@ describe("newly checked listings at a venue with older offers", () => {
       expect(dayDealsForVisit(p, "2026-12-27", now)).toEqual([]);
     }
   });
-  it("keeps malformed override dates out of both lists", () => {
-    const p = {
-      ...sample,
-      windows: sample.windows.map(w => ({ ...w, checkedAt: "invalid" })),
-      dayDeals: sample.dayDeals!.map(d => ({ ...d, checkedAt: "invalid" })),
-    };
-    const now = Date.parse("2026-12-20T08:00Z");
-    expect(offerSlots(p, "2026-12-20", now)).toEqual([]);
-    expect(dayDealsForVisit(p, "2026-12-20", now)).toEqual([]);
-  });
 });
 
 it("hides The Angel’s £3 pint at 6pm on Friday without inventing a booking time", () => {

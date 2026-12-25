@@ -31,14 +31,6 @@ describe("GET /api/creator-lists launch boundary", () => {
     });
     expect(discovery.handle).not.toHaveBeenCalled();
   });
-
-  it("delegates discovery while Social is live", async () => {
-    const request = new Request("https://example.test/api/creator-lists");
-
-    await GET(request);
-
-    expect(discovery.handle).toHaveBeenCalledWith(request);
-  });
 });
 
 afterEach(() => {

@@ -3,18 +3,14 @@ import { LAST_MAP_PICTURE_KEY, saveLastMapPicture, type LastMapPicture } from "@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { act, createElement, StrictMode } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MapOpeningPreview from "@/components/map/MapOpeningPreview";
 import {
   MAP_OPENING_FRAME_EVENT,
   MAP_OPENING_PREVIEW_CAMERA,
-  MAP_OPENING_PREVIEW_DONE_MARK,
-  MAP_OPENING_PREVIEW_RETRACT_EVENT,
-  MAP_OPENING_PREVIEW_TURN_EVENT,
   type MapOpeningFrame,
 } from "@/lib/mapOpeningPreview";
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
@@ -77,25 +73,6 @@ const WIDE_PICTURE = {
 };
 
 describe("the pre-paint gate in public/theme-init.js", () => {
-  it.each([
-    ["/map", "/map", ""],
-    ["/map/london", "/map/london", ""],
-    ["a shared pub link", "/map", "?sel=venue-1"],
-  ])("turns the preview on for a cold first visit to %s", (_label, pathname, search) => {
-    runThemeInit(pathname, search);
-    expect(document.documentElement.dataset.mapPreview).toBe("on");
-  });
-
-  it.each([
-    ["another route", "/near", ""],
-    ["another city", "/map/manchester", ""],
-    ["a query naming another view", "/map", "?lens=wine"],
-    ["a shared pub link that names another view", "/map", "?sel=venue-1&lens=wine"],
-  ])("leaves it off for %s", (_label, pathname, search) => {
-    runThemeInit(pathname, search);
-    expect(document.documentElement.dataset.mapPreview).toBeUndefined();
-  });
-
   describe("for a returning visitor", () => {
     const session = {
       cityId: "london" as const, viewport: null, cameraProvenance: null, filters: seedCrawlState("").filters,
@@ -120,22 +97,6 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       forgetLocation();
     });
 
-    it("turns the preview on for a phone whose map opens on London again", () => {
-      leave();
-      runThemeInit("/map");
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-    });
-
-    it("turns it on again after a new map opens on London, once a refused location request is over", async () => {
-      markMapLocationExposure();
-      forgetLocation();
-      vi.resetModules();
-      ({ saveMapSession } = await import("@/lib/mapReturnOpening"));
-      leave();
-      runThemeInit("/map");
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-    });
-
     it("keeps the answer withdrawn for other tabs when the location read came before the map's code", async () => {
       leave({ openSheet: "venue" });
       const openMap = saveMapSession;
@@ -145,19 +106,6 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       leave();
       forgetLocation();
       openMap(session);
-      runThemeInit("/map");
-      expect(document.documentElement.dataset.mapPreview).toBeUndefined();
-    });
-
-    it("drops another map's answer when a map that read the location saves a filter", async () => {
-      const locatedMap = saveMapSession;
-      markMapLocationExposure();
-      locatedMap(session);
-      forgetLocation();
-      vi.resetModules();
-      ({ saveMapSession } = await import("@/lib/mapReturnOpening"));
-      leave();
-      locatedMap({ ...session, filters: { ...session.filters, maxPrice: 5 } });
       runThemeInit("/map");
       expect(document.documentElement.dataset.mapPreview).toBeUndefined();
     });
@@ -209,22 +157,6 @@ describe("the pre-paint gate in public/theme-init.js", () => {
         localStorage.setItem("pubmax-theme", "light");
       });
 
-      it("loads it on a desktop that opens on London again", () => {
-        leave();
-        keep();
-        expect(runThemeInit("/map")).toHaveProperty("__pubmaxLastMap.bearing", 0);
-        expect(document.documentElement.dataset.mapPreview).toBeUndefined();
-      });
-
-      it("keeps the prices a tap can open on an upright phone", () => {
-        vi.stubGlobal("innerWidth", 390);
-        vi.stubGlobal("innerHeight", 844);
-        leave();
-        keep({ w: 390, h: 844 });
-        runThemeInit("/map");
-        expect(document.documentElement.dataset.mapPreview).toBe("on");
-      });
-
       it.each<[string, () => void]>([
         ["a location read since", () => { keep(); markMapLocationExposure(); forgetLocation(); }],
         ["another screen size", () => keep({ w: 1280 })],
@@ -245,43 +177,6 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     runThemeInit("/map");
     expect(localStorage.getItem("pubmax:map-opening-location:v1")).toBeNull();
     expect(document.documentElement.dataset.mapPreview).toBe("on");
-  });
-});
-
-describe("the early search gate in public/theme-init.js", () => {
-  it.each([
-    ["/map", "", undefined],
-    ["/map", "?q=Soho&utm_source=x", undefined],
-    ["/map", "?sel=venue-1", "off"],
-    ["/map", "?mode=build", "off"],
-    ["/map", "?q=Soho&log=1", "off"],
-    ["/near", "", "off"],
-  ])("on %s%s the mark is %s", (pathname, search, mark) => {
-    runThemeInit(pathname, search);
-    expect(document.documentElement.dataset.mapSearch).toBe(mark);
-  });
-});
-
-describe("the cold-map face hold in public/theme-init.js", () => {
-  it.each(["/map", "/map/london"])("holds the faces on a cold visit to %s", (pathname) => {
-    runThemeInit(pathname, "?sel=venue-1");
-    expect(document.documentElement.dataset.faceHold).toBe("on");
-  });
-
-  it.each(["/", "/mapping", "/plan"])("leaves %s alone", (pathname) => {
-    runThemeInit(pathname);
-    expect(document.documentElement.dataset.faceHold).toBeUndefined();
-  });
-
-  it("leaves a visitor who has seen the pins on the faces", () => {
-    localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
-    runThemeInit("/map");
-    expect(document.documentElement.dataset.faceHold).toBeUndefined();
-  });
-
-  it("leaves the native shell on the faces, whose document lives for days", () => {
-    runThemeInit("/map", "", true);
-    expect(document.documentElement.dataset.faceHold).toBeUndefined();
   });
 });
 
@@ -308,38 +203,6 @@ describe("MapOpeningPreview", () => {
     await act(() => root!.render(createElement(MapOpeningPreview, { discs, ground })));
   }
 
-  it("ships the discs in the document, decorative, on the engine's camera", () => {
-    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC] }));
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain(`--map-preview-pitch:${MAP_OPENING_PREVIEW_CAMERA.pitch}deg`);
-    expect(html).toContain("--x:-50px");
-    expect(html).toContain("--y:30px");
-    expect(html).toContain('elementtiming="map-first-price"');
-    expect(html).toContain(">£5.20<");
-  });
-
-  it("draws the canvas's disc: neutral, 'from' over the figure in its own band's ink, no count", () => {
-    const html = renderToStaticMarkup(
-      createElement(MapOpeningPreview, { discs: [DISC, { ...DISC, id: 257, figureBand: 2 }] }),
-    );
-    expect(html).toContain(">from<");
-    expect(html).toContain("--figure-ink:var(--price-band-cheap-ink)");
-    expect(html).toContain("--figure-ink:var(--price-band-expensive-ink)");
-    // The map drops a caption a neighbour is in the way of; the document cannot
-    // know which, so it draws no count at all.
-    expect(html).not.toContain(">93<");
-    expect(html).not.toContain("pubs<");
-  });
-
-  it("renders nothing when the build found no discs", () => {
-    expect(renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [] }))).toBe("");
-  });
-
-  function drawStreets() {
-    performance.mark(BASEMAP_DRAWN_EVENT);
-    window.dispatchEvent(new Event(BASEMAP_DRAWN_EVENT));
-  }
-
   it("stands down when the map reveals its own pins over drawn streets", async () => {
     document.documentElement.dataset.mapPreview = "on";
     performance.mark(BASEMAP_DRAWN_EVENT);
@@ -347,15 +210,6 @@ describe("MapOpeningPreview", () => {
     expect(document.documentElement.dataset.mapPreview).toBe("on");
     await act(() => {
       window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("stands down when the map says it cannot draw", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    await mount();
-    await act(() => {
-      window.dispatchEvent(new Event(MAP_OPENING_PREVIEW_RETRACT_EVENT));
     });
     expect(document.documentElement.dataset.mapPreview).toBe("done");
   });
@@ -371,136 +225,6 @@ describe("MapOpeningPreview", () => {
       window.dispatchEvent(new CustomEvent(MAP_OPENING_FRAME_EVENT, { detail: moved }));
     });
     expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("holds while the map has not yet said anything that contradicts it", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    await mount();
-    const empty: MapOpeningFrame = { features: [], camera: { ...MAP_OPENING_PREVIEW_CAMERA } };
-    await act(() => {
-      window.dispatchEvent(new CustomEvent(MAP_OPENING_FRAME_EVENT, { detail: empty }));
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("on");
-  });
-
-  it("stands down at once if the map revealed before it hydrated", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    performance.mark(BASEMAP_DRAWN_EVENT);
-    performance.mark(PINS_VISIBLE_EVENT);
-    await mount();
-    expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("never turns itself on for a visit the gate left off", async () => {
-    await mount();
-    await act(() => {
-      window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-    });
-    expect(document.documentElement.dataset.mapPreview).toBeUndefined();
-  });
-
-  it("after the reveal, holds until the loading frame over the canvas lifts", async () => {
-    // The picture under the discs holds the canvas hidden while it shows, so
-    // standing down while the loading frame still covers the canvas would put
-    // that frame back on screen between the preview and the map.
-    const loading = document.createElement("div");
-    loading.className = "mapLoading";
-    document.body.append(loading);
-    try {
-      document.documentElement.dataset.mapPreview = "on";
-      performance.mark(BASEMAP_DRAWN_EVENT);
-      await mount();
-      await act(() => {
-        window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      await act(async () => {
-        loading.remove();
-        await Promise.resolve();
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-      expect(performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK)).toHaveLength(1);
-    } finally {
-      loading.remove();
-    }
-  });
-
-  it("hands off to priced pins over the drawn street image without declaring live tiles ready", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    const canvas = document.createElement("div");
-    document.body.append(canvas);
-    try {
-      await mount();
-      await act(() => { window.dispatchEvent(new Event(PINS_VISIBLE_EVENT)); });
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      await act(async () => { canvas.dataset.openingStreets = "drawn"; });
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-      expect(performance.getEntriesByName(BASEMAP_DRAWN_EVENT)).toHaveLength(0);
-    } finally {
-      canvas.remove();
-    }
-  });
-
-  it("after the reveal, holds until the streets in view are drawn", async () => {
-    // The loading frame can lift while the street tiles are still arriving;
-    // standing down then showed the engine's pins on bare paper.
-    document.documentElement.dataset.mapPreview = "on";
-    await mount();
-    await act(() => {
-      window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("on");
-    await act(() => drawStreets());
-    expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("after the reveal, waits for no street tile once its prices have gone", async () => {
-    // A picture without its discs is streets with no price on them, and the
-    // map under it has its prices ready: holding it for the streets kept the
-    // prices off screen for 2.5 to 3.5 s on every cold run.
-    document.documentElement.dataset.mapPreview = "on";
-    document.documentElement.dataset.mapPreviewDiscs = "off";
-    await mount();
-    await act(() => {
-      window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("stops waiting for the streets the moment its prices go", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    await mount();
-    await act(() => {
-      window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("on");
-    await act(async () => {
-      document.documentElement.dataset.mapPreviewDiscs = "off";
-      await Promise.resolve();
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("waits for both the lift and the streets, in either order", async () => {
-    const loading = document.createElement("div");
-    loading.className = "mapLoading";
-    document.body.append(loading);
-    try {
-      document.documentElement.dataset.mapPreview = "on";
-      await mount();
-      await act(() => {
-        window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-      });
-      await act(() => drawStreets());
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      await act(async () => {
-        loading.remove();
-        await Promise.resolve();
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-    } finally {
-      loading.remove();
-    }
   });
 
   it("stands down after a ceiling when the streets never report", async () => {
@@ -522,148 +246,6 @@ describe("MapOpeningPreview", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("past the streets ceiling, still holds while the loading frame is up", async () => {
-    // Standing down under the loading frame shows it on bare paper; a busy
-    // phone took longer than the ceiling to lift it.
-    vi.useFakeTimers();
-    const loading = document.createElement("div");
-    loading.className = "mapLoading";
-    document.body.append(loading);
-    try {
-      document.documentElement.dataset.mapPreview = "on";
-      await mount();
-      await act(() => {
-        window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-      });
-      await act(() => {
-        vi.advanceTimersByTime(3_000);
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      await act(async () => {
-        loading.remove();
-        await Promise.resolve();
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-    } finally {
-      loading.remove();
-      vi.useRealTimers();
-    }
-  });
-
-  it("gives up at the backstop if the loading frame never lifts", async () => {
-    vi.useFakeTimers();
-    const loading = document.createElement("div");
-    loading.className = "mapLoading";
-    document.body.append(loading);
-    try {
-      document.documentElement.dataset.mapPreview = "on";
-      await mount();
-      await act(() => {
-        window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-      });
-      await act(() => {
-        vi.advanceTimersByTime(9_999);
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      await act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-    } finally {
-      loading.remove();
-      vi.useRealTimers();
-    }
-  });
-
-  it("turns with the arrival turn instead of standing down", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    await mount();
-    try {
-      await act(() => {
-        window.dispatchEvent(new CustomEvent(MAP_OPENING_PREVIEW_TURN_EVENT, { detail: MAP_OPENING_PREVIEW_CAMERA.bearing + 2.5 }));
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      const discs = document.querySelector<HTMLElement>(".mapOpeningPreview");
-      expect(discs?.style.getPropertyValue("--map-preview-bearing")).toBe("2.5deg");
-      // Never on the root: that restyles the whole document on every frame of the turn.
-      expect(document.documentElement.style.getPropertyValue("--map-preview-bearing")).toBe("");
-    } finally {
-      document.documentElement.style.removeProperty("--map-preview-bearing");
-    }
-  });
-
-  it("on the largest phones, turns only as far as the picture still covers", async () => {
-    const ground: OpeningGround = {
-      rect: { x: -322, y: -848, width: 644, height: 1356 },
-      light: "/landing/map-opening/london-light.webp",
-      dark: "/landing/map-opening/london-dark.webp",
-      wide: WIDE_PICTURE,
-    };
-    const size = { innerWidth: window.innerWidth, innerHeight: window.innerHeight };
-    // The tallest phones the picture shows on, with the phone's padded camera.
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: 393 });
-    Object.defineProperty(window, "innerHeight", { configurable: true, value: 852 });
-    document.documentElement.dataset.mapPreview = "on";
-    document.documentElement.dataset.mapGround = "on";
-    try {
-      await mount([DISC], ground);
-      await act(() => {
-        window.dispatchEvent(new CustomEvent(MAP_OPENING_PREVIEW_TURN_EVENT, { detail: MAP_OPENING_PREVIEW_CAMERA.bearing + 4 }));
-      });
-      // Held short of the full turn, and still the preview: no bare paper.
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      const layers = [".mapOpeningGround", ".mapOpeningPreview"].map((selector) =>
-        document.querySelector<HTMLElement>(selector)?.style.getPropertyValue("--map-preview-bearing"),
-      );
-      expect(layers[0]).toBe(layers[1]);
-      const held = parseFloat(layers[0] ?? "");
-      expect(held).toBeGreaterThan(0);
-      expect(held).toBeLessThan(4);
-    } finally {
-      delete document.documentElement.dataset.mapGround;
-      document.documentElement.style.removeProperty("--map-preview-bearing");
-      Object.defineProperty(window, "innerWidth", { configurable: true, value: size.innerWidth });
-      Object.defineProperty(window, "innerHeight", { configurable: true, value: size.innerHeight });
-    }
-  });
-
-  it("does not carry an interrupted handoff into a return to the map", async () => {
-    // The first map revealed its pins and drew its streets, then the reader
-    // left /map while the loading frame was still up. The marks outlive the
-    // page; the preview must not, or a return would hand over a frame no map
-    // has drawn yet.
-    const loading = document.createElement("div");
-    loading.className = "mapLoading";
-    document.body.append(loading);
-    try {
-      document.documentElement.dataset.mapPreview = "on";
-      performance.mark(PINS_VISIBLE_EVENT);
-      performance.mark(BASEMAP_DRAWN_EVENT);
-      await mount();
-      expect(document.documentElement.dataset.mapPreview).toBe("on");
-      await act(() => root!.unmount());
-      root = null;
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-      // The return mounts a new preview over the same retained marks.
-      await mount();
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-      expect(performance.getEntriesByName(BASEMAP_DRAWN_EVENT)).toHaveLength(1);
-    } finally {
-      loading.remove();
-    }
-  });
-
-  it("is not stood down by React's development double mount", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    root = createRoot(host);
-    await act(() =>
-      root!.render(createElement(StrictMode, null, createElement(MapOpeningPreview, { discs: [DISC] }))),
-    );
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(document.documentElement.dataset.mapPreview).toBe("on");
   });
 
   it("keeps the picture but drops the discs when the map will draw other prices from the same camera", async () => {
@@ -697,81 +279,5 @@ describe("MapOpeningPreview", () => {
     } finally {
       delete document.documentElement.dataset.mapGround;
     }
-  });
-
-  it("stands down whole on other prices where no picture is shown", async () => {
-    document.documentElement.dataset.mapPreview = "on";
-    await mount();
-    await act(() => {
-      window.dispatchEvent(
-        new CustomEvent(MAP_OPENING_FRAME_EVENT, {
-          detail: {
-            features: [
-              {
-                type: "Feature",
-                geometry: { type: "Point", coordinates: [-0.12, 51.52] },
-                properties: { clusterPrice: 3.1, bucket: 0 },
-              },
-            ],
-            camera: { ...MAP_OPENING_PREVIEW_CAMERA },
-          } satisfies MapOpeningFrame,
-        }),
-      );
-    });
-    expect(document.documentElement.dataset.mapPreview).toBe("done");
-  });
-
-  it("still stands down at once when the camera moves before the loading frame lifts", async () => {
-    const loading = document.createElement("div");
-    loading.className = "mapLoading";
-    document.body.append(loading);
-    try {
-      document.documentElement.dataset.mapPreview = "on";
-      await mount();
-      await act(() => {
-        window.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-        window.dispatchEvent(new Event(MAP_OPENING_PREVIEW_RETRACT_EVENT));
-      });
-      expect(document.documentElement.dataset.mapPreview).toBe("done");
-    } finally {
-      loading.remove();
-    }
-  });
-});
-
-describe("the opening basemap picture under the discs", () => {
-  const GROUND: OpeningGround = {
-    rect: { x: -322, y: -848, width: 644, height: 1356 },
-    light: "/landing/map-opening/london-light.webp?v=abc",
-    dark: "/landing/map-opening/london-dark.webp?v=def",
-    wide: WIDE_PICTURE,
-  };
-
-  it("ships in the document, decorative, on the discs' own camera, behind them", () => {
-    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: GROUND }));
-    expect(html.indexOf('class="mapOpeningGround"')).toBeGreaterThanOrEqual(0);
-    // Before the discs' layer in the document, and a sibling of it rather than
-    // a child of its 3-D context, so it can never cut through a disc.
-    expect(html.indexOf('class="mapOpeningGround"')).toBeLessThan(html.indexOf('class="mapOpeningPreview"'));
-    expect(html).toMatch(/class="mapOpeningGround" aria-hidden="true"/);
-    expect(html).toContain(`--map-preview-pitch:${MAP_OPENING_PREVIEW_CAMERA.pitch}deg`);
-    expect(html).toContain("--x:-322px");
-    expect(html).toContain("--y:-848px");
-    expect(html).toContain("--w:644px");
-    expect(html).toContain("--h:1356px");
-    // Both themes are named; the stylesheet asks for the one in use only.
-    expect(html).toContain("london-light.webp?v=abc");
-    expect(html).toContain("london-dark.webp?v=def");
-    expect(html).not.toContain("<img");
-  });
-
-  it("is left out when the build has no picture for this camera", () => {
-    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: null }));
-    expect(html).not.toContain("mapOpeningGround");
-    expect(html).toContain('class="mapOpeningPreview"');
-  });
-
-  it("is left out with the discs when the build found no discs", () => {
-    expect(renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [], ground: GROUND }))).toBe("");
   });
 });

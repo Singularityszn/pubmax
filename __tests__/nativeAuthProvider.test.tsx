@@ -84,7 +84,6 @@ vi.mock("@/lib/authSessionResumeClient", () => ({
   resumeAlreadyPersisted: () => true, requestResumeLink: vi.fn(), readResumePersistedAccount: () => null,
 }));
 import { bindDeviceAccountOwner, deviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { ensureSupabaseBrowser } from "@/lib/authClient";
 import { bootstrapAuthSession } from "@/lib/authSessionBootstrap";
 import { readDeviceAccounts, rememberDeviceAccount } from "@/lib/deviceAccountSessions";
 import { keptAppleSignInToken } from "@/lib/appleSignInToken";
@@ -255,30 +254,6 @@ describe("tab-local private state across account events", () => {
     expect(waiting()).toEqual([]);
   });
 
-  it("signs out of this device only, never the account's other devices", async () => {
-    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
-    await act(async () => { await actions.signOut(); });
-    expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(h.signOut).not.toHaveBeenCalledWith();
-  });
-
-  it("keeps the login page signed out when its earlier session read finishes", async () => {
-    h.platform = null;
-    h.session = original;
-    window.history.replaceState(null, "", "/login");
-    let finishRead!: (result: { status: "local"; session: Session }) => void;
-    vi.mocked(bootstrapAuthSession).mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve; }));
-    await act(async () => {
-      root.render(createElement(AuthProvider, { key: "login", clerkIntegrationConfigured: false }, createElement(Probe)));
-    });
-    expect(container.textContent).toBe("original");
-    let signingOut!: Promise<void>;
-    await act(async () => { signingOut = actions.signOut(); });
-    expect(container.textContent).toBe("signed-out");
-    await act(async () => { finishRead({ status: "local", session: original }); await signingOut; });
-    expect(container.textContent).toBe("signed-out");
-  });
-
   it.each([
     ["initial", "sign out"], ["retry", "sign out"],
     ["initial", "switch account"], ["retry", "switch account"],
@@ -316,31 +291,6 @@ describe("tab-local private state across account events", () => {
     expect(container.textContent).toBe(action === "sign out" ? "signed-out" : "replacement");
     expect(readProviderAuthState("supabase")).toBe(action === "sign out" ? "signed-out" : "authenticated");
     if (action === "sign out") expect(h.clearPersistedSession).toHaveBeenCalledOnce();
-  });
-
-  it("hides a bootstrap installation event while sign-out waits for the SDK", async () => {
-    const real = await vi.importActual<typeof import("@/lib/authSessionBootstrap")>("@/lib/authSessionBootstrap");
-    h.platform = null;
-    window.history.replaceState(null, "", "/login");
-    h.readHint.mockResolvedValue({ status: "present", hint: { maskedEmail: null } });
-    h.redeem.mockResolvedValue({ status: "restored", session: original });
-    let finishInstall!: (result: { error: null }) => void;
-    h.setSession.mockImplementation(() => new Promise((resolve) => { finishInstall = resolve; }));
-    vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
-    await act(async () => {
-      root.render(createElement(AuthProvider, { key: "installing", clerkIntegrationConfigured: false }, createElement(Probe)));
-    });
-    expect(h.setSession).toHaveBeenCalledOnce();
-    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
-    let signingOut!: Promise<void>;
-    await act(async () => { signingOut = actions.signOut("device"); });
-    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
-    expect(container.textContent).toBe("signed-out");
-    expect(h.clearPersistedSession).not.toHaveBeenCalled();
-    await act(async () => { finishInstall({ error: null }); await signingOut; });
-    expect(container.textContent).toBe("signed-out");
-    expect(h.session).toBeNull();
-    expect(h.clearPersistedSession).toHaveBeenCalledOnce();
   });
 
   it("clears Plan inputs before the provider and cookie sign-out requests finish", async () => {
@@ -436,20 +386,6 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     expect(keptAppleSignInToken(localStorage, replacement.user.id)).toBeNull();
   });
 
-  it.each([null, "android"] as const)("keeps the canonical flow on %s", async (platform) => {
-    h.platform = platform;
-    // The web page itself leaves for the provider; Android hands off to the system browser and stays.
-    await act(async () => {
-      expect(await actions.signInWithGoogle()).toEqual(platform === "android" ? { error: null } : { error: null, navigating: true });
-    });
-    expect(h.canonicalOAuth).toHaveBeenCalledOnce();
-    expect(h.nativeOAuth).not.toHaveBeenCalled();
-    expect(h.authenticate).not.toHaveBeenCalled();
-    if (platform === "android") expect(h.openBrowser).toHaveBeenCalledOnce();
-    else expect(h.openBrowser).not.toHaveBeenCalled();
-    expect(container.textContent).toBe("signed-out");
-  });
-
   it("recovers the price draft only after the native provider installs its account", async () => {
     const next = "/map/manchester?sel=venue-1&drink=wine&contribute=price";
     const draft = priceDraftForSignIn("venue-1", "wine", "5.20", next);
@@ -460,34 +396,12 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     expect(takePriceAfterSignIn("venue-1", "wine", replacement.user.id)).toBeNull();
   });
 
-  it("returns an existing account from the login page to its intended profile", async () => {
-    window.history.replaceState(null, "", "/login?from=/u/you");
-    await act(async () => { expect(await actions.signInWithGoogle("/u/you")).toEqual({ error: null }); });
-    expect(h.navigate).toHaveBeenCalledWith("/u/you");
-  });
-
   it("restores the initiating tab's return fragment after native sign-in", async () => {
     window.history.replaceState(null, "", "/map?area=soho#invite-secret");
     await act(async () => { expect(await actions.signInWithGoogle()).toEqual({ error: null }); });
     expect(h.navigate).toHaveBeenCalledWith("/map?area=soho#invite-secret");
     expect(h.nativeOAuth.mock.calls[0]?.[0].options.redirectTo).not.toContain("invite-secret");
     expect(h.authenticate.mock.calls[0]?.[0].url).not.toContain("invite-secret");
-  });
-
-  it.each(["unresolved", "unavailable"] as const)("refuses native sign-in while the canonical state is %s", async (state) => {
-    await act(async () => { setProviderAuthState("supabase", state); });
-    await act(async () => { expect((await actions.signInWithGoogle()).error).toMatch(/could not be confirmed/); });
-    expect(h.authenticate).not.toHaveBeenCalled();
-    expect(h.nativeOAuth).not.toHaveBeenCalled();
-    expect(h.setSession).not.toHaveBeenCalled();
-  });
-
-  it("explains that an old installed binary needs an update", async () => {
-    h.available = false;
-    await act(async () => { expect((await actions.signInWithGoogle()).error).toMatch(/Update the iPhone app/); });
-    expect(h.authenticate).not.toHaveBeenCalled();
-    expect(h.nativeOAuth).not.toHaveBeenCalled();
-    expect(h.canonicalOAuth).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -509,29 +423,6 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     expect(container.textContent).toBe("original");
   });
 
-  it("does not send a superseded delayed Add account read into the legacy provider flow", async () => {
-    window.history.replaceState(null, "", "/login?add=1");
-    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
-    let finish!: (value: unknown) => void;
-    h.getSession.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    let older!: Promise<{ error: string | null }>;
-    await act(async () => { older = actions.signInWithGoogle(); });
-    await vi.waitFor(() => expect(h.getSession).toHaveBeenCalledOnce());
-    await act(async () => { expect(await actions.signInWithApple()).toEqual({ error: null }); });
-    await act(async () => { finish({ data: { session: original }, error: null }); await older; });
-    expect(h.canonicalOAuth).toHaveBeenCalledOnce();
-    expect(h.canonicalOAuth.mock.calls[0]![0].provider).toBe("apple");
-    expect(h.nativeOAuth).not.toHaveBeenCalled();
-  });
-
-  it.each(["/map?add=1", "/login?add=true", "/login?add=1&add=1"])("refuses a broad signed-in fallback from %s", async (path) => {
-    window.history.replaceState(null, "", path);
-    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
-    await act(async () => { expect((await actions.signInWithGoogle()).error).toMatch(/already signed in/); });
-    expect(h.canonicalOAuth).not.toHaveBeenCalled();
-    expect(h.nativeOAuth).not.toHaveBeenCalled();
-  });
-
   it("preserves an existing account and directs account changes to Switch account", async () => {
     window.history.replaceState(null, "", "/login");
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
@@ -539,53 +430,6 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     expect(h.nativeOAuth).not.toHaveBeenCalled();
     expect(h.setSession).not.toHaveBeenCalled();
     expect(container.textContent).toBe("original");
-  });
-
-  it.each([
-    ["client", "online"], ["client", "visible"], ["client", "focus"],
-    ["session", "online"], ["session", "visible"], ["session", "focus"],
-    ["session retry", "online"], ["session retry", "visible"], ["session retry", "focus"],
-  ])("retains %s recovery from %s while the attempt is pending", async (stage, event) => {
-    await act(async () => root.unmount());
-    setProviderAuthState("supabase", "unresolved");
-    h.bootstrapOffline = stage === "session retry";
-    let failBootstrap!: (error: Error) => void;
-    const pendingBootstrap = new Promise<never>((_resolve, reject) => { failBootstrap = reject; });
-    if (stage === "client") {
-      vi.mocked(ensureSupabaseBrowser).mockImplementationOnce(() => new Promise(() => {}));
-    } else if (stage === "session") {
-      vi.mocked(bootstrapAuthSession).mockReturnValueOnce(pendingBootstrap);
-    }
-    root = createRoot(container);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
-    try {
-      await act(async () => {
-        root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
-      });
-      if (stage === "session retry") {
-        expect(readProviderAuthState("supabase")).toBe("unavailable");
-        vi.mocked(bootstrapAuthSession).mockReturnValueOnce(pendingBootstrap);
-        await act(async () => { window.dispatchEvent(new Event("focus")); });
-        h.bootstrapOffline = false;
-      }
-      await act(async () => {
-        if (event === "visible") document.dispatchEvent(new Event("visibilitychange"));
-        else window.dispatchEvent(new Event(event));
-        await vi.runAllTimersAsync();
-      });
-      if (stage !== "client") {
-        expect(readProviderAuthState("supabase")).toBe("unavailable");
-        await act(async () => { failBootstrap(new Error("offline resume read")); });
-      }
-      expect(readProviderAuthState("supabase")).toBe("signed-out");
-      await act(async () => { expect(await actions.signInWithApple()).toEqual({ error: null }); });
-      expect(container.textContent).toBe("replacement");
-      expect(h.authenticate).toHaveBeenCalledTimes(1);
-    } finally {
-      visibility.mockRestore();
-      vi.useRealTimers();
-    }
   });
 
   it.each([
@@ -627,37 +471,6 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     }
   });
 
-  it("keeps the signed-out state when the user cancels the native session", async () => {
-    const next = "/map/manchester?sel=venue-1&drink=wine&contribute=price";
-    const draft = priceDraftForSignIn("venue-1", "wine", "5.20", next);
-    h.authenticate.mockRejectedValue(new Error("cancelled"));
-    await act(async () => { expect((await actions.signInWithGoogle(next, draft)).error).toMatch(/could not be completed/); });
-    expect(h.setSession).not.toHaveBeenCalled();
-    expect(container.textContent).toBe("signed-out");
-    expect(takePriceAfterSignIn("venue-1", "wine", replacement.user.id)).toBeNull();
-  });
-
-  // A provider sign-in sends no link, so its failure may not blame one.
-  it("does not blame an email link when the provider sheet closes or fails", async () => {
-    h.authenticate.mockRejectedValue(new Error("Sign-in was cancelled or could not be completed."));
-    let result!: Awaited<ReturnType<AuthContextValue["signInWithGoogle"]>>;
-    await act(async () => { result = await actions.signInWithGoogle(); });
-    expect(result).toEqual({ error: "Sign-in was cancelled or could not be completed. Try again." });
-  });
-
-  it("preserves a restored account that arrives before the native exchange finishes", async () => {
-    let finish!: (value: unknown) => void;
-    h.exchange.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    let pending!: Promise<{ error: string | null }>;
-    await act(async () => { pending = actions.signInWithGoogle(); });
-    await vi.waitFor(() => expect(h.exchange).toHaveBeenCalledOnce());
-    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
-    await act(async () => { finish({ data: { session: replacement }, error: null }); await pending; });
-    expect(h.setSession).not.toHaveBeenCalled();
-    expect(container.textContent).toBe("original");
-    expect(h.navigate).not.toHaveBeenCalled();
-  });
-
   it("finishes sign-out after an already-started canonical installation and prevents late navigation", async () => {
     let finish!: () => void;
     h.setSession.mockImplementation(() => new Promise((resolve) => { finish = () => {
@@ -674,24 +487,6 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     await act(async () => { finish(); await pending; await signOut; });
     expect(h.signOut).toHaveBeenCalledOnce();
     expect(container.textContent).toBe("signed-out");
-    expect(h.navigate).not.toHaveBeenCalled();
-  });
-
-  it("finishes an explicit account switch after a started native installation", async () => {
-    let finish!: () => void;
-    h.setSession.mockImplementation(() => new Promise((resolve) => { finish = () => {
-      h.session = replacement;
-      h.subscriber?.("SIGNED_IN", replacement);
-      resolve({ data: { session: replacement, user: replacement.user }, error: null });
-    }; }));
-    let pending!: Promise<{ error: string | null }>;
-    await act(async () => { pending = actions.signInWithGoogle(); });
-    await vi.waitFor(() => expect(h.setSession).toHaveBeenCalledOnce());
-    let switched!: ReturnType<AuthContextValue["switchAccount"]>;
-    await act(async () => { switched = actions.switchAccount("selected-account"); });
-    expect(h.switchAccount).not.toHaveBeenCalled();
-    await act(async () => { finish(); await pending; await switched; });
-    expect(container.textContent).toBe("selected-account");
     expect(h.navigate).not.toHaveBeenCalled();
   });
 

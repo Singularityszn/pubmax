@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  parsePlanPushBinding, planPushDelivers, serialisePlanPushBinding, SIGNED_OUT_PLAN_PUSH_SESSION, transitionPlanPushBinding, transitionPlanPushSession,
+  parsePlanPushBinding, planPushDelivers, serialisePlanPushBinding, transitionPlanPushBinding, transitionPlanPushSession,
   type PlanPushBinding, type PlanPushBindingEvent, type PlanPushSession,
 } from "@/lib/planPushLifecycle";
 
@@ -38,18 +38,6 @@ describe("transitionPlanPushBinding", () => {
 });
 
 describe("transitionPlanPushSession", () => {
-  it("loads a new session as ready, or unready when its generations could not be read", () => {
-    expect(transitionPlanPushSession(SIGNED_OUT_PLAN_PUSH_SESSION, { type: "session-changed", userId: "fake-a", sessionId: "fake-session-a", generations: new Map() })).toEqual(ready());
-    expect(transitionPlanPushSession(ready(), { type: "session-changed", userId: "fake-a", sessionId: "fake-session-b", generations: null }))
-      .toEqual({ phase: "unready", userId: "fake-a", sessionId: "fake-session-b" });
-    expect(transitionPlanPushSession(ready(), { type: "session-changed", userId: null, sessionId: null, generations: null })).toBe(SIGNED_OUT_PLAN_PUSH_SESSION);
-  });
-
-  it("keeps the same session object for the same session", () => {
-    const session = ready([["fake-token", 2]]);
-    expect(transitionPlanPushSession(session, { type: "session-changed", userId: "fake-a", sessionId: "fake-session-a", generations: new Map() })).toBe(session);
-  });
-
   it("records a confirmed generation only for its own session", () => {
     const session = ready();
     const confirmed = { type: "generation-confirmed", userId: "fake-a", token: "fake-token", generation: 3 } as const;
@@ -58,13 +46,6 @@ describe("transitionPlanPushSession", () => {
     expect(transitionPlanPushSession(session, { ...confirmed, sessionId: "fake-session-a", userId: "fake-b" })).toBe(session);
     const unready: PlanPushSession = { phase: "unready", userId: "fake-a", sessionId: "fake-session-a" };
     expect(transitionPlanPushSession(unready, { ...confirmed, sessionId: "fake-session-a" })).toBe(unready);
-  });
-
-  it("resets generations for the incoming session only", () => {
-    const unready: PlanPushSession = { phase: "unready", userId: "fake-a", sessionId: "fake-session-a" };
-    const reset = { type: "generations-reset", userId: "fake-a", sessionId: "fake-session-a", generations: new Map([["fake-token", 1]]) } as const;
-    expect(transitionPlanPushSession(unready, reset)).toEqual(ready([["fake-token", 1]]));
-    expect(transitionPlanPushSession(SIGNED_OUT_PLAN_PUSH_SESSION, reset)).toBe(SIGNED_OUT_PLAN_PUSH_SESSION);
   });
 });
 

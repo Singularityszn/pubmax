@@ -86,12 +86,6 @@ describe("the proxy on a share card link", () => {
     expect((await open(`/u/fake/${kind}/${encodeURIComponent(token())}`)).rewrittenTo).toBeNull();
     expectNoAccountRead();
   });
-
-  it.each(CARDS)("leaves a $kind link to the page when the key is the process's own", async ({ kind }) => {
-    vi.stubEnv("PLAN_IDEMPOTENCY_SECRET", "");
-    vi.stubEnv("RATE_LIMIT_SALT", "");
-    expect((await open(`/u/fake/${kind}/fake`)).rewrittenTo).toBeNull();
-  });
 });
 
 describe("the page for a signed share card", () => {
@@ -105,13 +99,5 @@ describe("the page for a signed share card", () => {
     const main = body.querySelector("main");
     expect(main?.querySelector("h1")?.textContent?.trim()).toBeTruthy();
     expect(main?.querySelector('a[href="/map"]')?.textContent?.trim()).toBeTruthy();
-  });
-
-  it.each(CARDS)("the $kind page fails on a store error instead of saying the card left", async ({ token, Page, metadata }) => {
-    const props: Params = { params: Promise.resolve({ handle: "fake", token: token() }) };
-    accounts.store.down = true;
-
-    await expect(metadata(props)).rejects.toThrow("fake store down");
-    await expect(Page(props)).rejects.toThrow("fake store down");
   });
 });

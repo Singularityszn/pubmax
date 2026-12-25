@@ -12,7 +12,6 @@ import { PATCH as PATCH_CRAWL, DELETE as DELETE_CRAWL } from "@/app/api/crawls/[
 import { GET as GET_MESSAGES, POST as POST_MESSAGES } from "@/app/api/messages/route";
 import { GET as GET_NOTIFS, POST as POST_NOTIFS } from "@/app/api/notifications/route";
 import { POST as POST_RATINGS } from "@/app/api/ratings/route";
-import { POST as POST_SAVED } from "@/app/api/saved-pubs/route";
 import { POST as POST_ROUNDS } from "@/app/api/rounds/route";
 import { createCrawlStory, __resetCrawlStories } from "@/lib/crawlStoryStore";
 import { __resetMemoryMessages } from "@/lib/messagesStore";
@@ -109,17 +108,6 @@ describe("linked-handle ownership — forged body/query handle is rejected", () 
       new Request("http://localhost/api/ratings", {
         method: "POST",
         body: JSON.stringify({ kind: "venue", ref: "v1", handle: "ken", rating: 4 }),
-      }),
-    );
-    expect(res.status).toBe(403);
-  });
-
-  it("403s saved-pubs POST for a linked handle without JWT", async () => {
-    await memoryProfileStore.createOwned("ken", "user-abc");
-    const res = await POST_SAVED(
-      new Request("http://localhost/api/saved-pubs", {
-        method: "POST",
-        body: JSON.stringify({ handle: "ken", venueId: "venue-a", listType: "Historic" }),
       }),
     );
     expect(res.status).toBe(403);

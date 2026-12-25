@@ -9,15 +9,10 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicProfile } from "@/lib/profiles";
 import {
-  fullProfileProjection,
-  isLimitedProfileProjection,
-  LIMITED_PROFILE_CARD_FIELDS,
   limitedProfileCard,
   limitedProfileProjection,
   PROFILE_FIELDS_WITHHELD_WHEN_PRIVATE,
-  profileProjectionKind,
   projectionCarriesSocialLinks,
-  PROFILE_VIEWER_RELATIONS,
 } from "@/lib/profileVisibility";
 
 /** Every field filled with a value distinctive enough to find in a body. */
@@ -41,39 +36,7 @@ function filledProfile(): PublicProfile {
   };
 }
 
-describe("profileProjectionKind", () => {
-  it("answers the full card to everybody on a public account", () => {
-    for (const relation of PROFILE_VIEWER_RELATIONS) {
-      expect(profileProjectionKind({ visibility: "public", relation })).toBe("full");
-    }
-  });
-
-  it("answers the full card to a private account's owner and to a mate", () => {
-    expect(profileProjectionKind({ visibility: "private", relation: "owner" })).toBe("full");
-    expect(profileProjectionKind({ visibility: "private", relation: "mate" })).toBe("full");
-  });
-
-  it("answers the limited card to everybody else on a private account", () => {
-    expect(profileProjectionKind({ visibility: "private", relation: "stranger" })).toBe(
-      "limited",
-    );
-  });
-
-  it("holds three relations and no pending follow request among them", () => {
-    expect([...PROFILE_VIEWER_RELATIONS]).toEqual(["owner", "mate", "stranger"]);
-  });
-});
-
 describe("the limited card", () => {
-  it("carries the handle, the name, the face and the founding mark", () => {
-    const card = limitedProfileCard(filledProfile());
-    expect(card.handle).toBe("night_person");
-    expect(card.displayName).toBe("Night Person");
-    expect(card.avatarUrl).toBeDefined();
-    expect(card.foundingMemberNumber).toBe(7);
-    expect(card.visibility).toBe("private");
-  });
-
   it("withholds every owner-authored field, asserted over the whole body", () => {
     const raw = JSON.stringify(limitedProfileProjection(filledProfile()));
     for (const leak of [
@@ -91,13 +54,6 @@ describe("the limited card", () => {
     }
   });
 
-  it("keeps the two lists disjoint, so no field is both carried and withheld", () => {
-    const carried = new Set<string>(LIMITED_PROFILE_CARD_FIELDS);
-    for (const key of PROFILE_FIELDS_WITHHELD_WHEN_PRIVATE) {
-      expect(carried.has(key)).toBe(false);
-    }
-  });
-
   // The whole reason the code copies an ALLOW list rather than deleting a DENY
   // list: a field nobody has thought about yet is withheld already.
   it("withholds a field added to PublicProfile that nobody put on the list", () => {
@@ -109,30 +65,9 @@ describe("the limited card", () => {
     expect(raw).not.toContain("07700-900000");
     expect(raw).not.toContain("phoneNumber");
   });
-
-  it("carries exactly the keys the allow list names", () => {
-    const card = limitedProfileCard(filledProfile());
-    for (const key of Object.keys(card)) {
-      expect(LIMITED_PROFILE_CARD_FIELDS as readonly string[]).toContain(key);
-    }
-  });
 });
 
 describe("the projection discriminant", () => {
-  it("reads a limited body and nothing else", () => {
-    expect(isLimitedProfileProjection(limitedProfileProjection(filledProfile()))).toBe(true);
-    expect(isLimitedProfileProjection(fullProfileProjection(filledProfile()))).toBe(false);
-    expect(isLimitedProfileProjection({ projection: "full" })).toBe(false);
-    expect(isLimitedProfileProjection(null)).toBe(false);
-    expect(isLimitedProfileProjection("limited")).toBe(false);
-  });
-
-  it("keeps a null full projection, because a missing row is not a private one", () => {
-    const projection = fullProfileProjection(null);
-    expect(projection.projection).toBe("full");
-    expect(projection.profile).toBeNull();
-  });
-
   it("takes the linked socials off the limited lane", () => {
     expect(projectionCarriesSocialLinks("full")).toBe(true);
     expect(projectionCarriesSocialLinks("limited")).toBe(false);

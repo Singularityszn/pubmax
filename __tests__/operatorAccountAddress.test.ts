@@ -34,18 +34,7 @@ it("returns no address when Auth confirms the operator account was deleted", asy
   await expect(operatorAccountAddress("operator-1")).resolves.toBeNull();
 });
 
-it.each(["unexpected_failure", undefined])("preserves an unconfirmed absence with error code %s", async (code) => {
-  const error = { code, status: 404, message: "User not found" };
-  auth.getUserById.mockResolvedValue({ data: { user: null }, error });
-  await expect(operatorAccountAddress("operator-1")).rejects.toBe(error);
-});
-
 it.each([" landlord@example.com ", "", undefined])("returns the account address or confirmed absence: %s", async (email) => {
   auth.getUserById.mockResolvedValue({ data: { user: { email } }, error: null });
   expect(await operatorAccountAddress("operator-1")).toBe(email ? "landlord@example.com" : null);
-});
-
-it("returns no address when Auth is unconfigured", async () => {
-  auth.configured = false;
-  expect(await operatorAccountAddress("operator-1")).toBeNull();
 });

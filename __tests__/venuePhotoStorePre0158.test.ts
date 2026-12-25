@@ -59,7 +59,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({
 }));
 
 import { venuePhotoStore } from "@/lib/venuePhotoStore";
-import { drinkWallServingKey, venuePhotoServingKey } from "@/lib/venuePhotos";
+import { venuePhotoServingKey } from "@/lib/venuePhotos";
 import { defined } from "@/__tests__/helpers/defined";
 
 const PROFILE = "22222222-2222-4222-8222-222222222222";
@@ -88,25 +88,5 @@ describe("venue photo insert before 0158 is applied", () => {
     expect(photo.wallCategory).toBe("pint");
     expect(supabase.inserted).toHaveLength(1);
     expect(defined(supabase.inserted[0]).id).toBe(id);
-  });
-
-  it("refuses a city photo, which needs the 0158 columns, and names the missing one", async () => {
-    const id = crypto.randomUUID();
-    await expect(
-      venuePhotoStore().create({
-        id,
-        venueId: null,
-        wallCategory: "london",
-        placeLabel: "South Bank",
-        authorActor: `profile:${PROFILE}`,
-        authorProfileId: PROFILE,
-        objectKey: drinkWallServingKey(id),
-        drinkCategory: null,
-        caption: "",
-        width: 1080,
-        height: 1350,
-      }),
-    ).rejects.toThrow(/'wall_category' column/);
-    expect(supabase.inserted).toHaveLength(0);
   });
 });

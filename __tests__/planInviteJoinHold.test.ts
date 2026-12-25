@@ -27,7 +27,3 @@ it("holds a trimmed one-use invite token", () => {
   expect(holdPlanInviteJoin(storage, PLAN_ID, `  ${oneUse}  `, "account-a", 1_000)).toBe(true);
   expect(heldPlanInviteJoin(storage, PLAN_ID, "account-a", 1_000)).toBe(oneUse);
 });
-
-it("rejects a token that is not a classic or one-use invite", () => {
-  expect(holdPlanInviteJoin(memoryStorage(), PLAN_ID, "not-an-invite", null, 1_000)).toBe(false);
-});

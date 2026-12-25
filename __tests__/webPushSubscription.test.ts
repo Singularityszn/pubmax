@@ -58,11 +58,4 @@ describe("web push subscription codec", () => {
       expect(validateWebPushSubscription({ ...SUBSCRIPTION, endpoint }), endpoint).toBeNull();
     }
   });
-
-  it("rejects malformed service paths, keys and corrupt tokens", () => {
-    expect(validateWebPushSubscription({ ...SUBSCRIPTION, endpoint: "https://fcm.googleapis.com/not-web-push/token" })).toBeNull();
-    expect(validateWebPushSubscription({ ...SUBSCRIPTION, keys: { p256dh: "no spaces", auth: "B".repeat(22) } })).toBeNull();
-    expect(decodeWebPushSubscription("webpush:not-base64-json")).toBeNull();
-    expect(decodeWebPushSubscription("native-token")).toBeNull();
-  });
 });

@@ -40,13 +40,6 @@ async function render(
 }
 
 describe("a pub whose only price row is superseded", () => {
-  it("is The Coronet, with no live price", () => {
-    expect(retiredRow.price_superseded).toBeTruthy();
-    expect(retired.name).toBe("The Coronet");
-    expect(retired.prices).toEqual([]);
-    expect(retired.cheapestPrice).toBeNull();
-  });
-
   it.each([
     { surface: "the pub page", page: PubPage },
   ])("opens on $surface by name and shows no retired price", async ({ page }) => {

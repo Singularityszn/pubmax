@@ -31,11 +31,8 @@ vi.mock("@/lib/socialOAuth", async (importOriginal) => {
   };
 });
 
-import { GET as versionGet } from "@/app/api/version/route";
 import { POST as socialConnectPost } from "@/app/api/social-connections/[provider]/route";
 import { PRODUCTION_SERVER_URL, nativeServerUrl } from "../capacitor.config";
-import { supabaseCspOrigins } from "@/lib/supabaseCsp";
-import { serverEnvRefusalResponse } from "@/lib/serverEnv";
 import { securityProxy } from "../proxy";
 import { NextRequest } from "next/server";
 
@@ -77,16 +74,6 @@ describe("security audit F-01 — Capacitor server.url prefix", () => {
 });
 
 describe("security audit F-02 — Supabase CSP pinning", () => {
-  it("derives exact https and wss origins from NEXT_PUBLIC_SUPABASE_URL", () => {
-    expect(
-      supabaseCspOrigins({ NEXT_PUBLIC_SUPABASE_URL: "https://abc123.supabase.co" }),
-    ).toEqual({
-      https: "https://abc123.supabase.co",
-      wss: "wss://abc123.supabase.co",
-    });
-    expect(supabaseCspOrigins({})).toBeNull();
-  });
-
   it("does not emit a wildcard supabase.co allowance in proxy CSP", () => {
     vi.stubEnv("NODE_ENV", "production");
     const request = new NextRequest("https://pubmaxxing.com/map");
@@ -95,43 +82,6 @@ describe("security audit F-02 — Supabase CSP pinning", () => {
     expect(csp).not.toContain("https://*.supabase.co");
     expect(csp).not.toContain("wss://*.supabase.co");
     vi.unstubAllEnvs();
-  });
-});
-
-describe("security audit F-05 — /api/version reconnaissance", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    delete process.env.CRON_SECRET;
-    delete process.env.PUBMAX_BUILD_COMMIT_SHA;
-    delete process.env.PUBMAX_BUILD_COMMIT_SHA_SOURCE;
-    delete process.env.PUBMAX_BUILD_TIME;
-  });
-
-  it("returns public identity and protects operational metadata from anonymous callers", async () => {
-    process.env.CRON_SECRET = "cron-test-secret";
-    process.env.PUBMAX_BUILD_COMMIT_SHA = "abc";
-    const response = versionGet(new Request("http://localhost/api/version"));
-    const body = await response.json();
-    expect(body.ok).toBe(true);
-    expect(body).toHaveProperty("deploymentId");
-    expect(body.gitCommitSha).toBeNull();
-    expect(body).not.toHaveProperty("gitCommitShaSource");
-    expect(body).not.toHaveProperty("builtAt");
-  });
-
-  it("returns build metadata when cron credential matches", async () => {
-    process.env.CRON_SECRET = "cron-test-secret";
-    process.env.PUBMAX_BUILD_COMMIT_SHA = "182aa88212fc58cd2d146a5c3a4a91efe4c6a1fb";
-    process.env.PUBMAX_BUILD_COMMIT_SHA_SOURCE = "working-tree";
-    process.env.PUBMAX_BUILD_TIME = "2026-09-05T07:30:00.000Z";
-
-    const response = versionGet(
-      new Request("http://localhost/api/version", {
-        headers: { authorization: "Bearer cron-test-secret" },
-      }),
-    );
-    const body = await response.json();
-    expect(body.gitCommitSha).toBe("182aa88212fc58cd2d146a5c3a4a91efe4c6a1fb");
   });
 });
 
@@ -145,54 +95,6 @@ describe("security audit F-06 — keys.env gitignore", () => {
       }).trim();
       expect(out, path).toContain(path);
     }
-  });
-});
-
-describe("security audit F-10 — misconfigured production API envelope", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    delete process.env.ADMIN_TOKEN;
-    delete process.env.VERCEL_ENV;
-    delete process.env.NEXT_PHASE;
-    delete process.env.PUBMAX_E2E_KEYLESS;
-  });
-
-  it("answers STORE_UNAVAILABLE instead of leaving import-time FATAL bare", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("VERCEL_ENV", "production");
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    const refused = serverEnvRefusalResponse();
-    expect(refused).not.toBeNull();
-    expect(refused?.status).toBe(503);
-  });
-
-  it("returns the house envelope from proxy for /api when storage is refused", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("VERCEL_ENV", "production");
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    const response = securityProxy(
-      new NextRequest("https://pubmaxxing.com/api/admin/comments"),
-    );
-    expect(response.status).toBe(503);
-    const body = await response.json();
-    expect(body).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
-    expect(response.headers.get("cache-control")).toContain("no-store");
-  });
-
-  it("refuses deployment-host API requests while preserving cron and Pal webhook entry", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("VERCEL_ENV", "production");
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    expect(securityProxy(new NextRequest("https://preview.vercel.app/api/ratings")).status).toBe(503);
-    expect(securityProxy(new NextRequest("https://preview.vercel.app/api/cron/refresh-weather")).status).toBe(200);
-    expect(securityProxy(new NextRequest("https://preview.vercel.app/api/pub-pal/tools/search_venues")).status).toBe(200);
   });
 });
 

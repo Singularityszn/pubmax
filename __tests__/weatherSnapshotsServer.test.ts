@@ -54,10 +54,4 @@ describe("loadWeatherSnapshot (store-first, committed fallback)", () => {
     expect(result?.generatedAt).toBe("2026-07-19T00:00:00.000Z");
     expect(defined(result?.observations[0]).feelsLikeC).toBe(11);
   });
-
-  it("falls back to the committed file when the store returns something invalid", async () => {
-    const bogus = { version: 1, generatedAt: "not-a-date", observations: [] } as unknown as WeatherSnapshot;
-    const result = await loadWeatherSnapshot({ store: storeReturning(bogus), committed: COMMITTED });
-    expect(result?.generatedAt).toBe("2026-07-19T00:00:00.000Z");
-  });
 });

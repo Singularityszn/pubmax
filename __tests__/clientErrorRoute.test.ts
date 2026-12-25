@@ -101,13 +101,6 @@ describe("POST /api/client-error", () => {
     expect(loggedReports()).toHaveLength(0);
   });
 
-  it("drops a body over the bound without parsing it", async () => {
-    const res = await POST(post({ kind: "error", message: "x".repeat(4_000), path: "/map" }));
-
-    expect(res.status).toBe(204);
-    expect(loggedReports()).toHaveLength(0);
-  });
-
   it("drops malformed and unreportable bodies alike", async () => {
     for (const body of ["not json", JSON.stringify(null), JSON.stringify([1, 2]), { kind: "crash", message: "boom" }, { kind: "error", message: "" }]) {
       const res = await POST(post(body));

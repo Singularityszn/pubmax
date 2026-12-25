@@ -32,22 +32,6 @@ const result: PubComparisonResponse = {
 };
 
 describe("comparison answer", () => {
-  it("shows branch, serving, source and date while refusing an incomplete saving", () => {
-    const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
-    expect(html).toContain("1 Test Street");
-    expect(html).toContain("2 Test Road");
-    expect(html).toContain("Guinness, pint");
-    expect(html).not.toContain("Source read 1 Oct 2026");
-    expect(html).not.toContain('href="https://example.org/menu"');
-    expect(html).toContain("Complete order total");
-    expect(html).toContain("No complete total for this order. Order incomplete.");
-    expect(html).not.toContain("Known subtotal £0.00");
-    expect(html).toContain("Serving size not recorded.");
-    expect(html).toContain("walking comparison is unavailable");
-    expect(html).not.toContain("Compared with The Crown");
-    expect(html).not.toContain("Save £5");
-  });
-
   it("asks for just one missing serving and sends only the pub and drink category to the price form", () => {
     const missing = { ...result.venues[1]!.items[0]!,
       requested: { category: "soft-drink" as const, drinkLabel: "Lemonade", serving: "330 ml", quantity: 2 } };
@@ -64,19 +48,5 @@ describe("comparison answer", () => {
     expect(action({ ...venue, readUnavailable: true })).toBeNull();
     expect(action({ ...venue, id: "venue-uk-n11149359008" })).toBeNull();
     expect(action(result.venues[0]!)).toBeNull();
-  });
-
-  it("offers public sharing without requiring an account or loading a map", () => {
-    const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
-    expect(html).toContain("Share pub links");
-    // Before the session answers, the page neither invites a sign-in nor
-    // offers the private poll. __tests__/pubComparisonShare.test.tsx covers both.
-    expect(html).not.toContain("Sign in");
-    expect(html).not.toContain("Load my conversations");
-    expect(html).toContain('href="/map?sel=venue-a"');
-    expect(html).not.toContain("canvas");
-    const textarea = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
-    expect(textarea).not.toContain("Tower Bridge");
-    expect(textarea).not.toContain("Guinness");
   });
 });

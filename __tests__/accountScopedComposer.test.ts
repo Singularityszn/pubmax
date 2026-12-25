@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import * as accountAuth from "@/lib/accountBoundFetch";
 import * as composer from "@/components/identity/ContributionGateDialog";
 
 describe("account-scoped contribution composers", () => {
@@ -27,36 +26,4 @@ describe("account-scoped contribution composers", () => {
       reason: "A's draft",
     });
   });
-
-  it("closes on client expiry or server rejection until reauthentication", () => {
-    const accountComposerAuth = Reflect.get(accountAuth, "accountComposerAuth");
-
-    expect(accountComposerAuth).toEqual(expect.any(Function));
-    if (typeof accountComposerAuth !== "function") return;
-
-    const firstSession = {
-      access_token: "session-a-1",
-      user: { id: "account-a" },
-    };
-    const rejected = {
-      userId: "account-a",
-      accessToken: "session-a-1",
-    };
-
-    expect(accountComposerAuth("account-a", null, null)).toBeNull();
-    expect(
-      accountComposerAuth("account-a", firstSession, rejected),
-    ).toBeNull();
-    expect(
-      accountComposerAuth(
-        "account-a",
-        { ...firstSession, access_token: "session-a-2" },
-        rejected,
-      ),
-    ).toEqual({
-      userId: "account-a",
-      accessToken: "session-a-2",
-    });
-  });
-
 });

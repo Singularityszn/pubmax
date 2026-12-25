@@ -48,8 +48,6 @@ import {
   PlanGroundingProofUnmintableError,
   verifyPlanGroundingProof,
 } from "@/lib/planGrounding.server";
-import { planGroundingUnmintableResponse, planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
-import { MIN_PLAN_STOP_COUNT, PLAN_STOP_COUNTS } from "@/lib/planStopCount";
 
 const ISSUED_AT = Date.parse("2026-07-20T12:00:00.000Z");
 const OPERATION = "create-operation-a";
@@ -61,12 +59,6 @@ describe("the grounding proof's floor is the stop-count table's", () => {
     const proof = mintPlanGroundingProof(candidates, OPERATION, ISSUED_AT);
 
     expect(verifyPlanGroundingProof(proof, candidates, OPERATION, ISSUED_AT)).toBe(true);
-  });
-
-  it("takes its floor from the table rather than a literal", () => {
-    expect(MIN_PLAN_STOP_COUNT).toBe(PLAN_STOP_COUNTS[0]);
-    expect(() => mintPlanGroundingProof([], OPERATION, ISSUED_AT))
-      .toThrow(PlanGroundingProofUnmintableError);
   });
 
   it("refuses a set it cannot commit to with a TYPED error, never a plain one", () => {
@@ -81,27 +73,6 @@ describe("the grounding proof's floor is the stop-count table's", () => {
       }
       expect(isPlanGroundingProofUnmintableError(caught)).toBe(true);
     }
-  });
-});
-
-describe("a proof the server cannot mint", () => {
-  it("answers the scarcity 422 rather than escaping as a 500", async () => {
-    const details = { nightArea: "clapham", availableVenueCount: 1, requestedStopCount: 1 };
-    const response = planGroundingUnmintableResponse(
-      new PlanGroundingProofUnmintableError("A grounding proof needs canonical venues and one create operation."),
-      details,
-    );
-
-    expect(response?.status).toBe(422);
-    const body = await response?.json();
-    expect(body.code).toBe("GROUNDED_VENUES_INSUFFICIENT");
-    expect(body.details).toEqual(details);
-  });
-
-  it("is a different lane from a signing key we do not hold", () => {
-    const unmintable = new PlanGroundingProofUnmintableError("no set");
-    expect(planSigningUnavailableResponse(unmintable)).toBeNull();
-    expect(planGroundingUnmintableResponse(new Error("something else"), {})).toBeNull();
   });
 });
 

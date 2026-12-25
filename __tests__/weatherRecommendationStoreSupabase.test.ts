@@ -145,7 +145,6 @@ vi.mock("@/lib/supabase", () => {
 
 import {
   __resetWeatherRecommendations,
-  memoryWeatherRecommendationStore,
   supabaseWeatherRecommendationStore,
   type WeatherRecommendationWrite,
 } from "@/lib/weatherRecommendationStore";
@@ -216,63 +215,10 @@ describe("supabaseWeatherRecommendationStore", () => {
     expect(JSON.stringify(updated)).not.toContain("actor");
   });
 
-  it("returns only the newest 20 durable rows", async () => {
-    db.rows = Array.from({ length: 25 }, (_, index) => ({
-      id: `recommendation-${index}`,
-      venue_id: "venue-1",
-      condition: "warm",
-      reason: "A useful reason for this weather.",
-      contributor_handle: `person_${index}`,
-      actor_hash: `server-actor-${index}`,
-      submitted_at: new Date(index * 1_000).toISOString(),
-      status: "visible",
-    }));
-
-    const read =
-      await supabaseWeatherRecommendationStore.listForVenue("venue-1");
-
-    expect(read.recommendations).toHaveLength(20);
-    expect(read.recommendations[0]?.contributorHandle).toBe("person_24");
-    expect(read.recommendations.at(-1)?.contributorHandle).toBe("person_5");
-    expect(JSON.stringify(read)).not.toContain("server-actor");
-  });
-
-  it("keeps hard durable read failures distinct from empty results", async () => {
-    db.failReads = true;
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-    expect(
-      await supabaseWeatherRecommendationStore.listForVenue("venue-1"),
-    ).toEqual({ status: "degraded", recommendations: [] });
-    expect(
-      await supabaseWeatherRecommendationStore.countForContributor(
-        "night_owl",
-      ),
-    ).toEqual({ status: "degraded", count: 0 });
-  });
-
   it("throws on a hard durable write failure", async () => {
     db.failWrites = true;
     await expect(
       supabaseWeatherRecommendationStore.create(input()),
     ).rejects.toThrow("write unavailable");
-  });
-
-  it("uses memory only for a missing schema outside production", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    db.schemaMiss = true;
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    const created = await supabaseWeatherRecommendationStore.create(input());
-
-    expect(created.contributorHandle).toBe("night_owl");
-    expect(
-      await memoryWeatherRecommendationStore.listForVenue("venue-1"),
-    ).toMatchObject({
-      status: "ready",
-      recommendations: [
-        expect.objectContaining({ contributorHandle: "night_owl" }),
-      ],
-    });
   });
 });

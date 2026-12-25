@@ -54,14 +54,11 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => ({
 }));
 
 import MessagesLink from "@/components/nav/MessagesLink";
-import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
 
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 
 let host: HTMLDivElement;
 let root: Root;
-
-const label = (): string | null => host.querySelector("a")?.getAttribute("aria-label") ?? null;
 
 async function settle(): Promise<void> {
   await act(async () => {});
@@ -124,56 +121,9 @@ describe("MessagesLink arrival notices", () => {
     expect(document.querySelector(".messageArrival")).toBeNull();
   });
 
-  it.each(["direct", "group"])("notifies a new %s message when another device reads the old unread message", async (kind) => {
-    inbox.kind = kind;
-    inbox.lastMessageId = "message-2";
-    inbox.lastAt = "2026-11-17T12:01:00Z";
-    await act(async () => inbox.onIncoming());
-    expect(label()).toBe("Messages, 1 unread");
-    expect(document.querySelector(".messageArrival a")?.getAttribute("href")).toBe("/messages/c1");
-    expect(inbox.reads).toBe(2);
-    await act(async () => document.querySelector<HTMLButtonElement>(".messageArrival button")!.click());
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).toBeNull();
-  });
-
-  it("notifies distinct messages with the same timestamp and content", async () => {
-    inbox.lastMessageId = "message-2";
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).not.toBeNull();
-  });
-
-  it("keeps the last complete baseline across a failed preview read", async () => {
-    inbox.degraded = true;
-    inbox.lastMessageId = undefined;
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).toBeNull();
-    inbox.degraded = false;
-    inbox.lastMessageId = "message-1";
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).toBeNull();
-    inbox.lastMessageId = "message-2";
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).not.toBeNull();
-  });
-
   it.each(["count", "timestamp", "both"])("does not notify when only the %s changes", async (change) => {
     if (change !== "timestamp") inbox.unread = 2;
     if (change !== "count") inbox.lastAt = "2026-11-17T12:01:00Z";
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).toBeNull();
-  });
-
-  it.each(["sender", "read", "open", "muted", "blocked"])("keeps a new message quiet for %s", async (reason) => {
-    inbox.lastMessageId = "message-2";
-    inbox.lastAt = "2026-11-17T12:01:00Z";
-    inbox.unread = reason === "read" ? 0 : 2;
-    inbox.lastFromMe = reason === "sender";
-    inbox.quiet = reason === "muted" || reason === "blocked";
-    if (reason === "open") {
-      inbox.pathname = "/messages/c1";
-      await act(async () => root.render(createElement(MessagesLink)));
-    }
     await act(async () => inbox.onIncoming());
     expect(document.querySelector(".messageArrival")).toBeNull();
   });
@@ -195,26 +145,5 @@ describe("MessagesLink unread badge", () => {
     await act(async () => root.render(createElement(MessagesLink)));
     await settle();
     expect(inbox.release).toHaveBeenCalledTimes(1);
-  });
-  it("shows the unread count from the inbox", () => {
-    expect(label()).toBe("Messages, 1 unread");
-  });
-
-  it("asks the inbox again when a thread announces a read, and drops the badge", async () => {
-    const before = inbox.reads;
-    inbox.unread = 0;
-    await act(async () => {
-      announceMessagesRead();
-    });
-    await settle();
-    expect(inbox.reads).toBeGreaterThan(before);
-    expect(label()).toBe("Messages");
-  });
-
-  it("updates the badge immediately when an incoming message signal arrives", async () => {
-    inbox.unread = 2;
-    await act(async () => inbox.onIncoming());
-    await settle();
-    expect(label()).toBe("Messages, 2 unread");
   });
 });

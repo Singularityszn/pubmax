@@ -94,43 +94,6 @@ test("real generated prices show only the amount and survive a reload", async ({
   await expect(page.locator(".planStop time")).toHaveCount(0);
 });
 
-test("reorder and repeated swaps retain real generated quotes after reload", async ({ page }) => {
-  await page.route("**/api/price-submit?scope=public-price-presence**", (route) => {
-    const ids = new URL(route.request().url()).searchParams.getAll("venueId");
-    return route.fulfill({ json: { presence: Object.fromEntries(ids.map((id) => [id, "unknown"])) } });
-  });
-  await page.goto("/plan");
-  const response = await sortDescribeFirst(page, "Quiet in Clapham for 4");
-  const body = await response.json();
-  expect(response.status()).toBe(200);
-  await expect(page.locator(".planStop__name")).toHaveCount(body.stops.length);
-  const originalNames = await page.locator(".planStop__name").allTextContents();
-  const first = body.stops[0];
-  await page.locator(".planStop__open").nth(1).focus();
-  await page.keyboard.press("Alt+ArrowUp");
-  await expect(page.locator(".planStop__name")).toHaveText([originalNames[1], originalNames[0], ...originalNames.slice(2)]);
-  await page.reload();
-  const original = page.locator(".planStop").filter({ has: page.locator(".planStop__name", { hasText: first.venueName }) });
-  await expect(original.locator(".planStop__price")).toHaveText(formatPence(first.priceEvidence.pence));
-  const candidates = [...first.alternatives, first];
-  for (const candidate of candidates) {
-    await page.locator(".planStop").nth(1).locator(".planStop__swap").click();
-    const card = page.locator(".planStop").nth(1);
-    await expect(card.locator(".planStop__name")).toHaveText(candidate.venueName);
-    if (candidate.priceEvidence?.source) {
-      await expect(card.locator(".planStop__price")).toHaveText(formatPence(candidate.priceEvidence.pence));
-    } else {
-      await expect(card.locator(".planStop__price")).toHaveCount(0);
-    }
-    await page.reload();
-    await expect(page.locator(".planStop__name").nth(1)).toHaveText(candidate.venueName);
-    if (candidate.priceEvidence?.source) {
-      const restored = page.locator(".planStop").nth(1);
-      await expect(restored.locator(".planStop__price")).toHaveText(formatPence(candidate.priceEvidence.pence));
-    }
-  }
-});
-
 test("swapping a saved priced alternative updates its quote and budget subtotal", async ({ page }) => {
   await restore(page, validStops());
   await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 a head");

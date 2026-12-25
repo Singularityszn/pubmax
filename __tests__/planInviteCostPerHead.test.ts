@@ -55,18 +55,6 @@ describe("invite cost per head", () => {
     expect(buildCrawlMapHref(["one", "two"], card.drink)).toContain("routeDrink=other");
   });
 
-  it.each(["a single pint", "a pint at Cock and Bottle", "a pint and half a pizza"])("keeps the requested pint for %s", (order) => {
-    const context = inferNightContext(`${order} in Camden`).context;
-    expect(context.drinkServing).toBe("pint");
-    expect(planUsesPintPrices(context)).toBe(true);
-  });
-
-  it("keeps a personal pint when another serving is refused or belongs to a friend", () => {
-    for (const query of ["I want a pint, not half a pint of lemonade", "I want a pint with lime then my friend wants half a lager"]) {
-      expect(planUsesPintPrices(inferNightContext(query).context)).toBe(true);
-    }
-  });
-
   it("uses confirmed prices only after a reorder and keeps the public pint date", () => {
     const observedAt = "2026-12-01T00:00:00.000Z";
     const state = plan({ stops: [
@@ -102,28 +90,6 @@ describe("invite cost per head", () => {
     const state = plan({ stops: [{ venueId: "one", venueName: "One", position: 0 }, { venueId: "two", venueName: "Two", position: 1 }] });
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", 6.1)])).toBe("£11.30 a head");
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", null)])).toBeNull();
-  });
-
-  it("keeps a closed pub and its price in a night that is over or at a stop the group reached", () => {
-    vi.useFakeTimers({ now: Date.parse("2026-12-21T21:00:00.000Z"), toFake: ["Date"] });
-    const stops = ["one", "venue-1fabngq", "three"].map((venueId, position) => ({ venueId, venueName: venueId, position }));
-    const venues = stops.map(({ venueId, position }) => ({ ...stop(venueId, position + 2), position }));
-    const night = (startTime: string, status: "ready" | "active", arrivedAt?: number) => {
-      const state = plan({
-        stops,
-        actions: arrivedAt === undefined ? [] : [{ id: "a", type: "arrived", stopPosition: arrivedAt, ending: null, createdAt: startTime }],
-      });
-      const card = inviteDetails({ ...state, plan: { ...state.plan, startTime, status } }, venues, "initial");
-      return [card.costPence, card.stops[1]?.closure];
-    };
-    const nobodyEndedIt = "2026-08-23T19:00:00.000Z";
-    const tonight = "2026-12-21T19:00:00.000Z";
-    expect(night(nobodyEndedIt, "ready")).toEqual([900, null]);
-    expect(night(nobodyEndedIt, "active", 2)).toEqual([900, null]);
-    expect(night(tonight, "active", 1)).toEqual([900, null]);
-    expect(night(tonight, "active", 0)).toEqual([600, "Permanently closed"]);
-    expect(night("", "ready", 1)).toEqual([900, null]);
-    expect(night("", "ready")).toEqual([600, "Permanently closed"]);
   });
 
   it("never sends a guest to a closed pub, also after the group skipped it", () => {

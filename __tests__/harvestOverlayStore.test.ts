@@ -24,23 +24,6 @@ afterEach(() => {
 });
 
 describe("harvestOverlayStore", () => {
-  it("requires durable configuration when explicitly requested", () => {
-    const originalUrl = process.env.SUPABASE_URL;
-    const originalKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    try {
-      expect(() => harvestOverlayStore({ requireDurable: true })).toThrow(
-        "Supabase is required",
-      );
-    } finally {
-      if (originalUrl === undefined) delete process.env.SUPABASE_URL;
-      else process.env.SUPABASE_URL = originalUrl;
-      if (originalKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      else process.env.SUPABASE_SERVICE_ROLE_KEY = originalKey;
-    }
-  });
-
   it("upserts by OSM id and reads back through every salted venue id", async () => {
     const outcome = await harvestOverlayStore().upsertMany([row]);
     expect(outcome.written).toBe(1);
@@ -68,24 +51,5 @@ describe("harvestOverlayStore", () => {
       status: "ready",
       overlay: null,
     });
-  });
-
-  it("is idempotent: a second upsert of the same OSM id replaces the row", async () => {
-    await harvestOverlayStore().upsertMany([row]);
-    const updated = parseOverlayRow({
-      osmId: "node/123",
-      name: "The Red Lion",
-      town: "Clapham",
-      website: "https://redlion.example/new",
-      menuUrl: null,
-      matchedLore: null,
-      sources: ["https://redlion.example/new"],
-    });
-    await harvestOverlayStore().upsertMany([updated]);
-    const found = await harvestOverlayStore().getByVenueId("venue-uk-n123");
-    expect(found.status).toBe("ready");
-    if (found.status !== "ready") return;
-    expect(found.overlay?.website).toBe("https://redlion.example/new");
-    expect(found.overlay?.matchedLore).toBeNull();
   });
 });

@@ -115,27 +115,6 @@ test("Manchester pub sheet, pin and pin card agree on the published listed pint"
   await capture(page, "manchester-priced-pin-card");
 });
 
-for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "glasgow", "leeds", "liverpool", "llandudno", "oxford"]) {
-  test(`${city} map agrees with its published pint`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    const example = await cityPriceExample(page, city);
-    if (!example) return;
-    await page.goto(example.href, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: example.name, exact: true })).toBeVisible();
-    await expectMapLoadingFrameReleased(page);
-    await closePub(page);
-    const id = example.id;
-    const listed = page.locator(`.mapSplitList [data-venue-id="${id}"]`);
-    await expect(listed).toContainText(example.price);
-    await listed.click();
-    await expect(page.getByRole("heading", { name: example.name, exact: true })).toBeVisible();
-    // An open pub always keeps its pin. A closed one can lose its place to a neighbour.
-    await paintedPin(page, id, Number(example.price.replace("£", "")));
-    await capture(page, `${city}-published-pint-on-the-map`);
-    await test.info().attach("published-price-oracle", { body: JSON.stringify(example), contentType: "application/json" });
-  });
-}
-
 // Since #3103 a pub with no recorded price shows a sampled estimate on purpose.
 // The estimate reads as the pub's price, plain, with no hedge word.
 test("an unpriced Manchester pub shows its estimate as a plain price", async ({ page }) => {

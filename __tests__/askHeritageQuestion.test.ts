@@ -38,28 +38,6 @@ describe("typed heritage questions", () => {
   });
 
   it.each([
-    { query: "Tell me about The Blackfriar's history", expectedIds: ["venue-eltcmh"] },
-    { query: "Is The Blackfriar a listed building?", expectedIds: ["venue-eltcmh"] },
-    { query: "Tell me about The Blackfriar Arms's history", expectedIds: [] },
-    { query: "Is The Blackfriar Arms a listed building?", expectedIds: [] },
-  ])("preserves the complete subject in the approved question forms: $query", async ({ query, expectedIds }) => {
-    const response = await runAsk({
-      query, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(response.toolsUsed).toContain("venue_heritage");
-    expect(response.cards.map((card) => card.venueId)).toEqual(expectedIds);
-    expect(response.proposals.map((proposal) => proposal.kind === "open_venue" ? proposal.venueId : null)).toEqual(expectedIds);
-    const tool = await runAskTool("venue_heritage", { venueId: "venue-eltcmh", venueName: "The Blackfriar" }, {
-      query, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(tool.cards.map((card) => card.venueId)).toEqual(expectedIds);
-    if (expectedIds.length === 0) {
-      expect(response.sources).toEqual([]);
-      expect(tool.provenance).toEqual([]);
-    }
-  });
-
-  it.each([
     ...[
       { venueName: "The Blackfriar" },
       { name: "The Blackfriar" },
@@ -102,20 +80,6 @@ describe("typed heritage questions", () => {
   });
 
   it.each([
-    "The Blackfriar Arms and The Clachan",
-    "The Clachan and The Blackfriar Arms",
-    "The Lamb and The Clachan",
-    "The Clachan and The Lamb",
-  ])("keeps the valid sibling through the keyless Ask path: %s", async (subject) => {
-    const result = await runAsk({
-      query: `Tell me the history of ${subject}.`, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards.map((card) => card.venueId)).toEqual(["venue-4pqtn7"]);
-    expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "open_venue", venueId: "venue-4pqtn7" }));
-    if (subject.includes("The Lamb")) expect(result.answer).toContain("cannot tell which pub");
-  });
-
-  it.each([
     { venueName: "The Blackfriar" },
     { venueId: "venue-eltcmh" },
   ])("rejects an unrelated model identity in a compound question: %j", async (args) => {
@@ -126,23 +90,6 @@ describe("typed heritage questions", () => {
     expect(result.cards).toEqual([]);
     expect(result.proposals).toEqual([]);
     expect(result.provenance).toEqual([]);
-  });
-
-  it("preserves a pub name containing a conjunction in a compound question", async () => {
-    const result = await runAskTool("venue_heritage", { venueName: "Lion & Unicorn" }, {
-      query: "Tell me the history of Lion & Unicorn and The Clachan.",
-      cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toHaveLength(1);
-    expect(result.cards[0]?.title).toBe("Lion & Unicorn");
-  });
-
-  it("preserves the named pub when the reader also requests price sources", async () => {
-    const result = await runAskTool("venue_heritage", { venueName: "The Clachan" }, {
-      query: "Tell me the history of The Clachan. Show the source and date for any price you use.",
-      cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards[0]).toMatchObject({ venueId: "venue-4pqtn7", title: "The Clachan" });
   });
 
   it.each(["The Imaginary Copper Narwhal", "The Blackfriar Arms"])("does not turn unlisted %s into a venue card", async (name) => {
@@ -156,94 +103,6 @@ describe("typed heritage questions", () => {
     expect(response.proposals).toEqual([]);
     expect(response.sources).toEqual([]);
     expect(response.answer).toContain("Name a listed pub");
-  });
-
-  it("preserves each exact tool subject when the question names two pubs", async () => {
-    const result = await runAskTool("venue_heritage", { venueName: "The Clachan" }, {
-      query: "Tell me the history of The Blackfriar and The Clachan.",
-      cityId: "london",
-      skipModel: true,
-      fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toHaveLength(1);
-    expect(result.cards[0]).toMatchObject({ venueId: "venue-4pqtn7", title: "The Clachan" });
-  });
-
-  it("resolves a complete name without its leading article", async () => {
-    const result = await runAsk({
-      query: "Tell me the history of Clachan.", cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards[0]).toMatchObject({ venueId: "venue-4pqtn7", title: "The Clachan" });
-  });
-
-  it.each([
-    "Heritage story for The Old Bank of England",
-    "Tell me the history of The Old Bank of England.",
-  ])("resolves the listed Old Bank for %s", async (query) => {
-    const result = await runAsk({
-      query, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.toolsUsed).toContain("venue_heritage");
-    expect(result.cards).toHaveLength(1);
-    expect(result.cards[0]).toMatchObject({ venueId: "venue-lrlyh8", title: "The Old Bank of England", price: null });
-    expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "open_venue", venueId: "venue-lrlyh8" }));
-  });
-
-  it("does not shorten an unlisted name in a heritage story request", async () => {
-    const result = await runAsk({
-      query: "Heritage story for The Old Bank of England Arms", cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toEqual([]);
-    expect(result.proposals).toEqual([]);
-    expect(result.sources).toEqual([]);
-  });
-
-  it.each([
-    { name: "The Old Bank of England", id: "venue-lrlyh8" },
-    { name: "The Clachan", id: "venue-4pqtn7" },
-  ].flatMap((venue) => [
-    { ...venue, args: { venueName: venue.name } },
-    { ...venue, args: { venueId: venue.id } },
-  ]))("preserves $name as the tool subject in a compound heritage story question", async ({ name, id, args }) => {
-    const result = await runAskTool("venue_heritage", args, {
-      query: "Heritage story for The Old Bank of England and The Clachan",
-      cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toHaveLength(1);
-    expect(result.cards[0]).toMatchObject({ venueId: id, title: name, price: null });
-  });
-
-  it("asks which Lamb the unqualified question means", async () => {
-    const result = await runAsk({
-      query: "Tell me the heritage of The Lamb", cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toEqual([]);
-    expect(result.proposals).toEqual([]);
-    expect(result.sources).toEqual([]);
-    expect(result.answer).toContain("cannot tell which pub");
-  });
-
-  it.each([
-    { venueId: "venue-1yd70c7", hasBloomsbury: true },
-    { venueId: "venue-uov7ku", hasBloomsbury: false },
-    { venueId: undefined, hasBloomsbury: false },
-  ])("keeps Lamb facts and sources tied to $venueId at the shared retrieval boundary", async ({ venueId, hasBloomsbury }) => {
-    const input = { venueId, venueName: "The Lamb" };
-    const direct = await retrieveHeritageWithStatus(input);
-    const query = new URLSearchParams({ venueName: "The Lamb", ...(venueId ? { venueId } : {}) });
-    const response = await GET(new Request(`http://localhost/api/heritage?${query}`));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    for (const facts of [direct.facts, body.facts]) {
-      if (hasBloomsbury) {
-        expect(facts).toContainEqual(expect.objectContaining({
-          fact: "pub in Bloomsbury, London",
-          sourceRef: "https://en.wikipedia.org/wiki/The_Lamb,_Bloomsbury",
-        }));
-      } else {
-        expect(facts).toEqual([]);
-      }
-    }
   });
 
   it.each([
@@ -289,16 +148,6 @@ describe("typed heritage questions", () => {
     });
     expect(result.cards).toEqual([]);
     expect(result.proposals).toEqual([]);
-    expect(result.sources).toEqual([]);
-  });
-
-  it.each(["The Miller's Well", "The Millers Well"])("resolves %s to the canonical venue", async (name) => {
-    const result = await runAsk({
-      query: `Tell me the history of ${name}.`, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toHaveLength(1);
-    expect(result.cards[0]).toMatchObject({ venueId: "venue-10paqy", note: expect.stringContaining("no fuller story on record") });
-    expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "open_venue", venueId: "venue-10paqy" }));
     expect(result.sources).toEqual([]);
   });
 

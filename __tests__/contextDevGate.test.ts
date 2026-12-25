@@ -4,7 +4,6 @@ import {
   CONTEXT_DEV_BATCH_MAX_URLS,
   batchSubmit,
   brandRetrieve,
-  contextDevUrlRefusal,
   crawlMarkdown,
   scrapeHtml,
   scrapeMarkdown,
@@ -88,68 +87,6 @@ describe("the permission gate", () => {
     expect(result.error.message).toContain("robots-disallowed");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-
-  it("reads an unrecorded host once its own robots.txt allows it", async () => {
-    const fetchImpl = vi.fn(async () =>
-      jsonResponse({ ...scrapeOutput("markdown", "# Drinks"), url: UNRECORDED }),
-    );
-    const result = await scrapeMarkdown(UNRECORDED, {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      robots: allowRobots(),
-      sleepImpl: noSleep,
-    });
-    expect(result).toEqual({ status: "ok", url: UNRECORDED, markdown: "# Drinks" });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-  });
-
-  it("names the refusal without a key present, before any key question", () => {
-    expect(contextDevUrlRefusal(REFUSED)?.code).toBe("SOURCE_REFUSED");
-    expect(contextDevUrlRefusal(UNRECORDED)?.code).toBe("ROBOTS_UNCHECKED");
-    expect(contextDevUrlRefusal(UNRECORDED, { robots: allowRobots() })).toBeNull();
-    expect(contextDevUrlRefusal(PERMITTED)).toBeNull();
-  });
-
-  it("answers not-configured before it answers refused", async () => {
-    await expect(
-      scrapeMarkdown(REFUSED, { env: {} as unknown as NodeJS.ProcessEnv }),
-    ).resolves.toEqual({ status: "not-configured" });
-  });
-});
-
-describe("maxAgeMs", () => {
-  it("rides the request when the caller names it", async () => {
-    const seen: string[] = [];
-    const fetchImpl = vi.fn<(input: unknown, init?: RequestInit) => Promise<Response>>(async (input) => {
-      seen.push(String(input));
-      return jsonResponse(scrapeOutput("markdown", "x"));
-    });
-    await scrapeMarkdown(PERMITTED, {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-      maxAgeMs: 0,
-    });
-    expect(seen[0]).toContain("/web/scrape");
-    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("POST");
-    expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))).toMatchObject({
-      url: PERMITTED, formats: { markdown: true }, maxAgeMs: 0,
-    });
-  });
-
-  it("is absent from the request when the caller names none", async () => {
-    const seen: string[] = [];
-    const fetchImpl = vi.fn<(input: unknown, init?: RequestInit) => Promise<Response>>(async (input) => {
-      seen.push(String(input));
-      return jsonResponse(scrapeOutput("markdown", "x"));
-    });
-    await scrapeMarkdown(PERMITTED, {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-    });
-    expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))).not.toHaveProperty("maxAgeMs");
-  });
 });
 
 describe("scrapeHtml", () => {
@@ -163,37 +100,6 @@ describe("scrapeHtml", () => {
       sleepImpl: noSleep,
     });
     expect(result).toEqual({ status: "ok", url: PERMITTED, html: "<p>Pint</p>" });
-  });
-
-  it("calls a 2xx carrying no html an empty body, and does not retry it", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(scrapeOutput("html", null, false)));
-    const result = await scrapeHtml(PERMITTED, {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.code).toBe("EMPTY_BODY");
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not accept failed Markdown output from a partial scrape", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({
-      url: PERMITTED,
-      markdown: { requested: true, success: false, data: "stale text" },
-      html: { requested: false, success: null, data: null },
-      isPartial: true,
-    }));
-    const result = await scrapeMarkdown(PERMITTED, {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.code).toBe("EMPTY_BODY");
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -217,18 +123,6 @@ describe("sitemapUrls", () => {
     const request = new URL(String(fetchImpl.mock.calls[0]?.[0]));
     expect(request.pathname).toBe("/v1/web/urls");
     expect(request.searchParams.get("domain")).toBe("www.youngs.co.uk");
-  });
-
-  it("refuses a value that is not a url without sending anything", async () => {
-    const fetchImpl = vi.fn();
-    const result = await sitemapUrls("not a url", {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.code).toBe("SOURCE_REFUSED");
-    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
 

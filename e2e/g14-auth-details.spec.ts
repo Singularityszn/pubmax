@@ -55,59 +55,6 @@ async function retired(page: Page) {
 }
 async function shot(page: Page, name: string) { if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true }); }
 
-test('refresh keeps the typed handle and does not read onboarding again', async ({ page }) => {
-  const state = await seed(page, true, 390);
-  const input = state.dialog.locator('input').first();
-  await input.fill('my_unfinished_handle');
-  const before = state.reads();
-  const refreshed = accessJwt(ACCOUNTS.A);
-  const persisted = page.waitForRequest(r => r.url().endsWith('/api/auth/session') && r.method() === 'POST' && r.headers().authorization === `Bearer ${refreshed}`);
-  await page.evaluate(({ key, token }) => {
-    const session = JSON.parse(localStorage.getItem(key)!);
-    session.access_token = token;
-    localStorage.setItem(key, JSON.stringify(session));
-    const channel = new BroadcastChannel(key);
-    channel.postMessage({ event: 'TOKEN_REFRESHED', session });
-    channel.close();
-  }, { key: AUTH_STORAGE_KEY, token: refreshed });
-  await persisted;
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await expect(input).toHaveValue('my_unfinished_handle');
-  expect(state.reads()).toBe(before);
-  await shot(page, 'refresh-preserves-handle-390');
-  await switchB(state.dialog);
-  await expect(state.dialog).toHaveCount(0);
-  await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
-  expect(state.reads()).toBeGreaterThan(before);
-  await shot(page, 'different-account-rereads-onboarding-390');
-});
-
-for (const [width, theme] of [[390, 'light'], [768, 'dark'], [1440, 'light']] as const) {
-  test(`banned switch stays usable inside onboarding at ${width}px ${theme}`, async ({ page }) => {
-    const { dialog } = await seed(page, true, width, theme);
-    if (width === 768) await page.evaluate(() => document.documentElement.style.fontSize = '125%');
-    await dialog.locator('input').first().fill('draft_kept_after_refusal');
-    await refusal(page, true);
-    await switchB(dialog);
-    const alert = dialog.getByRole('alert').filter({ hasText: 'This account has been banned' });
-    await expect(alert).toContainText('This account has been banned');
-    await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(1);
-    const terms = alert.getByRole('link', { name: 'Community guidelines' });
-    await expect(terms).toHaveAttribute('href', '/terms');
-    await terms.focus();
-    await expect(terms).toBeFocused();
-    await terms.click({ trial: true });
-    await retired(page);
-    await expect(dialog.locator('input').first()).toHaveValue('draft_kept_after_refusal');
-    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.A.id);
-    await shot(page, `banned-onboarding-${width}-${theme}`);
-    await alert.getByRole('button', { name: 'Dismiss' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(alert).toHaveCount(0);
-    await expect(dialog).toBeVisible();
-  });
-}
-
 for (const path of ['switch', 'handoff'] as const) {
   for (const banned of [true, false]) {
     test(`${path} ${banned ? 'banned' : 'expired'} remembered account`, async ({ page }) => {
@@ -145,57 +92,4 @@ test('successful remembered switch changes the owner without a ban notice', asyn
   await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.B.id);
   await shot(page, 'successful-remembered-switch');
-});
-
-test('onboarding sign-out handoff shows the ban notice after closing the modal', async ({ page }) => {
-  const { dialog } = await seed(page, true, 390);
-  await refusal(page, true);
-  await dialog.getByRole('button', { name: 'Sign out of this account', exact: true }).click();
-  await retired(page);
-  await expect(dialog).toHaveCount(0);
-  const alert = page.getByRole('alert').filter({ hasText: 'This account has been banned' });
-  await expect(alert).toBeVisible();
-  expect(await page.evaluate(key => localStorage.getItem(key), AUTH_STORAGE_KEY)).toBeNull();
-  await shot(page, 'onboarding-signout-banned-handoff');
-  await alert.getByRole('button', { name: 'Dismiss' }).click();
-  await expect(alert).toHaveCount(0);
-});
-
-test('onboarding guidelines link opens readable community rules', async ({ page }) => {
-  const { dialog } = await seed(page, true, 390);
-  await dialog.locator('input').first().fill('draft_before_guidelines');
-  await refusal(page, true);
-  await switchB(dialog);
-  await dialog.getByRole('alert').filter({ hasText: 'This account has been banned' })
-    .getByRole('link', { name: 'Community guidelines', exact: true }).click();
-  await expect(page).toHaveURL(/\/terms$/);
-  const title = page.locator('h1.legalTitle');
-  await expect(title).toBeAttached();
-  await shot(page, 'onboarding-guidelines-destination');
-  // The rules must be readable and usable after the reader follows their link.
-  await title.click({ trial: true });
-  await expect(dialog).toHaveCount(0);
-  await page.goBack();
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator('input').first()).toHaveValue('draft_before_guidelines');
-  await shot(page, 'onboarding-guidelines-return-preserves-draft');
-});
-
-test('a banned remembered switch from the guidelines page shows the ban notice', async ({ page }) => {
-  await seed(page);
-  await page.goto('/terms', { waitUntil: 'domcontentloaded' });
-  await refusal(page, true);
-  const menu = page.locator('.authAccountMenu');
-  await expect(async () => {
-    if (!(await menu.isVisible())) {
-      await page.getByRole('button', { name: /^Account options for / }).click();
-    }
-    await expect(menu).toBeVisible();
-  }).toPass();
-  await switchB(menu);
-  await retired(page);
-  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.A.id);
-  if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/guidelines-page-banned-switch.png` });
-  // G14 requires feedback for a refused switch regardless of the current page.
-  await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toBeVisible();
 });

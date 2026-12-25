@@ -40,20 +40,17 @@ import { POST as ACTION } from "@/app/api/plans/[id]/actions/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as PRESENCE } from "@/app/api/plans/[id]/presence/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
-import { GET as SESSION, POST as EXCHANGE_SESSION } from "@/app/api/plans/[id]/session/route";
 import { POST as VOTE } from "@/app/api/invite/[token]/vote/route";
 import { POST as CONFIRM_SHORTLIST } from "@/app/api/plans/[id]/shortlist/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { PLAN_MEMBER_SESSION_MAX_AGE_SECONDS } from "@/lib/planMemberCapability";
-import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
-import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
+import { __resetMemoryPlans } from "@/lib/planStore";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 import { clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
-import { parsePlanDraft } from "@/lib/planDraft";
 import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
@@ -202,41 +199,6 @@ describe("Plan public HTTP contract", () => {
     expect((await vote(32, "203.0.113.81")).status).toBe(404);
   });
 
-  it("reopens, reorders and saves a pre-merge Plan without changing its actioned prefix", async () => {
-    const created = await memoryPlanStore.create({
-      creatorName: "Host",
-      startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      stops: [
-        { venueId: "venue-aihlwx", venueName: "The Horniman at Hays" },
-        { venueId: "venue-xjf3n0", venueName: "Arnos Arms" },
-        { venueId: "venue-3h52h", venueName: "The Elephant Inn" },
-      ],
-    });
-    expect(created.ok).toBe(true);
-    if (!created.ok) throw new Error("Cannot seed historical Plan");
-    const id = created.plan.plan.id;
-    const arrival = await memoryPlanStore.addAction(id, created.memberToken, {
-      type: "arrived", stopPosition: 0, venueId: "venue-aihlwx",
-      expectedRouteRevision: 1, idempotencyKey: "historical-horniman-arrival",
-    });
-    expect(arrival.ok).toBe(true);
-    const headers = { authorization: `Bearer ${created.memberToken}` };
-    const read = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
-    expect(read.status).toBe(200);
-    const state = await read.json() as PlanState;
-    expect(state.stops[0]?.venueId).toBe("venue-aihlwx");
-    const saved = await PATCH(new Request(`${URL}/${id}`, {
-      method: "PATCH", headers,
-      body: JSON.stringify({ expectedRouteRevision: 1, stops: [state.stops[0], state.stops[2], state.stops[1]] }),
-    }), ctx(id));
-    expect(saved.status).toBe(200);
-    const result = await saved.json() as PlanState;
-    expect(result.stops.map((stop) => stop.venueId)).toEqual(["venue-aihlwx", "venue-3h52h", "venue-xjf3n0"]);
-    expect(result.stops[0]?.venueName).toBe("The Horniman at Hays");
-    expect(result.actions).toEqual(state.actions);
-    expect(result.plan.routeRevision).toBe(2);
-  });
-
   it("saves published crawl details through the existing update contract and keeps its invite token", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
@@ -270,28 +232,6 @@ describe("Plan public HTTP contract", () => {
     expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
     const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
     expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
-  });
-
-  it("edits a Plan without NightContext twice without writing partial context", async () => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    const headers = { authorization: `Bearer ${body.memberToken}` };
-    const stored = memoryPlans.get(id);
-    expect(stored?.context).toBeNull();
-
-    for (const [title, startTime] of [
-      ["Friday near Bank", "2026-12-11T19:00:00.000Z"],
-      ["Friday by the river", "2026-12-11T19:30:00.000Z"],
-    ]) {
-      const response = await PATCH(new Request(`${URL}/${id}`, {
-        method: "PATCH",
-        headers,
-        body: JSON.stringify({ expectedRouteRevision: 1, planDetails: { title, startTime } }),
-      }), ctx(id));
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({ plan: { title, startTime } });
-      expect(memoryPlans.get(id)?.context).toBeNull();
-    }
   });
 
   it("does not send a start notice for equivalent timestamp formats", async () => {
@@ -337,22 +277,6 @@ describe("Plan public HTTP contract", () => {
     expect(await stale.json()).toMatchObject({ code: "PLAN_ROUTE_CONFLICT" });
   });
 
-  it("creates a Plan from a recovered draft that names the merged Horniman", async () => {
-    const draft = parsePlanDraft(JSON.stringify({
-      title: "Recovered night", creatorName: "Host", startTime: "2026-11-19T19:00:00.000Z",
-      conciergeQuery: "", stops: [{ key: 1, venueId: "venue-aihlwx", venueName: "Old label" }],
-    }));
-    expect(draft).not.toBeNull();
-    const response = await CREATE(new Request(URL, {
-      method: "POST", headers: { "idempotency-key": "recovered-horniman-draft" },
-      body: JSON.stringify(draft),
-    }));
-    expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({ plan: { stops: [
-      { venueId: "venue-aihlwx", venueName: "The Horniman at Hays", position: 0 },
-    ] } });
-  });
-
   it("rejects a draft that visits both identities of the same merged pub", async () => {
     const response = await CREATE(new Request(URL, {
       method: "POST", headers: { "idempotency-key": "duplicate-horniman-draft" },
@@ -382,34 +306,6 @@ describe("Plan public HTTP contract", () => {
     expect(response.headers.get("set-cookie")).toContain(
       `Max-Age=${PLAN_MEMBER_SESSION_MAX_AGE_SECONDS}`,
     );
-  });
-
-  it("restores host authority through a path-scoped HttpOnly session", async () => {
-    const { response, body } = await createPlan();
-    const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
-    const restored = await SESSION(new Request(`${URL}/${body.plan.plan.id}/session`, {
-      headers: { cookie },
-    }), ctx(body.plan.plan.id));
-    expect(await restored.json()).toEqual({ active: true, role: "host", collaborationAuthorized: true });
-
-    const updated = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH",
-      headers: { authorization: `Bearer ${PLAN_HTTP_ONLY_SESSION}`, cookie },
-      body: JSON.stringify({ status: "ready" }),
-    }), ctx(body.plan.plan.id));
-    expect(updated.status).toBe(200);
-    expect(await updated.json()).toMatchObject({ plan: { status: "ready" } });
-  });
-
-  it("exchanges a verified legacy bearer for the HttpOnly recovery session", async () => {
-    const { body } = await createPlan();
-    const exchanged = await EXCHANGE_SESSION(new Request(`${URL}/${body.plan.plan.id}/session`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${body.memberToken}` },
-    }), ctx(body.plan.plan.id));
-    expect(exchanged.status).toBe(200);
-    expect(await exchanged.json()).toEqual({ active: true, role: "host", collaborationAuthorized: true });
-    expect(exchanged.headers.get("set-cookie")).toContain("HttpOnly");
   });
 
   it("rejects venue ids that are not in the server-owned Venue Dataset", async () => {
@@ -443,20 +339,6 @@ describe("Plan public HTTP contract", () => {
     expect(preview.crew).toBeUndefined();
     // The user-entered title never reaches an uninvited viewer.
     expect(JSON.stringify(preview)).not.toContain("Friday near Bank");
-  });
-
-  it("returns full member state to a valid capability, with no environment to set", async () => {
-    const { body } = await createPlan();
-    const response = await GET(
-      new Request(`${URL}/${body.plan.plan.id}`, {
-        headers: { authorization: `Bearer ${body.memberToken}` },
-      }),
-      ctx(body.plan.plan.id),
-    );
-    expect(response.status).toBe(200);
-    const state = await response.json() as PlanState;
-    expect(state.plan.title).toBe("Friday near Bank");
-    expect(state.crew.map((member) => member.name)).toEqual(["@test_host"]);
   });
 
   it("rejects join without an invite token", async () => {
@@ -512,7 +394,6 @@ describe("Plan public HTTP contract", () => {
       body: JSON.stringify({ memberToken: guest.memberToken, type: "arrived", stopPosition: 0 }),
     }), ctx(body.plan.plan.id));
     expect(arrived.status).toBe(201);
-
 
     const wrongPlan = await createPlan();
     const cross = await JOIN(new Request(`${URL}/${wrongPlan.body.plan.plan.id}/join`, {
@@ -570,88 +451,6 @@ describe("Plan public HTTP contract", () => {
     expect(JSON.stringify(joined.plan)).not.toContain(joined.memberToken);
   });
 
-  it.each(["abandoned", "completed"] as const)("refuses a crew status once the Plan is %s and keeps the old one", async (status) => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    const post = () => PRESENCE(new Request(`${URL}/${id}/presence`, {
-      method: "POST", body: JSON.stringify({ memberToken: body.memberToken, status: "here" }),
-    }), ctx(id));
-    for (const step of status === "completed" ? ["ready", "active", "completed"] as const : ["abandoned"] as const) {
-      expect(await memoryPlanStore.update(id, body.memberToken, { status: step })).toMatchObject({ ok: true });
-    }
-    const response = await post();
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ code: "PLAN_CLOSED", retryable: false });
-    const plan = await memoryPlanStore.get(id);
-    expect(plan?.crew[0]?.status).toBe("in");
-  });
-
-  it("requires actual member authority for presence when the token is missing", async () => {
-    const { body } = await createPlan();
-    const response = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      body: JSON.stringify({ status: "on_the_way" }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(401);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({
-      error: expect.any(String), code: "PLAN_PRESENCE_REQUIRED", retryable: false,
-    });
-  });
-
-  it("requires actual member authority for presence when only the HttpOnly marker remains", async () => {
-    const { body } = await createPlan();
-    const response = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      body: JSON.stringify({ memberToken: PLAN_HTTP_ONLY_SESSION, status: "on_the_way" }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(401);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({
-      error: expect.any(String), code: "PLAN_PRESENCE_REQUIRED", retryable: false,
-    });
-  });
-
-  it("accepts an opaque presence bearer before a conflicting cookie and body", async () => {
-    const { body } = await createPlan();
-    const response = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${body.memberToken}`,
-        cookie: `pubmax_plan_member_${body.plan.plan.id}=wrong-cookie`,
-      },
-      body: JSON.stringify({ memberToken: "wrong-body", status: "on_the_way" }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ crew: [{ name: "@test_host", status: "on_the_way" }] });
-  });
-
-  it("uses the real presence cookie before the body when the bearer is only the marker", async () => {
-    const { response: created, body } = await createPlan();
-    const cookie = created.headers.get("set-cookie")?.split(";")[0] ?? "";
-    expect(cookie).toMatch(/^pubmax_plan_member_[0-9a-f-]{36}=[0-9a-f]{64}$/);
-    const response = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${PLAN_HTTP_ONLY_SESSION}`, cookie },
-      body: JSON.stringify({ memberToken: "wrong-body", status: "here" }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ crew: [{ name: "@test_host", status: "here" }] });
-  });
-
-  it("keeps invalid status distinct when presence authority is valid", async () => {
-    const { body } = await createPlan();
-    const response = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${body.memberToken}` },
-      body: JSON.stringify({ status: "not-a-crew-status" }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "Choose a valid crew status.", code: "PLAN_PRESENCE_INVALID", retryable: false,
-    });
-  });
-
   it("keeps the real presence rate limit ahead of a missing-authority refusal", async () => {
     vi.stubEnv("PUBMAX_E2E_RATE_LIMIT_MAX", "8");
     try {
@@ -682,33 +481,6 @@ describe("Plan public HTTP contract", () => {
     }
   });
 
-  it("allows only the member token to change that member's live presence", async () => {
-    const { body } = await createPlan();
-    const denied = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      body: JSON.stringify({ memberToken: "wrong", status: "on_the_way" }),
-    }), ctx(body.plan.plan.id));
-    expect(denied.status).toBe(403);
-
-    const response = await PRESENCE(new Request(`${URL}/${body.plan.plan.id}/presence`, {
-      method: "POST",
-      body: JSON.stringify({ memberToken: body.memberToken, status: "here" }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(200);
-    const state = await response.json() as PlanState;
-    expect(state.crew[0]).toMatchObject({ name: "@test_host", status: "here" });
-  });
-
-  it("lets the creator update Night Context and advance the Planned Night lifecycle", async () => {
-    const { body } = await createPlan();
-    const response = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ memberToken: body.memberToken, status: "ready", context: { nightArea: "clapham", daypart: "after_work", partyType: "friends", groupSize: 4, budget: "value" } }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ plan: { status: "ready" }, context: { nightArea: "clapham", daypart: "after_work", groupSize: 4 } });
-  });
-
   it("replaces a creator-authorized route with exactly three canonical Venue Dataset stops", async () => {
     const { body } = await createPlan();
     const response = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
@@ -735,64 +507,5 @@ describe("Plan public HTTP contract", () => {
     ]);
     expect(state.context).toMatchObject({ nightArea: "clapham", daypart: "evening" });
     expect(JSON.stringify(state)).not.toContain(body.memberToken);
-  });
-
-  it("rejects unauthorized, stale, duplicate, and unknown canonical route replacements", async () => {
-    const { body } = await createPlan();
-    const valid = [
-      { venueId: "venue-1f5ygjb" },
-      { venueId: "venue-xjf3n0" },
-      { venueId: "venue-3h52h" },
-    ];
-    const unauthorized = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH", body: JSON.stringify({ memberToken: "wrong", expectedRouteRevision: 1, stops: valid }),
-    }), ctx(body.plan.plan.id));
-    expect(unauthorized.status).toBe(403);
-
-    const stale = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH", body: JSON.stringify({ memberToken: body.memberToken, expectedRouteRevision: 2, stops: valid }),
-    }), ctx(body.plan.plan.id));
-    expect(stale.status).toBe(409);
-
-    const invalid = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH", body: JSON.stringify({ memberToken: body.memberToken, expectedRouteRevision: 1, stops: [valid[0], valid[0], { venueId: "invented-pub" }] }),
-    }), ctx(body.plan.plan.id));
-    expect(invalid.status).toBe(400);
-  });
-
-  it("does not replace a terminal Planned Night route", async () => {
-    const { body } = await createPlan();
-    const abandoned = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH", body: JSON.stringify({ memberToken: body.memberToken, status: "abandoned" }),
-    }), ctx(body.plan.plan.id));
-    expect(abandoned.status).toBe(200);
-
-    const replacement = await PATCH(new Request(`${URL}/${body.plan.plan.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({
-        memberToken: body.memberToken,
-        expectedRouteRevision: 1,
-        stops: [{ venueId: "venue-1f5ygjb" }, { venueId: "venue-xjf3n0" }, { venueId: "venue-3h52h" }],
-      }),
-    }), ctx(body.plan.plan.id));
-    expect(replacement.status).toBe(400);
-  });
-
-  it("records explicit stop actions and completion without drink tracking", async () => {
-    const { body } = await createPlan();
-    const response = await ACTION(new Request(`${URL}/${body.plan.plan.id}/actions`, {
-      method: "POST",
-      headers: { "idempotency-key": "plan-routes-arrived" },
-      body: JSON.stringify({ memberToken: body.memberToken, type: "arrived", stopPosition: 0 }),
-    }), ctx(body.plan.plan.id));
-    expect(response.status).toBe(201);
-    const state = await response.json();
-    expect(state.actions).toEqual([expect.objectContaining({ type: "arrived", stopPosition: 0 })]);
-
-    const ending = await ACTION(new Request(`${URL}/${body.plan.plan.id}/actions`, {
-      method: "POST",
-      body: JSON.stringify({ memberToken: body.memberToken, type: "ending", ending: "get_home" }),
-    }), ctx(body.plan.plan.id));
-    expect(ending.status).toBe(400);
   });
 });

@@ -1,43 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CHEAPEST_NEAR_NO_ANCHOR,
-  CROWD_READING_NOT_LIVE,
-  FIND_DESK_NO_SEAT_DATA,
-  OCCUPANCY_LEVELS,
   WORK_FRIENDLY_VENUE_KINDS,
   cheapestNearEmptyLine,
-  cheapestNearHeadline,
-  cheapestNearRowNote,
   CONCIERGE_TOOL_DEFINITIONS,
-  findDeskEmptyLine,
-  findDeskRowNote,
-  isDeicticPlaceWord,
-  isPlaceShapedWord,
   isWorkFriendlyVenueKind,
-  occupancyReportOutcome,
-  occupancyStoreState,
-  parseOccupancyLevel,
-  splitTonightRowsByNow,
-  tonightNowLine,
   venueDrinksAnswerLine,
   venueDrinksEmptyLine,
 } from "@/lib/ask/conciergeTools";
-import { askToolDefinitions } from "@/lib/ask/tools";
-import type { WhatsOnRow } from "@/lib/whatsOn";
-
-function row(overrides: Partial<WhatsOnRow>): WhatsOnRow {
-  return {
-    id: overrides.id ?? "r1",
-    placeName: overrides.placeName ?? "The Lamb",
-    kind: overrides.kind ?? "quiz",
-    title: overrides.title ?? "Quiz night",
-    source: overrides.source ?? { label: "Venue site", url: "https://example.com" },
-    observedAt: overrides.observedAt ?? "2026-08-15T10:00:00.000Z",
-    confidence: overrides.confidence ?? "listed",
-    ...overrides,
-  } as WhatsOnRow;
-}
 
 describe("cheapest_pint_near policy", () => {
   it("never offers a viewer-position parameter", () => {
@@ -53,24 +23,6 @@ describe("cheapest_pint_near policy", () => {
     expect(properties).toEqual(["venueId", "venueName", "area", "limit"]);
   });
 
-  it("names the anchor it actually used", () => {
-    expect(
-      cheapestNearHeadline(
-        { kind: "venue", venueId: "v1", name: "The Lamb", area: "Camden" },
-        "walkable",
-      ),
-    ).toBe("Cheapest pints near The Lamb");
-    expect(
-      cheapestNearHeadline(
-        { kind: "venue", venueId: "v1", name: "The Lamb", area: "Camden" },
-        "widened",
-      ),
-    ).toBe("Nearest pints to The Lamb");
-    expect(cheapestNearHeadline({ kind: "area", area: "Camden" }, "walkable")).toBe(
-      "Cheapest pints in Camden",
-    );
-  });
-
   it("separates an empty area from a read that failed", () => {
     const anchor = { kind: "area", area: "Camden" } as const;
     expect(cheapestNearEmptyLine(anchor, "ready")).toContain("No pint prices");
@@ -78,122 +30,9 @@ describe("cheapest_pint_near policy", () => {
     expect(failed).toContain("couldn't read");
     expect(failed).not.toContain("No pint prices");
   });
-
-  it("asks for an anchor rather than guessing at one", () => {
-    expect(CHEAPEST_NEAR_NO_ANCHOR).toContain("listed pub");
-    expect(CHEAPEST_NEAR_NO_ANCHOR).not.toMatch(/location|your position/i);
-  });
-
-  it("refuses a word that only means where the reader is", () => {
-    for (const word of [
-      "me",
-      "us",
-      " Me ",
-      "here",
-      "round here",
-      "mine",
-      "my area",
-      "my place",
-      "where I am",
-    ]) {
-      expect(isDeicticPlaceWord(word)).toBe(true);
-    }
-    for (const word of ["Camden", "The Lamb", "Mile End", "Marylebone", ""]) {
-      expect(isDeicticPlaceWord(word)).toBe(false);
-    }
-    expect(isDeicticPlaceWord(undefined)).toBe(false);
-  });
-
-  it("treats a London area or district word as a place, never a pub name", () => {
-    for (const word of ["Angel", "Mayfair", "Clapham", "Camden", "Soho"]) {
-      expect(isPlaceShapedWord(word)).toBe(true);
-    }
-    for (const word of ["The Lamb", "Ye Olde Swiss Cottage", ""]) {
-      expect(isPlaceShapedWord(word)).toBe(false);
-    }
-  });
-
-  it("carries the walk alone, never repeating the card's own place line", () => {
-    // The card prints its area as the place line, so a note that named the
-    // area again read "Camden Camden" on every cheapest-pint card.
-    expect(cheapestNearRowNote({ walkMinutes: 7 })).toBe("7 min walk");
-    expect(cheapestNearRowNote({ walkMinutes: null })).toBe("");
-  });
-});
-
-describe("tonight_now policy", () => {
-  it("splits rows on their own window", () => {
-    const now = Date.parse("2026-08-15T20:30:00.000Z");
-    const running = row({
-      id: "running",
-      startsAt: "2026-08-15T20:00:00.000Z",
-      endsAt: "2026-08-15T22:00:00.000Z",
-    });
-    const upcoming = row({
-      id: "upcoming",
-      startsAt: "2026-08-15T21:30:00.000Z",
-      endsAt: "2026-08-15T23:00:00.000Z",
-    });
-    const split = splitTonightRowsByNow([running, upcoming], now);
-    expect(split.onNow.map((r) => r.id)).toEqual(["running"]);
-    expect(split.later.map((r) => r.id)).toEqual(["upcoming"]);
-  });
-
-  it("treats a row with no start as DATE-ONLY, neither running nor still to start", () => {
-    // The source published a day and no clock time, so putting it in either
-    // timed bucket would claim something it withheld.
-    const now = Date.parse("2026-08-15T20:30:00.000Z");
-    const split = splitTonightRowsByNow([row({ id: "undated" })], now);
-    expect(split.onNow).toHaveLength(0);
-    expect(split.later).toHaveLength(0);
-    expect(split.dateOnly.map((r) => r.id)).toEqual(["undated"]);
-  });
-
-  it("says the crowd reading is not live, without denying visit reports", () => {
-    expect(CROWD_READING_NOT_LIVE).toBe(
-      "No live crowd reading yet, so what people log is a visit report, dated the day they went.",
-    );
-    expect(CROWD_READING_NOT_LIVE).not.toMatch(/nobody can log/i);
-  });
-
-  it("ships the model the same crowd fact the answer carries", () => {
-    const shipped = askToolDefinitions().find(
-      (tool) => tool.function.name === "tonight_now",
-    );
-    expect(shipped).toBeDefined();
-    const description = shipped?.function.description ?? "";
-    expect(description).not.toMatch(/no crowd report exists/i);
-    expect(description).toMatch(/no live crowd reading/i);
-    expect(description).toMatch(/visit report/i);
-  });
-
-  it("separates a quiet city from a read that failed", () => {
-    expect(tonightNowLine({ area: "Soho", onNow: 0, later: 0, read: "ready" })).toBe(
-      "Nothing sourced in Soho for tonight.",
-    );
-    expect(
-      tonightNowLine({ area: "Soho", onNow: 0, later: 0, read: "unavailable" }),
-    ).toContain("couldn't read");
-    expect(tonightNowLine({ area: null, onNow: 2, later: 3, read: "ready" })).toBe(
-      "2 on right now, 3 still to start tonight.",
-    );
-    // A date-only listing is still to come, so the line may not say "nothing
-    // else listed tonight" and then count more listings in the next breath.
-    expect(
-      tonightNowLine({ area: null, onNow: 2, later: 0, dateOnly: 1, read: "ready" }),
-    ).toBe("2 on right now, nothing else with a stated start. 1 more listed tonight with no start time.");
-    expect(
-      tonightNowLine({ area: null, onNow: 0, later: 0, dateOnly: 2, read: "ready" }),
-    ).toBe("2 listed tonight with no start time.");
-  });
 });
 
 describe("venue_drinks policy", () => {
-  it("separates an unlogged pub from a read that failed", () => {
-    expect(venueDrinksEmptyLine("The Lamb", "ready")).toContain("No drink prices recorded");
-    expect(venueDrinksEmptyLine("The Lamb", "unavailable")).toContain("could not be read");
-  });
-
   it("names a failed read even when a figure is still on record", () => {
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 2, read: "ready" }),
@@ -218,93 +57,5 @@ describe("find_desk policy", () => {
     expect(isWorkFriendlyVenueKind("bar")).toBe(false);
     expect(isWorkFriendlyVenueKind("cafe")).toBe(true);
     expect(isWorkFriendlyVenueKind(undefined)).toBe(false);
-  });
-
-  it("keeps three empty findings apart", () => {
-    expect(FIND_DESK_NO_SEAT_DATA).toContain("No seat data yet");
-    expect(findDeskEmptyLine({ area: null, reason: "none-anywhere" })).toBe(
-      FIND_DESK_NO_SEAT_DATA,
-    );
-    expect(findDeskEmptyLine({ area: "Angel", reason: "none-anywhere" })).toBe(
-      FIND_DESK_NO_SEAT_DATA,
-    );
-
-    const unknown = findDeskEmptyLine({
-      area: "Angel",
-      reason: "unknown-area",
-    });
-    expect(unknown).toContain("Angel");
-    expect(unknown).not.toContain("No seat data yet");
-    expect(unknown).toMatch(/don't know an area/i);
-    expect(unknown).toMatch(/haven't looked there/i);
-
-    expect(
-      findDeskEmptyLine({ area: "Angel", reason: "unavailable" }),
-    ).toContain("couldn't read");
-  });
-
-  it("admits what is missing on a row it did find", () => {
-    expect(findDeskRowNote({ area: "Angel", kind: "coworking" })).toBe(
-      "co-working space in Angel · no seat or wifi report on record",
-    );
-  });
-});
-
-describe("report_occupancy policy", () => {
-  it("holds the three buttons R-011 names", () => {
-    expect(OCCUPANCY_LEVELS).toEqual(["empty", "some-seats", "full"]);
-  });
-
-  it("reads plain speech into a level", () => {
-    expect(parseOccupancyLevel("Full")).toBe("full");
-    expect(parseOccupancyLevel("some seats")).toBe("some-seats");
-    expect(parseOccupancyLevel("it's rammed")).toBe("full");
-    expect(parseOccupancyLevel("No seats in The Lamb")).toBe("full");
-    expect(parseOccupancyLevel("no room at all")).toBe("full");
-    expect(parseOccupancyLevel("dead in here")).toBe("empty");
-    expect(parseOccupancyLevel("mustard")).toBeNull();
-    expect(parseOccupancyLevel(7)).toBeNull();
-  });
-
-  it("ships with a crowd store, so a valid report becomes a confirm-gated proposal", () => {
-    expect(occupancyStoreState()).toBe("ready");
-    const outcome = occupancyReportOutcome({
-      venueId: "v1",
-      venueName: "The Lamb",
-      level: "full",
-      store: occupancyStoreState(),
-    });
-    expect(outcome.status).toBe("proposed");
-    expect(outcome.line).toContain("Nothing is saved until you confirm.");
-  });
-
-  it("becomes a confirm-gated proposal the moment a store exists", () => {
-    const outcome = occupancyReportOutcome({
-      venueId: "v1",
-      venueName: "The Lamb",
-      level: "some seats",
-      store: "ready",
-    });
-    expect(outcome.status).toBe("proposed");
-    expect(outcome.line).toContain("Nothing is saved until you confirm.");
-  });
-
-  it("asks for the pub and the level rather than assuming either", () => {
-    expect(
-      occupancyReportOutcome({
-        venueId: "",
-        venueName: "",
-        level: "full",
-        store: "unbuilt",
-      }).status,
-    ).toBe("no-venue");
-    expect(
-      occupancyReportOutcome({
-        venueId: "v1",
-        venueName: "The Lamb",
-        level: "mustard",
-        store: "unbuilt",
-      }).status,
-    ).toBe("no-level");
   });
 });

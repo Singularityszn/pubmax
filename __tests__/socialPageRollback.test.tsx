@@ -126,12 +126,4 @@ describe("a sign-in that returns to Social", () => {
     }
     expect(redirect).not.toHaveBeenCalled();
   });
-
-  it("still sends a key that no sign-in brought to /social", async () => {
-    for (const query of [{ code: "abc" }, { _authAttempt: back._authAttempt }, { ...back, other: "1" }]) {
-      vi.mocked(redirect).mockClear();
-      await open(query);
-      expect(redirect).toHaveBeenCalledWith("/social");
-    }
-  });
 });

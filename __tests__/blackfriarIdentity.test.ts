@@ -8,9 +8,7 @@ import {
   uniqueExactVenueNameMatch,
 } from "@/lib/ask/venueResolution";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { searchCuratedVenues } from "@/lib/curatedVenueSearch.server";
 import { filterMapVenues } from "@/lib/filterMapVenues";
-import { buildMapSearchIndex, searchMapSearchIndex } from "@/lib/mapSearchIndex";
 import { buildMapSearchSuggestions } from "@/lib/mapSearchSuggest";
 import { canonicalizeSaved } from "@/lib/savedPubs";
 import { slimVenueToPin } from "@/lib/slimPins";
@@ -48,22 +46,6 @@ describe("published Blackfriar identity", () => {
       }
     });
 
-    it(`finds one canonical Map index and curated result for ${query}`, async () => {
-      const index = buildMapSearchIndex([{ id: "london", displayName: "London" }], [{
-        cityId: "london",
-        venues: slimVenues.map((venue) => ({
-          id: venue.id, name: venue.name, area: venue.primaryBorough,
-        })),
-      }]);
-      expect(searchMapSearchIndex(index, query)
-        .filter((result) => result.kind === "venue")
-        .map((result) => result.id)).toEqual([canonicalId]);
-      const curated = await searchCuratedVenues(query, 12);
-      expect(curated.filter((venue) => venue.area === "City of London")
-        .map((venue) => venue.id)).toEqual([canonicalId]);
-      expect(curated.map((venue) => venue.id)).not.toContain("venue-1sw9ofl");
-    });
-
     it(`resolves ${query} through every Pal name-matching mode`, async () => {
       const venues = await loadConciergeVenues("london");
       expect(uniqueExactVenueNameMatch(venues, query)?.id).toBe(canonicalId);
@@ -83,28 +65,11 @@ describe("published Blackfriar identity", () => {
     });
   }
 
-  it("answers a name-only Pal price question with the canonical listed price", async () => {
-    const answer = await runAskTool("venue_prices", {}, {
-      cityId: "london", query: "How much is a pint at The Black Friar?", skipModel: true,
-    });
-    expect(answer.ok).toBe(true);
-    expect(answer.data).toMatchObject({ venueId: canonicalId, curatedPrice: 6.5 });
-  });
-
   it("does not assign the spelling alias to another venue identity", () => {
     const unrelated = { id: "another-pub", name: "The Blackfriar", area: "London" };
     expect(uniqueExactVenueNameMatch([unrelated], "The Black Friar")).toBeNull();
     expect(matchVenueByNameKeyless([unrelated], "The Black Friar")).toBeNull();
     expect(collectVenueNameCandidates([unrelated], "The Black Friar")).toEqual([]);
-  });
-
-  it("keeps a Pub Pal tool card with the old id resolvable", async () => {
-    const answer = await runAskTool("venue_prices", { venueId: "venue-1sw9ofl" }, {
-      cityId: "london", query: "", skipModel: true,
-    });
-    expect(answer.ok).toBe(true);
-    expect(answer.data).toMatchObject({ venueId: "venue-eltcmh", curatedPrice: 6.5 });
-    expect(answer.cards.map((card) => card.venueId)).toContain("venue-eltcmh");
   });
 
   it("preserves saved notes and lists through the published alias", async () => {

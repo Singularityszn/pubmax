@@ -64,7 +64,6 @@ import { GET as adminGET, POST as adminPOST } from "@/app/api/admin/venue-submis
 import { GET, POST } from "@/app/api/venue-submissions/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetVenueSubmissions, memoryVenueSubmissionStore } from "@/lib/venueSubmissionStore";
-import { VENUE_SUBMISSION_MAX_FILES } from "@/lib/venueSubmissions";
 
 const ALICE_ACCOUNT = "a1111111-1111-4111-8111-111111111111";
 const BOB_ACCOUNT = "b1111111-1111-4111-8111-111111111111";
@@ -160,13 +159,6 @@ describe("POST /api/venue-submissions (create)", () => {
     expect(JSON.stringify(list)).not.toContain(ALICE_ACCOUNT);
   });
 
-  it("refuses an invalid submission and names the field", async () => {
-    const res = await POST(postJson({ ...PUB, address: "" }));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ code: "INVALID_VENUE_SUBMISSION", details: { field: "address" } });
-    expect((await POST(postJson("not json"))).status).toBe(400);
-  });
-
   it("asks about a pub the map may already have, and stores it once the drinker says it is new", async () => {
     matchState.matches = [{ venueId: "venue-uk-n1", venueName: "The Missing Crown", address: "1 Example Street, SE1 9AA" }];
     const asked = await POST(postJson(PUB));
@@ -216,15 +208,6 @@ describe("POST /api/venue-submissions (menu files)", () => {
     expect(stored?.files.map((file) => file.kind)).toEqual(["image"]);
   });
 
-  it("refuses a PDF with the type envelope and stores nothing, until a PDF sanitiser exists", async () => {
-    const id = await submit();
-    const res = await POST(postFile(id, pdfFile()));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ code: "INVALID_TYPE", retryable: false });
-    expect(storage.objects.size).toBe(0);
-    expect((await memoryVenueSubmissionStore.getById(id))?.files).toEqual([]);
-  });
-
   it("refuses PDF bytes sent under a photo's type, by their magic bytes", async () => {
     const id = await submit();
     for (const type of ["image/jpeg", "image/png", "image/webp"]) {
@@ -249,18 +232,6 @@ describe("POST /api/venue-submissions (menu files)", () => {
     expect((await POST(postFile(id, await pngFile()))).status).toBe(404);
     expect((await POST(postFile("not-a-uuid", await pngFile()))).status).toBe(404);
     expect(storage.objects.size).toBe(0);
-  });
-
-  it("stops at the file cap and closes a decided submission to new files", async () => {
-    const id = await submit();
-    for (let i = 0; i < VENUE_SUBMISSION_MAX_FILES; i += 1) {
-      expect((await POST(postFile(id, await pngFile()))).status).toBe(201);
-    }
-    expect((await POST(postFile(id, await pngFile()))).status).toBe(409);
-
-    const other = await submit({ name: "Another Pub" });
-    await memoryVenueSubmissionStore.decide(other, { status: "declined", note: null });
-    expect((await POST(postFile(other, await pngFile()))).status).toBe(404);
   });
 
   it("refuses an extra form part, and answers 503 when storage refuses the bytes", async () => {

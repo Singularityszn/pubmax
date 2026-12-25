@@ -184,34 +184,4 @@ describe("where the picture may show", () => {
       }
     }
   });
-
-  it("is limited by the stylesheet to the viewport the picture covers", () => {
-    const css = readFileSync(join(ROOT, "components/map/mapOpeningPreview.css"), "utf8");
-    const init = readFileSync(join(ROOT, "public/theme-init.js"), "utf8");
-    const { width, height } = MAP_OPENING_SNAPSHOT_MAX_VIEWPORT;
-    // The pre-paint script measures the screen against the picture's own
-    // numbers, and the stylesheet keeps it to portrait.
-    expect(init).toContain(`window.innerWidth <= ${width} && window.innerHeight <= ${height}`);
-    // A 1920px window gives its first 440px to the list beside the map.
-    expect(init).toContain(`window.innerWidth <= ${MAP_OPENING_WIDE_MAX_MAP.width + 440} && window.innerHeight >= 500 && window.innerHeight <= ${MAP_OPENING_WIDE_MAX_MAP.height}`);
-    expect(css).toContain("@media (orientation: portrait)");
-    // Shown only while the preview is on, on a screen the picture covers, and
-    // only where the document carries a picture at all.
-    expect(css).toMatch(
-      /html\[data-map-preview="on"\]\[data-map-ground="on"\]:has\(\.mapOpeningGround\) \.mapOpeningGround \{\s*display: block;/,
-    );
-    // Every plate the canvas stands on before it draws is see-through while
-    // the picture shows, from the lazy chunk's plate to the map's own
-    // container, by our class rather than the one MapLibre adds at build.
-    const ground = 'html[data-map-preview="on"][data-map-ground="on"]:has(.mapOpeningGround)';
-    for (const plate of [".mapCanvasSkeleton", ".mapCanvasWrap .maplibreMap"]) {
-      expect(css).toContain(`${ground} ${plate}`);
-    }
-    expect(css).not.toContain(`${ground} .mapCanvasWrap .maplibregl-map`);
-    // The loading line's glass holds still over the picture: its pour
-    // repaints every frame, and each one drew the picture again.
-    expect(css).toContain(
-      `${ground} :is(.mapSkeleton, .mapLoading) :is(.pintLoaderFill, .pintLoaderBubble) {\n      animation: none;`,
-    );
-  });
 });

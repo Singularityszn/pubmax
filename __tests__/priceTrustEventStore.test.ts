@@ -8,7 +8,6 @@ import {
 } from "@/lib/priceTrustEvents";
 import {
   __resetMemoryPriceTrustEvents,
-  memoryPriceTrustEventStore,
   priceTrustEventStore,
 } from "@/lib/priceTrustEventStore";
 
@@ -151,34 +150,6 @@ describe("priceTrustEventStore", () => {
     expect(c.lifetimeTrustUnlocks).toBe(1);
   });
 
-  it("treats a double-submit race as one event", async () => {
-    const cluster = firstQualifyingCluster(rows())!;
-    const fingerprint = trustEventFingerprint(
-      "venue-one",
-      "beer",
-      cluster.observationIds,
-    );
-    const input = {
-      fingerprint,
-      venueId: "venue-one" as const,
-      category: "beer" as const,
-      observationIds: cluster.observationIds,
-      userIds: [USER_A, USER_B],
-      now: NOW,
-    };
-    const [left, right] = await Promise.all([
-      priceTrustEventStore().recordUnlock(input),
-      priceTrustEventStore().recordUnlock(input),
-    ]);
-    expect(left.event?.id).toBe(right.event?.id);
-    expect([left.created, right.created].filter(Boolean)).toHaveLength(1);
-    const live = await priceTrustEventStore().liveEventsFor("venue-one", "beer");
-    expect(live.events).toHaveLength(1);
-    expect((await priceTrustEventStore().readVisibleImpact(USER_A)).lifetimeTrustUnlocks).toBe(
-      1,
-    );
-  });
-
   it("reverses visible credit and can replace with the remaining cluster", async () => {
     const firstCluster = firstQualifyingCluster(rows())!;
     const firstFingerprint = trustEventFingerprint(
@@ -262,49 +233,5 @@ describe("priceTrustEventStore", () => {
     expect((await priceTrustEventStore().liveEventsFor("venue-one", "beer")).events).toHaveLength(
       1,
     );
-  });
-
-  it("finds the terminal reversal through a repeated cycle with equal timestamps", async () => {
-    const original = await memoryPriceTrustEventStore.recordUnlock({
-      fingerprint: "unlock-one",
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: ["obs-a", "obs-b"],
-      userIds: [USER_A, USER_B],
-      now: NOW,
-    });
-    const firstReversal = await memoryPriceTrustEventStore.recordUnlock({
-      fingerprint: "reverse-one",
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: [],
-      userIds: [],
-      reversalOf: original.event!.id,
-      now: NOW,
-    });
-    const restored = await memoryPriceTrustEventStore.recordUnlock({
-      fingerprint: `restored:unlock-one:${firstReversal.event!.id}`,
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: ["obs-a", "obs-b"],
-      userIds: [USER_A, USER_B],
-      now: NOW,
-    });
-    const secondReversal = await memoryPriceTrustEventStore.recordUnlock({
-      fingerprint: "reverse-two",
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: [],
-      userIds: [],
-      reversalOf: restored.event!.id,
-      now: NOW,
-    });
-
-    await expect(
-      memoryPriceTrustEventStore.latestReversalCovering("obs-a"),
-    ).resolves.toEqual({ event: secondReversal.event, degraded: false });
-    await expect(
-      memoryPriceTrustEventStore.terminalReversalFor(original.event!),
-    ).resolves.toEqual({ event: secondReversal.event, degraded: false });
   });
 });

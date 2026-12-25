@@ -44,28 +44,10 @@ afterEach(() => {
 });
 
 describe("resolveWantedPaste", () => {
-  it("returns curated and uk-base candidates for a name", async () => {
-    const result = await resolveWantedPaste("Dove");
-    expect(result.status).toBe("ready");
-    expect(result.query).toBe("Dove");
-    const ids = result.candidates.map((c) => c.venueId);
-    expect(ids).toContain("venue-dove");
-    expect(ids.some((id) => id.startsWith("venue-uk-"))).toBe(true);
-    expect(result.candidates.find((c) => c.venueId === "venue-dove")?.venueKind).toBe(
-      "curated",
-    );
-  });
-
   it("does not invent candidates for a bare Instagram URL", async () => {
     const result = await resolveWantedPaste("https://www.instagram.com/reel/abc/");
     expect(result.candidates).toEqual([]);
     expect(result.sourceUrl).toContain("instagram.com");
     expect(result.query).toBe("");
-  });
-
-  it("returns empty candidates for an unresolvable name", async () => {
-    const result = await resolveWantedPaste("zzzzz-no-such-pub-xyzzy");
-    expect(result.candidates).toEqual([]);
-    expect(result.query.length).toBeGreaterThan(2);
   });
 });

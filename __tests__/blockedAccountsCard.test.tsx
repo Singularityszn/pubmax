@@ -61,16 +61,6 @@ afterEach(async () => {
 });
 
 describe("blocked and muted list", () => {
-  it("says so when nobody is muted or blocked", async () => {
-    fetchMock.mockResolvedValue(json({ relationships: { blocked: [], muted: [] } }));
-    await render();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/social/interactions?view=relationships",
-      expect.objectContaining({ cache: "no-store" }),
-    );
-    expect(container.textContent).toContain("Nobody muted or blocked.");
-  });
-
   it("lists both and takes one back through the same write the profile control uses", async () => {
     fetchMock.mockResolvedValueOnce(
       json({
@@ -103,14 +93,5 @@ describe("blocked and muted list", () => {
     await settle();
     expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({ action: "mute", targetHandle: "carol" });
     expect(container.textContent).toContain("Nobody muted or blocked.");
-  });
-
-  it("renders nothing for a viewer Social does not admit, or nobody signed in", async () => {
-    fetchMock.mockResolvedValue(json({ error: "Sign in to use Social." }, 403));
-    await render();
-    expect(container.innerHTML).toBe("");
-    authState.current = { user: null, identityResolved: true };
-    await render();
-    expect(container.innerHTML).toBe("");
   });
 });

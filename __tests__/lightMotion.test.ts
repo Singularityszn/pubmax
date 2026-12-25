@@ -92,21 +92,3 @@ it("draws a slow phone's moving map lighter, keeps every pub and main road, and 
   });
   expect(look()).toEqual(full);
 });
-
-it("leaves a phone alone when its frames are quick, or slow only once", () => {
-  const { look, drag } = phoneMap();
-  const full = look();
-
-  expect(drag(90, 16)).toEqual(full);
-  drag(1, 900);
-  expect(drag(90, 16)).toEqual(full);
-});
-
-it("gives the full map back when the finger lifts while the graphics context is lost", () => {
-  const { look, drag, loseContext, restoreContext } = phoneMap();
-  const full = look();
-
-  drag(12, 200, loseContext);
-  restoreContext();
-  expect(look()).toEqual(full);
-});

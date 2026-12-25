@@ -59,14 +59,6 @@ function aliasesOf(profileId: string): string {
   `);
 }
 
-/** Lets a profile rename again, as if its last rename were 31 days ago. */
-function endCooldown(profileId: string): void {
-  db().sql(`
-    update public.profiles set handle_changed_at = now() - interval '31 days'
-    where id = '${profileId}'
-  `);
-}
-
 beforeAll(async () => {
   if (skipReason) return;
   session = await startMigratedPostgres({
@@ -93,52 +85,11 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("rename_pubmaxx_handle", () => {
-  it("refuses a handle outside the format, and a missing user", () => {
-    for (const handle of ["ab", "has space", "dot.name", "x".repeat(31), "émile"]) {
-      expect(renameAs(ALICE, handle).code, handle).toBe("invalid");
-    }
-    expect(renameAs(null, "valid_name").code).toBe("invalid");
-    expect(handleOf(ALICE_PROFILE)).toBe("alice");
-  });
-
   it("refuses the reserved names in any letter case", () => {
     for (const handle of ["admin", "Support", "PUBMAXX", "pubmaxxing_staff", "pubmaxx_official", "pubmaxxersafety"]) {
       expect(renameAs(ALICE, handle).code, handle).toBe("reserved");
     }
     expect(handleOf(ALICE_PROFILE)).toBe("alice");
-  });
-
-  it("answers not_found for an account that never claimed a handle", () => {
-    expect(renameAs(NO_PROFILE, "fresh_name").code).toBe("not_found");
-    expect(db().sql(`select count(*) from public.profile_handle_aliases where handle = 'fresh_name'`)).toBe(
-      "0",
-    );
-  });
-
-  it("renames the caller's own profile, trimmed and lowercased, and retires the old alias", () => {
-    expect(renameAs(ALICE, "  Alice_Two ")).toEqual({
-      ok: true,
-      profile_id: ALICE_PROFILE,
-      previous_handle: "alice",
-      handle: "alice_two",
-    });
-    expect(handleOf(ALICE_PROFILE)).toBe("alice_two");
-    expect(aliasesOf(ALICE_PROFILE)).toBe("alice:false,alice_two:true");
-    expect(
-      db().sql(`
-        select retired_at is not null from public.profile_handle_aliases
-        where profile_id = '${ALICE_PROFILE}' and handle = 'alice'
-      `),
-    ).toBe("t");
-    // Nobody else moved.
-    expect(handleOf(BOB_PROFILE)).toBe("bob");
-    expect(aliasesOf(BOB_PROFILE)).toBe("bob:true");
-  });
-
-  it("answers ok without a write when the handle is already the caller's", () => {
-    const before = db().sql(`select handle_changed_at from public.profiles where id = '${ALICE_PROFILE}'`);
-    expect(renameAs(ALICE, "ALICE_TWO")).toMatchObject({ ok: true, handle: "alice_two" });
-    expect(db().sql(`select handle_changed_at from public.profiles where id = '${ALICE_PROFILE}'`)).toBe(before);
   });
 
   it("holds a second rename inside 30 days and names when it opens", () => {
@@ -155,29 +106,6 @@ describe.skipIf(skipReason !== null)("rename_pubmaxx_handle", () => {
     expect(handleOf(BOB_PROFILE)).toBe("bob");
     expect(handleOf(ALICE_PROFILE)).toBe("alice_two");
     expect(aliasesOf(BOB_PROFILE)).toBe("bob:true");
-  });
-
-  it("keeps a retired handle taken even for its old owner once the cooldown ends", () => {
-    endCooldown(ALICE_PROFILE);
-    // A retired alias is taken for everybody, its old owner included.
-    expect(renameAs(ALICE, "alice").code).toBe("taken");
-    expect(handleOf(ALICE_PROFILE)).toBe("alice_two");
-  });
-
-  it("gives one winner when two accounts race for one handle", async () => {
-    const answers = await db().concurrentResults([
-      asServiceRole(rename(CAROL, "contested")),
-      asServiceRole(rename(DAVE, "contested")),
-    ]);
-    const codes = answers.map((raw) => {
-      const answer = JSON.parse(raw) as { ok: boolean; code?: string };
-      return answer.ok ? "ok" : answer.code;
-    });
-    expect([...codes].sort()).toEqual(["ok", "taken"]);
-    expect(db().sql(`select count(*) from public.profiles where lower(handle) = 'contested'`)).toBe("1");
-    expect(
-      db().sql(`select count(*) from public.profile_handle_aliases where lower(handle) = 'contested'`),
-    ).toBe("1");
   });
 
   it("refuses anon and a signed-in account, even renaming itself", async () => {

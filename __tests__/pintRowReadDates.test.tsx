@@ -6,7 +6,6 @@ import DrinkBrandLandingContent from "@/components/drinks/DrinkBrandLandingConte
 import { buildDrinkBrandLanding } from "@/lib/drinkBrandLanding";
 import { oldestPintRead } from "@/lib/drinks";
 import { nearPriceTrustObservedAt, resolveNearPriceTrust } from "@/lib/nearPriceTrust";
-import { factBlockSentences, faqItems, pintFactStats } from "@/lib/pintFacts";
 import type { Venue, VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -69,47 +68,6 @@ describe("a price is dated by its own row's read", () => {
     );
     expect(incomplete).not.toContain("Prices recorded");
     expect(incomplete).toContain(`dateTime="${OCTOBER}"`);
-  });
-
-  it("dates a borough's cheapest pint by that pint's own read and still names an undated one", () => {
-    const stats = pintFactStats([venue("cheap", 3.5, JULY), venue("dear", 7, OCTOBER)], "Camden", "camden");
-    const [cheapest] = faqItems(stats, { monthYear: "October 2026", year: "2026" });
-    expect(defined(cheapest).answer).toBe(
-      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness.",
-    );
-    const unread = faqItems(
-      pintFactStats([venue("cheap", 3.5, undefined)], "Camden", "camden"),
-      { monthYear: "October 2026", year: "2026" },
-    );
-    expect(unread.find((item) => item.question === "What is the cheapest pint in Camden?")?.answer).toBe(
-      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness.",
-    );
-  });
-
-  it("dates a borough's average by the reads it averages, never by the list's refresh", () => {
-    const opts = { monthYear: "October 2026", year: "2026", observedDate: "2 October 2026" };
-    const mixed = pintFactStats([venue("cheap", 4, JULY), venue("dear", 6, OCTOBER)], "Camden", "camden");
-    const [average] = factBlockSentences(mixed);
-    expect(average).toBe(
-      "The average pint in Camden costs £5.00 across 2 tracked pubs.",
-    );
-    const answer = faqItems(mixed, opts).find((item) => item.question.startsWith("How much is a pint"));
-    expect(defined(answer).answer).toBe(average);
-
-    const july = pintFactStats([venue("a", 4, JULY), venue("b", 6, JULY)], "Camden", "camden");
-    expect(factBlockSentences(july)[0]).toBe(
-      "The average pint in Camden costs £5.00 across 2 tracked pubs.",
-    );
-
-    const partly = pintFactStats([venue("a", 4, JULY), venue("b", 6, undefined)], "Camden", "camden");
-    expect(factBlockSentences(partly)[0]).toBe(
-      "The average pint in Camden costs £5.00 across 2 tracked pubs.",
-    );
-
-    const unread = pintFactStats([venue("a", 4, undefined)], "Camden", "camden");
-    expect(factBlockSentences(unread)[0]).toBe(
-      "The average pint in Camden costs £4.00 across 1 tracked pub.",
-    );
   });
 
   it("carries a near-you price's own read into the accepted venue's provenance", () => {

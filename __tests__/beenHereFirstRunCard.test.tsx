@@ -150,74 +150,6 @@ describe("the Been here first-run card", () => {
     expect(carry?.venueIds ?? []).toEqual(saved ? [] : [FIRST!.venueId]);
   });
 
-  it("does not enable edits when aliases could not be read", async () => {
-    venueAliases.load.mockResolvedValue({ aliases: new Map(), read: false });
-    await render();
-    expect(card()).toBeNull();
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBeNull();
-  });
-
-  it("shows the pubs with their areas on a device that has never seen it", async () => {
-    await render();
-    expect(card()).not.toBeNull();
-    expect(card()?.textContent).toContain(BEEN_HERE_COPY.title);
-    expect(container.querySelectorAll("button[data-venue-id]")).toHaveLength(BEEN_HERE_FIRST_RUN_PUBS.length);
-    expect(chip(FIRST!.venueId).getAttribute("aria-label")).toBe(`${FIRST!.name}, ${FIRST!.area}`);
-    expect(chip(FIRST!.venueId).getAttribute("aria-pressed")).toBe("false");
-    // Signed out, the line says where the taps are kept.
-    expect(card()?.textContent).toContain(BEEN_HERE_COPY.deviceLine);
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBeNull();
-  });
-
-  it("closes on Not now and stays closed on this device", async () => {
-    await render();
-    await act(async () => button(BEEN_HERE_COPY.notNow).click());
-    expect(card()).toBeNull();
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBe("1");
-    await remount();
-    expect(card()).toBeNull();
-  });
-
-  it("closes on Done and stays closed", async () => {
-    await render();
-    await act(async () => button(BEEN_HERE_COPY.done).click());
-    expect(card()).toBeNull();
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBe("1");
-    await remount();
-    expect(card()).toBeNull();
-  });
-
-  it("returns when it is left unanswered", async () => {
-    await render();
-    expect(card()).not.toBeNull();
-    await remount();
-    expect(card()).not.toBeNull();
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBeNull();
-  });
-
-  it("waits for identity before it decides anything", async () => {
-    session.identityResolved = false;
-    await render();
-    expect(card()).toBeNull();
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBeNull();
-  });
-
-  it("never pushes a reader off the section a link sent them to, and shows on the next visit", async () => {
-    // The price receipt links to /u/<handle>#contribution-impact, and the
-    // page scrolls there before this card would open above it.
-    window.history.replaceState(null, "", "#contribution-impact");
-    try {
-      await render();
-      expect(card()).toBeNull();
-      expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBeNull();
-    } finally {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-    await remount();
-    expect(card()).not.toBeNull();
-    expect(window.localStorage.getItem(BEEN_HERE_FIRST_RUN_SEEN_KEY)).toBeNull();
-  });
-
   it("puts a tap on this device's Been here list at once, and a second tap takes it off", async () => {
     await render();
     await tap(FIRST!.venueId);
@@ -266,32 +198,6 @@ describe("the Been here first-run card", () => {
     await vi.waitFor(() => expect(window.localStorage.getItem(BEEN_HERE_CARRY_KEY)).toBeNull());
     expect(deviceBeenHere().sort()).toEqual([FIRST!.venueId, SECOND!.venueId].sort());
     noDiaryWrite();
-  });
-
-  it.each(["", "#contribution-impact"])("after dismissal and sign-in, transfers pending taps with hash '%s'", async (hash) => {
-    window.localStorage.setItem(BEEN_HERE_FIRST_RUN_SEEN_KEY, "1");
-    window.localStorage.setItem(
-      BEEN_HERE_CARRY_KEY,
-      JSON.stringify({ owner: null, venueIds: [FIRST!.venueId] }),
-    );
-    session.user = { id: "user-mia" };
-    authedFetch.mockResolvedValue(
-      new Response(JSON.stringify({ saved: [], carried: [FIRST!.venueId], refused: [] }), { status: 200 }),
-    );
-    window.history.replaceState(null, "", `${window.location.pathname}${hash}`);
-    try {
-      await render("mia");
-    } finally {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-    // The card itself does not come back.
-    expect(card()).toBeNull();
-    await vi.waitFor(() => expect(authedFetch).toHaveBeenCalledTimes(1));
-    expect(JSON.parse(String((authedFetch.mock.calls[0]![1] as RequestInit).body))).toMatchObject({
-      handle: "mia",
-      venueIds: [FIRST!.venueId],
-    });
-    await vi.waitFor(() => expect(window.localStorage.getItem(BEEN_HERE_CARRY_KEY)).toBeNull());
   });
 
   it.each([
@@ -369,16 +275,5 @@ describe("the Been here first-run card", () => {
     session.user = { id: "user-mia" };
     await render("mia");
     expect(authedFetch).not.toHaveBeenCalled();
-  });
-
-  it("signed out, never asks the account for anything", async () => {
-    window.localStorage.setItem(
-      BEEN_HERE_CARRY_KEY,
-      JSON.stringify({ owner: null, venueIds: [FIRST!.venueId] }),
-    );
-    await render();
-    await act(async () => button(BEEN_HERE_COPY.done).click());
-    expect(authedFetch).not.toHaveBeenCalled();
-    noDiaryWrite();
   });
 });

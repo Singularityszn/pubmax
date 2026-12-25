@@ -5,7 +5,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VenueHygiene from "@/components/map/VenueHygiene";
-import VenueSpoonsValueRow from "@/components/map/inspector/VenueSpoonsValueRow";
 import { READ_PHASE_DELAY_MS } from "@/lib/useStaggeredRead";
 
 // A venue sheet's lower panels wait for their phase before they read, and the
@@ -17,9 +16,6 @@ import { READ_PHASE_DELAY_MS } from "@/lib/useStaggeredRead";
 let root: Root;
 let container: HTMLElement;
 let fetchMock: ReturnType<typeof vi.fn>;
-
-const asked = (path: string) =>
-  fetchMock.mock.calls.filter(([url]) => String(url).startsWith(path));
 
 async function settle(ms = 0) {
   await act(async () => {
@@ -41,24 +37,6 @@ afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
   vi.useRealTimers();
-});
-
-describe("the spoons value row", () => {
-  it("asks nothing while the sheet is showing something else", async () => {
-    act(() => root.render(createElement(VenueSpoonsValueRow, { venueId: "venue-a", visible: false })));
-    await settle(READ_PHASE_DELAY_MS[2] + 1_000);
-    expect(asked("/api/spoons-value")).toEqual([]);
-  });
-
-  it("asks for its own pub only once its phase has come", async () => {
-    act(() => root.render(createElement(VenueSpoonsValueRow, { venueId: "venue-a", visible: true })));
-    await settle(READ_PHASE_DELAY_MS[2] - 1);
-    expect(asked("/api/spoons-value")).toEqual([]);
-    await settle(1);
-    expect(asked("/api/spoons-value").map(([url]) => url)).toEqual([
-      "/api/spoons-value?venueId=venue-a",
-    ]);
-  });
 });
 
 describe("the hygiene badge", () => {

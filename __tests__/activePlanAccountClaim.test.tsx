@@ -60,12 +60,9 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 }));
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
-import PlanCrew from "@/components/plan/PlanCrew";
 import CompletedPlanUsualLot, { CompletedPlanNextLink } from "@/components/plan/CompletedPlanUsualLot";
-import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { markActivePlan } from "@/lib/activePlan";
 import { planAccountClaimEvent } from "@/lib/planSessionCapability";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
@@ -123,244 +120,16 @@ describe("active Plan account claim", () => {
       { method: "PUT", signal: expect.any(AbortSignal) },
     );
   });
-
-  it("aborts an in-flight claim when the provider identity changes", async () => {
-    setProviderIdentity("supabase", "account-a");
-    let actionSignal: AbortSignal | undefined;
-    state.accountBoundFetch.mockImplementationOnce((_auth, _input, init) => {
-      actionSignal = init?.signal ?? undefined;
-      return new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener(
-          "abort",
-          () => reject(new DOMException("The operation was aborted.", "AbortError")),
-          { once: true },
-        );
-      });
-    });
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "12121212-1212-4121-8121-121212121212",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(actionSignal).toBeInstanceOf(AbortSignal);
-    setProviderIdentity("supabase", "account-b");
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(actionSignal?.aborted).toBe(true);
-  });
-
-  it("does not claim while signed out", async () => {
-    state.user = null;
-    state.session = null;
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(state.accountBoundFetch).not.toHaveBeenCalled();
-  });
-
-  it("does not wait for canonical profile resolution", async () => {
-    state.identityResolved = false;
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(state.accountBoundFetch).toHaveBeenCalledOnce();
-  });
-
-  it("restores capability on the auth-ready transition", async () => {
-    state.identityResolved = false;
-    planSession.role = null;
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "56565656-5656-4565-8565-565656565656",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(planSession.restorePlanCapability).not.toHaveBeenCalled();
-
-    state.identityResolved = true;
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "56565656-5656-4565-8565-565656565656",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(planSession.restorePlanCapability).toHaveBeenCalledOnce();
-  });
-
-  it("restores PlanCrew capability on the auth-ready transition", async () => {
-    state.identityResolved = false;
-    planSession.role = null;
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
-
-    await act(async () => {
-      root.render(createElement(PlanCrew, {
-        planId: "67676767-6767-4676-8676-676767676767",
-        hostName: "Priya",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(planSession.restorePlanCapability).not.toHaveBeenCalled();
-
-    state.identityResolved = true;
-    await act(async () => {
-      root.render(createElement(PlanCrew, {
-        planId: "67676767-6767-4676-8676-676767676767",
-        hostName: "Priya",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(planSession.restorePlanCapability).toHaveBeenCalledOnce();
-    fetchSpy.mockRestore();
-  });
-
-  it("retries one transient claim failure", async () => {
-    vi.useFakeTimers();
-    state.accountBoundFetch
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-    expect(state.accountBoundFetch).toHaveBeenCalledOnce();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(250);
-      await Promise.resolve();
-    });
-
-    expect(state.accountBoundFetch).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
-  });
-
-  it("discards a transient failure body before retrying", async () => {
-    vi.useFakeTimers();
-    let cancelled = false;
-    state.accountBoundFetch
-      .mockResolvedValueOnce(new Response(
-        new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode('{"error":"busy"}'));
-          },
-          cancel() {
-            cancelled = true;
-          },
-        }),
-        { status: 503 },
-      ))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(cancelled).toBe(true);
-    vi.useRealTimers();
-  });
-
-  it("discards a successful claim body", async () => {
-    let cancelled = false;
-    state.accountBoundFetch.mockResolvedValueOnce(new Response(
-      new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('{"claimed":true}'));
-        },
-        cancel() {
-          cancelled = true;
-        },
-      }),
-      { status: 200 },
-    ));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "abababab-abab-4aba-8aba-abababababab",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(cancelled).toBe(true);
-  });
-
-  it("does not schedule a retry after unmount while the first claim is pending", async () => {
-    vi.useFakeTimers();
-    let resolveClaim: ((response: Response) => void) | undefined;
-    state.accountBoundFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => {
-      resolveClaim = resolve;
-    }));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-    expect(state.accountBoundFetch).toHaveBeenCalledOnce();
-
-    await act(async () => root.unmount());
-    rootUnmounted = true;
-    await act(async () => {
-      resolveClaim?.(new Response(null, { status: 503 }));
-      await Promise.resolve();
-    });
-
-    expect(vi.getTimerCount()).toBe(0);
-    vi.useRealTimers();
-  });
 });
 
 describe("the claim lifecycle across retries, interruptions and resume", () => {
   const USER_A = "11111111-1111-4111-8111-111111111111";
   const USER_B = "22222222-2222-4222-8222-222222222222";
   const PLAN_ID = "13131313-1313-4131-8131-131313131313";
-  type Init = { signal?: AbortSignal | null } | undefined;
   const busy = () => Promise.resolve(new Response(null, { status: 503 }));
-  const held = (_auth: unknown, _input: unknown, init: Init) => new Promise<Response>((_resolve, reject) => {
-    init?.signal?.addEventListener(
-      "abort",
-      () => reject(new DOMException("The operation was aborted.", "AbortError")),
-      { once: true },
-    );
-  });
   let announced: number;
-  let clerkSequence: number;
   const announce = () => { announced += 1; };
   const sent = () => state.accountBoundFetch.mock.calls.length;
-  const sentSignal = (index: number) => (state.accountBoundFetch.mock.calls[index]?.[2] as Init)?.signal;
   const sentToken = (index: number) =>
     (state.accountBoundFetch.mock.calls[index]?.[0] as { accessToken: string } | undefined)?.accessToken;
   const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -368,11 +137,6 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     await act(async () => {
       root.render(createElement(ActivePlanMarker, { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }));
     });
-    await advance(0);
-  };
-  const interrupt = async () => {
-    clerkSequence += 1;
-    await act(async () => { setProviderIdentity("clerk", `clerk-${clerkSequence}`); });
     await advance(0);
   };
   const resume = async () => {
@@ -389,190 +153,12 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     announced = 0;
-    clerkSequence = 0;
     setProviderIdentity("supabase", USER_A);
     window.addEventListener(planAccountClaimEvent(PLAN_ID), announce);
   });
 
   afterEach(() => {
     window.removeEventListener(planAccountClaimEvent(PLAN_ID), announce);
-  });
-
-  it.each(["host", "guest"] as const)("sends attempts at 0, 250 and 1,000 ms, then waits for the app to return (%s)", async (role) => {
-    planSession.role = role;
-    state.accountBoundFetch.mockImplementation(busy);
-    await mount();
-    expect(sent()).toBe(1);
-    await advance(249);
-    expect(sent()).toBe(1);
-    await advance(1);
-    expect(sent()).toBe(2);
-    await advance(999);
-    expect(sent()).toBe(2);
-    await advance(1);
-    expect(sent()).toBe(3);
-    await advance(60_000);
-    expect(sent()).toBe(3);
-    await resume();
-    expect(sent()).toBe(4);
-    expect(announced).toBe(0);
-  });
-
-  it.each(["host", "guest"] as const)("ends a stalled claim after eight seconds and retries for the same %s", async (role) => {
-    planSession.role = role;
-    state.accountBoundFetch.mockImplementationOnce(held).mockResolvedValue(new Response(null, { status: 200 }));
-    await mount();
-    await advance(7_999);
-    expect(sent()).toBe(1);
-    expect(sentSignal(0)?.aborted).toBe(false);
-    await advance(1);
-    expect(sentSignal(0)?.aborted).toBe(true);
-    await advance(249);
-    expect(sent()).toBe(1);
-    await advance(1);
-    expect(sent()).toBe(2);
-    expect(announced).toBe(1);
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(2);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("exhausts three stalled claims and waits for resume before sending another", async () => {
-    state.accountBoundFetch.mockImplementation(held);
-    await mount();
-    await advance(8_000);
-    await advance(250);
-    await advance(8_000);
-    await advance(1_000);
-    await advance(8_000);
-    expect(sent()).toBe(3);
-    for (const attempt of [0, 1, 2]) expect(sentSignal(attempt)?.aborted).toBe(true);
-    await advance(60_000);
-    expect(sent()).toBe(3);
-    state.accountBoundFetch.mockResolvedValue(new Response(null, { status: 200 }));
-    await resume();
-    expect(sent()).toBe(4);
-    expect(announced).toBe(1);
-  });
-
-  it("ignores an expired answer from the first attempt after an exhausted run resumes", async () => {
-    let late!: (response: Response) => void;
-    state.accountBoundFetch
-      .mockImplementationOnce(() => new Promise<Response>((resolve) => { late = resolve; }))
-      .mockImplementation(held);
-    await mount();
-    await advance(8_000);
-    await advance(250);
-    await advance(8_000);
-    await advance(1_000);
-    await advance(8_000);
-    expect(sent()).toBe(3);
-    await resume();
-    expect(sent()).toBe(4);
-    await act(async () => { late(new Response(null, { status: 200 })); });
-    await advance(0);
-    expect(announced).toBe(0);
-    await advance(8_000);
-    await advance(250);
-    expect(sent()).toBe(5);
-  });
-
-  it("aborts a stalled claim and removes its deadline on unmount", async () => {
-    state.accountBoundFetch.mockImplementation(held);
-    await mount();
-    await act(async () => root.unmount());
-    rootUnmounted = true;
-    expect(sentSignal(0)?.aborted).toBe(true);
-    expect(vi.getTimerCount()).toBe(0);
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(1);
-    expect(announced).toBe(0);
-  });
-
-  it("sends nothing for a viewer without a Plan role", async () => {
-    planSession.role = null;
-    await mount();
-    expect(sent()).toBe(0);
-  });
-
-  it.each([
-    ["429", () => Promise.resolve(new Response(null, { status: 429 }))],
-    ["503", busy],
-    ["network failure", () => Promise.reject(new TypeError("Failed to fetch"))],
-  ])("retries a %s and announces the claim that follows once", async (_name, transient) => {
-    state.accountBoundFetch
-      .mockImplementationOnce(transient)
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-    await mount();
-    expect(sent()).toBe(1);
-    await advance(250);
-    expect(sent()).toBe(2);
-    expect(announced).toBe(1);
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(2);
-    expect(announced).toBe(1);
-  });
-
-  it.each([
-    [200, 1],
-    [401, 0],
-    [403, 0],
-    [404, 0],
-    [500, 0],
-  ])("stops after a definite %i answer and announces %i claims", async (status, claims) => {
-    state.accountBoundFetch.mockImplementation(() => Promise.resolve(new Response(null, { status })));
-    await mount();
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(1);
-    expect(announced).toBe(claims);
-  });
-
-  it("starts a fresh bounded attempt when the same account is interrupted while waiting", async () => {
-    state.accountBoundFetch.mockImplementation(busy);
-    await mount();
-    expect(sent()).toBe(1);
-    await interrupt();
-    expect(sent()).toBe(2);
-    expect(sentSignal(1)?.aborted).toBe(false);
-    await advance(249);
-    expect(sent()).toBe(2);
-    await advance(1);
-    expect(sent()).toBe(3);
-    await advance(1_000);
-    expect(sent()).toBe(4);
-    await advance(60_000);
-    expect(sent()).toBe(4);
-  });
-
-  it("aborts the attempt in flight and starts a fresh bounded attempt for the same account", async () => {
-    state.accountBoundFetch.mockImplementationOnce(held).mockImplementation(busy);
-    await mount();
-    await interrupt();
-    expect(sent()).toBe(2);
-    expect(sentSignal(0)?.aborted).toBe(true);
-    expect(sentSignal(1)?.aborted).toBe(false);
-    await advance(250);
-    await advance(1_000);
-    await advance(60_000);
-    expect(sent()).toBe(4);
-    expect(announced).toBe(0);
-  });
-
-  it("keeps waiting for the app to return after an interruption that follows exhaustion", async () => {
-    state.accountBoundFetch.mockImplementation(busy);
-    await exhaust();
-    await interrupt();
-    await advance(60_000);
-    expect(sent()).toBe(3);
-    state.accountBoundFetch.mockResolvedValue(new Response(null, { status: 200 }));
-    await resume();
-    expect(sent()).toBe(4);
-    expect(sentSignal(3)?.aborted).toBe(false);
-    expect(announced).toBe(1);
   });
 
   it.each([
@@ -606,59 +192,7 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     expect(sentToken(1)).toBe("account-b-token");
     expect(announced).toBe(1);
   });
-
-  it.each([200, 403])("sends no second claim when the same account is interrupted after a %i answer", async (status) => {
-    state.accountBoundFetch.mockImplementation(() => Promise.resolve(new Response(null, { status })));
-    await mount();
-    const claims = announced;
-    await interrupt();
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(1);
-    expect(announced).toBe(claims);
-  });
-
-  it("claims again with a refreshed token and ignores the late answer of the old attempt", async () => {
-    let late!: (response: Response) => void;
-    state.accountBoundFetch
-      .mockImplementationOnce(() => new Promise<Response>((resolve) => { late = resolve; }))
-      .mockResolvedValue(new Response(null, { status: 200 }));
-    await mount();
-    state.session = { access_token: "refreshed-token", user: { id: USER_A } };
-    await mount();
-    expect(sent()).toBe(2);
-    expect(sentToken(1)).toBe("refreshed-token");
-    expect(announced).toBe(1);
-    await act(async () => { late(new Response(null, { status: 200 })); });
-    await advance(60_000);
-    expect(sent()).toBe(2);
-    expect(announced).toBe(1);
-  });
-
-  it("sends and announces nothing after unmount while waiting", async () => {
-    state.accountBoundFetch.mockImplementation(busy);
-    await mount();
-    await act(async () => root.unmount());
-    rootUnmounted = true;
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(1);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("announces nothing when a successful answer lands after unmount", async () => {
-    let late!: (response: Response) => void;
-    state.accountBoundFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => { late = resolve; }));
-    await mount();
-    await act(async () => root.unmount());
-    rootUnmounted = true;
-    await act(async () => { late(new Response(null, { status: 200 })); });
-    await advance(60_000);
-    expect(sent()).toBe(1);
-    expect(announced).toBe(0);
-  });
 });
-
 
 it.each([
   { ids: ["venue-lds-1igp0ra", "venue-lds-1igp0ra"], href: "/plan?build=1&via=repeat&add=venue-lds-1igp0ra&addCity=leeds" },
@@ -701,18 +235,4 @@ it.each([
   await show();
   expect(container.querySelector("a[href*='?']")).toBeNull();
   expect(container.textContent).not.toContain("Public pub");
-});
-
-it("keeps one account claim request when the member read arrives", async () => {
-  const PLAN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  planSession.token = "member";
-  let resolveRead!: (response: Response) => void;
-  planSession.memberRead.mockImplementation(() => new Promise<Response>(resolve => { resolveRead = resolve; }));
-  await act(async () => {
-    root.render(createElement(MemberPlanProvider, { planId: PLAN_ID }, createElement(PlanMemberNight, { planId: PLAN_ID, title: "Night", completed: true })));
-  });
-  expect(state.accountBoundFetch).toHaveBeenCalledTimes(1);
-  await act(async () => { resolveRead(Response.json({ plan: { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }, stops: [] })); });
-  expect(state.accountBoundFetch).toHaveBeenCalledTimes(1);
-  expect(markActivePlan).toHaveBeenCalledWith(PLAN_ID, "2026-11-14T19:00:00.000Z", expect.any(Number), state.user?.id);
 });

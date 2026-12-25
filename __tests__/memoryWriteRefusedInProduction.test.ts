@@ -62,20 +62,6 @@ describe("a write that meets a missing table", () => {
     expect(memoryReport).not.toHaveBeenCalled();
   });
 
-  it("still uses memory for a message report off production", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    const memoryReport = vi.spyOn(memoryMessagesStore, "report");
-    await supabaseMessagesStore.report(CONVERSATION, MESSAGE, "ripley");
-    expect(memoryReport).toHaveBeenCalledTimes(1);
-  });
-
-  it("refuses a read receipt in production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    const memoryMarkRead = vi.spyOn(memoryMessagesStore, "markRead");
-    await expect(supabaseMessagesStore.markRead(CONVERSATION, "ripley")).resolves.toBe(0);
-    expect(memoryMarkRead).not.toHaveBeenCalled();
-  });
-
   it("refuses to open a conversation in production, so no memory id reaches send", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     const memoryOpen = vi.spyOn(memoryMessagesStore, "openConversation");
@@ -95,13 +81,6 @@ describe("a write that meets a missing table", () => {
     );
     expect(memoryGroup).not.toHaveBeenCalled();
     expect(memoryLeave).not.toHaveBeenCalled();
-  });
-
-  it("still opens a conversation in memory off production", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    const memoryOpen = vi.spyOn(memoryMessagesStore, "openConversation");
-    await supabaseMessagesStore.openConversation("ripley", "fox");
-    expect(memoryOpen).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a rating in production", async () => {

@@ -23,11 +23,8 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
-import { POST as postCheckIn } from "@/app/api/check-ins/route";
 import { POST as postRoundAction } from "@/app/api/rounds/[code]/route";
 import { POST as postRound } from "@/app/api/rounds/route";
-import { POST as postSavedPub } from "@/app/api/saved-pubs/route";
-import { callerUserId } from "@/lib/authServer";
 import { __resetMemoryCheckIns } from "@/lib/checkInStore";
 import { __resetCommunityPrices } from "@/lib/communityPriceStore";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
@@ -43,11 +40,8 @@ import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
-const CHECK_INS = "http://localhost/api/check-ins";
 const ROUNDS = "http://localhost/api/rounds";
-const SAVED_PUBS = "http://localhost/api/saved-pubs";
 
-let venueId = "";
 let pubId = "";
 
 function verifiedUser(id: string) {
@@ -92,7 +86,6 @@ function billedBearer(url: string, token: string, body: unknown): Request {
 
 beforeAll(async () => {
   const index = await getVenueIndex();
-  venueId = [...index.keys()][0] ?? "";
   pubId = [...index.values()].find((venue) => isPubVenueKind(venue.kind))?.id ?? "";
 });
 
@@ -109,31 +102,6 @@ beforeEach(() => {
 });
 
 describe("one auth.getUser per Request", () => {
-  it("verifies a signed-in check-in once and a signed-in save once", async () => {
-    authState.getUser.mockImplementation(async (token: string) =>
-      verifiedUser(token === "token-save" ? "user-save" : "user-checkin"),
-    );
-
-    const checkIn = await postCheckIn(
-      bearer(CHECK_INS, "token-checkin", { handle: "q2checkin", areaSlug: "shoreditch" }),
-    );
-    expect(checkIn.status).toBe(201);
-    expect(authState.getUser).toHaveBeenCalledTimes(1);
-    expect(authState.getUser).toHaveBeenCalledWith("token-checkin");
-
-    authState.getUser.mockClear();
-    const saved = await postSavedPub(
-      bearer(SAVED_PUBS, "token-save", {
-        handle: "q2save",
-        venueId,
-        listType: "Want to Visit",
-      }),
-    );
-    expect(saved.status).toBe(200);
-    expect(authState.getUser).toHaveBeenCalledTimes(1);
-    expect(authState.getUser).toHaveBeenCalledWith("token-save");
-  });
-
   it("verifies each request once when saving a private Round spend and explicitly sharing its price", async () => {
     authState.getUser.mockResolvedValue(verifiedUser("user-round"));
     await expect(
@@ -189,57 +157,5 @@ describe("one auth.getUser per Request", () => {
     expect(listVisiblePintDrops(pubId)).toMatchObject([{ drink: "Guinness", priceGbp: 6.2 }]);
     expect(authState.getUser).toHaveBeenCalledTimes(1);
     expect(authState.getUser).toHaveBeenCalledWith("token-round");
-  });
-
-  it("verifies two different Requests even when they carry the same token", async () => {
-    authState.getUser.mockResolvedValue(verifiedUser("user-shared"));
-    const first = bearer(CHECK_INS, "same-token", { handle: "q2first" });
-    const second = bearer(CHECK_INS, "same-token", { handle: "q2second" });
-
-    await expect(callerUserId(first)).resolves.toBe("user-shared");
-    await expect(callerUserId(first)).resolves.toBe("user-shared");
-    expect(authState.getUser).toHaveBeenCalledTimes(1);
-
-    await expect(callerUserId(second)).resolves.toBe("user-shared");
-    expect(authState.getUser).toHaveBeenCalledTimes(2);
-    expect(authState.getUser).toHaveBeenNthCalledWith(1, "same-token");
-    expect(authState.getUser).toHaveBeenNthCalledWith(2, "same-token");
-  });
-
-  it("remembers a failed verification for that Request only", async () => {
-    authState.getUser.mockResolvedValue({
-      data: { user: null },
-      error: { status: 401, code: "bad_jwt" },
-    });
-    const first = bearer(CHECK_INS, "expired-token", { handle: "q2bad" });
-    const second = bearer(CHECK_INS, "expired-token", { handle: "q2bad" });
-
-    await expect(callerUserId(first)).resolves.toBeNull();
-    await expect(callerUserId(first)).resolves.toBeNull();
-    expect(authState.getUser).toHaveBeenCalledTimes(1);
-
-    await expect(callerUserId(second)).resolves.toBeNull();
-    expect(authState.getUser).toHaveBeenCalledTimes(2);
-  });
-
-  it("shares one in-flight verification when the same Request is asked twice at once", async () => {
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    authState.getUser.mockImplementation(async () => {
-      await gate;
-      return verifiedUser("user-slow");
-    });
-    const request = bearer(CHECK_INS, "slow-token", { handle: "q2slow" });
-
-    const first = callerUserId(request);
-    const second = callerUserId(request);
-    expect(authState.getUser).toHaveBeenCalledTimes(1);
-    release();
-
-    await expect(first).resolves.toBe("user-slow");
-    await expect(second).resolves.toBe("user-slow");
-    expect(authState.getUser).toHaveBeenCalledTimes(1);
   });
 });

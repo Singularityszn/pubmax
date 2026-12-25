@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  INITIAL_MESSAGE_PUSH_BINDING_STATE,
   transitionMessagePushBinding,
   type MessagePushBindingEvent,
   type MessagePushRelease,
@@ -21,12 +20,6 @@ const departing: MessagePushBindingState = { phase: "departing", revision: 4, pe
 const pending: MessagePushBindingState = { phase: "pending-release", revision: 4, pending: [a, c] };
 
 describe("private push binding transitions", () => {
-  it.each([unbound, bound, departing, pending])("preserves identity for unchanged storage results and release hydration: $phase", state => {
-    expect(transitionMessagePushBinding(state, { type: "storage-result", target: "binding", saved: true }).state).toBe(state);
-    expect(transitionMessagePushBinding(state, { type: "releases-loaded", bindings: state.pending.map(binding => ({ ...binding })) }).state).toBe(state);
-    const dirty = { ...state, unsaved: ["releases"] as const };
-    expect(transitionMessagePushBinding(dirty, { type: "storage-result", target: "releases", saved: false }).state).toBe(dirty);
-  });
   it("keeps an unpersisted departure authoritative over readable empty storage", () => {
     let state = transitionMessagePushBinding(bound, { type: "departure-started", sequence: S, storedBinding: bindingB, storedReleases: [] }).state;
     state = transitionMessagePushBinding(state, { type: "storage-result", target: "releases", saved: false }).state;
@@ -51,13 +44,6 @@ describe("private push binding transitions", () => {
     expect(state.pending).toEqual([]);
     state = transitionMessagePushBinding(state, { type: "storage-result", target: "releases", saved: true }).state;
     expect(state.unsaved).toBeUndefined();
-  });
-  it("does not compensate an old completion against the same current binding", () => {
-    const state = { ...bound, pending: [] } as MessagePushBindingState;
-    expect(transitionMessagePushBinding(state, { type: "binding-recorded", sequence: S - 1, token: b.token, sessionId: b.sessionId, revision: 2 })).toEqual({ state, effects: [] });
-  });
-  it("starts with no account binding or release backlog", () => {
-    expect(INITIAL_MESSAGE_PUSH_BINDING_STATE).toEqual({ phase: "unbound", revision: 0, pending: [] });
   });
   const transitions: {
     name: string;

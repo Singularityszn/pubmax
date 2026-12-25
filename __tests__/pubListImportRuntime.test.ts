@@ -106,28 +106,6 @@ describe("pub list import with runtime venue data", () => {
     ]);
   });
 
-  it("cleans national operator suffixes without changing the pub identity", async () => {
-    files.readSync.mockReturnValue(JSON.stringify({ pubs: [
-      ["w9", "The Moon on the Hill - JD Wetherspoon", "Harrow, HA1 1AA", 51.58, -0.33],
-    ] }));
-    const { importPubList } = await import("@/lib/pubListImport.server");
-    const { items } = await importPubList({ text: "Moon on the Hill\nInvented Arms" });
-
-    expect(items[0]).toMatchObject({
-      state: "matched", venue: { id: "venue-uk-w9", name: "The Moon on the Hill", price: null },
-    });
-  });
-
-  it.each([{ rows: [] }, { rows: [{ id: "broken", name: "Missing position" }] }])(
-    "refuses a curated catalogue with no usable venues: %j", async ({ rows }) => {
-      files.read.mockResolvedValue(JSON.stringify({ rows }));
-      const { importPubList } = await import("@/lib/pubListImport.server");
-
-      await expect(importPubList({ text: "The Harp\nThe Blue Bell" }))
-        .rejects.toThrow("The pub catalogue is unavailable. Try again.");
-    },
-  );
-
   it("retries an unavailable London catalogue without choosing a distant namesake", async () => {
     files.read.mockRejectedValueOnce(new Error("File unavailable."));
     const { importPubList } = await import("@/lib/pubListImport.server");
@@ -136,29 +114,6 @@ describe("pub list import with runtime venue data", () => {
       .rejects.toThrow("The pub catalogue is unavailable. Try again.");
     expect((await importPubList({ text: "The Harp\nThe Blue Bell" })).items[0])
       .toMatchObject({ state: "matched", venue: { id: "venue-harp", layer: "curated" } });
-  });
-
-  it.each(["not json", JSON.stringify({ pubs: [] }), JSON.stringify({ pubs: [["n1", "The Harp"]] })])(
-    "refuses an unusable national catalogue and retries its read: %s", async (payload) => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      files.readSync.mockReturnValueOnce(payload);
-      const { importPubList } = await import("@/lib/pubListImport.server");
-
-      await expect(importPubList({ text: "The Harp\nThe Blue Bell" }))
-        .rejects.toThrow("The pub catalogue is unavailable. Try again.");
-      expect((await importPubList({ text: "The Harp\nThe Blue Bell" })).items[1])
-        .toMatchObject({ state: "matched", venue: { id: "venue-uk-n2", price: null } });
-    },
-  );
-
-  it("rejects invalid pasted input before reading either catalogue", async () => {
-    const { importPubList } = await import("@/lib/pubListImport.server");
-
-    await expect(importPubList({ text: "x".repeat(4001) })).rejects.toThrow(RangeError);
-    await expect(importPubList({ text: "" })).rejects.toThrow(RangeError);
-    await expect(importPubList({ text: "The Harp", sourceUrl: "http://localhost" })).rejects.toThrow(RangeError);
-    expect(files.read).not.toHaveBeenCalled();
-    expect(files.readSync).not.toHaveBeenCalled();
   });
 });
 

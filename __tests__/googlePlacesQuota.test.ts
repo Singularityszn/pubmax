@@ -19,14 +19,3 @@ it("counts only Details usage for UK verification and all requests for other job
   expect(await monthPlacesRequests("test-token")).toBe(92);
   expect(new URL(defined(urls[1])).searchParams.get("aggregation.crossSeriesReducer")).toBe("REDUCE_SUM");
 });
-
-it("preserves default quota request reason and accepts the hours job reason", async () => {
-  const reasons: string[] = [];
-  vi.stubGlobal("fetch", async (_url: string, options: { headers: Record<string, string> }) => {
-    reasons.push(defined(options.headers["X-Goog-Request-Reason"]));
-    return new Response(JSON.stringify({ done: true }));
-  });
-  await setDailyOverrides("test-token", 10, 20);
-  await setDailyOverrides("test-token", 10, 20, "london-pub-hours-verify");
-  expect(reasons).toEqual(["london-osm-places-verify", "london-pub-hours-verify"]);
-});

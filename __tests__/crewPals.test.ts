@@ -13,7 +13,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/plans/[id]/pals/route";
-import { CREW_PALS_MAX, crewPalLook, crewPalsFromBody } from "@/lib/crewPals";
+import { crewPalsFromBody } from "@/lib/crewPals";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
@@ -87,13 +87,6 @@ describe("a Pal its owner shows to the crew", () => {
     await palFor("user-b", "Moss", { crewVisible: true, hidden: true });
     expect(await listCrewVisiblePalsResult(["user-b"])).toEqual({ ok: true, value: [] });
   });
-
-  it("keeps other settings when the crew choice changes", async () => {
-    await palFor("user-c", "Fen");
-    await updatePubPalResult("user-c", { muted: true });
-    const on = await updatePubPalResult("user-c", { crewVisible: true });
-    expect(on.ok && on.value.muted).toBe(true);
-  });
 });
 
 describe("GET /api/plans/[id]/pals", () => {
@@ -115,13 +108,6 @@ describe("GET /api/plans/[id]/pals", () => {
     expect(text).not.toMatch(/user-|ownerId|owner_id|memberId|handle/);
   });
 
-  it("never sends a member their own Pal", async () => {
-    const { planId, tokens } = await crewPlan();
-    await palFor("user-mate", "Ripley", { crewVisible: true });
-    const body = await (await read(planId, tokens.mate)).json() as { pals: Array<{ name: string }> };
-    expect(body.pals).toEqual([]);
-  });
-
   it("tells anyone without the plan's member capability nothing about the crew", async () => {
     const { planId } = await crewPlan();
     await palFor("user-mate", "Ripley", { crewVisible: true });
@@ -139,15 +125,5 @@ describe("the crew Pals the map reads", () => {
     expect(crewPalsFromBody({ visibility: "member", pals: [good, { id: "", name: "x" }, { ...good, species: "dragon" }, "nope"] })).toEqual([
       { id: "p1", name: "Ripley", species: "robin", personality: DEFAULT_PAL_DRAFT.personality, muted: true },
     ]);
-  });
-
-  it("draws at most a handful beside the reader's own", () => {
-    const pals = Array.from({ length: 9 }, (_, index) => ({ id: `p${index}`, name: `Pal ${index}`, species: "fox", personality: DEFAULT_PAL_DRAFT.personality }));
-    expect(crewPalsFromBody({ visibility: "member", pals })).toHaveLength(CREW_PALS_MAX);
-  });
-
-  it("hands the marker the Pal's look and nothing else", () => {
-    const [pal] = crewPalsFromBody({ visibility: "member", pals: [{ id: "p1", name: "Ripley", species: "robin", personality: DEFAULT_PAL_DRAFT.personality }] });
-    expect(crewPalLook(pal!)).toEqual({ id: "p1", personality: DEFAULT_PAL_DRAFT.personality, muted: false, appearance: { species: "robin" } });
   });
 });

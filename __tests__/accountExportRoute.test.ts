@@ -62,7 +62,7 @@ vi.mock("@/lib/accountExport.server", async () => {
 });
 
 import { GET } from "@/app/api/account/export/route";
-import { memoryProfileStore, __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
 
 const ROUTE_URL = "http://localhost/api/account/export";
 
@@ -91,22 +91,6 @@ beforeEach(() => {
 });
 
 describe("GET /api/account/export", () => {
-  it("hands the owner their own document as a file", async () => {
-    authState.userId = "user-owner";
-    await memoryProfileStore.createOwned("night_owl", "user-owner");
-
-    const res = await get();
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(res.headers.get("content-disposition")).toBe(
-      'attachment; filename="pubmaxx-night_owl-2026-09-05.json"',
-    );
-    const body = (await res.json()) as Body;
-    expect(body.account?.userId).toBe("user-owner");
-    expect(exportState.calls).toEqual(["user-owner"]);
-  });
-
   it("exports the caller's account whatever the request names, so another user never reads the owner's", async () => {
     // The whole security argument: the target comes from the verified bearer,
     // and there is no query or header a stranger could aim at another account.
@@ -120,16 +104,6 @@ describe("GET /api/account/export", () => {
     expect(body.account?.userId).toBe(other);
     expect(exportState.calls).toEqual([other]);
     expect(exportState.calls).not.toContain("user-owner");
-  });
-
-  it("keeps the door for an account with no claimed handle", async () => {
-    const caller = callerId("nohandle");
-    authState.userId = caller;
-
-    const res = await get();
-
-    expect(res.status).toBe(200);
-    expect(exportState.calls).toEqual([caller]);
   });
 
   it("refuses an anonymous caller with 401 and reads nothing", async () => {

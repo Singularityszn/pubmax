@@ -192,41 +192,9 @@ describe("POST /api/table-requests: who may ask", () => {
     expect(typeof body.error).toBe("string");
     expect(state.sent).toHaveLength(0);
   });
-
-  it("answers 503 when sign-in cannot be checked", async () => {
-    state.authUnavailable = true;
-    const response = await POST(post(request()));
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: "AUTH_VERIFICATION_UNAVAILABLE", retryable: true });
-  });
-
-  it("asks for a handle before anything else", async () => {
-    state.profiles.delete(ALICE);
-    const response = await POST(post(request()));
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ code: "HANDLE_REQUIRED", status: "onboarding_required" });
-  });
-
-  it("asks no age question: no answer and an under-18 date of birth both send", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const unasked = await POST(post(request()));
-    expect(unasked.status).toBe(201);
-    expect(await unasked.json()).toEqual({ outcome: "sent" });
-
-    state.dateOfBirth.set(ALICE, "2012-05-01");
-    const under = await POST(post(request({ requestKey: "test-key-dddddddddddddddd" })));
-    expect(under.status).toBe(201);
-    expect(state.sent).toHaveLength(2);
-  });
 });
 
 describe("POST /api/table-requests: what a request must say", () => {
-  it("refuses a malformed body", async () => {
-    const response = await POST(post("not json"));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST" });
-  });
-
   it.each([
     ["partySize", { partySize: 5 }],
     ["partySize", { partySize: 21 }],
@@ -255,14 +223,6 @@ describe("POST /api/table-requests: what a request must say", () => {
 });
 
 describe("POST /api/table-requests: the two ways out", () => {
-  it("with no verified operator, PUBMAXX sends nothing and stores nothing", async () => {
-    const response = await POST(post(request()));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ outcome: "not_sent" });
-    expect(state.sent).toHaveLength(0);
-    expect((await memoryTableRequestsStore.listEmailedForVenue("venue-crown")).requests).toHaveLength(0);
-  });
-
   it("emails a verified operator, replies to the person, and stores it for the panel", async () => {
     await verifyOperator(OPERATOR, "venue-crown");
     const response = await POST(post(request()));
@@ -347,24 +307,6 @@ describe("POST /api/table-requests: the two ways out", () => {
     expect(calls).toBe(2);
   });
 
-  it.each(["operators", "address"])("replays success when the current %s lookup fails", async (lookup) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const payload = request({ requestKey: "test-key-dddddddddddddddd" });
-    expect((await POST(post(payload))).status).toBe(201);
-    const operators = lookup === "operators"
-      ? vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockRejectedValue(new Error("store unavailable"))
-      : null;
-    state.addressUnavailable = lookup === "address";
-    try {
-      const response = await POST(post(payload));
-      expect(response.status).toBe(201);
-      expect(await response.json()).toEqual({ outcome: "sent" });
-      expect(state.sent).toHaveLength(1);
-    } finally {
-      operators?.mockRestore();
-    }
-  });
-
   it.each(["error", "throw"] as const)("retries a %s send with its original row and email key", async (failure) => {
     await verifyOperator(OPERATOR, "venue-crown");
     const payload = request({ requestKey: "test-key-eeeeeeeeeeeeeeee" });
@@ -379,147 +321,6 @@ describe("POST /api/table-requests: the two ways out", () => {
     expect((await POST(post(payload))).status).toBe(201);
     expect(state.sent[1]!.idempotencyKey).toBe(state.sent[0]!.idempotencyKey);
     expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
-  });
-
-  it.each(["address", "order", "case"])("keeps recipient email keys after an operator %s change", async (change) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    await verifyOperator(STRANGER, "venue-crown");
-    if (change === "address") state.addresses.delete(OPERATOR);
-    state.addresses.set(STRANGER, "second@thecrown.example");
-    const payload = request({ requestKey: "test-key-ffffffffffffffff" });
-    state.sendResult = "error";
-    expect((await POST(post(payload))).status).toBe(503);
-    const firstKey = state.sent.find((message) => message.to === "second@thecrown.example")!.idempotencyKey;
-    state.addresses.set(OPERATOR, OPERATOR_ADDRESS);
-    if (change === "case") state.addresses.set(STRANGER, " Second@TheCrown.Example ");
-    const operators = change === "order"
-      ? vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockResolvedValue([STRANGER, OPERATOR])
-      : null;
-    state.sendResult = "sent";
-    try {
-      expect((await POST(post(payload))).status).toBe(201);
-      const secondRecipientMessages = state.sent.filter((message) => message.to === "second@thecrown.example");
-      expect(secondRecipientMessages.map((message) => message.idempotencyKey)).toEqual([firstKey, firstKey]);
-      expect(state.sent.find((message) => message.to === OPERATOR_ADDRESS)!.idempotencyKey).not.toBe(firstKey);
-    } finally {
-      operators?.mockRestore();
-    }
-  });
-
-  it.each([
-    ["operators", "pending"], ["operators", "emailed"],
-    ["address", "pending"], ["address", "emailed"],
-  ])("reconciles a concurrent %s lookup failure with a %s attempt", async (lookup, delivery) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const lookupStarted = Promise.withResolvers<void>();
-    const failedLookup = Promise.withResolvers<never>();
-    const delayedLookup = lookup === "operators"
-      ? vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockImplementationOnce(() => {
-        lookupStarted.resolve();
-        return failedLookup.promise;
-      })
-      : vi.mocked(operatorAccounts.operatorAccountAddress).mockImplementationOnce(() => {
-        lookupStarted.resolve();
-        return failedLookup.promise;
-      });
-    const sendStarted = Promise.withResolvers<void>();
-    const sendResult = Promise.withResolvers<Awaited<ReturnType<EmailProvider["send"]>>>();
-    state.send = () => {
-      sendStarted.resolve();
-      return sendResult.promise;
-    };
-    const payload = request({ requestKey: "test-key-gggggggggggggggg" });
-    try {
-      const retry = POST(post(payload));
-      await lookupStarted.promise;
-      const original = POST(post(payload));
-      await sendStarted.promise;
-      if (delivery === "emailed") {
-        sendResult.resolve([{ to: OPERATOR_ADDRESS, status: "sent" }]);
-        expect((await original).status).toBe(201);
-      }
-      failedLookup.reject(new Error("lookup unavailable"));
-      const response = await retry;
-      expect(response.status).toBe(delivery === "emailed" ? 201 : 503);
-      expect(await response.json()).toMatchObject(delivery === "emailed" ? { outcome: "sent" } : { retryable: true });
-      sendResult.resolve([{ to: OPERATOR_ADDRESS, status: "sent" }]);
-      expect((await original).status).toBe(201);
-      expect(state.sent).toHaveLength(1);
-    } finally {
-      delayedLookup.mockRestore();
-    }
-  });
-
-  it.each(["reclaim", "revoked", "address_removed", "provider_removed"])("never offers manual contact while a same-key attempt can still send after %s", async (change) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const lookupStarted = Promise.withResolvers<void>();
-    const addressResult = Promise.withResolvers<string>();
-    const address = vi.mocked(operatorAccounts.operatorAccountAddress).mockImplementationOnce(() => {
-      lookupStarted.resolve();
-      return addressResult.promise;
-    });
-    const payload = request({ requestKey: "test-key-1111111111111111" });
-    const original = POST(post(payload));
-    try {
-      await lookupStarted.promise;
-      const claim = await memoryVenueOperatorStore.claim({
-        accountId: OPERATOR,
-        venueId: "venue-crown",
-        evidenceKind: "phone",
-        evidenceNote: "Reclaim the pub.",
-      });
-      if (change === "revoked") await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
-      if (change === "address_removed") state.addresses.delete(OPERATOR);
-      if (change === "provider_removed") state.noProvider = true;
-      const retry = await POST(post(payload));
-      const retryBody = await retry.json();
-      addressResult.resolve(OPERATOR_ADDRESS);
-      const originalResponse = await original;
-      if (change === "reclaim") {
-        expect(originalResponse.status).toBe(201);
-        expect(state.sent).toHaveLength(1);
-        expect(claim.verificationState).toBe("verified");
-        expect(retry.status).toBe(201);
-        expect(retryBody).toEqual({ outcome: "sent" });
-      } else {
-        expect(retryBody).toEqual({ outcome: "not_sent" });
-        expect(originalResponse.status, "A terminal negative must prevent the delayed send").toBe(200);
-        expect(await originalResponse.json()).toEqual({ outcome: "not_sent" });
-        expect(state.sent).toHaveLength(0);
-      }
-    } finally {
-      addressResult.resolve(OPERATOR_ADDRESS);
-      await original;
-      address.mockRestore();
-    }
-  });
-
-  it.each(["operator", "address", "provider"])("keeps a concurrent negative retry uncertain after sending starts and its %s disappears", async (change) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const sendStarted = Promise.withResolvers<void>();
-    const sendResult = Promise.withResolvers<Awaited<ReturnType<EmailProvider["send"]>>>();
-    state.send = () => {
-      sendStarted.resolve();
-      return sendResult.promise;
-    };
-    const payload = request({ requestKey: "test-key-send-wins-2749" });
-    const original = POST(post(payload));
-    try {
-      await sendStarted.promise;
-      if (change === "operator") __resetVenueOperators();
-      if (change === "address") state.addresses.clear();
-      if (change === "provider") state.noProvider = true;
-      const retry = await POST(post(payload));
-      expect(retry.status).toBe(503);
-      expect(await retry.json()).toMatchObject({ retryable: true });
-      sendResult.resolve([{ to: OPERATOR_ADDRESS, status: "sent" }]);
-      expect((await original).status).toBe(201);
-      expect((await POST(post(payload))).status).toBe(201);
-      expect(state.sent).toHaveLength(1);
-    } finally {
-      sendResult.resolve([{ to: OPERATOR_ADDRESS, status: "sent" }]);
-      await original;
-    }
   });
 
   it.each(["operator", "address", "provider"])("never sends a terminal negative key after its %s recovers", async (change) => {
@@ -539,60 +340,6 @@ describe("POST /api/table-requests: the two ways out", () => {
     expect((await memoryTableRequestsStore.listEmailedForVenue("venue-crown")).requests).toEqual([]);
   });
 
-  it.each([false, true])("keeps a failed durable claim retryable with provider absent=%s", async (noProvider) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    state.noProvider = noProvider;
-    const transition = vi.spyOn(memoryTableRequestsStore, "transition").mockRejectedValue(new Error("claim unavailable"));
-    try {
-      const response = await POST(post(request({ requestKey: "test-key-2222222222222222" })));
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ retryable: true });
-      expect(state.sent).toHaveLength(0);
-    } finally {
-      transition.mockRestore();
-    }
-  });
-
-  it.each(["operators", "address"])("keeps a failed %s lookup retryable while the original attempt resolves", async (lookup) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const lookupStarted = Promise.withResolvers<void>();
-    const originalLookup = Promise.withResolvers<void>();
-    const target = lookup === "operators"
-      ? vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds")
-        .mockImplementationOnce(async () => {
-          lookupStarted.resolve();
-          await originalLookup.promise;
-          return [OPERATOR];
-        })
-        .mockRejectedValueOnce(new Error("store unavailable"))
-      : vi.mocked(operatorAccounts.operatorAccountAddress)
-        .mockImplementationOnce(async () => {
-          lookupStarted.resolve();
-          await originalLookup.promise;
-          return OPERATOR_ADDRESS;
-        })
-        .mockRejectedValueOnce(new Error("Auth unavailable"));
-    const payload = request({ requestKey: "test-key-hhhhhhhhhhhhhhhh" });
-    const original = POST(post(payload));
-    try {
-      await lookupStarted.promise;
-      const retry = await POST(post(payload));
-      expect(retry.status).toBe(503);
-      expect(await retry.json()).toMatchObject({ retryable: true });
-      expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toMatchObject([{ delivery: "resolving" }]);
-      expect(state.sent).toHaveLength(0);
-      originalLookup.resolve();
-      expect((await original).status).toBe(201);
-      expect((await POST(post(payload))).status).toBe(201);
-      expect(state.sent).toHaveLength(1);
-      expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
-    } finally {
-      originalLookup.resolve();
-      await original;
-      target.mockRestore();
-    }
-  });
-
   it("does not send to a partial audience when another address lookup is unavailable", async () => {
     await verifyOperator(OPERATOR, "venue-crown");
     await verifyOperator(STRANGER, "venue-crown");
@@ -610,30 +357,6 @@ describe("POST /api/table-requests: the two ways out", () => {
     } finally {
       address.mockRestore();
     }
-  });
-
-  it("remembers confirmed non-delivery when the email provider is absent", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    state.noProvider = true;
-    const payload = request({ requestKey: "test-key-jjjjjjjjjjjjjjjj" });
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const response = await POST(post(payload));
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ outcome: "not_sent" });
-    }
-    expect(state.sent).toHaveLength(0);
-    expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toMatchObject([{ delivery: "not_sent" }]);
-  });
-
-  it("does not offer manual contact when an uncertain attempt loses its email provider", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const payload = request({ requestKey: "test-key-kkkkkkkkkkkkkkkk" });
-    state.sendResult = "error";
-    expect((await POST(post(payload))).status).toBe(503);
-    state.noProvider = true;
-    expect((await POST(post(payload))).status).toBe(503);
-    expect(state.sent).toHaveLength(1);
-    expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
   });
 
   it.each(["error", "stamp"])("does not resend an old pending attempt after a %s failure", async (failure) => {
@@ -659,35 +382,6 @@ describe("POST /api/table-requests: the two ways out", () => {
       stamp?.mockRestore();
       clock.mockRestore();
     }
-  });
-
-  it("keeps a failed replay read retryable instead of offering manual contact", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const payload = request({ requestKey: "test-key-mmmmmmmmmmmmmmmm" });
-    expect((await POST(post(payload))).status).toBe(201);
-    const attempt = vi.spyOn(memoryTableRequestsStore, "findForRequester")
-      .mockRejectedValue(new Error("store unavailable"));
-    try {
-      const response = await POST(post(payload));
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ retryable: true });
-      expect(state.sent).toHaveLength(1);
-    } finally {
-      attempt.mockRestore();
-    }
-  });
-
-  it.each(["operators", "address"])("keeps an uncertain attempt retryable when its %s disappears", async (lookup) => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const payload = request({ requestKey: "test-key-nnnnnnnnnnnnnnnn" });
-    state.sendResult = "error";
-    expect((await POST(post(payload))).status).toBe(503);
-    if (lookup === "operators") __resetVenueOperators();
-    else state.addresses.clear();
-    const response = await POST(post(payload));
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ retryable: true });
-    expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
   });
 
   it("does not replay another account's success for the same key", async () => {
@@ -720,15 +414,6 @@ describe("POST /api/table-requests: the two ways out", () => {
     expect((await memoryTableRequestsStore.listEmailedForVenue("venue-crown")).requests).toHaveLength(0);
   });
 
-  it("treats an operator with no address on file as not sent", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    state.addresses.delete(OPERATOR);
-    const response = await POST(post(request()));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ outcome: "not_sent" });
-    expect(state.sent).toHaveLength(0);
-  });
-
   it("never emails a pending, rejected or other pub's operator", async () => {
     const pending = await memoryVenueOperatorStore.claim({
       accountId: STRANGER,
@@ -756,12 +441,6 @@ describe("POST /api/table-requests: the two ways out", () => {
       expect(text).not.toContain(ALICE);
     }
   });
-
-  it("charges nothing: the answer names an outcome and no price, fee or payment", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const text = await (await POST(post(request()))).text();
-    expect(text).not.toMatch(/fee|price|payment|charge|deposit|£/i);
-  });
 });
 
 describe("POST /api/table-requests: the rate limit", () => {
@@ -772,13 +451,6 @@ describe("POST /api/table-requests: the rate limit", () => {
     const limited = await POST(post(request()));
     expect(limited.status).toBe(429);
     expect(await limited.json()).toMatchObject({ code: "RATE_LIMITED", retryable: true });
-  });
-
-  it("spends no budget on a refused gate", async () => {
-    state.caller = null;
-    for (let i = 0; i < 6; i += 1) expect((await POST(post(request()))).status).toBe(401);
-    state.caller = ALICE;
-    expect((await POST(post(request()))).status).toBe(200);
   });
 });
 

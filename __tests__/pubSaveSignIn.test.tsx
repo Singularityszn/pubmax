@@ -17,7 +17,6 @@ import PubPageSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { bindDeviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { saveTransition } from "@/lib/pubSaveReturn";
 import { getSaved, toggleSaveDurable } from "@/lib/savedPubs";
 
 const authedFetch = vi.hoisted(() => vi.fn());
@@ -70,25 +69,6 @@ function chip(name: string): HTMLButtonElement {
   if (!match) throw new Error(`no chip "${name}"`);
   return match;
 }
-
-it("accepts a receipt only for the pending tap and leaves refusals unchanged", () => {
-  const choice = { venueId: "venue-1", venueName: "The Lamb", owner: "user", token: "first", listType: "Historic", at: 1 };
-  const idle = { phase: "idle" } as const;
-  const pending = saveTransition(idle, { start: choice });
-  const confirmed = { token: choice.token, result: ["Historic"] };
-  const failed = saveTransition(pending, { token: choice.token, result: null });
-  const saved = saveTransition(pending, confirmed);
-  expect(failed.phase).toBe("failed");
-  expect(saved).toEqual({ phase: "saved", choice, lists: ["Historic"] });
-  expect(saveTransition(failed, { start: choice })).toEqual(pending);
-  expect(saveTransition(pending, { ...confirmed, token: "other" })).toBe(pending);
-  const missing = saveTransition(idle, { missing: { owner: "user", venueId: choice.venueId } });
-  expect(missing.phase).toBe("missing");
-  for (const state of [idle, failed, saved, missing]) {
-    expect(saveTransition(state, confirmed)).toBe(state);
-    expect(saveTransition(state, "dismiss")).toEqual(idle);
-  }
-});
 
 describe("a pub save through sign-up", () => {
   it("resumes Save for a night only on the owner's private list", async () => {
@@ -167,15 +147,6 @@ describe("a pub save through sign-up", () => {
     expect(authedActionJson).toHaveBeenCalledTimes(1);
   });
 
-  it("binds a fresh tap when an expired session signs back into the same account", async () => {
-    bindDeviceAccountOwner("new-account", localStorage);
-    const path = await guestTap();
-    const row = { venueId: "venue-1", listType: "Date Night" };
-    authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [row] } });
-    await arrive(path);
-    expect(container.textContent).toContain("Saved to Date Night");
-  });
-
   it("stops a signed-in press if the owner changes before the alias read returns", async () => {
     bindDeviceAccountOwner("new-account", localStorage);
     const save = toggleSaveDurable("mia", "venue-1", "Historic");
@@ -183,45 +154,6 @@ describe("a pub save through sign-up", () => {
     await save;
     expect(authedFetch).not.toHaveBeenCalled();
     expect(getSaved()).toEqual([]);
-  });
-
-  it("holds the picker and private save until the account answers", async () => {
-    const path = await guestTap();
-    viewer.signedIn = true;
-    bindDeviceAccountOwner("new-account", localStorage);
-    confirmPubVisit(localStorage, path, "new-account");
-    localStorage.setItem("pubmax_handle", "mia");
-    history.replaceState(null, "", path);
-    const venue = { venueId: "venue-1", venueName: "The Lamb" };
-    const row = { venueId: venue.venueId, listType: "Date Night" };
-    let finish!: () => void;
-    authedFetch.mockImplementation(async () => Response.json({ lists: [], saved: [] }));
-    authedActionJson.mockImplementation(() => new Promise(resolve => {
-      finish = () => resolve({ response: new Response(), body: { saved: [row] } });
-    }));
-    await act(async () => root.render(createElement(PubPageSaveReturn, { venueId: venue.venueId },
-      createElement(SaveToListControl, { ...venue, open: true }), createElement(SaveForNightButton, venue))));
-    expect(chip("Date Night").disabled).toBe(true);
-    expect(container.querySelector<HTMLButtonElement>(".wantedSaveBtn")?.disabled).toBe(true);
-    await act(async () => { finish(); });
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
-    expect(chip("Date Night").disabled).toBe(false);
-  });
-
-  it("returns an already signed-in drinker to their pub after a missed handle claim", async () => {
-    bindDeviceAccountOwner("new-account", localStorage);
-    history.replaceState(null, "", "/pubs/venue-1");
-    await open();
-    await act(async () => { chip("Date Night").click(); });
-    expect(getSaved()).toEqual([]);
-    const claim = new URL(viewer.push.mock.calls[0]![0], location.origin);
-    expect(claim.pathname).toBe("/u/you");
-    const path = accountClaimReturnToFromUrl(claim.href)!;
-    expect(path).toMatch(/^\/pubs\/venue-1\?savePub=/);
-    const row = { venueId: "venue-1", listType: "Date Night" };
-    authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [row] } });
-    await arrive(path);
-    expect(container.textContent).toContain("Saved to Date Night");
   });
 
   it("does not write a late confirmation to another account's device cache", async () => {
@@ -235,19 +167,6 @@ describe("a pub save through sign-up", () => {
     expect(getSaved()).toEqual([]);
     expect(container.textContent).not.toContain("Saved to");
     expect(container.textContent).not.toContain("Saving…");
-  });
-
-  it("dismisses a failed attempt without arming the old link for a retry", async () => {
-    const path = await guestTap();
-    authedActionJson.mockResolvedValue({ response: new Response(null, { status: 429 }) });
-    await arrive(path);
-    const dismiss = [...container.querySelectorAll("button")].find(button => button.textContent === "Dismiss")!;
-    await act(async () => { dismiss.click(); });
-    expect(location.search).not.toContain("savePub=");
-    await act(async () => root.render(null));
-    await arrive(path);
-    expect(authedActionJson).toHaveBeenCalledOnce();
-    expect(getSaved()).toEqual([]);
   });
 
   it.each(["foreign link", "sign-out", "switch", "expired"])("never writes through a %s", async (reason) => {

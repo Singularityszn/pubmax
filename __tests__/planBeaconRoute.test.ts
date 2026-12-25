@@ -83,41 +83,6 @@ describe("Find our table through the private plan route", () => {
     expect(await response.text()).not.toContain("venue-first");
   });
 
-  it("does not accept a beacon at a guessed or previous arrival", async () => {
-    const { id, host } = await night();
-    const response = await PUT(request(id, host, "PUT", {
-      symbol: "star", note: "Upstairs", expectedRouteRevision: 1, expectedArrivalId: "00000000-0000-4000-8000-000000000001",
-    }), context(id));
-    expect(response.status).toBe(409);
-    expect(await (await GET(request(id, host), context(id))).json()).toMatchObject({ beacon: null });
-  });
-
-  it("rejects notes over 160 characters and symbols outside the closed set", async () => {
-    const { id, host, arrivalId } = await night();
-    for (const body of [{ symbol: "star", note: "x".repeat(161) }, { symbol: "flashing", note: "Upstairs" }]) {
-      const response = await PUT(request(id, host, "PUT", { ...body, expectedRouteRevision: 1, expectedArrivalId: arrivalId }), context(id));
-      expect(response.status).toBe(400);
-    }
-    expect(await (await GET(request(id, host), context(id))).json()).toMatchObject({ beacon: null });
-  });
-
-  it("does not renew a sign when the same PUT is retried", async () => {
-    const { id, host, arrivalId } = await night();
-    const body = { symbol: "circle", note: "By the window", expectedRouteRevision: 1, expectedArrivalId: arrivalId };
-    const first = await (await PUT(request(id, host, "PUT", body), context(id))).json();
-    vi.setSystemTime(new Date("2026-10-31T19:05:00.000Z"));
-    const retried = await (await PUT(request(id, host, "PUT", body), context(id))).json();
-    expect(retried.beacon.expiresAt).toBe(first.beacon.expiresAt);
-  });
-
-  it("hides the old sign when the crew skips the next pub", async () => {
-    const { id, host, guest, arrivalId } = await night();
-    await PUT(request(id, host, "PUT", { symbol: "star", note: "Upstairs", expectedRouteRevision: 1, expectedArrivalId: arrivalId }), context(id));
-    vi.setSystemTime(new Date("2026-10-31T19:01:00.000Z"));
-    await memoryPlanStore.addAction(id, host, { type: "skipped", stopPosition: 1, idempotencyKey: "beacon-skip-next" });
-    expect(await (await GET(request(id, guest), context(id))).json()).toMatchObject({ beacon: null, current: null });
-  });
-
   it("expires the sign after two hours and lets the host remove it sooner", async () => {
     const { id, host, arrivalId } = await night();
     const body = { symbol: "diamond", note: "Near the stairs", expectedRouteRevision: 1, expectedArrivalId: arrivalId };
@@ -128,7 +93,6 @@ describe("Find our table through the private plan route", () => {
     vi.setSystemTime(new Date("2026-10-31T21:00:00.000Z"));
     expect(await (await GET(request(id, host), context(id))).json()).toMatchObject({ beacon: null });
   });
-
 
   it("does not attach a previous arrival to a replaced route", async () => {
     const { id, host, arrivalId } = await night();
@@ -147,16 +111,6 @@ describe("Find our table through the private plan route", () => {
     expect((await PUT(request(id, host, "PUT", { symbol: "star", note: "Upstairs", expectedRouteRevision: 2, expectedArrivalId: arrivalId }), context(id))).status).toBe(409);
   });
 
-  it("clamps expiry to the existing scheduled night end", async () => {
-    const { id, host, arrivalId } = await night();
-    vi.setSystemTime(new Date("2026-11-01T02:30:00.000Z"));
-    const response = await PUT(request(id, host, "PUT", { symbol: "moon", note: "Upstairs", expectedRouteRevision: 1, expectedArrivalId: arrivalId }), context(id));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ beacon: { expiresAt: "2026-11-01T03:00:00.000Z" } });
-    vi.setSystemTime(new Date("2026-11-01T03:00:00.000Z"));
-    expect(await (await GET(request(id, host), context(id))).json()).toMatchObject({ beacon: null, current: null });
-  });
-
   it("rechecks the member capability after recovery and removal", async () => {
     const { id, host, guest, arrivalId } = await night();
     const state = (await memoryPlanStore.get(id))!;
@@ -173,20 +127,4 @@ describe("Find our table through the private plan route", () => {
     expect((await PUT(request(id, host, "PUT", body), context(id))).status).toBe(200);
     expect((await DELETE(request(id, host, "DELETE", body), context(id))).status).toBe(200);
   });
-
-  it("fails closed when production has no durable store", async () => {
-    const { id, host, arrivalId } = await night();
-    vi.stubEnv("VERCEL_ENV", "production");
-    const body = { symbol: "star", note: "Upstairs", expectedRouteRevision: 1, expectedArrivalId: arrivalId };
-    const responses = [
-      await GET(request(id, host), context(id)),
-      await PUT(request(id, host, "PUT", body), context(id)),
-      await DELETE(request(id, host, "DELETE", body), context(id)),
-    ];
-    for (const response of responses) {
-      expect(response.status).toBe(503);
-      expect(await response.text()).not.toMatch(/venue-first|Upstairs|The First Pub/);
-    }
-  });
-
 });

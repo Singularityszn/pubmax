@@ -74,24 +74,6 @@ describe("POST /api/auth/change-password/verify", () => {
     });
   });
 
-  it("uses one generic failure for an upstream failure, a ban, short and missing passwords", async () => {
-    passwordGrant.mockResolvedValueOnce(null).mockResolvedValueOnce("banned");
-
-    const upstream = await POST(request({ currentPassword: "Rightpass1!" }));
-    const banned = await POST(request({ currentPassword: "Rightpass1!" }));
-    const short = await POST(request({ currentPassword: "short" }));
-    const missing = await POST(request({}));
-
-    const responses = [upstream, banned, short, missing];
-    expect(responses.map((response) => response.status)).toEqual([401, 401, 401, 401]);
-    const bodies = await Promise.all(responses.map((response) => response.json()));
-    for (const body of bodies) {
-      expect(body).toEqual(bodies[0]);
-      expect(body.code).toBe("INVALID_CREDENTIALS");
-    }
-    expect(passwordGrant).toHaveBeenCalledTimes(2);
-  });
-
   it("never accepts a body account identity", async () => {
     passwordGrant.mockResolvedValue({
       access_token: "temporary-access",

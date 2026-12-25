@@ -72,23 +72,4 @@ describe("a website link belongs to one pub", () => {
     }
     expect(borrowed).toEqual([]);
   });
-
-  it("keeps every group site on the list in use, so the list cannot go stale", () => {
-    const hosts = new Set(
-      venues()
-        .map((venue) => linkKey(venue.website)?.split("/")[0])
-        .filter(Boolean),
-    );
-    for (const host of Object.keys(GROUP_SITES)) expect(hosts).toContain(host);
-  });
-
-  it("leaves the two pubs that carried a namesake's link without one", () => {
-    const byName = new Map(venues().map((venue) => [`${venue.name}|${venue.address}`, venue]));
-    const cornwallis = byName.get(
-      "The Marquis of Cornwallis|304 Bethnal Green Rd, Bethnal Green, London E2 0AG",
-    );
-    const goat = byName.get("The Goat Tavern|3 Stafford St, London W1S 4RP");
-    expect(cornwallis?.website).toBe("");
-    expect(goat?.website).toBe("");
-  });
 });

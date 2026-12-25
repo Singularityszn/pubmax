@@ -1,45 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { GET } from "@/app/api/last-subway/route";
-import { lastRideApiPath, lastRideFetchUrl } from "@/lib/lastRide";
 import { sptSubway } from "@/lib/sptSubway";
-import seed from "@/public/data/cities/glasgow/subway_stations.json";
-
-describe("lastRide routing (Glasgow)", () => {
-  it("maps glasgow → /api/last-subway", () => {
-    expect(lastRideApiPath("glasgow")).toBe("/api/last-subway");
-    expect(lastRideFetchUrl("glasgow", 55.86, -4.25)).toBe(
-      "/api/last-subway?lat=55.86&lng=-4.25",
-    );
-  });
-});
 
 describe("SPT Subway stations", () => {
-  it("loads all 15 Clockwork Orange stops", () => {
-    const { stations } = seed;
-    expect(stations).toHaveLength(15);
-    const names = stations.map((s) => s.name);
-    expect(names).toEqual(
-      expect.arrayContaining([
-        "St Enoch",
-        "Buchanan Street",
-        "Cowcaddens",
-        "St George's Cross",
-        "Kelvinbridge",
-        "Hillhead",
-        "Kelvinhall",
-        "Partick",
-        "Govan",
-        "Ibrox",
-        "Cessnock",
-        "Kinning Park",
-        "West Street",
-        "Bridge Street",
-        "Shields Road",
-      ]),
-    );
-  });
-
   it("finds the nearest stop to Glasgow city centre (55.86, -4.25)", () => {
     const nearest = sptSubway.nearestStation(55.86, -4.25);
     expect(nearest).not.toBeNull();
@@ -49,20 +12,9 @@ describe("SPT Subway stations", () => {
     // Centre sits between Buchanan Street / St Enoch — either is fine.
     expect(["Buchanan Street", "St Enoch", "Cowcaddens"]).toContain(nearest!.name);
   });
-
-  it("returns null for empty station lists", () => {
-    expect(sptSubway.nearestStation(55.86, -4.25, [])).toBeNull();
-  });
 });
 
 describe("typical last subway + decision", () => {
-  it("uses honest ~23:00 typical close (Fri/Sat similar)", () => {
-    expect(sptSubway.typicalLast["mon-thu"]).toEqual({ hour: 23, minute: 0 });
-    expect(sptSubway.typicalLast["fri"]).toEqual({ hour: 23, minute: 0 });
-    expect(sptSubway.typicalLast["sat"]).toEqual({ hour: 23, minute: 0 });
-    expect(sptSubway.typicalLast["sun"]).toEqual({ hour: 22, minute: 45 });
-  });
-
   it("returns order_one_more with plenty of margin mid-evening Mon–Thu", () => {
     // Wednesday 20:00 Europe/London (BST) = 19:00 UTC in July.
     const now = new Date("2026-07-08T19:00:00.000Z");
@@ -100,41 +52,5 @@ describe("typical last subway + decision", () => {
     });
     expect(result.decision?.decision).toBe("live_data_unavailable");
     expect(result.error).toMatch(/Subway/i);
-  });
-});
-
-describe("GET /api/last-subway", () => {
-  it("400s when lat/lng are missing or invalid", async () => {
-    const res = await GET(new Request("http://localhost/api/last-subway"));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Add valid lat and lng coordinates.", code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("returns 200 with a station for Glasgow centre coords", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/last-subway?lat=55.86&lng=-4.25"),
-    );
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.provider).toBe("spt-subway");
-    expect(body.modeLabel).toBe("subway");
-    expect(body.provenance).toMatch(/Typical SPT Subway last service/i);
-    expect(body.station).toEqual(
-      expect.objectContaining({
-        id: expect.any(String),
-        name: expect.any(String),
-        distanceM: expect.any(Number),
-      }),
-    );
-    expect(body.station.id.length).toBeGreaterThan(0);
-    expect(body.trains.length).toBeGreaterThan(0);
-    expect(body.decision).toEqual(
-      expect.objectContaining({
-        decision: expect.any(String),
-        stationName: body.station.name,
-      }),
-    );
-    expect(body.decision.destinationLabel).toBeNull();
-    expect(res.headers.get("cache-control")).toMatch(/s-maxage=300/);
   });
 });

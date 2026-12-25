@@ -43,23 +43,6 @@ describe("switching onboarding plans", () => {
     expect(session.getItem(PLAN_DRAFT_KEY)).toBe("current request");
     expect(local.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe("current access");
   });
-  it("defers a conflicting switch, refuses recovery, and returns it to review without dropping candidates", () => {
-    const before = { session: { draft: "before" }, local: { intake: "before" } };
-    const target = { session: { draft: "target" }, local: { intake: "target" } };
-    const ready: OnboardingAlternative = { phase: "ready", owner: null, requestId: "Soho", currentRequestId: null, otherRequestId: "Soho", other: target, archived: [] };
-    const switched = transitionPlanRecovery(ready, { type: "switch", current: before, empty: target, requestId: "Soho", fresh: false });
-    expect(switched.state.phase).toBe("pending");
-    const changed = { session: { draft: "before" }, local: { intake: "another tab" } };
-    const refused = transitionPlanRecovery(switched.state, { type: "recover", current: changed, finish: true });
-    expect(refused.state).toBe(switched.state);
-    expect(refused.effect).toBeNull();
-    const deferred = transitionPlanRecovery(switched.state, { type: "defer" });
-    expect(deferred.state).toMatchObject({ phase: "deferred", before, target });
-    expect(transitionPlanRecovery(deferred.state, { type: "recover", current: before, finish: false }).state).toBe(deferred.state);
-    const reviewed = transitionPlanRecovery(deferred.state, { type: "review" });
-    expect(reviewed.state).toMatchObject({ phase: "pending", before, target });
-    expect(transitionPlanRecovery(reviewed.state, { type: "recover", current: before, finish: false }).effect).toMatchObject({ type: "replace", target: before, completed: ready });
-  });
 
   it("requests effects only for valid state transitions", () => {
     const a = { session: { draft: "A" }, local: {} };

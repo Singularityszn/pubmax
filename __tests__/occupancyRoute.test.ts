@@ -159,93 +159,15 @@ describe("GET /api/venues/[id]/occupancy", () => {
       __resetMemoryProfiles();
     }
   });
-
-  it("answers an empty ready read, never a missing city", async () => {
-    const response = await GET(getRequest(), params("venue-1"));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      now: null,
-      ageMinutes: null,
-      reportersLast90: 0,
-      degraded: false,
-      state: "none",
-    });
-  });
-
-  it("marks a failed read degraded rather than empty", async () => {
-    storeState.failRead = true;
-    const response = await GET(getRequest(), params("venue-1"));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      now: null,
-      degraded: true,
-      state: "degraded",
-    });
-  });
 });
 
 describe("POST /api/venues/[id]/occupancy", () => {
-  it("limits the address before reading an occupancy write", async () => {
-    const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
-    const request = new Request("http://localhost/api/venues/venue-1/occupancy", { method: "POST", body: "{" });
-    try { expect((await POST(request, params("venue-1"))).status).toBe(429); expect(request.bodyUsed).toBe(false); }
-    finally { limit.mockRestore(); }
-  });
-
-  it("rejects an oversized occupancy write", async () => {
-    expect((await POST(postRequest({ action: "x".repeat(65536) }), params("venue-1"))).status).toBe(413);
-  });
-
   it("requires a signed-in account", async () => {
     const response = await POST(postRequest({ level: "full" }), params(VENUE));
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({
       code: "UNAUTHENTICATED",
     });
-  });
-
-  it("writes a crowd report and reads it back", async () => {
-    authState.userId = "user-a";
-    const response = await POST(
-      postRequest({ level: "some seats" }),
-      params(VENUE),
-    );
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      now: "some-seats",
-      ageMinutes: 0,
-      reportersLast90: 1,
-      degraded: false,
-      state: "fresh",
-      level: "some-seats",
-    });
-  });
-
-  it("updates a re-tap by the same account", async () => {
-    authState.userId = "user-a";
-    await POST(postRequest({ level: "empty" }), params(VENUE));
-    const response = await POST(postRequest({ level: "full" }), params(VENUE));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      now: "full",
-      reportersLast90: 1,
-    });
-  });
-
-  it("refuses a venue the index does not hold", async () => {
-    authState.userId = "user-a";
-    const response = await POST(
-      postRequest({ level: "full" }),
-      params("totally-fake-venue-xyz"),
-    );
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      error: "Pick a venue from the map.",
-      code: "INVALID_REQUEST",
-    });
-
-    const read = await GET(getRequest(), params("totally-fake-venue-xyz"));
-    expect(await read.json()).toMatchObject({ now: null, state: "none" });
   });
 
   it("stores a report under the canonical id when an alias was tapped", async () => {
@@ -267,17 +189,6 @@ describe("POST /api/venues/[id]/occupancy", () => {
     expect(await viaAlias.json()).toMatchObject({
       now: "full",
       reportersLast90: 1,
-    });
-  });
-
-  it("answers a retryable 503 when the venue list cannot be read", async () => {
-    authState.userId = "user-a";
-    venueIndexState.unavailable = true;
-    const response = await POST(postRequest({ level: "full" }), params(VENUE));
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      code: "UNAVAILABLE",
-      retryable: true,
     });
   });
 

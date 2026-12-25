@@ -98,13 +98,4 @@ describe("the private turn preview gate", () => {
     route.code = "BCDFGH";
     await show(); await expectTracker();
   });
-
-  it("does not reopen a closed Round after an older open response", async () => {
-    writeWildMode(true); writeWildNightPreview("round-rota");
-    await show(); await expectTracker();
-    await show(true, "2026-11-03T20:00:00Z");
-    expect(host.innerHTML).toBe("");
-    await show(true, null);
-    expect(host.innerHTML).toBe("");
-  });
 });

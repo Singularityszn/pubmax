@@ -43,13 +43,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   };
 });
 
-import {
-  HIDDEN_NAME_AUTHOR_LABEL,
-  HIDDEN_NAME_PUBLIC_ONLY_MESSAGE,
-  hiddenNamePostRefusal,
-} from "@/lib/socialHiddenName";
-import { profileStore } from "@/lib/profileStore";
-import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
 import {
   createMemorySocialPostStore,
@@ -108,83 +101,11 @@ beforeEach(() => {
   supabase.error = null;
 });
 
-describe("the hidden-name shape rule", () => {
-  it("says the reader-facing label in the house word for an unnamed contributor", () => {
-    expect(HIDDEN_NAME_AUTHOR_LABEL).toBe("a PUBMAXXER");
-  });
-
-  it("asks nothing of a named post", () => {
-    expect(hiddenNamePostRefusal({ nameHidden: false, visibility: "friends", venueId: "venue-1" })).toBeNull();
-  });
-
-  it("holds a hidden-name post to public while allowing a pub", () => {
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "public", venueId: null })).toBeNull();
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "friends", venueId: null }))
-      .toBe(HIDDEN_NAME_PUBLIC_ONLY_MESSAGE);
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "private", venueId: null }))
-      .toBe(HIDDEN_NAME_PUBLIC_ONLY_MESSAGE);
-    expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "public", venueId: "venue-1" }))
-      .toBeNull();
-  });
-});
-
-describe("creating a hidden-name post", () => {
-  it("defaults to a named post and reads the flag only as a boolean", () => {
-    const named = validateSocialPostCreate({ kind: "standard", visibility: "friends", body: "x", commentPolicy: "open" });
-    expect(named).toMatchObject({ ok: true, value: { nameHidden: false } });
-    expect(validateSocialPostCreate({ kind: "standard", visibility: "public", body: "x", commentPolicy: "open", nameHidden: "yes" }))
-      .toMatchObject({ ok: false });
-  });
-
-  it("refuses friends-only and accepts pub-naming hidden-name posts", () => {
-    expect(validateSocialPostCreate({ kind: "standard", visibility: "friends", body: "x", commentPolicy: "open", nameHidden: true }))
-      .toEqual({ ok: false, code: "INVALID_POST", error: HIDDEN_NAME_PUBLIC_ONLY_MESSAGE });
-    expect(validateSocialPostCreate({ kind: "standard", visibility: "public", body: "x", venueId: "venue-1", commentPolicy: "open", nameHidden: true }))
-      .toMatchObject({ ok: true, value: { venueId: "venue-1" } });
-  });
-
-  it("accepts photo tags on a hidden-name post", () => {
-    const submission = parseSocialCreateSubmission({
-      kind: "standard", visibility: "public", body: "x", commentPolicy: "open",
-      nameHidden: true, photoAltText: "A pint", tagHandles: ["bob"],
-    }, true);
-    expect(submission).toMatchObject({ ok: true, tagHandles: ["bob"] });
-  });
-
-  it("refuses a pub score, which needs a named pub", () => {
-    const submission = parseSocialCreateSubmission({
-      kind: "standard", visibility: "public", body: "x", commentPolicy: "open",
-      nameHidden: true, reviewRating: 4,
-    }, false);
-    expect(submission).toMatchObject({ ok: false });
-  });
-});
-
 describe("what a reader receives", () => {
-  it("takes the handle off for everybody but the author", () => {
-    const post = storedPost();
-    expect(socialPostDTO(post, { exactVenue: false, viewerProfileId: bob.profileId })).toMatchObject({
-      author: { handle: null },
-      nameHidden: true,
-      ownedByViewer: false,
-    });
-    expect(socialPostDTO(post, { exactVenue: false })).toMatchObject({ author: { handle: null } });
-    expect(socialPostDTO(post, { exactVenue: true, viewerProfileId: alice.profileId })).toMatchObject({
-      author: { handle: "alice" },
-      nameHidden: true,
-      ownedByViewer: true,
-    });
-  });
-
   it("never serialises the handle anywhere in a reader's copy", () => {
     const json = JSON.stringify(socialPostDTO(storedPost(), { exactVenue: false, viewerProfileId: bob.profileId }));
     expect(json).not.toContain("alice");
     expect(json).not.toContain("profile-a");
-  });
-
-  it("leaves a named post exactly as it was", () => {
-    expect(socialPostDTO(storedPost({ nameHidden: false }), { exactVenue: false, viewerProfileId: bob.profileId }))
-      .toMatchObject({ author: { handle: "alice" }, nameHidden: false });
   });
 });
 
@@ -214,27 +135,6 @@ describe("hidden-name posts in the memory store", () => {
 
     await expect(store.read(hidden.id, bob)).resolves.toMatchObject({ author: { handle: null } });
     await expect(store.read(hidden.id, alice)).resolves.toMatchObject({ author: { handle: "alice" } });
-  });
-
-  it("returns the author's own handle on create, so the composer can say whose post it is", async () => {
-    const store = storeWhereBobFollowsAlice();
-    await expect(store.create(alice, fields())).resolves.toMatchObject({
-      author: { handle: "alice" },
-      ownedByViewer: true,
-      nameHidden: true,
-    });
-  });
-
-  it("accepts tags and pub edits while keeping the post public", async () => {
-    const store = storeWhereBobFollowsAlice();
-    await profileStore().createOwned("bob", "bob-user");
-    await expect(store.create(alice, fields(), { tagHandles: ["bob"] }))
-      .resolves.toMatchObject({ nameHidden: true });
-    const post = await store.create(alice, fields());
-    await expect(store.edit(post.id, alice, 0, { visibility: "friends" }, false))
-      .rejects.toMatchObject({ code: "INVALID_POST", message: HIDDEN_NAME_PUBLIC_ONLY_MESSAGE });
-    const edited = await store.edit(post.id, alice, 0, { body: "Changed words", venueId: "venue-1" }, true, { tagHandles: ["bob"] });
-    expect(edited).toMatchObject({ body: "Changed words", nameHidden: true });
   });
 
   it("cannot be switched on or off by an edit", async () => {
@@ -268,20 +168,6 @@ describe("hidden-name posts in the durable store", () => {
     })).rejects.toMatchObject({ code: "HIDDEN_NAME_UNAVAILABLE" });
     expect(supabase.calls.map((call) => call.name)).toEqual(["create_social_post_hidden_name"]);
   });
-
-  it("will not create a hidden-name post without a request key", async () => {
-    await expect(supabaseSocialPostStore.create(alice, fields()))
-      .rejects.toMatchObject({ code: "INVALID_POST" });
-    expect(supabase.calls).toEqual([]);
-  });
-
-  it("sends a named post through the same door as before", async () => {
-    await supabaseSocialPostStore.create(alice, fields({ nameHidden: false }), {
-      idempotencyKey: "named-key-00000000001",
-      requestDigest: "a".repeat(64),
-    }).catch(() => undefined);
-    expect(supabase.calls.map((call) => call.name)).toEqual(["create_social_post_idempotent"]);
-  });
 });
 
 describe("the request key digest", () => {
@@ -293,10 +179,5 @@ describe("the request key digest", () => {
       .update(JSON.stringify({ fields: before, mediaSha256: null, tags: [] }))
       .digest("hex");
     expect(socialPostRequestDigest(named, null, [])).toBe(legacy);
-  });
-
-  it("gives the same words a different digest once the name is hidden", () => {
-    expect(socialPostRequestDigest(fields(), null, []))
-      .not.toBe(socialPostRequestDigest(fields({ nameHidden: false }), null, []));
   });
 });

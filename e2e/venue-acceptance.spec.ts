@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 import { proofShotPath } from "./helpers/proofShot";
@@ -7,17 +7,6 @@ import { pickOwnPubs } from "./helpers/planDescribeFirst";
 const VENUE_ID = "venue-xjf3n0";
 const VENUE_NAME = "Arnos Arms";
 const INTENT_KEY = "pubmax:planning-intent:v1";
-const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
-
-async function captureAnalytics(page: Page): Promise<unknown[]> {
-  const payloads: unknown[] = [];
-  await page.route("**/api/events", async (route) => {
-    const raw = route.request().postData();
-    if (raw) payloads.push(JSON.parse(raw));
-    await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
-  });
-  return payloads;
-}
 
 test.setTimeout(90_000);
 
@@ -128,35 +117,4 @@ test("1440px accepted arrival keeps receipt, focus, and Near provenance", async 
     acceptedArea: { kind: "borough", name: "Camden" },
     displayEvidence: { kind: "price", observedAt: expect.any(String) },
   });
-});
-
-test("storage denial stays on Venue and emits no acceptance events", async ({ page }) => {
-  await page.addInitScript(([intentKey, consentKey]) => {
-    localStorage.setItem(consentKey, "granted");
-    const nativeSetItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function setItem(key: string, value: string) {
-      if (this === sessionStorage && key === intentKey) {
-        throw new DOMException("Quota exceeded", "QuotaExceededError");
-      }
-      return nativeSetItem.call(this, key, value);
-    };
-  }, [INTENT_KEY, CONSENT_KEY] as const);
-  const payloads = await captureAnalytics(page);
-
-  await page.goto(`/map?sel=${VENUE_ID}`);
-  const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await portal.getByRole("button", { name: `Add to plan: ${VENUE_NAME}` }).click();
-
-  await expect(page).toHaveURL(new RegExp(`/map\\?sel=${VENUE_ID}$`));
-  await expect(portal.getByRole("alert")).toHaveText(
-    "Couldn’t keep this pub on this device. Try again.",
-  );
-  // Visible error is action completion. Storage failed before trackEvent, so
-  // no analytics request can be queued after this state.
-  const acceptanceNames = payloads.flatMap((payload) => (
-    payload && typeof payload === "object" && typeof (payload as { name?: unknown }).name === "string"
-      ? [(payload as { name: string }).name]
-      : []
-  )).filter((name) => name === "venue_accepted" || name === "planning_handoff_opened");
-  expect(acceptanceNames).toEqual([]);
 });

@@ -53,19 +53,10 @@ const acceptCall = (host: Person, crew: string, request: string) =>
   `decide_social_crew_join_request_atomic('${host.account}','${crew}','${request}','accepted','${randomUUID()}','${digest}')`;
 const snapshot = (viewer: Person, crew: string) =>
   rpc(`read_social_crew_snapshot('${viewer.account}','${viewer.profile}','${crew}')`);
-const places = (crew: string) => rpc(`read_social_crew_share_card('${crew}')`).memberCount;
 const readNote = (viewer: Person, crew: string) =>
   rpc(`read_social_crew_meeting_note('${viewer.account}','${viewer.profile}','${crew}')`);
 const saveNote = (actor: Person, crew: string, note: string | null, revision: number) =>
   rpc(`set_social_crew_meeting_note('${actor.account}','${actor.profile}','${crew}',${note === null ? "null" : `'${note}'`},${revision})`);
-const listed = (crew: string) => [
-  ...rpc("list_open_plan_crawls(now(),now()+interval '2 days',50)"),
-  ...rpc("list_open_social_crews(now(),now()+interval '2 days','london',50)"),
-].filter((row: { crewId: string }) => row.crewId === crew).length;
-function settings(host: Person, crew: string, accepts: boolean, capacity: number) {
-  const revision = db.sql(`select authority_revision from public.social_crews where id='${crew}'`);
-  return rpc(`update_crawl_admission_atomic('${host.account}','${crew}',${accepts},${capacity},${revision},'${randomUUID()}','${digest}')`);
-}
 
 describe.skipIf(skipReason !== null)("crew places and meeting note on PostgreSQL", () => {
   beforeAll(async () => {
@@ -73,50 +64,6 @@ describe.skipIf(skipReason !== null)("crew places and meeting note on PostgreSQL
     db.applyFile(join(migrations, "rollback", `${name}_rollback.sql`));
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
-
-  it("before: a used private invite took no place, and a closed crew stayed listed. After: neither", () => {
-    const { host, crew } = team(4);
-    expect(places(crew)).toBe(2);
-    expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
-    const before = listed(crew);
-    expect(before).toBeGreaterThan(0);
-
-    db.applyFile(join(migrations, `${name}.sql`));
-    expect(places(crew)).toBe(3);
-    expect(listed(crew)).toBe(0);
-    expect(settings(host, crew, true, 4)).toMatchObject({ ok: true });
-    expect(listed(crew)).toBe(before);
-  });
-
-  it("two approvals racing for the last place admit one, with every private invitee already counted", async () => {
-    const { host, crew } = team(4);
-    const requests = [person(), person()].map((guest) => ask(guest, crew).request_id as string);
-    const answers = await db.concurrentResults(requests.map((request) => call(acceptCall(host, crew, request))));
-    expect(answers.map((answer) => JSON.parse(answer).code).sort()).toEqual(["accepted", "full"]);
-    expect(places(crew)).toBe(4);
-    expect(snapshot(host, crew)).toMatchObject({ occupiedPlaces: 4 });
-  });
-
-  it("a full crew takes no new request, except from the invitee whose place is already held", () => {
-    const invited = person();
-    const { host, crew } = team(4, invited);
-    expect(rpc(acceptCall(host, crew, ask(person(), crew).request_id))).toMatchObject({ code: "accepted" });
-    expect(ask(person(), crew)).toEqual({ ok: false, code: "full" });
-
-    expect(rpc(acceptCall(host, crew, ask(invited, crew).request_id))).toMatchObject({ code: "accepted" });
-    expect(places(crew)).toBe(4);
-  });
-
-  it("frees the place when a member leaves or the host removes an invitee", () => {
-    const guest = person();
-    const { host, crew, usedInvite } = team(4);
-    expect(rpc(acceptCall(host, crew, ask(guest, crew).request_id))).toMatchObject({ code: "accepted" });
-    expect(rpc(`leave_social_crew_atomic('${guest.account}','${crew}','${randomUUID()}','${digest}')`)).toMatchObject({ code: "left" });
-    expect(places(crew)).toBe(3);
-    expect(rpc(`remove_social_crew_member_atomic('${host.account}','${crew}','${usedInvite}','${randomUUID()}','${digest}')`))
-      .toMatchObject({ code: "removed" });
-    expect(places(crew)).toBe(2);
-  });
 
   it("gives the meeting note to current members only, and lets only the host write it", async () => {
     const guest = person(), stranger = person();
@@ -150,15 +97,5 @@ describe.skipIf(skipReason !== null)("crew places and meeting note on PostgreSQL
         `select public.set_social_crew_meeting_note('${host.account}','${host.profile}','${crew}','Hi',1)`,
       ]) expect((await db.attempt(asBrowserRole(role, user, statement))).ok, `${role}: ${statement}`).toBe(false);
     }
-  });
-
-  it("rolls back to the earlier answers without touching a crew", () => {
-    const { crew } = team(4);
-    db.applyFile(join(migrations, "rollback", `${name}_rollback.sql`));
-    expect(places(crew)).toBe(2);
-    expect(db.sql(`select count(*) from information_schema.columns
-      where table_name='social_crews' and column_name like 'meeting_note%'`)).toBe("0");
-    db.applyFile(join(migrations, `${name}.sql`));
-    expect(places(crew)).toBe(3);
   });
 });

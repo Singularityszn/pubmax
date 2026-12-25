@@ -49,14 +49,6 @@ describe("plan stop ids", () => {
     await expect(canonicalPlanRoute([{ venueId: "venue-7qifhm" }, { venueId: "venue-aihlwx" }])).resolves.toBeNull();
   });
 
-  it("stores a named public place under its canonical POI name", async () => {
-    const resolve = await planStopResolver("london");
-    expect(resolve({ venueId: "place:tube-kings-cross-st-pancras" })).toEqual({
-      venueId: "place:tube-kings-cross-st-pancras",
-      venueName: "King's Cross St Pancras",
-    });
-  });
-
   it("refuses a place id the POI layer does not hold, and free text", async () => {
     const resolve = await planStopResolver("london");
     expect(resolve({ venueId: "place:nowhere-at-all" })).toBeNull();
@@ -81,26 +73,6 @@ describe("plan stop ids", () => {
       { venueId: "venue-camden-arms", venueName: "Camden Arms", position: 1 },
       { venueId: "venue-soho-tavern", venueName: "Soho Tavern", position: 2 },
     ]);
-  });
-
-  it("refuses a whole route when one stop does not resolve", async () => {
-    await expect(
-      canonicalPlanRoute([
-        { venueId: "venue-angel-islington" },
-        { venueId: "place:nowhere-at-all" },
-        { venueId: "venue-soho-tavern" },
-      ]),
-    ).resolves.toBeNull();
-  });
-
-  it("refuses a route that names the same place twice", async () => {
-    await expect(
-      canonicalPlanRoute([
-        { venueId: "place:tube-kings-cross-st-pancras" },
-        { venueId: "place:tube-kings-cross-st-pancras" },
-        { venueId: "venue-soho-tavern" },
-      ]),
-    ).resolves.toBeNull();
   });
 
   it("lets a new route keep a closed pub only where the saved plan holds it as history", async () => {

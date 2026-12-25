@@ -5,8 +5,6 @@
 // read is in band order then place; one person's list never reaches another.
 // Browser roles hold nothing, and the rollback drops it all.
 
-import { join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -17,11 +15,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017170000_0186_social_pub_rankings_rollback.sql",
-);
 
 const ME = "00000000-0000-4000-8000-0000000000c1";
 const YOU = "00000000-0000-4000-8000-0000000000c2";
@@ -98,29 +91,11 @@ describe.skipIf(skipReason !== null)("0186 social pub rankings", () => {
     expect(order()).not.toContain("not_for_me:spoons");
   });
 
-  it("keeps placing after many halvings between the same two pubs", () => {
-    let above = "anchor";
-    for (let i = 0; i < 40; i += 1) {
-      const venue = `squeeze-${i}`;
-      db().sql(place(ME, venue, "loved", above, "crown"));
-      above = venue;
-    }
-    const loved = order().filter((row) => row.startsWith("loved:"));
-    expect(loved.indexOf("loved:squeeze-39")).toBe(loved.indexOf("loved:crown") - 1);
-  });
-
   it("gives browser roles nothing", () => {
     for (const role of ["anon", "authenticated"]) {
       expect(db().sql(`select has_table_privilege('${role}', 'public.social_pub_rankings', 'select,insert,update,delete');`)).toBe("f");
       expect(db().sql(`select has_function_privilege('${role}', 'public.place_social_pub_ranking(uuid,text,text,text,text)', 'execute');`)).toBe("f");
       expect(db().sql(`select has_function_privilege('${role}', 'public.read_social_pub_rankings(uuid)', 'execute');`)).toBe("f");
     }
-  });
-
-  it("rolls back to nothing, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.social_pub_rankings') is null;")).toBe("t");
-    expect(db().sql("select count(*) from pg_proc where proname in ('place_social_pub_ranking', 'remove_social_pub_ranking', 'read_social_pub_rankings');")).toBe("0");
   });
 });

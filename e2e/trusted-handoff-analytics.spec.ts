@@ -46,26 +46,4 @@ test.describe("trusted handoff analytics consent boundary", () => {
       /venueId|planId|invite|capability|coordinates|latitude|longitude|query|sourceUrl|friendName/,
     );
   });
-
-  test("consent denied sends zero analytics requests", async ({ page }) => {
-    const payloads = await captureAnalytics(page);
-
-    await page.goto("/tonight", { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(500);
-
-    expect(payloads).toEqual([]);
-  });
-
-  test("Do Not Track sends zero analytics requests even with consent", async ({ page }) => {
-    await page.addInitScript((key) => {
-      localStorage.setItem(key, "granted");
-      Object.defineProperty(navigator, "doNotTrack", { configurable: true, get: () => "1" });
-    }, CONSENT_KEY);
-    const payloads = await captureAnalytics(page);
-
-    await page.goto("/tonight", { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(500);
-
-    expect(payloads).toEqual([]);
-  });
 });

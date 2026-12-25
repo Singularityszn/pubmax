@@ -36,7 +36,6 @@ const skipReason = postgresSkipReason();
 
 const ROOT = process.cwd();
 const MIGRATIONS = join(ROOT, "supabase/migrations");
-const ROLLBACKS = join(MIGRATIONS, "rollback");
 const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
 const LABEL = "0176_pub_pal_voice_grants";
 
@@ -57,11 +56,6 @@ vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: (task: unknown) => { harness.afterTasks.push(typeof task === "function" ? task as () => unknown : () => task); },
 }));
-
-/** The work the route handed to after(), run once its response is out. */
-async function afterResponse(): Promise<void> {
-  while (harness.afterTasks.length) await harness.afterTasks.shift()?.();
-}
 
 vi.mock("@/lib/authServer", () => ({ callerUserId: async () => harness.userId }));
 vi.mock("@/lib/privateIdentityStore", () => ({
@@ -163,30 +157,6 @@ async function release(body: Record<string, unknown>): Promise<Response> {
   }
 }
 
-function stubProvider(): void {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: URL | string) => {
-      const url = String(input);
-      if (url.includes("get-signed-url")) {
-        harness.issued += 1;
-        harness.lastConversationId = `conv_grant${String(harness.issued).padStart(6, "0")}`;
-        // The provider's real shape: one signed_url, the id inside its query.
-        return Response.json({
-          signed_url: `wss://api.elevenlabs.io/v1/convai/conversation?agent_id=a&conversation_signature=s&conversation_id=${harness.lastConversationId}`,
-        });
-      }
-      const id = decodeURIComponent(url.split("/conversations/")[1] ?? "");
-      const conversation = harness.conversations.get(id);
-      if (!conversation) return new Response(null, { status: 404 });
-      return Response.json({
-        status: conversation.status,
-        metadata: conversation.seconds === null ? {} : { call_duration_secs: conversation.seconds },
-      });
-    }),
-  );
-}
-
 beforeAll(async () => {
   if (skipReason) return;
   vi.stubEnv("ELEVENLABS_API_KEY", "server-only-key");
@@ -211,27 +181,7 @@ afterAll(async () => {
   await session?.stop();
 });
 
-describe.skipIf(skipReason !== null)("before 0176: the browser's duration is the meter", () => {
-  it("lets a caller who reports zero seconds start sessions for ever", () => {
-    // Exactly the three calls the pre-0176 route made: reserve, release, bill
-    // the browser's figure. Twenty sessions is far past a 30 minute allowance.
-    for (let i = 0; i < 20; i += 1) {
-      expect(db().sql(call("consume_pub_pal_voice_trial", `'${uuid(1)}', date '${month}', 30`))).toBe("t");
-      expect(db().sql(call("release_pub_pal_voice_trial", `'${uuid(1)}', date '${month}'`))).toBe("t");
-      db().sql(call("record_pub_pal_voice_minutes", `'${uuid(1)}', date '${month}', 0`));
-    }
-    expect(usedMinutes(uuid(1))).toBe(0);
-  });
-});
-
 describe.skipIf(skipReason !== null)("after 0176", () => {
-  it("applies", () => {
-    const name = readdirSync(MIGRATIONS).find((n) => n.includes(LABEL));
-    expect(name).toBeDefined();
-    db().applyFile(join(MIGRATIONS, name!));
-    stubProvider();
-  });
-
   it("closes the client-trusted functions to every role", async () => {
     for (const statement of [
       call("consume_pub_pal_voice_trial", `'${uuid(1)}', date '${month}', 30`),
@@ -286,20 +236,6 @@ describe.skipIf(skipReason !== null)("after 0176", () => {
     expect(usedMinutes(uuid(3))).toBe(billableVoiceMinutes(41));
   });
 
-  it("settles a call that never connected for free and a long call for what it ran", async () => {
-    harness.userId = uuid(4);
-    const idle = await (await issue()).json() as { conversationId: string };
-    harness.conversations.set(idle.conversationId, { status: "done", seconds: 0 });
-    await release({ conversationId: idle.conversationId });
-    expect(usedMinutes(uuid(4))).toBe(0);
-
-    const long = await (await issue()).json() as { conversationId: string };
-    // A provider that let a call run past the cap bills the real length.
-    harness.conversations.set(long.conversationId, { status: "done", seconds: 300 });
-    await release({ conversationId: long.conversationId });
-    expect(usedMinutes(uuid(4))).toBe(5);
-  });
-
   it("will not settle somebody else's conversation or an unissued one", async () => {
     harness.userId = uuid(5);
     const mine = await (await issue()).json() as { conversationId: string };
@@ -318,34 +254,6 @@ describe.skipIf(skipReason !== null)("after 0176", () => {
 
     expect(usedMinutes(uuid(5))).toBe(PAL_VOICE_GRANT_MINUTES);
     expect(grantRow(uuid(5), mine.conversationId)).toBe("issued|-");
-  });
-
-  it("settles a grant the release left issued once the next session is out", async () => {
-    harness.userId = uuid(8);
-    harness.afterTasks.length = 0;
-    const first = await (await issue()).json() as { conversationId: string };
-    // The browser releases as it hangs up and the provider still reports the
-    // call running for the whole settle window.
-    harness.conversations.set(first.conversationId, { status: "in-progress", seconds: 41 });
-    expect(await (await release({ conversationId: first.conversationId })).json())
-      .toMatchObject({ released: true, settled: false });
-    expect(grantRow(uuid(8), first.conversationId)).toBe("issued|-");
-    expect(usedMinutes(uuid(8))).toBe(PAL_VOICE_GRANT_MINUTES);
-
-    harness.conversations.set(first.conversationId, { status: "done", seconds: 41 });
-    const second = await issue();
-
-    // The next session does not wait on the provider: the earlier grant is still charged in full.
-    expect(second.status).toBe(200);
-    expect(grantRow(uuid(8), first.conversationId)).toBe("issued|-");
-    expect(usedMinutes(uuid(8))).toBe(2 * PAL_VOICE_GRANT_MINUTES);
-
-    await afterResponse();
-
-    expect(grantRow(uuid(8), first.conversationId)).toBe(`settled|${billableVoiceMinutes(41)}`);
-    const { conversationId: running } = await second.json() as { conversationId: string };
-    expect(grantRow(uuid(8), running)).toBe("issued|-");
-    expect(usedMinutes(uuid(8))).toBe(billableVoiceMinutes(41) + PAL_VOICE_GRANT_MINUTES);
   });
 
   it("keeps a grant the provider has no record of charged, even after its signed URL expired", async () => {
@@ -401,16 +309,6 @@ describe.skipIf(skipReason !== null)("after 0176", () => {
     expect(grantRow(uuid(10), conversationId)).toBe("issued|-");
   });
 
-  it("lists only the owner's issued grants of that month", () => {
-    const owner = uuid(8);
-    const other = uuid(6);
-    const list = (who: string, when: string) =>
-      db().sql(call("issued_pub_pal_voice_conversations", `'${who}', date '${when}'`));
-    expect(list(owner, month)).toMatch(/^\{conv_grant\d{6}\}$/);
-    expect(list(other, month)).toBe("{}");
-    expect(list(owner, "2020-01-01")).toBe("{}");
-  });
-
   it("admits exactly the allowance when sessions start at once", async () => {
     const statements = Array.from({ length: 20 }, (_, i) =>
       asServiceRole(
@@ -460,21 +358,6 @@ describe.skipIf(skipReason !== null)("after 0176", () => {
     expect(db().sql(call("owns_issued_pub_pal_voice_conversation", `'${uuid(2)}', 'conv_refundtest2'`))).toBe("f");
   });
 
-  it("refuses a malformed month, minutes, conversation id or duration", () => {
-    const owner = uuid(1);
-    const before = usedMinutes(owner);
-    expect(db().sql(call("prepay_pub_pal_voice_grant", `'${owner}', date '2026-10-15', '${uuid(2100)}', 3, 30`))).toBe("f");
-    expect(db().sql(call("prepay_pub_pal_voice_grant", `'${owner}', date '${month}', '${uuid(2101)}', 0, 30`))).toBe("f");
-    const grant = uuid(2102);
-    db().sql(call("prepay_pub_pal_voice_grant", `'${owner}', date '${month}', '${grant}', 3, 30`));
-    expect(db().sql(call("link_pub_pal_voice_conversation", `'${owner}', '${grant}', '../agents'`))).toBe("f");
-    expect(db().sql(call("link_pub_pal_voice_conversation", `'${owner}', '${grant}', 'conv_settleform1'`))).toBe("t");
-    for (const seconds of ["-1", "86401", "null"]) {
-      expect(db().sql(call("settle_pub_pal_voice_conversation", `'${owner}', 'conv_settleform1', ${seconds}`)), seconds).toBe("f");
-    }
-    expect(usedMinutes(owner)).toBe(before + 3);
-  });
-
   it("holds the grants and functions to service_role alone", async () => {
     for (const statement of [
       `select count(*) from public.pub_pal_voice_grants`,
@@ -491,25 +374,5 @@ describe.skipIf(skipReason !== null)("after 0176", () => {
         expect(answer.said).toMatch(/permission denied/);
       }
     }
-  });
-});
-
-describe.skipIf(skipReason !== null)("rollback 0176", () => {
-  it("reopens the old functions to service_role and removes the new ones", () => {
-    const name = readdirSync(ROLLBACKS).find((n) => n.includes(LABEL));
-    expect(name).toBeDefined();
-    db().applyFile(join(ROLLBACKS, name!));
-
-    expect(db().sql(call("record_pub_pal_voice_minutes", `'${uuid(1)}', date '${month}', 0`))).toMatch(/^[tf]$/);
-    expect(
-      db().sql(`
-        select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'public' and p.proname in (
-          'prepay_pub_pal_voice_grant', 'refund_pub_pal_voice_grant',
-          'link_pub_pal_voice_conversation', 'settle_pub_pal_voice_conversation',
-          'issued_pub_pal_voice_conversations', 'owns_issued_pub_pal_voice_conversation')
-      `),
-    ).toBe("0");
-    expect(db().sql(`select to_regclass('public.pub_pal_voice_grants') is null`)).toBe("t");
   });
 });

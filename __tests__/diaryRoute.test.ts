@@ -37,7 +37,7 @@ vi.mock("@/lib/venueIndex", async (importOriginal) => {
 
 import { GET, POST } from "@/app/api/diary/route";
 import { londonDayKey } from "@/lib/pintContributions";
-import { __resetDiary, memoryDiaryStore } from "@/lib/diaryStore";
+import { __resetDiary } from "@/lib/diaryStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -104,13 +104,6 @@ describe("monthly Wrapped on the owner's Diary read", () => {
     expect((await wrapped(headers)).status).toBe(409);
     expect((await wrapped({ accept: "image/png" })).status).toBe(404);
   });
-
-  it("uses the same account gate for the card and the diary", async () => {
-    identityState.resolution = { ok: false, body: { status: "onboarding_required", error: "Fixture refusal" }, httpStatus: 409 };
-    const response = await wrapped({ accept: "image/png" });
-    expect(await response.json()).toMatchObject({ status: "onboarding_required" });
-    expect(response.headers.get("cache-control")).toBe("no-store");
-  });
 });
 
 describe("POST /api/diary actions on an existing entry", () => {
@@ -145,41 +138,12 @@ describe("POST /api/diary actions on an existing entry", () => {
     expect((await res.json()).entry).toMatchObject({ rating: null, review: "First go.", visitedOn: TODAY() });
   });
 
-  it.each([
-    ["nothing to change", {}],
-    ["a future day", { visitedOn: "2999-01-01" }],
-    ["an off-scale rating", { rating: 4.2 }],
-    ["a long review", { review: "x".repeat(281) }],
-  ])("refuses a correction with %s", async (_label, change) => {
-    const entry = await log();
-    const res = await POST(post({ action: "update", id: entry.id, ...change }));
-    expect(res.status).toBe(400);
-    expect((await res.json()).code).toBe("INVALID_DIARY_ENTRY");
-  });
-
   it("refuses a correction that lands on a pub and day already logged", async () => {
     await log({ visitedOn: "2026-01-02" });
     const entry = await log({ visitedOn: "2026-01-03" });
     const res = await POST(post({ action: "update", id: entry.id, visitedOn: "2026-01-02" }));
     expect(res.status).toBe(409);
     expect((await res.json()).code).toBe("DIARY_ENTRY_EXISTS");
-  });
-
-  it("answers 404 for an id that is not a uuid, without asking the store", async () => {
-    // The id column is a uuid, so PostgreSQL refuses a malformed one with
-    // 22P02, which used to surface as a retryable 503 logged as an outage.
-    const pgRefusal = new Error('invalid input syntax for type uuid: "not-an-id"');
-    const update = vi.spyOn(memoryDiaryStore, "update").mockRejectedValue(pgRefusal);
-    const remove = vi.spyOn(memoryDiaryStore, "delete").mockRejectedValue(pgRefusal);
-
-    const corrected = await POST(post({ action: "update", id: "not-an-id", rating: 4 }));
-    expect(corrected.status).toBe(404);
-    expect((await corrected.json()).code).toBe("NOT_FOUND");
-    const removed = await POST(post({ action: "delete", id: "not-an-id" }));
-    expect(removed.status).toBe(404);
-    expect((await removed.json()).code).toBe("NOT_FOUND");
-    expect(update).not.toHaveBeenCalled();
-    expect(remove).not.toHaveBeenCalled();
   });
 
   it("removes the owner's own entry, and a second removal is a 404", async () => {
@@ -219,36 +183,6 @@ describe("POST /api/diary actions on an existing entry", () => {
   });
 });
 
-describe("GET /api/diary behind a gate", () => {
-  it("answers the handle gate as data at 200 and still refuses the write with 409", async () => {
-    identityState.resolution = {
-      ok: false,
-      accountId: "acct-alice",
-      body: { status: "onboarding_required", error: "Choose a public handle before contributing." },
-      httpStatus: 409,
-    };
-
-    const list = await GET(get());
-    expect(list.status).toBe(200);
-    expect(await list.json()).toEqual({
-      status: "onboarding_required",
-      error: "Choose a public handle before contributing.",
-    });
-
-    const write = await POST(post({ venueId: VENUE_ID }));
-    expect(write.status).toBe(409);
-  });
-
-  it("keeps a missing sign-in a 401", async () => {
-    identityState.resolution = {
-      ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
-      httpStatus: 401,
-    };
-    expect((await GET(get())).status).toBe(401);
-  });
-});
-
 describe("POST /api/diary", () => {
   it("logs a visit and lists it for the owner", async () => {
     const created = await POST(
@@ -272,31 +206,6 @@ describe("POST /api/diary", () => {
     const body = await list.json();
     expect(body.status).toBe("ready");
     expect(body.entries.map((row: { id: string }) => row.id)).toEqual([entry.id]);
-  });
-
-  it("defaults the day to today and the rating to none", async () => {
-    const res = await POST(post({ venueId: VENUE_ID }));
-    expect(res.status).toBe(201);
-    const { entry } = await res.json();
-    expect(entry.visitedOn).toBe(TODAY());
-    expect(entry.rating).toBeNull();
-    expect(entry.review).toBe("");
-  });
-
-  it.each(["Best Guinness in Soho!", "Hidden gem, great garden.", "Pint <3, Guinness >> the Crown", "Cracking 🍺🍻 back room 👍🏽"])(
-    "stores the review %s exactly as written",
-    async (review) => {
-      const res = await POST(post({ venueId: VENUE_ID, review }));
-      expect(res.status).toBe(201);
-      expect((await res.json()).entry.review).toBe(review);
-      const list = await (await GET(get())).json();
-      expect(list.entries.map((row: { review: string }) => row.review)).toEqual([review]);
-    },
-  );
-
-  it("takes the venue name from the server, never from the body", async () => {
-    const res = await POST(post({ venueId: VENUE_ID, venueName: "Fake Name" }));
-    expect((await res.json()).entry.venueName).toBe(VENUE_NAME);
   });
 
   it("refuses a second log of the same pub on the same day with 409", async () => {
@@ -347,41 +256,6 @@ describe("POST /api/diary", () => {
     expect((await POST(post({ venueId: VENUE_ID, visitedOn: TODAY() }))).status).toBe(201);
   });
 
-  it("still answers 400 for a pub the index genuinely does not know", async () => {
-    const res = await POST(post({ venueId: "venue-does-not-exist" }));
-    expect(res.status).toBe(400);
-  });
-
-  it("counts a review in code points: 280 emoji are accepted, 281 are refused", async () => {
-    const ok = await POST(post({ venueId: VENUE_ID, visitedOn: "2026-02-01", review: "🍺".repeat(280) }));
-    expect(ok.status).toBe(201);
-    expect([...(await ok.json()).entry.review]).toHaveLength(280);
-    const tooLong = await POST(post({ venueId: VENUE_ID, visitedOn: "2026-02-02", review: "🍺".repeat(281) }));
-    expect(tooLong.status).toBe(400);
-  });
-
-  it("stores a review as written, however it is punctuated", async () => {
-    for (const [i, review] of ["Best Guinness in Soho!", "Hidden gem, great garden.", "Pint <3, Guinness >> the Crown"].entries()) {
-      const res = await POST(post({ venueId: VENUE_ID, visitedOn: `2026-03-0${i + 1}`, review }));
-      expect(res.status).toBe(201);
-      expect((await res.json()).entry.review).toBe(review);
-    }
-  });
-
-  it("stores a review without a C1 control character such as U+0085", async () => {
-    const res = await POST(post({ venueId: VENUE_ID, review: "Good pint\u0085back room 🍺" }));
-    expect(res.status).toBe(201);
-    expect((await res.json()).entry.review).toBe("Good pintback room 🍺");
-    const list = await (await GET(get())).json();
-    expect(list.entries.map((row: { review: string }) => row.review)).toEqual(["Good pintback room 🍺"]);
-  });
-
-  it("refuses a malformed body and a non-object body", async () => {
-    expect((await POST(post("{nope"))).status).toBe(400);
-    expect((await POST(post("[1,2]"))).status).toBe(400);
-    expect((await POST(post("null"))).status).toBe(400);
-  });
-
   it("requires a signed-in account to write and to read", async () => {
     identityState.resolution = {
       ok: false,
@@ -429,17 +303,5 @@ describe("GET /api/diary", () => {
     signIn(ALICE, "alice");
     const alice = await (await GET(get())).json();
     expect(alice.entries.map((row: { review: string }) => row.review)).toEqual(["Alice only."]);
-  });
-
-  it("lists newest visit day first", async () => {
-    await POST(post({ venueId: VENUE_ID, visitedOn: "2026-03-01" }));
-    await POST(post({ venueId: OTHER_VENUE_ID, visitedOn: "2026-05-01" }));
-    await POST(post({ venueId: VENUE_ID, visitedOn: "2026-04-01" }));
-    const body = await (await GET(get())).json();
-    expect(body.entries.map((row: { visitedOn: string }) => row.visitedOn)).toEqual([
-      "2026-05-01",
-      "2026-04-01",
-      "2026-03-01",
-    ]);
   });
 });

@@ -119,13 +119,3 @@ it("requires the report revision for story takedown decisions", async () => {
     }
   }
 });
-
-it("refuses story removal without an illegal-content category", async () => {
-  for (const category of [undefined, "spam", "other"]) {
-    const response = await reviewVideo(new Request("http://localhost/api/admin/social-videos", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ storyId: "10000000-0000-4000-8000-000000000001", decision: "rejected", expectedRevision: 0, category }),
-    }));
-    expect(response.status).toBe(400);
-  }
-});

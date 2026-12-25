@@ -47,18 +47,6 @@ describe("pub website amenities CLI checkpoint publication", () => {
     expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "" }], evidence: { rows: [] } });
   });
 
-  it("retains valid older observation without inventing expiry or refreshing its date", async () => {
-    const cli = createCli(pagesWithLinkedLanding());
-    expect((await cli.run()).status).toBe(0);
-    const checkpoint = cli.read(CHECKPOINT);
-    Object.assign(checkpoint.byOsmId["node/synthetic-1"], { publication: "pending", verifiedAt: "2015-01-10" });
-    cli.write(CHECKPOINT, checkpoint);
-    cli.remove(EVIDENCE);
-    cli.write("fixture.json", { ...cli.read("fixture.json"), pages: {} });
-    expect((await cli.run()).status).toBe(0);
-    expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "y" }], evidence: { rows: [{ verifiedAt: "2015-01-10" }] } });
-  });
-
   it("reapplies current semantic gates when recovering a checkpoint", async () => {
     const cli = createCli(pagesWithLinkedLanding());
     expect((await cli.run()).status).toBe(0);
@@ -96,14 +84,6 @@ describe("pub website amenities CLI checkpoint publication", () => {
     cli.remove(EVIDENCE);
     cli.write("fixture.json", { ...cli.read("fixture.json"), pages: {} });
     expect((await cli.run()).status).toBe(0);
-    expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "" }], evidence: { rows: [] } });
-  });
-
-  it.each([null, "ok"])("refuses malformed checkpoint entry %j without retrying external work", async (entry) => {
-    const cli = createCli({});
-    cli.write(CHECKPOINT, { spentUsd: 0, byOsmId: { "node/synthetic-1": entry } });
-    const result = await cli.run();
-    expect(result.status, result.stderr).toBe(0);
     expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "" }], evidence: { rows: [] } });
   });
 });

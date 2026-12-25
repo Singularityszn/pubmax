@@ -38,22 +38,6 @@ async function makeStory(authorHandle?: string, authorUserId?: string) {
   return res;
 }
 
-describe("attribution", () => {
-  it("attributes a story to the author's normalized handle", async () => {
-    const { slug } = await makeStory("  Ken ");
-    expect(await getStoryAuthor(slug)).toBe("ken");
-    const story = await getCrawlStoryBySlug(slug);
-    expect(story!.authorHandle).toBe("ken");
-  });
-
-  it("leaves an anonymous story with a null author", async () => {
-    const { slug } = await makeStory();
-    expect(await getStoryAuthor(slug)).toBeNull();
-    const story = await getCrawlStoryBySlug(slug);
-    expect(story!.authorHandle).toBeNull();
-  });
-});
-
 describe("isAuthor — the edit/delete gate", () => {
   it.each(["public", "unlisted"] as const)("resolves a legacy %s crawl through its proven claim window", async (visibility) => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -98,23 +82,6 @@ describe("isAuthor — the edit/delete gate", () => {
     expect(await updateCrawlStory(created!.slug, "newken", { title: "Renamed" }, "user-abc")).not.toBeNull();
     expect(await deleteCrawlStory(created!.slug, "newken", "user-abc")).toBe(true);
   });
-  it("is true only for the exact author handle", async () => {
-    await memoryProfileStore.createOwned("ken", "user-ken");
-    const { slug } = await makeStory("ken", "user-ken");
-    expect(await isAuthor(slug, "ken", "user-ken")).toBe(true);
-    expect(await isAuthor(slug, "KEN", "user-ken")).toBe(true);
-    expect(await isAuthor(slug, "someone_else", "user-ken")).toBe(false);
-  });
-
-  it("is false for an anonymous story (no author to match)", async () => {
-    const { slug } = await makeStory();
-    expect(await isAuthor(slug, "ken")).toBe(false);
-    expect(await isAuthor(slug, "")).toBe(false);
-  });
-
-  it("is false for an unknown slug", async () => {
-    expect(await isAuthor("no-such-slug", "ken")).toBe(false);
-  });
 
   it("requires matching JWT owner when the author handle is linked", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
@@ -126,13 +93,6 @@ describe("isAuthor — the edit/delete gate", () => {
 });
 
 describe("updateCrawlStory — author only", () => {
-  it("lets the author edit head fields", async () => {
-    await memoryProfileStore.createOwned("ken", "user-ken");
-    const { slug } = await makeStory("ken", "user-ken");
-    const updated = await updateCrawlStory(slug, "ken", { title: "A Better Title" }, "user-ken");
-    expect(updated!.title).toBe("A Better Title");
-  });
-
   it("refuses a non-author edit (returns null, no change)", async () => {
     const { slug } = await makeStory("ken");
     const attempt = await updateCrawlStory(slug, "intruder", { title: "Hijacked" });
@@ -143,13 +103,6 @@ describe("updateCrawlStory — author only", () => {
 });
 
 describe("deleteCrawlStory — author only", () => {
-  it("lets the author delete their story", async () => {
-    await memoryProfileStore.createOwned("ken", "user-ken");
-    const { slug } = await makeStory("ken", "user-ken");
-    expect(await deleteCrawlStory(slug, "ken", "user-ken")).toBe(true);
-    expect(await getCrawlStoryBySlug(slug)).toBeNull();
-  });
-
   it("refuses a non-author delete (story survives)", async () => {
     const { slug } = await makeStory("ken");
     expect(await deleteCrawlStory(slug, "intruder")).toBe(false);

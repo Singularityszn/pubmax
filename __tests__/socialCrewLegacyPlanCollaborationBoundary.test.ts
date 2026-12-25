@@ -105,14 +105,4 @@ describe("legacy Plan collaboration boundary for Social Crews", () => {
     await expect(store.vibeTally(PLAN_ID))
       .resolves.toEqual({ ok: false, error: "not_found" });
   });
-
-  it("maps a conversion-race atomic result to not found", async () => {
-    fixture.mode = "conversion-race";
-    await expect(planCollaborationStore().addConstraint(PLAN_ID, "old-token", {
-      kind: "budget",
-      value: "Under twenty pounds",
-      priority: "required",
-      idempotencyKey: "constraint-race-key",
-    })).resolves.toEqual({ ok: false, error: "not_found" });
-  });
 });

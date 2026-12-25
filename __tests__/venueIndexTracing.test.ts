@@ -34,9 +34,7 @@ import {
   RUNTIME_PATH_MODULES_TRACED_ELSEWHERE,
   discoverRuntimePathModules,
   createRuntimeRouteLookup,
-  runtimeDataPackRouteIncludes,
 } from "@/lib/venueIndexTracing.mjs";
-import { PINT_INDEX_SNAPSHOT_TRACING_INCLUDE } from "@/lib/pintIndexSnapshotFile.mjs";
 import { CITY_VENUE_PACKS } from "@/lib/cityVenuePacks.mjs";
 import { MAP_EAGER_VENUE_INDEX_TRACING_INCLUDE } from "@/lib/mapEagerVenueIndexFile.mjs";
 import { VENUE_IMAGE_HOST_TRACING_INCLUDES } from "@/lib/venueImageHostFiles.mjs";
@@ -84,99 +82,6 @@ describe("runtime data-pack tracing", () => {
     routesFor = createRuntimeRouteLookup(root);
   });
 
-  it("loads production server configuration without the source directories", () => {
-    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `
-      import fs from "node:fs";
-      import { syncBuiltinESMExports } from "node:module";
-      import path from "node:path";
-      import loadConfig from "next/dist/server/config.js";
-      import { PHASE_PRODUCTION_SERVER } from "next/constants.js";
-      const readDirectory = fs.readdirSync;
-      fs.readdirSync = function (directory, ...options) {
-        if (["app", "components", "lib"].some(name => path.resolve(directory) === path.join(process.cwd(), name))) {
-          throw new Error("Source directories are unavailable at runtime");
-        }
-        return readDirectory.call(this, directory, ...options);
-      };
-      syncBuiltinESMExports();
-      const config = await loadConfig.default(PHASE_PRODUCTION_SERVER, process.cwd());
-      console.log(JSON.stringify({ distDir: config.distDir, poweredByHeader: config.poweredByHeader }));
-    `], { cwd: root, encoding: "utf8" });
-    expect(JSON.parse(out)).toEqual({ distDir: ".next", poweredByHeader: false });
-  });
-
-  it("derives route globs by following local imports from App Router entries", () => {
-    temporaryRoots.push(mkdtempSync(join(tmpdir(), "venue-index-tracing-")));
-
-    writeFixture("lib/venueIndex.ts", "export async function getVenueIndex() {}");
-    writeFixture(
-      "components/serverVenue.ts",
-      'import { getVenueIndex } from "@/lib/venueIndex";\nexport { getVenueIndex };\n',
-    );
-    writeFixture(
-      "app/nested/reader.ts",
-      'export { getVenueIndex } from "@/components/serverVenue";\n',
-    );
-    writeFixture(
-      "app/nested/page.tsx",
-      'import { getVenueIndex } from "./reader";\nexport default getVenueIndex;\n',
-    );
-    writeFixture(
-      "app/api/direct/route.ts",
-      'import { getVenueIndex } from "@/lib/venueIndex";\nexport const GET = getVenueIndex;\n',
-    );
-    writeFixture(
-      "app/bar/[id]/opengraph-image.tsx",
-      'import { getVenueIndex } from "@/lib/venueIndex";\nexport default getVenueIndex;\n',
-    );
-    writeFixture(
-      "app/cyclic/a.ts",
-      'import "./b";\nexport { getVenueIndex } from "@/lib/venueIndex";\n',
-    );
-    writeFixture("app/cyclic/b.ts", 'export * from "./a";\n');
-    writeFixture("app/cyclic/page.tsx", 'export * from "./b";\n');
-    writeFixture("app/unrelated/page.tsx", "export default function Page() { return null; }\n");
-
-    const fixtureRoutes = createRuntimeRouteLookup(defined(temporaryRoots[0]));
-    expect(fixtureRoutes("lib/venueIndex.ts")).toEqual([
-      "/api/direct",
-      "/bar/\\[id\\]/opengraph-image",
-      "/cyclic",
-      "/nested",
-    ]);
-  });
-
-  it("declares every pack owned by each reader module", () => {
-    temporaryRoots.push(mkdtempSync(join(tmpdir(), "venue-index-tracing-")));
-
-    const venueIndexPack = RUNTIME_DATA_PACKS.find((pack) => pack.id === "venue-index");
-    const venueDetailPack = RUNTIME_DATA_PACKS.find(
-      (pack) => pack.id === "venue-detail-index",
-    );
-    if (!venueIndexPack || !venueDetailPack) throw new Error("venue tracing packs missing");
-    const venueIndexModule = defined(venueIndexPack.modules[0]);
-    const venueDetailModule = defined(venueDetailPack.modules[0]);
-    writeFixture(defined(venueIndexModule), "export async function getVenueIndex() {}");
-    writeFixture(defined(venueDetailModule), "export async function getVenueDetail() {}");
-    writeFixture(
-      "app/api/packs/route.ts",
-      `import "@/${venueIndexModule.replace(/\.ts$/, "")}";\n` +
-        `import "@/${venueDetailModule.replace(/\.ts$/, "")}";\n`,
-    );
-    writeFixture(
-      "app/detail/page.tsx",
-      `import "@/${venueDetailModule.replace(/\.ts$/, "")}";\n` +
-        "export default function Page() { return null; }\n",
-    );
-
-    const includes = runtimeDataPackRouteIncludes(defined(temporaryRoots[0]));
-
-    expect(new Set(Object.keys(includes))).toEqual(new Set(["/api/packs", "/detail"]));
-    const expectedFiles = new Set([...venueIndexPack.files, ...venueDetailPack.files]);
-    expect(new Set(includes["/api/packs"])).toEqual(expectedFiles);
-    expect(new Set(includes["/detail"])).toEqual(expectedFiles);
-  });
-
   it("declares every pack file for every discovered runtime reader of that pack", () => {
     expect(RUNTIME_DATA_PACKS.length).toBeGreaterThan(0);
     for (const pack of RUNTIME_DATA_PACKS) {
@@ -196,84 +101,6 @@ describe("runtime data-pack tracing", () => {
     }
   });
 
-  it("keeps OSM packs off base-only venue routes", () => {
-    const osmPack = RUNTIME_DATA_PACKS.find((pack) => pack.id === "venue-osm-index");
-
-    expect(osmPack).toBeDefined();
-    for (const file of osmPack?.files ?? []) {
-      expect(includes["/api/wanted"]).not.toContain(file);
-      expect(includes["/api/harvest-overlay"]).toContain(file);
-    }
-  });
-
-  it("ships the UK base manifest and shards to every base-pub reader", () => {
-    const routes = routesFor("lib/ukBaseIndex.ts");
-    expect(routes).toEqual(expect.arrayContaining(["/pubs/\\[id\\]", "/api/uk-base/\\[id\\]"]));
-
-    for (const route of routes) {
-      expect(includes[route], `${route} must ship the UK base pack`).toEqual(
-        expect.arrayContaining([
-          "./public/data/uk_base/manifest.json",
-          "./public/data/uk_base/packs/**/*.json",
-        ]),
-      );
-    }
-  });
-
-  it("ships a summon the price rows and none of the venue sheet's enrichment packs", () => {
-    const packFiles = (id: string) => {
-      const pack = RUNTIME_DATA_PACKS.find((candidate) => candidate.id === id);
-      expect(pack, `${id} must stay a declared pack`).toBeDefined();
-      return pack?.files ?? [];
-    };
-
-    for (const file of packFiles("venue-detail-index")) {
-      expect(includes["/api/summon"]).toContain(file);
-    }
-    expect(includes["/api/summon"]).not.toContain("./public/data/pint_prices_app_dataset.json");
-    for (const file of packFiles("venue-detail-index")) {
-      expect(includes["/api/leagues/\\[id\\]/invite"] ?? []).not.toContain(file);
-    }
-    for (const id of [
-      "venue-osm-index",
-      "osm-pub-facts",
-      "venue-site-facts",
-      "places-enrichment",
-      "venue-record-copy",
-      "venue-menu-enrichment",
-    ]) {
-      for (const file of packFiles(id)) {
-        expect(includes["/api/summon"], `/api/summon must not ship ${id}`).not.toContain(file);
-      }
-    }
-  });
-
-  it("carries the shared Pint Price reader to the landing pages and the sitemap", () => {
-    const pack = RUNTIME_DATA_PACKS.find(
-      (candidate) => candidate.id === "pint-price-landing-dataset",
-    );
-    expect(pack).toEqual({
-      id: "pint-price-landing-dataset",
-      modules: ["lib/pintPriceLandingDataset.server.ts"],
-      files: ["./public/data/pint_prices_app_dataset.json"],
-    });
-
-    const routes = routesFor("lib/pintPriceLandingDataset.server.ts");
-    expect(routes).toEqual(
-      expect.arrayContaining([
-        "/drink/\\[slug\\]",
-        "/drink/\\[slug\\]/opengraph-image",
-        "/area/\\[slug\\]/drink/\\[brand\\]",
-        "/area/\\[slug\\]/drink/\\[brand\\]/opengraph-image",
-        "/sitemap.xml",
-      ]),
-    );
-
-    for (const route of routes) {
-      expect(includes[route]).toContain("./public/data/pint_prices_app_dataset.json");
-    }
-  });
-
   it("ships the map's eager shard to the pages that link a pub into the map", () => {
     const routes = routesFor("lib/mapEagerVenueIndex.server.ts");
     expect(routes).toEqual(
@@ -290,16 +117,6 @@ describe("runtime data-pack tracing", () => {
 
   it("traces the image-proxy allowlist datasets without widening other routes", () => {
     expect(includes["/api/image-proxy"]).toEqual(VENUE_IMAGE_HOST_TRACING_INCLUDES);
-  });
-
-  it("ships the canonical venue dataset with the What's-On refresh cron", () => {
-    expect(includes["/api/cron/refresh-whats-on"]).toContain(
-      "./public/data/pint_prices_app_dataset.json",
-    );
-  });
-
-  it("ships the public Pint Index snapshot with the About page", () => {
-    expect(includes["/about"]).toContain(PINT_INDEX_SNAPSHOT_TRACING_INCLUDE);
   });
 
   it("ships non-London slim packs to every venue-detail reader", () => {

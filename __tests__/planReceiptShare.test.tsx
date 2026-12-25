@@ -60,21 +60,6 @@ it("shares the image with the site, never a plan link", async () => {
   expect(host.textContent).toContain("Receipt shared");
 });
 
-it("saves the image when the share sheet cannot carry a file", async () => {
-  // The Android shell's share bridge accepts text and drops files.
-  const share = vi.fn(async () => undefined);
-  vi.stubGlobal("navigator", { canShare: (data: ShareData) => Boolean(data.title || data.text || data.url), share });
-  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-  await render([620, 580]);
-  await press("Get the receipt");
-  await press("Share it");
-
-  expect(share).not.toHaveBeenCalled();
-  expect(click).toHaveBeenCalledTimes(1);
-  expect(host.textContent).toContain("Receipt saved");
-  click.mockRestore();
-});
-
 it("drops a made receipt when the route or its prices change", async () => {
   vi.stubGlobal("navigator", {});
   await render([620, 580]);

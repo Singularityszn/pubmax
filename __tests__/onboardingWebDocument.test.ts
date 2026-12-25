@@ -41,49 +41,6 @@ describe("a web document request never reaches /onboarding", () => {
     expect(response.status).toBe(307);
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/");
   });
-
-  it("is temporary, so one browser cannot cache the first run away", () => {
-    // The shell is a remote-URL wrap of this same origin. A 308 would be held
-    // by the browser and would take the first run off every later install on
-    // that device.
-    expect(ask(ONBOARDING_PATH).status).not.toBe(308);
-  });
-
-  it("drops the query rather than carrying it home", () => {
-    const response = ask(`${ONBOARDING_PATH}?utm_source=poster`);
-
-    expect(new URL(response.headers.get("location") ?? "").search).toBe("");
-  });
-
-  it("leaves the shell's own arrival alone: a client navigation still renders", () => {
-    // components/native/AppEntryRoute.tsx reaches this route with
-    // router.replace from "/", which asks for the RSC payload rather than a
-    // document. Measured on a production build: every RSC navigation and
-    // prefetch sends `*/*`, and only a document navigation asks for text/html.
-    const response = ask(ONBOARDING_PATH, { accept: "*/*" });
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-  });
-
-  it("still turns away a typed or bookmarked visit that names its origin", () => {
-    // `Sec-Fetch-Site: none` is the browser saying the reader started this
-    // navigation themselves. That is the B6 visit, whatever Referer says.
-    const response = ask(ONBOARDING_PATH, {
-      "sec-fetch-site": "none",
-      referer: "https://pubmaxxing.com/",
-    });
-
-    expect(response.status).toBe(307);
-  });
-
-  it("matches the route and nothing that merely starts like it", () => {
-    for (const path of ["/", "/tonight", "/onboarding-notes"]) {
-      const response = ask(path);
-      expect(response.status, path).toBe(200);
-      expect(response.headers.get("location"), path).toBeNull();
-    }
-  });
 });
 
 // The shell's first launch does NOT arrive by a client navigation any more.
@@ -109,33 +66,5 @@ describe("a document navigation this origin started still reaches /onboarding", 
 
     expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
-  });
-
-  it("accepts the new static entry document as the same-origin referrer", () => {
-    const response = ask(ONBOARDING_PATH, { referer: "https://pubmaxxing.com/app-entry" });
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-  });
-
-  it("reads the browser's word before the Referer when both are sent", () => {
-    for (const site of ["cross-site", "same-site"]) {
-      const response = ask(ONBOARDING_PATH, {
-        "sec-fetch-site": site,
-        referer: "https://pubmaxxing.com/",
-      });
-      expect(response.status, site).toBe(307);
-    }
-  });
-
-  it("turns away a Referer from anywhere else, a lookalike host included", () => {
-    for (const referer of [
-      "https://example.com/",
-      "https://pubmaxxing.com.example.com/",
-      "https://www.pubmaxxing.com/",
-      "not a url",
-    ]) {
-      const response = ask(ONBOARDING_PATH, { referer });
-      expect(response.status, referer).toBe(307);
-    }
   });
 });

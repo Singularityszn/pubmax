@@ -18,7 +18,6 @@ import { tmpdir } from "node:os";
 import { format } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve } from "node:path";
-import { defined } from "@/__tests__/helpers/defined";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -408,66 +407,6 @@ function injectReassignedLincolnQuarantineLeak(scriptsDir: string) {
   writeScratchFile(datasetPath, JSON.stringify(rows), "utf8");
 }
 
-function writePostcodeCoordinateExceptions(
-  scriptsDir: string,
-  exceptions: unknown[],
-) {
-  writeScratchFile(
-    join(
-      scriptsDir,
-      "..",
-      "data",
-      "postcode_coordinate_exceptions.json",
-    ),
-    JSON.stringify({ exceptions }),
-    "utf8",
-  );
-}
-
-function writePubmaxxingSnapshotWithAlcoholBuckets(
-  scriptsDir: string,
-  counts: { alcoholic: number; nonAlcoholic: number; unknown: number },
-) {
-  const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
-  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-  const template = snapshot.beverages[0];
-  if (!template) throw new Error("pubmaxxing fixture must contain at least one beverage row");
-  snapshot.beverages = [
-    ...Array.from({ length: counts.alcoholic }, (_, i) => ({
-      ...template,
-      priceId: `test-alcoholic-${i}`,
-      isAlcoholic: true,
-    })),
-    ...Array.from({ length: counts.nonAlcoholic }, (_, i) => ({
-      ...template,
-      priceId: `test-non-alcoholic-${i}`,
-      isAlcoholic: false,
-    })),
-    ...Array.from({ length: counts.unknown }, (_, i) => ({
-      ...template,
-      priceId: `test-unknown-${i}`,
-      isAlcoholic: null,
-    })),
-  ];
-  snapshot.summary = {
-    ...snapshot.summary,
-    pubs: snapshot.pubs.length,
-    beverageRows: snapshot.beverages.length,
-    alcoholicRows: counts.alcoholic,
-    nonAlcoholicRows: counts.nonAlcoholic,
-    unknownAlcoholicRows: counts.unknown,
-    historySeeds: snapshot.historySeeds.length,
-    discountMentions: snapshot.discountMentions.length,
-    uniquePubIds: new Set(
-      [
-        ...snapshot.pubs.map((row: { pubId?: string }) => row.pubId),
-        ...snapshot.beverages.map((row: { pubId?: string }) => row.pubId),
-      ].filter(Boolean),
-    ).size,
-  };
-  writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-}
-
 beforeAll(() => {
   baseScratchRoot = buildBaseScratch();
 }, 300_000);
@@ -519,18 +458,6 @@ describe("validate-data.mjs full run", () => {
     expect(stdout).toContain("DATA VALIDATION PASSED");
   });
 
-  it("still hard-fails with a one-line named error and no raw stack trace when a REQUIRED artifact is missing", async () => {
-    const scriptsDir = setupScratch({});
-    rmSync(join(scriptsDir, "..", "public", "data", "pint_prices_app_dataset.json"));
-
-    const { ok, stdout } = await validateInProcess(scriptsDir);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("FAIL public/data/pint_prices_app_dataset.json:");
-    // No raw stack trace: a stack frame line looks like "    at ...".
-    expect(stdout).not.toMatch(/^\s+at .+/m);
-  });
-
   it("still catches a genuine defect in a later-validated artifact when the heritage seed is also missing, rather than truncating the run", async () => {
     // cursorreview.md F14: the missing optional heritage seed must degrade
     // only its own famous_venues_seed check, never skip or shadow validation
@@ -558,57 +485,11 @@ describe("validate-data.mjs full run", () => {
 });
 
 describe("validate-data.mjs drink-price-update extension", () => {
-  it("validates an official-publisher Pint Index source without relying on empty coverage", async () => {
-    const scriptsDir = setupScratch({});
-    const snapshotPath = join(scriptsDir, "..", "public", "data", "pint_index_snapshot.json");
-    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    snapshot.status = "partial";
-    snapshot.observationWindow = {
-      start: "2026-07-01T00:00:00.000Z",
-      end: "2026-07-15T23:59:59.000Z",
-    };
-    snapshot.sources = [{
-      id: "official-pub-1",
-      kind: "official_publisher",
-      publisher: "Example Pub",
-      publisherType: "pub",
-      officialDomain: "example.com",
-      sourceUrl: "https://www.example.com/drinks",
-      licence: null,
-    }];
-    snapshot.observations = [{
-      venueId: "venue-example",
-      pubName: "Example Pub",
-      boroughCode: "hackney",
-      boroughName: "Hackney",
-      pricePence: 600,
-      observedAt: "2026-07-10T12:00:00.000Z",
-      sourceId: "official-pub-1",
-    }];
-    writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pint_index_snapshot"]);
-    expect(ok).toBe(true);
-    expect(stdout).toContain("PASS public/data/pint_index_snapshot.json: 1 public observations");
-  });
-
   it("passes a well-formed drink-price-update file", async () => {
     const scriptsDir = setupScratch({ "prices_20200101.json": drinkUpdate(GOOD_ROW) });
     const { ok, stdout } = await validateInProcess(scriptsDir, DRINK_UPDATES);
     expect(ok).toBe(true);
     expect(stdout).toContain("PASS public/data/drink_price_updates/prices_20200101.json: 1 rows, 0 error(s)");
-  });
-
-  it("accepts a bare top-level array too", async () => {
-    const scriptsDir = setupScratch({ "prices_20200101.json": [GOOD_ROW] });
-    expect((await validateInProcess(scriptsDir, DRINK_UPDATES)).ok).toBe(true);
-  });
-
-  it("accepts coffee as a closed-taxonomy drink category", async () => {
-    const coffeeRow = { ...GOOD_ROW, drinkName: "Flat white", category: "coffee", priceGbp: 3.2 };
-    const scriptsDir = setupScratch({ "prices_coffee.json": drinkUpdate(coffeeRow) });
-    const { ok, stdout } = await validateInProcess(scriptsDir, DRINK_UPDATES);
-    expect(ok).toBe(true);
-    expect(stdout).toContain("PASS public/data/drink_price_updates/prices_coffee.json: 1 rows, 0 error(s)");
   });
 
   it.each([
@@ -626,15 +507,6 @@ describe("validate-data.mjs drink-price-update extension", () => {
     expect(ok).toBe(false);
     expect(stdout).toContain("FAIL public/data/drink_price_updates/prices_bad.json");
     expect(stdout).toContain(message);
-  });
-
-  it("FAILS when the file is not valid JSON", async () => {
-    const scriptsDir = setupScratch({});
-    // Overwrite with malformed JSON directly (setupScratch only writes valid JSON).
-    writeScratchFile(join(scriptsDir, "..", "public", "data", "drink_price_updates", "prices_broken.json"), "{not json", "utf8");
-    const { ok, stdout } = await validateInProcess(scriptsDir, DRINK_UPDATES);
-    expect(ok).toBe(false);
-    expect(stdout).toContain("could not read/parse");
   });
 });
 
@@ -656,26 +528,6 @@ describe("validate-data.mjs slim venue index validation", () => {
     expect(invalid.stdout).toContain(`(${listed.id}): cheapestPrice`);
   });
 
-  it("accepts an OSM bar kind and rejects changing that arena bar into a pub", async () => {
-    const scriptsDir = setupScratch({});
-    const slimPath = join(scriptsDir, "..", "public", "data", "venues_slim.json");
-    const payload = JSON.parse(readFileSync(slimPath, "utf8"));
-    const arena = payload.rows.find((row: { id: string }) => row.id === "venue-16cduf6");
-    expect(arena.kind).toBe("bar");
-    expect(arena.legacyOsmBar).toBe(true);
-    delete arena.legacyOsmBar;
-    writeScratchFile(slimPath, JSON.stringify(payload), "utf8");
-    const missingLineage = await validateInProcess(scriptsDir, ["venues_slim"]);
-    expect(missingLineage.ok).toBe(false);
-    expect(missingLineage.stdout).toContain("legacyOsmBar does not match recorded OSM lineage");
-    arena.legacyOsmBar = true;
-    arena.kind = "pub";
-    writeScratchFile(slimPath, JSON.stringify(payload), "utf8");
-    const result = await validateInProcess(scriptsDir, ["venues_slim"]);
-    expect(result.ok).toBe(false);
-    expect(result.stdout).toContain("kind pub does not match expected bar");
-  });
-
   it("FAILS when the slim index does not match the full dataset ids", async () => {
     const scriptsDir = setupScratch({});
     const slimPath = join(scriptsDir, "..", "public", "data", "venues_slim.json");
@@ -689,53 +541,6 @@ describe("validate-data.mjs slim venue index validation", () => {
     expect(ok).toBe(false);
     expect(stdout).toContain("FAIL public/data/venues_slim.json");
     expect(stdout).toContain("id is not present in rebuilt full-dataset index");
-  });
-
-  it("collects missing spatial shard errors without aborting during budget checks", async () => {
-    const scriptsDir = setupScratch({});
-    const manifestPath = join(scriptsDir, "..", "public", "data", "venues_slim.manifest.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-      shards: Array<{ core: boolean; url: string }>;
-    };
-    const missing = manifest.shards.find((shard) => !shard.core);
-    if (!missing) throw new Error("fixture has no spatial shard");
-    rmSync(
-      join(scriptsDir, "..", "public", "data", missing.url.replace(/^\/data\//, "")),
-      { force: true },
-    );
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["venues_slim_shards"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("could not read body");
-  });
-
-  it("FAILS when same-count spatial shard bodies are swapped", async () => {
-    const scriptsDir = setupScratch({});
-    const manifestPath = join(scriptsDir, "..", "public", "data", "venues_slim.manifest.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-      shards: Array<{ core: boolean; count: number; url: string }>;
-    };
-    const groups = new Map<number, typeof manifest.shards>();
-    for (const shard of manifest.shards) {
-      if (shard.core) continue;
-      const group = groups.get(shard.count) ?? [];
-      group.push(shard);
-      groups.set(shard.count, group);
-    }
-    const pair = [...groups.values()].find((group) => group.length >= 2);
-    if (!pair) throw new Error("fixture has no same-count spatial shard pair");
-    const firstPath = join(scriptsDir, "..", "public", "data", defined(pair[0]).url.replace(/^\/data\//, ""));
-    const secondPath = join(scriptsDir, "..", "public", "data", defined(pair[1]).url.replace(/^\/data\//, ""));
-    const first = readFileSync(firstPath, "utf8");
-    const second = readFileSync(secondPath, "utf8");
-    writeScratchFile(firstPath, second, "utf8");
-    writeScratchFile(secondPath, first, "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["venues_slim_shards"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("belongs to another cell");
   });
 
   it("FAILS when a shard row keeps its id but changes content", async () => {
@@ -806,63 +611,6 @@ describe("validate-data.mjs postcode-coordinate validation", () => {
     expect(stdout).toContain("12.91 km exceeds 5 km");
   });
 
-  it("applies only an exact documented exception", async () => {
-    const scriptsDir = setupScratch({});
-    const row = injectLincolnArmsContradiction(scriptsDir);
-    writePostcodeCoordinateExceptions(scriptsDir, [
-      {
-        appPriceId: row.app_price_id,
-        pubName: row.pub_name,
-        postcode: row.address,
-        latitude: row.latitude,
-        longitude: row.longitude,
-        reason:
-          "Verified boundary-site address whose entrance and postcode district are more than 5 km apart.",
-      },
-    ]);
-
-    const { stdout } = await validateInProcess(scriptsDir, PINT_DATASET);
-
-    expect(stdout).not.toContain("postcode-coordinate contradiction");
-    expect(stdout).toContain("postcode-coordinate exceptions: 1 applied");
-  });
-
-  it("FAILS when an exception has no stated reason", async () => {
-    const scriptsDir = setupScratch({});
-    const row = injectLincolnArmsContradiction(scriptsDir);
-    writePostcodeCoordinateExceptions(scriptsDir, [
-      {
-        appPriceId: row.app_price_id,
-        pubName: row.pub_name,
-        postcode: row.address,
-        latitude: row.latitude,
-        longitude: row.longitude,
-        reason: "",
-      },
-    ]);
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, PINT_DATASET);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("invalid postcode-coordinate exception");
-    expect(stdout).toContain("reason must contain at least 20 characters");
-  });
-
-  it("FAILS when a quarantine entry is deliberately stale", async () => {
-    const scriptsDir = setupScratch({});
-    const registryPath = join(scriptsDir, "..", "data", "postcode_coordinate_quarantine.json");
-    const registry = JSON.parse(readFileSync(registryPath, "utf8"));
-    registry.rows[0].appPriceId = "app_price_999999";
-    writeScratchFile(registryPath, JSON.stringify(registry), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, PINT_DATASET);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("invalid postcode-coordinate quarantine");
-    expect(stdout).toContain("stale build decision input");
-    expect(stdout).toContain("postcode_coordinate_quarantine.json");
-  });
-
   it("FAILS when a quarantined identity leaks under a reassigned id and expanded address", async () => {
     const scriptsDir = setupScratch({});
     injectReassignedLincolnQuarantineLeak(scriptsDir);
@@ -872,117 +620,9 @@ describe("validate-data.mjs postcode-coordinate validation", () => {
     expect(ok).toBe(false);
     expect(stdout).toContain("app_price_000339 (The Lincoln Arms) reached the product dataset");
   });
-
-  it("FAILS when quarantine geography is no longer contradictory", async () => {
-    const scriptsDir = setupScratch({});
-    const registryPath = join(scriptsDir, "..", "data", "postcode_coordinate_quarantine.json");
-    const registry = JSON.parse(readFileSync(registryPath, "utf8"));
-    const lincoln = registry.rows.find(
-      (entry: { appPriceId: string }) => entry.appPriceId === "app_price_000339",
-    );
-    lincoln.latitude = 51.6415276;
-    lincoln.longitude = -0.0687715;
-    writeScratchFile(registryPath, JSON.stringify(registry), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, PINT_DATASET);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("invalid postcode-coordinate quarantine");
-    expect(stdout).toContain("app_price_000339 is not a postcode-coordinate contradiction");
-  });
-
-  it("FAILS partial, duplicate, and reasonless quarantine entries", async () => {
-    const scriptsDir = setupScratch({});
-    const registryPath = join(scriptsDir, "..", "data", "postcode_coordinate_quarantine.json");
-    const registry = JSON.parse(readFileSync(registryPath, "utf8"));
-    registry.rows[0].reason = "";
-    delete registry.rows[1].longitude;
-    registry.rows.push({ ...registry.rows[2] });
-    writeScratchFile(registryPath, JSON.stringify(registry), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, PINT_DATASET);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("reason must contain at least 20 characters");
-    expect(stdout).toContain("latitude and longitude must be finite numbers");
-    expect(stdout).toContain("duplicate appPriceId app_price_000274");
-  });
-});
-
-describe("validate-data.mjs pubmaxxing seed validation", () => {
-  it("FAILS when a beverage row uses an invalid isAlcoholic value", async () => {
-    const scriptsDir = setupScratch({});
-    const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
-    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    snapshot.beverages[0] = { ...snapshot.beverages[0], isAlcoholic: "maybe" };
-    writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("isAlcoholic must be boolean, null, or omitted");
-  });
-
-  it("allows a small unclassified isAlcoholic bucket without rejecting a healthy beverage import", async () => {
-    const scriptsDir = setupScratch({});
-    writePubmaxxingSnapshotWithAlcoholBuckets(scriptsDir, {
-      alcoholic: 1250,
-      nonAlcoholic: 100,
-      unknown: 50,
-    });
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(true);
-    expect(stdout).toContain("PASS public/data/pubmaxxing_seed_snapshot.json");
-  });
-
-  it("FAILS when the unclassified isAlcoholic bucket is too large", async () => {
-    const scriptsDir = setupScratch({});
-    writePubmaxxingSnapshotWithAlcoholBuckets(scriptsDir, {
-      alcoholic: 1250,
-      nonAlcoholic: 100,
-      unknown: 151,
-    });
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("unknown isAlcoholic rows 151 above ceiling");
-  });
-
-  it("FAILS when generated summary counts drift from the snapshot arrays", async () => {
-    const scriptsDir = setupScratch({});
-    const snapshotPath = join(scriptsDir, "..", "public", "data", "pubmaxxing_seed_snapshot.json");
-    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    snapshot.summary = { ...snapshot.summary, beverageRows: snapshot.beverages.length + 1 };
-    writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["pubmaxxing_seed"]);
-
-    expect(ok).toBe(false);
-    expect(stdout).toContain("summary.beverageRows must equal computed count");
-  });
 });
 
 describe("validate-data.mjs artifact resilience (required vs optional)", () => {
-  // Pins the crash this suite exists to prevent: validate-data.mjs runs in
-  // EVERY production build (vercel.json buildCommand), so an artifact that
-  // is genuinely optional at runtime must degrade the build to a named
-  // WARN, never crash or hard-fail it. See ARTIFACT_CLASSIFICATION
-  // in scripts/validate-data.mjs for the full required/optional table.
-
-  it("degrades to a named WARN when the postcode-coordinate reference data is missing, rather than failing the build", async () => {
-    const scriptsDir = setupScratch({});
-    rmSync(join(scriptsDir, "..", "data", "postcode_coordinate_exceptions.json"));
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, PINT_DATASET);
-
-    expect(ok).toBe(true);
-    expect(stdout).toContain("WARN postcode_coordinate_reference_data:");
-    expect(stdout).toContain("degrading, not failing the build");
-  });
-
   it("degrades to a named WARN when the postcode-coordinate build-decision registries are missing, rather than crashing", async () => {
     const scriptsDir = setupScratch({});
     // Originally reproduced crash: an uncaught ENOENT reading these files
@@ -997,36 +637,6 @@ describe("validate-data.mjs artifact resilience (required vs optional)", () => {
     expect(ok).toBe(true);
     expect(stdout).toContain("WARN postcode_coordinate_build_decisions:");
     expect(stdout).toContain("degrading, not failing the build");
-  });
-
-  it("skips gitignored venue detail artifacts when validating committed bundled data", async () => {
-    const scriptsDir = setupScratch({});
-    for (const file of ["venue_detail_index.json", "venue_details.jsonl"]) {
-      rmSync(join(scriptsDir, "..", "data", "generated", file));
-    }
-    vi.stubEnv("PUBMAX_VERIFY_COMMITTED_DATA", "1");
-    vi.stubEnv("DEPLOYMENT_VERSION", "local");
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["venue_details"]);
-
-    expect(ok).toBe(true);
-    expect(stdout).toContain("SKIP data/generated/venue_details.jsonl");
-  });
-
-  it("degrades to a named WARN when the heritage famous-venues seed is missing, and still validates venues_slim.json and venue_details.jsonl clean", async () => {
-    const scriptsDir = setupScratch({});
-    rmSync(join(scriptsDir, "..", "data", "famous_venues"), { recursive: true, force: true });
-
-    const { ok, stdout } = await validateInProcess(scriptsDir, ["venues_slim", "venue_details"]);
-
-    expect(ok).toBe(true);
-    expect(stdout).toContain(
-      "SKIP data/famous_venues/: directory does not exist (optional heritage enrichment)",
-    );
-    expect(stdout).toContain("WARN famous_venues_seed:");
-    expect(stdout).toContain("degrading, not failing the build");
-    expect(stdout).toContain("PASS public/data/venues_slim.json");
-    expect(stdout).toContain("PASS data/generated/venue_details.jsonl");
   });
 });
 

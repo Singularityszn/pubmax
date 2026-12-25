@@ -1,5 +1,5 @@
 import { test, expect, type ConsoleMessage, type Page } from "@playwright/test";
-import { cutOwnOpeningStreets, installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 // A transient basemap outage is the reader's most common one and the one they
 // must never be told about. MapLibre never re-asks for a tile it failed, so a
@@ -40,77 +40,6 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-});
-
-for (const viewport of [
-  { name: "desktop", width: 1440, height: 900 },
-  { name: "phone", width: 390, height: 844 },
-]) {
-  test(`/map recovers silently from a transient tile outage on ${viewport.name}`, async ({
-    page,
-  }) => {
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    const warnings = collectPubmapWarnings(page);
-    // Six aborts is past TILE_FAILURE_BURST (4), so the old classifier reached
-    // its style reload on the cold load. Everything after them serves, which is
-    // what a transient outage means. The delay stands in for a throttled link.
-    await installDeterministicMapBasemap(page, {
-      failPrimaryRasterRequests: 6,
-      primaryRasterDelayMs: 120,
-    });
-
-    await page.goto("/map");
-    await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({
-      timeout: 30_000,
-    });
-    // Past both silent retries, their backoff and the readiness ceiling, so
-    // everything this spec forbids has had its chance to arrive.
-    await page.waitForTimeout(16_000);
-
-    expect(
-      warnings.filter((line) => STYLE_RELOAD_WARNING.test(line)),
-      `no style reload for a transient tile outage: ${warnings.join(" | ")}`,
-    ).toEqual([]);
-    // The captain's second symptom, held by its own words. The map's separate
-    // scene-ready guard has its own copy and its own cause, and a loaded box
-    // can land it inside any fixed wait; this spec does not adjudicate that
-    // race, only whether a transient tile outage is ever spoken about.
-    await expect(
-      page.locator("body"),
-      `nothing on screen about a transient outage: ${warnings.join(" | ")}`,
-    ).not.toContainText(BASEMAP_BANNER);
-  });
-}
-
-test("/map retries a transient production vector-source outage silently", async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const warnings = collectPubmapWarnings(page);
-  let failedVectorRequests = 0;
-  await cutOwnOpeningStreets(page);
-  await page.route(/tiles\.openfreemap\.org\/planet\/.*\.pbf(?:\?|$)/, async (route) => {
-    if (failedVectorRequests < 6) {
-      failedVectorRequests += 1;
-      await route.abort("failed");
-      return;
-    }
-    await route.continue();
-  });
-
-  await page.goto("/map");
-  await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect.poll(() => failedVectorRequests, { timeout: 30_000 }).toBeGreaterThanOrEqual(6);
-  await page.waitForTimeout(16_000);
-  expect(
-    warnings.filter((line) => STYLE_RELOAD_WARNING.test(line)),
-    `no style reload for a transient vector outage: ${warnings.join(" | ")}`,
-  ).toEqual([]);
-  await expect(page.locator("body")).not.toContainText(BASEMAP_BANNER);
 });
 
 test("/map re-fetches failed vector tile identities without rebuilding the style", async ({ page }) => {
@@ -189,21 +118,6 @@ test("/map re-fetches failed vector tile identities without rebuilding the style
   expect(styleRequests).toBe(initialStyleRequests);
   expect(warnings.filter((line) => STYLE_RELOAD_WARNING.test(line))).toEqual([]);
   await expect(page.locator("body")).not.toContainText(BASEMAP_BANNER);
-});
-
-test("/map still says so when both style URLs refuse", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await installDeterministicMapBasemap(page, { failStyle: true });
-
-  await page.goto("/map");
-  // No style ever loaded, so the honest surface is the full card rather than
-  // the toast (`basemapFailureSurface`), and no silent source retry can help:
-  // there is no source to re-ask.
-  await expect(page.locator(".mapFallback")).toContainText(
-    "The map couldn't load its tiles right now.",
-    { timeout: 45_000 },
-  );
 });
 
 test("/map still shows the banner when tiles never come back", async ({

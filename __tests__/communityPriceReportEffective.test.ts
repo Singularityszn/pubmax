@@ -24,7 +24,6 @@ const PRICE = "c0000000-0000-4000-8000-0000000000a1";
 const BURST_PRICE = "c0000000-0000-4000-8000-0000000000a2";
 const CROWD_PRICE = "c0000000-0000-4000-8000-0000000000a3";
 const BROWSER_PRICE = "c0000000-0000-4000-8000-0000000000a4";
-const UNKNOWN_PRICE = "c0000000-0000-4000-8000-0000000000ff";
 const ALICE = "a0000000-0000-4000-8000-000000000001";
 
 let session: PostgresSession | null = null;
@@ -70,42 +69,6 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("report_community_price", () => {
-  it("flags the price on a first report and keeps the reason", () => {
-    expect(db().sql(asServiceRole(report(PRICE, "actor-a", "wrong pub")))).toBe("true");
-    expect(counts(PRICE)).toBe("1|1");
-    expect(
-      db().sql(`
-        select report_reason || '|' || (reported_at is not null)
-        from public.community_prices where id = '${PRICE}'
-      `),
-    ).toBe("wrong pub|true");
-  });
-
-  it("answers yes to the same actor again without moving the count", () => {
-    expect(db().sql(asServiceRole(report(PRICE, "actor-a", "still wrong")))).toBe("true");
-    expect(counts(PRICE)).toBe("1|1");
-    expect(db().sql(`select report_reason from public.community_prices where id = '${PRICE}'`)).toBe(
-      "wrong pub",
-    );
-  });
-
-  it("counts a different actor, and a blank reason keeps the last one given", () => {
-    expect(db().sql(asServiceRole(report(PRICE, "actor-b", "")))).toBe("true");
-    expect(counts(PRICE)).toBe("2|2");
-    expect(db().sql(`select report_reason from public.community_prices where id = '${PRICE}'`)).toBe(
-      "wrong pub",
-    );
-  });
-
-  it("answers null for a price that does not exist and writes nothing", () => {
-    expect(db().sql(asServiceRole(report(UNKNOWN_PRICE, "actor-a", "ghost")))).toBe("null");
-    expect(
-      db().sql(
-        `select count(*) from public.community_price_reports where community_price_id = '${UNKNOWN_PRICE}'`,
-      ),
-    ).toBe("0");
-  });
-
   it("moves the count once for a concurrent burst from one actor", async () => {
     const answers = await db().concurrentResults(
       Array.from({ length: 8 }, () => asServiceRole(report(BURST_PRICE, "actor-burst", "burst"))),

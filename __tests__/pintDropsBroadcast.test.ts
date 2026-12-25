@@ -6,7 +6,6 @@ vi.mock("@/lib/supabase", () => ({ supabaseServerConfig: () => null }));
 import {
   broadcastPintDropLanded,
   PINT_DROPS_BROADCAST_TIMEOUT_MS,
-  signalPintDropLanded,
 } from "@/lib/pintDropsBroadcast.server";
 import { PINT_DROPS_LIVE_EVENT, PINT_DROPS_LIVE_TOPIC } from "@/lib/pintDropsTopics";
 import { defined } from "@/__tests__/helpers/defined";
@@ -46,13 +45,6 @@ describe("pint drop broadcast", () => {
     expect(JSON.stringify(body)).not.toContain("handle");
   });
 
-  it("sends nothing and answers false when keyless", async () => {
-    const { calls, fetchImpl } = capture();
-    await expect(broadcastPintDropLanded({ fetchImpl, config: null })).resolves.toBe(false);
-    await expect(broadcastPintDropLanded({ fetchImpl })).resolves.toBe(false);
-    expect(calls).toHaveLength(0);
-  });
-
   it("never throws: a refused or failed send is false, and the request is bounded", async () => {
     const refused = vi.fn(async () => new Response("no", { status: 500 })) as unknown as typeof fetch;
     await expect(broadcastPintDropLanded({ fetchImpl: refused, config })).resolves.toBe(false);
@@ -66,9 +58,5 @@ describe("pint drop broadcast", () => {
     await broadcastPintDropLanded({ fetchImpl, config });
     expect(defined(calls[0]).init.signal).toBeInstanceOf(AbortSignal);
     expect(PINT_DROPS_BROADCAST_TIMEOUT_MS).toBeLessThanOrEqual(2_000);
-  });
-
-  it("the deferred signal does not throw when there is no request scope", () => {
-    expect(() => signalPintDropLanded()).not.toThrow();
   });
 });

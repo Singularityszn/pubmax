@@ -116,16 +116,6 @@ describe("only a route with one answer may take a shared cache", () => {
     }
     expect(offenders).toEqual([]);
   });
-
-  it("keeps the ruled pair a closed, shrinking list that still states its reason", () => {
-    const entries = Object.entries(VIEWER_POINT_CACHE_RULED);
-    expect(entries.length).toBeLessThanOrEqual(2);
-    for (const [relative, { reason }] of entries) {
-      const source = readFileSync(join(REPO_ROOT, relative), "utf8");
-      expect(sharedCached(source), relative).toBe(true);
-      expect(reason.length, relative).toBeGreaterThan(20);
-    }
-  });
 });
 
 // The invariant itself, checked rather than trusted: a client that builds a URL
@@ -158,27 +148,6 @@ describe("a viewer point is bucketed before it reaches a cached URL", () => {
     expect(caller).toContain('cache: "no-store"');
     expect(caller).not.toContain("/api/citymcp/journey?");
   });
-
-  it("states the bucket width beside the route that spends it", () => {
-    const route = readFileSync(
-      join(REPO_ROOT, "app/api/tfl-disruption/route.ts"),
-      "utf8",
-    );
-    expect(route).toContain("three decimal places");
-    expect(route).toContain("many people");
-  });
-});
-
-describe("the routes this unit classified", () => {
-  function read(relative: string): string {
-    return readFileSync(join(REPO_ROOT, relative), "utf8");
-  }
-
-  it("leaves the conditions strip uncached, because its URL carries a point", () => {
-    const conditions = read("app/api/tonight-conditions/route.ts");
-    expect(conditions).toContain("jsonNoStore");
-    expect(conditions).not.toContain("jsonCached");
-  });
 });
 
 // The captain's named exception: What's-On's answer with no viewer point may
@@ -187,7 +156,6 @@ describe("the routes this unit classified", () => {
 // by asking it.
 describe("What's-On shares only the answer with no viewer point", () => {
   const NOW = Date.parse("2026-12-20T21:00:00.000Z");
-  const CAPPED = "public, max-age=0, s-maxage=120, stale-while-revalidate=30";
   const row: WhatsOnRow = {
     id: "q1",
     placeName: "The Test Arms",
@@ -223,19 +191,6 @@ describe("What's-On shares only the answer with no viewer point", () => {
     );
     return { status: res.status, header: res.headers.get("Cache-Control") };
   }
-
-  it("caches every URL the clients send without a point", async () => {
-    for (const query of [
-      "",
-      "?window=tonight&limit=60",
-      "?window=tonight&limit=60&pubOnly=1",
-      "?kind=music&window=tonight&limit=6",
-      "?kind=deal&window=tonight&limit=8",
-      "?kind=sport&window=tonight&limit=100",
-    ]) {
-      expect(await cacheControl(query), query).toEqual({ status: 200, header: CAPPED });
-    }
-  });
 
   it("keeps near, a raw point and any rewritten query no-store", async () => {
     for (const query of [

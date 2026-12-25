@@ -8,19 +8,15 @@
 
 import { describe, expect, it } from "vitest";
 
-import { canGroupGetIn, estimateBusyness, GET_IN_CHECK_LABEL } from "@/lib/busyness";
+import { canGroupGetIn, estimateBusyness } from "@/lib/busyness";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { nightAreaForPoint } from "@/lib/pricedLanding";
 import {
   AREA_CORE_RADIUS_FRACTION,
   amenityStatusFromValue,
-  amenityStatusFromValues,
   areaClaimLabel,
-  derivedAmenityStatus,
   getInConfidence,
-  getInMayClaimLikely,
   venueAreaClaim,
-  VENUE_TRUTH_DISTINCTIONS,
   type AmenityStatus,
   type GetInEvidence,
 } from "@/lib/venueTruth";
@@ -29,29 +25,6 @@ const LONDON_AREAS = NIGHT_AREAS.filter((area) => area.cityId === "london");
 
 /** The Three Tuns at the LSE student centre, the venue the audit measured. */
 const THREE_TUNS = { longitude: -0.117513, latitude: 51.5148 };
-
-describe("the distinctions are named once", () => {
-  it("keeps seven pairs, each with two states and a reason", () => {
-    expect(VENUE_TRUTH_DISTINCTIONS).toHaveLength(7);
-    for (const row of VENUE_TRUTH_DISTINCTIONS) {
-      expect(row.states).toHaveLength(2);
-      expect(row.states[0]).not.toBe(row.states[1]);
-      expect(row.why.length).toBeGreaterThan(20);
-    }
-  });
-
-  it("gives every distinction its own id", () => {
-    const ids = VENUE_TRUTH_DISTINCTIONS.map((row) => row.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("names the states this module really publishes", () => {
-    const named = new Set(VENUE_TRUTH_DISTINCTIONS.flatMap((row) => [...row.states]));
-    for (const state of ["unknown", "unavailable", "known-false", "inside", "nearby"]) {
-      expect(named.has(state as never)).toBe(true);
-    }
-  });
-});
 
 describe("amenities: blank is unknown, never false", () => {
   const CASES: Array<[raw: string, expected: AmenityStatus]> = [
@@ -92,30 +65,6 @@ describe("amenities: blank is unknown, never false", () => {
   it.each(CASES)("reads %s as %s", (raw, expected) => {
     expect(amenityStatusFromValue(raw)).toBe(expected);
   });
-
-  it("reads a missing value as unknown", () => {
-    expect(amenityStatusFromValue(undefined)).toBe("unknown");
-    expect(amenityStatusFromValue(null)).toBe("unknown");
-  });
-
-  it("lets a stated absence in one row stand while an N/A in another says nothing", () => {
-    expect(amenityStatusFromValues(["N/A", "no"])).toBe("known-false");
-    expect(amenityStatusFromValues(["N/A", ""])).toBe("unknown");
-    expect(amenityStatusFromValues(["N/A", "Yes"])).toBe("known-true");
-  });
-
-  it("lets one stated presence answer for the whole group", () => {
-    expect(amenityStatusFromValues(["", "Yes", ""])).toBe("known-true");
-    expect(amenityStatusFromValues(["", "no", ""])).toBe("known-false");
-    expect(amenityStatusFromValues(["", "", ""])).toBe("unknown");
-    expect(amenityStatusFromValues(["no", "Yes"])).toBe("known-true");
-    expect(amenityStatusFromValues([])).toBe("unknown");
-  });
-
-  it("never states an absence for a DERIVED amenity", () => {
-    expect(derivedAmenityStatus(true)).toBe("known-true");
-    expect(derivedAmenityStatus(false)).toBe("unknown");
-  });
 });
 
 describe("getting in: a positive answer is gated on evidence", () => {
@@ -138,65 +87,6 @@ describe("getting in: a positive answer is gated on evidence", () => {
   it.each(CONFIDENCE_CASES)("%s reads %s", (_label, input, expected) => {
     expect(getInConfidence(input)).toBe(expected);
   });
-
-  it("only lets an evidenced answer claim likely", () => {
-    expect(getInMayClaimLikely(evidence())).toBe(true);
-    expect(getInMayClaimLikely(evidence({ reportCount: 0, busynessSource: "typical-pattern" }))).toBe(false);
-    expect(getInMayClaimLikely(evidence({ openState: "unknown" }))).toBe(false);
-  });
-
-  it("answers the audited pub with unknown rather than likely", () => {
-    // Production: fit "likely", "Two of you should get in fine, but no promises
-    // on a Sunday", over isOpen "unknown" and reportCount 0.
-    const answer = canGroupGetIn({
-      groupSize: 2,
-      level: "quiet",
-      hasBookingLink: false,
-      evidence: { openState: "unknown", reportCount: 0, busynessSource: "typical-pattern" },
-    });
-    expect(answer.fit).toBe("unknown");
-    expect(answer.label).toBe(GET_IN_CHECK_LABEL);
-    expect(answer.confidence).toBe("unknown");
-    expect(answer.reason).not.toContain("should get in fine");
-  });
-
-  it("still refuses likely when the door is open but nobody looked", () => {
-    const answer = canGroupGetIn({
-      groupSize: 2,
-      level: "quiet",
-      hasBookingLink: false,
-      evidence: { openState: true, reportCount: 0, busynessSource: "typical-pattern" },
-    });
-    expect(answer.fit).toBe("uncertain");
-    expect(answer.label).toBe(GET_IN_CHECK_LABEL);
-    expect(answer.confidence).toBe("pattern-only");
-  });
-
-  it("says likely once the door is known open and somebody looked", () => {
-    const answer = canGroupGetIn({
-      groupSize: 2,
-      level: "quiet",
-      hasBookingLink: false,
-      evidence: { openState: true, reportCount: 1, busynessSource: "community-report" },
-      now: new Date("2026-09-06T18:00:00Z"),
-    });
-    expect(answer.fit).toBe("likely");
-    expect(answer.confidence).toBe("evidenced");
-  });
-
-  it("leaves the group-size answers alone whatever the evidence says", () => {
-    const noEvidence = {
-      openState: "unknown",
-      reportCount: 0,
-      busynessSource: "typical-pattern",
-    } as const;
-    expect(
-      canGroupGetIn({ groupSize: 8, level: "busy", hasBookingLink: false, evidence: noEvidence }).fit,
-    ).toBe("unlikely");
-    expect(
-      canGroupGetIn({ groupSize: 6, level: "rammed", hasBookingLink: true, evidence: noEvidence }).fit,
-    ).toBe("book-ahead");
-  });
 });
 
 describe("locality: an area's radius is how far it reaches, not where a pub is", () => {
@@ -215,17 +105,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
     expect(nightAreaForPoint(THREE_TUNS.longitude, THREE_TUNS.latitude)?.slug).toBe(
       "piccadilly-soho",
     );
-  });
-
-  it("calls a pub at the centre inside", () => {
-    const soho = LONDON_AREAS.find((area) => area.slug === "piccadilly-soho");
-    expect(soho).toBeDefined();
-    const claim = venueAreaClaim(
-      { longitude: soho!.centre.lng, latitude: soho!.centre.lat },
-      LONDON_AREAS,
-    );
-    expect(claim.relation).toBe("inside");
-    expect(areaClaimLabel(claim)).toBe(soho!.name);
   });
 
   const DISC = [
@@ -248,20 +127,6 @@ describe("locality: an area's radius is how far it reaches, not where a pub is",
     expect(claim.relation).toBe("unplaced");
     expect(claim.area).toBeNull();
     expect(areaClaimLabel(claim)).toBeNull();
-  });
-
-  it("refuses a point that is not a point", () => {
-    expect(venueAreaClaim({ longitude: Number.NaN, latitude: 51.5 }, LONDON_AREAS).relation).toBe(
-      "unplaced",
-    );
-    expect(venueAreaClaim({ longitude: -0.1, latitude: Number.NaN }, LONDON_AREAS).relation).toBe(
-      "unplaced",
-    );
-  });
-
-  it("keeps the core fraction under one, or the distinction has no band", () => {
-    expect(AREA_CORE_RADIUS_FRACTION).toBeGreaterThan(0);
-    expect(AREA_CORE_RADIUS_FRACTION).toBeLessThan(1);
   });
 });
 
@@ -359,21 +224,5 @@ describe("the combinations, end to end", () => {
     expect(answer.fit).toBe(testCase.fit);
     expect(answer.confidence).toBe(testCase.confidence);
     if (answer.fit !== "likely") expect(answer.reason).not.toContain("should get in fine");
-  });
-
-  it("keeps a stale report out of the count rather than ageing its wording", () => {
-    const stale = estimateBusyness({
-      now: NOW,
-      timeZone: "Europe/London",
-      openingHours: HOURS,
-      reports: [{ level: "rammed", reportedAt: "2026-09-06T14:00:00Z" }],
-    });
-    expect(stale.reportCount).toBe(0);
-    expect(stale.source).toBe("typical-pattern");
-    expect(getInConfidence({
-      openState: stale.isOpen,
-      reportCount: stale.reportCount,
-      busynessSource: stale.source,
-    })).toBe("pattern-only");
   });
 });

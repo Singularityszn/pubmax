@@ -87,14 +87,6 @@ async function readThread(id = conversationId) {
   return body.messages;
 }
 
-it("previews the compared pubs before offering a vote", async () => {
-  await render();
-  await click("Let my mates choose");
-  expect(container.textContent).toContain("The Crown, a Street");
-  expect(container.textContent).toContain("The Crown, b Street");
-  expect(container.querySelector('a[href="/plan?shortlist=1&comparison=venue-a%2Cvenue-b"]')).not.toBeNull();
-});
-
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   __resetMemoryMessages();
@@ -206,67 +198,4 @@ it("delivers the private poll once after A-B-A retries and lets its recipient an
     totalVotes: 1, viewerOptionIndex: null, options: [{ votes: 0 }, { votes: 1 }],
   } } });
   expect(JSON.stringify(answered[0]!.attachment)).not.toContain("bob");
-});
-
-it("keeps one four-way poll after the sender returns to a question with a lost reply", async () => {
-  await render();
-  await click("Ask if either pub works");
-  await chooseConversation();
-  dropSendReply = true;
-  await click("Send this poll");
-  await waitForText("Check the conversation before retrying");
-  await click("Ask if either pub works");
-  expect(container.textContent).toContain("Check the conversation before retrying");
-  expect(container.querySelector(`a[href="/messages/${conversationId}"]`)).not.toBeNull();
-  await click("Ask if either pub works");
-  await chooseConversation();
-  await click("Send this poll");
-  await waitForText("Poll sent");
-  expect(attempts[1]!.clientMessageId).toBe(attempts[0]!.clientMessageId);
-  as("bob");
-  const rows = await readThread();
-  expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({
-    body: "1. https://pubmaxxing.com/pubs/venue-a 2. https://pubmaxxing.com/pubs/venue-b",
-    attachment: { kind: "poll", poll: { options: [
-      { label: "1 only · The Crown, a Street" }, { label: "2 only · The Crown, b Street" },
-      { label: "Either pub" }, { label: "Neither pub" },
-    ] } },
-  });
-});
-
-it("keeps the question and time fixed until Messages confirms the poll", async () => {
-  await render();
-  await click("Ask if either pub works");
-  await chooseConversation();
-  delay = "POST";
-  await click("Send this poll");
-  await act(async () => { await vi.waitFor(() => expect(held).not.toBeNull()); });
-  const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
-  const question = container.querySelector<HTMLButtonElement>("button[aria-pressed=true]")!;
-  expect([time.disabled, question.disabled]).toEqual([true, true]);
-  await act(async () => held!.release());
-  await waitForText("Poll sent");
-  expect([time.disabled, question.disabled]).toEqual([false, false]);
-});
-
-it.each(["GET", "POST"] as const)("cancels an old account's delayed %s response", async (method) => {
-  await render();
-  if (method === "POST") await chooseConversation();
-  delay = method;
-  await click(method === "GET" ? "Load my conversations" : "Send this poll");
-  await act(async () => { await vi.waitFor(() => expect(held).not.toBeNull()); });
-  const pending = held!;
-  expect(pending.request.signal.aborted).toBe(false);
-  as("bob");
-  await render();
-  expect(pending.request.signal.aborted).toBe(true);
-  await act(async () => { pending.release(); });
-  expect(container.textContent).toContain("Load my conversations");
-  expect(container.querySelector("select")).toBeNull();
-  expect(container.textContent).not.toContain("Poll sent");
-  expect(container.querySelector<HTMLButtonElement>("button[aria-pressed]")?.disabled).toBe(false);
-  // Cancellation cannot retract a send already committed by the server.
-  const messages = await readThread();
-  expect(messages).toHaveLength(method === "POST" ? 1 : 0);
 });

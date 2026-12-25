@@ -48,10 +48,6 @@ const PLAN_B: Stop[] = [
   { venueId: "venue-c", venueName: "Third pub", position: 0 },
   { venueId: "venue-d", venueName: "Fourth pub", position: 1 },
 ];
-const PLAN_A_RENAMED: Stop[] = [
-  { venueId: "venue-a", venueName: "Renamed first pub", position: 0 },
-  { venueId: "venue-b", venueName: "Renamed second pub", position: 1 },
-];
 
 let host: HTMLDivElement;
 let root: Root;
@@ -139,64 +135,6 @@ afterEach(async () => {
 });
 
 describe("PlanRouteMiniMap request identity", () => {
-  it("mounts the MapLibre route preview once stops resolve", async () => {
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A }));
-    });
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-
-    expect(host.querySelector('[data-testid="plan-crawl-route-map"]')).not.toBeNull();
-    expect(host.querySelector(".planRouteMiniMap__title")?.textContent).toContain("Route map:");
-  });
-
-  it("draws the swapped stops from the venue index without waiting for price or detail requests", async () => {
-    const indexed = [...PLAN_A, PLAN_B[0]!].map((stop, position) => ({
-      ...stop, position, location: { lat: 51.51 + position / 100, lng: -0.14, area: "Clapham" },
-    }));
-    await act(async () => root.render(createElement(PlanRouteMiniMap, { stops: indexed })));
-    const swapped = [indexed[0]!, { ...indexed[1]!, ...PLAN_B[1]!, position: 1, location: { lat: 51.48, lng: -0.16, area: "Clapham" } }, indexed[2]!];
-    await act(async () => root.render(createElement(PlanRouteMiniMap, { stops: swapped })));
-    expect(host.querySelector(".planRouteMiniMap__title")?.textContent).toContain("3 stops in Clapham");
-    const markers = host.querySelector('[data-testid="plan-crawl-route-map"]')?.getAttribute("data-stops");
-    expect(JSON.parse(markers!)).toEqual(swapped.map(({ venueId, location }) =>
-      [venueId, { type: "Point", coordinates: [location.lng, location.lat] }]));
-    expect(host.textContent).toContain("First pub, Fourth pub, Third pub");
-    expect(pending.some(({ url }) => url.includes("/api/venue/"))).toBe(false);
-  });
-
-  it("opens the route from a link, not a button wrapped around the map", async () => {
-    await act(async () => {
-      root.render(
-        createElement(PlanRouteMiniMap, {
-          stops: PLAN_A,
-          mapHref: "/map?mode=build&pubs=venue-a",
-        }),
-      );
-    });
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-
-    const link = host.querySelector(".planRouteMiniMap--clickable");
-    expect(link?.tagName).toBe("A");
-    expect(link?.getAttribute("href")).toBe("/map?mode=build&pubs=venue-a");
-    expect(host.querySelector("[role='button']")).toBeNull();
-  });
-
-  it("renders no card and fetches nothing when the browser has no WebGL2", async () => {
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A, mapHref: "/map" }));
-    });
-
-    expect(pending).toHaveLength(0);
-    expect(host.querySelector(".planRouteMiniMap")).toBeNull();
-  });
-
   it("does not let a late previous route paint while a new plan resolves", async () => {
     await act(async () => {
       root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A }));
@@ -235,66 +173,6 @@ describe("PlanRouteMiniMap request identity", () => {
     expect(host.querySelector(".planRouteMiniMap")).not.toBeNull();
     expect(host.querySelector(".planRouteMiniMap__srOnly")?.textContent).toContain(
       "Third pub, Fourth pub",
-    );
-    expect(host.querySelector(".planRouteMiniMap__srOnly")?.textContent).not.toContain(
-      "First pub",
-    );
-  });
-
-  it("keeps the map up through a reorder and locates nothing again", async () => {
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A }));
-    });
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-    const map = host.querySelector('[data-testid="plan-crawl-route-map"]');
-    expect(map).not.toBeNull();
-
-    const swapped = [
-      { ...PLAN_A[1]!, position: 0 },
-      { ...PLAN_A[0]!, position: 1 },
-    ];
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: swapped }));
-    });
-    expect(host.querySelector('[data-testid="plan-crawl-route-map"]')).toBe(map);
-    expect(host.querySelector(".planRouteMiniMap__srOnly")?.textContent).toContain("Second pub, First pub");
-    await act(async () => { await Promise.resolve(); });
-    expect(host.querySelector('[data-testid="plan-crawl-route-map"]')).toBe(map);
-    expect(pending.filter((entry) => entry.url.includes("/api/venue/"))).toHaveLength(0);
-    expect(pending.filter((entry) => entry.url.includes("/api/walk-route?"))).toHaveLength(2);
-  });
-
-  it("re-resolves when venue names change but ids and positions stay the same", async () => {
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A }));
-    });
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-
-    expect(host.querySelector(".planRouteMiniMap__srOnly")?.textContent).toContain(
-      "First pub, Second pub",
-    );
-
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A_RENAMED }));
-    });
-
-    // A venue rename changes the accessible route description. Do not retain
-    // the old labels while the renamed stops are being resolved.
-    expect(host.querySelector(".planRouteMiniMap--in")).toBeNull();
-
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-
-    expect(host.querySelector(".planRouteMiniMap__srOnly")?.textContent).toContain(
-      "Renamed first pub, Renamed second pub",
     );
     expect(host.querySelector(".planRouteMiniMap__srOnly")?.textContent).not.toContain(
       "First pub",

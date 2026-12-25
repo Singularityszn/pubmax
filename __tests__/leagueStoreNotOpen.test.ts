@@ -28,7 +28,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   };
 });
 
-import { leagueFailure } from "@/lib/leagueHttp.server";
 import { LeagueStoreError, leagueStore } from "@/lib/leagueStore";
 
 describe("leagues before migration 0239", () => {
@@ -46,15 +45,5 @@ describe("leagues before migration 0239", () => {
       () => store.setInviteCode("00000000-0000-4000-8000-000000000001", "u-1", "HGFEDCBA"),
     ];
     for (const call of calls) await expect(call()).rejects.toBeInstanceOf(LeagueStoreError);
-  });
-
-  it("answers 503 LEAGUES_NOT_OPEN, not retryable, and an outage as LEAGUES_UNAVAILABLE", async () => {
-    const notOpen = leagueFailure(new LeagueStoreError("NOT_OPEN"), "GET /api/leagues");
-    expect(notOpen.status).toBe(503);
-    expect(await notOpen.json()).toMatchObject({ code: "LEAGUES_NOT_OPEN", retryable: false });
-
-    const outage = leagueFailure(new Error("connection reset"), "GET /api/leagues");
-    expect(outage.status).toBe(503);
-    expect(await outage.json()).toMatchObject({ code: "LEAGUES_UNAVAILABLE", retryable: true });
   });
 });

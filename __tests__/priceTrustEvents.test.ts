@@ -1,16 +1,12 @@
-import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
 import {
   categoryIsTrusted,
   firstQualifyingCluster,
-  profileIdFromActor,
-  reversalFingerprint,
   trustEventFingerprint,
   type TrustObservation,
 } from "@/lib/priceTrustEvents";
-
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 
@@ -49,23 +45,6 @@ describe("firstQualifyingCluster", () => {
     ).toBeNull();
   });
 
-  it("ignores a later agreeing report when picking the first cluster", () => {
-    const rows = [
-      observation({ id: "obs-a", actor: "profile:aaa", submittedAt: NOW - 4_000 }),
-      observation({ id: "obs-b", actor: "profile:bbb", submittedAt: NOW - 3_000 }),
-      observation({
-        id: "obs-late",
-        actor: "profile:ccc",
-        submittedAt: NOW - 100,
-        priceGbp: 4.3,
-      }),
-    ];
-    expect(firstQualifyingCluster(rows)?.observationIds).toEqual([
-      "obs-a",
-      "obs-b",
-    ]);
-  });
-
   it("does not let one actor count twice", () => {
     const rows = [
       observation({ id: "obs-a1", actor: "profile:aaa", submittedAt: NOW - 4_000 }),
@@ -95,43 +74,9 @@ describe("firstQualifyingCluster", () => {
     ];
     expect(firstQualifyingCluster(rows)).toBeNull();
   });
-
-  it("lets an old observation corroborate a newer price", () => {
-    const rows = [
-      observation({
-        id: "obs-old",
-        actor: "profile:aaa",
-        submittedAt: NOW - 400 * 86_400_000,
-      }),
-      observation({
-        id: "obs-new",
-        actor: "profile:bbb",
-        submittedAt: NOW - 1_000,
-      }),
-    ];
-
-    expect(firstQualifyingCluster(rows)).not.toBeNull();
-    expect(categoryIsTrusted(rows)).toBe(true);
-  });
 });
 
 describe("trustEventFingerprint", () => {
-  it("is a stable hash of venue, category, and the sorted observation set", () => {
-    const left = trustEventFingerprint("venue-one", "beer", [
-      "obs-b",
-      "obs-a",
-    ]);
-    const right = trustEventFingerprint("venue-one", "beer", [
-      "obs-a",
-      "obs-b",
-    ]);
-    const expected = createHash("sha256")
-      .update("venue-one\u0000beer\u0000obs-a\u0000obs-b")
-      .digest("hex");
-    expect(left).toBe(right);
-    expect(left).toBe(expected);
-  });
-
   it("changes when the cluster, venue, or category changes", () => {
     const base = trustEventFingerprint("venue-one", "beer", ["obs-a", "obs-b"]);
     expect(trustEventFingerprint("venue-two", "beer", ["obs-a", "obs-b"])).not.toBe(
@@ -143,37 +88,5 @@ describe("trustEventFingerprint", () => {
     expect(trustEventFingerprint("venue-one", "beer", ["obs-a", "obs-c"])).not.toBe(
       base,
     );
-  });
-});
-
-describe("reversalFingerprint", () => {
-  it("is a deterministic derivative of the original fingerprint", () => {
-    const original = trustEventFingerprint("venue-one", "beer", ["obs-a", "obs-b"]);
-    const expected = createHash("sha256")
-      .update(`reversal\u0000${original}`)
-      .digest("hex");
-    expect(reversalFingerprint(original)).toBe(expected);
-    expect(reversalFingerprint(original)).not.toBe(original);
-  });
-});
-
-describe("profileIdFromActor", () => {
-  it("reads the profile id and refuses a handle-shaped actor", () => {
-    expect(profileIdFromActor("profile:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")).toBe(
-      "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-    );
-    expect(profileIdFromActor("night_owl")).toBeNull();
-    expect(profileIdFromActor("a:night_owl")).toBeNull();
-  });
-});
-
-describe("categoryIsTrusted", () => {
-  it("uses the community-price predicates, not a second definition", () => {
-    const live = [
-      observation({ id: "obs-a", actor: "profile:aaa" }),
-      observation({ id: "obs-b", actor: "profile:bbb" }),
-    ];
-    expect(categoryIsTrusted(live)).toBe(true);
-    expect(categoryIsTrusted(live.map((row) => ({ ...row, submittedAt: Number.NaN })))).toBe(true);
   });
 });

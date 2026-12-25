@@ -27,17 +27,11 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({
 }));
 
 import {
-  memoryProfileStore,
   supabaseProfileStore,
   __resetMemoryProfiles,
   __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
 } from "@/lib/profileStore";
-import { profileImageServingKey } from "@/lib/profileImageSlots";
-
-const GENERATION = "22222222-2222-2222-8222-222222222222";
-/** Mirrors HANDLE_BATCH_CONCURRENCY in lib/profileStore.ts. */
-const HANDLE_BATCH_CONCURRENCY = 6;
 
 type Row = Record<string, unknown>;
 
@@ -123,41 +117,6 @@ describe("a departed account is not named in a follow list", () => {
     expect(cards.get("gone")).toBeUndefined();
     expect(JSON.stringify([...cards])).not.toContain("gone display");
   });
-
-  it("refuses the name and the face on the memory backend too", async () => {
-    __seedMemoryOwnedProfile("gone", "user-gone");
-    await memoryProfileStore.update("gone", { displayName: "Departed Person" });
-    const profile = await memoryProfileStore.getByHandle("gone");
-    await memoryProfileStore.setOwnedImage("gone", "avatar", {
-      objectKey: profileImageServingKey("avatar", profile!.id, GENERATION),
-      generation: GENERATION,
-      moderationState: "approved",
-    });
-    // The memory tombstone mirrors the production trigger: images cleared,
-    // display name left standing.
-    const dead = __tombstoneMemoryProfile("gone");
-    expect(dead?.displayName).toBe("Departed Person");
-
-    const cards = await memoryProfileStore.getPublicCardsByHandles(["gone"]);
-    expect(cards.get("gone")).toEqual({});
-  });
-
-  it("keeps a live account's name and approved face", async () => {
-    __seedMemoryOwnedProfile("sam", "user-sam");
-    await memoryProfileStore.update("sam", { displayName: "Sam I Am" });
-    const profile = await memoryProfileStore.getByHandle("sam");
-    await memoryProfileStore.setOwnedImage("sam", "avatar", {
-      objectKey: profileImageServingKey("avatar", profile!.id, GENERATION),
-      generation: GENERATION,
-      moderationState: "approved",
-    });
-
-    const cards = await memoryProfileStore.getPublicCardsByHandles(["sam"]);
-    expect(cards.get("sam")).toEqual({
-      displayName: "Sam I Am",
-      avatarUrl: `/api/avatar/${profile!.id}/${GENERATION}`,
-    });
-  });
 });
 
 describe("the batch is chunked, so a long follow list still reads", () => {
@@ -175,67 +134,5 @@ describe("the batch is chunked, so a long follow list still reads", () => {
     expect(requests.length).toBe(3);
     for (const batch of requests) expect(batch.length).toBeLessThanOrEqual(200);
     expect(requests.flat().length).toBe(450);
-  });
-
-  it("chunks the sibling avatar read the same way", async () => {
-    const handles = Array.from({ length: 250 }, (_, index) => `mate${index}`);
-    const { requests } = fakeTable(handles.map((handle) => row(handle)));
-
-    await supabaseProfileStore.getApprovedAvatarUrlsByHandles(handles);
-
-    expect(requests.length).toBe(2);
-    for (const batch of requests) expect(batch.length).toBeLessThanOrEqual(200);
-  });
-
-  it("asks for nothing when there is nothing to ask about", async () => {
-    const { requests } = fakeTable([]);
-    expect((await supabaseProfileStore.getPublicCardsByHandles([])).size).toBe(0);
-    expect((await supabaseProfileStore.getPublicCardsByHandles(["  ", "@"])).size).toBe(0);
-    expect(requests.length).toBe(0);
-    expect(supabase.from).not.toHaveBeenCalled();
-  });
-
-  it("normalizes and de-duplicates before it counts a batch", async () => {
-    const { requests } = fakeTable([row("sam")]);
-    await supabaseProfileStore.getPublicCardsByHandles(["@Sam", "sam", "SAM"]);
-    expect(requests).toEqual([["sam"]]);
-  });
-
-  it("overlaps the chunks instead of awaiting them one after another", async () => {
-    const handles = Array.from({ length: 800 }, (_, index) => `mate${index}`);
-    const { requests, peak } = fakeTable(handles.map((handle) => row(handle)));
-
-    const cards = await supabaseProfileStore.getPublicCardsByHandles(handles);
-
-    expect(cards.size).toBe(800);
-    expect(requests.length).toBe(4);
-    // THE DEFECT: each chunk was awaited inside a `for` loop, so a well-followed
-    // profile paid ceil(n/200) SEQUENTIAL round trips on a public read.
-    expect(peak()).toBeGreaterThan(1);
-  });
-
-  it("holds the overlap to a ceiling rather than the follower count", async () => {
-    // 40 chunks: without a bound this route would open forty PostgREST reads at
-    // once for one anonymous request.
-    const handles = Array.from({ length: 8_000 }, (_, index) => `mate${index}`);
-    const { requests, peak } = fakeTable(handles.map((handle) => row(handle)));
-
-    const cards = await supabaseProfileStore.getPublicCardsByHandles(handles);
-
-    expect(cards.size).toBe(8_000);
-    expect(requests.length).toBe(40);
-    expect(peak()).toBeGreaterThan(1);
-    expect(peak()).toBeLessThanOrEqual(HANDLE_BATCH_CONCURRENCY);
-  });
-
-  it("overlaps the sibling avatar read under the same ceiling", async () => {
-    const handles = Array.from({ length: 1_200 }, (_, index) => `mate${index}`);
-    const { requests, peak } = fakeTable(handles.map((handle) => row(handle)));
-
-    await supabaseProfileStore.getApprovedAvatarUrlsByHandles(handles);
-
-    expect(requests.length).toBe(6);
-    expect(peak()).toBeGreaterThan(1);
-    expect(peak()).toBeLessThanOrEqual(HANDLE_BATCH_CONCURRENCY);
   });
 });

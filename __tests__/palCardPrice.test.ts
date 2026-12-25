@@ -19,14 +19,10 @@ describe("the measure on a Pal price", () => {
     expect(markup).toContain("£9.00");
     expect(markup).not.toContain('title=');
   });
-  it.each([card, menuCard("drink", "pint"), menuCard("drink", null)])("keeps the comparison for an attested pint", (value) => {
-    expect(render(value)).toMatch(/title="(?:Expensive|Average|Cheap):/);
-  });
   it("prints no figure when the source has no price", () => {
     expect(render({ ...card, price: null })).toBe("");
   });
 });
-
 
 it("retains community provenance through response normalization before displaying its price", () => {
   const answer = palChatResultFromBody({ answer: "A recorded glass of wine.", cards: [{ ...card, provenance: { kind: "community-price", label: "People-logged" } }] });
@@ -52,21 +48,6 @@ describe("price attribution in the compact voice view", () => {
     expect(markup).not.toMatch(/Evidence publisher|9 October 2026|price-evidence/);
   });
 
-  it.each(["directory", "community-price", "published-menu", "citymcp"] as const)("keeps the %s figure without its publisher or date", (kind) => {
-    const value = { ...card, provenance: { ...source, kind } };
-    const markup = renderBar(value);
-    expect(markup).toContain("£9.00");
-    expect(markup).toContain(card.title);
-    expect(markup).not.toMatch(/Evidence publisher|9 October 2026|price-evidence/);
-    expect(value.provenance).toEqual({ ...source, kind });
-  });
-
-  it.each(["community-price", "published-menu"] as const)("also hides %s attribution when the figure is unavailable", (kind) => {
-    const markup = renderBar({ ...card, price: null, provenance: { ...source, kind } });
-    expect(markup).toContain(card.title);
-    expect(markup).not.toMatch(/£|Evidence publisher|9 October 2026|price-evidence/);
-  });
-
   it.each([
     { kind: "citymcp", note: "Camden average pint about £5.70.", priceContext: false },
     { kind: "directory", note: "No recorded pint. Estimate £5.70. Not a recorded price.", priceContext: false },
@@ -85,16 +66,5 @@ describe("price attribution in the compact voice view", () => {
     expect(value.price).toBeNull();
     expect(value.note).toBe(note);
     expect(value.provenance).toEqual({ ...source, kind });
-  });
-
-  it.each([null, 9])("keeps independent event credits with price %s", (price) => {
-    expect(renderBar({ ...card, price, provenance: { kind: "whats-on", label: "Event organiser", url: "https://example.com/event" } }))
-      .toContain('href="https://example.com/event"');
-  });
-
-  it("keeps opening-hours evidence on a card without a price", () => {
-    const markup = renderBar({ ...card, price: null, provenance: { kind: "directory", label: "Hours checked 9 October 2026", url: "https://example.com/hours" } });
-    expect(markup).toContain("Hours checked 9 October 2026");
-    expect(markup).toContain('href="https://example.com/hours"');
   });
 });

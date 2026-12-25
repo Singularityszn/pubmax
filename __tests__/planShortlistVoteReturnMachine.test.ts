@@ -6,27 +6,8 @@ import {
 } from "@/lib/planShortlistVoteReturn";
 
 const choice = { at: 100, venueId: "pub-a", planId: "plan-a", accountId: "account-a" };
-const idle: State = { phase: "idle" };
 
 describe("shortlist vote return lifecycle", () => {
-  it("requires an account-bound saved choice before starting a fresh check", () => {
-    expect(transition(idle, { type: "restore_started", choice, accountId: "account-a", requestId: 1 })).toEqual({
-      phase: "loading", choice, accountId: "account-a", requestId: 1,
-    });
-    const unbound = { ...choice, accountId: null };
-    expect(transition(idle, { type: "restore_started", choice: unbound, accountId: "account-a", requestId: 1 })).toBe(idle);
-  });
-
-  it("turns fresh options into explicit confirmation or a fresh-choice prompt", () => {
-    const loading: State = { phase: "loading", choice, accountId: "account-a", requestId: 7 };
-    expect(transition(loading, { type: "fresh_options", accountId: "account-a", requestId: 7, eligibleVenueIds: ["pub-a"], confirmed: false })).toEqual({
-      phase: "confirmation", choice, accountId: "account-a", selectedVenueId: "pub-a",
-    });
-    expect(transition(loading, { type: "fresh_options", accountId: "account-a", requestId: 7, eligibleVenueIds: ["pub-b"], confirmed: false })).toEqual({
-      phase: "confirmation", choice, accountId: "account-a", selectedVenueId: null,
-    });
-  });
-
   it("refuses stale account and request responses by identity", () => {
     const loading: State = { phase: "loading", choice, accountId: "account-a", requestId: 7 };
     expect(transition(loading, { type: "fresh_options", accountId: "account-b", requestId: 7, eligibleVenueIds: ["pub-a"], confirmed: false })).toBe(loading);

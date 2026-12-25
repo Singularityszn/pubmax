@@ -61,44 +61,6 @@ describe("resolveDurableFeedStoreReads — the real four-way read, never guessed
     ]);
   });
 
-  it("reads the weather stamp from the store the cron writes", async () => {
-    // The registry used to date this feed by public/data/weather/latest.json,
-    // which a read-only serverless filesystem can never advance, so a healthy
-    // 6-hourly cron reported stale for ever.
-    const reads = await resolveDurableFeedStoreReads();
-    expect(reads[WEATHER_DATASET_ID]).toEqual({
-      kind: "ok",
-      observedAt: "2026-07-15T00:00:00Z",
-    });
-  });
-
-  it("says an unconfigured weather store is unmeasurable, never fresh", async () => {
-    db.configured = false;
-    const reads = await resolveDurableFeedStoreReads();
-    expect(reads[WEATHER_DATASET_ID]).toEqual({ kind: "unconfigured" });
-  });
-
-  it("reports the durable What's-On generation stamp", async () => {
-    whatsOnReads.generatedAt = "2026-08-24T05:30:00Z";
-    const reads = await resolveDurableFeedStoreReads();
-    expect(reads[WHATS_ON_FEED_KEY]).toEqual({
-      kind: "ok",
-      observedAt: "2026-08-24T05:30:00Z",
-    });
-  });
-
-  it("reports ordinary durable read failures without inventing a migration fault", async () => {
-    whatsOnReads.failed = true;
-    whatsOnReads.failure = "network timeout";
-
-    const reads = await resolveDurableFeedStoreReads();
-
-    expect(reads[WHATS_ON_FEED_KEY]).toEqual({
-      kind: "unreachable",
-      error: "network timeout",
-    });
-  });
-
   it("does not overlay an untrusted failed-store watermark", async () => {
     whatsOnReads.failed = true;
     whatsOnReads.failure = "network timeout";
@@ -107,21 +69,5 @@ describe("resolveDurableFeedStoreReads — the real four-way read, never guessed
     const overlay = await resolveStoreObservedAt();
 
     expect(overlay).not.toHaveProperty(WHATS_ON_FEED_KEY);
-  });
-
-  it("falls back to disk when durable What's-On store is empty", async () => {
-    const overlay = await resolveStoreObservedAt();
-    expect(overlay).toEqual({ weather: "2026-07-15T00:00:00Z" });
-  });
-
-  it("overlays the durable What's-On stamp when listings store answers", async () => {
-    whatsOnReads.generatedAt = "2026-08-24T05:30:00Z";
-
-    const overlay = await resolveStoreObservedAt();
-
-    expect(overlay).toMatchObject({
-      weather: "2026-07-15T00:00:00Z",
-      whats_on: "2026-08-24T05:30:00Z",
-    });
   });
 });

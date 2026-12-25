@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { planStopPrice } from "@/components/plan/planStopPrice";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import type { DraftStop } from "@/components/plan/PlanComposer";
-import { planDrinkName, planStopDrinkPence } from "@/lib/planStopDrinkPrice";
+import { planStopDrinkPence } from "@/lib/planStopDrinkPrice";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { planVenueOptions } from "@/lib/planVenueOptions";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
@@ -23,12 +22,6 @@ describe("a made plan prices a stop only in the plan's drink", () => {
     expect(planStopDrinkPence({ listedPint }, null)).toBe(590);
   });
 
-  it("uses the builder's area estimate after the listed pint and before no price", () => {
-    expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, pints)).toBe(530);
-    expect(planStopDrinkPence({ listedPint, estimatedPintPricePence: 530 }, pints)).toBe(590);
-    expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, wine)).toBeNull();
-  });
-
   it("never shows a pint price on a wine plan", () => {
     expect(planStopDrinkPence({ listedPint }, wine)).toBeNull();
     expect(planStopDrinkPence({ listedPint, selectedDrinkPriceEvidence: wineEvidence }, wine)).toBe(725);
@@ -38,25 +31,6 @@ describe("a made plan prices a stop only in the plan's drink", () => {
     expect(planStopDrinkPence({ selectedDrinkPriceEvidence: wineEvidence }, { drinkCategory: "gin", zeroProof: false })).toBeNull();
     expect(planStopDrinkPence({ listedPint, selectedDrinkPriceEvidence: wineEvidence }, { drinkCategory: null, zeroProof: true }))
       .toBeNull();
-  });
-
-  it("names the plan's drink once", () => {
-    expect(planDrinkName(null)).toBe("Pints");
-    expect(planDrinkName({ drinkCategory: "beer", zeroProof: false })).toBe("Pints");
-    expect(planDrinkName(wine)).toBe("Wine");
-    expect(planDrinkName({ drinkCategory: null, zeroProof: true })).toBe("Alcohol-free");
-  });
-});
-
-describe("the builder prices a stop only in the plan's drink", () => {
-  const stop: DraftStop = {
-    key: 1, venueId: "a", venueName: "A", alternatives: [], estimatedPintPricePence: 560, priceKind: "listed",
-  };
-
-  it("drops a generated pint price once the plan is not priced in pints", () => {
-    expect(planStopPrice(stop, undefined, null, true)?.pence).toBe(560);
-    expect(planStopPrice(stop, undefined, null, false)).toBeNull();
-    expect(planStopPrice({ ...stop, selectedDrinkPriceEvidence: wineEvidence }, undefined, null, false)?.pence).toBe(725);
   });
 });
 

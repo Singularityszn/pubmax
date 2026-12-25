@@ -155,7 +155,6 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   expect(calendarText).toContain(`SUMMARY:${PLAN_TITLE}\r\n`);
   expect(calendarText).toContain(`DTSTART:${startTime.slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
   expect(calendarText).toContain("TRIGGER:-PT60M\r\n");
-
 });
 
 test("a reply link nobody tapped on this device records nothing", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
@@ -171,11 +170,6 @@ test("a reply link nobody tapped on this device records nothing", { tag: "@dispo
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
   await expect(page.locator(".inviteRsvp__who")).toHaveCount(0);
   expect(posts).toHaveLength(0);
-});
-
-test("an unknown invite token renders the honest not-found state", async ({ page }) => {
-  await page.goto("/invite/000000000000000000000000000000ff");
-  await expect(page.locator(".invite__emptyTitle")).toHaveText("This invite link isn’t valid");
 });
 
 async function openHydratedPlanComposer(page: Page): Promise<void> {

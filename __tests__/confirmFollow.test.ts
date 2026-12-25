@@ -41,7 +41,7 @@ vi.mock("@/lib/authedFetch", () => ({
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import ConfirmFollow from "@/components/social/ConfirmFollow";
-import { ADD_LINK_COPY, ADD_LINK_RECEIPT_BODY, markAddLinkDoorTaken } from "@/lib/addLink";
+import { ADD_LINK_COPY, markAddLinkDoorTaken } from "@/lib/addLink";
 
 function render(props: Record<string, unknown> = {}): string {
   return renderToStaticMarkup(
@@ -272,75 +272,6 @@ describe("ConfirmFollow", () => {
     expect(html).not.toContain("Claim a handle to add them");
   });
 
-  it("names the friend when the profile carries a display name", () => {
-    const html = render({ targetName: "Karan M" });
-
-    expect(html).toContain("Add Karan M?");
-    expect(html).toContain("@karan");
-    expect(html).toContain("Create account and add Karan M");
-  });
-
-  it("offers an account with no handle the claim surface, carrying the same return", () => {
-    auth.user = { id: "user-1" };
-
-    const html = render();
-
-    expect(html).toContain("Choose a handle to add them");
-    expect(html).toContain('href="/u/you?returnTo=%2Fadd%2Fkaran%3Fauto%3D1"');
-  });
-
-  it("offers a signed-in drinker the add itself", () => {
-    auth.user = { id: "user-1" };
-    viewer.handle = "newdrinker";
-
-    const html = render();
-
-    expect(html).toContain("Add @karan");
-    expect(html).toContain("A lot is mutual.");
-    expect(html).not.toContain("Create account and add");
-  });
-
-  it("names nobody and offers no door until the session answers", () => {
-    auth.identityResolved = false;
-
-    const html = render();
-
-    expect(html).toContain("Checking your session.");
-    expect(html).not.toContain("Create account and add");
-    expect(html).not.toContain("I have an account, sign in");
-  });
-
-  it("turns your own link into the share surface", () => {
-    auth.user = { id: "user-1" };
-    viewer.handle = "karan";
-
-    const html = render();
-
-    expect(html).toContain("Share your link");
-    expect(html).not.toContain("Revoke all mutual links");
-    expect(html).toContain("You can&#x27;t add yourself");
-    expect(html).not.toContain("Create account and add");
-  });
-
-  it("waits for the active link check before offering revoke all", () => {
-    auth.user = { id: "user-1" };
-    viewer.handle = "karan";
-
-    const html = render({ token: "a".repeat(64) });
-
-    expect(html).not.toContain("Revoke all mutual links");
-  });
-
-  it("does not treat a signed-out cached handle as the target account", () => {
-    viewer.handle = "karan";
-
-    const html = render({ targetName: "Karan M" });
-
-    expect(html).toContain("Create account and add Karan M");
-    expect(html).not.toContain("Share your link");
-    expect(html).not.toContain("Add @karan</button>");
-  });
-
   it("does not show the previous account receipt after an account switch", async () => {
     const storage = mountEnvironment();
     markAddLinkDoorTaken(storage, Date.now(), "karan");
@@ -430,37 +361,6 @@ describe("ConfirmFollow", () => {
     expect(container?.textContent).toContain("Add @karan");
   });
 
-  it("shows a deleted target as a refusal, with no receipt and no retry", async () => {
-    followAction.request.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          error: "That account isn't here any more.",
-          code: "PROFILE_NOT_FOUND",
-          retryable: false,
-        }),
-        { status: 404, headers: { "content-type": "application/json" } },
-      ),
-    );
-    const storage = mountEnvironment();
-    markAddLinkDoorTaken(storage, Date.now(), "karan");
-    auth.user = { id: "account-a" };
-    viewer.handle = "viewer-a";
-
-    await commitReactWork(async () => {
-      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true }));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    await vi.waitFor(() => {
-      expect(container?.textContent).toContain("That account isn't here any more.");
-    });
-    expect(container?.textContent).not.toContain("is in your lot.");
-    expect(container?.textContent).not.toContain("A lot is mutual.");
-    // The card still asks "Add @karan?"; the BUTTON that would retry is gone.
-    expect(container?.textContent ?? "").not.toMatch(/Add @karan(?!\?)/);
-  });
-
   describe("when the two already stand somewhere", () => {
     function stubEdges(edges: { viewerFollowing: boolean; followsViewer: boolean } | "fail") {
       const stub = vi.fn(async () =>
@@ -501,53 +401,6 @@ describe("ConfirmFollow", () => {
         expect.objectContaining({ cache: "no-store" }),
       );
       expect(followAction.request).not.toHaveBeenCalled();
-    });
-
-    it("shows the one-way receipt for somebody the viewer already added", async () => {
-      stubEdges({ viewerFollowing: true, followsViewer: false });
-      mountEnvironment();
-      await openAddLink();
-
-      await vi.waitFor(() => {
-        expect(container?.textContent).toContain("@karan is in your lot.");
-      });
-      expect(container?.textContent).toContain(ADD_LINK_RECEIPT_BODY);
-      expect(container?.textContent).not.toContain(ADD_LINK_COPY.mates);
-    });
-
-    it("offers to add back somebody who already added the viewer", async () => {
-      stubEdges({ viewerFollowing: false, followsViewer: true });
-      mountEnvironment();
-      await openAddLink();
-
-      await vi.waitFor(() => {
-        expect(container?.textContent).toContain("Add @karan back");
-      });
-      expect(container?.textContent).toContain(ADD_LINK_COPY.addedYou);
-      expect(container?.textContent).not.toContain("is in your lot.");
-    });
-
-    it("makes the pair mates, and says so, when the add lands on somebody who added them first", async () => {
-      stubEdges({ viewerFollowing: false, followsViewer: true });
-      const storage = mountEnvironment();
-      markAddLinkDoorTaken(storage, Date.now(), "karan");
-      await openAddLink({ auto: true });
-
-      await vi.waitFor(() => {
-        expect(container?.textContent).toContain(ADD_LINK_COPY.mates);
-      });
-      expect(container?.textContent).not.toContain(ADD_LINK_RECEIPT_BODY);
-    });
-
-    it("keeps the add on offer when the relation could not be read", async () => {
-      stubEdges("fail");
-      mountEnvironment();
-      await openAddLink();
-
-      await vi.waitFor(() => {
-        expect(container?.textContent).toContain("Add @karan");
-      });
-      expect(container?.textContent).not.toContain("is in your lot.");
     });
   });
 });

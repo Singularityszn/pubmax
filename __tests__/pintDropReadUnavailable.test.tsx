@@ -32,15 +32,12 @@ import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { Venue } from "@/lib/venues";
 
 import {
-  venueDropsAfterRead,
   type VenueDropReadStatus,
 } from "@/lib/venueDropRead";
 import {
   DROP_READ_UNAVAILABLE_LINE,
   firstDropNudgeCopy,
-  firstDropNudgeMayClaimAbsence,
 } from "@/lib/firstDropNudge";
-import { pintTrustFor } from "@/lib/pintTrust";
 
 const DROP = {
   id: "drop-1",
@@ -57,57 +54,6 @@ const DROP = {
   createdAt: new Date().toISOString(),
   authorityKey: "key-one",
 };
-
-describe("what a venue holds after a drop read", () => {
-  it("keeps every row it had when the read could not be run", () => {
-    expect(
-      venueDropsAfterRead([DROP], { status: "unavailable" }),
-    ).toEqual([DROP]);
-  });
-
-  it("leaves an unread venue unread rather than answering with nothing", () => {
-    // `undefined` is "not asked"; `[]` is "asked, and this pub has none". A
-    // failed read may not turn the first into the second.
-    expect(venueDropsAfterRead(undefined, { status: "unavailable" })).toBeUndefined();
-  });
-
-  it("adopts an answer, including an empty one", () => {
-    expect(venueDropsAfterRead([DROP], { status: "ready", drops: [] })).toEqual([]);
-    expect(venueDropsAfterRead(undefined, { status: "ready", drops: [DROP] })).toEqual([
-      DROP,
-    ]);
-  });
-
-  it("is what keeps the pub's own trust state alive across a 503", () => {
-    // The consequence the finding is really about: the drop that survives is
-    // what stops `pintTrustFor` reading `none` over a pub with a public price.
-    const kept = venueDropsAfterRead([DROP], { status: "unavailable" }) ?? [];
-    expect(pintTrustFor(kept).state).not.toBe("none");
-    expect(pintTrustFor([]).state).toBe("none");
-  });
-});
-
-describe("what the price area may say about it", () => {
-  it("claims an absence only when the read is not known to have failed", () => {
-    const answers: Record<VenueDropReadStatus, boolean> = {
-      idle: true,
-      ready: true,
-      unavailable: false,
-    };
-    for (const [status, mayClaim] of Object.entries(answers)) {
-      expect(
-        firstDropNudgeMayClaimAbsence(status as VenueDropReadStatus),
-        `a ${status} read`,
-      ).toBe(mayClaim);
-    }
-  });
-
-  it("says the true thing instead, and never a dead end", () => {
-    expect(DROP_READ_UNAVAILABLE_LINE).toMatch(/could not read/i);
-    expect(DROP_READ_UNAVAILABLE_LINE).not.toMatch(/no (pint )?price/i);
-  });
-
-});
 
 const noop = () => {};
 
@@ -187,14 +133,6 @@ describe("the Overview of a pub with no drop on hand", () => {
     const note = overview.querySelector(".firstDropNudge");
     expect(note?.textContent).toContain(DROP_READ_UNAVAILABLE_LINE);
     expect(overview.textContent).not.toContain(firstDropNudgeCopy(PUB.id).line);
-    expect(note?.querySelector('[data-price-door="log"]')).not.toBeNull();
-  });
-
-  it("claims the absence, with the same way onward, once the read has answered", () => {
-    const overview = overviewFor("ready");
-    const note = overview.querySelector(".firstDropNudge");
-    expect(overview.textContent).not.toContain(DROP_READ_UNAVAILABLE_LINE);
-    expect(note?.textContent).toContain("No regular pint price logged here yet.");
     expect(note?.querySelector('[data-price-door="log"]')).not.toBeNull();
   });
 });

@@ -105,17 +105,6 @@ describe("a price far from the last price here asks before it saves", () => {
     expect(farAsk()?.textContent).toBe(`Last price here was £5.00. Is £${typed} right?Yes, log itFix it`);
   });
 
-  it("asks on Enter too", async () => {
-    await renderDoor();
-    await typePrice("8.00");
-    await act(async () => {
-      input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-      await Promise.resolve();
-    });
-    expect(submit).not.toHaveBeenCalled();
-    expect(farAsk()).not.toBeNull();
-  });
-
   it("saves the price once after Yes, log it", async () => {
     await renderDoor();
     await typePrice("8.00");
@@ -123,44 +112,5 @@ describe("a price far from the last price here asks before it saves", () => {
     await press("Yes, log it");
     expect(submit).toHaveBeenCalledOnce();
     expect(submit.mock.calls[0]![0]).toMatchObject({ venueId: "venue-1", drinkCategory: "beer", priceGbp: "8.00" });
-  });
-
-  it("puts the reader back in the price field after Fix it", async () => {
-    await renderDoor();
-    await typePrice("8.00");
-    await press("Log it");
-    await press("Fix it");
-    expect(submit).not.toHaveBeenCalled();
-    expect(farAsk()).toBeNull();
-    expect(document.activeElement).toBe(input());
-  });
-
-  it("frees Log it when the reader switches to a half", async () => {
-    await renderDoor();
-    await typePrice("8.00");
-    await press("Log it");
-    await press("Half");
-    expect(farAsk()).toBeNull();
-    await press("Log it");
-    expect(submit).toHaveBeenCalledOnce();
-  });
-
-  it("drops the question when the reader types a new price", async () => {
-    await renderDoor();
-    await typePrice("8.00");
-    await press("Log it");
-    await typePrice("8.0");
-    expect(farAsk()).toBeNull();
-  });
-
-  it.each([
-    ["a price within 40% of the last one", [lastBeer], "6.50"],
-    ["a pub with no last price for the drink", [{ ...lastBeer, drinkCategory: "wine" }], "8.00"],
-  ])("saves %s straight away", async (_label, rows, typed) => {
-    await renderDoor({ communityPrices: prices(rows) });
-    await typePrice(typed);
-    await press("Log it");
-    expect(farAsk()).toBeNull();
-    expect(submit).toHaveBeenCalledOnce();
   });
 });

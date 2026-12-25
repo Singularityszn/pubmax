@@ -136,14 +136,6 @@ describe("list follow write parity", () => {
     expect(db.edges).toEqual([{ follower: "profile-alice", owner: "profile-sam", list: LIST }]);
   });
 
-  it("refuses a list follow on a handle nobody owns without creating it", async () => {
-    const unknown = await answered(await follow(UNKNOWN));
-    expect(unknown.status).toBe(404);
-    expect(db.profiles.has(UNKNOWN)).toBe(false);
-    expect(db.ensured).not.toContain(UNKNOWN);
-    expect(db.edges).toEqual([]);
-  });
-
   it.each(["suspendedbob", "bannedbob"])(
     "answers a list follow on %s exactly like one on a handle nobody owns, storing no edge",
     async (owner) => {

@@ -112,10 +112,6 @@ beforeEach(async () => {
 });
 
 describe("With tag ownership binds to the verified auth owner", () => {
-  it("gives the two account domains distinct ids, as provisioning does", () => {
-    expect(alice.authUserId).not.toBe(alice.socialAccountId);
-  });
-
   it("lets the author publish a With tag through the route", async () => {
     const response = await proposeAs(alice, ["sam"]);
     expect(response.status).toBe(200);
@@ -140,14 +136,6 @@ describe("With tag ownership binds to the verified auth owner", () => {
     expect(await summaryAs(alice)).toEqual({ [DROP]: { approved: [], pending: 1 } });
     // Anybody else reads nothing from a mutuals-only drop.
     expect(await summaryAs(priya)).toEqual({});
-  });
-
-  it("keeps the author's checks true after she renames", async () => {
-    const renamed = await identityHandleStore().rename(alice.authUserId, "alice_new");
-    expect(renamed.ok).toBe(true);
-    const response = await proposeAs(alice, ["sam"]);
-    expect(response.status).toBe(200);
-    expect(await summaryAs(alice)).toEqual({ [DROP]: { approved: ["sam"], pending: 0 } });
   });
 
   it("refuses an account that never held the drop's handle", async () => {

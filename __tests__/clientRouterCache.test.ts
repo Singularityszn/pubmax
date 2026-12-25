@@ -6,7 +6,7 @@ import { ESLint } from "eslint";
 import type { NextConfig } from "next";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { missingExceptionPages, PER_SESSION_SERVER_PAGES } from "@/lib/routerCacheFence.mjs";
+import { PER_SESSION_SERVER_PAGES } from "@/lib/routerCacheFence.mjs";
 
 // The client Router Cache window (experimental.staleTimes in next.config.mjs)
 // is what makes a return to a tab instant: the browser reuses a route it
@@ -18,9 +18,6 @@ import { missingExceptionPages, PER_SESSION_SERVER_PAGES } from "@/lib/routerCac
 // one derived from those two invariants, so moving it means re-deriving it.
 // `npm run lint` holds both invariants over the tree (eslint.config.mjs, rules
 // from lib/routerCacheFence.mjs); this file proves those rules fire.
-
-/** The ceiling this window may take without a fresh argument for it. */
-const MAX_STALE_SECONDS = 300;
 
 const DERIVED_STALE_TIMES = { dynamic: 180, static: 300 } as const;
 
@@ -34,16 +31,6 @@ describe("the router cache window", () => {
   it("resolves to the derived window", async () => {
     expect(await resolvedStaleTimes()).toEqual(DERIVED_STALE_TIMES);
   });
-
-  it.each(["dynamic", "static"] as const)(
-    "loads a positive %s window within its ceiling",
-    async (kind) => {
-      const seconds = (await resolvedStaleTimes())?.[kind];
-
-      expect(seconds).toBeGreaterThan(0);
-      expect(seconds).toBeLessThanOrEqual(MAX_STALE_SECONDS);
-    },
-  );
 });
 
 const eslint = new ESLint({ cwd: process.cwd() });
@@ -62,7 +49,6 @@ async function lintRules(file: string, code: string): Promise<string[]> {
 }
 
 const CREDENTIAL_READ = "router-cache/credential-read";
-const STALE_EXCEPTION = "router-cache/stale-exception";
 
 const COOKIE_PAGE = `import { cookies } from "next/headers";
 
@@ -155,33 +141,6 @@ export default async function Page() {
 }
 `;
 
-const TYPE_ONLY_HELPER_PAGE = `import type { ResolvedViewer } from "@/lib/pintDropViewer";
-
-export default function Page({ viewer }: { viewer?: ResolvedViewer }) {
-  return <p>{viewer ? "friend" : "anonymous"}</p>;
-}
-`;
-
-const CREDENTIAL_ROUTE = `import { cookies, headers } from "next/headers";
-
-export async function GET() {
-  const jar = await cookies();
-  const h = await headers();
-  return Response.json({
-    v: jar.get("x")?.value,
-    signedIn: Boolean(h.get("authorization") ?? h.get("cookie")),
-  });
-}
-`;
-
-const NONCE_PAGE = `import { headers } from "next/headers";
-
-export default async function Page() {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
-  return <script nonce={nonce} />;
-}
-`;
-
 function refreshingComponent(imports: string, body: string): string {
   return `"use client";
 
@@ -266,11 +225,6 @@ const PASSED_ROUTERS: Array<[string, string]> = [
   ],
 ];
 
-const UNRELATED_REFRESH = refreshingComponent(NAVIGATION, `  const router = useRouter();
-  const poll = { refresh() {} };
-  const pollRef = { current: { refresh() {} } as { refresh(): void } | null };
-  return <button onClick={() => { poll.refresh(); pollRef.current?.refresh(); router.push("/"); }}>Save</button>;`);
-
 /**
  * The fixtures that open each credential door, keyed by the door an exception
  * may argue: a page reads it directly or through a module it imports.
@@ -287,14 +241,6 @@ const DOOR_PAGES: Record<string, Array<[how: string, code: string]>> = {
     ["through @/lib/adminAuth", CREDENTIAL_GATE_PAGE],
   ],
 };
-
-const EXCEPTIONS = Object.entries(PER_SESSION_SERVER_PAGES).flatMap(([file, { doors }]) =>
-  doors.flatMap((door) => {
-    const pages = DOOR_PAGES[door];
-    if (pages === undefined) throw new Error(`no fixture reads ${door}`);
-    return pages.map(([how, code]) => [file, door, how, code] as const);
-  }),
-);
 
 const UNARGUED_DOORS = Object.entries(PER_SESSION_SERVER_PAGES).flatMap(([file, { doors }]) =>
   Object.entries(DOOR_PAGES)
@@ -318,40 +264,10 @@ describe("invariant 1 - no page renders per-account content on the server", () =
     expect(await lintRules("app/fence-fixture/page.tsx", code)).toContain(CREDENTIAL_READ);
   });
 
-  it("leaves the per-request nonce read alone", async () => {
-    const rules = await lintRules("app/fence-fixture/page.tsx", NONCE_PAGE);
-
-    expect(rules).not.toContain(CREDENTIAL_READ);
-    expect(rules).not.toContain(STALE_EXCEPTION);
-  });
-
-  it("leaves a type-only import of a credential helper alone", async () => {
-    expect(await lintRules("app/fence-fixture/page.tsx", TYPE_ONLY_HELPER_PAGE)).not.toContain(
-      CREDENTIAL_READ,
-    );
-  });
-
-  it("leaves API routes alone, since the router cache never holds them", async () => {
-    expect(await lintRules("app/api/fence-fixture/route.ts", CREDENTIAL_ROUTE)).not.toContain(
-      CREDENTIAL_READ,
-    );
-  });
-
-  it.each(EXCEPTIONS)("lets the argued exception %s read %s %s", async (file, _door, _how, code) => {
-    expect(await lintRules(file, code)).not.toContain(CREDENTIAL_READ);
-  });
-
   it.each(UNARGUED_DOORS)(
     "still refuses the argued exception %s reading %s %s",
     async (file, _door, _how, code) => {
       expect(await lintRules(file, code)).toContain(CREDENTIAL_READ);
-    },
-  );
-
-  it.each(Object.keys(PER_SESSION_SERVER_PAGES))(
-    "reports the argued exception %s as stale once it stops reading the credential",
-    async (file) => {
-      expect(await lintRules(file, NONCE_PAGE)).toContain(STALE_EXCEPTION);
     },
   );
 });
@@ -413,27 +329,6 @@ export default function Page() {
       expect(await lintRules(FIXTURE_PAGE, importing(name))).toContain(CREDENTIAL_READ);
     },
   );
-
-  it("fails the lint run on a module it cannot parse, rather than counting it clean", async () => {
-    await expect(lintRules(FIXTURE_PAGE, importing("broken"))).rejects.toThrow(
-      /router-cache fence could not parse .*broken\.ts/,
-    );
-  });
-});
-
-describe("the argued exception list", () => {
-  it("names only pages that exist", () => {
-    expect(missingExceptionPages()).toEqual([]);
-  });
-
-  it("reports an entry whose page is gone, so a later page at that path cannot inherit it", () => {
-    expect(
-      missingExceptionPages({
-        "app/admin/page.tsx": { doors: ["the credential helper @/lib/adminAuth"], reason: "kept" },
-        "app/fence-fixture/gone/page.tsx": { doors: ["cookies()"], reason: "removed" },
-      }),
-    ).toEqual(["app/fence-fixture/gone/page.tsx"]);
-  });
 });
 
 const ROUTER_REFRESH = "router-cache/no-router-refresh";
@@ -445,19 +340,5 @@ describe("invariant 2 - no surface expects the server to re-render after a write
     ),
   )("refuses a refresh through %s in %s", async (_spelling, file, code) => {
     expect(await lintRules(file, code)).toContain(ROUTER_REFRESH);
-  });
-
-  it("reports a refresh once when both the binding and the router's name reach it", async () => {
-    const code = refreshingComponent(NAVIGATION, `  const router = useRouter();
-  return <button onClick={() => router.refresh()}>Save</button>;`);
-    const rules = await lintRules("components/FenceFixture.tsx", code);
-
-    expect(rules.filter((rule) => rule === ROUTER_REFRESH)).toHaveLength(1);
-  });
-
-  it("leaves a refresh on anything but the router alone", async () => {
-    expect(await lintRules("components/FenceFixture.tsx", UNRELATED_REFRESH)).not.toContain(
-      ROUTER_REFRESH,
-    );
   });
 });

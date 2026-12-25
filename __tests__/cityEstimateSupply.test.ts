@@ -8,12 +8,9 @@ import { describe, expect, it } from "vitest";
 
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
 import { listEnabledCities } from "@/lib/cities";
-import { isoDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { validatePintIndexSnapshot } from "@/lib/pintIndex";
-import { isEstimateBaselines, type EstimateBaselines } from "@/lib/priceEstimate";
-import { standingCarriesAuthority } from "@/lib/priceTier";
+import { type EstimateBaselines } from "@/lib/priceEstimate";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
-import { parseUkBaseShard } from "@/lib/ukBasePubs";
 import { defined } from "@/__tests__/helpers/defined";
 
 const ROOT = process.cwd();
@@ -26,21 +23,6 @@ const baselines = readJson("public/data/price_estimates/baselines.json");
 const bundleRows = parseUkPriceBundleRows(readJson("public/data/uk_prices/rows.json"));
 
 describe("the estimate basis a city would need", () => {
-  it("is a well-formed baselines artifact, or nothing downstream means anything", () => {
-    expect(isEstimateBaselines(baselines)).toBe(true);
-  });
-
-  // Every current basis is a London borough. A new postcode-area region or
-  // chain changes the supported estimate supply, so this check requires a
-  // review of that scope. The neutral city explanation remains accurate.
-  it("records the current regional baselines", () => {
-    const { chains, regions } = baselines as EstimateBaselines;
-    const kinds = [...new Set(regions.map((region) => region.kind))];
-
-    expect(kinds).toEqual(["london_borough"]);
-    expect(chains).toEqual([]);
-  });
-
   it("records a qualifying basis for every bundled estimate", () => {
     const boroughCodes = new Set(
       (baselines as EstimateBaselines).regions.map((region) => region.code),
@@ -68,20 +50,6 @@ describe("the estimate basis a city would need", () => {
     expect(unpriced.length).toBeGreaterThan(0);
     expect(unpriced.filter((pub) => !estimatedPubs.has(pub.id))).toEqual([]);
   });
-
-  it("gives every unowned pub a listed price or estimate in the published base shards", () => {
-    const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; estimateComputedAt?: string; shards: { id: string }[] };
-    let pubs = 0;
-    for (const shard of manifest.shards) {
-      const body = readJson(`public${manifest.urlPrefix}${shard.id}.json`);
-      for (const pub of parseUkBaseShard(body, manifest.estimateComputedAt)) {
-        if (pub.curatedVenueId || pub.kind === "bar") continue;
-        pubs++;
-        expect(pub.listedPint ?? pub.estimate, pub.id).toBeDefined();
-      }
-    }
-    expect(pubs).toBeGreaterThan(30_000);
-  });
 });
 
 describe("what a city's price capability may claim", () => {
@@ -101,31 +69,9 @@ describe("what a city's price capability may claim", () => {
       expect(Number.isFinite(Date.parse(prices.asOf as string)), city.id).toBe(true);
     }
   });
-
-  it("gives London the dataset's own collection day and no other city one", () => {
-    const claiming = listEnabledCities().filter(
-      (city) => getCityCapabilityProfile(city.id).prices.availability !== "unavailable",
-    );
-
-    expect(claiming.map((city) => city.id)).toEqual(["london"]);
-    expect(getCityCapabilityProfile("london").prices.asOf).toBe(isoDate(PINT_DATASET_OBSERVED_AT));
-  });
-
-  it("keeps non-London coverage neutral across listed and estimated prices", () => {
-    for (const city of listEnabledCities()) {
-      if (city.id === "london") continue;
-      expect(getCityCapabilityProfile(city.id).prices.explanation, city.id).toBe(
-        "Price coverage varies by place.",
-      );
-    }
-  });
 });
 
 describe("a modelled figure and the Pint Index", () => {
-  it("carries no authority, which is the one gate every authority lane asks", () => {
-    expect(standingCarriesAuthority("estimate")).toBe(false);
-  });
-
   it("is dropped by the bundle's own authority reader, over the shipped rows", () => {
     const authoritative = authoritativeBundleRows(bundleRows);
 

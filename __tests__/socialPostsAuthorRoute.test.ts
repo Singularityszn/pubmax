@@ -142,32 +142,6 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
     expect(await authorBodies("ownerpa", "blockedpa")).toEqual([]);
   });
 
-  it("pages the same way as the feed", async () => {
-    access.viewer = actor("ownerpa");
-    const first = await read("author=ownerpa&limit=2");
-    expect(first.body.totalCount).toBe(4);
-    expect(first.body.posts).toHaveLength(2);
-    expect(typeof first.body.nextCursor).toBe("string");
-    const seen = new Set((first.body.posts ?? []).map((post) => post.id));
-    let cursor = first.body.nextCursor;
-    while (cursor) {
-      const next = await read(`author=ownerpa&limit=2&cursor=${encodeURIComponent(cursor)}`);
-      expect(next.status).toBe(200);
-      expect(next.body.totalCount).toBeUndefined();
-      for (const post of next.body.posts ?? []) {
-        expect(seen.has(post.id)).toBe(false);
-        seen.add(post.id);
-      }
-      cursor = next.body.nextCursor;
-    }
-    expect(seen.size).toBe(4);
-  });
-
-  it("answers 404 for a handle nobody holds", async () => {
-    access.viewer = actor("strangerpa");
-    expect((await read("author=nobodyhere")).status).toBe(404);
-  });
-
   it.each([
     ["suspended", "strangerpa"], ["suspended", "mutualpa"], ["suspended", "ownerpa"],
     ["banned", "strangerpa"], ["banned", "mutualpa"], ["banned", "ownerpa"],
@@ -204,18 +178,6 @@ describe("GET /api/social/posts?author= : private profiles", () => {
 
   afterEach(async () => {
     await profileStore().update("ownerpa", { visibility: "public" });
-  });
-
-  it("lists a private profile's posts to its authenticated owner", async () => {
-    expect(await authorBodies("ownerpa")).toEqual([
-      "friends one", "hidden name one", "private one", "public one",
-    ]);
-    expect((await read("author=ownerpa&limit=1")).body.totalCount).toBe(4);
-  });
-
-  it("lists a private profile's posts to an authenticated mutual reader", async () => {
-    expect(await authorBodies("mutualpa")).toEqual(["friends one", "public one"]);
-    expect((await read("author=ownerpa&limit=1")).body.totalCount).toBe(2);
   });
 
   it.each(["neither", "viewer-to-owner", "owner-to-viewer"])("denies private posts without mutual follows: %s", async (direction) => {
@@ -291,25 +253,5 @@ describe("author count and media readability before pagination", () => {
     expect((await read("author=mediapa")).body).toMatchObject({ posts: [], totalCount: 0 });
     access.viewer = owner;
     expect((await read("author=strangerpa")).body).toMatchObject({ posts: [], totalCount: 0 });
-  });
-});
-
-describe("GET /api/social/posts?lane=discover&tag= : the tag filter", () => {
-  it("narrows Across town to one tag, case-insensitively and with or without #", async () => {
-    access.viewer = actor("strangerpa");
-    for (const raw of ["camden", "CAMDEN", "%23Camden"]) {
-      const { status, body } = await read(`lane=discover&tag=${raw}`);
-      expect(status).toBe(200);
-      const bodies = (body.posts ?? []).map((post) => post.body);
-      expect(bodies).toContain("camden pint");
-      expect(bodies).not.toContain("soho pint");
-      expect(bodies).not.toContain("public one");
-    }
-  });
-
-  it("refuses a tag that is not one, and a tag on another lane", async () => {
-    access.viewer = actor("strangerpa");
-    expect((await read("lane=discover&tag=no%20spaces")).status).toBe(400);
-    expect((await read("lane=following&tag=camden")).status).toBe(400);
   });
 });

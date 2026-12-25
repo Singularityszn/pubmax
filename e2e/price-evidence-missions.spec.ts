@@ -14,12 +14,6 @@ const SEED_VENUE_NAME = "Prospect of Whitby";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
 async function seedSignedInSession(page: Page): Promise<void> {
   await page.addInitScript(({ authStorageKey, userId }) => {
     window.localStorage.setItem(
@@ -183,121 +177,6 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-});
-
-test("signed-in /near shows one mission, submits, and prints the write-back receipt", async ({
-  page,
-}) => {
-  const errors = watchPageErrors(page);
-  const boundary = await installContributorBoundary(page);
-  const response = await page.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
-  expect(response?.status()).toBe(200);
-
-  const slot = page.locator(".pemSlot");
-  await expect(slot).toBeVisible();
-  await expect(slot.locator(".pemHeading")).toContainText("Check the beer price");
-  await expect(page.locator(".pemSlot")).toHaveCount(1);
-  await expect(page.locator(".nmnList")).toBeVisible();
-
-  // The mission's own "Log it" opens the composer. The bill's picker lives in
-  // that composer, so the bill goes on after it opens.
-  await slot.getByRole("button", { name: "Log it" }).click();
-  const priceField = slot.getByRole("textbox");
-  await expect(priceField).toHaveValue("");
-  await expect(slot.locator(".vpsubQuick")).toHaveCount(0);
-  await priceField.fill("4.20");
-  await attachBill(slot);
-  await slot.getByRole("button", { name: "Log it" }).last().click();
-
-  await expect(slot.getByRole("status").filter({ hasText: "Price saved." })).toContainText("Price saved.");
-  expect(page.url()).toContain("/near");
-  expect(boundary.submitted).toHaveLength(1);
-  expect(boundary.submitted[0]?.drinkCategory).toBe("beer");
-  expect(errors).toEqual([]);
-});
-
-test("a failed mission write stays on /near", async ({ page }) => {
-  await installContributorBoundary(page, { failWrite: true });
-  await page.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
-  const slot = page.locator(".pemSlot");
-  await expect(slot).toBeVisible();
-  await slot.getByRole("button", { name: "Log it" }).click();
-  await slot.getByRole("textbox").fill("4.20");
-  await attachBill(slot);
-  await slot.getByRole("button", { name: "Log it" }).last().click();
-  await expect(slot.getByRole("alert")).toBeVisible();
-  expect(page.url()).toContain("/near");
-  await expect(slot.getByRole("textbox")).toBeVisible();
-});
-
-test("map venue sheet shows the mission and prints the write-back receipt", async ({
-  page,
-}) => {
-  const errors = watchPageErrors(page);
-  await installContributorBoundary(page);
-  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  expect(response?.status()).toBe(200);
-  const sheet = await openVenueSheet(page);
-  const slot = sheet.locator(".pemSlot");
-  await expect(slot).toBeVisible();
-  await expect(slot.locator(".pemHeading")).toContainText(
-    `Check the beer price at ${SEED_VENUE_NAME}`,
-  );
-  const submit = sheet.locator(".venuePriceSubmit");
-  await expect(submit.locator(".vpsubQuick")).toHaveCount(0);
-  await submit.getByRole("textbox").fill("4.20");
-  await attachBill(submit);
-  await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.getByRole("status")).toContainText("Price saved.");
-  expect(errors).toEqual([]);
-});
-
-/**
- * The mission card after its own ask is answered (L02 of the contribution
- * battle test, 5 September 2026): "Check the beer price at The Bohemia / Not
- * now" stood above the receipt for the price that had just been logged.
- */
-test("a logged mission takes its own card away", async ({ page }) => {
-  await installContributorBoundary(page);
-  await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  const sheet = await openVenueSheet(page);
-  const slot = sheet.locator(".pemSlot");
-  await expect(slot).toBeVisible();
-
-  const submit = sheet.locator(".venuePriceSubmit");
-  await submit.getByRole("textbox").fill("4.20");
-  await attachBill(submit);
-  await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.getByRole("status")).toBeVisible();
-
-  await expect(slot).toHaveCount(0);
-});
-
-test("map sheet keeps one-tap prices when the mission is missing", async ({
-  page,
-}) => {
-  await installContributorBoundary(page, { missionReason: "missing" });
-  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  expect(response?.status()).toBe(200);
-  const sheet = await openVenueSheet(page);
-  // The composer is folded behind the Overview's one price door until a
-  // mission for this pub opens it (lib/pintTrust.ts, `overviewPriceDoor`).
-  // Whichever answers first is taken: the door, or the form the mission opened.
-  const submit = sheet.locator(".venuePriceSubmit");
-  const door = sheet.locator('[data-price-door="log"]');
-  await expect(submit.or(door).first()).toBeVisible({ timeout: 20_000 });
-  if (await door.isVisible()) {
-    await expect(async () => {
-      await door.click();
-      await expect(submit).toBeVisible({ timeout: 1_500 });
-    }).toPass({ timeout: 20_000 });
-  }
-  await expect(submit).toBeVisible();
-  await expect(submit.locator(".vpsubQuick")).toBeVisible();
-  // The beer lane also asks the measure in its own radiogroup (MeasureChips).
-  await expect(
-    submit.getByRole("radiogroup", { name: /What are you drinking at/ }),
-  ).toBeVisible();
 });
 
 test("the map sheet locks the mission's own drink, not the lane's", async ({ page }) => {

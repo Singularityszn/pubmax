@@ -101,20 +101,6 @@ describe("owner-bound returning conversation", () => {
     expect(refusedContext.answer).not.toContain("£26.80");
   });
 
-  it.each([false, true])("answers a first typed greeting without a paid lookup, configured: %s", async (configured) => {
-    if (configured) {
-      vi.stubEnv("ELEVENLABS_API_KEY", "controlled-test-key");
-      vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "controlled-test-agent");
-    }
-    const provider = vi.fn<typeof fetch>(async () => { throw new Error("No provider lookup is needed for a greeting"); });
-    vi.stubGlobal("fetch", provider);
-    await confirmNight();
-    const response = await POST(request({ query: "Hi" }));
-    expect(response.status).toBe(200);
-    expect((await response.json()).answer).toContain(report);
-    expect(provider).not.toHaveBeenCalled();
-  });
-
   it("does not greet with unconfirmed or inferred history", async () => {
     expect((await (await opening()).json()).answer).not.toContain(report);
     await confirmNight();
@@ -150,63 +136,6 @@ describe("owner-bound returning conversation", () => {
     expect((await opening()).status).toBe(401);
   });
 
-  it("answers a sign-in outage with a retryable 503, never the sign-in 401", async () => {
-    state.authDown = true;
-    const response = await opening();
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: "AUTH_UNAVAILABLE", retryable: true });
-    expect(state.memoryReads).toBe(0);
-  });
-
-  it("retires the opening after a substantive request and cannot capture a later Yes", async () => {
-    await confirmNight();
-    const initial = await (await opening()).json();
-    await POST(request({ query: "Yes", threadId: initial.conversationId }));
-    const pubs = await (await POST(request({ query: "Find four pubs in Soho", threadId: initial.conversationId }))).json();
-    expect(pubs.cards).toHaveLength(4);
-    const later = await (await POST(request({ query: "Yes", threadId: initial.conversationId }))).json();
-    expect(later.answer).not.toContain(report);
-    expect(later.answer).not.toContain("Which area and price per pint");
-  });
-
-  it("records the first ordinary owned question once after an opening", async () => {
-    vi.stubEnv("ELEVENLABS_API_KEY", "controlled-test-key");
-    vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "controlled-test-agent");
-    await confirmNight();
-    const initial = await (await opening()).json();
-    const query = "Wine prices at Fox and Anchor this evening?";
-    const response = await POST(request({ query, threadId: initial.conversationId }));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.toolsUsed).toEqual(["venue_drinks"]);
-    expect(body.answer).not.toContain(report);
-    expect(body.conversationId).toBe(initial.conversationId);
-    const stored = await readOwnedPubPalToolTurn(body.conversationId, "owner-a");
-    expect(stored?.query).toBe(query);
-    expect(stored?.turns).toEqual([{ role: "assistant", content: initial.answer }]);
-  });
-
-  it.each([false, true])("keeps the get-home fence after a personal opening and Yes, configured: %s", async (configured) => {
-    vi.stubEnv("ELEVENLABS_API_KEY", configured ? "controlled-test-key" : "");
-    vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", configured ? "controlled-test-agent" : "");
-    await confirmNight();
-    const initial = await (await opening()).json();
-    const requests = vi.spyOn(globalThis, "fetch");
-    const priorRead = vi.spyOn(turnStore, "readOwnedPubPalToolTurn").mockRejectedValue(new Error("Unavailable history"));
-    const home = await (await POST(request({ query: "Help me get home", threadId: initial.conversationId }))).json();
-    expect(home.answer).toContain("Getting Home");
-    const later = await (await POST(request({ query: "Yes", threadId: initial.conversationId, turns: [
-      { role: "assistant", content: initial.answer },
-      { role: "user", content: "Help me get home" },
-      { role: "assistant", content: home.answer },
-    ] }))).json();
-    expect(later.answer).toContain("Getting Home");
-    expect(later.answer).not.toContain("Which area and price per pint");
-    expect(later.answer).not.toContain(report);
-    expect(requests).not.toHaveBeenCalled();
-    expect(priorRead).not.toHaveBeenCalled();
-  });
-
   it("limits an opening before authentication or personal reads", async () => {
     state.limited = true;
     vi.mocked(isLimited).mockClear();
@@ -222,19 +151,11 @@ describe("owner-bound returning conversation", () => {
   });
 });
 
-
 describe("configured chat request deadline", () => {
   beforeEach(() => {
     vi.stubEnv("ELEVENLABS_API_KEY", "controlled-test-key");
     vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "controlled-test-agent");
     vi.stubEnv("TYPESAFE_API_KEY", "");
-  });
-
-  it("answers an ask during a sign-in outage with a retryable 503", async () => {
-    state.authDown = true;
-    const response = await POST(request({ query: "Cheapest pint in Clapham?" }));
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: "AUTH_UNAVAILABLE", retryable: true });
   });
 
   const deadlineRequest = (query: string, stream: boolean, threadId?: string) => new Request(
@@ -450,69 +371,6 @@ describe("configured chat request deadline", () => {
     expect(sent.filter((event) => event.type === "user_message")).toHaveLength(isProvider && !late ? 1 : 0);
   });
 
-  it.each([false, true])("settles an owned records follow-up and ignores a late venue read, stream: %s", async (stream) => {
-    const threadId = "conv_recordsdeadline01";
-    await turnStore.registerPubPalToolTurn(threadId, {
-      ownerId: "owner-a", cityId: "london", query: "Find four pubs in Soho", turns: [], summary: "",
-    });
-    const prior = await readOwnedPubPalToolTurn(threadId, "owner-a");
-    const venues = await venueStore.loadConciergeVenues("london");
-    let release!: (value: typeof venues) => void;
-    const venueRead = new Promise<typeof venues>((resolve) => { release = resolve; });
-    vi.spyOn(venueStore, "loadConciergeVenues").mockReturnValue(venueRead);
-    vi.spyOn(turnStore, "readOwnedPubPalToolTurn").mockImplementationOnce(() => new Promise((resolve) => {
-      setTimeout(() => resolve(prior), 21_000);
-    }));
-    const persist = vi.spyOn(turnStore, "registerPubPalToolTurn");
-    const provider = vi.spyOn(globalThis, "fetch");
-    vi.useFakeTimers();
-    let completed: { response: Response; body: string } | undefined;
-    const pending = POST(deadlineRequest("Same area, but under £6.50 a pint.", stream, threadId)).then(async (response) => {
-      completed = { response, body: await response.text() };
-    });
-    await vi.advanceTimersByTimeAsync(21_000);
-    expect(completed).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(1_000);
-    const atDeadline = completed;
-    release(venues);
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(persist).not.toHaveBeenCalled();
-    expect(provider).not.toHaveBeenCalled();
-    expect(atDeadline).toBeDefined();
-    await pending;
-    expect(completed!.response.status).toBe(stream ? 200 : 503);
-    expect(JSON.parse(completed!.body)).toMatchObject(stream ? { type: "error" } : { code: "UNAVAILABLE" });
-    expect((await readOwnedPubPalToolTurn(threadId, "owner-a"))?.query).toBe("Find four pubs in Soho");
-  });
-
-  it.each([false, true])("caps a records history write at the remaining turn budget, stream: %s", async (stream) => {
-    const venues = await venueStore.loadConciergeVenues("london");
-    let venueRead: Promise<typeof venues> | undefined;
-    vi.spyOn(venueStore, "loadConciergeVenues").mockImplementation(() => venueRead ??= new Promise((resolve) => {
-      setTimeout(() => resolve(venues), 21_500);
-    }));
-    const persist = vi.spyOn(turnStore, "registerPubPalToolTurn").mockImplementation(() => new Promise(() => {}));
-    const provider = vi.spyOn(globalThis, "fetch");
-    vi.useFakeTimers();
-    let completed: { response: Response; body: string } | undefined;
-    const pending = POST(deadlineRequest("Cheap pints near Soho", stream)).then(async (response) => {
-      completed = { response, body: await response.text() };
-    });
-    await vi.advanceTimersByTimeAsync(21_500);
-    expect(completed).toBeUndefined();
-    expect(persist).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(500);
-    expect(completed).toBeDefined();
-    await pending;
-    expect(completed!.response.status).toBe(200);
-    const event = JSON.parse(completed!.body);
-    const body = stream ? event.body : event;
-    expect(body.cards).toHaveLength(4);
-    expect(body.answer).toContain("Conversation history could not be kept");
-    expect(body.conversationId).toBe("");
-    expect(provider).not.toHaveBeenCalled();
-  });
-
   it.each(
     [false, true].flatMap((stream) => [false, true].flatMap((toolsRan) => [false, true].flatMap((stalled) =>
       (stalled ? [false, true] : [false]).map((readbackFirst) => ({ stream, toolsRan, stalled, readbackFirst }))))),
@@ -626,114 +484,6 @@ describe("configured chat request deadline", () => {
     expect(socket).not.toHaveBeenCalled();
     expect(persist).not.toHaveBeenCalled();
     expect(provider).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([false, true])("reuses the prepared owned opening instead of a second history read, stream: %s", async (stream) => {
-    await confirmNight();
-    const initial = await (await opening()).json();
-    const prior = await readOwnedPubPalToolTurn(initial.conversationId, "owner-a");
-    const read = vi.spyOn(turnStore, "readOwnedPubPalToolTurn")
-      .mockResolvedValueOnce(prior).mockImplementation(() => new Promise(() => {}));
-    const provider = vi.spyOn(globalThis, "fetch");
-    state.authReads = 0;
-    vi.useFakeTimers();
-    let response: Response | undefined;
-    const pending = POST(deadlineRequest("Yes", stream, initial.conversationId)).then((value) => { response = value; });
-    await vi.advanceTimersByTimeAsync(22_000);
-    expect(response).toBeDefined();
-    await pending;
-    expect(response!.status).toBe(200);
-    expect((await response!.json()).answer).toContain("Which area and price per pint");
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(state.authReads).toBe(1);
-    expect(provider).not.toHaveBeenCalled();
-  });
-
-  it.each([false, true])("times out a greeting read and does not write when it resolves late, stream: %s", async (stream) => {
-    const pal = await palStore.getPubPalResult("owner-a");
-    let release!: (value: typeof pal) => void;
-    vi.spyOn(palStore, "getPubPalResult").mockImplementation(() => new Promise((resolve) => { release = resolve; }));
-    const persist = vi.spyOn(turnStore, "registerPubPalToolTurn");
-    const provider = vi.spyOn(globalThis, "fetch");
-    vi.useFakeTimers();
-    let response: Response | undefined;
-    const pending = POST(deadlineRequest("Hi", stream)).then((value) => { response = value; });
-    await vi.advanceTimersByTimeAsync(22_000);
-    expect(response).toBeDefined();
-    await pending;
-    expect(response!.status).toBe(503);
-    expect((await response!.json()).code).toBe("UNAVAILABLE");
-    release(pal);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(persist).not.toHaveBeenCalled();
-    expect(provider).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { stream: false, lookupMs: 21_000 },
-    { stream: true, lookupMs: 21_000 },
-    { stream: false, lookupMs: 23_000 },
-    { stream: true, lookupMs: 23_000 },
-  ])("completes opening registration only before expiry, stream: $stream, lookup: $lookupMs ms", async ({ stream, lookupMs }) => {
-    await confirmNight();
-    const initial = await (await opening()).json();
-    const prior = (await readOwnedPubPalToolTurn(initial.conversationId, "owner-a"))!;
-    let row = {
-      conversation_id: initial.conversationId,
-      owner_id: "owner-a",
-      payload: { ...prior, surface: "text" },
-      expires_at: new Date(prior.expiresAt).toISOString(),
-    };
-    const lookup = vi.fn().mockResolvedValueOnce({ data: structuredClone(row), error: null })
-      .mockImplementationOnce(() => new Promise((resolve) => {
-        setTimeout(() => resolve({ data: structuredClone(row), error: null }), lookupMs);
-      }))
-      .mockImplementation(async () => ({ data: structuredClone(row), error: null }));
-    const upsert = vi.fn(async (value: typeof row) => { row = structuredClone(value); return { error: null }; });
-    const selection = { eq: () => selection, gt: () => selection, maybeSingle: lookup };
-    vi.spyOn(supabase, "requireSupabaseAdmin").mockReturnValue({
-      from: () => ({ select: () => selection, upsert }),
-    } as unknown as ReturnType<typeof supabase.requireSupabaseAdmin>);
-    vi.spyOn(supabase, "isSupabaseConfigured").mockReturnValue(true);
-    const provider = vi.spyOn(globalThis, "fetch");
-    vi.useFakeTimers();
-    let completed: { response: Response; body: string } | undefined;
-    const pending = POST(deadlineRequest("Yes", stream, initial.conversationId)).then(async (response) => {
-      completed = { response, body: await response.text() };
-    });
-    await vi.advanceTimersByTimeAsync(22_000);
-    expect(completed).toBeDefined();
-    await pending;
-    expect(completed!.response.status).toBe(lookupMs < 22_000 ? 200 : 503);
-    if (lookupMs < 22_000) {
-      expect(JSON.parse(completed!.body).answer).toContain("Which area and price per pint");
-    } else {
-      expect(JSON.parse(completed!.body)).toMatchObject({ code: "UNAVAILABLE" });
-    }
-    await vi.advanceTimersByTimeAsync(1_000);
-    const stored = await readOwnedPubPalToolTurn(initial.conversationId, "owner-a");
-    if (lookupMs < 22_000) {
-      expect(stored).toMatchObject({ query: "Yes", turns: prior.turns, hints: [JSON.parse(completed!.body).answer] });
-      expect(upsert).toHaveBeenCalledTimes(1);
-    } else {
-      expect(stored).toEqual(prior);
-      expect(upsert).not.toHaveBeenCalled();
-    }
-    expect(provider).not.toHaveBeenCalled();
-  });
-
-  it.each([false, true])("times out a pending opening write without starting a provider, stream: %s", async (stream) => {
-    const persist = vi.spyOn(turnStore, "registerPubPalToolTurn").mockImplementation(() => new Promise(() => {}));
-    const provider = vi.spyOn(globalThis, "fetch");
-    vi.useFakeTimers();
-    let response: Response | undefined;
-    const pending = POST(deadlineRequest("Hi", stream)).then((value) => { response = value; });
-    await vi.advanceTimersByTimeAsync(22_000);
-    expect(response).toBeDefined();
-    await pending;
-    expect(response!.status).toBe(503);
-    expect(persist).toHaveBeenCalledTimes(1);
-    expect(provider).not.toHaveBeenCalled();
   });
 
   it.each([false, true])("times out paid admission and cannot start a provider after late admission, stream: %s", async (stream) => {

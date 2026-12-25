@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
-import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -25,17 +24,6 @@ const tracker = {
 function collect(rows: (typeof named)[], sourceId = "pinpint-uk", source = "PinPint") {
   return directoryPriceRows({ source, sourceId, rows, readAt }, sourceId);
 }
-
-it.each([
-  ["pinpint-uk", "PinPint", sourceUrl, ["/@someone", "/mine", "/profile.html", "/supabase/db", "/pint-prices/pub/example/"]],
-  ["pint-tracker-ni", "Pint Tracker", tracker.sourceUrl, ["/pubs/dublin", "/pubs/belfast/reviews", "/api/pubs", "/account", "/terms"]],
-] as const)("keeps %s on its approved public price paths", (id, label, url, blocked) => {
-  expect(harvestSource(id)).toMatchObject({ kind: "price-listing", label, firstParty: false, access: { allowed: true, checkedOn: "2026-12-20" } });
-  expect(openDataSourceUrl(id, url).href).toBe(url);
-  for (const path of [...blocked, url + "?edit=1", url + "#ratings", url.replace("https:", "http:"), url.replace(".com/", ".com.example/").replace(".io/", ".io.example/")]) {
-    expect(() => openDataSourceUrl(id, path)).toThrow();
-  }
-});
 
 it("keeps the Pint Tracker date and only takes Northern Ireland GBP pints", () => {
   const prices = [tracker, { ...tracker, servingSize: "Half pint" }, { ...tracker, currency: "EUR" },

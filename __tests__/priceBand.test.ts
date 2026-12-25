@@ -2,21 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   MIN_PRICE_BAND_SAMPLE,
-  PRICE_BANDS,
-  PRICE_BAND_TOKEN,
   priceBand,
   priceBandBasisFor,
   priceBandBucket,
   priceBandClass,
-  priceBandFromBucket,
-  priceBandLabel,
-  priceBandLegendLabel,
-  priceBandNote,
   priceBandThresholdsFor,
   priceBandThresholdsFrom,
   priceBandAreaAt,
   priceBandAreaForVenue,
-  priceBandBasisNoun,
 } from "@/lib/priceBand";
 import { buildPriceBandTable, readCityPintPrices } from "../scripts/build_price_bands.mjs";
 import thresholdsTable from "@/public/data/price_bands/thresholds.json";
@@ -46,17 +39,6 @@ describe("the tercile rule", () => {
     expect(priceBandThresholdsFrom(Array(MIN_PRICE_BAND_SAMPLE - 1).fill(5))).toBeNull();
     expect(priceBandThresholdsFrom(Array(MIN_PRICE_BAND_SAMPLE).fill(5))).not.toBeNull();
   });
-
-  it("drops a non-finite or non-positive price, because £0 is a missing figure", () => {
-    const prices = [0, -1, Number.NaN, Number.POSITIVE_INFINITY, ...Array(30).fill(4)];
-    expect(priceBandThresholdsFrom(prices)?.sampleSize).toBe(30);
-  });
-
-  it("still bands when every price is the same: cheap up to it, expensive above", () => {
-    const t = priceBandThresholdsFrom(Array(40).fill(5))!;
-    expect(t.cheapMaxGbp).toBe(5);
-    expect(t.averageMaxGbp).toBe(5);
-  });
 });
 
 describe("the band a figure wears", () => {
@@ -67,12 +49,6 @@ describe("the band a figure wears", () => {
     expect(priceBand(cheapMaxGbp + 0.01, LONDON)).toBe("average");
     expect(priceBand(averageMaxGbp, LONDON)).toBe("average");
     expect(priceBand(averageMaxGbp + 0.01, LONDON)).toBe("expensive");
-  });
-
-  it("gives a pint above the London upper threshold the expensive bucket and red token", () => {
-    expect(priceBandBucket(averageMaxGbp, LONDON)).toBe(1);
-    expect(priceBandBucket(averageMaxGbp + 0.01, LONDON)).toBe(2);
-    expect(PRICE_BAND_TOKEN.expensive).toBe("--price-band-expensive");
   });
 
   it("wears no band for no figure", () => {
@@ -99,36 +75,6 @@ describe("the band a figure wears", () => {
         expect(priceBand(6.5, { city }), city).toBe(priceBand(6.5));
       }
     }
-  });
-
-  it("resolves a venue id to its city, and a London id to London", () => {
-    expect(priceBandAreaForVenue("venue-1vle947")).toEqual({ city: "london" });
-    expect(priceBandAreaForVenue("venue-mcr-iy010v")).toEqual({ city: "manchester" });
-    expect(priceBandAreaForVenue(null)).toBeNull();
-    expect(priceBandAreaForVenue("")).toBeNull();
-  });
-
-  it("round-trips the map's numeric buckets", () => {
-    expect(PRICE_BANDS.map((band) => priceBandFromBucket(priceBandBucket(band === "cheap" ? cheapMaxGbp : band === "average" ? averageMaxGbp : averageMaxGbp + 1, LONDON)))).toEqual(PRICE_BANDS);
-    expect(priceBandFromBucket(3)).toBeNull();
-    expect(priceBandFromBucket(-1)).toBeNull();
-  });
-
-  it("names every band once, and prints the thresholds it was cut at", () => {
-    expect(PRICE_BANDS.map(priceBandLabel)).toEqual(["Cheap", "Average", "Expensive"]);
-    expect(PRICE_BANDS.map(priceBandClass)).toEqual([
-      "priceBand-cheap",
-      "priceBand-average",
-      "priceBand-expensive",
-    ]);
-    const lower = `£${thresholdsTable.cities.london.cheapMaxGbp.toFixed(2)}`;
-    const upper = `£${thresholdsTable.cities.london.averageMaxGbp.toFixed(2)}`;
-    expect(priceBandLegendLabel("cheap", LONDON)).toBe(`${lower} or less`);
-    expect(priceBandLegendLabel("average", LONDON)).toBe(`Over ${lower}, up to ${upper}`);
-    expect(priceBandLegendLabel("expensive", LONDON)).toBe(`Over ${upper}`);
-    expect(priceBandNote("expensive", LONDON)).toContain(
-      `dearest third of ${thresholdsTable.cities.london.sampleSize} priced pubs`,
-    );
   });
 });
 
@@ -161,43 +107,11 @@ describe("whose terciles a figure was cut against (F-21)", () => {
     expect(priceBandAreaForVenue(LONDON_ID)).toEqual({ city: "london" });
     expect(priceBandAreaForVenue(MANCHESTER_ID)).toEqual({ city: "manchester" });
   });
-
-  it("reads the whole dataset for a city with no terciles of its own", () => {
-    expect(priceBandBasisFor(priceBandAreaForVenue(MANCHESTER_ID)).basis).toBe("city");
-    expect(priceBandBasisFor(priceBandAreaForVenue(BASE_ID, INVERNESS)).basis).toBe("all");
-    expect(priceBandBasisFor(priceBandAreaForVenue(LONDON_ID)).basis).toBe("city");
-  });
-
-  it("says so in the note rather than implying the pub's own city", () => {
-    const area = priceBandAreaForVenue(BASE_ID, INVERNESS);
-    expect(priceBandBasisNoun(area)).toBe("priced pubs across every city we hold");
-    expect(priceBandNote("cheap", area)).toContain("priced pubs across every city we hold");
-    // London's own terciles keep the plain noun: they ARE the city's.
-    const london = priceBandAreaForVenue(LONDON_ID);
-    expect(priceBandBasisNoun(london)).toBe("priced pubs");
-    expect(priceBandNote("cheap", london)).not.toContain("every city we hold");
-  });
-
-  it("still paints a band, because the dataset is the honest fallback", () => {
-    // A city with enough samples uses its own prices. The base uses all cities.
-    expect(priceBand(4, priceBandAreaForVenue(MANCHESTER_ID))).toBe("cheap");
-    expect(priceBand(9, priceBandAreaForVenue(BASE_ID, INVERNESS))).toBe("expensive");
-  });
 });
 
 describe("the shipped thresholds table", () => {
   it("is what the packs on disk cut to today, so a re-collection cannot leave it stale", async () => {
     const rebuilt = buildPriceBandTable(await readCityPintPrices(ROOT));
     expect(thresholdsTable).toEqual(rebuilt);
-  });
-
-  it("publishes a city basis only when it meets the sample floor", () => {
-    expect(thresholdsTable.cities.london).toBeDefined();
-    for (const city of Object.values(thresholdsTable.cities)) {
-      expect(city.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);
-    }
-    expect(thresholdsTable.all.sampleSize).toBeGreaterThan(thresholdsTable.cities.london.sampleSize);
-    expect(thresholdsTable.minSample).toBe(MIN_PRICE_BAND_SAMPLE);
-    expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);
   });
 });

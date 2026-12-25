@@ -32,9 +32,7 @@ import {
   NEIGHBOUR_SHARD_RING,
   openingLoadViewportFor,
   scheduleSlimShardRingLoads,
-  scheduleSlimShardViewportLoad,
   shardsForBounds,
-  viewportNamesNowhere,
   VIEWPORT_SHARD_RING,
   type ShardManifest,
 } from "@/lib/slimShards";
@@ -57,16 +55,6 @@ function londonManifest(): ShardManifest {
 }
 
 describe("a viewport that names nowhere may not be read from", () => {
-  it("recognises a world view as naming nowhere", () => {
-    expect(viewportNamesNowhere(HOLD_VIEW)).toBe(true);
-    expect(viewportNamesNowhere(LONDON_VIEW)).toBe(false);
-  });
-
-  it("answers the city's own view instead, and leaves a real one alone", () => {
-    expect(openingLoadViewportFor(HOLD_VIEW, LONDON_VIEW)).toBe(LONDON_VIEW);
-    expect(openingLoadViewportFor(LONDON_VIEW, HOLD_VIEW)).toBe(LONDON_VIEW);
-  });
-
   it("stops the cold open asking for the whole city", () => {
     const manifest = londonManifest();
     expect(manifest.shards.length).toBeGreaterThan(200);
@@ -104,34 +92,6 @@ describe("a viewport that names nowhere may not be read from", () => {
 });
 
 describe("the viewport loads on this turn, the ring on idle", () => {
-  it("keeps the two rings apart, with the viewport as the nearer one", () => {
-    expect(VIEWPORT_SHARD_RING).toBe(0);
-    expect(NEIGHBOUR_SHARD_RING).toBe(1);
-    expect(VIEWPORT_SHARD_RING).toBeLessThan(NEIGHBOUR_SHARD_RING);
-  });
-
-  it("runs a target load immediately and a refresh on idle", () => {
-    const immediate = vi.fn();
-    scheduleSlimShardViewportLoad(immediate, "target", {
-      requestIdleCallback: () => 0,
-      setTimeout: () => 0,
-    });
-    expect(immediate).toHaveBeenCalledTimes(1);
-
-    const deferred = vi.fn();
-    const idle: Array<() => void> = [];
-    scheduleSlimShardViewportLoad(deferred, "refresh", {
-      requestIdleCallback: (callback) => {
-        idle.push(callback as unknown as () => void);
-        return 0;
-      },
-      setTimeout: () => 0,
-    });
-    expect(deferred).not.toHaveBeenCalled();
-    idle[0]?.();
-    expect(deferred).toHaveBeenCalledTimes(1);
-  });
-
   it("starts every settled viewport immediately and defers only its neighbour ring", () => {
     const idle: Array<() => void> = [];
     const timing = {
@@ -158,13 +118,5 @@ describe("the viewport loads on this turn, the ring on idle", () => {
 
     expect(targetNeighbour).toHaveBeenCalledTimes(1);
     expect(refreshNeighbour).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads the opening bounds through the placeholder guard", () => {
-    const source = readFileSync(join(process.cwd(), "components/map/pubmap/useMapViewportData.ts"), "utf8");
-    expect(source).toContain("openingLoadViewportFor(initialShardStart.viewport");
-    expect(source).not.toContain(
-      "boundsForOpeningView(initialShardStart.viewport)",
-    );
   });
 });

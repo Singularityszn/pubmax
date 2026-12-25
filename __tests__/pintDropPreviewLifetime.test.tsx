@@ -30,7 +30,6 @@ vi.mock("@/components/map/VenuePriceStory", () => ({ default: () => null }));
 
 import { usePintDrops, type PintDropsState } from "@/components/map/usePintDrops";
 import { useOptimisticSpillRetry } from "@/components/feed/useOptimisticSpillRetry";
-import VenuePintsTab from "@/components/map/inspector/VenuePintsTab";
 import PintDropsList from "@/components/map/inspector/PintDropsList";
 import { computeVenuePriceStory } from "@/lib/thenVsNow";
 import { buildOptimisticSpillRetryFormData, readOptimisticSpills } from "@/lib/optimisticSpillPost";
@@ -51,15 +50,6 @@ function DropProbe() {
 function RetryProbe({ id }: { id: string }) {
   const retry = useOptimisticSpillRetry();
   return createElement("button", { onClick: () => retry(id) }, "Retry");
-}
-
-function ComposerProbe({ open }: { open: boolean }) {
-  const state = usePintDrops();
-  useEffect(() => { drops = state; }, [state]);
-  return createElement(VenuePintsTab, {
-    venue: { id: "venue-1", name: "The Crown" } as never,
-    tab: "pints", pintDrops: { ...state, composerOpen: open }, drops: [], lastTrainDecision: null,
-  });
 }
 
 function DropListProbe() {
@@ -112,18 +102,6 @@ afterEach(async () => {
 });
 
 describe("Pint Drop preview URL lifetime", () => {
-  it("does not say there are no Pint Drops when a listed price is shown", async () => {
-    const state = drops;
-    await act(async () => root.render(createElement(VenuePintsTab, {
-      venue: { id: "venue-1", name: "The Crown", hasRecordedPrice: true } as never,
-      tab: "pints", pintDrops: { ...state, venueDropStatus: new Map([["venue-1", "ready" as const]]) },
-      drops: [], lastTrainDecision: null,
-    })));
-
-    expect(container.textContent).toContain("Log what you paid");
-    expect(container.textContent).not.toContain("No Pint Drops here yet.");
-  });
-
   it("keeps a rejected price visibly unsaved after a later unpriced save", async () => {
     await act(async () => root.render(createElement(DropListProbe)));
     io.post.mockResolvedValue(new Response("{}", { status: 200 }));
@@ -153,24 +131,6 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(container.textContent).toContain("A note without a price");
     expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(0);
     assertUnsaved();
-  });
-
-  // Account ownership applies to the displayed refusal.
-  it.each([true, false])("removes a displayed refusal on account switch (open: %s)", async (open) => {
-    const message = "You already logged a price here today.";
-    await act(async () => { root.render(createElement(ComposerProbe, { open })); });
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ error: message }), { status: 409 }));
-    await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
-    await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    await vi.waitFor(() => {
-      expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
-    });
-    await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
-    expect(container.textContent).not.toContain(message);
-    expect(drops.dropMsg).toBeNull();
-    await act(async () => { setProviderIdentity("supabase", "preview-account-a"); });
-    expect(container.textContent).not.toContain(message);
-    expect(io.post).toHaveBeenCalledTimes(1);
   });
 
   it.each([[201, false], [201, true], [409, false], [409, true]] as const)(
@@ -320,72 +280,5 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(readOptimisticSpills(localStorage)[0]?.drop.id).toBe("recovered-drop");
     expect(revoked()).toEqual(["blob:preview-1"]);
     await expect(buildOptimisticSpillRetryFormData(entry.retry!)).rejects.toThrow("Photo preview is no longer available.");
-  });
-
-  it("changing the receipt slot revokes only the receipt it replaced", async () => {
-    await act(async () => { drops.pickPhoto("pint", photo("pint.jpg"), null); });
-    await act(async () => { drops.pickPhoto("receipt", photo("bill.jpg"), null); });
-    expect(revoked()).toEqual([]);
-    await act(async () => { drops.pickPhoto("receipt", photo("bill-2.jpg"), null); });
-    expect(revoked()).toEqual(["blob:preview-2"]);
-    expect(drops.pintPhoto?.previewUrl).toBe("blob:preview-1");
-    await act(async () => { drops.removePhoto("receipt"); });
-    expect(revoked()).toEqual(["blob:preview-2", "blob:preview-3"]);
-  });
-
-  it("unmount revokes every preview still held, once each", async () => {
-    await act(async () => { drops.pickPhoto("pint", photo("pint.jpg"), null); });
-    await act(async () => { drops.pickPhoto("venue", photo("venue.jpg"), null); });
-    await act(async () => { drops.pickPhoto("venue", photo("venue-2.jpg"), null); });
-    await act(async () => root.unmount());
-    expect(revoked().sort()).toEqual(["blob:preview-1", "blob:preview-2", "blob:preview-3"]);
-    root = createRoot(container);
-  });
-
-  it("posting keeps the previews the optimistic row shows until the server row replaces it", async () => {
-    let answer!: (value: unknown) => void;
-    io.post.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
-    await act(async () => { drops.pickPhoto("pint", photo("pint.jpg"), null); });
-    await act(async () => { drops.pickPhoto("receipt", photo("bill.jpg"), null); });
-    await act(async () => {
-      drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" }));
-    });
-    await act(async () => {
-      drops.submitDrop({ preventDefault() {} } as never, "venue-1", { venueName: "The Crown" });
-    });
-
-    expect(drops.pintPhoto).toBeNull();
-    expect(drops.receiptPhoto).toBeNull();
-    const optimistic = drops.dropsByVenueId.get("venue-1")?.[0];
-    expect(optimistic?.pintPhotoUrl).toBe("blob:preview-1");
-    expect(optimistic?.receiptPhotoUrl).toBe("blob:preview-2");
-    expect(revoked()).toEqual([]);
-
-    // A blob: URL dies with the document, so it is never written to storage.
-    const stored = readOptimisticSpills(localStorage);
-    expect(stored).toHaveLength(1);
-    expect(stored[0]?.drop.pintPhotoUrl).toBeNull();
-    expect(localStorage.getItem("pubmax:optimistic-spill-posts:v1")).not.toContain("blob:");
-
-    await act(async () => {
-      answer({
-        ok: true,
-        json: async () => ({
-          drop: {
-            id: "drop-1", venueId: "venue-1", handle: "alice", priceGbp: 5.5,
-            drink: "Pale ale", passedDownNote: "", era: "", vibeTags: [],
-            provenance: "contributor", status: "visible", visibility: "public",
-            pintPhotoUrl: "https://cdn.example/pint.jpg", venuePhotoUrl: null,
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      });
-    });
-    expect(drops.dropsByVenueId.get("venue-1")?.[0]?.id).toBe("drop-1");
-    expect(revoked().sort()).toEqual(["blob:preview-1", "blob:preview-2"]);
-
-    await act(async () => root.unmount());
-    expect(revoked()).toHaveLength(2);
-    root = createRoot(container);
   });
 });

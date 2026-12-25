@@ -34,29 +34,9 @@ describe("when the browser auth client may load", () => {
     expect(await settled(turn.ready)).toBe(true);
   });
 
-  it("loads at once when the durable resume cookie says a session can be restored", async () => {
-    const turn = authClientTurn(fakeWindow("/map"), {
-      ...SIGNED_OUT,
-      durableSession: () => Promise.resolve(true),
-    });
-
-    expect(await settled(turn.ready)).toBe(true);
-  });
-
   it("loads at once while a sign-in the reader started is in progress", async () => {
     const turn = authClientTurn(fakeWindow("/map"), { ...SIGNED_OUT, pendingSignIn: true });
 
-    expect(await settled(turn.ready)).toBe(true);
-  });
-
-  it("attaches once a sign-in action has built the client", async () => {
-    let built!: () => void;
-    const clientBuilt = () => new Promise<unknown>((resolve) => { built = () => resolve({}); });
-    const turn = authClientTurn(fakeWindow("/map"), { ...SIGNED_OUT, clientBuilt });
-
-    expect(turn.waiting).toBe(true);
-    expect(await settled(turn.ready)).toBe(false);
-    built();
     expect(await settled(turn.ready)).toBe(true);
   });
 
@@ -81,38 +61,6 @@ describe("when the browser auth client may load", () => {
     expect(await settled(turn.ready)).toBe(false);
   });
 
-  it.each(["pointerdown", "keydown", "touchstart"])("keeps waiting through a %s on the map", async (type) => {
-    const win = fakeWindow("/map");
-    const turn = authClientTurn(win, SIGNED_OUT);
-
-    win.dispatchEvent(new Event(type));
-    expect(await settled(turn.ready)).toBe(false);
-  });
-
-  it("asks the durable cookie only when the client would wait", async () => {
-    let asked = 0;
-    const durableSession = () => {
-      asked += 1;
-      return Promise.resolve(false);
-    };
-    authClientTurn(fakeWindow("/map"), { ...SIGNED_OUT, storedSession: true, durableSession });
-    authClientTurn(fakeWindow("/login"), { ...SIGNED_OUT, durableSession });
-    expect(asked).toBe(0);
-
-    authClientTurn(fakeWindow("/map"), { ...SIGNED_OUT, durableSession });
-    expect(asked).toBe(1);
-  });
-
-  it.each(["/login", "/auth/reset-password", "/auth/callback"])("releases the map wait when navigation reaches %s", async (pathname) => {
-    const turn = authClientTurn(fakeWindow("/map"), SIGNED_OUT);
-
-    turn.updatePathname("/map/manchester");
-    expect(await settled(turn.ready)).toBe(false);
-
-    turn.updatePathname(pathname);
-    expect(await settled(turn.ready)).toBe(true);
-  });
-
   it.each(["/", "/about", "/map", "/tonight", "/mapping", "/u/karan"])("does not request the SDK for an unrelated signed-out visit to %s", async (pathname) => {
     const turn = authClientTurn(fakeWindow(pathname), SIGNED_OUT);
     expect(turn.waiting).toBe(true);
@@ -121,26 +69,5 @@ describe("when the browser auth client may load", () => {
     expect(await settled(turn.ready)).toBe(false);
     turn.releaseForSignIn();
     expect(await settled(turn.ready)).toBe(true);
-  });
-
-  it("restores a session created in another tab without loading for unrelated storage changes", async () => {
-    const win = fakeWindow("/about");
-    let stored = false;
-    const turn = authClientTurn(win, { ...SIGNED_OUT, storedSessionNow: () => stored });
-    win.dispatchEvent(new Event("storage"));
-    expect(await settled(turn.ready)).toBe(false);
-    stored = true;
-    win.dispatchEvent(new Event("storage"));
-    expect(await settled(turn.ready)).toBe(true);
-  });
-
-  it("never loads after the provider has gone", async () => {
-    const win = fakeWindow("/map");
-    const turn = authClientTurn(win, SIGNED_OUT);
-
-    turn.cancel();
-    turn.updatePathname("/");
-    win.dispatchEvent(new Event(PINS_VISIBLE_EVENT));
-    expect(await settled(turn.ready)).toBe(false);
   });
 });

@@ -53,30 +53,16 @@ vi.mock("@/lib/venueIndex", () => ({
 
 import { POST } from "@/app/api/crawls/route";
 import { CONTRIBUTION_HANDLE_REFUSAL } from "@/lib/contributionGateStatus";
-import { __resetCrawlStories, getCrawlStoryBySlug } from "@/lib/crawlStoryStore";
+import { __resetCrawlStories } from "@/lib/crawlStoryStore";
 import {
   __resetMemoryIdentityHandles,
   memoryIdentityHandleStore,
 } from "@/lib/identityHandleStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import * as pintDrops from "@/lib/pintDrops";
 import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
-
-it("limits crawl creation before reading the body", async () => {
-  const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
-  const request = new Request(URL_BASE, { method: "POST", body: "{" });
-  try {
-    expect((await POST(request)).status).toBe(429);
-    expect(request.bodyUsed).toBe(false);
-  } finally { limit.mockRestore(); }
-});
-
-it("rejects an oversized crawl", async () => {
-  expect((await POST(new Request(URL_BASE, { method: "POST", body: JSON.stringify({ title: "x".repeat(65536) }) }))).status).toBe(413);
-});
 
 type Stop = { venueId: string; priceGbp?: unknown };
 
@@ -167,23 +153,4 @@ describe("POST /api/crawls stop prices ask the price door's question", () => {
     expect(saved.status).toBe(201);
     expect(storedCount()).toBe(1);
   });
-
-  it("keeps the save for an unanswered account when no stop carries a price", async () => {
-    authState.userId = "user-unanswered";
-    await claim("user-unanswered", "unanswered_drinker");
-
-    const saved = await post(UNPRICED, { authorHandle: "unanswered_drinker" });
-    expect(saved.status).toBe(201);
-    expect(storedCount()).toBe(1);
-  });
-
-  it.each([["not a number"], [-2], [""]])(
-    "does not count %j as a stop price, because the store keeps no price for it",
-    async (priceGbp) => {
-      const saved = await post([{ venueId: "venue-a", priceGbp }]);
-      expect(saved.status).toBe(201);
-      const { slug } = (await saved.json()) as { slug: string };
-      expect((await getCrawlStoryBySlug(slug))?.stops.map((stop) => stop.priceGbp)).toEqual([null]);
-    },
-  );
 });

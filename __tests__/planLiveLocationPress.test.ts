@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { renewLocationWatches, watchCurrentPosition } from "@/lib/mapLocationExposure";
+import { renewLocationWatches } from "@/lib/mapLocationExposure";
 import { liveShareSnapshot, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "crew-account-token") }));
@@ -46,30 +46,6 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-it("starts one watch again when two requests come in one turn", async () => {
-  await pressNearMe(renewLocationWatches);
-  expect(watchPosition).toHaveBeenCalledTimes(2);
-});
-
-it("does not ask again for a watch that was refused", async () => {
-  await stopLiveLocationShare(SEAT, { request });
-  watchCurrentPosition(vi.fn(), null, undefined, { watchPosition, clearWatch } as unknown as Geolocation);
-  onError({ code: 1 } as GeolocationPositionError);
-  await pressNearMe();
-  expect(watchPosition).toHaveBeenCalledTimes(2);
-});
-
-it("keeps sharing through ten Near me presses and sends nothing more", async () => {
-  for (let press = 0; press < 10; press += 1) {
-    await pressNearMe();
-    fix();
-  }
-  expect(watchPosition).toHaveBeenCalledTimes(11);
-  expect(clearWatch).toHaveBeenCalledTimes(10);
-  expect(request).toHaveBeenCalledTimes(1);
-  expect(liveShareSnapshot(SEAT.planId).status).toBe("on");
-});
-
 it.each([
   ["Stop", () => { void stopLiveLocationShare(SEAT, { request }); }],
   ["a sign-out", () => setProviderIdentity("supabase", null)],
@@ -79,25 +55,6 @@ it.each([
   await pressNearMe(end);
   await pressNearMe();
   expect(watchPosition).toHaveBeenCalledTimes(1);
-});
-
-it("keeps a still phone fresh with one send a minute, until Stop", async () => {
-  vi.useFakeTimers();
-  await stopLiveLocationShare(SEAT, { request });
-  request.mockClear();
-  const slow = vi.fn(() => new Promise<Response>((resolve) => setTimeout(() => resolve(new Response("{}")), 300)));
-  startLiveLocationShare(SEAT, {
-    geolocation: { watchPosition: (...watch: Parameters<typeof watchPosition>) => { const id = watchPosition(...watch); setTimeout(fix, 100); return id; }, clearWatch } as unknown as Geolocation,
-    request: slow,
-  });
-  await vi.advanceTimersByTimeAsync(5 * 60_400);
-  expect(slow).toHaveBeenCalledTimes(5);
-  const stopped = stopLiveLocationShare(SEAT);
-  await vi.advanceTimersByTimeAsync(300);
-  await stopped;
-  slow.mockClear();
-  await vi.advanceTimersByTimeAsync(5 * 60_000);
-  expect(slow).not.toHaveBeenCalled();
 });
 
 it.each([

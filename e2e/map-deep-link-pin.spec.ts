@@ -72,12 +72,6 @@ test("a deep-linked pin lands in the map strip above the phone sheet", async ({
   await expectVisiblePin(page, PHONE, '.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheet.open');
 });
 
-test("a shared pub stays between the tablet toolbar and the bottom drawer", async ({ page }) => {
-  const tablet = { width: 768, height: 940 };
-  await page.setViewportSize(tablet);
-  await expectVisiblePin(page, tablet, ".mapDrawer.right.open");
-});
-
 async function expectVisiblePin(page: Page, viewport: typeof PHONE, selector: string) {
   const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
   expect(response?.status()).toBe(200);

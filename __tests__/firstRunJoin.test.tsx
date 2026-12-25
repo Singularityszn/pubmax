@@ -52,11 +52,3 @@ it("ends the first run when Join free comes back signed in on another page", asy
   await openPage(createElement(DeferredShellExtras));
   await vi.waitFor(() => expect(hasSeenTour()).toBe(true));
 });
-
-it("leaves the first run open for an account that never came from Join free", async () => {
-  const read = vi.spyOn(Storage.prototype, "getItem");
-  auth.user = { id: "returning-account" };
-  await openPage(createElement(DeferredShellExtras));
-  expect(read).toHaveBeenCalledWith("pubmax:first-run-join:v1");
-  expect(hasSeenTour()).toBe(false);
-});

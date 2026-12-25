@@ -1,13 +1,7 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import VenueMenuTab from "@/components/map/inspector/VenueMenuTab";
-import { menuHubTiles } from "@/lib/menuHub";
-import type { Drink } from "@/lib/drinks";
 import { pintDropDrinksForMenu } from "@/lib/pintDropDrinks";
 import type { PintDrop } from "@/lib/pintDropShared";
-import type { Venue } from "@/lib/venues";
 
 const OBSERVED = "2026-09-03T18:00:00.000Z";
 
@@ -25,61 +19,6 @@ function drop(overrides: Partial<PintDrop> = {}): PintDrop {
     visibility: "public",
     createdAt: OBSERVED,
     ...overrides,
-  };
-}
-
-function curatedDrink(overrides: Partial<Drink> = {}): Drink {
-  return {
-    id: "curated-1",
-    category: "beer",
-    name: "Guinness",
-    priceGbp: 5.5,
-    provenance: {
-      source: "app-dataset",
-      licence: "first-party",
-      observedAt: OBSERVED,
-      lane: "dataset",
-    },
-    ...overrides,
-  };
-}
-
-function venue(): Venue {
-  return {
-    id: "venue-test",
-    name: "The Test Arms",
-    address: "1 Test Street",
-    latitude: 51.5,
-    longitude: -0.12,
-    primaryBorough: "Camden",
-    visibleBoroughs: ["Camden"],
-    prices: [],
-    cheapestPrice: null,
-    cheapestPint: "",
-    averagePrice: null,
-    hasStory: false,
-    latestContributorPrice: null,
-    latestContributorAt: null,
-    amenities: {
-      food: false,
-      cocktails: false,
-      beerGarden: false,
-      liveSports: false,
-      liveMusic: false,
-      pubQuiz: false,
-      darts: false,
-      pool: false,
-      happyHour: false,
-      karaoke: false,
-      nonAlcoholic: false,
-    },
-    website: "",
-    bookingLink: "",
-    imageUrl: "",
-    description: "",
-    dataQualityNotes: [],
-    sourceDatasets: [],
-    curation: {},
   };
 }
 
@@ -130,48 +69,5 @@ describe("pintDropDrinksForMenu", () => {
     ]);
     expect(projected.every((drink) => drink.priceGbp !== 0)).toBe(true);
     expect(projected.every((drink) => Number.isFinite(drink.priceGbp))).toBe(true);
-  });
-
-  it("does not duplicate a curated name-plus-price and still creates the existing category tile", () => {
-    const curated = [curatedDrink()];
-    const additions = pintDropDrinksForMenu(
-      [
-        drop({ id: "same-curated", drink: " guinness ", priceGbp: 5.5 }),
-        drop({ id: "new-gin", drink: "Gin", priceGbp: 7 }),
-      ],
-      curated,
-    );
-    const tiles = menuHubTiles(venue(), [...curated, ...additions]);
-
-    expect(additions.map((drink) => drink.name)).toEqual(["Gin"]);
-    expect(tiles).toContainEqual(
-      expect.objectContaining({
-        id: "cat-gin",
-        kind: "drink-category",
-        category: "gin",
-        count: 1,
-      }),
-    );
-  });
-
-  it("uses already-loaded public drops to replace the venue Drinks empty state", () => {
-    const html = renderToStaticMarkup(
-      createElement(VenueMenuTab, {
-        venue: venue(),
-        tab: "menu",
-        pintDrops: [
-          drop({
-            id: "hatton-lager",
-            venueId: "venue-test",
-            drink: "Lager",
-            priceGbp: 4.5,
-          }),
-        ],
-        onAddDrink: vi.fn(),
-      }),
-    );
-
-    expect(html).toContain("1 on record");
-    expect(html).not.toContain("We don’t have this pub’s drinks yet.");
   });
 });

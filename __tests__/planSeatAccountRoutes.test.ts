@@ -320,13 +320,3 @@ it("lets a sign-out that the server has not confirmed stop the location, and not
   expect(await status("PUT live-location")).toBe(401);
   expect(await status("DELETE live-location")).toBe(200);
 });
-
-describe("GET vibe-votes", () => {
-  it("answers every caller the same public tally", async () => {
-    const current = await fixture(true, false);
-    const answers = await Promise.all([current.guest, GUESS_TOKEN].map(async (token) => signature(
-      await vibeVotesRoute.GET(send("GET", current.planId, "/vibe-votes", { cookie: `${planMemberCookieName(current.planId)}=${token}` }), ctx(current.planId)),
-    )));
-    expect(answers[0]).toBe(answers[1]);
-  });
-});

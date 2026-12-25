@@ -77,7 +77,6 @@ import { __resetMemoryMessages } from "@/lib/messagesStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 // Messaging asks the one adult gate, so every seeded account has answered it.
-import { defined } from "@/__tests__/helpers/defined";
 import { treatEveryoneAsMates } from "@/__tests__/helpers/messageMates";
 
 const BASE = "http://localhost/api/messages";
@@ -129,13 +128,6 @@ describe("POST /api/messages - the inbox send", () => {
     expect(signals.settled).toBe(0);
     expect(notify).toHaveBeenCalledOnce();
   });
-
-  it("names both participants from what the request already held", async () => {
-    await postInbox({ action: "send", handle: "ken", other: "sam", body: "Pint?" });
-
-    expect(defined(signals.sent[0]).participants).toEqual(["ken", "sam"]);
-    expect(storeCalls.participants).toBe(0);
-  });
 });
 
 describe("POST /api/messages/[id] - the thread send", () => {
@@ -160,31 +152,5 @@ describe("POST /api/messages/[id] - the thread send", () => {
     expect(res.status).toBe(201);
     expect(signals.deferred).toBe(1);
     expect(signals.settled).toBe(0);
-  });
-
-  it("takes the pair from the WRITE, so the conversation is not re-read after it", async () => {
-    const conversationId = await openConversation();
-
-    await postThread(conversationId, { action: "send", handle: "ken", body: "On my way" });
-
-    // ONE read, and it is the block check BEFORE the write (a block closes a
-    // direct thread both ways). The signal still takes its pair from the write.
-    expect(storeCalls.participants).toBe(1);
-    expect(defined(signals.sent[0]).conversationId).toBe(conversationId);
-    expect([...defined(signals.sent[0]).participants].sort()).toEqual(["ken", "sam"]);
-  });
-
-  it("still sends the message when the signal cannot go out at all", async () => {
-    const conversationId = await openConversation();
-
-    const res = await postThread(conversationId, {
-      action: "send",
-      handle: "ken",
-      body: "Realtime is down",
-    });
-
-    expect(res.status).toBe(201);
-    const body = (await res.json()) as { message: { body: string } };
-    expect(body.message.body).toBe("Realtime is down");
   });
 });

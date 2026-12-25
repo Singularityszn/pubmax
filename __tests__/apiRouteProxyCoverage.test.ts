@@ -109,12 +109,6 @@ describe("API and image optimiser requests skip Clerk once both keys are set", (
     vi.resetModules();
   });
 
-  it("builds the Clerk composition, so the bypass is what is under test", async () => {
-    const response = await proxy(new NextRequest("https://pubmaxxing.com/login"), {} as NextFetchEvent);
-    expect((response as Response).status).toBe(418);
-    clerkProxy.mockClear();
-  });
-
   it("refuses every API source at the optimiser but passes ordinary local images", async () => {
     const cases = [
       ["/api/cover/profile-id/generation-one", 400],

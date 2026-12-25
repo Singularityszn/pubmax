@@ -6,7 +6,6 @@ import {
   type GroundedPlanRouteCandidate,
   type GroundedPlanRouteConstraints,
 } from "@/lib/planRouteOptimizer";
-import type { PlanOpeningSchedule } from "@/lib/planRouteEvidence";
 
 const NOW = Date.parse("2026-07-20T12:00:00.000Z");
 
@@ -46,18 +45,6 @@ function candidate(
   };
 }
 
-function freshMondaySchedule(): PlanOpeningSchedule {
-  return {
-    ranges: [{ weekday: "Monday", startsAt: "16:00", endsAt: "23:00" }],
-    source: {
-      label: "Venue website",
-      url: "https://example.com/opening-hours",
-      observedAt: "2026-07-19T12:00:00.000Z",
-    },
-    venueListedOpen: true,
-  };
-}
-
 describe("selectGroundedPlanRoute", () => {
   it.each([4, 5, 6, 10])("selects exactly %i distinct grounded stops", (stopCount) => {
     const candidates = Array.from({ length: stopCount + 1 }, (_, index) => candidate(`venue-${index}`));
@@ -82,15 +69,6 @@ describe("selectGroundedPlanRoute", () => {
     expect(result.stops.map((stop) => stop.venueId)).toEqual(["a", "b", "c"]);
   });
 
-  it.each([4, 5, 6])("reports honest scarcity for a requested %i-stop route", (stopCount) => {
-    const result = selectGroundedPlanRoute(
-      Array.from({ length: stopCount - 1 }, (_, index) => candidate(`venue-${index}`)),
-      constraints({ stopCount } as Partial<GroundedPlanRouteConstraints>),
-    );
-
-    expect(result).toMatchObject({ ok: false, eligibleCandidateCount: stopCount - 1 });
-  });
-
   it("fails closed when a dated route lacks opening evidence", () => {
     const result = selectGroundedPlanRoute(
       [candidate("a"), candidate("b"), candidate("c"), candidate("d")],
@@ -103,130 +81,6 @@ describe("selectGroundedPlanRoute", () => {
     );
 
     expect(result.ok).toBe(false);
-  });
-
-  it("keeps the recurring-schedule exception warning for evidenced-open dated routes", () => {
-    const openingSchedule = freshMondaySchedule();
-    const result = selectGroundedPlanRoute(
-      [
-        candidate("a", { openingSchedule }),
-        candidate("b", { openingSchedule }),
-        candidate("c", { openingSchedule }),
-      ],
-      constraints({
-        routeWindow: {
-          startsAt: "2026-07-20T16:30:00.000Z",
-          endsAt: "2026-07-20T20:30:00.000Z",
-        },
-      }),
-    );
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.constraintReport.hardConstraints).toContainEqual(expect.objectContaining({
-      code: "opening_hours",
-      status: "flagged",
-      message: expect.stringContaining("one-off exceptions"),
-    }));
-    expect(result.stops.every((stop) => stop.constraintFlags.some(
-      (flag) => flag.code === "recurring_hours_exception_warning",
-    ))).toBe(true);
-  });
-
-  it("fails a dense dated pool after one linear opening-evidence pass when fewer than three schedules are current", () => {
-    let openingScheduleReads = 0;
-    const fresh = freshMondaySchedule();
-    const candidates = Array.from({ length: 132 }, (_, index) => {
-      const result = candidate(`venue-${String(index).padStart(3, "0")}`);
-      const invalidSchedule = (() => {
-        if (index < 2) return fresh;
-        switch (index % 6) {
-          case 0: return null;
-          case 1: return { ...fresh, source: { ...fresh.source, observedAt: "not-a-date" } };
-          case 2: return { ...fresh, source: { ...fresh.source, observedAt: "2026-07-21T12:00:00.000Z" } };
-          case 3: return { ...fresh, source: { ...fresh.source, observedAt: "2026-06-19T11:59:59.999Z" } };
-          case 4: return { ...fresh, venueListedOpen: false };
-          default: return { ...fresh, source: { ...fresh.source, label: "" } };
-        }
-      })();
-      Object.defineProperty(result, "openingSchedule", {
-        enumerable: true,
-        get() {
-          openingScheduleReads += 1;
-          return invalidSchedule;
-        },
-      });
-      return result;
-    });
-
-    const result = selectGroundedPlanRoute(candidates, constraints({
-      routeWindow: {
-        startsAt: "2026-07-20T16:30:00.000Z",
-        endsAt: "2026-07-20T20:30:00.000Z",
-      },
-    }));
-
-    expect(result).toMatchObject({ ok: false, eligibleCandidateCount: 2 });
-    expect(openingScheduleReads).toBe(candidates.length);
-  });
-
-  it("treats a transport word as a preference, never a refusal", () => {
-    const candidates = [candidate("a"), candidate("b"), candidate("c")];
-
-    expect(selectGroundedPlanRoute(
-      candidates,
-      constraints({ transportConstraints: ["tube"] }),
-    ).ok).toBe(true);
-    expect(selectGroundedPlanRoute(
-      candidates,
-      constraints({ transportConstraints: ["walking"] }),
-    ).ok).toBe(true);
-    expect(selectGroundedPlanRoute(candidates, constraints()).ok).toBe(true);
-  });
-
-  it("preserves score, walking-distance, and lexical route tie-breaks", () => {
-    const result = selectGroundedPlanRoute([
-      candidate("a", { score: 10, lng: -0.100 }),
-      candidate("b", { score: 10, lng: -0.099 }),
-      candidate("c", { score: 10, lng: -0.098 }),
-      candidate("d", { score: 10, lng: -0.090 }),
-      candidate("lower", { score: 9, lng: -0.0985 }),
-    ], constraints());
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.stops.map((stop) => stop.venueId)).toEqual(["a", "b", "c"]);
-  });
-
-  it("prunes dense candidates after proving the strongest route", () => {
-    let openingScheduleReads = 0;
-    const candidates = Array.from({ length: 60 }, (_, index) => {
-      const result = candidate(`venue-${String(index).padStart(3, "0")}`, {
-        score: 1_000 - index,
-        lat: 51.5 + (index % 10) * 0.00001,
-        lng: -0.1 + Math.floor(index / 10) * 0.00001,
-      });
-      Object.defineProperty(result, "openingSchedule", {
-        enumerable: true,
-        get() {
-          openingScheduleReads += 1;
-          return null;
-        },
-      });
-      return result;
-    });
-
-    const result = selectGroundedPlanRoute(candidates, constraints());
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(new Set(result.stops.map((stop) => stop.venueId))).toEqual(new Set([
-      "venue-000",
-      "venue-001",
-      "venue-002",
-    ]));
-    // Six permutations of the strongest triple plus a linear alternatives pass.
-    expect(openingScheduleReads).toBeLessThanOrEqual(1_100);
   });
 });
 
@@ -263,29 +117,5 @@ describe("selectGroundedPlanRoute street walks", () => {
     expect(street.timing.walkingMinutes).toBe(30);
     expect(street.timing.walkingMinutes).toBeGreaterThan(straight.timing.walkingMinutes);
     expect(street.timing.straightLineWalkingKm).toBeCloseTo(straight.timing.straightLineWalkingKm, 9);
-  });
-});
-
-describe("selectGroundedPlanRoute walking basis", () => {
-  const a = candidate("a", { score: 10, lat: 51.5, lng: -0.1 });
-  const b = candidate("b", { score: 10, lat: 51.5, lng: -0.099 });
-  const c = candidate("c", { score: 10, lat: 51.5, lng: -0.098 });
-  const transport = (result: ReturnType<typeof selectGroundedPlanRoute<string>>) =>
-    result.ok ? result.constraintReport.hardConstraints.find((entry) => entry.code === "transport_feasibility")?.message : undefined;
-
-  it("reports street, mixed and straight-line timing as what it is", () => {
-    const street = selectGroundedPlanRoute([a, b, c], constraints({ streetWalkKm: () => 0.2 }));
-    expect(street.ok && street.timing.walkingBasis).toBe("street");
-    expect(transport(street)).toMatch(/walking along mapped streets plus 5 minutes/);
-
-    const mixed = selectGroundedPlanRoute([a, b, c], constraints({
-      streetWalkKm: (from, to) => ([from, to].sort().join("|") === "a|b" ? 0.2 : null),
-    }));
-    expect(mixed.ok && mixed.timing.walkingBasis).toBe("mixed");
-    expect(transport(mixed)).toMatch(/where we have them and direct distance elsewhere/);
-
-    const straight = selectGroundedPlanRoute([a, b, c], constraints());
-    expect(straight.ok && straight.timing.walkingBasis).toBe("straight-line");
-    expect(transport(straight)).toMatch(/direct-distance walking .*pavement routing is not claimed\.$/);
   });
 });

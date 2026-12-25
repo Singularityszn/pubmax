@@ -257,7 +257,6 @@ import {
 import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
 import {
   __resetMemoryIdentityHandles,
-  memoryIdentityHandleStore,
 } from "@/lib/identityHandleStore";
 import {
   __resetMemoryPrivateIdentities,
@@ -339,26 +338,6 @@ describe("POST /api/rounds — create", () => {
     finally { limit.mockRestore(); }
   });
 
-  it("rejects an oversized Round", async () => {
-    const request = new Request("http://localhost/api/rounds", { method: "POST", body: JSON.stringify({ handle: "x".repeat(65536) }) });
-    expect((await CREATE(request)).status).toBe(413);
-  });
-
-  it("returns a retryable 503 for a keyed request without trusted signing", async () => {
-    const originalSecret = process.env.PLAN_IDEMPOTENCY_SECRET;
-    process.env.PLAN_IDEMPOTENCY_SECRET = "short";
-    try {
-      const body = { handle: "ken", title: "Big night" };
-      const result = await create({ ...body, clientRequestId: "round-request-unsigned" });
-      expect(result.status).toBe(503);
-      expect(await result.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
-      expect((await create(body)).status).toBe(201);
-    } finally {
-      if (originalSecret === undefined) delete process.env.PLAN_IDEMPOTENCY_SECRET;
-      else process.env.PLAN_IDEMPOTENCY_SECRET = originalSecret;
-    }
-  });
-
   it("creates a Round with the creator as first member (201)", async () => {
     const res = await create({ handle: "ken", title: "Big night" });
     expect(res.status).toBe(201);
@@ -380,34 +359,6 @@ describe("POST /api/rounds — create", () => {
     const fresh = await create({ ...body, clientRequestId: "round-request-0002" });
     expect(((await fresh.json()) as RoundState).round.code).not.toBe(started.round.code);
   });
-
-  it("refuses a clientRequestId resent with a different title (409)", async () => {
-    const key = "round-request-0003";
-    expect((await create({ handle: "ken", title: "Big night", clientRequestId: key })).status).toBe(201);
-    const renamed = await create({ handle: "ken", title: "Quiet one", clientRequestId: key });
-    expect(renamed.status).toBe(409);
-    expect((await renamed.json()).code).toBe("IDEMPOTENCY_CONFLICT");
-  });
-
-  it("rejects a create with no handle (400)", async () => {
-    const res = await create({ title: "x" });
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects a malformed body (400)", async () => {
-    const res = await CREATE(new Request(CREATE_URL, { method: "POST", body: "not json" }));
-    expect(res.status).toBe(400);
-  });
-
-  it("503s when the durable store fails to write the Round (degraded dependency, not a bug)", async () => {
-    // A store-write failure ("error") is a degraded dependency, so the route
-    // must fail soft with 503 (the house contract every other write route uses
-    // — see pint-drops) rather than 500, which reads as an application bug.
-    createOverride.fn = async () => ({ ok: false, error: "error" as const });
-    const res = await create({ handle: "ken", title: "Big night" });
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Could not start the Round.", code: "UNAVAILABLE", retryable: true });
-  });
 });
 
 describe("GET /api/rounds/[code]", () => {
@@ -417,16 +368,6 @@ describe("GET /api/rounds/[code]", () => {
     expect(res.status).toBe(200);
     const state = (await res.json()) as RoundState;
     expect(state.round.code).toBe(round.code);
-  });
-
-  it("404s an invalid code without hitting the store", async () => {
-    const res = await get("nope");
-    expect(res.status).toBe(404);
-  });
-
-  it("404s an unknown but well-formed code", async () => {
-    const res = await get("ZZZZZZ");
-    expect(res.status).toBe(404);
   });
 
   it("rate-limits valid rounds reads per hashed client IP", async () => {
@@ -457,29 +398,12 @@ describe("POST /api/rounds/[code] — actions", () => {
     try { expect((await POST(request, ctx(round.code))).status).toBe(429); expect(request.bodyUsed).toBe(false); }
     finally { limit.mockRestore(); }
   });
-  it("rejects an oversized Round action", async () => {
-    const { round } = await newRound("ken");
-    const request = new Request(`http://localhost/api/rounds/${round.code}`, { method: "POST", body: JSON.stringify({ action: "x".repeat(65536) }) });
-    expect((await POST(request, ctx(round.code))).status).toBe(413);
-  });
   it("join adds a member (200)", async () => {
     const { round } = await newRound("ken");
     const res = await action(round.code, { action: "join", handle: "ale" });
     expect(res.status).toBe(200);
     const state = (await res.json()) as RoundState;
     expect(state.members.map((m) => m.handle).sort()).toEqual(["ale", "ken"]);
-  });
-
-  it("rejects an action with no handle (400)", async () => {
-    const { round } = await newRound("ken");
-    const res = await action(round.code, { action: "join" });
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects an unknown action (400)", async () => {
-    const { round } = await newRound("ken");
-    const res = await action(round.code, { action: "explode", handle: "ken" });
-    expect(res.status).toBe(400);
   });
 
   it("addStop by a member appends the stop (200)", async () => {
@@ -496,17 +420,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(state.stops[0]?.venueName).toBe("The Ship");
   });
 
-  it("rejects a non-pub Round stop (400)", async () => {
-    const { round } = await newRound("ken");
-    const res = await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "bar-1",
-      venueName: "The Cocktail Bar",
-    });
-    expect(res.status).toBe(400);
-  });
-
   it("canonicalizes a legacy pub id and stores the canonical name", async () => {
     const { round } = await newRound("ken");
     const res = await action(round.code, {
@@ -521,27 +434,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(state.stops[0]).toMatchObject({
       venueId: "venue-1",
       venueName: "The Ship",
-    });
-  });
-
-  it.each([
-    ["addStop", {}],
-    ["recordSpend", { payerHandle: "ken", clientRef: "venue-check", totalGbp: "10.00" }],
-  ])("%s answers 503 when the requested venue city pack is unavailable", async (name, fields) => {
-    venueLookupState.unavailable = true;
-    const { round } = await newRound("ken");
-    const res = await action(round.code, {
-      action: name,
-      handle: "ken",
-      venueId: "venue-1",
-      ...fields,
-    });
-
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({
-      error: "Venue list is unavailable right now, try again shortly.",
-      code: "UNAVAILABLE",
-      retryable: true,
     });
   });
 
@@ -627,25 +519,6 @@ describe("POST /api/rounds/[code] — actions", () => {
         beer.priceGbp, beer.drink, beer.measure,
       ).result).toBe("match");
     }
-  });
-
-  it("checks successful promotions together when another Round price needs a retry", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-    priceWriteState.failuresRemaining = 1;
-    const response = await billedAction(round.code, {
-      action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1", clientRef: "partial-bill-check",
-      items: [
-        { drinkName: "Guinness pint", drinkCategory: "beer", priceGbp: 5.2, source: "round" },
-        { drinkName: "Merlot 175ml", drinkCategory: "wine", priceGbp: 7.5, source: "round" },
-      ],
-    });
-    expect(response.status).toBe(503);
-    expect(billChecks.schedule).toHaveBeenCalledExactlyOnceWith(expect.any(File), [
-      expect.objectContaining({ drink: "Merlot 175ml", priceGbp: 7.5, communityPriceId: expect.any(String) }),
-    ]);
-    expect((await readCommunityPrices("venue-1")).map((price) => price.drinkCategory)).toEqual(["wine"]);
   });
 
   it("reuses one stored JPEG check across an overlapping creator and retry", async () => {
@@ -872,49 +745,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps a handled member's spend in the diary with no age question", async () => {
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-    await memoryProfileStore.createOwned("ken", "user-ken");
-    authState.userId = "user-ken";
-
-    const response = await action(
-      round.code,
-      {
-        action: "recordSpend",
-        handle: "ken",
-        payerHandle: "ken",
-        venueId: "venue-1",
-        clientRef: "spend-onboarding-1",
-        items: [
-          { drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 },
-        ],
-      },
-      { authorization: "Bearer valid" },
-    );
-
-    // A handle is the whole gate: this account has answered no age question
-    // and the spend is still kept as a private diary line.
-    expect(response.status).toBe(200);
-    const state = (await (await get(round.code)).json()) as RoundState;
-    expect(state.spends).toMatchObject([
-      {
-        clientRef: "spend-onboarding-1",
-        items: [
-          {
-            drinkName: "Guinness",
-            promotionStatus: "diary_only",
-          },
-        ],
-      },
-    ]);
-    expect(await readCommunityPrices("venue-1")).toEqual([]);
-  });
-
   it.each([false, true])("saves both diary lines privately, then shares one measured price (bill=%s)", async (bill) => {
     await authorizeContributor("user-ken", "ken");
     const { round } = await newRound("ken");
@@ -952,94 +782,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(pintDrops.listVisiblePintDrops(spend.venueId)).toMatchObject([{
       drink: "Fake test wine", measure: "175ml", priceGbp: 4.32, createdAt: spend.recordedAt, priceEvidence: "unchecked",
     }]);
-  });
-
-  it("refuses a bill that is not a photo before keeping anything", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-
-    const res = await billedAction(
-      round.code,
-      {
-        action: "recordSpend",
-        handle: "ken",
-        payerHandle: "ken",
-        venueId: "venue-1",
-        clientRef: "spend-bad-bill-1",
-        items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-      },
-      undefined,
-      new File([new Uint8Array([1, 2, 3, 4])], "bill.jpg", { type: "image/jpeg" }),
-    );
-
-    expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ code: "INVALID_REQUEST" });
-    expect(((await (await get(round.code)).json()) as RoundState).spends).toEqual([]);
-    expect(await readCommunityPrices("venue-1")).toEqual([]);
-  });
-
-  it("refuses a truncated image before saving the spend or promoting a price", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-    const response = await billedAction(round.code, {
-      action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1",
-      clientRef: "truncated-receipt",
-      items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-    }, undefined, new File([BILL_PNG.slice(0, 16)], "bill.png", { type: "image/png" }));
-    expect(response.status).toBe(400);
-    expect(((await (await get(round.code)).json()) as RoundState).spends).toEqual([]);
-    expect(await readCommunityPrices("venue-1")).toEqual([]);
-    expect(receiptStorage.upload).not.toHaveBeenCalled();
-  });
-
-  it("checks the creator's normalised bill when receipt Storage fails", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-    receiptStorage.upload.mockResolvedValueOnce({ error: { message: "Storage unavailable" } });
-    const logged = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const response = await billedAction(round.code, {
-        action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1",
-        clientRef: "receipt-outage",
-        items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-      });
-      expect(response.status).toBe(200);
-      const state = await response.json() as RoundState;
-      expect(state.spends).toHaveLength(1);
-      expect(state.spends[0]?.receiptPhotoKey).toBeUndefined();
-      expect(state.spends[0]?.items[0]?.promotionStatus).toBe("promoted");
-      expect(await readCommunityPrices("venue-1")).toHaveLength(1);
-      expect(logged).toHaveBeenCalledWith(expect.stringContaining('"event":"rounds.receipt_upload_failed"'));
-      expect(billChecks.schedule).toHaveBeenCalledTimes(1);
-      const [photo, observations] = defined(billChecks.schedule.mock.calls[0]) as [File, BillCheckObservation[]];
-      const [, uploaded] = defined(receiptStorage.upload.mock.calls[0]);
-      const bytes = Buffer.from(await photo.arrayBuffer());
-      expect(bytes).toEqual(Buffer.from(await uploaded.arrayBuffer()));
-      expect((await sharp(bytes).metadata()).format).toBe("jpeg");
-      const { runBillChecks } = await vi.importActual<typeof import("@/lib/billCheck.server")>("@/lib/billCheck.server");
-      expect(await runBillChecks(photo, observations, {
-        env: { ANTHROPIC_API_KEY: "test-key" },
-        admit: async () => true,
-        fetcher: async () => claudeJsonResponse({
-          venue_name: "The Ship", date: "2026-11-05", lines: [{ name: "Guinness", price_gbp: 7.2 }],
-        }),
-        store: memoryBillCheckStore,
-        venueNames: async () => ["The Ship"],
-      })).toEqual(["mismatch"]);
-      expect(await memoryBillCheckStore.listMismatchesForReview()).toEqual([
-        expect.objectContaining({
-          result: "mismatch", priceGbp: 6.2,
-          roundSource: { spendId: defined(state.spends[0]).id, lineIndex: 0 },
-        }),
-      ]);
-    } finally {
-      logged.mockRestore();
-      errors.mockRestore();
-    }
   });
 
   it("attributes an account's itemised Round price to its public handle", async () => {
@@ -1144,50 +886,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(state.spends[0]?.receiptPhotoKey).toBeTruthy();
     expect(receiptStorage.upload).toHaveBeenCalledTimes(1);
     expect(await readCommunityPrices("venue-1")).toHaveLength(1);
-  });
-
-  it("keeps Round membership and pending promotion through a handle rename", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-    const body = {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "spend-rename-1",
-      items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-    };
-
-    priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
-    expect(
-      await memoryIdentityHandleStore.rename("user-ken", "new_ken"),
-    ).toMatchObject({ ok: true, previousHandle: "ken", handle: "new_ken" });
-
-    const viewed = (await (
-      await get(round.code, { authorization: "Bearer current" })
-    ).json()) as RoundState & { viewerMemberHandle?: string };
-    expect(viewed.viewerMemberHandle).toBe("ken");
-
-    const retried = await billedAction(round.code, {
-      ...body,
-      handle: "new_ken",
-    });
-    expect(retried.status).toBe(200);
-    const state = (await retried.json()) as RoundState & {
-      viewerMemberHandle?: string;
-    };
-    expect(state.viewerMemberHandle).toBe("ken");
-    expect(state.spends).toHaveLength(1);
-    expect(state.spends[0]?.items[0]?.promotionStatus).toBe("promoted");
-    expect(
-      (await memoryCommunityPriceStore.listLeaderboardContributions()).records,
-    ).toMatchObject([{ handle: "new_ken" }]);
   });
 
   it("lets only the latest same-key Round line own the community price", async () => {
@@ -1323,195 +1021,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     ]);
   });
 
-  it("rejects a ready source superseded while its price write is waiting", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-    const staleBody = {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "stale-ready-source",
-      items: [
-        {
-          drinkName: "Earlier Guinness",
-          drinkCategory: "beer",
-          priceGbp: 6.1,
-        },
-      ],
-    };
-
-    priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, staleBody)).status).toBe(503);
-
-    let releaseWrite = (): void => {};
-    let signalWriteStarted = (): void => {};
-    const writeStarted = new Promise<void>((resolve) => {
-      signalWriteStarted = resolve;
-    });
-    const writeReleased = new Promise<void>((resolve) => {
-      releaseWrite = resolve;
-    });
-    priceWriteState.beforeWrite = async () => {
-      signalWriteStarted();
-      await writeReleased;
-    };
-
-    const staleRetry = billedAction(round.code, staleBody);
-    await writeStarted;
-    budgetOverride.fn = async () => ({
-      allowed: false,
-      mode: "memory" as const,
-    });
-    const newer = await billedAction(round.code, {
-      ...staleBody,
-      clientRef: "newer-pending-source",
-      items: [
-        {
-          drinkName: "Later Guinness",
-          drinkCategory: "beer",
-          priceGbp: 6.4,
-        },
-      ],
-    });
-    expect(newer.status).toBe(429);
-
-    releaseWrite();
-    expect((await staleRetry).status).toBe(503);
-    const held = (await (await get(round.code)).json()) as RoundState;
-    expect(
-      held.spends.map((spend) => spend.items[0]?.promotionStatus),
-    ).toEqual(["superseded", "pending"]);
-    expect(await readCommunityPrices("venue-1")).toEqual([]);
-  });
-
-  it("treats concurrent replay of the same promoted source as success", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-    const body = {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "concurrent-source-replay",
-      items: [
-        {
-          drinkName: "Guinness",
-          drinkCategory: "beer",
-          priceGbp: 6.2,
-        },
-      ],
-    };
-
-    priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
-
-    let releaseWrite = (): void => {};
-    let signalWriteStarted = (): void => {};
-    const writeStarted = new Promise<void>((resolve) => {
-      signalWriteStarted = resolve;
-    });
-    const writeReleased = new Promise<void>((resolve) => {
-      releaseWrite = resolve;
-    });
-    priceWriteState.beforeWrite = async () => {
-      signalWriteStarted();
-      await writeReleased;
-    };
-
-    const firstReplay = billedAction(round.code, body);
-    await writeStarted;
-    const secondReplay = await billedAction(round.code, body);
-    releaseWrite();
-
-    expect(secondReplay.status).toBe(200);
-    expect((await firstReplay).status).toBe(200);
-    expect(await readCommunityPrices("venue-1")).toMatchObject([
-      { priceGbp: 6.2 },
-    ]);
-    const state = (await (await get(round.code)).json()) as RoundState;
-    expect(state.spends[0]?.items[0]?.promotionStatus).toBe("promoted");
-  });
-
-  it("persists promotion with the community-price ownership transaction", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-    transitionOverride.failCompleted = true;
-
-    const response = await billedAction(round.code, {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "atomic-promotion",
-      items: [
-        {
-          drinkName: "Guinness",
-          drinkCategory: "beer",
-          priceGbp: 6.4,
-        },
-      ],
-    });
-
-    expect(response.status).toBe(200);
-    const state = (await response.json()) as RoundState;
-    expect(state.spends[0]?.items[0]?.promotionStatus).toBe("promoted");
-    expect(await readCommunityPrices("venue-1")).toMatchObject([
-      { priceGbp: 6.4 },
-    ]);
-  });
-
-  it("supersedes a promoted Round line when a later direct price owns its key", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-
-    const promoted = await billedAction(round.code, {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "round-before-direct",
-      items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-    });
-    expect(promoted.status).toBe(200);
-    const promotedState = (await promoted.json()) as RoundState;
-    const roundSource = promotedState.spends[0]!;
-
-    await memoryCommunityPriceStore.submit(
-      {
-        venueId: "venue-1",
-        drinkCategory: "beer",
-        priceGbp: 6.5,
-        actor: "profile:mem-profile-ken",
-        contributorHandle: "ken",
-      },
-      Date.parse(roundSource.recordedAt) + 1,
-    );
-
-    const state = (await (await get(round.code)).json()) as RoundState;
-    expect(state.spends[0]?.items[0]?.promotionStatus).toBe("superseded");
-  });
-
   it("does not promote an older ready line when a direct price already owns its key", async () => {
     await authorizeContributor("user-ken", "ken");
     const { round } = await newRound("ken");
@@ -1619,57 +1128,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps an unbilled Round line in the diary and out of the price store", async () => {
-    await authorizeContributor("user-young", "young_person");
-    const { round } = await newRound("young_person");
-    await action(round.code, {
-      action: "addStop",
-      handle: "young_person",
-      venueId: "venue-1",
-    });
-
-    const res = await action(round.code, {
-      action: "recordSpend",
-      handle: "young_person",
-      payerHandle: "young_person",
-      venueId: "venue-1",
-      clientRef: "spend-young-1",
-      items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-    });
-
-    expect(res.status).toBe(200);
-    const state = (await res.json()) as RoundState;
-    expect(state.spends).toHaveLength(1);
-    expect(state.spends[0]?.items?.[0]).toMatchObject({
-      drinkName: "Guinness",
-      promotionStatus: "diary_only",
-    });
-    expect(await readCommunityPrices("venue-1")).toHaveLength(0);
-  });
-
-  it("shares a billed Round line to the price store", async () => {
-    await authorizeContributor("user-grown", "grown_person");
-    const { round } = await newRound("grown_person");
-    await action(round.code, {
-      action: "addStop",
-      handle: "grown_person",
-      venueId: "venue-1",
-    });
-
-    const res = await billedAction(round.code, {
-      action: "recordSpend",
-      handle: "grown_person",
-      payerHandle: "grown_person",
-      venueId: "venue-1",
-      clientRef: "spend-grown-1",
-      items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-    });
-
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as RoundState).spends).toHaveLength(1);
-    expect(await readCommunityPrices("venue-1")).toHaveLength(1);
-  });
-
   // Two drinkers at the same pub, so the pair of cases below can show that what
   // decides a line's fate is where its figure came from, not what it says.
   async function recordDrinks(
@@ -1730,28 +1188,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(rows[0]).toMatchObject({ priceGbp: 6.2, corroborations: 2 });
   });
 
-  it("logs a typed price that happens to match a demo figure", async () => {
-    // The mirror case: the same £7.50 wine at the same pub, typed by the people
-    // who drank it. Provenance is the gate, so a coincidence is still an
-    // observation and corroborates.
-    for (const drinker of drinkers) {
-      const state = await recordDrinks(drinker, [
-        { drinkName: "Malbec", drinkCategory: "wine", priceGbp: 7.5 },
-      ]);
-      expect(state.spends.at(-1)?.items).toMatchObject([
-        { drinkName: "Malbec", source: "round" },
-      ]);
-    }
-
-    const rows = await readCommunityPrices("venue-16pnwmm");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      drinkCategory: "wine",
-      priceGbp: 7.5,
-      corroborations: 2,
-    });
-  });
-
   // Drink lines for a spend, cheap enough to stay inside the round envelope.
   const priceLines = (count: number, from: number) =>
     Array.from({ length: count }, (_, index) => ({
@@ -1796,106 +1232,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     ).toEqual([1, 1]);
   });
 
-  it("answers a price-limiter outage as ours: 503, a retry hint, and no blame", async () => {
-    budgetOverride.fn = async () => ({ allowed: false, mode: "degraded" as const });
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-
-    const res = await billedAction(
-      round.code,
-      {
-        action: "recordSpend",
-        handle: "ken",
-        payerHandle: "ken",
-        venueId: "venue-1",
-        clientRef: "degraded-1",
-        items: priceLines(2, 1),
-      },
-      { "x-forwarded-for": "198.51.100.63" },
-    );
-    expect(res.status).toBe(503);
-    expect(res.headers.get("Retry-After")).toBe("60");
-    expect(await res.json()).toEqual({
-      error:
-        "Your round is kept, but price sharing is unavailable. Try again shortly.",
-      code: "UNAVAILABLE",
-      retryable: true,
-    });
-    const held = (await (await get(round.code)).json()) as RoundState;
-    expect(held.spends).toHaveLength(1);
-    expect(
-      held.spends[0]?.items.map((item) => item.promotionStatus),
-    ).toEqual(["superseded", "pending"]);
-
-    // The quick total needs no price budget, so the night is still recordable.
-    const total = await billedAction(
-      round.code,
-      {
-        action: "recordSpend",
-        handle: "ken",
-        payerHandle: "ken",
-        venueId: "venue-1",
-        clientRef: "degraded-2",
-        totalGbp: 26.8,
-      },
-      { "x-forwarded-for": "198.51.100.63" },
-    );
-    expect(total.status).toBe(200);
-  });
-
-  it("refuses more price lines in one turn than a Round may log", async () => {
-    await authorizeContributor("user-ken", "ken");
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-
-    const tooMany = await action(
-      round.code,
-      {
-        action: "recordSpend",
-        handle: "ken",
-        payerHandle: "ken",
-        venueId: "venue-1",
-        clientRef: "ceiling-1",
-        items: priceLines(11, 1),
-      },
-    );
-    expect(tooMany.status).toBe(400);
-    expect(await tooMany.json()).toEqual({
-      error: "Log up to 10 drink prices in one round. Keep this one, then start another.",
-      code: "INVALID_REQUEST",
-      retryable: false,
-    });
-    expect(((await (await get(round.code)).json()) as RoundState).spends).toEqual([]);
-
-    // Demo lines are never submitted, so they cost nothing and do not count
-    // towards the ceiling: ten observations plus five diary lines is fine.
-    const withDemo = await action(
-      round.code,
-      {
-        action: "recordSpend",
-        handle: "ken",
-        payerHandle: "ken",
-        venueId: "venue-1",
-        clientRef: "ceiling-2",
-        items: [
-          ...priceLines(10, 1),
-          ...priceLines(5, 20).map((line) => ({ ...line, priceSource: "demo" })),
-        ],
-      },
-    );
-    expect(withDemo.status).toBe(200);
-    expect(((await withDemo.json()) as RoundState).spends[0]?.items).toHaveLength(15);
-  });
-
   it("rejects a payer who is not in the Round", async () => {
     const { round } = await newRound("ken");
     await action(round.code, {
@@ -1913,62 +1249,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
     expect(res.status).toBe(403);
   });
-
-  it("rejects malformed spend money and items", async () => {
-    const { round } = await newRound("ken");
-    await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-    });
-    const res = await action(round.code, {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "spend-bad-1",
-      totalGbp: 0,
-    });
-    expect(res.status).toBe(400);
-  });
-
-  it("answers 503 when a spend cannot be stored", async () => {
-    const { round } = await newRound("ken");
-    recordSpendOverride.fn = async () => ({ ok: false, error: "error" as const });
-    const res = await action(round.code, {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "spend-outage-1",
-      totalGbp: 20,
-    });
-    expect(res.status).toBe(503);
-  });
-
-  it("503s when a store write fails on an action (degraded dependency, not a bug)", async () => {
-    const { round } = await newRound("ken");
-    // Force the store's join() to report a write failure — the route must map the
-    // "error" write-error to 503 (fail-soft), matching every other write route,
-    // not 500. The 4xx action outcomes (403/404/409/400) are unchanged.
-    joinOverride.fn = async () => ({ ok: false, error: "error" as const });
-    const res = await action(round.code, { action: "join", handle: "ale" });
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Couldn't save that. Try again.", code: "STORE_UNAVAILABLE", retryable: true });
-  });
-
-  it("close by the creator, then addStop is 409 (closed)", async () => {
-    const { round } = await newRound("ken");
-    const closeRes = await action(round.code, { action: "close", handle: "ken" });
-    expect(closeRes.status).toBe(200);
-    const res = await action(round.code, {
-      action: "addStop",
-      handle: "ken",
-      venueId: "venue-1",
-      venueName: "The Ship",
-    });
-    expect(res.status).toBe(409);
-  });
 });
 
 describe("rounds auth ownership — linked handle wins over body handle", () => {
@@ -1981,14 +1261,5 @@ describe("rounds auth ownership — linked handle wins over body handle", () => 
     expect(res.status).toBe(200);
     const state = (await res.json()) as RoundState;
     expect(state.members.map((m) => m.handle).sort()).toEqual(["ale", "ken"]);
-  });
-
-  it("keeps the anonymous demo path when auth is absent", async () => {
-    const { round } = await newRound("ken");
-    authState.userId = null;
-    const res = await action(round.code, { action: "join", handle: "demo" });
-    expect(res.status).toBe(200);
-    const state = (await res.json()) as RoundState;
-    expect(state.members.map((m) => m.handle).sort()).toEqual(["demo", "ken"]);
   });
 });

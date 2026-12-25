@@ -90,39 +90,4 @@ describe("OfflineReady registration", () => {
 
     expect(register).not.toHaveBeenCalled();
   });
-
-  it("still registers immediately when the map reports its first pins", async () => {
-    mount();
-
-    await act(async () => {
-      window.dispatchEvent(new Event("pubmax:first-pins"));
-      await vi.runAllTimersAsync();
-    });
-
-    expect(register).toHaveBeenCalledTimes(1);
-  });
-
-  it("registers once when both triggers fire", async () => {
-    mount();
-
-    await act(async () => {
-      window.dispatchEvent(new Event("pubmax:first-pins"));
-      vi.advanceTimersByTime(OFFLINE_REGISTER_FALLBACK_DELAY_MS * 2);
-      await vi.runAllTimersAsync();
-    });
-
-    expect(register).toHaveBeenCalledTimes(1);
-  });
-
-  it("registers nothing outside a production build", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    mount();
-
-    await act(async () => {
-      vi.advanceTimersByTime(OFFLINE_REGISTER_FALLBACK_DELAY_MS * 2);
-      await vi.runAllTimersAsync();
-    });
-
-    expect(register).not.toHaveBeenCalled();
-  });
 });

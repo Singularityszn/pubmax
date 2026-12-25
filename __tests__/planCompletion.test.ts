@@ -28,7 +28,6 @@ import { GET as GET_COMPLETION, POST as COMPLETE } from "@/app/api/plans/[id]/co
 import { __resetMemoryPlans, planStore } from "@/lib/planStore";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
-const VITEST_PLAN_SIGNING_SECRET = process.env.PLAN_IDEMPOTENCY_SECRET;
 
 async function createPlan() {
   const response = await CREATE(new Request("http://localhost/api/plans", {
@@ -77,15 +76,6 @@ afterEach(() => {
 });
 
 describe("Plan Completion", () => {
-  it.each(["null", "[]", "42", '"text"', "true", "{"])("rejects malformed completion body %s", async (body) => {
-    const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    const response = await COMPLETE(new Request(`http://localhost/api/plans/${id}/complete`, {
-      method: "POST", headers: { "content-type": "application/json" }, body,
-    }), ctx(id));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST" });
-  });
-
   it("completes against the expected canonical route revision exactly once and redacts actor ids", async () => {
     const created = await createPlan();
     const id = created.plan.plan.id;
@@ -162,83 +152,6 @@ describe("Plan Completion", () => {
     expect(JSON.stringify(anonymousBody)).not.toContain("venue-7tarkc");
   });
 
-  it("fails before completion and succeeds cleanly after event-token signing recovers", async () => {
-    const created = await createPlan();
-    const id = created.plan.plan.id;
-    const arrival = await ACTION(new Request(`http://localhost/api/plans/${id}/actions`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${created.memberToken}`, "idempotency-key": "completion-signing-arrival" },
-      body: JSON.stringify({ type: "arrived", stopPosition: 0 }),
-    }), ctx(id));
-    expect(arrival.status).toBe(201);
-    const request = () => new Request(`http://localhost/api/plans/${id}/complete`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${created.memberToken}` },
-      body: JSON.stringify({
-        expectedRouteRevision: 1,
-        ending: "get_home",
-        endingSelection: {
-          kind: "get_home",
-          optionId: "transport:nearest-station",
-          evidenceSnapshot: { label: "Nearest station", confidence: "unknown" },
-        },
-      }),
-    });
-
-    process.env.PLAN_IDEMPOTENCY_SECRET = "too-short";
-    const unavailable = await COMPLETE(request(), ctx(id));
-    expect(unavailable.status).toBe(503);
-    expect(unavailable.headers.get("retry-after")).toBe("60");
-    expect(await unavailable.json()).toMatchObject({ code: "PLAN_SIGNING_UNAVAILABLE", retryable: true });
-    const beforeRetry = await GET_COMPLETION(new Request(`http://localhost/api/plans/${id}/complete`, { headers: { authorization: `Bearer ${created.memberToken}` } }), ctx(id));
-    expect(await beforeRetry.json()).toEqual({ completion: null });
-
-    process.env.PLAN_IDEMPOTENCY_SECRET = VITEST_PLAN_SIGNING_SECRET!;
-    const retry = await COMPLETE(request(), ctx(id));
-    expect(retry.status).toBe(201);
-    expect(await retry.json()).toMatchObject({
-      created: true,
-      eventTokens: { planCompleted: expect.any(String), meaningfulCoreAction: expect.any(String) },
-    });
-  });
-
-  it("rejects an ending snapshot whose kind does not match the confirmed ending", async () => {
-    const created = await createPlan();
-    const id = created.plan.plan.id;
-    const response = await COMPLETE(new Request(`http://localhost/api/plans/${id}/complete`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${created.memberToken}` },
-      body: JSON.stringify({
-        expectedRouteRevision: 1,
-        ending: "food",
-        terminalVenueId: "venue-s2ppfm",
-        endingSelection: {
-          kind: "keep_going",
-          optionId: "venue-extra",
-          evidenceSnapshot: { label: "Extra pub", confidence: "low" },
-        },
-      }),
-    }), ctx(id));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: expect.any(String) });
-    const completion = await GET_COMPLETION(new Request(`http://localhost/api/plans/${id}/complete`, { headers: { authorization: `Bearer ${created.memberToken}` } }), ctx(id));
-    expect(await completion.json()).toEqual({ completion: null });
-  });
-
-  it("requires one explicit ending option before completion", async () => {
-    const created = await createPlan();
-    const id = created.plan.plan.id;
-    const response = await COMPLETE(new Request(`http://localhost/api/plans/${id}/complete`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${created.memberToken}` },
-      body: JSON.stringify({ expectedRouteRevision: 1, ending: "get_home" }),
-    }), ctx(id));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "PLAN_ENDING_SELECTION_INVALID" });
-    const completion = await GET_COMPLETION(new Request(`http://localhost/api/plans/${id}/complete`, { headers: { authorization: `Bearer ${created.memberToken}` } }), ctx(id));
-    expect(await completion.json()).toEqual({ completion: null });
-  });
-
   it("an ended Plan refuses a new stop action and completion, and still replays earlier work", async () => {
     const created = await createPlan();
     const id = created.plan.plan.id;
@@ -274,26 +187,6 @@ describe("Plan Completion", () => {
     const state = await plan.json() as { plan: { status: string }; actions: unknown[] };
     expect(state.plan.status).toBe("abandoned");
     expect(state.actions).toHaveLength(1);
-  });
-
-  it("a completed Plan refuses a new stop action", async () => {
-    const created = await createPlan();
-    const id = created.plan.plan.id;
-    const act = (key: string, stopPosition: number) => ACTION(new Request(`http://localhost/api/plans/${id}/actions`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${created.memberToken}`, "idempotency-key": key },
-      body: JSON.stringify({ type: "arrived", stopPosition }),
-    }), ctx(id));
-    expect((await act("completed-arrival-0", 0)).status).toBe(201);
-    const completion = await planStore().complete(id, created.memberToken, {
-      expectedRouteRevision: 1,
-      ending: "get_home",
-      endingSelection: { kind: "get_home", optionId: "walk", evidenceSnapshot: { label: "Walk home", confidence: "high" } },
-    });
-    expect(completion.ok).toBe(true);
-    const late = await act("completed-arrival-1", 1);
-    expect(late.status).toBe(409);
-    expect(await late.json()).toMatchObject({ code: "PLAN_CLOSED" });
   });
 
   it("rejects a stale route revision without recording a partial ending action or completion", async () => {

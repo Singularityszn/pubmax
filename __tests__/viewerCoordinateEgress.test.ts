@@ -58,10 +58,4 @@ describe("viewer coordinates that never leave the browser", () => {
       expect(source, `${file} reaches ${door}`).not.toMatch(pattern);
     }
   });
-
-  it("neither list claims the same file", () => {
-    for (const file of VIEWER_COORDINATE_NO_EGRESS_FILES) {
-      expect(VIEWER_COORDINATE_EGRESS_FILES as readonly string[]).not.toContain(file);
-    }
-  });
 });

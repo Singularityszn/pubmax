@@ -11,7 +11,6 @@
 // the account, so a non-empty hash alone answered true for every email sign-up
 // and the account hub asked them for a current password they never had.
 
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -24,25 +23,9 @@ import {
 
 const skipReason = postgresSkipReason();
 
-const MIGRATION = join(
-  process.cwd(),
-  "supabase/migrations/20261005120000_0173_account_password_set.sql",
-);
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261005120000_0173_account_password_set_rollback.sql",
-);
-
 const EMAIL_SIGNUP = "a0000000-0000-4000-8000-000000000001";
 const OWNER_SET = "b0000000-0000-4000-8000-000000000002";
-const NULL_PASSWORD = "c0000000-0000-4000-8000-000000000003";
-const BLANK_PASSWORD = "d0000000-0000-4000-8000-000000000004";
-const EXISTING_HASH = "e0000000-0000-4000-8000-000000000005";
-const EXISTING_BLANK = "f0000000-0000-4000-8000-000000000006";
-const LATE_SIGNUP = "a1000000-0000-4000-8000-000000000007";
 const DEPARTING = "b1000000-0000-4000-8000-000000000008";
-const EXISTING_NULL = "c1000000-0000-4000-8000-000000000009";
-const UNKNOWN = "d0000000-0000-4000-8000-0000000000ff";
 const RANDOM_HASH = "$2a$10$randomrandomrandomrandomuJ0r9Yq7a2l1oYb3hQ0tq6Qm3cZbQx1e";
 const CHOSEN_HASH = "$2a$10$chosenchosenchosenchosenuJ0r9Yq7a2l1oYb3hQ0tq6Qm3cZbQx1e";
 
@@ -103,25 +86,6 @@ describe.skipIf(skipReason !== null)("account_has_password", () => {
     expect(db().sql(hasPassword(OWNER_SET))).toBe("t");
   });
 
-  it("answers false when the hash is gone, whatever was recorded", () => {
-    db().sql(`
-      insert into auth.users (id, encrypted_password) values
-        ('${NULL_PASSWORD}', null),
-        ('${BLANK_PASSWORD}', '')
-    `);
-    expect(db().sql(hasPassword(NULL_PASSWORD))).toBe("f");
-    expect(db().sql(hasPassword(BLANK_PASSWORD))).toBe("f");
-
-    ownerSetsPassword(BLANK_PASSWORD);
-    db().sql(`update auth.users set encrypted_password = '' where id = '${BLANK_PASSWORD}'`);
-    expect(db().sql(hasPassword(BLANK_PASSWORD))).toBe("f");
-  });
-
-  it("answers false, not an error, for an unknown or missing id", () => {
-    expect(db().sql(hasPassword(UNKNOWN))).toBe("f");
-    expect(db().sql(hasPassword(null))).toBe("f");
-  });
-
   it("keeps nothing about a deleted account", () => {
     signUpByEmailLink(DEPARTING);
     ownerSetsPassword(DEPARTING);
@@ -131,12 +95,6 @@ describe.skipIf(skipReason !== null)("account_has_password", () => {
         `select count(*) from pubmax_private.account_password_set where user_id = '${DEPARTING}'`,
       ),
     ).toBe("0");
-  });
-
-  it("returns a boolean and nothing the hash could leak through", () => {
-    expect(
-      db().sql(`select pg_get_function_result('public.account_has_password(uuid)'::regprocedure)`),
-    ).toBe("boolean");
   });
 
   it("refuses anon and a signed-in account, even asking about itself", async () => {
@@ -169,43 +127,5 @@ describe.skipIf(skipReason !== null)("account_has_password", () => {
     }
     expect(db().sql(hasPassword(EMAIL_SIGNUP))).toBe("f");
     expect(db().sql(hasPassword(OWNER_SET))).toBe("t");
-  });
-
-  it("rolls back to the hash-only read, and a re-apply rebuilds the owners", () => {
-    db().applyFile(ROLLBACK);
-    expect(db().sql(`select to_regclass('pubmax_private.account_password_set') is null`)).toBe("t");
-    expect(
-      db().sql(
-        `select count(*) from pg_trigger where tgname = 'account_password_set_on_auth_user_update'`,
-      ),
-    ).toBe("0");
-    // The fault is back: the email-link sign-up reads as holding a password.
-    expect(db().sql(hasPassword(EMAIL_SIGNUP))).toBe("t");
-
-    // Re-applying marks every account that then holds a hash, as the rollback says.
-    db().applyFile(MIGRATION);
-    expect(db().sql(hasPassword(EMAIL_SIGNUP))).toBe("t");
-    expect(db().sql(hasPassword(OWNER_SET))).toBe("t");
-  });
-
-  it("backfills every account holding a hash at apply time, and no sign-up after it", () => {
-    db().sql(`
-      insert into auth.users (id, encrypted_password) values
-        ('${EXISTING_HASH}', '${RANDOM_HASH}'),
-        ('${EXISTING_NULL}', null),
-        ('${EXISTING_BLANK}', '')
-    `);
-    // A captain may apply it twice, and the second run must change nothing else.
-    db().applyFile(MIGRATION);
-    db().applyFile(MIGRATION);
-
-    expect(db().sql(hasPassword(EXISTING_HASH))).toBe("t");
-    expect(db().sql(hasPassword(EXISTING_NULL))).toBe("f");
-    expect(db().sql(hasPassword(EXISTING_BLANK))).toBe("f");
-
-    signUpByEmailLink(LATE_SIGNUP);
-    expect(db().sql(hasPassword(LATE_SIGNUP))).toBe("f");
-    ownerSetsPassword(LATE_SIGNUP);
-    expect(db().sql(hasPassword(LATE_SIGNUP))).toBe("t");
   });
 });

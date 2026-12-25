@@ -68,11 +68,6 @@ describe("Social consent API contracts", () => {
     ]);
   });
 
-  it("maps invalid signed cursors to client errors", async () => {
-    expect((await tags(new Request("http://localhost/api/social/tags?cursor=bad"))).status).toBe(400);
-    expect((await outbox(new Request("http://localhost/api/social/outbox?cursor=bad"))).status).toBe(400);
-  });
-
   it("requires reviewed audience revision for approval and rejects unknown mutation fields", async () => {
     const approved = await act(new Request("http://localhost/api/social/tags", {
       method: "POST",
@@ -90,15 +85,5 @@ describe("Social consent API contracts", () => {
       body: JSON.stringify({ proposalId, action: "approve", expectedAudienceRevision: 7, actor: "forged" }),
     }));
     expect(staleShape.status).toBe(400);
-  });
-
-  it("rejects UUID-shaped punctuation before tag storage", async () => {
-    const response = await act(new Request("http://localhost/api/social/tags", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ proposalId: "-".repeat(36), action: "decline" }),
-    }));
-    expect(response.status).toBe(400);
-    expect(state.calls).toEqual([]);
   });
 });

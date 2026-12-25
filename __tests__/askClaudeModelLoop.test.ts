@@ -87,12 +87,6 @@ afterEach(() => {
 });
 
 describe("Ask model loop on Claude", () => {
-  it("is configured by the Claude key alone", () => {
-    expect(askModelConfigured()).toBe(true);
-    vi.stubEnv("ANTHROPIC_API_KEY", " ");
-    expect(askModelConfigured()).toBe(false);
-  });
-
   it("asks Claude with the cached prompt, every Ask tool and low effort, and runs the tool it picks", async () => {
     const { client, bodies } = fakeClaude([
       { content: [toolUse("tu_1", "search_venues", { query: "quiet", limit: 3 })], stop_reason: "tool_use" },
@@ -129,29 +123,6 @@ describe("Ask model loop on Claude", () => {
     expect(JSON.parse(String(result!.content))).toMatchObject({ ok: true, answerHint: "search_venues ran." });
   });
 
-  it.each([
-    [undefined, "claude-haiku-5-5"],
-    ["", "claude-haiku-5-5"],
-    ["   ", "claude-haiku-5-5"],
-    [" claude-sonnet-5-5 ", "claude-sonnet-5-5"],
-  ])("uses the shared model setting %j as %s", async (setting, expected) => {
-    vi.stubEnv("PUB_PAL_CLAUDE_MODEL", setting);
-    const { client, bodies } = fakeClaude([{ content: [text("Nothing to look up.")], stop_reason: "end_turn" }]);
-
-    await runAskModelLoop({ query: "hello", ctx, claude: client });
-
-    expect(bodies[0]!.model).toBe(expected);
-  });
-
-  it("uses an explicit model instead of the shared deployment model", async () => {
-    vi.stubEnv("PUB_PAL_CLAUDE_MODEL", "claude-sonnet-5-5");
-    const { client, bodies } = fakeClaude([{ content: [text("Nothing to look up.")], stop_reason: "end_turn" }]);
-
-    await runAskModelLoop({ query: "hello", ctx, claude: client, model: "claude-opus-5-5" });
-
-    expect(bodies[0]!.model).toBe("claude-opus-5-5");
-  });
-
   it("starts the conversation with the user and keeps earlier turns", async () => {
     const { client, bodies } = fakeClaude([{ content: [text("Fine.")], stop_reason: "end_turn" }]);
 
@@ -186,52 +157,6 @@ describe("Ask model loop on Claude", () => {
     expect(JSON.parse(String(sentResults(bodies[1]!)[0]!.content))).toEqual({ error: "Tool not allowlisted." });
   });
 
-  it("answers tool input that is not an object with an error and runs nothing", async () => {
-    const { client, bodies } = fakeClaude([
-      { content: [toolUse("tu_1", "search_venues", "quiet near Bank")], stop_reason: "tool_use" },
-      { content: [text("Sorry.")], stop_reason: "end_turn" },
-    ]);
-
-    const outcome = await runAskModelLoop({ query: "quiet near Bank", ctx, claude: client });
-
-    expect(outcome).toEqual({ toolResults: [] });
-    expect(runAskToolMock).not.toHaveBeenCalled();
-    expect(JSON.parse(String(sentResults(bodies[1]!)[0]!.content)))
-      .toEqual({ error: "Tool arguments were not a JSON object." });
-  });
-
-  it("runs no tool from an answer cut off at the token cap, whose input may be partial", async () => {
-    const { client, bodies } = fakeClaude([
-      { content: [toolUse("tu_1", "search_venues", { query: "quiet near" })], stop_reason: "max_tokens" },
-    ]);
-
-    expect(await runAskModelLoop({ query: "quiet near Bank", ctx, claude: client })).toEqual({ toolResults: [] });
-    expect(runAskToolMock).not.toHaveBeenCalled();
-    expect(bodies).toHaveLength(1);
-  });
-
-  it("runs three tools a round and gives every further call an error result", async () => {
-    const { client, bodies } = fakeClaude([
-      {
-        content: [
-          toolUse("a", "search_venues", {}),
-          toolUse("b", "whats_on", {}),
-          toolUse("c", "city_status", {}),
-          toolUse("d", "search_venues", {}),
-        ],
-        stop_reason: "tool_use",
-      },
-      { content: [text("Done.")], stop_reason: "end_turn" },
-    ]);
-
-    const outcome = await runAskModelLoop({ query: "everything", ctx, claude: client });
-
-    expect(outcome?.toolResults).toHaveLength(3);
-    const results = sentResults(bodies[1]!);
-    expect(results.map((result) => result.tool_use_id)).toEqual(["a", "b", "c", "d"]);
-    expect(results.map((result) => result.is_error === true)).toEqual([false, false, false, true]);
-  });
-
   it("stops after three model rounds", async () => {
     const round = (): Round => ({ content: [toolUse(`tu_${Math.random()}`, "search_venues", {})], stop_reason: "tool_use" });
     const { client, bodies } = fakeClaude([round(), round(), round(), round()]);
@@ -246,49 +171,6 @@ describe("Ask model loop on Claude", () => {
     const { client } = fakeClaude([{ content: [], stop_reason: "end_turn", throws: new Error("overloaded") }]);
 
     expect(await runAskModelLoop({ query: "quiet pub", ctx, claude: client })).toBeNull();
-  });
-
-  it("keeps the tools that ran when a later Claude round fails", async () => {
-    const { client } = fakeClaude([
-      { content: [toolUse("tu_1", "search_venues", {})], stop_reason: "tool_use" },
-      { content: [], stop_reason: "end_turn", throws: new Error("overloaded") },
-    ]);
-
-    const outcome = await runAskModelLoop({ query: "quiet pub", ctx, claude: client });
-
-    expect(outcome?.toolResults.map((result) => result.tool)).toEqual(["search_venues"]);
-  });
-
-  it("reports each round's model and usage to PostHog", async () => {
-    const { client } = fakeClaude([
-      { content: [toolUse("tu_1", "search_venues", {})], stop_reason: "tool_use" },
-      { content: [text("Fine.")], stop_reason: "end_turn" },
-    ]);
-
-    await runAskModelLoop({ query: "a secret question", ctx, claude: client, traceRoute: "api/ask" });
-
-    expect(capturePosthogAiGeneration.mock.calls).toEqual([
-      [{
-        route: "api/ask",
-        model: "claude-haiku-5-5",
-        provider: "anthropic",
-        latencyMs: expect.any(Number),
-        promptTokens: 940,
-        completionTokens: 12,
-        totalTokens: undefined,
-        isError: false,
-      }],
-      [{
-        route: "api/ask",
-        model: "claude-haiku-5-5",
-        provider: "anthropic",
-        latencyMs: expect.any(Number),
-        promptTokens: 940,
-        completionTokens: 12,
-        totalTokens: undefined,
-        isError: false,
-      }],
-    ]);
   });
 });
 

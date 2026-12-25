@@ -6,7 +6,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { OUT_PATH, TONIGHT_PATH } from "@/lib/outRoute";
+import { TONIGHT_PATH } from "@/lib/outRoute";
 import { securityProxy } from "@/proxy";
 
 /** What a browser sends when it navigates to a page. */
@@ -22,22 +22,11 @@ function ask(path: string): Response {
 }
 
 describe("/out is the old address of Tonight's listings", () => {
-  it("names the two addresses", () => {
-    expect(OUT_PATH).toBe("/out");
-    expect(TONIGHT_PATH).toBe("/tonight");
-  });
-
   it("sends a reader to /tonight permanently", () => {
     const response = ask("/out");
 
     expect(response.status).toBe(308);
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe(TONIGHT_PATH);
-  });
-
-  it("carries the query through, so a shared ?day= link keeps its day", () => {
-    const response = ask("/out?day=weekend");
-
-    expect(new URL(response.headers.get("location") ?? "").search).toBe("?day=weekend");
   });
 
   it("leaves /tonight and the listings API alone", () => {

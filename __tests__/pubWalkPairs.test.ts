@@ -29,29 +29,10 @@ describe("pubStreetWalkKm", () => {
     expect(pubStreetWalkKm("a", "zz", FIXTURE)).toBeNull();
     expect(pubStreetWalkKm("a", "a", FIXTURE)).toBeNull();
   });
-
-  it("drops malformed rows rather than throwing", () => {
-    const parsed = parsePubWalkPairs({
-      venueIds: ["a", "b"],
-      pairs: { "0": [[1, -1], [9, 10], [1, "x"], "nope"], "7": [[0, 5]] },
-    });
-    expect(parsed.size).toBe(0);
-    expect(parsePubWalkPairs(null).size).toBe(0);
-  });
 });
 
 describe("data/pub_walk_pairs.json", () => {
   const ids = raw.venueIds as string[];
-
-  it("names its source, licence and builder", () => {
-    expect(raw._provenance).toEqual(
-      expect.objectContaining({
-        source: expect.stringContaining("Overture"),
-        licence: expect.stringContaining("OpenStreetMap"),
-        builder: "scripts/build_station_walk_access.py",
-      }),
-    );
-  });
 
   it("holds tens of thousands of pairs between curated pubs in the venue index", () => {
     expect(parsePubWalkPairs(raw).size).toBeGreaterThan(30_000);

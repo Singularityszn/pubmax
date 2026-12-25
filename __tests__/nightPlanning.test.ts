@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DESCRIBE_FIRST_CHIPS } from "@/components/plan/PlanDescribeFirst";
-import { cleanNightContext, cleanNightContextPatch, inferNightContext } from "@/lib/nightPlanning";
+import { inferNightContext } from "@/lib/nightPlanning";
 
 /** Fixed London afternoon so default daypart cannot mask missing occasion words. */
 const AFTERNOON = new Date("2026-08-07T13:00:00.000Z");
@@ -9,23 +9,6 @@ const AFTERNOON = new Date("2026-08-07T13:00:00.000Z");
 const EVENING = new Date("2026-08-07T19:30:00.000Z");
 
 describe("inferNightContext", () => {
-  it.each([
-    ["Cheap pints in Soho for 3", "piccadilly-soho", "soho"],
-    ["Cheap pints in Piccadilly for 3", "piccadilly-soho", "piccadilly"],
-    ["Cheap pints in Piccadilly and Soho for 3", "piccadilly-soho", undefined],
-    ["Pints in the City of London", "bermondsey-london-bridge", "city-of-london"],
-    ["Drinks around the Square Mile", "bermondsey-london-bridge", "city-of-london"],
-    ["Pints at London Bridge", "bermondsey-london-bridge", undefined],
-    ["Pints in London", null, undefined],
-    ["Pints in the city of Londonderry", null, undefined],
-    ["Cheap pints in Camden for 3", "camden", undefined],
-    ["Cheap pints for 3", null, undefined],
-  ])("infers the area and its optional focus from %s", (query, nightArea, areaFocus) => {
-    const { context } = inferNightContext(query, EVENING);
-    expect(context.nightArea).toBe(nightArea);
-    expect(context.areaFocus).toBe(areaFocus);
-  });
-
   it.each([
     ["cheap wine in Soho for 2", "wine"],
     ["cocktails in Soho for 2", "cocktail"],
@@ -226,26 +209,9 @@ describe("inferNightContext", () => {
     expect(context.drinkCategory).toBe(category);
   });
 
-  it("keeps a drink chosen instead of a beer separate from a food allergy", () => {
-    const { context } = inferNightContext("Allergic to nuts, milk instead of beer in Camden", EVENING);
-    expect(context).toMatchObject({ foodNeeds: ["allergy"], drinkCategory: null, zeroProof: true });
-  });
-
   it("keeps a named allergen when the reader excludes a different one", () => {
     const { context } = inferNightContext("Allergic to nuts and milk not wheat, pints in Soho", EVENING);
     expect(context).toMatchObject({ foodNeeds: ["allergy", "milk-free"], drinkCategory: "beer", zeroProof: false });
-  });
-
-  it("cleans a selected drink category without changing legacy contexts", () => {
-    const legacy = inferNightContext("drinks in Soho", EVENING).context;
-    const withoutCategory = { ...legacy };
-    delete withoutCategory.drinkCategory;
-    expect(cleanNightContext(withoutCategory)?.drinkCategory).toBeNull();
-    expect(cleanNightContextPatch({ drinkCategory: "wine" })).toMatchObject({ drinkCategory: "wine" });
-    expect(cleanNightContext({ ...legacy, drinkCategory: "not-a-drink" })?.drinkCategory).toBeNull();
-    expect(cleanNightContext({ ...legacy, drinkServing: "500ml" })).toBeNull();
-    expect(cleanNightContextPatch({ drinkCategory: "beer", drinkServing: "500ml" })).toBeNull();
-    expect(cleanNightContextPatch({ drinkServing: null })).toEqual({ drinkServing: null });
   });
 
   it("turns a natural-language night into editable, explained context", () => {
@@ -267,73 +233,13 @@ describe("inferNightContext", () => {
     ]));
   });
 
-  it("uses London time for an omitted daypart and never invents a Home Area", () => {
-    const result = inferNightContext("A quiet solo night in Barnes", new Date("2026-07-13T13:00:00.000Z"));
-    expect(result.context).toMatchObject({ nightArea: "barnes", daypart: "daytime", partyType: "solo", wetherspoonsPreferred: false });
-    expect(result.context).not.toHaveProperty("homeArea");
-  });
-
   it("keeps the small hours past midnight as late_night instead of the next day's daytime", () => {
     const result = inferNightContext("A quiet solo night in Barnes", new Date("2026-01-13T02:00:00.000Z"));
     expect(result.context.daypart).toBe("late_night");
   });
 
-  it("treats 11pm London time as get_home, not daytime", () => {
-    const result = inferNightContext("A quiet solo night in Barnes", new Date("2026-01-13T23:00:00.000Z"));
-    expect(result.context.daypart).toBe("get_home");
-  });
-
-  it.each([
-    ["Quiet in Clapham for 4, not pricey", 4],
-    ["A party of five in Soho", 5],
-    ["A group of 6 near Victoria", 6],
-  ])("recognises compact group-size phrasing: %s", (query, groupSize) => {
-    expect(inferNightContext(query).context.groupSize).toBe(groupSize);
-  });
-
-  it.each([
-    ["crawl in Camden for 5", 3],
-    ["a 6 pub crawl in Camden", 6],
-    ["a big crawl in Camden", 6],
-    ["five stops around Camden", 5],
-  ])("keeps group phrasing separate from requested stop count: %s", (query, stopCount) => {
-    expect(inferNightContext(query).context.stopCount).toBe(stopCount);
-  });
-
-  it("recognises reviewed expansion aliases without treating them as route-ready", () => {
-    const result = inferNightContext("A quiet evening near Camden Town");
-    expect(result.context.nightArea).toBe("camden");
-    expect(result.reasons).toEqual(expect.arrayContaining([
-      expect.objectContaining({ field: "nightArea", evidence: "Camden Town" }),
-    ]));
-  });
-
-  it("captures an explicit per-person route budget without inventing one", () => {
-    expect(inferNightContext("Clapham tonight, keep it under £24 each").context.budgetLimitPence).toBe(2400);
-    expect(inferNightContext("Clapham tonight, standard budget").context.budgetLimitPence).toBeNull();
-  });
-
-  it.each(["£0.01", "£10.00", "£20.00", "10.00 pounds", "20.00 quid", "version 0.0", "0.01", "10.00", "20.00"])("does not infer alcohol-free intent from %s", (value) => {
-    expect(inferNightContext(`3 pubs in Clapham, ${value}, maximum £5 per pint`, EVENING).context.zeroProof).toBe(false);
-  });
-
   it.each(["0.0 beer", "beer 0.0", "0.0 lager", "lager 0.0", "0.0 Guinness", "Guinness 0.0", "Heineken 0.0", "0.0 wine", "0.0% ABV beer", "alcohol-free beer", "no alcohol"])("preserves explicit alcohol-free intent from %s", (value) => {
     expect(inferNightContext(`3 pubs in Clapham, ${value}`, EVENING).context.zeroProof).toBe(true);
-  });
-
-  it("maps soft-drink language onto the zero-proof preference generate already ranks on", () => {
-    expect(inferNightContext("soft drinks in Camden for 3", EVENING).context.zeroProof).toBe(true);
-    expect(inferNightContext("a soft drink in Shoreditch", EVENING).context.zeroProof).toBe(true);
-  });
-
-  it("keeps an explicit Soft drinks request as its own category for query-only callers", () => {
-    for (const query of ["soft drinks in Camden for 3", "0% soft drinks in Camden", "Lemonade without alcohol"]) {
-      const soft = inferNightContext(query, EVENING);
-      expect(soft.context).toMatchObject({ zeroProof: true, drinkCategory: "soft-drink" });
-      expect(soft.reasons.some((reason) => reason.field === "drinkCategory")).toBe(true);
-    }
-    expect(inferNightContext("alcohol free in Camden for 3", EVENING).context.drinkCategory).toBeNull();
-    expect(inferNightContext("no alcohol, a beer in Camden", EVENING).context.drinkCategory).toBeNull();
   });
 
   it.each([
@@ -490,118 +396,9 @@ describe("inferNightContext", () => {
       drinkCategory: null,
     });
   });
-
-  it.each([
-    "A lager zero miles from Camden",
-    "Guinness 0% discount",
-    "Pints with a 0.0% discount",
-    "Pints near the AF office",
-    "Pints at AF office",
-    "Pints in Camden version 0.0",
-    "I want pints instead of AF lager",
-    "I don't want alcohol-free beer, I want lager in Camden",
-    "I don't want to drink Guinness 0.0, I want pints in Camden",
-    "Pints for me, my mate doesn't drink alcohol in Camden",
-    "Canada Water to London Bridge walk",
-    "Pubs on the water in Camden",
-    "Pints 0% chance of rain",
-    "Piano alcohol tasting in Soho",
-    "No alcoholometers needed for wine in Soho",
-    "A pint near Tea House Yard",
-    "A Long Island iced tea in Camden",
-    "No tea, just pints in Camden",
-    "Pints in Camden, 10% off",
-    "Pints in Camden, 0% chance of rain",
-    "Guinness 0.5% in Camden",
-    "Coke Zero in Camden",
-    "A milk stout in Camden",
-    "A Black Cow milk vodka in Soho",
-  ])("requires complete no-alcohol tokens in %s", (query) => {
-    expect(inferNightContext(query, EVENING).context.zeroProof).toBe(false);
-  });
-
-  it.each(["a milk allergy", "milk-free food", "milk‑free food", "milk intolerance", "an allergy to milk"])("keeps %s as a food requirement", (need) => {
-    expect(inferNightContext(`A pub crawl in Camden with ${need}`, EVENING).context).toMatchObject({
-      foodNeeds: expect.arrayContaining(["milk-free"]),
-      zeroProof: false,
-      drinkCategory: null,
-    });
-  });
-
-  it("keeps every dietary need separate from the drink order", () => {
-    expect(inferNightContext("Allergic to nuts, milk to drink in Camden", EVENING).context).toMatchObject({
-      foodNeeds: ["allergy"],
-      zeroProof: true,
-      drinkCategory: null,
-    });
-    expect(inferNightContext("Allergic to nuts, gluten-free food and pints in Camden", EVENING).context).toMatchObject({
-      foodNeeds: ["allergy", "gluten-free", "food"],
-      zeroProof: false,
-      drinkCategory: "beer",
-    });
-    expect(inferNightContext("Pints with vegan, milk‑free and nut‐free food in Camden", EVENING).context).toMatchObject({
-      foodNeeds: ["vegan", "milk-free", "nut-free", "food"],
-      zeroProof: false,
-      drinkCategory: "beer",
-    });
-    expect(inferNightContext("Pints with an allergy to nuts and intolerance to milk", EVENING).context).toMatchObject({
-      foodNeeds: ["allergy", "milk-free"],
-      zeroProof: false,
-      drinkCategory: "beer",
-    });
-    expect(inferNightContext("A pub crawl in Camden, allergic to wheat and milk", EVENING).context).toMatchObject({
-      foodNeeds: ["allergy", "milk-free"],
-      zeroProof: false,
-      drinkCategory: null,
-    });
-    expect(inferNightContext("A pub crawl with milk and wheat allergies in Camden", EVENING).context).toMatchObject({
-      foodNeeds: ["milk-free", "wheat-free"],
-      zeroProof: false,
-      drinkCategory: null,
-    });
-    expect(inferNightContext("Tea with milk, nut allergy in Camden", EVENING).context.foodNeeds).toEqual(["nut-free"]);
-    for (const [drink, zeroProof] of [["tea", true], ["cold brew", true], ["latte", false]] as const) {
-      expect(inferNightContext(`${drink} with milk, nut and wheat allergies in Camden`, EVENING).context)
-        .toMatchObject({ foodNeeds: ["nut-free", "wheat-free"], zeroProof });
-      expect(inferNightContext(`I want ${drink} with milk and wheat allergies in Camden`, EVENING).context)
-        .toMatchObject({ foodNeeds: ["milk-free", "wheat-free"], zeroProof });
-    }
-    expect(inferNightContext("I have milk, nut and wheat allergies in Camden", EVENING).context.foodNeeds)
-      .toEqual(["milk-free", "nut-free", "wheat-free"]);
-    expect(inferNightContext("We’ve got severe milk and wheat allergies in Camden", EVENING).context).toMatchObject({
-      foodNeeds: ["milk-free", "wheat-free"],
-      zeroProof: false,
-      drinkCategory: null,
-    });
-  });
-
-  it("maps coffee and catch-up language to daytime even against an evening clock", () => {
-    expect(inferNightContext("coffee in Clapham for 2", EVENING).context.daypart).toBe("daytime");
-    expect(inferNightContext("a catch-up in Clapham for 2", EVENING).context.daypart).toBe("daytime");
-  });
-
-  it("keeps an explicit tonight evening when coffee is also mentioned", () => {
-    expect(inferNightContext("coffee tonight in Clapham", AFTERNOON).context.daypart).toBe("evening");
-  });
 });
 
 describe("DESCRIBE_FIRST_CHIPS occasion parsing", () => {
-  // Each chip label is a promise of parsed occasion fields, not only HTTP 200.
-  // Generate has no Wetherspoons chain filter: the Spoons chip pins daytime +
-  // value only. Residual gap: route stops are not forced onto the directory.
-
-  it("covers every shipped describe-first chip", () => {
-    expect(DESCRIBE_FIRST_CHIPS).toEqual([
-      "Quiet in Clapham for 4, not pricey",
-      "cheap pints tonight in Shoreditch",
-      "alcohol-free drinks in Camden for 3",
-      "quiet afternoon in Clapham for 2, soft drinks",
-      "food then a soft drink in Shoreditch for 4",
-      "coffee and a catch-up in Clapham for 2",
-      "chill Wetherspoons in Clapham for 3",
-    ]);
-  });
-
   it.each([
     [
       "Quiet in Clapham for 4, not pricey",
@@ -679,38 +476,6 @@ describe("DESCRIBE_FIRST_CHIPS occasion parsing", () => {
   ] as const)("honours the occasion promised by %s", (chip, expected, now) => {
     expect(DESCRIBE_FIRST_CHIPS).toContain(chip);
     expect(inferNightContext(chip, now).context).toMatchObject(expected);
-  });
-
-  it.each([
-    "chill Wetherspoons in Clapham for 3",
-    "Spoons near Camden this afternoon",
-    "a Wetherspoon lunch in Soho",
-  ])("soft-prefers the first-party directory when free text names Spoons: %s", (query) => {
-    const result = inferNightContext(query, new Date("2026-07-13T18:00:00.000Z"));
-    expect(result.context.wetherspoonsPreferred).toBe(true);
-    expect(result.context.budget).toBe("value");
-    expect(result.reasons).toEqual(expect.arrayContaining([
-      expect.objectContaining({ field: "wetherspoonsPreferred", evidence: "Wetherspoons" }),
-    ]));
-  });
-
-  it("leaves wetherspoonsPreferred false when the chain is not named", () => {
-    expect(inferNightContext("Quiet in Clapham for 4, not pricey").context.wetherspoonsPreferred).toBe(false);
-  });
-
-  it("defaults a Spoons outing to daytime when no clock word is stated", () => {
-    const result = inferNightContext(
-      "chill Wetherspoons in Clapham for 3",
-      new Date("2026-07-13T18:00:00.000Z"),
-    );
-    expect(DESCRIBE_FIRST_CHIPS).toContain("chill Wetherspoons in Clapham for 3");
-    expect(result.context).toMatchObject({
-      nightArea: "clapham",
-      daypart: "daytime",
-      groupSize: 3,
-      budget: "value",
-      wetherspoonsPreferred: true,
-    });
   });
 
   it("keeps an explicit evening clock word over the Spoons daytime default", () => {

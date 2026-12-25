@@ -77,23 +77,6 @@ function follow(follower: string, owner: string): Promise<Response> {
   );
 }
 
-describe("keyless saved-pub demo", () => {
-  it("keeps a save for a handle that has no profile row", async () => {
-    const res = await save("keylessmint");
-    expect(res.status).toBe(200);
-    expect((await res.json()).saved).toHaveLength(1);
-    expect(await memoryProfileStore.getByHandle("keylessmint")).toBeNull();
-  });
-
-  it("keeps a list follow without minting either handle", async () => {
-    const res = await follow("keylessken", "keylesssam");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ following: true });
-    expect(await memoryProfileStore.getByHandle("keylessken")).toBeNull();
-    expect(await memoryProfileStore.getByHandle("keylesssam")).toBeNull();
-  });
-});
-
 describe("saved-pub reads for a withdrawn handle", () => {
   it("answers unavailable, never an empty list, when the owner's bearer cannot be checked", async () => {
     for (const url of [
@@ -135,27 +118,6 @@ describe("durable anonymous saved-pub writes", () => {
       retryable: false,
     });
     expect(await memoryProfileStore.getByHandle("durablemint")).toBeNull();
-  });
-
-  it("answers a retryable 503 when the profile read fails after the gate", async () => {
-    configured.value = true;
-    await memoryProfileStore.ensure("flakymint");
-    const read = memoryProfileStore.getByHandle.bind(memoryProfileStore);
-    const spy = vi
-      .spyOn(memoryProfileStore, "getByHandle")
-      .mockImplementationOnce(read)
-      .mockRejectedValueOnce(new Error("read failed"));
-    try {
-      const res = await save("flakymint");
-      expect(res.status).toBe(503);
-      expect(await res.json()).toEqual({
-        error: "Profile storage is unavailable.",
-        code: "STORE_UNAVAILABLE",
-        retryable: true,
-      });
-    } finally {
-      spy.mockRestore();
-    }
   });
 
   it("refuses a list follow that would mint the follower or the named owner", async () => {

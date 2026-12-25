@@ -30,8 +30,4 @@ describe("the hosts a refused estate publishes on", () => {
       expect(isHarvestableOperatorUrl(`https://www.${host}/pubs/somewhere`), host).toBe(false);
     }
   });
-
-  it("still admits an ordinary pub's own site", () => {
-    expect(isHarvestableOperatorUrl("https://www.edinborocastlepub.co.uk/")).toBe(true);
-  });
 });

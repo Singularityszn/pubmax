@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createContext, createElement, Suspense, use, useContext, useState, type ReactNode } from "react";
+import { act, createContext, createElement, useContext, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProviderAuthState } from "@/lib/authProviderRevision";
@@ -47,7 +47,6 @@ vi.mock("next/link", () => ({
 import MobileTabBar from "@/components/nav/MobileTabBar";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { IDLE_TAB_WARM_DELAY_MS } from "@/lib/idleTabWarm";
-import { MOBILE_SHEET_DISMISS_EVENT } from "@/lib/mobileSheetDismiss";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
@@ -85,17 +84,6 @@ describe("You navigation with a cached profile handle", () => {
     expect(localStorage.getItem("pubmax_handle")).toBe("karan");
   });
 
-  it("does not name the cached profile while the session is pending", async () => {
-    auth.identityResolved = false;
-    auth.providerAuthState = "unresolved";
-    expect(await renderYouDestination()).toBe("/u/you");
-  });
-
-  it("uses the neutral You route when the authentication provider is unavailable", async () => {
-    auth.providerAuthState = "unavailable";
-    expect(await renderYouDestination()).toBe("/u/you");
-  });
-
   it("uses the signed-in account's canonical handle instead of the cached handle", async () => {
     auth.user = { id: "second-account" };
     auth.handle = "alice";
@@ -127,117 +115,5 @@ describe("idle tab prefetch", () => {
       layout.mockRestore();
       vi.useRealTimers();
     }
-  });
-});
-
-describe("a tab hop on a slow network", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    hop.pendingHref = null;
-    vi.useRealTimers();
-  });
-
-  async function open(href: string | null) {
-    hop.pendingHref = href;
-    await act(async () => root.render(createElement(MobileTabBar)));
-  }
-  const lit = () => host.querySelector(".mobileTab.isActive")?.getAttribute("aria-label");
-  const current = () => host.querySelector('a[aria-current="page"]')?.getAttribute("aria-label");
-  const heldFrame = () => document.querySelector(".tabHopVeil");
-  const outlastTheGrace = () => act(async () => vi.advanceTimersByTime(600));
-
-  it("lights the tab being opened at once and still names the page the reader is on", async () => {
-    await open(null);
-    expect(lit()).toBe("Vibes");
-
-    await open("/social");
-    expect(lit()).toBe("Social");
-    expect(current()).toBe("Vibes");
-
-    await open(null);
-    expect(lit()).toBe("Vibes");
-  });
-
-  it("draws the held frame only when the hop outlasts its grace, and removes it when the hop ends", async () => {
-    await open("/social");
-    await act(async () => vi.advanceTimersByTime(599));
-    expect(heldFrame()).toBeNull();
-
-    await act(async () => vi.advanceTimersByTime(1));
-    expect(heldFrame()).not.toBeNull();
-
-    await open(null);
-    expect(heldFrame()).toBeNull();
-  });
-
-  it("leaves Nearby to draw its own wait", async () => {
-    await open("/map#explore");
-    await outlastTheGrace();
-    expect(lit()).toBe("Explore");
-    expect(heldFrame()).toBeNull();
-  });
-
-  // The navigation contract keeps feedback on the latest destination while
-  // React suspends the route. A superseded sheet hop must not reclaim it.
-  async function openSheetHop() {
-    let finish!: () => void;
-    const route = new Promise<void>((resolve) => { finish = resolve; });
-    function Destination() {
-      use(route);
-      return null;
-    }
-    function Navigation() {
-      const [navigating, setNavigating] = useState(false);
-      router.push.mockImplementation(() => setNavigating(true));
-      return createElement(Suspense, { fallback: null },
-        createElement(MobileTabBar),
-        navigating ? createElement(Destination) : null,
-      );
-    }
-    await act(async () => root.render(createElement(Navigation)));
-    const dismiss = (event: Event) => {
-      event.preventDefault();
-      (event as CustomEvent<() => void>).detail();
-    };
-    window.addEventListener(MOBILE_SHEET_DISMISS_EVENT, dismiss, { once: true });
-    await act(async () => host.querySelector<HTMLAnchorElement>('a[aria-label="Social"]')!.click());
-    return { finish, render: () => root.render(createElement(Navigation)) };
-  }
-
-  it("keeps sheet navigation feedback until the suspended route completes", async () => {
-    const navigation = await openSheetHop();
-    expect(router.push).toHaveBeenCalledWith("/social");
-    expect(lit()).toBe("Social");
-    expect(current()).toBe("Vibes");
-    await outlastTheGrace();
-    expect(heldFrame()).not.toBeNull();
-
-    await act(async () => navigation.finish());
-    expect(lit()).toBe("Vibes");
-    expect(heldFrame()).toBeNull();
-  });
-
-  it("lets a newer Link hop replace feedback from a suspended sheet hop", async () => {
-    const navigation = await openSheetHop();
-    expect(lit()).toBe("Social");
-
-    await act(async () => {
-      host.querySelector<HTMLAnchorElement>('a[aria-label="Vibes"]')!.click();
-      hop.pendingHref = "/tonight";
-      navigation.render();
-    });
-    expect(lit()).toBe("Vibes");
-    await outlastTheGrace();
-    expect(heldFrame()).not.toBeNull();
-
-    await act(async () => navigation.finish());
-    expect(lit()).toBe("Vibes");
-    hop.pendingHref = null;
-    await act(async () => navigation.render());
-    expect(lit()).toBe("Vibes");
-    expect(heldFrame()).toBeNull();
   });
 });

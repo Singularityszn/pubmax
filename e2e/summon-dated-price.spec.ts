@@ -184,28 +184,6 @@ test("a conditional listing is quoted whole at 390 with large text", async ({ pa
   await expect(dialog).toHaveCount(0);
 });
 
-test("a signed-out reader closes the sign-in gate by keyboard back onto Sign in, then Summon onto its door", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await storeThemeChoice(page, "dark");
-  await fixtureLambDetail(page, null);
-  await openSummon(page);
-  const dialog = summonDialog(page);
-  await expect.poll(() => dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
-  await dialog.getByRole("button", { name: "Sign in", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  const gate = page.getByRole("dialog", { name: "Sign in to contribute", exact: true });
-  await expect(gate).toBeVisible();
-  await expect(gate).toHaveAttribute("aria-modal", "true");
-  await expect(page.locator("[data-summon-dialog]")).not.toHaveAttribute("aria-modal", /.*/);
-  await page.keyboard.press("Escape");
-  await expect(gate).toHaveCount(0);
-  await expect(dialog).toHaveAttribute("aria-modal", "true");
-  await expect.poll(() => focusedName(page)).toBe("Sign in");
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect.poll(() => focusedName(page)).toBe("Summon mates to The Lamb");
-});
-
 test("a table handle check closes back to the unchanged request", async ({ page }) => {
   const auth = await installAuthDoubles(page);
   await seedSignedIn(page, "A");

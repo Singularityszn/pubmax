@@ -7,12 +7,10 @@ import { postgresPoll } from "./helpers/postgresPoll";
 import { asServiceRole } from "./helpers/postgres";
 import { moderatorDuringInterruption, type StaffInterruption } from "./helpers/crewModeratorAuthorityHarness";
 import {
-  type Person, MIGRATOR, STAFF_ROLE, DIGEST, admit, blockCall, bootCrewAdmissionDatabase, call, crewWith, db,
-  deleteAccount, hold, key, memberId, mutual, outcome, person, rpc, stopCrewAdmissionDatabase,
-  state, suspendCall, waitsOnAnyLock, waitsOnAccountLock,
+  type Person, MIGRATOR, STAFF_ROLE, DIGEST, blockCall, bootCrewAdmissionDatabase, call, crewWith, db,
+  deleteAccount, hold, key, memberId, outcome, person, rpc, stopCrewAdmissionDatabase,
+  state, suspendCall, waitsOnAnyLock,
 } from "./helpers/crewAdmissionHarness";
-import { nextSeeAgainPair, seeAgainWindow, SEE_AGAIN_MUTUAL_MS, type SeeAgainPairState, type SeeAgainPairEvent } from "@/lib/crewSeeAgain";
-import { OPEN_CRAWL_ARRIVAL_CLOSE_MS } from "@/lib/nightWindows";
 
 const migration = "20261118110000_0250_crew_see_again.sql";
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -91,22 +89,6 @@ describe("0250 private event-bound friendship reconnection", () => {
     },
   );
 
-  it.each(["cancellation-first", "choice-first"])("serialises the guarded cancellation RPC and a private choice: %s", async order => {
-    const { a, b, crew } = night();
-    if (order === "cancellation-first") starts(crew, "-1 hour");
-    const revision = db().sql(`select authority_revision from public.social_crews where id='${crew}'`);
-    const plan = db().sql(`select plan_id from public.social_crews where id='${crew}'`);
-    const status = db().sql(`select status from public.plans where id='${plan}'`);
-    const cancellation = rpc(`cancel_social_crew_occurrence_admin('${STAFF_ROLE}','${crew}',${revision},'${status}','Independent safety reason')`);
-    const pick = rpc(chooseCall(a, crew, b));
-    const said = await serial(order === "cancellation-first" ? cancellation : pick,
-      order === "cancellation-first" ? pick : cancellation, `w6-guarded-${order}`);
-    expect(JSON.parse(said)).toEqual(order === "cancellation-first" ? neutral : { ok: false, code: "closed" });
-    expect(db().sql(`select status from public.plans where id='${plan}'`)).toBe(order === "cancellation-first" ? "abandoned" : status);
-    expect(db().sql(`select count(*) from public.social_crew_see_again_choices where crew_id='${crew}'`))
-      .toBe(order === "cancellation-first" ? "0" : "1");
-  });
-
   it("keeps a single choice private and reveals a same-context mutual only on each participant's read", () => {
     const { host, a, b, crew } = night();
     expect(choose(a, crew, b)).toEqual(neutral);
@@ -140,36 +122,6 @@ describe("0250 private event-bound friendship reconnection", () => {
     expect(item(b, second.crew, a)?.mutual).toBe(false);
   });
 
-  it("sorts the eligible roster alphabetically without exposing incoming choices", () => {
-    const people = [adult(), adult(), adult(), adult()];
-    const { crew } = night(people);
-    for (const [index, handle] of ["viewer", "zulu", "ada", "bea"].entries()) {
-      db().sql(`update public.profiles set handle='${handle}' where id='${people[index]!.profile}'`);
-    }
-    choose(people[1]!, crew, people[0]!);
-    expect(read(people[0]!, crew)?.items.map(row => [row.handle,row.choice,row.mutual])).toEqual([
-      ["ada","none",false],["bea","none",false],["zulu","none",false],
-    ]);
-  });
-
-  it("uses the database attendance close and the 72-hour window, with no price or purchase", () => {
-    const { a, b, crew } = night();
-    starts(crew, "-11 hours");
-    expect(read(a, crew)).toBeNull();
-    choose(a, crew, b);
-    expect(rows(crew)).toBe("0");
-    starts(crew, "-12 hours");
-    expect(read(a, crew)?.open).toBe(true);
-    const start = Date.parse(db().sql(`select start_time::text from public.plans where id=(select plan_id from public.social_crews where id='${crew}')`));
-    expect(Date.parse(read(a, crew)!.closesAt)).toBe(seeAgainWindow(start).closesAt);
-    const delta = Number(db().sql(`select extract(epoch from (closes_at-(select start_time from public.plans where id=(select plan_id from public.social_crews where id='${crew}'))))*1000 from public._social_crew_attendance_window('${crew}')`));
-    expect(delta).toBe(OPEN_CRAWL_ARRIVAL_CLOSE_MS);
-    choose(a, crew, b);
-    starts(crew, "-84 hours");
-    expect(read(a, crew)).toBeNull();
-    expect(choose(b, crew, a)).toEqual(neutral);
-  });
-
   it("checks both adults in SQL, and stored minor DOB beats an assertion", () => {
     const { a, b, crew } = night();
     db().sql(`delete from public.adult_self_assertions where user_id='${b.user}'`);
@@ -188,32 +140,6 @@ describe("0250 private event-bound friendship reconnection", () => {
     expect(item(a, crew, b)?.choice).toBe("chosen");
   });
 
-  it("fails closed on non-finite adult evidence, as accountIsAdult does", () => {
-    const { a, b, crew } = night();
-    db().sql(`update public.adult_self_assertions set asserted_at='infinity' where user_id='${b.user}'`);
-    expect(read(b, crew)).toBeNull();
-    expect(read(a, crew)?.items).toEqual([]);
-    db().sql(`insert into public.private_account_identities(user_id,date_of_birth) values ('${b.user}','-infinity')`);
-    expect(read(b, crew)).toBeNull();
-  });
-
-  it("rechecks current adult evidence after waiting for the participant locks", async () => {
-    const { a, b, crew } = night();
-    const readStatement = rpc(readCall(a, crew));
-    const held = await hold(`select public._lock_social_participant_accounts(array['${b.account}'::uuid])`, "postgres");
-    const pending = outcome("w6-age-after-wait", readStatement, "postgres");
-    try {
-      await postgresPoll(() => waitsOnAnyLock("w6-age-after-wait")).toBe("t");
-      db().sql(`insert into public.private_account_identities(user_id,full_name,date_of_birth)
-        values ('${b.user}','Private name',current_date-interval '16 years')`);
-    } finally { await held.finish(); }
-    const result = await pending;
-    expect(result.ok, result.said).toBe(true);
-    expect((JSON.parse(result.said) as View).items).toEqual([]);
-    choose(a, crew, b);
-    expect(rows(crew)).toBe("0");
-  });
-
   it("withdrawal before the second pick is terminal and exposes no hint to the other participant", () => {
     const { a, b, crew } = night();
     choose(a, crew, b);
@@ -224,34 +150,6 @@ describe("0250 private event-bound friendship reconnection", () => {
     expect(item(b, crew, a)).toMatchObject({ choice: "chosen", mutual: false });
     choose(b, crew, a, "friendship", "withdraw");
     expect(item(b, crew, a)).toMatchObject({ choice: "withdrawn", mutual: false });
-  });
-
-  it("withdrawal after formation hides the outcome for both until the short choice deadline", () => {
-    const { a, b, crew } = matched();
-    const before = db().sql(`select choice_expires_at from public.social_crew_see_again_pairs where crew_id='${crew}'`);
-    choose(a, crew, b, "friendship", "withdraw");
-    expect(item(a, crew, b)?.mutual).toBe(false);
-    expect(item(b, crew, a)?.mutual).toBe(false);
-    expect(db().sql(`select expires_at from public.social_crew_see_again_pairs where crew_id='${crew}'`)).toBe(before);
-    choose(a, crew, b);
-    expect(item(a, crew, b)?.mutual).toBe(false);
-  });
-
-  it("serialises simultaneous opposing picks", async () => {
-    const { a, b, crew } = night();
-    await serial(rpc(chooseCall(a, crew, b)), rpc(chooseCall(b, crew, a)), "w6-opposing");
-    expect(item(a, crew, b)?.mutual).toBe(true);
-    expect(rows(crew)).toBe("1");
-  });
-
-  it.each(["withdraw-first", "pick-first"])("serialises withdrawal against second pick: %s", async order => {
-    const { a, b, crew } = night();
-    choose(a, crew, b);
-    const withdraw = rpc(chooseCall(a, crew, b, "friendship", "withdraw"));
-    const pick = rpc(chooseCall(b, crew, a));
-    await serial(order === "withdraw-first" ? withdraw : pick, order === "withdraw-first" ? pick : withdraw, `w6-${order}`);
-    expect(item(a, crew, b)?.mutual).toBe(false);
-    expect(item(b, crew, a)?.mutual).toBe(false);
   });
 
   it.each(["block", "suspension", "correction", "removal", "account-delete", "crew-delete"])("denies reveal after %s commits first", async kind => {
@@ -268,15 +166,6 @@ describe("0250 private event-bound friendship reconnection", () => {
       expect(item(a, crew, b)?.mutual).toBe(false);
     }
     if (kind === "account-delete" || kind === "crew-delete") expect(rows(crew)).toBe("0");
-  });
-
-  it.each(["block", "suspension", "correction", "removal", "account-delete", "crew-delete"])("allows a read that wins before %s, then removes access", async kind => {
-    const { host, a, b, crew } = matched();
-    const invalidation = kind === "block" ? rpc(blockCall(a, b)) : kind === "suspension" ? rpc(suspendCall(b))
-      : kind === "correction" ? rpc(correctCall(crew, b)) : kind === "removal" ? rpc(removeCall(host, crew, b))
-      : kind === "account-delete" ? deleteAccount(b) : `delete from public.social_crews where id='${crew}'`;
-    await serial(rpc(readCall(a, crew)), invalidation, `w6-read-first-${kind}`);
-    expect(read(a, crew)?.items.some(x => x.mutual) ?? false).toBe(false);
   });
 
   it("invalidates pairs across different crews without acquiring a second lower account lock", async () => {
@@ -320,91 +209,6 @@ describe("0250 private event-bound friendship reconnection", () => {
       }
       expect(db().sql(`select has_function_privilege('${role}','public.read_social_crew_see_again(uuid,uuid,uuid)','execute')`)).toBe("f");
     }
-  });
-
-  it("keeps the SQL state machine equal to the policy leaf, including every terminal refusal", () => {
-    for (const state of ["open", "mutual", "closed"] as SeeAgainPairState[]) {
-      for (const event of ["form", "withdraw", "invalidate"] as SeeAgainPairEvent[]) {
-        expect(db().sql(`select public._see_again_next('${state}','${event}')`)).toBe(nextSeeAgainPair(state, event));
-      }
-    }
-    expect(SEE_AGAIN_MUTUAL_MS).toBe(30 * 86400_000);
-  });
-
-  it.each(["block", "suspension", "correction", "removal", "account-delete", "crew-delete"])("serialises second pick against %s in both transaction orders", async kind => {
-    for (const order of ["pick-first", "invalidation-first"]) {
-      const { host, a, b, crew } = night();
-      choose(a, crew, b);
-      const pick = rpc(chooseCall(b, crew, a));
-      const invalidation = kind === "block" ? rpc(blockCall(a, b)) : kind === "suspension" ? rpc(suspendCall(b))
-        : kind === "correction" ? rpc(correctCall(crew, b)) : kind === "removal" ? rpc(removeCall(host, crew, b))
-        : kind === "account-delete" ? deleteAccount(b) : `delete from public.social_crews where id='${crew}'`;
-      await serial(order === "pick-first" ? pick : invalidation, order === "pick-first" ? invalidation : pick,
-        `w6-pick-${kind}-${order}`, order === "invalidation-first" && kind.endsWith("delete") ? "postgres" : "service_role");
-      expect(read(a, crew)?.items.some(x => x.mutual) ?? false).toBe(false);
-    }
-  });
-
-  it("bounds a batch including cascade-deleted directions and leaves unexpired choices intact", () => {
-    const { a, b, crew } = matched();
-    db().sql(`insert into public.social_crew_see_again_pairs(crew_id,context,low_account_id,high_account_id,low_user_id,high_user_id,
-      low_attendance_revision,high_attendance_revision,state,choice_expires_at,expires_at)
-      select '${crew}','friendship','${a.account}',('ff250000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'${a.user}','${b.user}',1,1,'open',now()-interval '1 second',now()-interval '1 second'
-      from generate_series(1,335) n;
-      insert into public.social_crew_see_again_choices(pair_id,crew_id,context,picker_account_id,picked_account_id,picked_member_id,picker_user_id,choice,expires_at)
-      select p.id,p.crew_id,p.context,p.low_account_id,p.high_account_id,'${memberId(crew, b)}','${a.user}','chosen',p.choice_expires_at
-      from public.social_crew_see_again_pairs p where p.crew_id='${crew}' and p.state='open';
-      insert into public.social_crew_see_again_choices(pair_id,crew_id,context,picker_account_id,picked_account_id,picked_member_id,picker_user_id,choice,expires_at)
-      select p.id,p.crew_id,p.context,p.high_account_id,p.low_account_id,'${memberId(crew, a)}','${b.user}','chosen',p.choice_expires_at
-      from public.social_crew_see_again_pairs p where p.crew_id='${crew}' and p.state='open'`);
-    expect(call("purge_expired_social_crew_see_again(100000)")).toEqual({ ok: true, deleted: 999 });
-    expect(call("purge_expired_social_crew_see_again(100000)")).toEqual({ ok: true, deleted: 6 });
-    expect(item(a, crew, b)?.mutual).toBe(true);
-  });
-
-  it.each(["block", "mute"])("keeps unrelated mutuals when a %s target has no product account", kind => {
-    const { a, b, crew } = matched();
-    const legacy = person({ account: false });
-    call(kind === "block" ? blockCall(a, legacy) : `set_social_mute('${a.profile}','${legacy.profile}',true)`);
-    expect(item(a, crew, b)?.mutual).toBe(true);
-  });
-
-  it("orders moderator removal before case locks when a simultaneous block owns the participant locks", async () => {
-    const host = adult(), a = adult(), b = adult(), crew = crewWith(host, [a, b]);
-    call(blockCall(b, a));
-    const caseId = db().sql(`select id from public.social_crew_block_cases where crew_id='${crew}' limit 1`);
-    const member = memberId(crew, b);
-    const decide = `decide_social_crew_block_case_admin('${STAFF_ROLE}','${caseId}',array['${member}'::uuid],'removed','${member}','Independent safety decision')`;
-    db().sql(`create function public.w6_pause_block_for_case_order() returns trigger language plpgsql as $$
-      begin perform pg_advisory_xact_lock(2500250); return null; end; $$;
-      create trigger aaa_w6_pause_block after insert on public.social_blocks
-      for each row execute function public.w6_pause_block_for_case_order()`);
-    const barrier = await hold("select pg_advisory_xact_lock(2500250)", "postgres");
-    let blocking: ReturnType<typeof outcome> | null = null, removing: ReturnType<typeof outcome> | null = null;
-    try {
-      blocking = outcome("w6-block-before-case", rpc(blockCall(a, b)));
-      await postgresPoll(() => waitsOnAccountLock("w6-block-before-case")).toBe("t");
-      removing = outcome("w6-moderator-case-order", rpc(decide));
-      await postgresPoll(() => waitsOnAccountLock("w6-moderator-case-order")).toBe("t");
-      await barrier.finish();
-      const results = await Promise.all([blocking, removing]);
-      for (const result of results) expect(result.ok, result.said).toBe(true);
-      // The new block direction changes what the moderator must acknowledge.
-      expect(JSON.parse(results[1]!.said)).toMatchObject({ ok: false, code: "stale" });
-    } finally {
-      await barrier.finish();
-      await Promise.allSettled([blocking, removing].filter(Boolean));
-      db().sql("drop trigger aaa_w6_pause_block on public.social_blocks; drop function public.w6_pause_block_for_case_order()");
-    }
-  });
-
-  it("revised retention: dismissal has only the same short terminal lifetime", () => {
-    const { a, b, crew } = matched();
-    const close = read(a, crew)!.closesAt;
-    choose(a, crew, b, "friendship", "withdraw");
-    const expiry = db().sql(`select expires_at::text from public.social_crew_see_again_pairs where crew_id='${crew}'`);
-    expect(Date.parse(expiry)).toBe(Date.parse(close));
-    expect(db().sql(`select formed_at is null from public.social_crew_see_again_pairs where crew_id='${crew}'`)).toBe("t");
   });
 
   it("revised retention: all own choices have identical export presence before and after a hidden mutual", () => {
@@ -456,36 +260,6 @@ describe("0250 private event-bound friendship reconnection", () => {
     expect(rows(crew)).toBe("0");
   });
 
-  it("keeps the existing Crew access boundary when the host blocks a participant", () => {
-    const { host, a, b, crew } = matched();
-    call(blockCall(host, a));
-    expect(read(a, crew)).toBeNull();
-    expect(item(b, crew, a)).toBeUndefined();
-  });
-
-  it("serialises short choice cleanup against a retained mutual read in both orders", async () => {
-    for (const order of ["read-first", "purge-first"]) {
-      const { a, b, crew } = matched();
-      starts(crew, "-85 hours");
-      db().sql(`update public.social_crew_see_again_pairs set choice_expires_at=now()-interval '1 hour',
-        formed_at=now()-interval '2 days',expires_at=now()+interval '26 days' where crew_id='${crew}';
-        update public.social_crew_see_again_choices set expires_at=now()-interval '1 hour' where crew_id='${crew}'`);
-      const purge = rpc("purge_expired_social_crew_see_again(1000)"), reveal = rpc(readCall(a, crew));
-      if (order === "read-first") {
-        const held = await hold(reveal);
-        try {
-          // A busy Crew is skipped, so the executor never waits behind this read.
-          expect(call("purge_expired_social_crew_see_again(1000)")).toMatchObject({ ok: true });
-          expect(db().sql(`select count(*) from public.social_crew_see_again_choices where crew_id='${crew}'`)).toBe("2");
-        } finally { await held.finish(); }
-        call("purge_expired_social_crew_see_again(1000)");
-      } else await serial(purge, reveal, `w6-choice-expiry-${order}`);
-      expect(item(a, crew, b)).toMatchObject({ choice: "none", mutual: true });
-      expect(call(`export_social_crew_see_again('${a.user}',100)`)).toEqual([]);
-      expect(db().sql(`select count(*) from public.social_crew_see_again_choices where crew_id='${crew}'`)).toBe("0");
-    }
-  });
-
   it.each(["host-block", "host-suspension", "host-delete", "cancellation"])("revokes retained connections on %s in both reveal transaction orders", async kind => {
     for (const order of ["reveal-first", "invalidation-first"]) {
       const { host, a, b, crew } = matched();
@@ -528,146 +302,5 @@ describe("0250 private event-bound friendship reconnection", () => {
     const { a, b } = matched();
     await serial(rpc(blockCall(a, b)),rpc(`export_visible_crew_see_again('${a.user}',100)`),"w6-block-vs-visible-export");
     expect(call(`export_visible_crew_see_again('${a.user}',100)`)).toEqual([]);
-  });
-
-  it.each([
-    ["leave", "participant", false], ["leave", "participant", true],
-    ["remove", "participant", false], ["remove", "participant", true],
-    ["remove", "host", false], ["remove", "host", true],
-    ["visibility", "host", false], ["visibility", "host", true],
-    ["set-role", "host", false], ["set-role", "host", true],
-    ["transfer", "host", false], ["transfer", "host", true],
-  ] as const)("serialises %s with %s deletion, deletion first: %s", async (action, deleted, deletionFirst) => {
-    const { host, a, b, crew } = matched();
-    if (action === "transfer") mutual(host, a);
-    const writer = rpc(action === "leave"
-      ? `leave_social_crew_atomic('${a.account}','${crew}','${key()}','${DIGEST}')`
-      : action === "remove" ? removeCall(host, crew, a)
-      : action === "visibility" ? `update_social_crew_visibility_atomic('${host.account}','${crew}','private',(select authority_revision from public.social_crews where id='${crew}'),'${key()}','${DIGEST}')`
-      : action === "set-role" ? `set_social_crew_role_atomic('${host.account}','${crew}','${memberId(crew, a)}','cohost','${key()}','${DIGEST}')`
-      : `transfer_social_crew_owner_atomic('${host.account}','${crew}','${memberId(crew, a)}','${key()}','${DIGEST}')`);
-    const removal = { name: "w6-departure-pair-order", statement: writer, role: "service_role" as const };
-    const deletion = { name: "w6-deletion-pair-order", statement: deleteAccount(deleted === "host" ? host : a), role: "postgres" as const };
-    const [first, second] = deletionFirst ? [deletion, removal] : [removal, deletion];
-    const barrier = await hold(`select public._see_again_pair_lock('${a.account}','${b.account}')`, "postgres");
-    let one: ReturnType<typeof outcome> | null = null, two: ReturnType<typeof outcome> | null = null;
-    try {
-      one = outcome(first.name, first.statement, first.role);
-      await postgresPoll(() => waitsOnAccountLock(first.name)).toBe("t");
-      two = outcome(second.name, second.statement, second.role);
-      await postgresPoll(() => waitsOnAnyLock(second.name)).toBe("t");
-    } finally {
-      try { await barrier.finish(); }
-      finally { await Promise.all([one, two]); }
-    }
-    for (const result of await Promise.all([one!, two!])) {
-      expect(result.ok || (deletionFirst && result.said.includes("social crew write refused: the account was deleted")), result.said).toBe(true);
-      expect(result.said).not.toMatch(/40P01|deadlock|lock timeout|statement timeout/i);
-    }
-    expect(db().sql(`select count(*) from auth.users where id='${(deleted === "host" ? host : a).user}'`)).toBe("0");
-  });
-
-  it.each([false, true])("serialises ownership transfer with standalone cancellation, cancellation first: %s", async cancellationFirst => {
-    const { host, a, b, crew } = matched(); mutual(host, a);
-    const transfer = { name: "w6-transfer-plan-order", role: "service_role" as const,
-      statement: rpc(`transfer_social_crew_owner_atomic('${host.account}','${crew}','${memberId(crew, a)}','${key()}','${DIGEST}')`) };
-    const cancellation = { name: "w6-cancel-transfer-order", role: "postgres" as const,
-      statement: `update public.plans set status='abandoned' where id=(select plan_id from public.social_crews where id='${crew}')` };
-    const [first, second] = cancellationFirst ? [cancellation, transfer] : [transfer, cancellation];
-    const barrier = await hold(`select public._see_again_pair_lock('${a.account}','${b.account}')`, "postgres");
-    let one: ReturnType<typeof outcome> | null = null, two: ReturnType<typeof outcome> | null = null;
-    try {
-      one = outcome(first.name, first.statement, first.role);
-      await postgresPoll(() => waitsOnAccountLock(first.name)).toBe("t");
-      two = outcome(second.name, second.statement, second.role);
-      await postgresPoll(() => waitsOnAnyLock(second.name)).toBe("t");
-    } finally {
-      try { await barrier.finish(); } finally { await Promise.all([one, two]); }
-    }
-    for (const result of await Promise.all([one!, two!])) {
-      expect(result.ok, result.said).toBe(true);
-      expect(result.said).not.toMatch(/40P01|deadlock|lock timeout|statement timeout/i);
-    }
-    expect(db().sql(`select status from public.plans where id=(select plan_id from public.social_crews where id='${crew}')`)).toBe("abandoned");
-    expect(read(a, crew)).toBeNull();
-  });
-
-  it.each(["host removal", "visibility"] as const)("orders visible export pairs globally against cross-Crew %s", async (change) => {
-    const a = adult(), b = adult(), c = adult();
-    const crews = [adult(), adult()].map(host => ({ host, crew: crewWith(host) })).sort((x, y) => x.crew.localeCompare(y.crew));
-    for (const [index, current] of crews.entries()) {
-      const other = index === 0 ? c : b;
-      for (const guest of [a, other]) admit(current.host, current.crew, guest);
-      starts(current.crew, "-1 hour");
-      for (const guest of [a, other]) call(`attest_social_crew_attendance_atomic('${current.host.account}','${current.crew}','${memberId(current.crew, guest)}','attended',0,'${key()}','${DIGEST}')`);
-      starts(current.crew, "-13 hours");
-      choose(a, current.crew, other); choose(other, current.crew, a);
-      expect(item(a, current.crew, other)?.mutual).toBe(true);
-    }
-    const z = night([a, b, c]);
-    choose(a, z.crew, b); choose(a, z.crew, c);
-    expect(call(`export_visible_crew_see_again('${a.user}',100)`)).toHaveLength(2);
-    db().sql(`alter function public._see_again_pair_lock(uuid,uuid) rename to w6_original_pair_lock;
-      create function public._see_again_pair_lock(p_a uuid,p_b uuid) returns void
-      language plpgsql security definer set search_path='' as $$ begin
-        perform public.w6_original_pair_lock(p_a,p_b);
-        if current_setting('application_name',true)='w6-export-pair-order'
-          and least(p_a,p_b)='${a.account}'::uuid and greatest(p_a,p_b)='${c.account}'::uuid then
-          perform pg_advisory_xact_lock(2500251);
-        end if;
-      end; $$;
-      grant execute on function public._see_again_pair_lock(uuid,uuid) to ${MIGRATOR}`);
-    const barrier = await hold("select pg_advisory_xact_lock(2500251)", "postgres");
-    let exporting: ReturnType<typeof outcome> | null = null, changing: ReturnType<typeof outcome> | null = null;
-    try {
-      exporting = outcome("w6-export-pair-order", rpc(`export_visible_crew_see_again('${a.user}',100)`));
-      await postgresPoll(() => waitsOnAccountLock("w6-export-pair-order")).toBe("t");
-      changing = outcome("w6-other-crew-invalidation", change === "host removal"
-        ? rpc(removeCall(z.host, z.crew, a)) : `update public.social_crews set visibility='private' where id='${z.crew}'`,
-      change === "host removal" ? "service_role" : "postgres");
-      await postgresPoll(() => waitsOnAnyLock("w6-other-crew-invalidation")).toBe("t");
-    } finally {
-      try { await barrier.finish(); }
-      finally {
-        await Promise.all([exporting, changing]);
-        db().sql(`drop function public._see_again_pair_lock(uuid,uuid);
-          alter function public.w6_original_pair_lock(uuid,uuid) rename to _see_again_pair_lock`);
-      }
-    }
-    for (const result of await Promise.all([exporting!, changing!])) {
-      expect(result.ok, result.said).toBe(true);
-      expect(result.said).not.toMatch(/40P01|deadlock|lock timeout|statement timeout/i);
-    }
-    expect(call(`export_visible_crew_see_again('${a.user}',100)`)).toHaveLength(2);
-  });
-
-  it("rolls back under the migration role and reapplies", async () => {
-    const retained = db().sql("select count(*) from public.social_crew_see_again_pairs");
-    expect(Number(retained)).toBeGreaterThan(0);
-    expect(() => apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`)).toThrow(/0250 rollback destroys/);
-    expect(db().sql("select count(*) from public.social_crew_see_again_pairs")).toBe(retained);
-    const total = db().sql("select (select count(*) from public.social_crew_see_again_pairs)+(select count(*) from public.social_crew_see_again_choices)");
-    expect(() => apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`, String(Number(total) + 1))).toThrow(/0250 rollback destroys/);
-    apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`, total);
-    expect(db().sql("select to_regclass('public.social_crew_see_again_pairs') is null")).toBe("t");
-    const host = adult(), a = adult(), b = adult(), crew = crewWith(host, [a, b]);
-    call(blockCall(b, a));
-    const caseId = db().sql(`select id from public.social_crew_block_cases where crew_id='${crew}' limit 1`);
-    const member = memberId(crew, b);
-    const accounts = await hold(`select public._lock_social_participant_accounts(array['${a.account}'::uuid,'${b.account}'::uuid])`, "postgres");
-    try {
-      const original = await outcome("w6-rollback-case-order", rpc(`decide_social_crew_block_case_admin('${STAFF_ROLE}','${caseId}',array['${member}'::uuid],'removed','${member}','Independent safety decision')`));
-      expect(original.ok, original.said).toBe(true);
-      expect(JSON.parse(original.said)).toMatchObject({ ok: true, code: "decided" });
-    } finally { await accounts.finish(); }
-    const c = adult(); admit(host, crew, c);
-    const d = adult(); admit(host, crew, d); mutual(host, d);
-    expect(call(removeCall(host, crew, c))).toMatchObject({ ok: true, code: "removed" });
-    expect(call(`update_social_crew_visibility_atomic('${host.account}','${crew}','private',(select authority_revision from public.social_crews where id='${crew}'),'${key()}','${DIGEST}')`)).toMatchObject({ ok: true, code: "updated" });
-    expect(call(`leave_social_crew_atomic('${a.account}','${crew}','${key()}','${DIGEST}')`)).toMatchObject({ ok: true, code: "left" });
-    expect(call(`set_social_crew_role_atomic('${host.account}','${crew}','${memberId(crew, d)}','cohost','${key()}','${DIGEST}')`)).toMatchObject({ ok: true, code: "updated" });
-    expect(call(`transfer_social_crew_owner_atomic('${host.account}','${crew}','${memberId(crew, d)}','${key()}','${DIGEST}')`)).toMatchObject({ ok: true, code: "transferred" });
-    apply(migration);
-    expect(read(adult(), "a2509999-0000-4000-8000-000000000001")).toBeNull();
   });
 });

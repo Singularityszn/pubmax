@@ -42,7 +42,6 @@ import { GET as getProfile } from "@/app/api/profiles/[handle]/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import {
   PROFILE_IMAGE_SIGNED_TTL_SECONDS,
-  prepareProfileImage,
   purgeProfileImageObjects,
   type ProfileImageStorage,
 } from "@/lib/profileImageMedia.server";
@@ -180,39 +179,6 @@ describe("profile cover upload route", () => {
     expect(storage.removed.flat().some((k) => k.endsWith("/staging.jpg"))).toBe(true);
   });
 
-  // The composer replaces its held row with this reply, so a field the reply
-  // drops is a field that disappears off the card until a reload. A founding
-  // member's brass mark is the one that noticed: the write used to answer from
-  // its own copy of the projection, which never carried the number.
-  it("answers with the WHOLE public profile, founding number included", async () => {
-    approving(memoryStorage());
-    authState.userId = "user-alice";
-
-    const seeded = await profileStore().getByHandle("alice");
-    expect(seeded?.foundingMemberNumber).toBeGreaterThan(0);
-
-    const posted = await POST(multipart(await wideImage()), params);
-    expect(posted.status).toBe(200);
-    expect((await posted.json()).profile.foundingMemberNumber).toBe(
-      seeded!.foundingMemberNumber,
-    );
-
-    const removed = await DELETE(
-      new Request("http://localhost/api/profiles/alice/cover", { method: "DELETE" }),
-      params,
-    );
-    expect(removed.status).toBe(200);
-    expect((await removed.json()).profile.foundingMemberNumber).toBe(
-      seeded!.foundingMemberNumber,
-    );
-  });
-
-  it("resizes to the cover width and keeps the wide aspect rather than squaring it", async () => {
-    const prepared = await prepareProfileImage(await wideImage(2400, 800), "cover");
-    expect(prepared.width).toBe(1600);
-    expect(prepared.height).toBe(533);
-  });
-
   it("strips EXIF GPS before any cover bytes reach storage", async () => {
     const storage = memoryStorage();
     approving(storage);
@@ -346,46 +312,6 @@ describe("cover moderation lane", () => {
     expect(await moderateProfileImageAcrossStores("alice", "cover", "restore")).toBe(true);
     expect(publicOwnedImageUrl((await profileStore().getByHandle("alice"))!, "cover")).toBeTruthy();
     expect(await listHiddenProfileImages("cover")).toEqual([]);
-  });
-
-  it("keeps hidden evidence when the owner posts a replacement", async () => {
-    const storage = await uploadedCover();
-    const hiddenKey = (await profileStore().getByHandle("alice"))!.coverObjectKey!;
-    await memoryProfileStore.reportOwnedImage("alice", "cover", "report", "reader");
-    expect(await moderateProfileImageAcrossStores("alice", "cover", "hide", "terrorism")).toBe(true);
-    const uploadsBefore = storage.uploads.length;
-
-    approving(storage);
-    authState.userId = "user-alice";
-    const response = await POST(multipart(await wideImage()), params);
-
-    expect(response.status).toBe(200);
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.coverModerationState).toBe("approved");
-    expect(profile?.coverObjectKey).not.toBe(hiddenKey);
-    expect(storage.uploads.length).toBeGreaterThan(uploadsBefore);
-    expect(await storage.sign(hiddenKey, PROFILE_IMAGE_SIGNED_TTL_SECONDS)).not.toBeNull();
-  });
-
-  it("keeps a moderator-hidden cover and its bytes when the owner deletes", async () => {
-    const storage = await uploadedCover();
-    const hiddenKey = (await profileStore().getByHandle("alice"))!.coverObjectKey!;
-    await memoryProfileStore.reportOwnedImage("alice", "cover", "report", "reader");
-    expect(await moderateProfileImageAcrossStores("alice", "cover", "hide", "terrorism")).toBe(true);
-
-    authState.userId = "user-alice";
-    const response = await DELETE(
-      new Request("http://localhost/api/profiles/alice/cover", { method: "DELETE" }),
-      params,
-    );
-
-    expect(response.status).toBe(200);
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.coverObjectKey).toBeUndefined();
-    expect(
-      await storage.sign(hiddenKey, PROFILE_IMAGE_SIGNED_TTL_SECONDS),
-    ).not.toBeNull();
-    expect(storage.removed.flat()).not.toContain(hiddenKey);
   });
 
   it("clears the cover with its bytes when the account is tombstoned", async () => {

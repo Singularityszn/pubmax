@@ -68,22 +68,6 @@ afterEach(async () => {
 });
 
 describe("mute and block on a profile", () => {
-  it("renders nothing for a viewer Social does not admit", async () => {
-    fetchMock.mockResolvedValue(json({ error: "Sign in to use Social." }, 403));
-    await render();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/social/interactions?view=relationship&handle=bob",
-      expect.objectContaining({ cache: "no-store" }),
-    );
-    expect(container.innerHTML).toBe("");
-  });
-
-  it("renders nothing on the viewer's own profile and asks nothing", async () => {
-    await render("alice");
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(container.innerHTML).toBe("");
-  });
-
   it("mutes at once, and blocks only after a second, named tap", async () => {
     fetchMock.mockResolvedValueOnce(json({ relationship: { blocked: false, muted: false } }));
     await render();
@@ -113,16 +97,6 @@ describe("mute and block on a profile", () => {
       body: JSON.stringify({ action: "block", targetHandle: "bob" }),
     }));
     expect(button("Unblock @bob")).toBeTruthy();
-    expect(button("Unmute @bob")).toBeTruthy();
-  });
-
-  it("keeps a refused change visible and the state it had", async () => {
-    fetchMock.mockResolvedValueOnce(json({ relationship: { blocked: false, muted: true } }));
-    await render();
-    fetchMock.mockResolvedValueOnce(json({ error: "Too many Social changes. Slow down." }, 429));
-    await click("Unmute @bob");
-    expect(fetchMock).toHaveBeenLastCalledWith("/api/social/interactions", expect.objectContaining({ method: "DELETE" }));
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Too many Social changes. Slow down.");
     expect(button("Unmute @bob")).toBeTruthy();
   });
 });

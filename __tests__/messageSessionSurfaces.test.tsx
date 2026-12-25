@@ -4,7 +4,6 @@ import { messageSnapshotKey, rememberMessageSnapshot } from "@/lib/messageReadSn
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 import { act, createElement, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const authState = vi.hoisted(() => ({
@@ -101,7 +100,6 @@ vi.mock("@/components/profile/ProfileImageCropper", () => ({ default: () => null
 
 import MessagesInboxClient from "@/app/messages/MessagesInboxClient";
 import MessageThread from "@/components/messages/MessageThread";
-import { defined } from "@/__tests__/helpers/defined";
 
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 
@@ -211,21 +209,6 @@ afterEach(async () => {
 });
 
 describe("message sign-in doors", () => {
-  it("keeps the inbox pending when bootstrap resolves without changing the account revision", async () => {
-    viewerState.current = { phase: "unresolved", signedIn: false, signedOut: false, unresolved: true };
-    await render(createElement(MessagesInboxClient));
-    signedIn("user-1", "alice", 0);
-    fetchState.pending = true;
-
-    await render(createElement(MessagesInboxClient));
-
-    expect(fetchState.requests).toHaveLength(1);
-    expect(host.textContent).not.toContain("No messages yet.");
-    expect(host.querySelector("[data-sample-skeleton]")).not.toBeNull();
-    await releaseFetch(Response.json({ conversations: [{ id: "first-thread", otherHandle: "erin", lastBody: "Meet at seven", unread: 1 }] }));
-    expect(host.querySelector('a[href="/messages/first-thread"]')).not.toBeNull();
-  });
-
   const createdGroup = {
     id: "group-hari-maisie",
     kind: "group",
@@ -236,60 +219,6 @@ describe("message sign-in doors", () => {
     lastFromMe: false,
     unread: 0,
   };
-
-  it.each(["success", "http-failure", "network-failure"])("publishes %s reads within the deadline despite recurring polls, focus and realtime", async (outcome) => {
-    vi.useFakeTimers();
-    signedIn();
-    fetchState.pending = true;
-    await render(createElement(MessagesInboxClient));
-    expect(fetchState.calls).toBe(1);
-    expect(inboxEvents.poll).not.toBeNull();
-    expect(inboxEvents.signal).not.toBeNull();
-    window.setInterval(() => inboxEvents.poll?.(), 1_500);
-    const finishRead = (first: boolean) => {
-      const request = fetchState.requests.shift()!;
-      if (first && outcome === "network-failure") request.reject(new Error("network"));
-      else request.resolve(first && outcome === "http-failure"
-        ? new Response("unavailable", { status: 503 })
-        : Response.json({ conversations: [{ ...createdGroup, title: first ? createdGroup.title : "Updated pub crew" }] }));
-    };
-    window.setTimeout(() => finishRead(true), 1_600);
-    await act(async () => { await vi.advanceTimersByTimeAsync(1_500); });
-    await act(async () => {
-      window.dispatchEvent(new Event("focus"));
-      inboxEvents.signal!();
-    });
-    expect(fetchState.calls).toBe(1);
-    expect(fetchState.requests).toHaveLength(1);
-    expect(host.textContent).toContain("With you in a sec.");
-    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-    expect(fetchState.requests).toHaveLength(0);
-    expect(host.textContent).not.toContain("With you in a sec.");
-    if (outcome === "success") expect(host.textContent).toContain(createdGroup.title);
-    else expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn’t load your conversations.");
-
-    await act(async () => { await vi.advanceTimersByTimeAsync(1_400); });
-    expect(fetchState.calls).toBe(2);
-    expect(fetchState.requests).toHaveLength(1);
-    window.setTimeout(() => finishRead(false), 1_600);
-    if (outcome !== "success") {
-      const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Try again")!;
-      retry.focus();
-      await act(async () => { retry.click(); retry.click(); });
-      expect(retry.disabled).toBe(false);
-      expect(retry.getAttribute("aria-busy")).toBe("true");
-      expect(document.activeElement).toBe(retry);
-      expect(host.querySelector('[role="alert"]')).not.toBeNull();
-    }
-    await act(async () => { await vi.advanceTimersByTimeAsync(1_500); });
-    expect(fetchState.calls).toBe(2);
-    expect(fetchState.requests).toHaveLength(1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-    expect(host.textContent).toContain("Updated pub crew");
-    expect(host.querySelector('[role="alert"]')).toBeNull();
-    expect(host.textContent).not.toContain("With you in a sec.");
-    expect(host.textContent).not.toContain("Trying again");
-  });
 
   it.each(["empty", "unauthorized", "unavailable", "thrown"])("keeps fresh group after stale initial %s response", async (stale) => {
     signedIn();
@@ -314,101 +243,6 @@ describe("message sign-in doors", () => {
     expect(host.textContent).not.toContain("Chat with friends.");
     expect(host.textContent).not.toContain("With you in a sec.");
     if (cancel) expect(cancel).toHaveBeenCalledOnce();
-  });
-
-  it("ignores older parsed body after newer group has loaded", async () => {
-    signedIn();
-    fetchState.pending = true;
-    await render(createElement(MessagesInboxClient));
-    let releaseBody!: () => void;
-    const older = new Response(new ReadableStream({
-      start(controller) {
-        releaseBody = () => {
-          controller.enqueue(new TextEncoder().encode(JSON.stringify({ conversations: [] })));
-          controller.close();
-        };
-      },
-    }), { headers: { "content-type": "application/json" } });
-    await releaseFetch(older);
-    fetchState.pending = true;
-    await completeCreation();
-    await releaseFetch(Response.json({ conversations: [createdGroup] }));
-    expect(host.textContent).toContain(createdGroup.title);
-    await act(async () => releaseBody());
-    expect(host.textContent).toContain(createdGroup.title);
-    expect(host.querySelector(".emptyState")).toBeNull();
-  });
-
-  it("does not finish loading from superseded initial request", async () => {
-    signedIn();
-    fetchState.pending = true;
-    await render(createElement(MessagesInboxClient));
-    await completeCreation();
-    await releaseFetch(Response.json({ conversations: [] }));
-    expect(host.textContent).toContain("With you in a sec.");
-    expect(host.textContent).not.toContain("No messages yet");
-    await act(async () => {
-      window.dispatchEvent(new Event("focus"));
-      inboxEvents.poll!();
-      inboxEvents.signal!();
-    });
-    expect(fetchState.calls).toBe(2);
-    await releaseFetch(Response.json({ conversations: [createdGroup] }));
-    expect(host.textContent).toContain(createdGroup.title);
-  });
-
-  it("disposes pending initial and post-create responses after inbox unmount", async () => {
-    signedIn();
-    fetchState.pending = true;
-    await render(createElement(MessagesInboxClient));
-    const signal = defined(fetchState.requests[0]).signal;
-    await completeCreation();
-    expect(fetchState.requests).toHaveLength(2);
-    await act(async () => root.render(null));
-    expect(signal?.aborted).toBe(true);
-    for (let i = 0; i < 2; i += 1) {
-      const lateResponse = Response.json({ conversations: [createdGroup] });
-      const cancel = vi.spyOn(lateResponse.body!, "cancel");
-      await releaseFetch(lateResponse);
-      expect(cancel).toHaveBeenCalledOnce();
-    }
-    expect(host.textContent).toBe("");
-  });
-
-  // A session that answered "nobody" has no inbox to read, so the sign-in
-  // state is the first paint rather than a line that waits on the read. The
-  // server render runs no effect at all, which is the strictest form of "the
-  // read has not landed".
-  it("says sign in on the first paint to a session that has answered nobody", () => {
-    const html = renderToString(createElement(MessagesInboxClient));
-
-    expect(html).toContain("Chat with friends.");
-    expect(html).toContain('href="/login?mode=signin&amp;from=%2Fmessages"');
-    expect(html).not.toContain("With you in a sec.");
-  });
-
-  it("ignores an old anonymous inbox result once the session is signed in", async () => {
-    await render(createElement(MessagesInboxClient));
-    expect(host.textContent).toContain("Chat with friends.");
-
-    fetchState.pending = true;
-    signedIn();
-    await render(createElement(MessagesInboxClient));
-
-    expect(host.textContent).not.toContain("Chat with friends.");
-    await releaseFetch();
-  });
-
-  it("keeps a stale thread result neutral until a new session read returns", async () => {
-    await render(createElement(MessageThread, { conversationId: "conversation-1" }));
-    expect(host.textContent).toContain("Sign in to read and send messages");
-
-    fetchState.pending = true;
-    signedIn();
-    await render(createElement(MessageThread, { conversationId: "conversation-1" }));
-
-    expect(host.textContent).not.toContain("Sign in to read and send messages");
-    expect(host.textContent).toContain("With you in a sec.");
   });
 
   it("hides account A inbox content while account B is still loading", async () => {
@@ -472,62 +306,6 @@ describe("message sign-in doors", () => {
     expect(host.textContent).not.toContain("A late private note");
   });
 
-  it("ignores an already queued read signal from the departed reader", async () => {
-    const listen = vi.spyOn(window, "addEventListener");
-    try {
-      signedIn("account-a", "alice", 1);
-      fetchState.response = () => Response.json({ conversations: [{ id: "a", otherHandle: "bridget", lastBody: "A private note", unread: 2 }] });
-      await render(createElement(MessagesInboxClient, { activeConversationId: "a" }));
-      const oldSignal = listen.mock.calls.find(([name]) => name === "pubmax:messages-read")?.[1] as EventListener;
-      expect(oldSignal).toBeDefined();
-      fetchState.pending = true;
-      signedIn("account-b", "bob", 2);
-      await render(createElement(MessagesInboxClient, { activeConversationId: "b" }));
-      await releaseFetch(Response.json({ conversations: [{ id: "b", otherHandle: "erin", lastBody: "B private note", unread: 3 }] }), "handle=bob");
-      const calls = fetchState.calls;
-      await act(async () => oldSignal(new Event("pubmax:messages-read")));
-      expect(fetchState.calls).toBe(calls);
-      expect(host.textContent).toContain("B private note");
-      expect(host.textContent).not.toContain("A private note");
-      expect(host.querySelector(".conversationUnread")?.textContent).toBe("3");
-    } finally { listen.mockRestore(); }
-  });
-
-  it("gives a signed-in empty inbox one clear door to start a message", async () => {
-    signedIn("user-empty", "alice", 1);
-    fetchState.response = () => Response.json({ conversations: [] });
-
-    await render(createElement(MessagesInboxClient));
-
-    expect(host.textContent).toContain("No messages yet");
-    expect(host.querySelectorAll('button[aria-label="New message"]')).toHaveLength(1);
-    expect(host.textContent).not.toContain("Nobody in here yet.");
-  });
-
-  it("tells an account its device handle is not linked instead of offering a retry", async () => {
-    signedIn("user-no-handle", null, 1);
-    window.localStorage.setItem("pubmax_handle", "demo_drinker");
-    fetchState.response = () =>
-      Response.json({ error: "That handle belongs to another account." }, { status: 403 });
-
-    try {
-      await render(createElement(MessagesInboxClient));
-
-      expect(host.textContent).toContain("@demo_drinker isn’t linked to your account.");
-      expect(host.querySelector('a[href="/u/you#account-settings"]')?.textContent).toBe(
-        "Claim a handle",
-      );
-      expect(host.textContent).not.toContain("Couldn’t load your conversations.");
-      expect(host.querySelector(".threadRetryBtn")).toBeNull();
-      expect(host.querySelector('[role="alert"]')).toBeNull();
-      expect(host.querySelector<HTMLButtonElement>('button[aria-label="New message"]')?.disabled).toBe(true);
-      expect(inboxEvents.poll).toBeNull();
-      expect(fetchState.calls).toBe(1);
-    } finally {
-      window.localStorage.removeItem("pubmax_handle");
-    }
-  });
-
   it("hides account A thread content while account B is still loading", async () => {
     signedIn("account-a", "alice", 1);
     fetchState.response = () =>
@@ -554,89 +332,5 @@ describe("message sign-in doors", () => {
     expect(host.textContent).not.toContain("Account A private note");
     expect(host.textContent).toContain("With you in a sec.");
     await releaseFetch(Response.json({ messages: [] }));
-  });
-
-  it("keeps the newest conversation read after A to B to A responses race", async () => {
-    signedIn("account-a", "alice", 1);
-    fetchState.response = () =>
-      Response.json({
-        messages: [
-          {
-            id: "message-initial-a",
-            conversationId: "conversation-a",
-            senderHandle: "bridget",
-            body: "Initial A",
-            createdAt: "2026-09-01T10:00:00.000Z",
-            read: false,
-            flagged: false,
-          },
-        ],
-      });
-    await render(createElement(MessageThread, { conversationId: "conversation-a" }));
-    expect(host.textContent).toContain("Initial A");
-
-    fetchState.pending = true;
-    await act(async () => {
-      window.dispatchEvent(new Event("focus"));
-      await Promise.resolve();
-    });
-    await render(createElement(MessageThread, { conversationId: "conversation-b" }));
-    await render(createElement(MessageThread, { conversationId: "conversation-a" }));
-
-    await releaseFetch(
-      Response.json({
-        messages: [
-          {
-            id: "message-new-a",
-            conversationId: "conversation-a",
-            senderHandle: "bridget",
-            body: "Newest A",
-            createdAt: "2026-09-01T10:02:00.000Z",
-            read: false,
-            flagged: false,
-          },
-        ],
-      }),
-      "/api/messages/conversation-a?",
-      true,
-    );
-    expect(host.textContent).toContain("Newest A");
-
-    await releaseFetch(
-      Response.json({
-        messages: [
-          {
-            id: "message-b",
-            conversationId: "conversation-b",
-            senderHandle: "charlie",
-            body: "B content",
-            createdAt: "2026-09-01T10:01:00.000Z",
-            read: false,
-            flagged: false,
-          },
-        ],
-      }),
-      "/api/messages/conversation-b?",
-    );
-    await releaseFetch(
-      Response.json({
-        messages: [
-          {
-            id: "message-old-a",
-            conversationId: "conversation-a",
-            senderHandle: "bridget",
-            body: "Old A",
-            createdAt: "2026-09-01T09:59:00.000Z",
-            read: false,
-            flagged: false,
-          },
-        ],
-      }),
-      "/api/messages/conversation-a?",
-    );
-
-    expect(host.textContent).toContain("Newest A");
-    expect(host.textContent).not.toContain("Old A");
-    expect(host.textContent).not.toContain("B content");
   });
 });

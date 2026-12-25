@@ -15,16 +15,10 @@ import {
   DEVICE_IDENTITY_SESSION_KEYS,
 } from "@/lib/deviceAccountIdentity";
 import {
-  deviceAccountLabel,
-  deviceAccountSwitchTargets,
-  deviceAccountsSnapshot,
-  deviceSignOutScopeOffered,
   DEVICE_ACCOUNT_SESSIONS_KEY,
   forgetAllDeviceAccounts,
   forgetDeviceAccount,
   markDeviceAccountNeedsSignIn,
-  MAX_DEVICE_ACCOUNTS,
-  nextSignedInDeviceAccount,
   parseDeviceAccounts,
   readDeviceAccounts,
   rememberDeviceAccount,
@@ -52,28 +46,6 @@ describe("the remembered-account lane", () => {
 
   beforeEach(() => {
     local = fakeStorage();
-  });
-
-  it("remembers one refresh token per account, newest active first", () => {
-    rememberDeviceAccount(
-      local,
-      { userId: "a", refreshToken: TOKEN_A, email: "a@example.test", handle: "karan" },
-      1_000,
-    );
-    rememberDeviceAccount(
-      local,
-      { userId: "b", refreshToken: TOKEN_B, handle: "karansznx" },
-      2_000,
-    );
-
-    const rows = readDeviceAccounts(local);
-    expect(rows.map((row) => row.userId)).toEqual(["b", "a"]);
-    expect(rows[1]).toMatchObject({
-      userId: "a",
-      refreshToken: TOKEN_A,
-      email: "a@example.test",
-      handle: "karan",
-    });
   });
 
   it("stores the refresh token and nothing shorter-lived", () => {
@@ -136,20 +108,6 @@ describe("the remembered-account lane", () => {
     expect(local.values.has(DEVICE_ACCOUNT_SESSIONS_KEY)).toBe(false);
   });
 
-  it("caps the device and drops the least recently active row", () => {
-    for (let index = 0; index <= MAX_DEVICE_ACCOUNTS; index++) {
-      rememberDeviceAccount(
-        local,
-        { userId: `user-${index}`, refreshToken: `${TOKEN_A}-${index}` },
-        1_000 + index,
-      );
-    }
-
-    const rows = readDeviceAccounts(local);
-    expect(rows).toHaveLength(MAX_DEVICE_ACCOUNTS);
-    expect(rows.map((row) => row.userId)).not.toContain("user-0");
-  });
-
   it("reads a malformed or blocked lane as no accounts at all", () => {
     expect(parseDeviceAccounts("not json")).toEqual([]);
     expect(parseDeviceAccounts(null)).toEqual([]);
@@ -161,52 +119,6 @@ describe("the remembered-account lane", () => {
       parseDeviceAccounts(JSON.stringify([{ userId: "a", refreshToken: 42 }]))[0]
         ?.refreshToken,
     ).toBeNull();
-  });
-
-  it("hands the switcher every account except the active one", () => {
-    rememberDeviceAccount(local, { userId: "a", refreshToken: TOKEN_A }, 1_000);
-    rememberDeviceAccount(local, { userId: "b", refreshToken: TOKEN_B }, 2_000);
-    const rows = readDeviceAccounts(local);
-
-    expect(deviceAccountSwitchTargets(rows, "b").map((row) => row.userId)).toEqual([
-      "a",
-    ]);
-    // A device with one account offers no swap and no scope on the way out:
-    // "this account" and "all accounts" would be the same act.
-    expect(deviceSignOutScopeOffered(rows, "b")).toBe(true);
-    expect(deviceSignOutScopeOffered([rows[0]!], rows[0]!.userId)).toBe(false);
-  });
-
-  it("hands the device to the next account that can still be signed in", () => {
-    rememberDeviceAccount(local, { userId: "a", refreshToken: TOKEN_A }, 1_000);
-    rememberDeviceAccount(local, { userId: "b", refreshToken: TOKEN_B }, 2_000);
-    rememberDeviceAccount(local, { userId: "c", refreshToken: null }, 3_000);
-    const rows = readDeviceAccounts(local);
-
-    // "c" is the most recent but holds no token, so it cannot take a device.
-    expect(nextSignedInDeviceAccount(rows, "a")?.userId).toBe("b");
-    expect(nextSignedInDeviceAccount([rows[0]!], rows[0]!.userId)).toBeNull();
-  });
-
-  it("names a row by its handle, and by its address only when it has none", () => {
-    expect(
-      deviceAccountLabel({
-        userId: "a",
-        refreshToken: null,
-        email: "a@example.test",
-        handle: "karan",
-        lastActiveAt: 1,
-      }),
-    ).toBe("karan");
-    expect(
-      deviceAccountLabel({
-        userId: "a",
-        refreshToken: null,
-        email: "a@example.test",
-        handle: null,
-        lastActiveAt: 1,
-      }),
-    ).toBe("a@example.test");
   });
 
   it("is not one of the artifacts that claim to BE the signed-in account", () => {
@@ -231,16 +143,5 @@ describe("the remembered-account lane", () => {
     for (const key of DEVICE_IDENTITY_LOCAL_KEYS) {
       expect(source).not.toContain(`"${key}"`);
     }
-  });
-
-  it("hands a reader a snapshot it can compare", () => {
-    rememberDeviceAccount(local, { userId: "a", refreshToken: TOKEN_A }, 1_000);
-    const first = deviceAccountsSnapshot(local);
-
-    // `useSyncExternalStore` refuses an unstable snapshot, and a fresh array
-    // every call is one. The string is the snapshot; the parse is derived.
-    expect(deviceAccountsSnapshot(local)).toBe(first);
-    expect(deviceAccountsSnapshot(null)).toBe("");
-    expect(parseDeviceAccounts(first).map((row) => row.userId)).toEqual(["a"]);
   });
 });

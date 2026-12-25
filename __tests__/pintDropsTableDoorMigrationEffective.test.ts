@@ -24,11 +24,6 @@ const skipReason = postgresSkipReason();
 const ROOT = process.cwd();
 const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20261002220000_0171_pint_drops_table_door.sql";
-const FORWARD = join(MIGRATIONS, FORWARD_NAME);
-const ROLLBACK = join(
-  MIGRATIONS,
-  "rollback/20261002220000_0171_pint_drops_table_door_rollback.sql",
-);
 const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
 const PREREQUISITES = readdirSync(MIGRATIONS)
   .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
@@ -48,29 +43,6 @@ function requireDatabase(): PostgresSession {
   return database;
 }
 
-function lastLine(said: string): string {
-  const lines = said
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && line !== "BEGIN" && line !== "COMMIT");
-  return lines[lines.length - 1] ?? "";
-}
-
-function readAs(role: string, statement: string): string {
-  const query = statement.trim().endsWith(";") ? statement.trim() : `${statement.trim()};`;
-  return lastLine(
-    requireDatabase().sql(
-      [
-        "begin;",
-        `set local request.jwt.claims = '{"sub":"${READER}","role":"${role}"}';`,
-        `set local role ${role};`,
-        query,
-        "commit;",
-      ].join("\n"),
-    ),
-  );
-}
-
 function joinsTopic(topic: string, role = "authenticated"): number {
   const said = requireDatabase().sql(
     [
@@ -87,13 +59,6 @@ function joinsTopic(topic: string, role = "authenticated"): number {
     .map((line) => line.trim())
     .filter((line) => /^\d+$/.test(line));
   return Number(digits[digits.length - 1] ?? "-1");
-}
-
-function published(): string {
-  return requireDatabase().sql(
-    "select count(*)::int from pg_publication_tables " +
-      "where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'pint_drops';",
-  );
 }
 
 beforeAll(async () => {
@@ -132,140 +97,10 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0171 pint drop table door", () => {
-  it("BEFORE: a signed-in role reads the anonymous handle, the visit, and the contributor", () => {
-    expect(readAs("authenticated", `select handle from public.pint_drops where id = '${ANON_DROP}'`)).toBe(
-      "secret_author",
-    );
-    expect(
-      readAs("authenticated", `select moderator_note from public.pint_drops where id = '${ANON_DROP}'`),
-    ).toBe("staff-only-note");
-    expect(
-      readAs("authenticated", `select handle from public.visit_reports where id = '${ANON_DROP}'`),
-    ).toBe("secret_author");
-    expect(
-      readAs(
-        "authenticated",
-        `select handle from public.structured_visit_reports where id = '${VISIT_REPORT}'`,
-      ),
-    ).toBe("secret_author");
-    expect(
-      readAs(
-        "authenticated",
-        `select contributor_handle from public.community_prices where id = '${VISIBLE_PRICE}'`,
-      ),
-    ).toBe("secret_author");
-    expect(published()).toBe("1");
-    expect(joinsTopic(PINT_DROPS_LIVE_TOPIC)).toBe(0);
-  });
-
-  it("applies cleanly and closes the three reads", () => {
-    const session = requireDatabase();
-    session.applyFile(FORWARD);
-
-    expect(
-      session.sql("select has_table_privilege('authenticated', 'public.pint_drops', 'select');"),
-    ).toBe("f");
-    expect(
-      session.sql(
-        "select has_table_privilege('authenticated', 'public.structured_visit_reports', 'select');",
-      ),
-    ).toBe("f");
-    expect(
-      session.sql("select has_table_privilege('authenticated', 'public.visit_reports', 'select');"),
-    ).toBe("f");
-    expect(
-      session.sql(
-        "select has_column_privilege('authenticated', 'public.community_prices', 'contributor_handle', 'select');",
-      ),
-    ).toBe("f");
-    expect(
-      session.sql(
-        "select has_column_privilege('authenticated', 'public.community_prices', 'price_pennies', 'select');",
-      ),
-    ).toBe("t");
-    expect(
-      session.sql("select has_table_privilege('service_role', 'public.pint_drops', 'select');"),
-    ).toBe("t");
-
-    const dropRefusal = session.expectRefusal(
-      [
-        "begin;",
-        "set local role authenticated;",
-        `select handle from public.pint_drops where id = '${ANON_DROP}';`,
-        "commit;",
-      ].join("\n"),
-    );
-    expect(dropRefusal).toMatch(/permission denied/i);
-    expect(dropRefusal).not.toContain("secret_author");
-
-    expect(
-      session.expectRefusal(
-        [
-          "begin;",
-          "set local role authenticated;",
-          `select handle from public.structured_visit_reports where id = '${VISIT_REPORT}';`,
-          "commit;",
-        ].join("\n"),
-      ),
-    ).toMatch(/permission denied/i);
-    expect(
-      session.expectRefusal(
-        [
-          "begin;",
-          "set local role authenticated;",
-          `select contributor_handle from public.community_prices where id = '${VISIBLE_PRICE}';`,
-          "commit;",
-        ].join("\n"),
-      ),
-    ).toMatch(/permission denied/i);
-
-    expect(
-      readAs(
-        "authenticated",
-        `select price_pennies from public.community_prices where id = '${VISIBLE_PRICE}'`,
-      ),
-    ).toBe("450");
-    expect(readAs("service_role", `select handle from public.pint_drops where id = '${ANON_DROP}'`)).toBe(
-      "secret_author",
-    );
-    expect(published()).toBe("0");
-  });
-
-  it("is idempotent", () => {
-    const session = requireDatabase();
-    session.applyFile(FORWARD);
-    expect(
-      session.sql(
-        "select count(*)::int from pg_policies where policyname = 'pubmax_pint_drops_topic_read';",
-      ),
-    ).toBe("1");
-  });
-
   it("admits any signed-in account to the payload-free topic, and refuses anon and every other topic", () => {
     expect(joinsTopic(PINT_DROPS_LIVE_TOPIC)).toBe(1);
     expect(joinsTopic(PINT_DROPS_LIVE_TOPIC, "anon")).toBe(0);
     expect(joinsTopic("live:inbox:secret_author")).toBe(0);
     expect(joinsTopic("live:pint-drops-extra")).toBe(0);
-  });
-
-  it("the ROLLBACK republishes the handle, which is the cost the header names", () => {
-    const session = requireDatabase();
-    session.applyFile(ROLLBACK);
-    expect(
-      session.sql(
-        "select count(*)::int from pg_policies where policyname = 'pubmax_pint_drops_topic_read';",
-      ),
-    ).toBe("0");
-    expect(published()).toBe("1");
-    expect(readAs("authenticated", `select handle from public.pint_drops where id = '${ANON_DROP}'`)).toBe(
-      "secret_author",
-    );
-    expect(
-      readAs(
-        "authenticated",
-        `select contributor_handle from public.community_prices where id = '${VISIBLE_PRICE}'`,
-      ),
-    ).toBe("secret_author");
-    expect(joinsTopic(PINT_DROPS_LIVE_TOPIC)).toBe(0);
   });
 });

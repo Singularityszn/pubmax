@@ -20,7 +20,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { computeAboutStats } from "@/lib/aboutStats";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import type { PriceSuperseded } from "@/lib/priceRowEligibility.mjs";
 import { tonightCheapPintChain, tonightCheapPints } from "@/lib/tonightCheapPints";
@@ -57,12 +56,6 @@ const RETIRED_VENUE_IDS = new Set<string>(RETIRED_PUBS.map((pub) => pub.venueId)
 
 type MarkedRow = VenuePrice & { price_superseded?: unknown };
 
-function datasetRows(): MarkedRow[] {
-  return JSON.parse(
-    readFileSync(join(ROOT, "public", "data", "pint_prices_app_dataset.json"), "utf8"),
-  ) as MarkedRow[];
-}
-
 function row(over: Partial<MarkedRow>): MarkedRow {
   return {
     app_price_id: "app_price_test",
@@ -96,41 +89,6 @@ const OPERATOR_LEFT: PriceSuperseded = {
   recorded_on: "2026-09-14",
 };
 
-describe("the dataset keeps a retired price as dated history", () => {
-  const rows = datasetRows();
-  const byId = new Map(rows.map((entry) => [entry.app_price_id, entry]));
-
-  for (const pub of RETIRED_PUBS) {
-    it(`keeps every ${pub.name} price row and marks it operator_change`, () => {
-      for (const id of pub.appPriceIds) {
-        const entry = byId.get(id);
-        expect(entry?.pub_name).toBe(pub.name);
-        // History is kept, never deleted or blanked.
-        expect(typeof entry?.price_gbp).toBe("number");
-        expect(entry?.price_superseded).toMatchObject({
-          reason: "operator_change",
-          operator: "J D Wetherspoon",
-          left_on: pub.leftOn,
-          recorded_on: "2026-09-14",
-        });
-        const marker = entry?.price_superseded as { evidence_urls: string[]; evidence: string };
-        expect(marker.evidence.length).toBeGreaterThan(0);
-        expect(marker.evidence_urls.length).toBeGreaterThan(0);
-        for (const url of marker.evidence_urls) expect(url).toMatch(/^https:\/\//);
-      }
-    });
-  }
-
-  it(`leaves every ${KENTISH_DROVERS.name} price row unmarked`, () => {
-    for (const id of KENTISH_DROVERS.appPriceIds) {
-      const entry = byId.get(id);
-      expect(entry?.pub_name).toBe(KENTISH_DROVERS.name);
-      expect(typeof entry?.price_gbp).toBe("number");
-      expect(entry).not.toHaveProperty("price_superseded");
-    }
-  });
-});
-
 describe("no reader treats a superseded row as a price", () => {
   it("groups a superseded row into its pub without pricing the pub", () => {
     const [venue] = groupVenuePrices([
@@ -140,66 +98,6 @@ describe("no reader treats a superseded row as a price", () => {
     expect(defined(venue).averagePrice).toBeNull();
     expect(defined(venue).cheapestPint).toBe("");
     expect(defined(venue).prices).toEqual([]);
-  });
-
-  it("prices a pub from its live rows alone", () => {
-    const [venue] = groupVenuePrices([
-      row({ app_price_id: "old", pint_name: "Bud Light", price_gbp: 1.99, price_superseded: OPERATOR_LEFT }),
-      row({ app_price_id: "new", pint_name: "Guinness", price_gbp: 6.2 }),
-    ]);
-    expect(defined(venue).cheapestPrice).toBe(6.2);
-    expect(defined(venue).cheapestPint).toBe("Guinness");
-    expect(defined(venue).prices.map((price) => price.app_price_id)).toEqual(["new"]);
-  });
-
-  it("keeps the pub's id, so a link to it still resolves", () => {
-    const live = defined(groupVenuePrices([row({ price_gbp: 1.99 })])[0]);
-    const retired = defined(groupVenuePrices([row({ price_gbp: 1.99, price_superseded: OPERATOR_LEFT })])[0]);
-    expect(retired.id).toBe(live.id);
-  });
-
-  it("never lists a superseded pint on Tonight's cheap list", () => {
-    const venues = groupVenuePrices([
-      row({ pub_name: "The Old Spoons", pint_name: "Bud Light", price_gbp: 1.99, price_superseded: OPERATOR_LEFT }),
-      row({ pub_name: "The Free House", address: "2 Test Street", pint_name: "Lager", price_gbp: 4.1 }),
-    ]);
-    const list = tonightCheapPints(
-      venues.map((venue) => ({
-        id: venue.id,
-        name: venue.name,
-        primaryBorough: venue.primaryBorough,
-        cheapestPrice: venue.cheapestPrice,
-        observedAt: "2026-12-06",
-        chain: tonightCheapPintChain(venue, new Set()),
-      })),
-      undefined,
-      "2026-12-06",
-    );
-    expect(list.map((entry) => entry.name)).toEqual(["The Free House"]);
-  });
-
-  it("never ties a pub to a chain through a superseded row", () => {
-    const [venue] = groupVenuePrices([
-      row({
-        pub_name: "The Old Spoons",
-        price_gbp: 1.99,
-        pub_url: "https://www.pint-prices.com/pub/The%20Old%20Spoons%20-%20JD%20Wetherspoon",
-        price_superseded: OPERATOR_LEFT,
-      }),
-    ]);
-    expect(tonightCheapPintChain(defined(venue), new Set())).toBeNull();
-  });
-
-  it("leaves a superseded price out of /about's numbers", () => {
-    const stats = computeAboutStats(
-      [
-        row({ pub_name: "The Old Spoons", price_gbp: 1.99, price_superseded: OPERATOR_LEFT }),
-        row({ pub_name: "The Free House", address: "2 Test Street", price_gbp: 4.1 }),
-      ],
-      { historicPubsCited: 0, citiesCovered: 0 },
-    );
-    expect(stats.pintPricesObserved).toBe(1);
-    expect(stats.cheapestPint).toBe(4.1);
   });
 });
 

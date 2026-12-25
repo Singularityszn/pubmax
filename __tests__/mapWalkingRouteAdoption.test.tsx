@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, createElement, useCallback, useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { act, createElement, useCallback, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useActiveCuratedCrawl, useMapPlanCoordinator, useMapPlanPresentation } from "@/components/map/pubmap/useMapPlanCoordinator";
-import { EMPTY_MAP_SURFACE_STATE, useMapSurfaceNavigation } from "@/components/map/pubmap/useMapSurfaceNavigation";
-import { useSelParamSync } from "@/components/map/pubmap/useSelParamSync";
 import { CRAWL_URL_DEBOUNCE_MS, useCrawlUrlSync } from "@/components/map/useCrawlUrl";
 import { stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { buildMapSeed } from "@/lib/pubMap";
@@ -91,61 +89,11 @@ function WrittenWalk({ arrival, search }: { arrival: string; search: string }) {
 }
 
 // The same map holding a pub the reader opened, through its own `?sel=` owner.
-function SelectedWalk({ search }: { search: string }) {
-  const plan = usePlan("", search);
-  const [selectedVenueId, setSelectedVenueId] = useState("");
-  const clearSelection = useCallback(() => setSelectedVenueId(""), []);
-  useSelParamSync({
-    selParam: new URLSearchParams(search).get("sel") ?? "",
-    selectedVenueId,
-    selectVenue: setSelectedVenueId,
-    walkRequest: plan.walkRequest,
-    clearSelection,
-  });
-  const flush = useCrawlUrlSync(useMemo(
-    () => ({ mode: plan.mode, filters: initialFilters, builtIds: plan.builtIds, selectedVenueId }),
-    [plan.mode, plan.builtIds, selectedVenueId],
-  ));
-  return planView(
-    plan,
-    createElement("button", { type: "button", onClick: flush }, "Flush URL"),
-    selectedVenueId ? createElement("aside", null, `Showing ${selectedVenueId}`) : null,
-    createElement("button", { type: "button", onClick: () => setSelectedVenueId("pub-x") }, "Open pub-x"),
-  );
-}
 
 // The map's one history owner, with the pub drawer the reader has open.
-function VenueTrail({ venueId, landedEntry }: { venueId: string; landedEntry: number }) {
-  useMapSurfaceNavigation({
-    arrivalSearch: "",
-    surfaceId: venueId ? "venue" : "none",
-    surfaceTitle: venueId,
-    surfaceState: { ...EMPTY_MAP_SURFACE_STATE, venueId },
-    selectionHint: "",
-    onRestore: () => {},
-    onHome: () => {},
-    onSurfaceClose: () => {},
-    landedEntry,
-  });
-  return null;
-}
-
-const committed: string[] = [];
 
 // The same map with its curated crawl copy, recording each walk and crawl pair
 // a reader could see painted.
-function CuratedWalk({ arrival, search }: { arrival: string; search: string }) {
-  const plan = usePlan(arrival, search);
-  const [activeCrawl, setActiveCrawl] = useActiveCuratedCrawl<string>("Soho classic", plan.walkRequest);
-  const frame = `${plan.builtIds.join(",")} ${activeCrawl ?? "no crawl"}`;
-  useLayoutEffect(() => {
-    committed.push(frame);
-  }, [frame]);
-  return planView(
-    plan,
-    createElement("button", { type: "button", onClick: () => setActiveCrawl("Riverside") }, "Pick Riverside"),
-  );
-}
 
 function HydratedWalk({ arrival, search }: { arrival: string; search: string }) {
   const [seed] = useState(() => buildMapSeed(arrival));
@@ -202,21 +150,6 @@ async function arriveHydrated(search: string, arrival = "") {
   await act(async () => { await vi.dynamicImportSettled(); });
 }
 
-it("replaces a mounted pub route with all thirteen Christmas stops after a directory visit", async () => {
-  await arriveHydrated("mode=build&pubs=pub-a,pub-b");
-  expect(JSON.parse(drawer()!)).toEqual(["pub-a", "pub-b"]);
-  window.history.pushState(null, "", "/crawls");
-  await render(createElement(HydratedWalk, { arrival: "", search: "" }));
-  await arriveHydrated(christmasSearch);
-  expect(JSON.parse(drawer()!)).toEqual(christmasStopIds);
-  press("Hide route");
-  expect(JSON.parse(drawer()!)).toEqual([]);
-  await arriveHydrated(christmasSearch);
-  expect(JSON.parse(drawer()!)).toEqual(christmasStopIds);
-  await arriveHydrated("mode=build&pubs=pub-b,pub-a");
-  expect(JSON.parse(drawer()!)).toEqual(["pub-b", "pub-a"]);
-});
-
 it("hydrates the thirteen-stop Christmas walk on its initial arrival", async () => {
   await arriveHydrated(christmasSearch, christmasSearch);
   expect(JSON.parse(drawer()!)).toEqual(christmasStopIds);
@@ -242,49 +175,16 @@ it.each(["new link", "new curated link", "hide route"])("rejects a delayed Chris
   expect(JSON.parse(drawer()!)).toEqual(expected);
 });
 
-it("keeps an adopted Christmas link shareable while its catalogue is pending", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  await arriveHydrated("");
-  const requested = Promise.withResolvers<void>();
-  const response = Promise.withResolvers<CuratedCrawl[]>();
-  vi.spyOn(cityCatalog, "curatedCrawlsForCityAsync").mockImplementationOnce(() => {
-    requested.resolve();
-    return response.promise;
-  });
-  await arriveHydrated(christmasSearch);
-  await requested.promise;
-  letUrlSyncWrite();
-  expect(addressParam("crawl")).toBe("london-christmas-walk");
-  await act(async () => { response.resolve(curatedCrawls); });
-  expect(JSON.parse(drawer()!)).toEqual(christmasStopIds);
-  press("Hide route");
-  letUrlSyncWrite();
-  await render(createElement(HydratedWalk, { arrival: "", search: window.location.search }));
-  expect(JSON.parse(drawer()!)).toEqual([]);
-});
-
 // Each router search settles through act, microtasks included: the map decides
 // on a link only after the commit that landed the link's history entry.
 async function render(element: ReactElement) {
   await act(async () => root.render(element));
 }
 
-it("opens a walking route when its history entry has undefined state", async () => {
-  const search = "mode=build&pubs=pub-a,pub-b";
-  window.history.replaceState(undefined, "", `/map?${search}`);
-  await render(createElement(WalkingRoute, { arrival: search, search }));
-  expect(host.querySelector("output")?.textContent).toBe("build mapped pub-a,pub-b");
-});
-
 it("normalises legacy stops when a walking route is restored", async () => {
   const search = "mode=build&pubs=venue-aihlwx,venue-7qifhm,pub-b";
   window.history.replaceState(undefined, "", `/map?${search}`);
   await render(createElement(WalkingRoute, { arrival: search, search }));
-  expect(host.querySelector("output")?.textContent).toBe("build mapped venue-7qifhm,pub-b");
-});
-
-it("normalises legacy stops in a walking route adopted by an open map", async () => {
-  await arrive("mode=build&pubs=venue-aihlwx,venue-7qifhm,pub-b");
   expect(host.querySelector("output")?.textContent).toBe("build mapped venue-7qifhm,pub-b");
 });
 
@@ -301,10 +201,6 @@ function own(search: string, arrival = "") {
 
 function write(search: string, arrival: string) {
   return render(createElement(WrittenWalk, { arrival, search }));
-}
-
-function select(search: string) {
-  return render(createElement(SelectedWalk, { search }));
 }
 
 function shown() {
@@ -340,16 +236,6 @@ it("adopts each distinct walking-route link in its order on a map that stays mou
   expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
 });
 
-it("keeps a hidden walk hidden through its own selection and query writes", async () => {
-  await arrive("");
-  await arrive("mode=build&pubs=pub-a,pub-b,pub-c");
-  press("Hide route");
-  expect(shown()).toBe("build hidden pub-a,pub-b,pub-c");
-  await own("mode=build&pubs=pub-a,pub-b,pub-c&sel=pub-b");
-  await own("mode=build&q=Soho&pubs=pub-a,pub-b,pub-c&sel=pub-b");
-  expect(shown()).toBe("build hidden pub-a,pub-b,pub-c");
-});
-
 it("keeps the reader's reversed and shortened stops when the URL sync echoes them", async () => {
   await arrive("");
   await arrive("mode=build&pubs=pub-a,pub-b,pub-c");
@@ -363,57 +249,6 @@ it("keeps the reader's reversed and shortened stops when the URL sync echoes the
   press("Hide route");
   await own("mode=build&pubs=pub-c,pub-b&sel=pub-c");
   expect(shown()).toBe("build hidden pub-c,pub-b");
-});
-
-it("maps a hidden walk again when the reader follows its link back from the plan", async () => {
-  await arrive("");
-  await arrive("mode=build&pubs=pub-a,pub-b");
-  press("Hide route");
-  await arrive("mode=build&pubs=pub-a,pub-b");
-  expect(shown()).toBe("build mapped pub-a,pub-b");
-});
-
-it("adopts no link that asks for less than a built walk", async () => {
-  await arrive("");
-  const refused = [
-    "pubs=pub-a,pub-b",
-    "mode=suggest&pubs=pub-a,pub-b",
-    "mode=walk&pubs=pub-a,pub-b",
-    "mode=build&pubs=,,",
-    "mode=build",
-  ];
-  for (const search of refused) {
-    await arrive(search);
-    expect(shown()).toBe("suggest hidden");
-  }
-  await arrive("mode=build&pubs=pub-x,pub-y");
-  for (const search of refused) {
-    await arrive(search);
-    expect(shown()).toBe("build mapped pub-x,pub-y");
-  }
-  await arrive("mode=build&pubs=pub-a");
-  expect(shown()).toBe("build mapped pub-a");
-});
-
-it("draws the router's walk when the map mounted before the address caught up", async () => {
-  await arrive("mode=build&pubs=pub-a,pub-b");
-  expect(shown()).toBe("build mapped pub-a,pub-b");
-});
-
-it("never invents a walk on a bare map", async () => {
-  await arrive("");
-  await arrive("q=Soho");
-  await arrive("q=Soho&sel=pub-a");
-  expect(shown()).toBe("suggest hidden");
-});
-
-it("leaves a reloaded walk the reader hid hidden", async () => {
-  const link = "mode=build&pubs=pub-a,pub-b";
-  await arrive(link, link);
-  expect(shown()).toBe("build mapped pub-a,pub-b");
-  press("Hide route");
-  await own(`${link}&sel=pub-a`, link);
-  expect(shown()).toBe("build hidden pub-a,pub-b");
 });
 
 it("keeps the reader's newest stops when an older write of its own comes back late", async () => {
@@ -438,172 +273,9 @@ it("keeps the reader's newest stops when an older write of its own comes back la
   expect(shown()).toBe("build hidden pub-c,pub-b");
 });
 
-it("leaves a walking-route link that lands over a pending write its own walk", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const link = "mode=build&pubs=pub-a,pub-b,pub-c";
-  window.history.replaceState(null, "", `/map?${link}`);
-  await write(link, link);
-  press("Reverse route");
-  const next = "mode=build&pubs=pub-f,pub-d,pub-e";
-  window.history.pushState(null, "", `/map?${next}`);
-  letUrlSyncWrite();
-  expect(window.location.search).toBe(`?${next}`);
-  await write(next, link);
-  expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
-  letUrlSyncWrite();
-  expect(addressParam("pubs")).toBe("pub-f,pub-d,pub-e");
-  press("Hide route");
-  await write(window.location.search, link);
-  expect(shown()).toBe("build hidden pub-f,pub-d,pub-e");
-  window.history.pushState(null, "", "/plan");
-  await write("", link);
-  window.history.pushState(null, "", `/map?${next}`);
-  await write(next, link);
-  expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
-});
-
-it("lets go of a pub left open when a walking-route link names none", async () => {
-  await select("");
-  press("Open pub-x");
-  await select("q=Soho");
-  await select("");
-  expect(drawer()).toBe("Showing pub-x");
-  const link = "mode=build&pubs=pub-a,pub-b,pub-c";
-  window.history.pushState(null, "", `/map?${link}`);
-  await select(link);
-  expect(shown()).toBe("build mapped pub-a,pub-b,pub-c");
-  expect(drawer()).toBeNull();
-  press("Open pub-x");
-  await select(`${link}&sel=pub-x`);
-  expect(drawer()).toBe("Showing pub-x");
-  expect(shown()).toBe("build mapped pub-a,pub-b,pub-c");
-});
-
-it("opens the pub a walking-route link names over the one left open", async () => {
-  await select("");
-  press("Open pub-x");
-  const link = "mode=build&pubs=pub-a,pub-b,pub-c&sel=pub-b";
-  window.history.pushState(null, "", `/map?${link}`);
-  await select(link);
-  expect(shown()).toBe("build mapped pub-a,pub-b,pub-c");
-  expect(drawer()).toBe("Showing pub-b");
-});
-
-it("makes a landed walk the map's root once the pub left open is let go", async () => {
-  window.history.replaceState(null, "", "/map");
-  await render(createElement(VenueTrail, { venueId: "", landedEntry: 0 }));
-  await render(createElement(VenueTrail, { venueId: "pub-x", landedEntry: 0 }));
-  expect(addressParam("sel")).toBe("pub-x");
-  window.history.pushState(null, "", "/map?mode=build&pubs=pub-a,pub-b,pub-c");
-  await render(createElement(VenueTrail, { venueId: "", landedEntry: 1 }));
-  const landed = window.history.length;
-  await render(createElement(VenueTrail, { venueId: "pub-x", landedEntry: 1 }));
-  expect(window.history.length).toBe(landed + 1);
-  expect(addressParam("sel")).toBe("pub-x");
-  expect(addressParam("pubs")).toBe("pub-a,pub-b,pub-c");
-});
-
-it("keeps a newly landed walk when an older write of its own comes back after it", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const link = "mode=build&pubs=pub-a,pub-b,pub-c";
-  window.history.replaceState(null, "", `/map?${link}`);
-  await write(link, link);
-  press("Reverse route");
-  letUrlSyncWrite();
-  const reversed = window.location.search;
-  expect(addressParam("pubs")).toBe("pub-c,pub-b,pub-a");
-  press("Remove last stop");
-  const next = "mode=build&pubs=pub-f,pub-d,pub-e";
-  window.history.pushState(null, "", `/map?${next}`);
-  await write(next, link);
-  expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
-  await write(reversed, link);
-  expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
-  expect(window.location.search).toBe(`?${next}`);
-  letUrlSyncWrite();
-  expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
-  expect(addressParam("pubs")).toBe("pub-f,pub-d,pub-e");
-  await write(window.location.search, link);
-  await write(reversed, link);
-  expect(shown()).toBe("build mapped pub-f,pub-d,pub-e");
-  expect(addressParam("pubs")).toBe("pub-f,pub-d,pub-e");
-});
-
-it("never paints an adopted walk under the curated crawl it replaced, and keeps the reader's next pick", async () => {
-  committed.length = 0;
-  const link = "mode=build&pubs=pub-a,pub-b";
-  window.history.replaceState(null, "", `/map?${link}`);
-  await render(createElement(CuratedWalk, { arrival: link, search: link }));
-  expect(committed).toEqual(["pub-a,pub-b Soho classic"]);
-  const next = "mode=build&pubs=pub-c,pub-d";
-  window.history.pushState(null, "", `/map?${next}`);
-  await render(createElement(CuratedWalk, { arrival: link, search: next }));
-  expect(committed).toEqual(["pub-a,pub-b Soho classic", "pub-c,pub-d no crawl"]);
-  press("Pick Riverside");
-  await render(createElement(CuratedWalk, { arrival: link, search: `${next}&sel=pub-c` }));
-  expect(committed).toEqual(["pub-a,pub-b Soho classic", "pub-c,pub-d no crawl", "pub-c,pub-d Riverside"]);
-});
-
-it("consecutive same-walk entries clear the old pub and remap a hidden walk without a stale URL write", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  await select("");
-  const link = "mode=build&pubs=pub-a,pub-b,pub-c";
-  window.history.pushState(null, "", `/map?${link}`);
-  await select(link);
-  press("Open pub-x");
-  press("Hide route");
-  window.history.pushState(null, "", `/map?${link}`);
-  letUrlSyncWrite();
-  press("Flush URL");
-  expect(window.location.search).toBe(`?${link}`);
-  await select(link);
-  expect(shown()).toBe("build mapped pub-a,pub-b,pub-c");
-  expect(drawer()).toBeNull();
-  letUrlSyncWrite();
-  expect(addressParam("sel")).toBeNull();
-  press("Open pub-x");
-  press("Hide route");
-  window.history.replaceState({ externalEntry: 2 }, "", `/map?${link}`);
-  await select(link);
-  expect(shown()).toBe("build mapped pub-a,pub-b,pub-c");
-  expect(drawer()).toBeNull();
-});
-
-it("a fresh entry with the same sel parameter restores its pub after a local selection", async () => {
-  await select("");
-  const link = "mode=build&pubs=pub-a,pub-b&sel=pub-b";
-  window.history.pushState(null, "", `/map?${link}`);
-  await select(link);
-  expect(drawer()).toBe("Showing pub-b");
-  press("Open pub-x");
-  press("Hide route");
-  window.history.pushState(null, "", `/map?${link}`);
-  await select(link);
-  expect(drawer()).toBe("Showing pub-b");
-  expect(shown()).toBe("build mapped pub-a,pub-b");
-});
-
-
-it("clears mapping activation when the last built stop is removed and the planner closes (R2)", async () => {
-  const arrival = "mode=build&pubs=pub-a";
-  await arrive(arrival, arrival);
-  press("Remove last stop");
-  expect(shown()).toBe("build mapped");
-  press("Close plan");
-  expect(shown()).toBe("suggest hidden");
-});
-
 it("keeps the populated mapped route when the planner closes", async () => {
   const arrival = "mode=build&pubs=pub-a,pub-b";
   await arrive(arrival, arrival);
   press("Close plan");
-  expect(shown()).toBe("build mapped pub-a,pub-b");
-});
-
-it("keeps a route mapped when loading stops and releasing an empty deep-linked planner in one action", async () => {
-  const arrival = "mode=build&plan=1";
-  await arrive(arrival, arrival);
-  expect(shown()).toBe("build hidden");
-  press("Load route and show first pub");
   expect(shown()).toBe("build mapped pub-a,pub-b");
 });

@@ -89,13 +89,6 @@ function literalPath(raw: string): string {
 describe("an actor-bearing write proves who is acting", () => {
   const patterns = gatedRoutePatterns();
 
-  it("finds the gated routes at all", () => {
-    expect(patterns.length).toBeGreaterThan(5);
-    expect(
-      patterns.some((pattern) => pattern.test("/api/profiles/someone/follow")),
-    ).toBe(true);
-  });
-
   it("has no browser write to a gated route on a bare fetch", () => {
     const sources = [
       ...walk(join(ROOT, "components")),

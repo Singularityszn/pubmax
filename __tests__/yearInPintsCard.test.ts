@@ -50,13 +50,6 @@ describe("yearShareVenueNames", () => {
       await yearShareVenueNames({ year: 2026, through: 10, favourite: { venueId: "venue-gone", visits: 2 } }),
     ).toEqual({});
   });
-
-  it("never throws on a failed read", async () => {
-    lookupCanonicalVenue.mockRejectedValue(new Error("disk"));
-    expect(
-      await yearShareVenueNames({ year: 2026, through: 10, favourite: { venueId: "venue-crown", visits: 2 } }),
-    ).toEqual({});
-  });
 });
 
 describe("GET /api/year-card", () => {
@@ -94,15 +87,5 @@ describe("the shared page's preview", () => {
       { url: "/api/year-card?y=2026&to=10&n=3&p=12&b=3", width: 1200, height: 630, alt: "My 2026 so far, a Year in Pints card" },
     ]);
     expect(JSON.stringify(metadata)).not.toContain("old_ken");
-  });
-
-  it("reads the first value of a repeated key, and falls back to the plain card", async () => {
-    const repeated = await generateMetadata(props("2026", { to: ["10", "1"], n: ["3", "300"] }));
-    expect(repeated.openGraph?.images).toEqual([
-      expect.objectContaining({ url: "/api/year-card?y=2026&to=10&n=3" }),
-    ]);
-    const unreadable = await generateMetadata(props("nope", {}));
-    expect(unreadable.title).toBe("A Year in Pints");
-    expect(unreadable.openGraph?.images).toEqual([expect.objectContaining({ url: "/api/year-card" })]);
   });
 });

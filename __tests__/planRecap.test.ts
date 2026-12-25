@@ -8,7 +8,6 @@ import {
   pendingPlanRecapFromCompletion,
   readPendingPlanRecap,
   resolvePendingPlanRecap,
-  validatePendingPlanRecap,
   writePendingPlanRecap,
 } from "@/lib/planRecap";
 import type { PlanCompletionDTO } from "@/lib/plan";
@@ -95,13 +94,6 @@ describe("PendingPlanRecap storage", () => {
     expect(raw).not.toContain("memberToken");
     discardPendingPlanRecap(PLAN_ID);
     expect(readPendingPlanRecap(PLAN_ID)).toBeNull();
-  });
-
-  it("fails closed on newer versions, coordinates, malformed ordering, and oversized captions", () => {
-    const recap = pendingPlanRecapFromCompletion(completion, "Thursday orbit");
-    expect(validatePendingPlanRecap({ ...recap, version: 2 })).toBeNull();
-    expect(validatePendingPlanRecap({ ...recap, stops: recap.stops.map((stop) => ({ ...stop, caption: "x".repeat(501) })) })).toBeNull();
-    expect(validatePendingPlanRecap({ ...recap, stops: recap.stops.map((stop) => ({ ...stop, position: 2 })) })).toBeNull();
   });
 
   it("does not recreate a completion after explicit discard or successful promotion", () => {

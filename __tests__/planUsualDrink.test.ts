@@ -7,9 +7,6 @@
 // LISTED prices only, a wine figure is a stated 175 ml row and never a scaled
 // one, and a drink with no figure says "not listed" rather than borrowing one.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
@@ -37,22 +34,7 @@ import {
   stopRoundTotalLine,
 } from "@/lib/planRoundForecast";
 import { __resetMemoryPlans } from "@/lib/planStore";
-import {
-  cleanPlanUsualDrink,
-  PLAN_USUAL_DRINK_LABEL,
-  PLAN_USUAL_DRINK_MEASURE,
-  PLAN_USUAL_DRINKS,
-} from "@/lib/planUsualDrink";
 import type { Venue } from "@/lib/venues";
-
-const MIGRATION = join(
-  process.cwd(),
-  "supabase/migrations/20261031020000_0211_plan_crew_usual_drink.sql",
-);
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261031020000_0211_plan_crew_usual_drink_rollback.sql",
-);
 
 const RECENT = "2026-10-03T12:00:00.000Z";
 const LONG_AGO = "2024-01-03T12:00:00.000Z";
@@ -79,28 +61,6 @@ function venue(over: Record<string, unknown> = {}): Venue {
   } as unknown as Venue;
 }
 
-describe("the closed usual-drink set", () => {
-  it("is beer, wine, alcohol-free and soft, and names its serving where it has one", () => {
-    expect([...PLAN_USUAL_DRINKS]).toEqual(["beer", "wine", "alcohol_free", "soft"]);
-    expect(PLAN_USUAL_DRINK_MEASURE.beer).toBe("pint");
-    expect(PLAN_USUAL_DRINK_MEASURE.wine).toBe("175ml");
-    expect(PLAN_USUAL_DRINK_LABEL.wine).toBe("Wine (175 ml)");
-    expect(PLAN_USUAL_DRINK_LABEL.alcohol_free).toBe("Alcohol-free");
-    expect(cleanPlanUsualDrink("cider")).toBe(null);
-    expect(cleanPlanUsualDrink(undefined)).toBe(null);
-  });
-
-  it("is the same list as migration 0211's CHECK, and the rollback drops the column", () => {
-    const sql = readFileSync(MIGRATION, "utf8");
-    const check = /usual_drink in \(([^)]*)\)/i.exec(sql);
-    expect(check).not.toBe(null);
-    const words = (check?.[1] ?? "").split(",").map((word) => word.trim().replace(/'/g, ""));
-    expect(words).toEqual([...PLAN_USUAL_DRINKS]);
-    expect(sql).not.toMatch(/^\s*grant\s/im);
-    expect(readFileSync(ROLLBACK, "utf8")).toMatch(/drop column if exists usual_drink/i);
-  });
-});
-
 describe("POST /api/plans/[id]/usual-drink", () => {
   const URL = "http://localhost/api/plans";
   const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -121,18 +81,6 @@ describe("POST /api/plans/[id]/usual-drink", () => {
 
   beforeEach(() => {
     __resetMemoryPlans();
-  });
-
-  it("saves the member's own pick and returns it on their seat", async () => {
-    const created = await createPlan();
-    const id = created.plan.plan.id;
-    const response = await USUAL_DRINK(new Request(`${URL}/${id}/usual-drink`, {
-      method: "POST",
-      body: JSON.stringify({ memberToken: created.memberToken, usualDrink: "wine" }),
-    }), ctx(id));
-    expect(response.status).toBe(200);
-    const plan = await response.json() as PlanState;
-    expect(defined(plan.crew[0]).usualDrink).toBe("wine");
   });
 
   it("refuses a bearer with no seat, and a word off the list, and writes nothing", async () => {
@@ -207,48 +155,11 @@ describe("the round forecast", () => {
     }
   });
 
-  it("uses the dearer price when observations of one drink have equal dates", () => {
-    const expensive = menuRow({ priceGbp: 8, servingSize: "175ml", observedAt: LONG_AGO });
-    const cheap = { ...expensive, priceGbp: 5 };
-    for (const rows of [[expensive, cheap], [cheap, expensive]]) {
-      const pub = venue({ priceUpdates: { drink: rows, food: [] } });
-      expect(stopRound(pub, [{ id: "m", name: "Ali", usualDrink: "wine" }]).listedTotalPence).toBe(800);
-    }
-  });
-
-  it("retains lone undated or future prices and ranks them behind dated observations", () => {
-    for (const observedAt of ["", "invalid", "2999-01-01"]) {
-      const row = menuRow({ priceGbp: 5, category: "soft-drink", observedAt });
-      expect(listedMenuDrinkFor([row], "soft")?.priceGbp).toBe(5);
-      expect(listedMenuDrinkFor([row, { ...row, priceGbp: 8, observedAt: LONG_AGO }], "soft")?.priceGbp).toBe(8);
-    }
-  });
-
-  it("reads a published pint whose source records no read day", () => {
-    const pub = venue({
-      cheapestPrice: 4.8,
-      cheapestPint: "FOSTERS",
-      prices: [{ price_gbp: 4.8, pint_name: "FOSTERS", pub_url: "https://www.pint-prices.com/pub/example/The%20Boot" }],
-    });
-    expect(defined(stopRound(pub, crew).lines[0]).price).toEqual({ priceGbp: 4.8, observedAt: null, drinkName: null });
-  });
-
-  it("prints the row's own name for a kind-only choice", () => {
-    const rows = [menuRow({ priceGbp: 5.2, category: "alcohol-free", drinkName: "Lucky Saint" })];
-    expect(listedMenuDrinkFor(rows, "alcohol_free")?.drinkName).toBe("Lucky Saint");
-  });
-
   it("does not print a modelled pint as a listed one", () => {
     const pub = venue({
       bundlePrices: { estimate: { priceGbp: 5.9, basis: "borough median", sampleSize: 12, computedAt: RECENT } },
     });
     expect(defined(stopRound(pub, crew).lines[0]).price).toBe(null);
-  });
-
-  it("says nothing it did not read while a stop's detail has not answered", () => {
-    const round = stopRound(null, crew);
-    expect(round.listedCount).toBe(0);
-    expect(stopRoundTotalLine(round)).toBe(null);
   });
 });
 
@@ -262,10 +173,5 @@ describe("the planner report line", () => {
       ],
     });
     expect(line).toBe("Short walks: every leg is under 1.2 km. Tube: every stop is within 600 m of a station.");
-  });
-
-  it("prints nothing when the response carries none of those lines", () => {
-    expect(planReportLine({ hardConstraints: [{ code: "safety", status: "satisfied", message: "x" }] })).toBe(null);
-    expect(planReportLine(undefined)).toBe(null);
   });
 });

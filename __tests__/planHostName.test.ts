@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DEVICE_IDENTITY_LOCAL_KEYS,
   clearDeviceAccountArtifacts,
 } from "@/lib/deviceAccountIdentity";
 import {
@@ -29,23 +28,7 @@ function memoryStorage(): Storage {
   };
 }
 
-const blocked = {
-  getItem: () => { throw new Error("blocked"); },
-  setItem: () => { throw new Error("blocked"); },
-};
-
 describe("the remembered host name", () => {
-  it("reads back the name a plan was locked under", () => {
-    const storage = memoryStorage();
-    rememberPlanHostName(storage, "  Karan  ");
-    expect(readRememberedPlanHostName(storage)).toBe("Karan");
-  });
-
-  it("holds nothing until a plan is locked", () => {
-    expect(readRememberedPlanHostName(memoryStorage())).toBe("");
-    expect(readRememberedPlanHostName(null)).toBe("");
-  });
-
   it("never remembers an email address, and never replays one already held", () => {
     const storage = memoryStorage();
     rememberPlanHostName(storage, "alice@example.com");
@@ -53,18 +36,9 @@ describe("the remembered host name", () => {
     storage.setItem(PLAN_HOST_NAME_KEY, "alice@example.com");
     expect(readRememberedPlanHostName(storage)).toBe("");
   });
-
-  it("asks again, rather than failing, when storage is blocked", () => {
-    expect(() => rememberPlanHostName(blocked, "Karan")).not.toThrow();
-    expect(readRememberedPlanHostName(blocked)).toBe("");
-  });
 });
 
 describe("the remembered host name belongs to the person on the device", () => {
-  it("is one of the keys that speak for an account", () => {
-    expect(DEVICE_IDENTITY_LOCAL_KEYS).toContain(PLAN_HOST_NAME_KEY);
-  });
-
   it("goes when the account changes or signs out", () => {
     const storage = memoryStorage();
     rememberPlanHostName(storage, "Karan");

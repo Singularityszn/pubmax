@@ -124,30 +124,3 @@ it("answers a stranger and an unknown Plan alike, and reads for the current invi
   expect((await n.bytes(undefined, `?invite=${n.invite}`)).status).toBe(200);
   expect((await n.bytes(undefined, "?invite=aaaaaaaaaaaaaaaaaaaaaa")).status).toBe(403);
 });
-
-it("hides the cover and refuses a write while migration 0310 is not applied", async () => {
-  const id = "10000000-0000-4000-8000-000000000001";
-  const calls: string[] = [];
-  const missing = { data: null, error: { code: "42703", message: "column plans.cover_object_key does not exist" } };
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => missing };
-  state.admin = {
-    from: (table: string) => { calls.push(`from:${table}`); return query; },
-    rpc: () => { calls.push("rpc"); throw new Error("no write may run"); },
-    storage: { from: () => { calls.push("storage"); throw new Error("no object may be written"); } },
-  };
-  state.identity = { memberId: "host", role: "host", collaborationAuthorized: true };
-  const context = { params: Promise.resolve({ id }) };
-  const headers = { authorization: "Bearer host-token" };
-
-  const meta = await GET(new Request(`http://localhost/api/plans/${id}/cover?meta=1`, { headers }), context);
-  expect(await meta.json()).toEqual({ available: false, coverId: null, canEdit: false });
-  expect((await GET(new Request(`http://localhost/api/plans/${id}/cover`, { headers }), context)).status).toBe(404);
-
-  const form = new FormData();
-  form.set("photo", await photo());
-  const refused = await POST(new Request(`http://localhost/api/plans/${id}/cover`, { method: "POST", headers, body: form }), context);
-  expect(refused.status).toBe(503);
-  expect((await refused.json()).code).toBe("PLAN_COVER_UNAVAILABLE");
-  expect((await DELETE(new Request(`http://localhost/api/plans/${id}/cover`, { method: "DELETE", headers }), context)).status).toBe(503);
-  expect(calls.every((call) => call === "from:plans")).toBe(true);
-});

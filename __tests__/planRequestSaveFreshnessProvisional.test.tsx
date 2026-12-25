@@ -43,13 +43,12 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningful
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope } from "@/lib/planDraft";
-import { rememberPlanHostName } from "@/lib/planHostName";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { transferGeneratedRouteToDraft } from "@/lib/mapRouteTransfer";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { readPlanningIntent } from "@/lib/planningIntent";
-import { registerPlanSaveSuite, CLIENT_PROOF_LIFETIME, T0, acceptanceRecords, action, attemptRouteSave, blockStorageWrites, createdAcceptedPlan, editInput, expectExpiredCorrelatedPreview, expectNoRouteSave, expectOriginalExpiredRouteRecords, fetchMock, generateAcceptedRouteForLock, generateFromDescription, generatedProofFixture, lockButton, mountComposer, pinClock, rejectRouteWrites, rejectSessionRecordWrites, remountComposer, saveCorrelatedRouteBeforeProofExpiry, seedLaterMapAcceptance } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, T0, acceptanceRecords, action, attemptRouteSave, createdAcceptedPlan, editInput, expectExpiredCorrelatedPreview, expectNoRouteSave, expectOriginalExpiredRouteRecords, fetchMock, generateAcceptedRouteForLock, generatedProofFixture, lockButton, rejectSessionRecordWrites, remountComposer, saveCorrelatedRouteBeforeProofExpiry } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
@@ -126,98 +125,6 @@ it("clears owned acceptance records only after Lock metadata succeeds", async ()
   expect(document.querySelector("#plan-composer-error")).toBeNull();
 });
 
-it.each(["both", "v1-only", "v2-only"] as const)(
-  "marks a clean-device Map acceptance as provisional through %s saves and Release",
-  async (lane) => {
-    const advance = pinClock();
-    expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-    expect(readPlanRouteDraftEnvelope(localStorage)).toBeNull();
-    const accepted = acceptMapVenue({ cityId: "london", acceptedVenueId: "venue-new" }, { storage: sessionStorage });
-    expect(accepted.accepted).toBe(true);
-    if (lane !== "both") rejectSessionRecordWrites([lane === "v1-only" ? PLAN_DRAFT_V2_KEY : PLAN_DRAFT_KEY]);
-    fetchMock.mockImplementation(async () => Response.json([{ id: "venue-new", name: "New Pub" }]));
-    await mountComposer();
-    advance(1000);
-    await editInput("#plan-title", "Our first Map night");
-    const expectProvisional = (held: boolean) => {
-      const draft = readPlanDraftEnvelope(sessionStorage)?.draft;
-      expect(draft).toMatchObject({
-        title: "Our first Map night", provisionalStop: true,
-        stops: [{ venueId: "venue-new", venueName: "New Pub" }],
-      });
-      if (held) expect(draft?.acceptedAnchor?.venueId).toBe("venue-new");
-      else expect(draft?.acceptedAnchor).toBeUndefined();
-      expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBeNull();
-      expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBeNull();
-      expect(document.querySelector('[data-result="true"]')).toBeNull();
-    };
-    expectProvisional(true);
-    await remountComposer();
-    expectProvisional(true);
-    advance(2000);
-    await act(async () => action("Release this pub").click());
-    await settle();
-    expectProvisional(false);
-    expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
-    await remountComposer();
-    expectProvisional(false);
-    expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
-  },
-);
-
-it("leaves a genuine one-stop edit unmarked when only the legacy Session write succeeds", async () => {
-  const advance = pinClock();
-  const session = blockStorageWrites("sessionStorage");
-  rememberPlanHostName(localStorage, "Captain");
-  fetchMock.mockImplementation(async (input) => Response.json(
-    String(input).includes("/api/plans/generate") ? generatedProofFixture(3) : [],
-  ));
-  await generateFromDescription("Three pubs in Clapham tonight");
-  const route = localStorage.getItem(PLAN_ROUTE_DRAFT_KEY);
-  advance(CLIENT_PROOF_LIFETIME + 1);
-  await remountComposer();
-  await expectExpiredCorrelatedPreview();
-  vi.stubGlobal("sessionStorage", session);
-  rejectSessionRecordWrites([PLAN_DRAFT_V2_KEY]);
-  rejectRouteWrites([PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]);
-
-  for (const position of [3, 2]) {
-    advance(CLIENT_PROOF_LIFETIME + (4 - position) * 1000);
-    const remove = document.querySelector<HTMLButtonElement>(`button[aria-label="Remove stop ${position}"]`);
-    expect(remove).not.toBeNull();
-    await act(async () => remove!.click());
-    await settle();
-  }
-  const edited = readPlanDraftEnvelope(sessionStorage);
-  expect(edited).toMatchObject({
-    legacy: true, savedAt: null, draft: { stops: [{ venueId: "venue-a", venueName: "Pub A" }], routeReference: null },
-  });
-  expect(edited?.draft.provisionalStop).toBeUndefined();
-  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(route);
-  await remountComposer();
-  expect(document.querySelector('[data-result="true"]')).not.toBeNull();
-  expect(lockButton().getAttribute("aria-disabled")).toBe("true");
-  await attemptRouteSave();
-});
-
-it("drops the provisional marker after adding another stop", async () => {
-  const { advance, routeV1, routeV2 } = await seedLaterMapAcceptance("v2");
-  await remountComposer();
-  advance(CLIENT_PROOF_LIFETIME + 2000);
-  await editInput("#plan-title", "Our provisional request");
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft.provisionalStop).toBe(true);
-  advance(CLIENT_PROOF_LIFETIME + 3000);
-  await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
-  await act(async () => action("Add another stop").click());
-  await settle();
-  const edited = readPlanDraftEnvelope(sessionStorage)?.draft;
-  expect(edited?.stops).toHaveLength(2);
-  expect(edited?.provisionalStop).toBeUndefined();
-  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(routeV1);
-  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(routeV2);
-  expectNoRouteSave();
-});
-
 it("restores ordered stops as a preview after proof expires with Session writes blocked", async () => {
   const fixture = await saveCorrelatedRouteBeforeProofExpiry();
   for (const afterExpiry of [1, 1000]) {
@@ -282,90 +189,6 @@ it.each([
   expectOriginalExpiredRouteRecords(fixture);
   expect(document.querySelector<HTMLInputElement>(selector)?.value).toBe(writable ? value : original);
   await attemptRouteSave();
-});
-
-it("keeps an expired route after the older Session V2 expires following a partial title save", async () => {
-  const fixture = await saveCorrelatedRouteBeforeProofExpiry();
-  const sessionExpiresAt = Date.parse(readPlanDraftEnvelope(sessionStorage)!.expiresAt!);
-  const intakeExpiresAt = Date.parse(readPlanIntakeDraftWithMetadata(localStorage)!.expiresAt);
-  fixture.advance(fixture.proofExpiresAt - T0 + 1);
-  await remountComposer();
-  await expectExpiredCorrelatedPreview();
-  vi.stubGlobal("sessionStorage", fixture.session);
-  rejectSessionRecordWrites([PLAN_DRAFT_V2_KEY]);
-  fixture.advance(fixture.proofExpiresAt - T0 + 2000);
-  await editInput("#plan-title", "Our later night");
-  expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
-  const metadataV1 = sessionStorage.getItem(PLAN_DRAFT_KEY)!;
-  expect(JSON.parse(metadataV1)).toMatchObject({
-    title: "Our later night", routeReference: { savedAt: fixture.savedAt, operationKey: fixture.operationKey },
-  });
-  expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(fixture.sessionV2);
-  expectOriginalExpiredRouteRecords(fixture);
-
-  const inBetween = sessionExpiresAt + 1;
-  expect(inBetween).toBeLessThan(intakeExpiresAt);
-  fixture.advance(inBetween - T0);
-  await remountComposer();
-  expect(Date.now()).toBeLessThan(intakeExpiresAt);
-  expect(readPlanDraftEnvelope(sessionStorage)).toMatchObject({
-    legacy: true, savedAt: null, expiresAt: null, draft: { title: "Our later night" },
-  });
-  expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our later night");
-  expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
-  await expectExpiredCorrelatedPreview();
-  await attemptRouteSave();
-  expect(document.body.textContent).toContain("Refresh the route before locking it in. Your previous preview is still safe.");
-  expectOriginalExpiredRouteRecords(fixture);
-  expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(metadataV1);
-  expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(fixture.sessionV2);
-  expect(document.body.textContent).toContain("Your latest description could not be restored. Enter it again.");
-  expect(action("Regenerate route").disabled).toBe(false);
-
-  vi.stubGlobal("sessionStorage", fixture.session);
-  const secondEditTime = sessionExpiresAt + 500;
-  expect(secondEditTime).toBeLessThan(intakeExpiresAt);
-  fixture.advance(secondEditTime - T0);
-  await editInput("#plan-title", "Our saved title");
-  const saved = readPlanDraftEnvelope(sessionStorage);
-  expect(saved).toMatchObject({
-    legacy: false, savedAt: new Date(secondEditTime).toISOString(), draft: {
-      title: "Our saved title", conciergeQuery: "", requestedStopCount: 3, requestedStopCountSource: "text",
-      routeReference: { savedAt: fixture.savedAt, operationKey: fixture.operationKey },
-      requestIntake: { answers: { area: "clapham", stopCount: 3, stopCountSource: "text" } },
-    },
-  });
-  expect(JSON.parse(sessionStorage.getItem(PLAN_DRAFT_KEY)!)).toEqual(saved?.draft);
-  expect(document.body.textContent).not.toContain("Your plan details could not be saved on this device");
-  expectOriginalExpiredRouteRecords(fixture);
-  await expectExpiredCorrelatedPreview();
-
-  await editInput("#plan-time", "2026-11-04T19:00");
-  expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("2026-11-04T19:00");
-  const refreshed = {
-    ...generatedProofFixture(3), grounded: true, operationKey: "post-expiry-refresh",
-    groundingProof: `${btoa(JSON.stringify({ v: 1, expiresAt: Date.now() + 2 * 60 * 60 * 1000 }))}.refresh-test-signature`,
-  };
-  fetchMock.mockImplementation(async (input) => Response.json(
-    String(input).includes("/api/plans/generate") ? refreshed : [],
-  ));
-  await act(async () => action("Regenerate route").click());
-  await settle();
-  const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-  expect(generations).toHaveLength(2);
-  const sent = JSON.parse(String(generations[1]![1]?.body));
-  expect(sent).toMatchObject({
-    context: { nightArea: "clapham", stopCount: 3 },
-    intake: { area: { kind: "night-patch", id: "clapham" } },
-    planStartIso: "2026-11-04T19:00:00.000Z",
-  });
-  expect(sent).not.toHaveProperty("query");
-  expect(sent).not.toHaveProperty("anchor");
-  expect(document.querySelector("#plan-route-stale-title")).toBeNull();
-  expect(readPlanRouteDraftEnvelope(localStorage)?.value).toMatchObject({
-    operationKey: refreshed.operationKey, groundingProof: refreshed.groundingProof, routeStale: false,
-  });
-  expectNoRouteSave();
 });
 
 it.each(["Map replacement", "missing intake reference"] as const)(

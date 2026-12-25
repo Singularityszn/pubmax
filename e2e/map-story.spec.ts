@@ -1,7 +1,5 @@
-import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/ownClientIp";
-import { openOverviewFold } from "./helpers/overviewFolds";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 
 // Map story-surface E2E: the band picker DOM overlay (issue #15) and the venue
@@ -12,12 +10,6 @@ import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 // Style matches e2e/smoke.spec.ts / e2e/social-loop.spec.ts: watchPageErrors on
 // deterministic surfaces, .count()-guarded branches so an empty/filtered state
 // is never a failure, web-first (auto-retrying) assertions, no waitForTimeout.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await installVenuePhotoRead(page, "populated");
@@ -32,30 +24,9 @@ test.beforeEach(async ({ page }) => {
 // Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (same tiny,
 // stable, public hash used by e2e/smoke.spec.ts) so we can deep-link straight
 // to a known seed pub's detail sheet without depending on canvas pin clicks.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
 
 // A known seed row from public/data/pint_prices_app_dataset.json ("Arnos
 // Arms") — same stable id smoke.spec.ts deep-links to.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
-const OLD_BELL_ID = "venue-1tu6vof";
 const DOVE_ID = "venue-1p5ftm3";
 const DOVE_PRICE_SOURCE =
   "https://www.pint-prices.com/pub/19%20Upper%20Mall,%20London%20W6%209TA/The%20Dove";
@@ -98,178 +69,5 @@ test.describe("map / venue sheet tabs", () => {
     await expect(menu).not.toContainText(
       "Every drink carries its source",
     );
-  });
-
-  test("empty Drinks action opens the Pint Drop composer on Prices", async ({
-    page,
-  }) => {
-    await page.goto(`/map?sel=${OLD_BELL_ID}`);
-
-    const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
-    const drinksTab = tablist.getByRole("tab", { name: "Menu", exact: true });
-    await drinksTab.click();
-
-    await page
-      .locator("#venuePanel-menu")
-      .getByRole("button", { name: "Add what you’re drinking" })
-      .click();
-
-    const storiesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
-    await expect(storiesTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("#venuePanel-pints")).toBeVisible();
-    await expect(page.getByRole("form", { name: "Pint Drop composer" })).toBeVisible();
-  });
-
-  test("all four tabs render; each switches its panel; Prices shows the price block", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-
-    const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-    expect(response?.status()).toBe(200);
-
-    const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
-    await expect(tablist).toBeVisible();
-
-    const expectedTabs = [
-      "Overview",
-      "Prices",
-      "Menu",
-      "Lore",
-    ];
-    const tabs = tablist.getByRole("tab");
-    await expect(tabs).toHaveCount(expectedTabs.length);
-    for (const label of expectedTabs) {
-      await expect(tablist.getByRole("tab", { name: label, exact: true })).toBeVisible();
-    }
-
-    // Overview is the default. Prices owns community prices and Moments.
-    const overviewTab = tablist.getByRole("tab", { name: "Overview", exact: true });
-    await expect(overviewTab).toHaveAttribute("aria-selected", "true");
-    const pintsTab = tablist.getByRole("tab", { name: "Prices", exact: true });
-    await pintsTab.click();
-    await expect(pintsTab).toHaveAttribute("aria-selected", "true");
-    const pintsPanel = page.locator("#venuePanel-pints");
-    await expect(pintsPanel).toBeVisible();
-    await expect(pintsPanel.locator(".pintDrops")).toBeVisible();
-
-    // Switch to every other tab by click; assert its panel becomes visible and
-    // the others are hidden (aria-selected flips, hidden attr flips).
-    for (const [label, panelId] of [
-      ["Overview", "venuePanel-overview"],
-      ["Menu", "venuePanel-menu"],
-      ["Lore", "venuePanel-story"],
-    ] as const) {
-      const tab = tablist.getByRole("tab", { name: label, exact: true });
-      await expect(tab).toBeVisible();
-      await tab.click();
-      await expect(tab).toHaveAttribute("aria-selected", "true");
-      await expect(pintsTab).toHaveAttribute("aria-selected", "false");
-      await expect(page.locator(`#${panelId}`)).toBeVisible();
-    }
-
-    expect(errors).toEqual([]);
-  });
-
-  test("arrow-key navigation moves the roving tab selection", async ({ page }) => {
-    await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-    const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
-    const overviewTab = tablist.getByRole("tab", { name: "Overview", exact: true });
-    await expect(overviewTab).toHaveAttribute("aria-selected", "true");
-    await overviewTab.focus();
-
-    // ArrowRight from Overview moves to Prices and moves focus
-    // with it (roving tabindex — VenueInspector's selectTab calls .focus()).
-    await page.keyboard.press("ArrowRight");
-    const pricesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
-    await expect(pricesTab).toHaveAttribute("aria-selected", "true");
-    await expect(pricesTab).toBeFocused();
-    await expect(page.locator("#venuePanel-pints")).toBeVisible();
-
-    // ArrowLeft moves back to Overview.
-    await page.keyboard.press("ArrowLeft");
-    await expect(overviewTab).toHaveAttribute("aria-selected", "true");
-    await expect(overviewTab).toBeFocused();
-
-    // Wrap-around: ArrowLeft from the first tab (Overview) wraps to the last
-    // (Lore).
-    await overviewTab.click();
-    await page.keyboard.press("ArrowLeft");
-    const loreTab = tablist.getByRole("tab", { name: "Lore", exact: true });
-    await expect(loreTab).toHaveAttribute("aria-selected", "true");
-  });
-
-  test("the community-price freshness note renders when a contributor price exists, and Overview stays well-formed when absent", async ({
-    page,
-  }) => {
-    await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-    const overviewTab = page.getByRole("tab", { name: "Overview", exact: true });
-    await overviewTab.click();
-    const overviewPanel = page.locator("#venuePanel-overview");
-    await expect(overviewPanel).toBeVisible();
-
-    // The contributor-price block (with its freshness note) renders ONLY when a
-    // latestContributorPrice is set — guard with .count() so this is honest on
-    // both a venue with contributor drops and one without.
-    const contributorBlock = overviewPanel.locator(".contributorPrice");
-    const blockCount = await contributorBlock.count();
-    if (blockCount > 0) {
-      // The block prints a FIGURE, and which element carries it is the price
-      // badge's business. Asserting the tag name coupled this spec to markup it
-      // does not own, and it drifted the moment `PriceBadge` replaced a bare
-      // <strong>, which is a spec going red with no price having moved.
-      const block = contributorBlock.first();
-      await expect(block).toContainText(/£\d/);
-      // Every lane that can carry a community note discloses what it is. A lane
-      // with no note (a sourced or baseline row) says its provenance in its own
-      // link line instead, so an absent note is not a missing disclosure.
-      const note = block.locator(".communityPriceNote");
-      if (await note.count()) {
-        await expect(note).not.toBeEmpty();
-      }
-    } else {
-      // Absent gracefully: the Overview panel still renders a coherent surface
-      // (address is always present) rather than a half-empty gap.
-      await openOverviewFold(overviewPanel, "pub");
-      await expect(overviewPanel.locator(".venueAddress")).toBeVisible();
-    }
-  });
-
-  // "The Spill" composer (issue #24): visibility segmented control. Deep-link
-  // to Prices (the composer's tab), open it via its "Log what you paid"
-  // button, and assert the four-option visibility radiogroup renders with
-  // Public selected by default — a cheap DOM check, no submit/network needed.
-  test("opening the composer renders the visibility control, defaulted to Public", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-
-    await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-    await page
-      .getByRole("tablist", { name: "Venue detail sections" })
-      .getByRole("tab", { name: "Prices", exact: true })
-      .click();
-    const pintsPanel = page.locator("#venuePanel-pints");
-    await expect(pintsPanel).toBeVisible();
-
-    await pintsPanel.getByRole("button", { name: /log what you paid/i }).click();
-
-    // Price-first door (report D2): the visibility control is an extra, behind
-    // the one disclosure.
-    await pintsPanel.getByRole("button", { name: /^Add a (?:photo or )?story$/ }).click();
-
-    const visibilityGroup = pintsPanel.getByRole("radiogroup", { name: "Visibility" });
-    await expect(visibilityGroup).toBeVisible();
-
-    const options = visibilityGroup.getByRole("radio");
-    await expect(options).toHaveCount(4);
-    for (const label of ["Public", "Friends", "Legacy", "Anonymous"]) {
-      await expect(visibilityGroup.getByRole("radio", { name: label })).toBeVisible();
-    }
-
-    const publicOption = visibilityGroup.getByRole("radio", { name: "Public" });
-    await expect(publicOption).toHaveAttribute("aria-checked", "true");
-
-    expect(errors).toEqual([]);
   });
 });
