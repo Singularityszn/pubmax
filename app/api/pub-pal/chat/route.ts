@@ -271,9 +271,8 @@ async function keylessTurn(
     // clarification, refusals and read failures.
     if (answer.cards.length > 0 && !needsReaderPlace(routedAskRequest(query, turns)) && isVenueDiscoveryAnswer(query, turns, answer)) {
       const priorUser = [...turns].reverse().find((turn) => turn.role === "user");
-      const { intent } = await parseConciergeIntent(
+      const intent = parseConciergeIntent(
         refineRoutedAskQuery(query, priorUser?.content, turns.filter((turn) => turn.role === "user").map((turn) => turn.content)),
-        { skipModel: true },
       );
       if (
         intent.mood.length === 0 &&
