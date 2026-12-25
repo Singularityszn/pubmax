@@ -23,7 +23,7 @@ const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:or less|max)\s+(?
 const SUPPORTED_DRINK_SUBJECT = new RegExp(String.raw`^(?:(?:an?|the|each|one|1)\s+)?(?:${PLAN_DRINK_ITEM}|pint\s+of\s+(?:the\s+)?beer)$`, "i");
 const EXPLICIT_ROUTE_BUDGET = new RegExp(String.raw`\b(?:(?:pubs?(?:\s+route)?|bars?|stops?|crawl|route|total|per[ -]person)\s+budget|(?:pubs?|crawl|route)\s+total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
 const ROUTE_BUDGET_PREFIX = new RegExp(String.raw`\b(?:budget|total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
-const ROUTE_LIMIT_SUFFIX = /^\s*(?:(?:or less|max(?:imum)?)\s+)?(?:per[ -](?:person|head)|each|a head|(?:in )?total|altogether|all in)\b/i;
+const ROUTE_LIMIT_SUFFIX = /^\s*(?:(?:or less|max(?:imum)?)\s+)?(?:per[ -](?:person|head)|each|a head|(?:in )?total|altogether|all in|for (?:the |our )?(?:whole |entire )?(?:night|crawl|route|evening))\b/i;
 const ROUTE_LIMIT_PREFIX = new RegExp(String.raw`\b${LIMIT}\s*$`, "i");
 // "a £20 crawl", "£20 pub crawl": the figure names the whole crawl, so it is the
 // route budget (the planner's "£20 crawl" chip, lib/planBudgetCrawl.ts, says it
@@ -135,7 +135,7 @@ export function planPriceLimits(...queries: string[]): {
     for (const amount of planPriceAmounts(query)) {
       if (amount.routeBudget) routePrices.push(amount.pence);
       // Pal reads a bare "£6 max" as a pint cap. "£6 max each" is a route budget above.
-      else if (amount.drink?.supported ?? /^\s*(?:max(?:imum)?|or less)\b/i.test(query.slice(amount.end))) {
+      else if (amount.drink?.supported ?? /^\s*(?:max(?:imum)?|or less)\s*(?:$|[,;.!?])/i.test(query.slice(amount.end))) {
         pintPrices.push(amount.pence);
       }
     }

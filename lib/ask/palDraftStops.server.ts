@@ -33,9 +33,11 @@ type DraftContext = Pick<AskToolContext, "cityId" | "now">;
 const NO_PINT: StopPint = { priceGbp: null, priceKind: null, drink: null };
 
 function draftPrices(query: string): Pick<AskDraftProposal, "showPints" | "pintLimitGbp" | "routeBudgetPence"> {
-  if (!planUsesPintPrices(inferNightContext(query).context)
-    || planPriceAmounts(query).some(({ drink }) => drink && !drink.supported)) return { showPints: false };
+  const amounts = planPriceAmounts(query);
   const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
+  if (!planUsesPintPrices(inferNightContext(query).context)
+    || amounts.some(({ drink }) => drink && !drink.supported)
+    || (amounts.length > 0 && pintCeiling === null && routeBudgetPence === null)) return { showPints: false };
   return {
     ...(pintCeiling !== null ? { pintLimitGbp: pintCeiling } : {}),
     ...(routeBudgetPence !== null ? { routeBudgetPence } : {}),
