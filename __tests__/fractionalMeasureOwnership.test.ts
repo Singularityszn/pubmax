@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { readChainPintPrices } from "@/lib/harvest/chainMenuPrices";
-import { factsFromPage } from "@/lib/harvest/tavilyNightlyPass";
 import {
   decideKeylessUkPriceCandidate,
   findUkPriceCandidates,
@@ -12,8 +11,6 @@ import {
   readVenueDrinkPrices,
 } from "@/lib/harvest/ukPriceCrawl";
 
-const fact = { sourceUrl: "https://example.test/drink-menu.html", seenOn: "2026-10-23" };
-const pint = { drink: "Guinness", size: "pint", sizeDetail: "pint", priceGbp: 6.2, standing: "listed", ...fact };
 const pintRow = { drinkLabel: "Guinness pint", category: "beer", priceGbp: 6.2 };
 const thirds = [
   ["1/3", "one-third"], ["1 / 3", "one-third"], ["⅓", "one-third"],
@@ -32,8 +29,6 @@ describe("serving holds before printed item boundaries", () => {
       expect(readVenueDrinkPrices(html, "html").kept, text).toEqual([]);
       expect(readChainPintPrices(html).kept, text).toEqual([]);
     }
-    expect(factsFromPage(prefix, fact).drinks).toEqual([]);
-    expect(factsFromPage(suffix, fact).drinks).toEqual([]);
   });
 
   it.each([",", ".", ";", ":", "|", "•", "·", "!", "?", " - "])(
@@ -41,7 +36,6 @@ describe("serving holds before printed item boundaries", () => {
     (separator) => {
       const text = `Kernel stout £6.00 (2/3)${separator}Guinness pint £6.20`;
       expect(readVenueDrinkPrices(text).kept).toEqual([]);
-      expect(factsFromPage(text, fact).drinks).toEqual([]);
     },
   );
 
@@ -52,7 +46,6 @@ describe("serving holds before printed item boundaries", () => {
     "Kernel stout £6.00 (2/3) Guinness pint £6.20",
   ])("withholds every figure beside a disputed serving: %s", (text) => {
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it.each(["⅔pint", "2/3pint"])("holds joined %s and the next full pint", (serving) => {
@@ -60,13 +53,11 @@ describe("serving holds before printed item boundaries", () => {
     const html = `<p>${text}</p>`;
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it("holds a trailing pint measure beside a fraction", () => {
     const text = "Kernel stout £6.00 (2/3) Guinness £6.20 pint";
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -74,7 +65,6 @@ describe("serving holds before printed item boundaries", () => {
     "Kernel stout £6.00 (2/3);£6.20",
   ])("withholds both figures when neither item has an independent measure: %s", (text) => {
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it("holds prices beside a leading fraction across lines and blocks", () => {
@@ -84,8 +74,6 @@ describe("serving holds before printed item boundaries", () => {
     const html = `<p>${first}</p><p>${second}</p>`;
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each(["<br>", "<BR />", '<br class="menu-break">'])(
@@ -94,7 +82,6 @@ describe("serving holds before printed item boundaries", () => {
       const html = `<p>Guinness pint £6.20${separator}⅔pint Kernel stout £6.00</p>`;
       expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
       expect(readChainPintPrices(html).kept).toEqual([]);
-      expect(factsFromPage(html, fact).drinks).toEqual([]);
     },
   );
 
@@ -104,7 +91,6 @@ describe("serving holds before printed item boundaries", () => {
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it("withholds a bare parenthesised fraction wrapped inside its priced item", () => {
@@ -113,13 +99,11 @@ describe("serving holds before printed item boundaries", () => {
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it("holds trailing pint evidence beside an unbound wrapped fraction", () => {
     const text = ["Peroni £4.50", "(1/3 pint)", "Guinness £6.20 /pint"].join("\n");
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -127,7 +111,6 @@ describe("serving holds before printed item boundaries", () => {
   ])("holds both named pints beside a fraction's block: %s", (html) => {
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
     const prices = findUkPriceCandidates(pageText(html, true, "html"));
     expect([...readKeylessUkPriceDecisions(html, "html").keys()]).toEqual(prices.map(({ at }) => at));
   });
@@ -136,11 +119,9 @@ describe("serving holds before printed item boundaries", () => {
     const html = "<p>Guinness pint £6.20</p><p>(1/3 pint)</p>";
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
     const wrapped = "<p>Guinness pint £6.20<br>(1/3 pint)</p>";
     expect(readVenueDrinkPrices(wrapped, "html").kept).toEqual([]);
     expect(readChainPintPrices(wrapped).kept).toEqual([]);
-    expect(factsFromPage(wrapped, fact).drinks).toEqual([]);
   });
 
   it.each(["Pub T-shirt", "Guinness T-shirt", "Pint glass", "Souvenir keyring"])(
@@ -149,7 +130,6 @@ describe("serving holds before printed item boundaries", () => {
       const html = `<p>Guinness pint £6.20<br>(1/3 pint)<br>${merchandise} £8.00</p>`;
       expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
       expect(readChainPintPrices(html).kept).toEqual([]);
-      expect(factsFromPage(html, fact).drinks).toEqual([]);
     },
   );
 
@@ -157,7 +137,6 @@ describe("serving holds before printed item boundaries", () => {
     const html = "<p>Guinness pint £6.20<br>(1/3 pint)<br>Madri £6.40</p>";
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -189,7 +168,6 @@ describe("serving holds before printed item boundaries", () => {
     const text = "Peroni £5.20 1 and 2/3 pint";
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readChainPintPrices(`<p>${text}</p>`).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it("holds the explicitly measured pint before an ambiguous fraction", () => {
@@ -197,7 +175,6 @@ describe("serving holds before printed item boundaries", () => {
     const html = "<p>Guinness pint £6.20<br>(1/3 pint)<br>Kernel stout £4.50</p>";
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -225,7 +202,6 @@ describe("serving holds before printed item boundaries", () => {
     for (const text of [`${offer};${plainPint}`, `${plainPint};${offer}`]) {
       expect(readVenueDrinkPrices(text).kept, text).toEqual([]);
       expect(readChainPintPrices(`<p>${text}</p>`).kept, text).toEqual([]);
-      expect(factsFromPage(text, fact).drinks, text).toEqual([]);
     }
   });
 
@@ -236,20 +212,17 @@ describe("serving holds before printed item boundaries", () => {
   ])("holds the line despite a strong separator or next name in %s", (text) => {
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readChainPintPrices(`<p>${text}</p>`).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it.each(["; ", "|"])("holds a pint beside fractional offers separated by %s", (separator) => {
     const text = ["Peroni pint £5.20 2/3 off", "Madri pint 1/3 off £4.40", "Guinness pint £6.20"].join(separator);
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
     expect(readChainPintPrices(`<p>${text}</p>`).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it("holds the pint beside a fraction in a separate HTML block", () => {
     const html = "<p>Guinness pint £6.20</p><p>2/3</p><p>off</p>";
     expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each([".", ". ", ","])(
@@ -258,7 +231,6 @@ describe("serving holds before printed item boundaries", () => {
       const text = `Peroni pint £5.20 1/3 off draught${separator}Guinness pint £6.20`;
       expect(readVenueDrinkPrices(text).kept).toEqual([]);
       expect(readChainPintPrices(`<p>${text}</p>`).kept).toEqual([]);
-      expect(factsFromPage(text, fact).drinks).toEqual([]);
     },
   );
 
@@ -267,14 +239,12 @@ describe("serving holds before printed item boundaries", () => {
     (qualifier) => {
       const text = `Peroni pint £5.20 1/3 off ${qualifier};Guinness pint £6.20`;
       expect(readVenueDrinkPrices(text).kept).toEqual([]);
-      expect(factsFromPage(text, fact).drinks).toEqual([]);
     },
   );
 
   it("holds a digit-led drink after a fractional offer", () => {
     const text = "Peroni pint £5.20 1/3 off draught,1664 Blanc lager pint £6.20";
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -282,42 +252,17 @@ describe("serving holds before printed item boundaries", () => {
     "Guinness pint £6.20, 2/3 discount;£5.20",
   ])("does not recover a price without its own named item: %s", (text) => {
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
   });
 
   it("keeps the existing offer guard when ownership is unclear", () => {
     const text = "Guinness pint £6.20 1/3 discount on Peroni pint £5.20";
     expect(readVenueDrinkPrices(text).kept).toEqual([]);
-    expect(factsFromPage(text, fact).drinks).toEqual([]);
-  });
-
-  it.each(["1 2/3 pint", "1 1 / 3 pint", "1⅔ pint", "1 2/3-pint", "1 2/3 of a pint"])(
-    "rejects the mixed Tavily measure %s",
-    (measure) => {
-      expect(factsFromPage(`Peroni ${measure} £5.20`, fact).drinks).toEqual([]);
-    },
-  );
-
-  it("preserves a named wine and its adjacent glass measure", () => {
-    const text = "House wine 125ml £5.50,175ml £6.50";
-    expect(factsFromPage(text, fact).drinks).toEqual([
-      { drink: "House wine", size: "unstated", sizeDetail: "125ml", priceGbp: 5.5, standing: "listed", ...fact },
-      { drink: "House wine", size: "unstated", sizeDetail: "175ml", priceGbp: 6.5, standing: "listed", ...fact },
-    ]);
-  });
-
-  it("preserves the no-row rule for a bare numeric fraction", () => {
-    expect(factsFromPage("Peroni 2/3 £5.20", fact).drinks).toEqual([]);
-  });
-
-  it("holds a pint on the line with an unnamed fraction", () => {
-    expect(factsFromPage("Guinness pint £6.20, 2/3 pint £5.20", fact).drinks).toEqual([]);
   });
 
   it.each(["|", ".", ";", ",", ":", "•"])(
     "does not recover a nameless pint from across %s",
     (separator) => {
-      expect(factsFromPage(`Guinness pint £6.20${separator}pint £6.00`, fact).drinks).toEqual([pint]);
+      expect(readVenueDrinkPrices(`Guinness pint £6.20${separator}pint £6.00`).kept).toMatchObject([pintRow]);
     },
   );
 });
@@ -327,12 +272,10 @@ describe("whole printed items with wrapped serving evidence", () => {
     const menu = `<p>${fraction}<br>Guinness pint £6.20</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
 
     const separate = `<p>${fraction}</p><p>Guinness pint £6.20</p>`;
     expect(readVenueDrinkPrices(separate, "html").kept).toEqual([]);
     expect(readChainPintPrices(separate).kept).toEqual([]);
-    expect(factsFromPage(separate, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -342,7 +285,6 @@ describe("whole printed items with wrapped serving evidence", () => {
     const menu = `<p>Guinness pint £6.20<br>(1/3 pint)<br>${item} £5.00</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -351,7 +293,6 @@ describe("whole printed items with wrapped serving evidence", () => {
   ])("holds every price beside the serving note in %s", (menu) => {
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -360,14 +301,12 @@ describe("whole printed items with wrapped serving evidence", () => {
   ])("holds both drinks beside an unbound serving note in %s", (menu) => {
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("holds ambiguous drinks and refuses a separate merchandise price", () => {
     const menu = "<p>Guinness pint £6.20<br>(1/3 pint)<br>Madri £6.40, Guinness T-shirt £8.00</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("holds a pint column that shares its row with a named half pint", () => {
@@ -380,7 +319,6 @@ describe("whole printed items with wrapped serving evidence", () => {
     const menu = "<p>(1/3 pint)<br>Guinness pint £6.20; Madri pint £6.20<br>(2/3 pint)</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("carries a drink name to a measure inside its block", () => {
@@ -390,17 +328,12 @@ describe("whole printed items with wrapped serving evidence", () => {
       { drinkLabel: "House Merlot", servingSize: "175ml", category: "wine", priceGbp: 6.5 },
     ]);
     expect(readChainPintPrices(menu).kept).toMatchObject([{ drinkLabel: "Guinness pint", priceGbp: 6.2 }]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([
-      pint,
-      { ...pint, drink: "House Merlot", size: "unstated", sizeDetail: "175ml", priceGbp: 6.5 },
-    ]);
   });
 
   it("does not lend a drink name to an unnamed measure in a separate block", () => {
     const menu = "<p>Guinness</p><p>pint £6.20</p><p>House Merlot</p><p>175ml £6.50</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -409,7 +342,6 @@ describe("whole printed items with wrapped serving evidence", () => {
   ])("does not use a drinks heading as a wrapped name in %s", (menu) => {
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("keeps known and section-scoped wines with their wrapped pairs", () => {
@@ -433,12 +365,10 @@ describe("canonical reader evidence after a printed wrap", () => {
     const menu = `<p>Guinness pint £6.20<br>${qualifier}</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
 
     const separate = `<p>Guinness pint £6.20</p><p>${qualifier}</p>`;
     expect(readVenueDrinkPrices(separate, "html").kept).toEqual([]);
     expect(readChainPintPrices(separate).kept).toEqual([]);
-    expect(factsFromPage(separate, fact).drinks).toEqual([]);
   });
 
   it("preserves an admitted beer name and a price before its pint measure", () => {
@@ -449,7 +379,6 @@ describe("canonical reader evidence after a printed wrap", () => {
     ];
     expect(readVenueDrinkPrices(menu, "html").kept).toMatchObject(expected);
     expect(readChainPintPrices(menu).kept).toMatchObject(expected.map(({ drinkLabel, priceGbp }) => ({ drinkLabel, priceGbp })));
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Camden Hells", priceGbp: 6.3 }, pint]);
     const prices = findUkPriceCandidates(pageText(menu, true, "html"));
     expect([...readKeylessUkPriceDecisions(menu, "html").keys()]).toEqual(prices.map(({ at }) => at));
   });
@@ -460,16 +389,12 @@ describe("canonical reader evidence after a printed wrap", () => {
       { drinkLabel: "House red wine glass", servingSize: "175ml", category: "wine", priceGbp: 6.5 },
     ]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([
-      { ...pint, drink: "House red wine", size: "unstated", sizeDetail: "175ml", priceGbp: 6.5 },
-    ]);
   });
 
   it.each(["Draught Beer:", "On Tap", "Cask Ale:"])("does not use %s as the name of a priced pint", (heading) => {
     const menu = `<p>${heading}<br>pint £6.20</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 });
 
@@ -482,7 +407,6 @@ describe("price-local evidence inside a printed item", () => {
     ];
     expect(readVenueDrinkPrices(menu, "html").kept).toMatchObject(expected);
     expect(readChainPintPrices(menu).kept).toMatchObject(expected.map(({ drinkLabel, priceGbp }) => ({ drinkLabel, priceGbp })));
-    expect(factsFromPage(menu, fact).drinks).toEqual([pint, { ...pint, drink: "Madri", priceGbp: 6.4 }]);
     const prices = findUkPriceCandidates(pageText(menu, true, "html"));
     expect([...readKeylessUkPriceDecisions(menu, "html").keys()]).toEqual(prices.map(({ at }) => at));
   });
@@ -491,7 +415,6 @@ describe("price-local evidence inside a printed item", () => {
     const menu = `<p>Guinness pint £6.20<br>(1/3 pint)<br>Hawkstone £6.40 pint${separator}Madri pint £6.80</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("keeps a wine name, measure and price on three lines in the same item", () => {
@@ -500,32 +423,25 @@ describe("price-local evidence inside a printed item", () => {
       { drinkLabel: "House Merlot", servingSize: "175ml", category: "wine", priceGbp: 6.5 },
     ]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([
-      { ...pint, drink: "House Merlot", size: "unstated", sizeDetail: "175ml", priceGbp: 6.5 },
-    ]);
   });
 
   it("does not recover a wine name for a measure and price in a separate item", () => {
     const menu = "<p>House Merlot</p><p>175ml<br>£6.50</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each(["", "; Madri pint £6.40"])("rejects the product named after its price before %s", (sibling) => {
     const menu = `<p>Guinness pint £6.20<br>(1/3 pint)<br>Guinness 568ml £5.00 commemorative tankard${sibling}</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each(["\n\n", "\r\n \r\n"])("holds a price beside serving evidence across blank paragraphs", (gap) => {
     const separateName = `Guinness${gap}pint £6.20`;
     const separateFraction = `Guinness pint £6.20${gap}(1/3 pint)`;
     expect(readVenueDrinkPrices(separateName).kept).toEqual([]);
-    expect(factsFromPage(separateName, fact).drinks).toEqual([]);
     expect(readVenueDrinkPrices(separateFraction).kept).toEqual([]);
-    expect(factsFromPage(separateFraction, fact).drinks).toEqual([]);
     const withLaterPrice = `${separateFraction}${gap}Madri pint £6.40`;
     const prices = findUkPriceCandidates(pageText(withLaterPrice, true));
     expect([...readKeylessUkPriceDecisions(withLaterPrice).keys()]).toEqual(prices.map(({ at }) => at));
@@ -535,9 +451,7 @@ describe("price-local evidence inside a printed item", () => {
     const wrappedName = "Guinness\npint £6.20";
     const wrappedFraction = "Guinness pint £6.20\n(1/3 pint)";
     expect(readVenueDrinkPrices(wrappedName).kept).toMatchObject([pintRow]);
-    expect(factsFromPage(wrappedName, fact).drinks).toEqual([pint]);
     expect(readVenueDrinkPrices(wrappedFraction).kept).toEqual([]);
-    expect(factsFromPage(wrappedFraction, fact).drinks).toEqual([]);
   });
 });
 
@@ -546,7 +460,6 @@ describe("one admission for each original price", () => {
     const menu = "<p>Guinness pint £6.20<br>(1/3 pint)<br>Guinness 568ml £5.00, commemorative tankard, Camden Hells £6.40</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
     const raw = findUkPriceCandidates(pageText(menu, true, "html"));
     const decisions = readKeylessUkPriceDecisions(menu, "html");
     expect([...decisions.keys()]).toEqual(raw.map(({ at }) => at));
@@ -556,7 +469,6 @@ describe("one admission for each original price", () => {
     const menu = "<p>Guinness pint £6.20 served in a glass</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toMatchObject([pintRow]);
     expect(readChainPintPrices(menu).kept).toMatchObject([{ drinkLabel: "Guinness pint", priceGbp: 6.2 }]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([pint]);
   });
 
   it.each(["Guinness glass 568ml", "Guinness branded glass 568ml"])(
@@ -565,7 +477,6 @@ describe("one admission for each original price", () => {
       const menu = "<p>Guinness pint £6.20<br>(1/3 pint)<br>" + item + " £5.00</p>";
       expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
       expect(readChainPintPrices(menu).kept).toEqual([]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([]);
     },
   );
 
@@ -575,9 +486,6 @@ describe("one admission for each original price", () => {
       const menu = "<p>Guinness pint £6.20 served in a glass<br>" + qualifier + "</p>";
       expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
       expect(readChainPintPrices(menu).kept).toEqual([]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([]);
-      const separate = "<p>Guinness pint £6.20</p><p>" + qualifier + "</p>";
-      expect(factsFromPage(separate, fact).drinks).toEqual([]);
     },
   );
 
@@ -587,7 +495,6 @@ describe("one admission for each original price", () => {
       const menu = "<p>Guinness pint £6.20<br>" + named + "</p>";
       expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
       expect(readChainPintPrices(menu).kept).toEqual([]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([]);
     },
   );
 
@@ -598,7 +505,6 @@ describe("one admission for each original price", () => {
     const menu = "<p>Guinness pint £6.20<br>(1/3 pint)<br>" + item + "</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 });
 
@@ -610,7 +516,6 @@ describe("item evidence and reader policy", () => {
       expect(readVenueDrinkPrices(menu, "html").drops)
         .toEqual(["offer-not-a-menu-price", "offer-not-a-menu-price"]);
       expect(readChainPintPrices(menu).kept).toEqual([]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([]);
     },
   );
 
@@ -618,7 +523,6 @@ describe("item evidence and reader policy", () => {
     const menu = "<p>Peroni pint £6.00<br>Happy hour<br>Guinness pint £6.20; Madri pint £6.40</p>";
     expect(readVenueDrinkPrices(menu, "html").drops).toEqual(Array.from({ length: 3 }, () => "offer-not-a-menu-price"));
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Peroni", priceGbp: 6 }]);
   });
 
   it("retains the original span of a group condition split across an inline break", () => {
@@ -638,7 +542,6 @@ describe("item evidence and reader policy", () => {
       expect(reading.drops).toEqual(["offer-not-a-menu-price"]);
       expect(reading.kept).toMatchObject([{ drinkLabel: "Madri pint", category: "beer", priceGbp: 6.4 }]);
       expect(readChainPintPrices(menu).kept).toMatchObject([{ drinkLabel: "Madri pint", priceGbp: 6.4 }]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
     },
   );
 
@@ -648,7 +551,6 @@ describe("item evidence and reader policy", () => {
     expect(reading.drops).toEqual(["offer-not-a-menu-price", "offer-not-a-menu-price"]);
     expect(reading.kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("keeps the UK contextual offer check beside a fractional discount", () => {
@@ -656,7 +558,6 @@ describe("item evidence and reader policy", () => {
     expect(readVenueDrinkPrices(menu, "html").drops)
       .toEqual(["offer-not-a-menu-price", "offer-not-a-menu-price"]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("does not hide an ordinary offer cue before a different item's proven fraction", () => {
@@ -664,7 +565,6 @@ describe("item evidence and reader policy", () => {
     expect(readVenueDrinkPrices(menu, "html").drops)
       .toEqual(["offer-not-a-menu-price", "offer-not-a-menu-price"]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("keeps the UK offer window when regular prices follow a happy-hour heading", () => {
@@ -689,8 +589,6 @@ describe("item evidence and reader policy", () => {
     const expected = [{ drinkLabel: "Coke / Diet Coke 330ml glass bottle", category: "soft-drink", priceGbp: 3.5 }];
     expect(readVenueDrinkPrices(markdown).kept).toMatchObject(expected);
     expect(readVenueDrinkPrices(html, "html").kept).toMatchObject(expected);
-    expect(factsFromPage(markdown, fact).drinks).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
     const raw = findUkPriceCandidates(pageText(markdown, true));
     expect([...readKeylessUkPriceDecisions(markdown).keys()]).toEqual(raw.map(({ at }) => at));
     expect(readVenueDrinkPrices("Coke / Diet Coke 330ml glass bottle\n\n£3.50").kept).toEqual([]);
@@ -755,7 +653,6 @@ describe("item evidence and reader policy", () => {
     expect(raw).toHaveLength(1);
     expect([...printedPriceLayout(page).prices.keys()]).toEqual(raw.map(({ at }) => at));
     expect([...readKeylessUkPriceDecisions(html).values()]).toEqual([{ drop: "not-verbatim-on-page" }]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -787,7 +684,6 @@ describe("item evidence and reader policy", () => {
     const html = "<p>Guinness pint £6.20<br>" + note + "</p>";
     expect(readVenueDrinkPrices(html, "html").drops).toEqual([reason]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -797,7 +693,6 @@ describe("item evidence and reader policy", () => {
   ])("does not lend food wording from another item in %s", (html) => {
     expect(readVenueDrinkPrices(html, "html").kept).toMatchObject([pintRow]);
     expect(readChainPintPrices(html).kept).toMatchObject([{ drinkLabel: "Guinness pint", priceGbp: 6.2 }]);
-    expect(factsFromPage(html, fact).drinks).toEqual([pint]);
   });
 
   it.each(["happy hour", "happy<br>hour"])(
@@ -808,7 +703,6 @@ describe("item evidence and reader policy", () => {
       expect(reading.kept).toMatchObject([pintRow]);
       expect(reading.drops).toEqual(["offer-not-a-menu-price"]);
       expect(readChainPintPrices(html).kept).toMatchObject([{ drinkLabel: "Guinness pint", priceGbp: 6.2 }]);
-      expect(factsFromPage(html, fact).drinks).toEqual([pint]);
     },
   );
 
@@ -818,13 +712,11 @@ describe("item evidence and reader policy", () => {
     expect(readVenueDrinkPrices(html, "html").drops)
       .toEqual(["fractional-measure-not-a-pint", "offer-not-a-menu-price"]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it("does not let a product described after a break protect a disputed pint", () => {
     const html = "<p>Guinness pint £6.20<br>(1/3 pint)<br>Guinness 568ml £5.00<br>commemorative tankard</p>";
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -837,7 +729,6 @@ describe("item evidence and reader policy", () => {
     const html = "<p>" + body + "</p>";
     expect(readVenueDrinkPrices(html, "html").drops).toEqual(["food-word-nearby"]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
     const [price] = [...printedPriceLayout(printedPageText(html, "html")).prices.values()];
     expect(price).toMatchObject({ label: "Guinness pint" });
   });
@@ -846,7 +737,6 @@ describe("item evidence and reader policy", () => {
     const html = "<p>Served with a burger</p><p>Guinness pint £6.20</p>";
     expect(readVenueDrinkPrices(html, "html").kept).toMatchObject([pintRow]);
     expect(readChainPintPrices(html).kept).toMatchObject([{ drinkLabel: "Guinness pint", priceGbp: 6.2 }]);
-    expect(factsFromPage(html, fact).drinks).toEqual([pint]);
   });
 
   it("keeps a wrapped drink name that begins with When", () => {
@@ -854,14 +744,12 @@ describe("item evidence and reader policy", () => {
     expect(readVenueDrinkPrices(html, "html").kept).toMatchObject([
       { drinkLabel: "When It Rains IPA pint", category: "beer", priceGbp: 6.2 },
     ]);
-    expect(factsFromPage(html, fact).drinks).toEqual([{ ...pint, drink: "When It Rains IPA" }]);
   });
 
   it("checks a discount split across lines before the named price", () => {
     const html = "<p>2/3<br>off<br>Guinness pint £6.20</p>";
     expect(readVenueDrinkPrices(html, "html").drops).toEqual(["fractional-measure-not-a-pint"]);
     expect(readChainPintPrices(html).kept).toEqual([]);
-    expect(factsFromPage(html, fact).drinks).toEqual([]);
   });
 
   it("reports a missing drink category before the food refusal in UK fallback", () => {
@@ -893,7 +781,6 @@ describe("item evidence and reader policy", () => {
       const menu = "<p>Guinness pint £6.20<br>" + fragment + "</p>";
       expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
       expect(readChainPintPrices(menu).kept).toEqual([]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([]);
     },
   );
 
@@ -901,7 +788,6 @@ describe("item evidence and reader policy", () => {
     const menu = "<p>Guinness pint £6.20<br>2/3 pint (extra cold)</p>";
     expect(readVenueDrinkPrices(menu, "html").drops).toEqual(["fractional-measure-not-a-pint"]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each([
@@ -913,7 +799,6 @@ describe("item evidence and reader policy", () => {
       const html = "<p>Guinness pint £6.20<br>" + fragment + "</p>";
       expect(readVenueDrinkPrices(html, "html").drops).toEqual(["fractional-measure-not-a-pint"]);
       expect(readChainPintPrices(html).kept).toEqual([]);
-      expect(factsFromPage(html, fact).drinks).toEqual([]);
     },
   );
 });
@@ -925,7 +810,6 @@ describe("offer boundary corrections", () => {
     const claims = [...printedPriceLayout(page).prices.values()];
     expect(claims.map(({ raw, scopedOffer }) => [raw.at, scopedOffer?.start, scopedOffer?.end]))
       .toEqual([[25, 0, 10], [57, undefined, undefined]]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
   });
 
   it("holds the separate named pint on a fractional discount line", () => {
@@ -934,38 +818,12 @@ describe("offer boundary corrections", () => {
       [drinkLabel, category, priceGbp])).toEqual([]);
     expect(readChainPintPrices(menu).kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp]))
       .toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it("leaves separately delimited offer wording visible to the UK reader", () => {
     const menu = "<p>Peroni pint £5.20, happy hour, only today 2/3 discount; Guinness pint £6.20</p>";
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
     expect(readChainPintPrices(menu).kept).toEqual([]);
-  });
-
-  it("keeps a priced offer heading scoped through children and ends it at the next heading", () => {
-    const menu = "<section><h2>Happy hour: 2 for £10</h2><p>Guinness pint £6.20</p>" +
-      "<h2>Drinks</h2><p>Madri pint £6.40</p></section>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
-  });
-
-  it("ends a priced offer at an inline soft container close", () => {
-    const menu = "<aside><h2>Happy hour: 2 for £10</h2><span>Guinness pint £6.20</span></aside>" +
-      "<span>Madri pint £6.40</span>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
-  });
-
-  it.each(["Guinness pint £6.20 happy hour", "Happy hour Guinness pint £6.20"])(
-    "keeps a priced named heading condition with its own item: %s",
-    (heading) => {
-      const menu = `<section><h2>${heading}</h2><p>Madri pint £6.40</p></section>`;
-      expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
-    },
-  );
-
-  it("keeps a named multi-buy heading as a condition for its children", () => {
-    const menu = "<section><h2>Guinness pint 2 for £10</h2><p>Madri pint £6.40</p></section>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 });
 
@@ -979,36 +837,9 @@ it("keeps a priced offer heading active to the end of its container", () => {
     [page.text.indexOf("£10"), "refused", "Happy hour"],
     [page.text.indexOf("£6.20"), "refused", "Happy hour"],
   ]);
-  expect(factsFromPage(menu, fact).drinks).toEqual([]);
 });
 
 describe("owned offer scope corrections", () => {
-  it.each([
-    "<pre>Regular drinks\nGuinness pint £6.20</pre>",
-    "<pre>Regular beers\nGuinness pint £6.20</pre>",
-    "<h3>Regular drinks</h3><p>Guinness pint £6.20</p>",
-    "<h3>Regular beers</h3><p>Guinness pint £6.20</p>",
-    "<pre>Happy hour\nMadri pint £6.40\nRegular drinks\nGuinness pint £6.20</pre>",
-  ])("retains an enclosing membership condition through %s", (content) => {
-    const menu = `<section><h2>Only for members</h2>${content}</section>`;
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
-  });
-
-  it("ends the preceding condition at a same-level regular heading", () => {
-    const menu = "<section><h2>Only for members</h2><p>Guinness pint £6.20</p>" +
-      "<h2>Regular beers</h2><p>Madri pint £6.40</p></section>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
-  });
-
-  it("ends a local happy-hour condition at regular beers", () => {
-    const menu = "<pre>Happy hour\nGuinness pint £6.20\nRegular beers\nMadri pint £6.40</pre>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
-  });
-
-  it("does not end a local happy-hour condition at cask ale", () => {
-    const menu = "<pre>Happy hour\nGuinness pint £6.20\nCask ale\nMadri pint £6.40</pre>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
-  });
 
   it("holds the line containing a fractional discount colon clause", () => {
     const menu = "<p>Peroni pint £5.20, today only: 2/3 discount; Guinness pint £6.20</p>";
@@ -1016,7 +847,6 @@ describe("owned offer scope corrections", () => {
       [drinkLabel, category, priceGbp])).toEqual([]);
     expect(readChainPintPrices(menu).kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp]))
       .toEqual([]);
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
   });
 
   it.each([",", ":"])("leaves a separate condition before a %s-delimited discount clause", (delimiter) => {
@@ -1033,15 +863,6 @@ describe("owned offer scope corrections", () => {
       const claims = [...printedPriceLayout(page).prices.values()];
       expect(claims.map(({ scopedOffer }) => scopedOffer && page.text.slice(scopedOffer.start, scopedOffer.end)))
         .toEqual(["Happy hour", "Happy hour"]);
-      expect(factsFromPage(menu, fact).drinks).toEqual([]);
-    },
-  );
-
-  it.each(["Guinness pint", "Camden Hells pint", "Mystery pint"])(
-    "keeps the existing named-serving boundary for %s",
-    (item) => {
-      const menu = `<section><h2>Happy hour: ${item} £6.20</h2><p>Madri pint £6.40</p></section>`;
-      expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
     },
   );
 });
@@ -1060,5 +881,48 @@ describe("ordinary non-beer offer checks", () => {
     expect(readVenueDrinkPrices(menu).drops).toEqual([
       "offer-not-a-menu-price", "offer-not-a-menu-price",
     ]);
+  });
+});
+
+describe("offer heading scope", () => {
+  it.each([
+    ["the next heading", "<section><h2>Happy hour: 2 for £10</h2><p>Guinness pint £6.20</p><h2>Drinks</h2><p>Madri pint £6.40</p></section>", false],
+    ["an inline container close", "<aside><h2>Happy hour: 2 for £10</h2><span>Guinness pint £6.20</span></aside><span>Madri pint £6.40</span>", false],
+    ["a heading that prices its own pint", "<section><h2>Guinness pint £6.20 happy hour</h2><p>Madri pint £6.40</p></section>", false],
+    ["a happy hour named pint", "<section><h2>Happy hour: Guinness pint £6.20</h2><p>Madri pint £6.40</p></section>", false],
+    ["a same-level regular heading", "<section><h2>Only for members</h2><p>Guinness pint £6.20</p><h2>Regular beers</h2><p>Madri pint £6.40</p></section>", false],
+    ["regular beers", "<pre>Happy hour\nGuinness pint £6.20\nRegular beers\nMadri pint £6.40</pre>", false],
+    ["nothing after a multi-buy heading", "<section><h2>Guinness pint 2 for £10</h2><p>Madri pint £6.40</p></section>", true],
+    ["nothing at cask ale", "<pre>Happy hour\nGuinness pint £6.20\nCask ale\nMadri pint £6.40</pre>", true],
+  ])("ends the offer at %s", (_boundary, menu, scoped) => {
+    const page = printedPageText(menu, "text", { preserveSourceLines: true });
+    const claims = [...printedPriceLayout(page).prices.values()];
+    expect(claims.map(({ raw, scopedOffer }) => [raw.priceGbp, Boolean(scopedOffer)]).at(-1)).toEqual([6.4, scoped]);
+  });
+});
+
+describe("complete price tokens at item boundaries", () => {
+  const separators = [
+    " ",
+    ...[",", ".", ";", ":", "|", "•", "·", "!", "?"].flatMap((mark) =>
+      [mark, `${mark} `, ` ${mark}`, ` ${mark} `]),
+    " - ", "  -  ", "\t-\t",
+  ];
+
+  it.each([
+    ["£6", "£7", 6, 7],
+    ["£6.2", "£6.4", 6.2, 6.4],
+    ["£6.20", "£6.40", 6.2, 6.4],
+    ["£6.2", "£6.40", 6.2, 6.4],
+  ] as const)("keeps complete %s and %s figures across every separator", (first, second, firstPrice, secondPrice) => {
+    for (const separator of separators) {
+      const line = `Guinness pint ${first}${separator}Madri pint ${second}`;
+      expect(findUkPriceCandidates(line).map((row) => row.priceGbp), line).toEqual([firstPrice, secondPrice]);
+    }
+  });
+
+  it.each(["£6.200", "£6.20.5", "£123", "£6.2x", "£6.20GBP"])("does not split a malformed %s token into a price", (price) => {
+    const line = `Guinness pint ${price}`;
+    expect(findUkPriceCandidates(line), line).toEqual([]);
   });
 });
