@@ -54,7 +54,7 @@ export const PINT_PRICE_CAPS_ASCENDING: readonly PintPriceCap[] = [...PINT_PRICE
 export function pintPriceCapIsActive(currentMaxPrice: number, capMaxPrice: number): boolean {
   return !hasPintPriceCap(capMaxPrice)
     ? !hasPintPriceCap(currentMaxPrice)
-    : Math.abs(currentMaxPrice - capMaxPrice) < 0.01;
+    : Math.round(currentMaxPrice * 100) === Math.round(capMaxPrice * 100);
 }
 
 /**
@@ -105,14 +105,22 @@ export function appliedPintPriceCapScript(): string {
   return `(maxPrice) => (${applyCap.toString()})(maxPrice,${JSON.stringify(PINT_PRICE_CAPS_ASCENDING.map((cap) => cap.maxPrice))},${NO_PINT_PRICE_CAP},${exactPintPriceCap.toString()},${nearestCapIndex.toString()})`;
 }
 
-/** Search can show a limit in pennies. The dial and saved links keep their own steps. */
-export function pintPriceCapsFor(value: number, precision: "dial" | "penny" = "dial"): readonly PintPriceCap[] {
-  if (PINT_PRICE_CAPS.some((entry) => pintPriceCapIsActive(value, entry.maxPrice))) return PINT_PRICE_CAPS;
-  if (precision === "dial" && !exactPintPriceCap(value)) return PINT_PRICE_CAPS;
-  const custom: PintPriceCap = { ...cap(value, nearestPintPriceCap(value).tone), kind: "custom", shortLabel: formatGbp(value) };
-  return [...PINT_PRICE_CAPS, custom].sort((a, b) => b.maxPrice - a.maxPrice);
+/** Only the saved dial uses 10 as its off value. Search can ask for exactly £10. */
+export function pintBudgetChoices(value: number | null, dialOnly = false) {
+  const active = value === null ? ANY_CAP : PINT_PRICE_CAPS.find((entry) =>
+    entry !== ANY_CAP && pintPriceCapIsActive(value, entry.maxPrice));
+  if (active || value === null || (dialOnly && !exactPintPriceCap(value))) {
+    return { options: PINT_PRICE_CAPS, active };
+  }
+  const shortLabel = pintPriceCapFigure(value);
+  const custom: PintPriceCap = {
+    kind: "custom", maxPrice: value, shortLabel, label: `≤ ${shortLabel}`,
+    tone: nearestPintPriceCap(value).tone === "green" ? "green" : "amber",
+  };
+  const prices = [...PINT_PRICE_CAPS.slice(1), custom].sort((a, b) => b.maxPrice - a.maxPrice);
+  return { options: [ANY_CAP, ...prices], active: custom };
 }
 
-export function pintPriceCapsAscendingFor(value: number, precision: "dial" | "penny" = "dial"): readonly PintPriceCap[] {
-  return [...pintPriceCapsFor(value, precision)].sort((a, b) => a.maxPrice - b.maxPrice);
+export function pintPriceCapsFor(value: number): readonly PintPriceCap[] {
+  return pintBudgetChoices(hasPintPriceCap(value) ? value : null, true).options;
 }

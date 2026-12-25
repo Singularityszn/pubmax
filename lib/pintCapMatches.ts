@@ -1,4 +1,4 @@
-import { pintCapQualification as qualifyPintCap, type PintCapSignals } from "@/lib/comparableVenuePint";
+import { pintCapQualification as qualifyPintCap, qualifyPintPrice, type PintCapSignals } from "@/lib/comparableVenuePint";
 export { type PintCapQualification } from "@/lib/comparableVenuePint";
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
@@ -27,12 +27,12 @@ export type PintCapMatches = {
   unknown: number;
 };
 
-export function pintCapMatches(venues: readonly Venue[], maxPrice: number, pintSignals: PintCapSignals | null = null): PintCapMatches | null {
-  if (!hasPintPriceCap(maxPrice)) return null;
+export function pintCapMatches(venues: readonly Venue[], maxPrice: number | null, pintSignals: PintCapSignals | null = null): PintCapMatches | null {
+  if (maxPrice === null) return null;
   let priced = 0;
   let unknown = 0;
   for (const venue of venues) {
-    const qualification = pintCapQualification(venue, maxPrice, pintSignals?.get(venue.id));
+    const qualification = qualifyPintPrice(venue, maxPrice, pintSignals?.get(venue.id), false);
     if (qualification === "unknown") unknown += 1;
     else if (qualification === "match") priced += 1;
   }
@@ -42,7 +42,7 @@ export function pintCapMatches(venues: readonly Venue[], maxPrice: number, pintS
 /** A failed or pending read is missing data, not a zero result, so it gets no summary. */
 export function settledPintCapMatches(
   venues: readonly Venue[],
-  maxPrice: number,
+  maxPrice: number | null,
   reads: { settled: boolean; failed: boolean },
   pintSignals: PintCapSignals | null = null,
 ): PintCapMatches | null {

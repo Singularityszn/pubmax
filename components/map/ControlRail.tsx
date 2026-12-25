@@ -25,8 +25,7 @@ import type { PintCapMatches } from "@/lib/pintCapMatches";
 
 import {
   nearestPintPriceCapIndex,
-  pintPriceCapsAscendingFor,
-  pintPriceCapIsActive,
+  pintBudgetChoices,
   pintPriceCapLabel,
 } from "@/lib/pintPriceCaps";
 import { pubSources, writerProfile } from "@/lib/curation";
@@ -143,10 +142,10 @@ export default function ControlRail({
   const searchPlaceholder = citySearchPlaceholder(cityId, cityDisplayName);
   const showWriterCard = cityId === "london";
   const maxPrice = pintBudgetForControls(filters);
-  const maxPintCaps = pintPriceCapsAscendingFor(maxPrice, maxPrice === filters.maxPrice ? "dial" : "penny");
-  const exactIndex = maxPintCaps.findIndex((cap) => pintPriceCapIsActive(maxPrice, cap.maxPrice));
-  const maxPintCapIndex = exactIndex < 0 ? nearestPintPriceCapIndex(maxPrice) : exactIndex;
-  const maxPintCapLabel = pintPriceCapLabel(maxPrice);
+  const { options, active } = pintBudgetChoices(maxPrice, maxPrice === filters.maxPrice);
+  const maxPintCaps = [...options].reverse();
+  const maxPintCapIndex = active ? maxPintCaps.indexOf(active) : nearestPintPriceCapIndex(filters.maxPrice);
+  const maxPintCapLabel = active?.label ?? pintPriceCapLabel(filters.maxPrice);
   const cheapCount = filteredVenues.filter(
     (venue) => {
       const price = comparableVenuePint(venue);
@@ -325,7 +324,7 @@ export default function ControlRail({
           aria-valuetext={maxPintCapLabel}
           onChange={(event) => {
             const next = maxPintCaps[Number(event.target.value)];
-            if (next) onFiltersChange(withPintBudget(filters, next.maxPrice));
+            if (next && next !== active) onFiltersChange(withPintBudget(filters, next.maxPrice));
           }}
         />
         <PintCapMatchSummary matches={pintCapMatches} />

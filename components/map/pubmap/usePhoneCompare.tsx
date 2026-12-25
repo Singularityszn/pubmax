@@ -106,7 +106,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
       const query = brandId ? next.query : withoutSearchDrinkWords(current.query);
       return {
         ...next,
-        maxPrice: sameBeer ? current.maxPrice : NO_PINT_PRICE_CAP,
+        maxPrice: sameBeer || (view.area && (view.beer || view.anyPint)) ? current.maxPrice : NO_PINT_PRICE_CAP,
         query: keepQuestion ? current.query : query,
       };
     });

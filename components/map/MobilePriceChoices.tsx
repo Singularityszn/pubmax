@@ -5,7 +5,7 @@ import MapKey from "@/components/map/MapKey";
 import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import type { MapPriceLegendModel } from "@/lib/mapPriceLegend";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
-import { pintPriceCapIsActive, pintPriceCapsFor } from "@/lib/pintPriceCaps";
+import { pintBudgetChoices } from "@/lib/pintPriceCaps";
 import { Button } from "@/components/ui/button";
 
 import "./mobileFilterDisclosure.css";
@@ -22,7 +22,7 @@ export default function MobilePriceChoices({
   onClearFilters,
   refinementsActive = false,
 }: {
-  maxPrice: number;
+  maxPrice: number | null;
   legend: MapPriceLegendModel;
   drinkLabel?: string | null;
   matches?: PintCapMatches | null;
@@ -34,6 +34,7 @@ export default function MobilePriceChoices({
   onClearFilters?: () => void;
   refinementsActive?: boolean;
 }) {
+  const { options, active } = pintBudgetChoices(maxPrice);
   const refinements = <>{lead}{children}<MapKey legend={legend} /></>;
   return (
     <div className="mobileMapFilters">
@@ -47,15 +48,15 @@ export default function MobilePriceChoices({
               first segment closed its own box and read as a container in its
               own right (design judgement 2026-08-01, finding 2.4). */}
           <div className="mobilePriceChoicesGroup">
-            {pintPriceCapsFor(maxPrice, "penny").map((cap) => {
-              const on = pintPriceCapIsActive(maxPrice, cap.maxPrice);
+            {options.map((cap) => {
+              const on = cap === active;
               return (
                 <button
                   type="button"
-                  key={cap.maxPrice}
+                  key={cap.label}
                   className={on ? "isActive" : ""}
                   aria-pressed={on}
-                  onClick={() => onMaxPriceChange(cap.maxPrice)}
+                  onClick={() => { if (!on) onMaxPriceChange(cap.maxPrice); }}
                 >
                   {cap.shortLabel}
                 </button>

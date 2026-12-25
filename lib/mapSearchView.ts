@@ -5,7 +5,7 @@ import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
-import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import type { Filters, Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
@@ -53,7 +53,7 @@ export function searchBudgetPence(limit: SearchPriceLimit | null, chosen: number
 
 function pintLimit(query: string): SearchPriceLimit | null {
   const view = readMapSearchView(query);
-  return view.beer || view.anyPint || !view.drink ? view.priceLimit : null;
+  return view.drink && view.drink !== "beer" ? null : view.priceLimit;
 }
 
 export function pintBudgetPence(query: string, maxPrice: number): number | null {
@@ -61,9 +61,9 @@ export function pintBudgetPence(query: string, maxPrice: number): number | null 
   return searchBudgetPence(pintLimit(query), chosen);
 }
 
-export function pintBudgetForControls({ query, maxPrice }: Filters): number {
+export function pintBudgetForControls({ query, maxPrice }: Filters): number | null {
   const pence = pintBudgetPence(query, maxPrice);
-  return pence === null ? NO_PINT_PRICE_CAP : pence / 100;
+  return pence === null ? null : pence / 100;
 }
 
 /** A new price choice replaces the typed one, keeping the drink and place. */
@@ -127,8 +127,8 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
     const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
     if (asked.length === 0) continue;
     const question = readQuestion(asked, true);
-    const pintQuestion = asked.some((word) => PINT_WORDS.has(word));
-    if (!question.beer && !pintQuestion) continue;
+    const asksForPint = asked.some((word) => PINT_WORDS.has(word));
+    if (!question.beer && !asksForPint) continue;
     // "cider" borrows the pint, and a pint price answers no question about cider.
     if (question.nameText || !(question.beer || question.anyPint || question.drink === "wine")) continue;
     return { ...question, nameText: area ? place : "", area };

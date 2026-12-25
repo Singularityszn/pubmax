@@ -52,7 +52,6 @@ const UkNationalBrowseBanner = dynamic(
 import {
 type Venue
 } from "@/lib/venues";
-import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import {
 venueBundlePrices,
 venuePriceLane, venuePriceLanePintGbp,
@@ -1127,7 +1126,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
-  const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
+  const pintLimit = experienceLens === "all" && mapDrinkLensCategory === null ? pintBudgetForControls(filters) : null;
+  const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: namedBeer ? null : pintLimit, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
   const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
@@ -3593,7 +3593,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   });
 
   const mobilePriceChoicesProps = {
-    maxPrice: pintBudgetForControls(filters),
+    maxPrice: pintLimit,
     legend: activePriceLegend,
     drinkLabel: activeLensLabel,
     matches: pintCapMatched,
@@ -3898,7 +3898,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         beerGardenActive={filters.requireBeerGarden}
         outdoorSeatingActive={filters.requireOutdoorSeating} hiddenKinds={hiddenVenueKindCount(venueKindVisibility, experienceLens)}
         savedOnlyActive={savedOnly}
-        priceCap={experienceLens === "all" && mapDrinkLensCategory === null && hasPintPriceCap(filters.maxPrice) ? filters.maxPrice : null}
+        priceCap={pintLimit}
         pin={explorePin && {
           ...explorePin,
           onPlan: explorePin.id && explorePin.isPub && !buildingCrawl

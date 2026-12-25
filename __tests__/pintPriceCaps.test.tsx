@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MapPriceFilterChips from "@/components/map/MapPriceFilterChips";
 import MobilePriceChoices from "@/components/map/MobilePriceChoices";
+import { pintBudgetForControls } from "@/lib/mapSearchView";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
 import {
   nearestPintPriceCap,
@@ -149,6 +150,26 @@ describe("every cap control prints the cap the map applies", () => {
     }
   });
 
+  it.each([
+    ["Guinness in Soho under £6", "£5.99"],
+    ["cheapest pint in Soho up to £10", "£10.00"],
+  ])("selects only the actual limit for %s", (query, figure) => {
+    const filters = { ...initialFilters, query };
+    const legend = mapPriceLegend({
+      kind: "default",
+      renderedState: { priceBands: [{ meaning: "pint", bucket: 0 }], storyColour: null, clusterPrices: false },
+    });
+    const noop = () => undefined;
+    const chips = renderToStaticMarkup(createElement(MapPriceFilterChips, { filters, onFiltersChange: noop, onPicked: noop }));
+    const phone = renderToStaticMarkup(createElement(MobilePriceChoices, { maxPrice: pintBudgetForControls(filters), legend, onMaxPriceChange: noop }));
+    for (const html of [chips, phone]) {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const selected = doc.querySelectorAll('[aria-pressed="true"]');
+      expect(selected).toHaveLength(1);
+      expect(selected[0]?.textContent).toContain(figure);
+    }
+  });
+
   it("lights the one cap the map applies on the slider, the chips and the phone row", async () => {
     const { default: ControlRail } = await import("@/components/map/ControlRail");
     const noop = () => undefined;
@@ -191,7 +212,7 @@ describe("every cap control prints the cap the map applies", () => {
       expect(chips, source).toMatch(new RegExp(`aria-pressed="true"><i[^>]*></i>${capFor?.label}<`));
 
       const phone = renderToStaticMarkup(
-        createElement(MobilePriceChoices, { maxPrice: applied, legend, onMaxPriceChange: noop }),
+        createElement(MobilePriceChoices, { maxPrice: pintBudgetForControls(filters), legend, onMaxPriceChange: noop }),
       );
       expect(phone.match(/aria-pressed="true"/g)?.length, source).toBe(1);
       expect(phone, source).toContain(`aria-pressed="true">${capFor?.shortLabel}<`);

@@ -136,6 +136,16 @@ export function pintCapQualification(
   allowVenueContributor = true,
 ): PintCapQualification {
   if (!hasPintPriceCap(maxPrice)) return "off";
+  return qualifyPintPrice(venue, maxPrice, signal, allowVenueContributor);
+}
+
+/** A resolved threshold is always a real price, including £10 from search. */
+export function qualifyPintPrice(
+  venue: ComparablePintVenue,
+  maxPrice: number,
+  signal?: Parameters<typeof comparableVenuePint>[1],
+  allowVenueContributor = true,
+): PintCapQualification {
   const selected = selectedComparableVenuePint(venue, signal, allowVenueContributor);
   if (!selected) return "not-pint";
   const price = comparablePint(selected);

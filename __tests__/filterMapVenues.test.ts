@@ -163,7 +163,7 @@ describe("filterMapVenues", () => {
       expect(pintCapMatches(shown, 6, signals)).toEqual({ cap: 6, priced: 1, unknown: 1 });
     });
 
-    it.each([[6.5, "£6.50"], [9.5, "£9.50"], [4.5, "£4.50"]] as const)("prints the applied £%s cap rather than a nearby preset", (cap, figure) => {
+    it.each([[6.5, "£6.50"], [9.5, "£9.50"], [10, "£10.00"], [4.5, "£4.50"]] as const)("prints the applied £%s cap rather than a nearby preset", (cap, figure) => {
       const matches = defined(pintCapMatches([under, atCap, over, unknown], cap) ?? undefined);
       expect(pintCapMatchLines(matches).priced).toContainEqual({ figure });
     });
