@@ -4106,7 +4106,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   function renderMapSearchEmptyState() {
     // The city recovery action must not take a local price search to another city.
-    if (localPriceSearch) return null;
+    if (localPriceSearch || mapSearchFieldFocused) return null;
     const visibleMapPinCount =
       visibleVenueState?.cityId === cityId
         ? visibleVenueState.curatedVenueIds.length
