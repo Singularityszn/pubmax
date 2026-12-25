@@ -7,7 +7,7 @@
 import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import { pintBudgetForControls, withPintBudget } from "@/lib/mapSearchView";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
-import { pintBudgetChoices } from "@/lib/pintPriceCaps";
+import { chosenPintBudget, pintBudgetChoices } from "@/lib/pintPriceCaps";
 import type { Filters } from "@/lib/venues";
 
 // The caps are the one shared set (lib/pintPriceCaps.ts): the phone sheet and
@@ -43,7 +43,7 @@ export default function MapPriceFilterChips({
               className={on ? "mapLayersPriceChip isOn" : "mapLayersPriceChip"}
               aria-pressed={on}
               onClick={() => {
-                if (!on) onFiltersChange(withPintBudget(filters, option.maxPrice));
+                if (!on) onFiltersChange(withPintBudget(filters, chosenPintBudget(option)));
                 onPicked();
               }}
             >

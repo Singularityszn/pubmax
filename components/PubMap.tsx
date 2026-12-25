@@ -3597,7 +3597,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     legend: activePriceLegend,
     drinkLabel: activeLensLabel,
     matches: pintCapMatched,
-    onMaxPriceChange: (maxPrice: number) => setFilters((current) => withPintBudget(current, maxPrice)),
+    onMaxPriceChange: (maxPrice: number | null) => setFilters((current) => withPintBudget(current, maxPrice)),
   };
 
   function renderClearDrink() {

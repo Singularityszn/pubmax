@@ -7,7 +7,6 @@ import { filterVenuesByDrinkMax, isDrinkBudgetCapActive } from "@/lib/pourBudget
 import { trustedDrinkLensPrices, type CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
-import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { filterVenues as venuesMatching, initialFilters, type Filters, type Venue } from "@/lib/venues";
 import { nonBeerPourLane, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { PourLaneId } from "@/lib/landingPourData";
@@ -83,7 +82,7 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const capActive = isDrinkBudgetCapActive(activeBudgetPence);
   const onClear = useCallback(() => {
     if (budgetLane === "beer") {
-      setFilters((current) => withPintBudget(current, NO_PINT_PRICE_CAP));
+      setFilters((current) => withPintBudget(current, null));
     } else setDrinkMaxPence(null);
   }, [budgetLane, setDrinkMaxPence, setFilters]);
   const budgetReadStatus = namedServingBudget ? listedStatus : "ready";

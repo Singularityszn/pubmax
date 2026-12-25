@@ -52,7 +52,10 @@ describe("readMapSearchView", () => {
       const raised = withPintBudget(search, 7);
       expect(raised).toMatchObject({ query: `${name} in Soho`, maxPrice: 7 });
       expect(pintBudgetForControls(raised)).toBe(7);
-      expect(withPintBudget(search, initialFilters.maxPrice).query).toBe(`${name} in Soho`);
+      expect(withPintBudget(search, null).query).toBe(`${name} in Soho`);
+      const ten = { ...search, query: `${name} in Soho up to £10` };
+      expect(withPintBudget(ten, 10)).toBe(ten);
+      expect(withPintBudget(ten, null)).toMatchObject({ query: `${name} in Soho`, maxPrice: initialFilters.maxPrice });
     }
     const wine = { ...initialFilters, query: "wine under £6" };
     expect(withPintBudget(wine, 7).query).toBe(wine.query);

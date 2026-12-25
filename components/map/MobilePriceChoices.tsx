@@ -5,7 +5,7 @@ import MapKey from "@/components/map/MapKey";
 import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import type { MapPriceLegendModel } from "@/lib/mapPriceLegend";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
-import { pintBudgetChoices } from "@/lib/pintPriceCaps";
+import { chosenPintBudget, pintBudgetChoices } from "@/lib/pintPriceCaps";
 import { Button } from "@/components/ui/button";
 
 import "./mobileFilterDisclosure.css";
@@ -29,7 +29,7 @@ export default function MobilePriceChoices({
   /** An event action within the additional filters, or above the standalone price controls. */
   lead?: ReactNode;
   children?: ReactNode;
-  onMaxPriceChange: (price: number) => void;
+  onMaxPriceChange: (price: number | null) => void;
   drinkControl?: ReactNode;
   onClearFilters?: () => void;
   refinementsActive?: boolean;
@@ -56,7 +56,7 @@ export default function MobilePriceChoices({
                   key={cap.label}
                   className={on ? "isActive" : ""}
                   aria-pressed={on}
-                  onClick={() => { if (!on) onMaxPriceChange(cap.maxPrice); }}
+                  onClick={() => { if (!on) onMaxPriceChange(chosenPintBudget(cap)); }}
                 >
                   {cap.shortLabel}
                 </button>

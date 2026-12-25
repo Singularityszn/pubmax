@@ -5,7 +5,7 @@ import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
-import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
+import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { Filters, Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
@@ -67,11 +67,11 @@ export function pintBudgetForControls({ query, maxPrice }: Filters): number | nu
 }
 
 /** A new price choice replaces the typed one, keeping the drink and place. */
-export function withPintBudget(current: Filters, maxPrice: number): Filters {
+export function withPintBudget(current: Filters, maxPrice: number | null): Filters {
   const limit = pintLimit(current.query);
   // A selected £5.99 may represent "under £6". A stored dial value rounds to 10p.
-  if (limit && hasPintPriceCap(maxPrice) && pintBudgetForControls(current) === maxPrice) return current;
-  return { ...current, maxPrice, query: limit ? withoutSearchLimit(current.query) : current.query };
+  if (limit && pintBudgetForControls(current) === maxPrice) return current;
+  return { ...current, maxPrice: maxPrice ?? NO_PINT_PRICE_CAP, query: limit ? withoutSearchLimit(current.query) : current.query };
 }
 
 export function withoutSearchLimit(query: string): string {

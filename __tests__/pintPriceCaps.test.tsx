@@ -102,6 +102,9 @@ describe("the rail's max pint slider", () => {
     act(() => root.render(createElement(ControlRail, { ...(props as object), filters: { ...initialFilters, maxPrice: 11 } } as never)));
     expect(slider!.value).toBe(String(PINT_PRICE_CAPS_ASCENDING.length - 1));
     expect(slider!.getAttribute("aria-valuetext")).toBe("≤ £11.00");
+    act(() => root.render(createElement(ControlRail, { ...(props as object), filters: { ...initialFilters, query: "cheapest pint up to £10" } } as never)));
+    expect(slider!.getAttribute("aria-valuetext")).toBe("≤ £10.00");
+    expect(Number(slider!.value)).toBe(Number(slider!.max) - 1);
     act(() => root.render(createElement(ControlRail, props)));
 
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;

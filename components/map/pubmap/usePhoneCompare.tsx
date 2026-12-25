@@ -51,7 +51,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   const drink = namedBeer?.label ?? (pintsOnly ? "pint" : activeLensNoun?.toLowerCase() ?? "drink");
 
   const setBudget = useCallback((pence: number | null) => {
-    if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? NO_PINT_PRICE_CAP : pence / 100));
+    if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? null : pence / 100));
     else setDrinkMaxPence(pence);
     onHome();
   }, [budgetLane, onHome, setDrinkMaxPence, setFilters]);

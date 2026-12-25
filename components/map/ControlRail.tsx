@@ -1,5 +1,6 @@
 "use client";
 
+import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { pintBudgetForControls, withPintBudget } from "@/lib/mapSearchView";
 
 import {
@@ -24,6 +25,7 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
 
 import {
+  chosenPintBudget,
   nearestPintPriceCapIndex,
   pintBudgetChoices,
   pintPriceCapLabel,
@@ -142,7 +144,7 @@ export default function ControlRail({
   const searchPlaceholder = citySearchPlaceholder(cityId, cityDisplayName);
   const showWriterCard = cityId === "london";
   const maxPrice = pintBudgetForControls(filters);
-  const { options, active } = pintBudgetChoices(maxPrice, maxPrice === filters.maxPrice);
+  const { options, active } = pintBudgetChoices(maxPrice, hasPintPriceCap(filters.maxPrice) && maxPrice === filters.maxPrice);
   const maxPintCaps = [...options].reverse();
   const maxPintCapIndex = active ? maxPintCaps.indexOf(active) : nearestPintPriceCapIndex(filters.maxPrice);
   const maxPintCapLabel = active?.label ?? pintPriceCapLabel(filters.maxPrice);
@@ -324,7 +326,7 @@ export default function ControlRail({
           aria-valuetext={maxPintCapLabel}
           onChange={(event) => {
             const next = maxPintCaps[Number(event.target.value)];
-            if (next && next !== active) onFiltersChange(withPintBudget(filters, next.maxPrice));
+            if (next && next !== active) onFiltersChange(withPintBudget(filters, chosenPintBudget(next)));
           }}
         />
         <PintCapMatchSummary matches={pintCapMatches} />

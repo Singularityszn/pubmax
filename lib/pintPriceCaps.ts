@@ -1,12 +1,11 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 
-// All map price controls share this owner. A custom dial value must remain
-// visible as a choice, so controls read pintPriceCapsFor rather than presets alone.
+// The map controls use pintBudgetChoices so a custom limit stays visible.
 
 export type PintPriceCap = {
   kind?: "custom";
-  /** The `Filters.maxPrice` this cap writes. `NO_PINT_PRICE_CAP` is "Any". */
+  /** A typed £10 and Any share the stored number. Read the choice with chosenPintBudget. */
   maxPrice: number;
   /** The full label, for a chip with room for it: "Any", "≤ £5.50". */
   label: string;
@@ -32,6 +31,10 @@ function cap(maxPrice: number, tone: PintPriceCap["tone"]): PintPriceCap {
 }
 
 const ANY_CAP = cap(NO_PINT_PRICE_CAP, "any");
+
+export function chosenPintBudget(choice: PintPriceCap): number | null {
+  return choice === ANY_CAP ? null : choice.maxPrice;
+}
 
 /**
  * The five base caps, loosest first. "Any" leads because it is the one OFF value and

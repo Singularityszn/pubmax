@@ -60,7 +60,7 @@ export function pintCapMatchLines(matches: PintCapMatches): { priced: PintCapMat
     priced,
     unknown: [
       { figure: matches.unknown.toLocaleString("en-GB") },
-      ` ${matches.unknown === 1 ? "pub in the full results has" : "pubs in the full results have"} no comparable pint price. ${matches.unknown === 1 ? "The cap does not exclude it." : "The cap does not exclude them."}`,
+      ` ${matches.unknown === 1 ? "pub in the full results has" : "pubs in the full results have"} no comparable pint price.`,
     ],
   };
 }
