@@ -36,7 +36,9 @@ describe("readMapSearchView", () => {
     expect(readMapSearchView("the cheapest guinness in soho")).toMatchObject({ nameText: "soho", beer: { id: "guinness" }, anyPint: false });
     expect(readMapSearchView("cheapest wine near camden")).toMatchObject({ nameText: "camden", drink: "wine", anyPint: false });
     expect(readMapSearchView("cheap pint camden").area?.name).toBe("Camden");
-    expect(readMapSearchView("the cheapest beer in london")).toMatchObject({ nameText: "", anyPint: true, area: null });
+    expect(readMapSearchView("the cheapest beer in london")).toMatchObject({ nameText: "", anyPint: true, area: null, priceCity: "london" });
+    expect(readMapSearchView("cheapest pint in Soho").priceCity).toBe("london");
+    expect(readMapSearchView("cheapest pint").priceCity).toBeUndefined();
     // No guess at a place the map does not hold.
     for (const query of ["cheapest pint near me", "cheapest pint in vauxhall"]) {
       expect(readMapSearchView(query)).toMatchObject({ nameText: expect.stringContaining("cheapest"), area: null });

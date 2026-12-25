@@ -99,6 +99,8 @@ export type MapSearchView = {
   style?: string;
   /** The London area a pint question is about. A pub's position puts it there, never its name. */
   area: NightArea | null;
+  /** A London-wide question has no area but still asks for London prices. */
+  priceCity?: "london";
   priceLimit: SearchPriceLimit | null;
 };
 
@@ -125,7 +127,7 @@ function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Questio
 }
 
 /** "guinness in soho", "cheap pint camden": a named beer or pint question, then the London area it is about. */
-function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area">) | null {
+function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area" | "priceCity">) | null {
   for (let split = 1; split < words.length; split += 1) {
     const place = words.slice(split).join(" ");
     const area = LONDON_AREAS.get(place);
@@ -136,7 +138,7 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
     const asksForPint = asked.some((word) => PINT_WORDS.has(word));
     if (question.nameText) continue;
     if (!question.beer && !question.style && !question.anyPint && !(asksForPint && question.drink === "wine")) continue;
-    return { ...question, nameText: area ? place : "", area };
+    return { ...question, nameText: area ? place : "", area, priceCity: "london" };
   }
   return null;
 }
@@ -158,7 +160,7 @@ export function readMapSearchView(query: string): MapSearchView {
 
 /** A nearby pint or a pint in the current place can use the map's local prices. */
 export function isLocalPintSearch(view: MapSearchView, place: string | undefined): boolean {
-  if (view.area || view.beer || view.style || (view.drink && view.drink !== "beer")) return false;
+  if (view.priceCity || view.beer || view.style || (view.drink && view.drink !== "beer")) return false;
   const name = place && normalizeSearchText(place);
   const words = view.text ? view.text.split(" ") : [];
   if (view.text === "near me" || view.text.endsWith(" near me")) {

@@ -1132,7 +1132,20 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
-  const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, namedBeer, favoriteBeer, signals: venueSignals, zoneIndex, wholeCity: { ready: !arrival.limitedCoverage && loaded && loadedCityId === cityId, held: venues, add: mergeSlimVenues } });
+  // The place the map is OVER, and whether it is off the curated city.
+  // Base-led chrome: uncovered place, national browse, or pan past cityMaxBounds.
+  const { mapContextName, outsideCuratedBounds, baseLedChrome } = mapPlaceContext({
+    placeArrivalName: arrival.placeName,
+    nationalBrowse: ukNationalBrowse,
+    center: mapViewport.center,
+    city,
+    // mapBounds is null until the canvas publishes its first moveend, which is
+    // the same "a map that has not settled claims no place" rule the area lane
+    // reads. Without it the opening centre answered the question before the
+    // camera had drawn anything.
+    viewportSettled: mapBounds !== null,
+  });
+  const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, namedBeer, favoriteBeer, signals: venueSignals, zoneIndex, wholeCity: { ready: loaded && loadedCityId === cityId, regional: baseLedChrome, held: venues, add: mergeSlimVenues } });
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
     selectedIsCafe: coffeePilot.byId.has(selectedVenueId),
@@ -1254,19 +1267,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       phoneListOrigin,
     );
   }, [cityId, drawnLondonRestaurants, phoneListOrigin, visibleVenueState]);
-  // The place the map is OVER, and whether it is off the curated city.
-  // Base-led chrome: uncovered place, national browse, or pan past cityMaxBounds.
-  const { mapContextName, outsideCuratedBounds, baseLedChrome } = mapPlaceContext({
-    placeArrivalName: arrival.placeName,
-    nationalBrowse: ukNationalBrowse,
-    center: mapViewport.center,
-    city,
-    // mapBounds is null until the canvas publishes its first moveend, which is
-    // the same "a map that has not settled claims no place" rule the area lane
-    // reads. Without it the opening centre answered the question before the
-    // camera had drawn anything.
-    viewportSettled: mapBounds !== null,
-  });
   // The ambient lane describes the MAP. With the map's own venue view in the
   // canvas's place, a road-closure or another-city banner is a claim about
   // something the reader cannot see, and at 1440 it landed straight over the
@@ -2500,7 +2500,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
   const localPints = baseLedChrome && !activeLensPrices && !searchView.beerLabel && isLocalPintSearch(searchView.view, arrival.placeName);
-  const localPriceSearch = localPints || (baseLedChrome && searchView.priceRows !== null && !searchView.view.area);
+  const localPriceSearch = localPints || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
     query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
