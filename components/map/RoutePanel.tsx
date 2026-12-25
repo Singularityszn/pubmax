@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
 import { pinPriceStack } from "@/lib/mapPinPrice";
@@ -33,11 +34,17 @@ import RouteHeader from "@/components/map/route/RouteHeader";
 import RouteMetrics from "@/components/map/route/RouteMetrics";
 import RouteActions from "@/components/map/route/RouteActions";
 import RouteList from "@/components/map/route/RouteList";
+import type { PlanColumnHost } from "@/components/map/route/PlanColumn";
 import CrawlProgressSection from "@/components/map/route/CrawlProgressSection";
 import VenuePicker from "@/components/map/route/VenuePicker";
 import { useRoutePois } from "@/components/map/route/useRoutePois";
 import { useCrawlProgress } from "@/components/map/route/useCrawlProgress";
 import "@/components/map/routePanel.css";
+
+const PlanColumn = dynamic(() => import("@/components/map/route/PlanColumn"), {
+  ssr: false,
+  loading: () => <aside className="routePanel"><p className="description muted" role="status">Opening your plan…</p></aside>,
+});
 
 type RoutePanelProps = {
   mode: CrawlMode;
@@ -71,6 +78,8 @@ type RoutePanelProps = {
    * than under a form and three metric cards (verify-preview-4, J04).
    */
   stopsFirst?: boolean;
+  /** The wide screen's "Your plan", which stands in the list column. */
+  column?: PlanColumnHost;
   originDistanceKm?: number | null;
   onMapRoute: () => void;
   onHideRoute: () => void;
@@ -138,6 +147,7 @@ export default function RoutePanel({
   routeMapped,
   walkingLegs,
   stopsFirst = false,
+  column,
   originDistanceKm,
   onMapRoute,
   onHideRoute,
@@ -256,40 +266,23 @@ export default function RoutePanel({
     />
   );
 
-  return (
-    <aside className="routePanel">
-      <RouteHeader
-        mode={mode}
-        crawlStyle={crawlStyle}
-        crawlName={crawlName}
-        crawlBlurb={crawlBlurb}
-        altStyle={altStyle}
-        onAltStyleChange={onAltStyleChange}
-        drinkLabel={drinkPresentation?.label}
-        linkDrinkSelection={linkDrinkSelection}
-        builtIds={walkIds}
-        searchQuery={searchQuery}
-      />
-
-      {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
-
-      {stopsFirst ? stopsList : null}
-
-      <RouteMetrics
-        summaryTotal={summaryTotal}
-        legSummary={legSummary}
-        pace={pace}
-        journeyTotalMinutes={incomplete ? null : journeyTotalMinutes}
-        journeyLoading={!incomplete && journeyLoading}
-        incomplete={incomplete}
-        routeLength={incomplete ? builtIds.length : route.length}
-        pricedStopCount={pricedStops}
-        stopNoun={stopNoun}
-        routeHeritageCount={routeHeritageCount}
-        routeWaterCount={routeWaterCount}
-        routeWriterCount={routeWriterCount}
-      />
-
+  const header = (
+    <RouteHeader
+      mode={mode}
+      crawlStyle={crawlStyle}
+      crawlName={crawlName}
+      crawlBlurb={crawlBlurb}
+      altStyle={altStyle}
+      onAltStyleChange={onAltStyleChange}
+      drinkLabel={drinkPresentation?.label}
+      linkDrinkSelection={linkDrinkSelection}
+      builtIds={walkIds}
+      searchQuery={searchQuery}
+      untitled={column !== undefined}
+    />
+  );
+  const tools = (
+    <>
       {!incomplete ? <RouteActions
         mode={mode}
         route={route}
@@ -338,6 +331,57 @@ export default function RoutePanel({
           defaultTitle={crawlTitle}
         />
       ) : null}
+    </>
+  );
+
+  if (column) {
+    return (
+      <PlanColumn
+        host={column}
+        route={route}
+        builtIds={builtIds}
+        crawlName={crawlName}
+        crawlBlurb={crawlBlurb}
+        priceNote={drinkCoverageNote}
+        stopPrices={stopPrices}
+        drinkPresentation={drinkPresentation}
+        drinkPrices={drinkPrices}
+        drinkPriceStatus={drinkPriceStatus}
+        legSummary={legSummary}
+        journeyByToIndex={journeyByToIndex}
+        onSelectVenue={onSelectVenue}
+        onRemoveStop={onToggleStop}
+      >
+        {header}
+        {tools}
+      </PlanColumn>
+    );
+  }
+
+  return (
+    <aside className="routePanel">
+      {header}
+
+      {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
+
+      {stopsFirst ? stopsList : null}
+
+      <RouteMetrics
+        summaryTotal={summaryTotal}
+        legSummary={legSummary}
+        pace={pace}
+        journeyTotalMinutes={incomplete ? null : journeyTotalMinutes}
+        journeyLoading={!incomplete && journeyLoading}
+        incomplete={incomplete}
+        routeLength={incomplete ? builtIds.length : route.length}
+        pricedStopCount={pricedStops}
+        stopNoun={stopNoun}
+        routeHeritageCount={routeHeritageCount}
+        routeWaterCount={routeWaterCount}
+        routeWriterCount={routeWriterCount}
+      />
+
+      {tools}
 
       {stopsFirst ? null : stopsList}
 

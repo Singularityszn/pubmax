@@ -4,8 +4,10 @@ import dynamic from "next/dynamic";
 import { MapPinned } from "lucide-react";
 import { Fragment, type ComponentProps, type ReactNode } from "react";
 
+import type { PlanColumnHost } from "@/components/map/route/PlanColumn";
 import CuratedWalkPanel from "@/components/map/route/CuratedWalkPanel";
 import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
+import { DEFAULT_CITY_ID } from "@/lib/cities";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { phonePlannerOrder, plannerDefaultDrinkSelection } from "@/lib/pubMap";
@@ -37,18 +39,20 @@ type MapPlannerPanelProps = {
   phone: Omit<ComponentProps<typeof MobilePlanActivation>, "initialNightArea" | "defaultDrinkSelection" | "currentRoute"> &
     ComponentProps<typeof MobileWalkEntries>;
   controls: ComponentProps<typeof ControlRail>;
-  panel: Omit<ComponentProps<typeof RoutePanel>, "activeVenueId" | "crawlBlurb" | "crawlName" | "crawlId" | "stopsFirst"> & {
+  panel: Omit<ComponentProps<typeof RoutePanel>, "activeVenueId" | "crawlBlurb" | "crawlName" | "crawlId" | "stopsFirst" | "column"> & {
     onClearWalk: () => void;
     titleInSheet: boolean;
     zoneIndex: ZonePintIndex | null;
     selectedWalkStopToken: number;
   };
+  /** Set while a wide screen shows the reader's own plan in the list column. */
+  column?: Omit<PlanColumnHost, "crawl" | "zoneIndex" | "cityId">;
   children: ReactNode;
 };
 
 export default function MapPlannerPanel({
   open, areaPending, mobileViewport, isLondon, activeCrawl, selectedVenue, selectedWalkStopId,
-  experienceLens, filters, phonePlanArea, mapDisplayName, onExit, phone, controls, panel, children,
+  experienceLens, filters, phonePlanArea, mapDisplayName, onExit, phone, controls, panel, column, children,
 }: MapPlannerPanelProps) {
   if (!open) return null;
   if (activeCrawl?.walk) {
@@ -103,7 +107,7 @@ export default function MapPlannerPanel({
   return (
     <>
       {plannerHead}
-      {!mobileViewport ? (
+      {!mobileViewport && !column ? (
         <>
           <button type="button" className="plannerMapButton" onClick={onExit}>
             <MapPinned size={16} aria-hidden="true" />
@@ -123,6 +127,7 @@ export default function MapPlannerPanel({
         crawlName={activeCrawl?.name}
         crawlId={activeCrawl?.id}
         stopsFirst={builtCrawlLeads}
+        column={column && { ...column, crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID }}
       >
         {children}
       </RoutePanel>}
