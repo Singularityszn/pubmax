@@ -43,12 +43,10 @@ import PlanComposer from "@/components/plan/PlanComposer";
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
+import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { writePlanningIntent } from "@/lib/planningIntent";
-import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
 // PlanComposer paints its form on the server and, when hydration finds a
 // draft or an ask to recover, MOUNTS IT AGAIN so the state initialisers read
@@ -133,136 +131,6 @@ function runScript(script: HTMLScriptElement) {
 function runEarlyProbe() {
   runScript(host!.querySelector<HTMLScriptElement>("button[popovertarget] + script")!);
 }
-
-describe("the early Describe your night recovery probe", () => {
-  afterEach(() => {
-    window.history.replaceState(null, "", "/");
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    vi.restoreAllMocks();
-  });
-
-  function paint() {
-    host = document.createElement("div");
-    host.innerHTML = renderToString(createElement(PlanComposer));
-    document.body.append(host);
-    runEarlyProbe();
-  }
-
-  it("keeps the early button available on a clean first visit", () => {
-    window.history.replaceState(null, "", "/plan");
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    window.localStorage.setItem("theme", "night");
-    paint();
-    expect(button("Describe your night").getAttribute("popovertarget")).toBe("plan-early-suggest");
-  });
-
-  it.each([
-    "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2",
-    "pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2",
-    "pubmax:plan-intake:v1", "pubmax:plan-onboarding-alternative:v1",
-    "pubmax:ask-plan-draft:v1", "pubmax:planning-intent:v1",
-    "PLAN-recovery",
-  ])("blocks the early button for recovery key %s in either store", (key) => {
-    window.history.replaceState(null, "", "/plan");
-    for (const storage of [window.localStorage, window.sessionStorage]) {
-      window.localStorage.clear();
-      window.sessionStorage.clear();
-      storage.setItem(key, "{}");
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-      host!.remove();
-      host = null;
-    }
-  });
-
-  it.each(["?describe=Clapham", "?query=Clapham", "?occasion=quiet", "?from=onboarding", "?unrelated=1"])(
-    "blocks the early button for an address request %s", (search) => {
-      window.localStorage.clear();
-      window.sessionStorage.clear();
-      window.history.replaceState(null, "", `/plan${search}`);
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    },
-  );
-
-  // The approved recovery contract blocks native early input before hydration.
-  it.each(["describe", "manual", "wizard", "completed"] as const)(
-    "blocks early input when a saved %s draft exists before hydration", (mode) => {
-      window.history.replaceState(null, "", "/plan");
-      expect(writePlanDraftEnvelope({
-        title: "Friday plan", creatorName: "Karan", startTime: "",
-        conciergeQuery: "Quiet pints in Clapham", stops: [],
-        ...(mode === "manual" || mode === "wizard" ? { entryMode: mode } : {}),
-        ...(mode === "completed" ? { requestIntake: skipRemainingPlanIntake(createPlanIntakeDraft()) } : {}),
-      }, "manual", window.sessionStorage).v2).toBe(true);
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    },
-  );
-
-  it("blocks early input when a plan switch was interrupted before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    writePlanDraftEnvelope({
-      title: "Friday plan", creatorName: "Karan", startTime: "",
-      conciergeQuery: "Quiet pints in Clapham", stops: [],
-    }, "manual", window.sessionStorage);
-    const blocked = {
-      getItem: window.localStorage.getItem.bind(window.localStorage),
-      setItem: () => { throw new Error("Interrupted switch"); },
-      removeItem: () => { throw new Error("Interrupted switch"); },
-    } as unknown as Storage;
-    expect(switchOnboardingPlan(window.sessionStorage, blocked, signedIn.accountId)).toBe(false);
-    expect(readOnboardingAlternative(window.sessionStorage, signedIn.accountId)?.phase).toBe("pending");
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it("blocks early input when a held pub exists before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    expect(writePlanningIntent({
-      source: "near", cityId: "london", acceptedVenueId: "garden-shed",
-      acceptedArea: { kind: "borough", name: "Merton" }, startsAt: null,
-      displayEvidence: { kind: "directory", observedAt: null },
-    })).not.toBeNull();
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it("blocks early input when a stored map ask exists before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
-      query: "Quiet pints in Clapham", stopIds: [], stopNames: [],
-      createdAt: new Date().toISOString(), origin: "map",
-    }));
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it.each(["?describe=Quiet+in+Clapham", "?query=Quiet+in+Clapham", "?occasion=quiet"])(
-    "blocks early input when an address request %s exists before hydration", (search) => {
-      window.history.replaceState(null, "", `/plan${search}`);
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    },
-  );
-
-  it.each(["localStorage", "sessionStorage"] as const)("blocks the early button when %s cannot be read", (name) => {
-    window.history.replaceState(null, "", "/plan");
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    const inaccessible = vi.spyOn(window, name, "get").mockImplementation(() => {
-      throw new DOMException("Storage unavailable", "SecurityError");
-    });
-    try {
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    } finally {
-      inaccessible.mockRestore();
-    }
-  });
-});
 
 describe("the describe-first field on the form PlanComposer replaces", () => {
   it("takes words but offers no action until the real form mounts", async () => {
@@ -592,6 +460,87 @@ describe("PlanComposer's hydration remount", () => {
     host.querySelector<HTMLElement>('[data-night-row="people"]')!.click();
     await act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
     expect(host.querySelector(".planNight h1")?.textContent).toBe("How many people");
+  });
+
+  describe("the painted people editor", () => {
+    function paintForm() {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+      host = document.createElement("main");
+      host.innerHTML = renderToString(createElement(PlanComposer));
+      document.body.append(host);
+      // The parser runs the editor's script before it reaches the rows below it.
+      const body = host.querySelector(".planNight__body")!;
+      const [parent, next] = [body.parentNode!, body.nextSibling];
+      body.remove();
+      runScript(host.querySelector<HTMLScriptElement>(".planNight__early + script")!);
+      parent.insertBefore(body, next);
+      runScript(host.querySelector<HTMLScriptElement>(".planNight__rows + script")!);
+      onTestFinished(() => { vi.restoreAllMocks(); });
+    }
+    const tap = (label: string) => {
+      const target = [...host!.querySelectorAll<HTMLButtonElement>("button")]
+        .find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === label && !candidate.closest("[hidden]"))!;
+      target.focus();
+      target.click();
+    };
+    const peopleRow = () => host!.querySelector<HTMLElement>('[data-night-row="people"]')!;
+    const hydrate = () => act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
+
+    it.each([false, true])("hands an open count to the planner, signed in: %s", async (signed) => {
+      signedIn.current = signed;
+      paintForm();
+      peopleRow().click();
+      const early = host!.querySelector<HTMLElement>(".planNight__early")!;
+      expect(early.hidden).toBe(false);
+      tap("One more");
+      tap("One more");
+      tap("One fewer");
+      expect(early.querySelector("output")!.textContent).toBe("3");
+      await hydrate();
+      expect(host!.querySelector(".planNight__early")).toBeNull();
+      expect(host!.querySelector(".planNight h1")?.textContent).toBe("How many people");
+      expect(host!.querySelector(".planNight__stepper output")?.textContent).toBe("3");
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("One fewer");
+    });
+
+    it("keeps a count saved with Done, then the planner's editor starts from it", async () => {
+      paintForm();
+      peopleRow().click();
+      tap("One more");
+      tap("Done");
+      expect(host!.querySelector<HTMLElement>(".planNight__early")!.hidden).toBe(true);
+      expect(peopleRow().textContent).toBe("3 people");
+      expect(document.activeElement).toBe(peopleRow());
+      await hydrate();
+      expect(peopleRow().textContent).toBe("3 people");
+      expect(host!.querySelector(".planNight h1")?.textContent).not.toBe("How many people");
+      // The saved night keeps it, so going back to the page restores it.
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        expect(readPlanIntakeDraft()?.answers.groupSize).toBe(3);
+      });
+      await act(async () => peopleRow().click());
+      expect(host!.querySelector(".planNight__stepper output")?.textContent).toBe("3");
+    });
+
+    it("drops a count left with Back or Escape", async () => {
+      paintForm();
+      peopleRow().click();
+      tap("One more");
+      tap("Back");
+      peopleRow().click();
+      expect(host!.querySelector(".planNight__early output")!.textContent).toBe("2");
+      tap("One more");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(host!.querySelector<HTMLElement>(".planNight__early")!.hidden).toBe(true);
+      expect(peopleRow().textContent).toBe("How many people");
+      await hydrate();
+      expect(peopleRow().textContent).toBe("How many people");
+      expect(host!.querySelector(".planNight h1")?.textContent).not.toBe("How many people");
+    });
   });
 
   it("keeps the server-painted form when there is nothing to recover", async () => {

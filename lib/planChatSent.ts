@@ -1,13 +1,14 @@
 import type { Route } from "next";
 
 import { isPlanId } from "@/lib/planId";
+import { PLAN_CHAT_SENT_KEY } from "@/lib/savedPlanKeys";
 
 // Which group chat a host sent each plan to, so the plan card can lead with
 // "Open the chat" after the send. One device key for the signed-in account:
 // it is in DEVICE_IDENTITY_LOCAL_KEYS, so a sign-out or account switch clears
 // it, and the owner stamp keeps one account from reading another's record.
 
-export const PLAN_CHAT_SENT_KEY = "pubmax:plan-chat-sent:v1";
+export { PLAN_CHAT_SENT_KEY };
 export const PLAN_CHAT_SENT_EVENT = "pubmax:plan-chat-sent";
 
 /** Older records fall off first, so the key never grows without bound. */
