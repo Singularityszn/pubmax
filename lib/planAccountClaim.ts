@@ -18,7 +18,7 @@ export type PlanAccountClaimState =
 export type PlanAccountClaimEvent =
   | { type: "answered"; lifetime: number; attempt: ClaimAttempt; outcome: PlanAccountClaimOutcome }
   | { type: "waited"; lifetime: number; attempt: RetryAttempt }
-  | { type: "interrupted"; lifetime: number; sameAccount: boolean }
+  | { type: "departed"; lifetime: number }
   | { type: "resumed" }
   | { type: "disposed" };
 
@@ -61,13 +61,8 @@ export function transitionPlanAccountClaim(
     case "waited":
       if (state.phase !== "waiting" || state.lifetime !== event.lifetime || state.attempt !== event.attempt) return state;
       return { phase: "sending", lifetime: state.lifetime, attempt: state.attempt };
-    case "interrupted": {
-      if (!("lifetime" in state) || state.lifetime !== event.lifetime) return state;
-      if (!event.sameAccount) return { phase: "stopped" };
-      const lifetime = state.lifetime + 1;
-      // An exhausted claim keeps waiting for the app to return.
-      return state.phase === "exhausted" ? { phase: "exhausted", lifetime } : { phase: "sending", lifetime, attempt: 0 };
-    }
+    case "departed":
+      return "lifetime" in state && state.lifetime === event.lifetime ? { phase: "stopped" } : state;
     case "resumed":
       return state.phase === "exhausted" ? { phase: "sending", lifetime: state.lifetime + 1, attempt: 0 } : state;
     case "disposed":

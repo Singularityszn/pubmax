@@ -1,6 +1,6 @@
 // scripts/whatson/musicRefresh.mjs
 //
-// Pure generator for the What's-On MUSIC vertical (PRD_WHATS_ON B5, last of
+// Pure generator for the What's-On MUSIC vertical (last of
 // the four verticals). No fetching here: every function is a plain transform
 // over a small, hand-curated, hand-verified residency list, so the whole
 // module unit-tests offline. The server cron (lib/whatsOnRefresh.server.ts)
@@ -20,7 +20,7 @@
 //   structured signal to cross-reference the way sportFixtures.mjs does; this
 //   vertical is entirely hand-seeded instead.
 //
-// SCOPE — PRD_WHATS_ON B5 explicitly accepts thin coverage over invented
+// SCOPE — explicitly accepts thin coverage over invented
 // coverage ("a dozen verified venues beats 200 invented"). Two verification
 // passes (2026-07-12) across well-known London live-music pubs produced the
 // six venues below — each with an unambiguous weekly day + start time on its

@@ -881,7 +881,6 @@ This timestamp can precede `DOMContentLoaded` and does not require all map tiles
 Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
 
 For PUBMAXX Night Architect in ChatGPT, see the [integration and pilot guide](docs/integrations/chatgpt-night-architect.md).
-The separate loopback prototype retains its [public map setup guide](scripts/chatgpt-map/README.md).
 
 Useful scripts:
 
@@ -894,7 +893,6 @@ Useful scripts:
 | `npm run ci` | `verify` + build, for an explicitly requested full local check. [`vercel.json`](vercel.json) defines Vercel's build command |
 | `npm run ci:isolated` | Collision-safe keyless `ci` in a unique temporary Next dist directory; restores Next-managed tracked files |
 | `npm test` | Vitest unit suite ([PostgreSQL suite inventory](scripts/rls/postgresSuites.mjs); those suites boot throwaway PostgreSQL 16 clusters, `PUBMAX_PG_MAX_CLUSTERS` caps concurrency, and `PUBMAX_RLS_NO_PG=1` skips them) |
-| `npm run test:chatgpt-map` | Installs the pinned local MCP package and runs its Node tests; included in `verify`. Separate browser proof is described in the [setup guide](scripts/chatgpt-map/README.md) |
 | `npm run test:e2e` | Playwright browser suite, including UI and accessibility guards (builds, starts, drives Chromium) |
 | `npm run test:e2e:plan-auth` | Disposable local authentication checks. See the [recovery guide](docs/testing/signed-in-review.md#disposable-plan-recovery) for requirements, configuration, and cleanup. |
 | `node scripts/e2e/run-disposable-plan-browser.mjs` | Wine and cocktail persistence and forged-hint browser checks against disposable PostgreSQL/PostgREST. Requires local PostgreSQL 16, PostgREST, and Playwright Chromium. Builds an isolated production server, applies the [fixture's migration range](scripts/e2e/disposable-plan-db.mjs) only to its temporary database, and cleans up its server, database, and build directory. Results stay in `test-results/`. |
@@ -926,7 +924,7 @@ Outside production, missing generated detail files fall back to the raw pint dat
 Production should run `npm run build` / `build:slim` so the index exists.
 `npm run build:venue-details` writes only the two detail files and leaves the
 committed map packs untouched.
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and the [map speed evidence](docs/perf/map-speed-caching-2026-08-28.md).
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ### Map data attribution
 
@@ -963,7 +961,6 @@ time, so a change needs a fresh deployment.
 - **[`docs/WAYFINDER_LIVE_DATA.md`](docs/WAYFINDER_LIVE_DATA.md)** - source, cadence, gate, and staleness policy for every data class.
 - **[`docs/REFERRALS.md`](docs/REFERRALS.md)** - private attribution, qualification, and the mark-of-honour law: a milestone confers recognition, never a capability.
 - **[`data/README.md`](data/README.md)** - pint-price source lineage, app-dataset build, and fail-loud postcode-coordinate decision rules.
-- **`docs/DEMO_DECK.md`** — demo script.
 - **[`data/osm/uk/README.md`](data/osm/uk/README.md)** - UK-wide OSM seed-pack refresh, provenance, dedupe, and runtime shard generation.
 - **[`public/data/price_history/README.md`](public/data/price_history/README.md)** - what earns a row in the hand-curated historical price file, where wave one came from, and what it yielded.
 

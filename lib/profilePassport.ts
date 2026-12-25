@@ -1,11 +1,10 @@
 // The profile passport: the Been list, the explicit overlap with a mate, the
-// taste card in stored facts, and the top-ten share. Round 2 of the Beli parity
-// ledger (docs/plans/WEEK1_HYGIENE_BUILD_2026-10-30.md section 2).
+// taste card in stored facts, and the top-ten share.
 //
 // A PURE LEAF. It imports no store and no React, so the browser components and
 // the server reads share one set of rules and cannot drift.
 //
-// THE FENCES (ADR 0017, docs/MASTER_PRD.md):
+// THE FENCES (ADR 0017):
 //   - No aggregate score, no leaderboard, no streak, no match percentage. The
 //     overlap is lists of pub names, sorted by name so it shows neither
 //     person's order.

@@ -1,5 +1,3 @@
-"use client";
-
 // The contribution gate as a DOOR, asked where the list would have been.
 //
 // `ContributionGateDialog` is the answer to an ACTION that was refused: a

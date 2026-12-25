@@ -12,7 +12,6 @@ vi.mock("@/components/auth/authContext", () => ({
     getCurrentUserId: () => viewer.id,
     accountRevision: viewer.revision,
     supabaseAuthState: viewer.unavailable ? "unavailable" : viewer.pending ? "unresolved" : viewer.id ? "authenticated" : "signed-out",
-    providerAuthState: viewer.unavailable || viewer.id ? "authenticated" : "unresolved",
     retryIdentity: viewer.retry,
     loading: false,
   }),
@@ -38,7 +37,7 @@ const member = () => Response.json({
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it.each(["switch", "sign out", "new revision", "unresolved identity", "late response", "Clerk signed in", "Clerk pending", "plan change"] as const)(
+it.each(["switch", "sign out", "new revision", "unresolved identity", "late response", "failed session read", "signed out member", "plan change"] as const)(
   "keeps the previous member's recap out of the next session on %s",
   async (change) => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -69,7 +68,7 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
         expect(read).toHaveBeenCalledTimes(1);
         viewer.pending = false;
       }
-      if (change === "Clerk signed in") {
+      if (change === "failed session read") {
         viewer.unavailable = true;
         await render();
         expect(host.textContent).not.toContain("Our Saturday");
@@ -81,7 +80,7 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
       if (change === "plan change") {
         currentPlan = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
       } else {
-        if (change !== "new revision") viewer.id = change === "sign out" || change === "Clerk pending" ? null : "second";
+        if (change !== "new revision") viewer.id = change === "sign out" || change === "signed out member" ? null : "second";
         if (change !== "switch") viewer.revision++;
       }
       await render();
@@ -90,7 +89,7 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
       expect(host.textContent).not.toContain("The Ship");
       expect(host.querySelector(".recapNight__stops")).toBeNull();
       expect(read.mock.calls[1]?.[0]).toBe(`/api/plans/${currentPlan}/recap`);
-      if (change === "Clerk pending") {
+      if (change === "signed out member") {
         await act(async () => second.resolve(member()));
         expect(host.textContent).toContain("The Ship");
         return;

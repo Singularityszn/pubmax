@@ -29,13 +29,11 @@ import {
   admin,
   createDualBackendStore,
   createFailSoftGuard,
-  onMissingDurableWrite,
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "kitchen_reports";
-const MIGRATION_HINT = "apply migration 0209";
 const STORE_TAG = "kitchen-reports";
 
 /** Bounded reads: never return more than this many rows for one query. */
@@ -121,11 +119,7 @@ export const memoryKitchenReportsStore: KitchenReportsStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: [TABLE],
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 function readText(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -170,12 +164,6 @@ const supabaseKitchenReportsStore: KitchenReportsStore = {
   async tap(input, now = Date.now()) {
     return guard({
       context: "tap",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryKitchenReportsStore.tap(input, now),
-        }),
       run: async (): Promise<KitchenTapResult> => {
         const latest = await readLatestRow(input.venueId, now);
         const plan = planKitchenTap(latest, input.state, input.userId);
@@ -213,9 +201,8 @@ const supabaseKitchenReportsStore: KitchenReportsStore = {
   },
 
   async readLatest(venueId, now = Date.now()) {
-    return guard({
+    return guard<KitchenLatestResult>({
       context: "read-latest",
-      onSchemaMiss: () => memoryKitchenReportsStore.readLatest(venueId, now),
       onError: async () => ({ status: "degraded" as const, report: null }),
       message: "latest read failed",
       run: async () => ({ status: "ready" as const, report: await readLatestRow(venueId, now) }),
@@ -223,9 +210,8 @@ const supabaseKitchenReportsStore: KitchenReportsStore = {
   },
 
   async listForOwner(reporterUserId, limit = MAX_OWNER_ROWS) {
-    return guard({
+    return guard<KitchenOwnerResult>({
       context: "list-owner",
-      onSchemaMiss: () => memoryKitchenReportsStore.listForOwner(reporterUserId, limit),
       onError: async () => ({ status: "degraded" as const, reports: [] }),
       message: "owner list failed",
       run: async () => {

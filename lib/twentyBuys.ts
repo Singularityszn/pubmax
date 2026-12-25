@@ -18,24 +18,9 @@ const UNITS: Record<DrinkCategory, readonly [string, string]> = {
   other: ["drink", "drinks"],
 };
 
-/**
- * How many whole drinks £20 buys at this price, or null with no price. Counted
- * in pence, so £5 buys 4 and never 3.9999.
- */
-export function twentyBuysCount(priceGbp: number | null | undefined): number | null {
-  if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp)) return null;
-  const pence = Math.round(priceGbp * 100);
-  return pence > 0 ? Math.floor(BUDGET_PENCE / pence) : null;
-}
-
 /** The unit the map's drink is counted in: one and many. */
 export function twentyBuysUnits(drink: DrinkCategory): readonly [string, string] {
   return UNITS[drink];
-}
-
-export function twentyBuysLabel(count: number, drink: DrinkCategory): string {
-  const [one, many] = UNITS[drink];
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 export const TWENTY_BUYS_BUDGET_PENCE = BUDGET_PENCE;

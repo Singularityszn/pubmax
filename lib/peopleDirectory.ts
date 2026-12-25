@@ -23,6 +23,13 @@
 
 import { normalizeHandle } from "@/lib/profiles";
 
+export type DirectoryEntry = {
+  id: string;
+  handle: string;
+  displayName?: string;
+  avatarUrl?: string;
+};
+
 /** The one field discovery reads. Rows carry more; this is all it needs. */
 export type DirectoryHandleRow = { handle: string };
 

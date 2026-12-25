@@ -6,7 +6,7 @@ one tonight" and "Live and loud". See `docs/VIBE_LAYER_SPEC_2026-07-19.md`.
 Rows below preserve the evidence reviewed on 2026-07-21 and are not current
 copy requirements.
 
-Probe U4 from docs/UNKNOWNS_MAP_2026-07-21.md. A read-through of every authored
+Probe U4 from [`docs/UNKNOWNS_MAP_2026-07-21.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/UNKNOWNS_MAP_2026-07-21.md). A read-through of every authored
 product-copy surface against UK CAP Code section 18 (Alcohol), producing a
 rules summary with citations, a per-surface findings table, a banned/safe phrase
 list in the style of the frictionVoice fence, and the exact set of decisions the

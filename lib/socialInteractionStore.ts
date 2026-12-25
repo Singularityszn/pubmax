@@ -48,7 +48,7 @@ import {
   durableCursor, durablePage, limit, makePage, oldest, SocialInteractionStoreError, type Page, type PageInput,
 } from "@/lib/socialInteractionPaging.server";
 import { requireSupabaseAdmin, requiresSupabaseStore, hashActor } from "@/lib/supabase";
-import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
+import { selectStore } from "@/lib/storeBackend";
 
 function payloadDigest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -737,32 +737,11 @@ function durableStoreError(error: unknown): unknown {
   return error;
 }
 
-async function durableOrMemory<T>(
-  operation: () => Promise<T>,
-  fallback: () => Promise<T>,
-  write: boolean,
-): Promise<T> {
+async function durable<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
-    if (!isMissingTableSchema(error, [
-      "social_blocks",
-      "social_mutes",
-      "social_cheers",
-      "social_saves",
-      "social_reposts",
-      "social_comments",
-      "social_quotes",
-      "social_notifications",
-      "social_feature_request_updates",
-    ])) throw durableStoreError(error);
-    if (requiresSupabaseStore()) throw error;
-    if (!write) return fallback();
-    return onMissingDurableWrite({
-      storeTag: "social-interactions",
-      migrationHint: "apply migration 0073",
-      fallback,
-    });
+    throw durableStoreError(error);
   }
 }
 
@@ -772,7 +751,7 @@ function keyHash(actor: SocialInteractionActor, action: string, key: string): st
 
 export const supabaseSocialInteractionStore: SocialInteractionStore = {
   async setDesired(actor, postId, kind, active) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { error } = await requireSupabaseAdmin().rpc("set_social_desired_interaction", {
         p_actor: actor.profileId,
         p_post_id: postId,
@@ -781,11 +760,11 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         p_actor_handle: actor.handle,
       });
       if (error) throw error;
-    }, () => memorySocialInteractionStore.setDesired(actor, postId, kind, active), true);
+    });
   },
 
   async summary(viewer, postId) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_interaction_summary", {
         p_viewer: viewer.profileId,
         p_post_id: postId,
@@ -799,14 +778,14 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         cheerCount: Number(value.cheer_count ?? 0),
         repostCount: Number(value.repost_count ?? 0),
       };
-    }, () => memorySocialInteractionStore.summary(viewer, postId), false);
+    });
   },
 
   async listCheers(viewer, postId, input) {
     const size = limit(input.limit);
     const scope = `cheers:${postId}`;
     const cursor = durableCursor(input.cursor, viewer, scope);
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_cheers", {
         p_viewer: viewer.profileId,
         p_post_id: postId,
@@ -829,13 +808,13 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         items: page.items.map(({ profileId, handle }) => ({ profileId, handle })),
         nextCursor: page.nextCursor,
       };
-    }, () => memorySocialInteractionStore.listCheers(viewer, postId, input), false);
+    });
   },
 
   async listSaved(viewer, input) {
     const size = limit(input.limit);
     const cursor = durableCursor(input.cursor, viewer, "saves");
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_saves", {
         p_viewer: viewer.profileId,
         p_before_created_at: cursor?.createdAt ?? null,
@@ -854,13 +833,13 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         items: shown.map(({ savedAt, post }) => ({ savedAt, post })),
         nextCursor: pageResult.nextCursor,
       };
-    }, () => memorySocialInteractionStore.listSaved(viewer, input), false);
+    });
   },
 
   async createComment(actor, postId, input) {
     const body = cleanSocialText(input.body, 1_000);
     if (!body || !validIdempotencyKey(input.idempotencyKey)) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Comment request is not valid.");
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const admin = requireSupabaseAdmin();
       const args = {
         p_actor: actor.profileId,
@@ -875,14 +854,14 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         : await admin.rpc("create_social_comment", args);
       if (error) throw error;
       return commentFromRow((data ?? [])[0], actor);
-    }, () => memorySocialInteractionStore.createComment(actor, postId, input), true);
+    });
   },
 
   async listComments(viewer, postId, input) {
     const size = limit(input.limit);
     const scope = commentScope(postId, input.parentId);
     const cursor = durableCursor(input.cursor, viewer, scope);
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const admin = requireSupabaseAdmin();
       const args = {
         p_viewer: viewer.profileId,
@@ -896,18 +875,18 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         : await admin.rpc("read_social_comments", args);
       if (error) throw error;
       return durablePage((data ?? []).map((comment) => commentFromRow(comment, viewer)), viewer, scope, size);
-    }, () => memorySocialInteractionStore.listComments(viewer, postId, input), false);
+    });
   },
 
   async removeComment(actor, commentId) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("remove_social_comment", {
         p_actor: actor.profileId,
         p_comment_id: commentId,
       });
       if (error) throw error;
       if (!data) throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
-    }, () => memorySocialInteractionStore.removeComment(actor, commentId), true);
+    });
   },
 
   async setCommentPolicy(actor, postId, policy) {
@@ -933,7 +912,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
     if (!body || !validIdempotencyKey(input.idempotencyKey) || !["public", "friends", "private"].includes(input.visibility)) {
       throw new SocialInteractionStoreError("INVALID_INTERACTION", "Quote request is not valid.");
     }
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("create_social_quote", {
         p_actor: actor.profileId,
         p_post_id: postId,
@@ -960,13 +939,13 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         moderationState: value.moderation_state === "approved" ? "approved" as const : "pending" as const,
         createdAt: String(value.created_at),
       };
-    }, () => memorySocialInteractionStore.createQuote(actor, postId, input), true);
+    });
   },
 
   async listDerivatives(viewer, input) {
     const size = limit(input.limit);
     const cursor = durableCursor(input.cursor, viewer, "derivatives");
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_derivatives", {
         p_viewer: viewer.profileId,
         p_before_created_at: cursor?.createdAt ?? null,
@@ -992,36 +971,36 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       const pageResult = durablePage(items, viewer, "derivatives", size);
       const shown = await dropWithdrawnInteractionAuthors(pageResult.items, (item) => [item.sourceAuthorHandle, item.derivative.author.handle]);
       return { items: shown.map((item) => item.derivative), nextCursor: pageResult.nextCursor };
-    }, () => memorySocialInteractionStore.listDerivatives(viewer, input), false);
+    });
   },
 
   async setBlock(actor, targetProfileId, active) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { error } = await requireSupabaseAdmin().rpc("set_social_block", {
         p_actor: actor.profileId,
         p_target: targetProfileId,
         p_active: active,
       });
       if (error) throw error;
-    }, () => memorySocialInteractionStore.setBlock(actor, targetProfileId, active), true);
+    });
   },
 
   async setMute(actor, targetProfileId, active) {
     if (!targetProfileId || targetProfileId === actor.profileId) {
       throw new SocialInteractionStoreError("INVALID_INTERACTION", "Choose another account to mute.");
     }
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { error } = await requireSupabaseAdmin().rpc("set_social_mute", {
         p_actor: actor.profileId,
         p_target: targetProfileId,
         p_active: active,
       });
       if (error) throw error;
-    }, () => memorySocialInteractionStore.setMute(actor, targetProfileId, active), true);
+    });
   },
 
   async relationship(actor, targetProfileId) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_relationship", {
         p_actor: actor.profileId,
         p_target: targetProfileId,
@@ -1029,13 +1008,13 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       if (error) throw error;
       const value = row((data ?? [])[0]);
       return { blocked: value.blocked === true, muted: value.muted === true };
-    }, () => memorySocialInteractionStore.relationship(actor, targetProfileId), false);
+    });
   },
 
   async notifications(viewer, input) {
     const size = limit(input.limit);
     const cursor = durableCursor(input.cursor, viewer, "notifications");
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_notifications", {
         p_viewer: viewer.profileId,
         p_before_created_at: cursor?.createdAt ?? null,
@@ -1044,11 +1023,11 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       });
       if (error) throw error;
       return durablePage((data ?? []).map(notificationFromRow), viewer, "notifications", size);
-    }, () => memorySocialInteractionStore.notifications(viewer, input), false);
+    });
   },
 
   async markNotificationRead(viewer, id, read) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("mark_social_notification_read", {
         p_viewer: viewer.profileId,
         p_id: id,
@@ -1056,7 +1035,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       });
       if (error) throw error;
       if (data !== true) throw new SocialInteractionStoreError("NOT_FOUND", "Notification not found.");
-    }, () => memorySocialInteractionStore.markNotificationRead(viewer, id, read), true);
+    });
   },
 
   async updateFeatureRequest(actor, postId, input) {
@@ -1064,7 +1043,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
     if (!response || !validIdempotencyKey(input.idempotencyKey) || !["planned", "shipped", "declined"].includes(input.status)) {
       throw new SocialInteractionStoreError("INVALID_INTERACTION", "Feature update is not valid.");
     }
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("append_social_feature_update", {
         p_actor: actor.profileId,
         p_post_id: postId,
@@ -1086,14 +1065,14 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         staff: "PUBMAXX team" as const,
         createdAt: String(value.created_at),
       };
-    }, () => memorySocialInteractionStore.updateFeatureRequest(actor, postId, input), true);
+    });
   },
 
   async featureHistory(viewer, postId, input) {
     const size = limit(input.limit);
     const scope = `feature:${postId}`;
     const cursor = durableCursor(input.cursor, viewer, scope);
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const admin = requireSupabaseAdmin();
       const [{ data, error }, statusResult] = await Promise.all([
         admin.rpc("read_social_feature_history", {
@@ -1126,11 +1105,11 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         items: pageResult.items.sort(oldest),
         currentStatus: String(statusRow.current_status) as SocialFeatureStatus,
       };
-    }, () => memorySocialInteractionStore.featureHistory(viewer, postId, input), false);
+    });
   },
 
   async report(actor, input) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("report_social_content", {
         p_actor: actor.profileId,
         p_kind: input.kind,
@@ -1140,14 +1119,14 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       if (error) throw error;
       const value = row((data ?? [])[0]);
       return { id: String(value.id), createdAt: String(value.created_at) };
-    }, () => memorySocialInteractionStore.report(actor, input), true);
+    });
   },
 
   async reportQueue(actor, input) {
     const size = limit(input.limit);
     const scope = "report-queue";
     const cursor = durableCursor(input.cursor, actor, scope);
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_report_queue", {
         p_actor: actor.profileId,
         p_before_created_at: cursor?.createdAt ?? null,
@@ -1156,22 +1135,22 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       });
       if (error) throw error;
       return durablePage((data ?? []).map(reportFromRow), actor, scope, size);
-    }, () => memorySocialInteractionStore.reportQueue(actor, input), false);
+    });
   },
 
   async resolveReport(actor, id) {
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { error } = await requireSupabaseAdmin().rpc("resolve_social_report", {
         p_actor: actor.profileId,
         p_report_id: id,
       });
       if (error) throw error;
-    }, () => memorySocialInteractionStore.resolveReport(actor, id), true);
+    });
   },
 
   async moderate(actor, input) {
     if (input.action === "hide") throw hideOutsideSafetyQueue();
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { error } = await requireSupabaseAdmin().rpc("moderate_social_interaction", {
         p_actor: actor.profileId,
         p_kind: input.kind,
@@ -1183,14 +1162,14 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         if (/queued report required/i.test(error.message ?? "")) throw new SocialInteractionStoreError("FORBIDDEN", "A queued report is required for moderation.");
         throw error;
       }
-    }, () => memorySocialInteractionStore.moderate(actor, input), true);
+    });
   },
 
   async featureQueue(actor, input) {
     const size = limit(input.limit);
     const scope = "feature-queue";
     const cursor = durableCursor(input.cursor, actor, scope);
-    return durableOrMemory(async () => {
+    return durable(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_feature_queue", {
         p_actor: actor.profileId,
         p_before_created_at: cursor?.createdAt ?? null,
@@ -1203,7 +1182,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       }
       const items = (data ?? []).map((value: unknown) => socialPostServerProjectionFromRow(value).post);
       return durablePage(items, actor, scope, size);
-    }, () => memorySocialInteractionStore.featureQueue(actor, input), false);
+    });
   },
 };
 

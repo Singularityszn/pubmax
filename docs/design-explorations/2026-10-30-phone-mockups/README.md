@@ -1,18 +1,18 @@
 # Phone mockups and contrast sweep, 30 October 2026
 
-This folder answers section 5 of [the launch UX record](../2026-10-30-launch-ux-variations.md). It holds three phone mockups, one for each direction, and a measured contrast sweep of the CSS that rounds 1 to 3 added.
+This record answers section 5 of [the launch UX record](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/design-explorations/2026-10-30-launch-ux-variations.md). It covers three phone mockups, one for each direction, and a measured contrast sweep of the CSS that rounds 1 to 3 added.
 
 Nothing here changes the product except one token swap in `components/compass/pintCompass.css`, described below.
 
 ## The mockups
 
-Each file is one self-contained HTML page, 390 px wide, with no external font or script. The launch tokens are copied in by name from `app/globals.css` and `app/theme.css`, so a value can be diffed against the product. Light and dark follow `prefers-color-scheme`. Each page shows the same four screens at 390 by 844: the venue sheet, Tonight, the locked plan and the profile. A dashed blue outline and a "Proposed" tag mark what does not exist yet. Prices, times and handles are illustrative, and each page says so.
+The mockups are no longer in the tree. The links below open the last copy. Each file is one self-contained HTML page, 390 px wide, with no external font or script. The launch tokens are copied in by name from `app/globals.css` and `app/theme.css`, so a value can be diffed against the product. Light and dark follow `prefers-color-scheme`. Each page shows the same four screens at 390 by 844: the venue sheet, Tonight, the locked plan and the profile. A dashed blue outline and a "Proposed" tag mark what does not exist yet. Prices, times and handles are illustrative, and each page says so.
 
 | File | Direction | What it shows |
 | --- | --- | --- |
-| [`v1-answer-card.html`](./v1-answer-card.html) | V1. The answer card | The sheet with five folds and only Price open, Tonight with three answers above the rows, the plan as one card, and the passport cover on the profile. |
-| [`v2-night-table.html`](./v2-night-table.html) | V2. The night table | A face row in the sheet head ("Sam paid £5.80 here on Friday"), open plans first on Tonight, faces and 64 px night mode taps on the plan, and "your lot" first on the profile. |
-| [`v3-field-guide.html`](./v3-field-guide.html) | V3. The field guide | Been, Pubs to try and Rank it as a bar at the foot of the sheet with Share in the overflow, "Try one of these" on Tonight, "Keep these four as a list" on the plan, and the passport book in sections with the pairwise rank card. |
+| [`v1-answer-card.html`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/design-explorations/2026-10-30-phone-mockups/v1-answer-card.html) | V1. The answer card | The sheet with five folds and only Price open, Tonight with three answers above the rows, the plan as one card, and the passport cover on the profile. |
+| [`v2-night-table.html`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/design-explorations/2026-10-30-phone-mockups/v2-night-table.html) | V2. The night table | A face row in the sheet head ("Sam paid £5.80 here on Friday"), open plans first on Tonight, faces and 64 px night mode taps on the plan, and "your lot" first on the profile. |
+| [`v3-field-guide.html`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/design-explorations/2026-10-30-phone-mockups/v3-field-guide.html) | V3. The field guide | Been, Pubs to try and Rank it as a bar at the foot of the sheet with Share in the overflow, "Try one of these" on Tonight, "Keep these four as a list" on the plan, and the passport book in sections with the pairwise rank card. |
 
 Open a mockup in a browser to see it.
 

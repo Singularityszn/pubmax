@@ -1,6 +1,6 @@
 // scripts/whatson/sportFixtures.mjs
 //
-// Pure generator for the What's-On TIMED SPORT vertical (PRD_WHATS_ON B2,
+// Pure generator for the What's-On TIMED SPORT vertical (a
 // follow-on to the untimed sport_attributes.json rows). Crosses a small,
 // supplied fixture calendar against the Greene King "shows live sport"
 // attribute rows (sport_attributes.json) to derive likely screening rows —
@@ -12,8 +12,7 @@
 // GOVERNANCE — why a static seed instead of scraping a fixture provider:
 //   Wholesale scraping of a fixture/results database (livescore-style
 //   aggregators, betting-odds sites, etc.) is exactly the "protected
-//   database" scraping PRD_WHATS_ON forbids (see "Attributes" owner decision
-//   + Guardrails). The bundled seed uses the competition schedules cited
+//   database" scraping the owner forbids. The bundled seed uses the competition schedules cited
 //   below (FIFA_SOURCE and PL_SOURCE). Its fixtures are hand-curated, not
 //   fetched. Updates to this bundled seed require a fresh
 //   schedule check. Live cron sources follow the runbook linked above.

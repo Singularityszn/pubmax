@@ -43,9 +43,6 @@ export type PalLocality = {
   askedLondon?: boolean;
 };
 
-/** Honest "no distance evidence" marker — never replaced with a fabricated number. */
-export const PAL_DISTANCE_UNKNOWN = "Distance not sourced";
-
 function mentions(haystack: string, needle: string): boolean {
   const token = normalizeSearchText(needle);
   if (!token) return false;
@@ -236,15 +233,4 @@ export function palLocalityLine(locality: PalLocality): string {
     return "Across London, as you asked, not ranked by distance.";
   }
   return "Across London. No area set, so these aren't ranked by distance.";
-}
-
-/**
- * Honest walk label: a real minute count, or null so the card omits distance
- * rather than inventing one. Callers show PAL_DISTANCE_UNKNOWN when they must
- * state the absence explicitly.
- */
-export function palWalkLabel(walkMinutes: number | null | undefined): string | null {
-  return typeof walkMinutes === "number" && Number.isFinite(walkMinutes) && walkMinutes >= 0
-    ? `about ${Math.round(walkMinutes)} min on foot`
-    : null;
 }

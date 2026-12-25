@@ -11,7 +11,6 @@ export type CheckPlan = {
   readonly dbTypes: boolean;
   readonly e2eSkips: boolean;
   readonly e2eWaits: boolean;
-  readonly chatgptMap: boolean;
 };
 
 export type CheckStep = {

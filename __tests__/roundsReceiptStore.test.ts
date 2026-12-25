@@ -13,7 +13,6 @@ const PNG = new Uint8Array(Buffer.from(
 ));
 let rows: Record<string, unknown>[];
 let uploads: string[];
-let missingColumn: string | null;
 let insertAttempts: number;
 let objects: Set<string>;
 let storedBytes: Map<string, Buffer>;
@@ -25,7 +24,6 @@ let insertFailure: { code: string; message: string; status: number } | null;
 let loseInsertResponse: boolean;
 let failReadAfterInsert: boolean;
 let roundClosed: boolean;
-let membersBeforeDepartedAt: boolean;
 let creation: {
   round: Record<string, unknown> | null;
   members: Record<string, unknown>[];
@@ -85,9 +83,6 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     });
   }
   if (url.pathname === "/rest/v1/round_members") {
-    if (membersBeforeDepartedAt && url.searchParams.get("select")?.includes("departed_at")) {
-      return Response.json({ code: "42703", message: "column round_members.departed_at does not exist" }, { status: 400 });
-    }
     return Response.json([{ handle: "ken", joined_at: "2026-10-28T19:00:00.000Z" }]);
   }
   if (url.pathname === "/rest/v1/round_stops") {
@@ -102,9 +97,6 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     if (method !== "POST") throw new Error("Unexpected spend method");
     insertAttempts += 1;
     const row = JSON.parse(String(init?.body)) as Record<string, unknown>;
-    if (missingColumn && "receipt_photo_key" in row) {
-      return Response.json({ code: missingColumn, message: "Missing receipt_photo_key column" }, { status: 400 });
-    }
     if (insertFailure) return Response.json(insertFailure, { status: insertFailure.status });
     if (rows.some((saved) => saved.client_ref === row.client_ref)) {
       return Response.json({ code: "23505", message: "Duplicate client_ref" }, { status: 409 });
@@ -153,7 +145,6 @@ async function fixtureStorageFetch(url: URL, method: string, init?: RequestInit)
 beforeEach(() => {
   rows = [];
   uploads = [];
-  missingColumn = null;
   insertAttempts = 0;
   objects = new Set();
   storedBytes = new Map();
@@ -165,7 +156,6 @@ beforeEach(() => {
   loseInsertResponse = false;
   failReadAfterInsert = false;
   roundClosed = false;
-  membersBeforeDepartedAt = false;
   creation = null;
   __resetMemoryRounds();
   vi.stubEnv("SUPABASE_URL", "https://rounds-receipt.test");
@@ -179,12 +169,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-it("reads Round members before the departed_at column exists", async () => {
-  membersBeforeDepartedAt = true;
-  const state = await roundsStore().getByCode(CODE);
-  expect(state?.members).toEqual([{ handle: "ken", joinedAt: "2026-10-28T19:00:00.000Z", departedAt: null }]);
 });
 
 function spend() {
@@ -295,19 +279,6 @@ it("retains the uploaded bill key on a Supabase spend and its replay", async () 
   expect(replay).toMatchObject({ ok: true, created: false, state: { spends: [{ receiptPhotoKey: key }] } });
   expect(insertAttempts).toBe(1);
   expect(uploads).toHaveLength(1);
-});
-
-it.each(["42703", "PGRST204"])("saves the spend without the unavailable receipt column (%s)", async (code) => {
-  missingColumn = code;
-  const saved = await roundsStore().recordSpend(CODE, spend());
-  expect(saved).toMatchObject({ ok: true, created: true, state: { spends: [{ totalPence: 620 }] } });
-  expect(rows).toHaveLength(1);
-  expect(rows[0]).not.toHaveProperty("receipt_photo_key");
-  expect(insertAttempts).toBe(2);
-  expect(uploads).toHaveLength(1);
-  expect(objects.size).toBe(0);
-  expect(deleted).toHaveLength(1);
-  expect(console.log).toHaveBeenCalledWith(expect.stringContaining('"event":"rounds.receipt_column_missing"'));
 });
 
 it.each([
@@ -449,17 +420,6 @@ it.each([
   insertFailure = failure;
   expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "error" });
   expect(rows).toEqual([]);
-  expect(deleted).toHaveLength(1);
-  expect(objects.size).toBe(0);
-});
-
-it("keeps atomic close mapping after the supported pre-0199 receipt fallback", async () => {
-  missingColumn = "PGRST204";
-  insertFailure = { code: "P0221", message: "round_spend_round_closed", status: 400 };
-  expect(await roundsStore().recordSpend(CODE, spend())).toEqual({ ok: false, error: "closed" });
-  expect(insertAttempts).toBe(2);
-  expect(rows).toEqual([]);
-  expect(uploads).toHaveLength(1);
   expect(deleted).toHaveLength(1);
   expect(objects.size).toBe(0);
 });

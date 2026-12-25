@@ -108,9 +108,6 @@ export function openCrawlShareTitle(card: Pick<OpenCrawlShareCard, "title" | "ho
   return `${card.title} · open crawl hosted by ${displayHandle(card.hostHandle)}`;
 }
 
-/**
- * The link description, one fact per clause:
- */
 export function openCrawlShareDescription(card: OpenCrawlShareCard): string {
   const when = openCrawlShareWhen(card.startsAt) ?? "Time to be confirmed";
   const area = openCrawlShareAreaLine(card.area);

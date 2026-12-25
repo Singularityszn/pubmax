@@ -163,7 +163,7 @@ afterEach(async () => {
 
 async function mount(): Promise<void> {
   await act(async () => {
-    root?.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(ViewerProbe)));
+    root?.render(createElement(AuthProvider, null, createElement(ViewerProbe)));
   });
 }
 
@@ -203,7 +203,7 @@ describe("unowned auth callback confirmation", () => {
       root?.render(createElement(
         StrictMode,
         null,
-        createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(ViewerProbe)),
+        createElement(AuthProvider, null, createElement(ViewerProbe)),
       ));
     });
 
@@ -226,7 +226,7 @@ describe("unowned auth callback confirmation", () => {
     harness.bootstrap.mockImplementation(() => new Promise((resolve) => { finishBootstrap = resolve; }));
     await act(async () => {
       root?.render(createElement(StrictMode, null,
-        createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(ViewerProbe))));
+        createElement(AuthProvider, null, createElement(ViewerProbe))));
     });
     expect(harness.bootstrap).toHaveBeenCalledOnce();
     expect(container?.querySelector('[data-testid="viewer"]')?.getAttribute("aria-busy")).toBe("true");

@@ -141,7 +141,7 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe)));
+    root.render(createElement(AuthProvider, null, createElement(AuthProbe)));
   });
   await switchAccount("account-a");
   expect(auth.user?.id).toBe("account-a");
@@ -164,7 +164,7 @@ afterEach(async () => {
 describe("Round overlay account ownership", () => {
   async function render() {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe),
+      root.render(createElement(AuthProvider, null, createElement(AuthProbe),
         createElement(RoundPageClient, { params })));
     });
   }
@@ -244,7 +244,7 @@ describe("Round overlay account ownership", () => {
 describe("the Round page's active Round key", () => {
   async function renderRound() {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe),
+      root.render(createElement(AuthProvider, null, createElement(AuthProbe),
         createElement(RoundPageClient, { params })));
     });
   }
@@ -266,7 +266,7 @@ describe("the Round page's active Round key", () => {
 
     window.localStorage.setItem(ACTIVE_ROUND_KEY, storedCode);
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe)));
+      root.render(createElement(AuthProvider, null, createElement(AuthProbe)));
     });
     expect(window.localStorage.getItem(ACTIVE_ROUND_KEY)).toBe(expectedCode);
   });
@@ -318,7 +318,7 @@ it("does not say that a pub has no prices when the Round could not read them", a
     await act(async () => button!.click());
   };
   await act(async () => {
-    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe),
+    root.render(createElement(AuthProvider, null, createElement(AuthProbe),
       createElement(RoundPageClient, { params })));
   });
   await press("Put this round on the mat");

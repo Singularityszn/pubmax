@@ -1,5 +1,4 @@
 .prfcCard {
-  --prfc-pink: var(--dp-pink, #ec5677);
   --prfc-white: var(--dp-white, #ffffff);
   --prfc-emerald: var(--dp-emerald, #078673);
   --prfc-bottle: var(--dp-bottle, #0b2e28);

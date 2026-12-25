@@ -1,6 +1,6 @@
 // scripts/whatson/quizParsers.mjs
 //
-// Pure parsers + date math for the What's-On QUIZ vertical (PRD_WHATS_ON B3).
+// Pure parsers + date math for the What's-On QUIZ vertical.
 // No fetching here. The parsers use saved HTML or directory JSON, so tests
 // need no network (__tests__/fixtures/whats_on/*). The cron reads the
 // directory through questionOneDirectory.mjs.

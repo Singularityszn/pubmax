@@ -295,7 +295,6 @@ export function nearDrinkEmptyLine(chip: NearDrinkChipId, minutes = NEAR_DRINK_W
   return `No listed ${entry.answerNoun} within about ${minutes} minutes' walk.`;
 }
 
-/** The heading a chip's answer carries. */
 export function nearDrinkAnswerHeading(chip: NearDrinkChipId, minutes = NEAR_DRINK_WALK_MINUTES): string {
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
   return `Cheapest ${entry.answerNoun} within about ${minutes} minutes`;

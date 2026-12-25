@@ -27,7 +27,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 import { POST as EVENTS } from "@/app/api/events/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as PRESENCE } from "@/app/api/plans/[id]/presence/route";
-import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
+import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { __resetMemoryAnalyticsReceipts } from "@/lib/analyticsReceiptStore";
 import {
   CREW_ARRIVED_BANDS,
@@ -128,13 +128,6 @@ async function ingest(receipt: Receipt, anonymousId = "$posthog_cookieless"): Pr
 }
 
 describe("the host-loop events are registered with no identifying props", () => {
-  it("registers the three step events with no props, and the arrival band alone", () => {
-    expect(ANALYTICS_EVENTS.open_crawl_opened).toEqual([]);
-    expect(ANALYTICS_EVENTS.crew_join_requested).toEqual([]);
-    expect(ANALYTICS_EVENTS.crew_join_accepted).toEqual([]);
-    expect(ANALYTICS_EVENTS.crew_arrived).toEqual(["guestsArrived"]);
-  });
-
   it("drops a crew id, a handle or a capacity from the step events", () => {
     for (const name of ["open_crawl_opened", "crew_join_requested", "crew_join_accepted"] as const) {
       expect(sanitizeEvent(name, { crewId: "crew-1", handle: "night_owl", capacity: 8 }))

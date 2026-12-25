@@ -14,6 +14,7 @@ Playwright: the server it drives, the state it clears, and how an agent takes br
 - **Never guess where a pin is.** Pins paint on the canvas. Read `paintedMapTapPoints` from `components/map/canvas/paintedPinProbe.ts`.
 - **One helper per wait.** Use `e2e/helpers/mobileMapShell.ts` for the phone map shell, `e2e/helpers/mapToolbar.ts` for the toolbar, and `e2e/helpers/priceBill.ts` to attach a bill to a price.
 - **A spec that reads the map credit fixes the basemap.** Use `installDeterministicMapBasemap` from `e2e/helpers/mapNetworkFixtures.ts`.
+- **Never loop synthetic traffic against production.** The Vercel firewall challenges an address after about 250 loads in 15 minutes. Measure against a local production build.
 - **Planner state persists in `localStorage`.** Test the planner by hand in a fresh profile.
 
 ## Browser evidence for agents

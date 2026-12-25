@@ -83,11 +83,6 @@ export function openSurface<S>(
   return next.length > MAX_SURFACE_DEPTH ? next.slice(next.length - MAX_SURFACE_DEPTH) : next;
 }
 
-/** Step back one level. At the top level this is already home. */
-export function backSurface<S>(stack: SurfaceStack<S>): SurfaceStack<S> {
-  return stack.length ? stack.slice(0, -1) : stack;
-}
-
 /**
  * The accessible name of the Back action, or null when there is no parent.
  *

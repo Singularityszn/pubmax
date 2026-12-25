@@ -8,7 +8,6 @@ remains the engineering token guide for `app/globals.css` + `app/theme.css`.
 
 ## Locked color decision (Phase 0 → Phase 3)
 
-Explored in [`docs/design-explorations/`](./design-explorations/README.md).
 **Ship A for light, B for dark — not a blend.**
 
 | Theme | Direction | Thesis |
@@ -23,8 +22,7 @@ transport and price signal.
 Messages follow their [scoped visual rule](rules/components-venue-plan-and-message-surfaces.md#a-thread-reads-like-a-conversation-and-its-composer-is-pinned-over-the-foot-of-t).
 Where its surface and accent choices differ, that rule takes precedence.
 
-Pointers: [`PRODUCT.md`](../PRODUCT.md) · [`DESIGN.md`](../DESIGN.md) ·
-[`docs/design-explorations/`](./design-explorations/).
+Pointers: [`PRODUCT.md`](../PRODUCT.md) · [`DESIGN.md`](../DESIGN.md).
 
 This document describes the token scale, type pairing, and pressed-ink
 tactility that make that thesis hold. It **extends** the existing system in
@@ -299,8 +297,8 @@ the one axe finding in the 17 September 2026 sweep — with a Young's badge at
 
 No ladder ink fixes it. `--brass-ink` is tuned against `--paper`, `--panel` and
 `--panel-raised`, and on a 12 per cent coral tint of the recessed panel it is
-4.25:1. `app/plan/plan.css` already derived a local answer twice (`--fit-ink`
-and `--plan-stamp-ink`, the hue deepened toward `--ink` per theme); the
+4.25:1. `app/plan/plan.css` already derived a local answer (`--fit-ink`,
+the hue deepened toward `--ink` per theme); the
 **tint inks** are that derivation promoted to the token layer, one per semantic
 hue, so the next badge reads a token instead of inventing a percentage:
 
@@ -816,10 +814,6 @@ on the recessed panel** (`--panel`: `#fbf8f0` light / `#171712` dark):
 cheapest-pint hue), so it's AA-large / icon (3:1) rather than AA-normal. Use it
 as a glyph or large accent, not small body text.
 
-**Legacy Mode** gets a darker (light theme) / brighter (dark theme)
-high-contrast set via the `html[data-legacy="1"]` overrides in the same block —
-the tokens flip automatically, no consumer changes.
-
 ### Drink imagery — licence-safe, our IP
 
 Per-category glyphs are **original SVG line-art** authored for this repo
@@ -898,7 +892,7 @@ codex-collision territory).
 4. **Paper/linen texture** — add the `.textured-panel` class to a NEW surface
    you own (a card, a header). It lays a ~4% brass-tinted linen weave in a
    `::before` (multiply in light, screen in dark), never intercepts pointer
-   events, and self-disables under Legacy Mode / forced-colors. Keep it subtle —
+   events, and self-disables under forced-colors. Keep it subtle —
    texture, not noise — and do **not** retrofit it onto existing panels codex may
    be editing.
 

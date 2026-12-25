@@ -169,7 +169,6 @@ type StoryReview = { id: string; kind: StoryKind; caption: string; created_at: s
 
 export async function storiesForReview(): Promise<StoryReview[]> {
   const { data, error } = await admin().rpc("social_stories_for_review");
-  if (error?.code === "PGRST202") return [];
   if (error) throw error;
   return data as StoryReview[];
 }
@@ -184,7 +183,6 @@ export async function purgeSocialStories(): Promise<number> {
   if (!isSupabaseConfigured()) return 0;
   const db = admin();
   const { data, error } = await db.rpc("social_stories_for_cleanup", { p_limit: 100 });
-  if (error?.code === "PGRST202") return 0;
   if (error) throw error;
   const rows = data as { id: string; kind: StoryKind }[];
   if (rows.length === 0) return 0;

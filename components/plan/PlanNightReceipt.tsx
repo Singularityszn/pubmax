@@ -8,7 +8,7 @@ import Kicker from "@/components/ui/kicker";
 import { Button } from "@/components/ui/button";
 import { accountBoundFetch, captureAccountAuth, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { compositeActionSignal } from "@/lib/authedFetch";
-import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 
 import { formatPence } from "@/lib/formatGbp";
 import { readNightReceiptPayload, type NightReceipt } from "@/lib/nightReceipt";
@@ -116,9 +116,7 @@ function useReceiptRead(planId: string, userId: string, accessToken: string, cap
     const signal = compositeActionSignal([retired.signal, accountSignal]);
     const aborted = () => {
       if (retired.signal.aborted) return;
-      // Another provider changed while this Supabase account stayed signed in.
-      if (providerOwnsSession("supabase", userId)) dispatch({ type: "interrupted", capability, scope, request });
-      else dispatch({ type: "answer", capability, scope, request, answer: { status: "unavailable" } });
+      dispatch({ type: "answer", capability, scope, request, answer: { status: "unavailable" } });
     };
     accountSignal.addEventListener("abort", aborted, { once: true });
     if (accountSignal.aborted) aborted();

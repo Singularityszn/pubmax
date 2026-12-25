@@ -11,7 +11,6 @@
 //   ...plus weather/air/crime sibling blocks we don't need here.
 //
 // Design notes
-// ------------
 //  - Fail-soft at the call site: `callCityMcpTool` throws `CityMcpError` on
 //    any transport/RPC failure; callers (the API route) catch and degrade.
 //  - In-memory TTL cache, capped at ~100 entries (one per borough name we've

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  narrateCrawl,
-  rankConciergeVenues,
-  type ConciergeVenue,
-} from "@/lib/concierge/rank";
+import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
 
 function venue(
   id: string,
@@ -127,7 +123,7 @@ describe("rankConciergeVenues", () => {
         amenities: { beerGarden: true, cocktails: false, food: false, liveSports: false, liveMusic: false },
       })],
       { mood: ["garden"], groupSize: 2, area: "Camden", maxPintPrice: 6 },
-      { limit: 1, context: { weather: "warm-dry" } },
+      { limit: 1 },
     );
 
     expect(results[0]?.reasons).toHaveLength(3);
@@ -162,23 +158,6 @@ describe("rankConciergeVenues", () => {
     expect(results.map((result) => result.venue.id)).toEqual(["argyll"]);
   });
 
-  it("uses explicit weather context to prefer gardens on a warm, dry evening", () => {
-    const results = rankConciergeVenues(
-      [
-        venue("inside", { cheapestPrice: 5.5, hasStory: true }),
-        venue("garden", {
-          cheapestPrice: 5.5,
-          amenities: { beerGarden: true, cocktails: false, food: false, liveSports: false, liveMusic: false },
-        }),
-      ],
-      { mood: [], groupSize: 3 },
-      { context: { weather: "warm-dry", dayType: "weekday", timeOfDay: "evening" } },
-    );
-
-    expect(results[0]?.venue.id).toBe("garden");
-    expect(results[0]?.reasons).toContain("Garden weather");
-  });
-
   it("never includes promoted venues in the honest concierge ranking", () => {
     const results = rankConciergeVenues(
       [
@@ -189,16 +168,6 @@ describe("rankConciergeVenues", () => {
     );
 
     expect(results.map((result) => result.venue.id)).toEqual(["organic"]);
-  });
-
-  it("narrates a two-stop crawl without an empty middle stop", () => {
-    const results = rankConciergeVenues(
-      [venue("first", { name: "The First" }), venue("last", { name: "The Last" })],
-      { mood: [], groupSize: 2 },
-      { limit: 2 },
-    );
-
-    expect(narrateCrawl(results)).toBe("Start at The First, then finish at The Last.");
   });
 
   // C3 — soft, grounded planner weighting: a venue with a real tonight

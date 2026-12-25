@@ -235,17 +235,10 @@
   font-weight: 700;
 }
 
-.mapVenueListCompactPrice > span,
-.mapVenueListPriceProvenance {
+.mapVenueListCompactPrice > span {
   max-width: 100%;
   overflow-wrap: normal;
   white-space: normal;
-}
-
-.mapVenueListPriceProvenance {
-  color: var(--muted);
-  font-size: var(--text-2xs);
-  font-weight: 500;
 }
 
 /* At phone and tablet widths, give names and price captions room to wrap. */

@@ -1,7 +1,7 @@
 // A shared cache holds ONE answer for everybody, so only a route whose answer
 // is the same for everybody may ask for one.
 //
-// U6 of docs/plans/SITE_SPEED_2026-09-01.md. The rule this fence keeps is
+// The rule this fence keeps is
 // narrower than "is it public": a body that is a pure function of the request
 // URL and the deployment may sit at the edge, and everything else may not -
 // a session, a caller's identity, a store read that can change between two
@@ -157,15 +157,6 @@ describe("a viewer point is bucketed before it reaches a cached URL", () => {
     expect(caller).toContain('method: "POST"');
     expect(caller).toContain('cache: "no-store"');
     expect(caller).not.toContain("/api/citymcp/journey?");
-  });
-
-  it("states the bucket width beside the route that spends it", () => {
-    const route = readFileSync(
-      join(REPO_ROOT, "app/api/tfl-disruption/route.ts"),
-      "utf8",
-    );
-    expect(route).toContain("three decimal places");
-    expect(route).toContain("many people");
   });
 });
 

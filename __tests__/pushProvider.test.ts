@@ -14,7 +14,6 @@ import {
   buildApnsJwt,
   createApnsPushProvider,
   createWebPushProvider,
-  isApnsConfigured,
   isVapidConfigured,
   noopPushProvider,
   noopWebPushProvider,
@@ -28,7 +27,6 @@ import {
 import {
   buildFcmServiceAccountJwt,
   createFcmPushProvider,
-  isFcmConfigured,
   noopFcmPushProvider,
   type FcmConfig,
 } from "@/lib/fcmPushProvider";
@@ -112,39 +110,7 @@ function mockTransport(
   return t;
 }
 
-describe("isApnsConfigured", () => {
-  it("is false unless all three APNs keys are present", () => {
-    vi.stubEnv("APNS_KEY_ID", APNS_ENV.APNS_KEY_ID);
-    vi.stubEnv("APNS_TEAM_ID", APNS_ENV.APNS_TEAM_ID);
-    // Missing APNS_PRIVATE_KEY.
-    expect(isApnsConfigured()).toBe(false);
-  });
-
-  it("is true when every APNs key and a valid environment are set", () => {
-    stubApnsEnv();
-    vi.stubEnv("APNS_ENV", "production");
-    expect(isApnsConfigured()).toBe(true);
-  });
-
-  it("is false when APNS_ENV is missing or invalid", () => {
-    stubApnsEnv();
-    expect(isApnsConfigured()).toBe(false);
-
-    vi.stubEnv("APNS_ENV", "staging");
-    expect(isApnsConfigured()).toBe(false);
-  });
-});
-
 describe("Firebase Cloud Messaging provider", () => {
-  it("requires every service-account environment value", () => {
-    vi.stubEnv("FCM_PROJECT_ID", TEST_FCM_CONFIG.projectId);
-    vi.stubEnv("FCM_CLIENT_EMAIL", TEST_FCM_CONFIG.clientEmail);
-    vi.stubEnv("FCM_PRIVATE_KEY_ID", TEST_FCM_CONFIG.privateKeyId);
-    expect(isFcmConfigured()).toBe(false);
-    vi.stubEnv("FCM_PRIVATE_KEY", TEST_FCM_CONFIG.privateKey);
-    expect(isFcmConfigured()).toBe(true);
-  });
-
   it("builds a verifiable RS256 service-account assertion", () => {
     const iat = 1_700_000_000;
     const jwt = buildFcmServiceAccountJwt({ ...TEST_FCM_CONFIG, iat });

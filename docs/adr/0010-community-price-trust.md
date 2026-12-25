@@ -114,7 +114,7 @@ drops `other`, because a pin cannot label a price "£6 Other".
 
 **Status:** Accepted. Captain decision 9 in
 `docs/plans/LAUNCH_PLAN_2026-11-01.md`, which closes decision 3 of
-`docs/plans/LAUNCH_REVIEW_2026-10-30.md` (week-one complaint 4: "Why do I
+[`docs/plans/LAUNCH_REVIEW_2026-10-30.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/plans/LAUNCH_REVIEW_2026-10-30.md) (week-one complaint 4: "Why do I
 need a photo of my receipt?").
 
 **What changed.** Since 7 September 2026 the Pint Drop door refused a price

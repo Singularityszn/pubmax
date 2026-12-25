@@ -406,7 +406,6 @@ export function estimateSun(input: {
   return { kind: "estimate", timeline: buildSunTimeline(surroundings, input.from) };
 }
 
-// ---------------------------------------------------------------------------
 // Words. Every line is an estimate and says so through SUN_ESTIMATE_CAVEAT.
 
 export const SUN_ESTIMATE_CAVEAT = "Estimate from building heights and sun angle, not a weather report.";

@@ -12,10 +12,7 @@
 // __tests__/storyBands.test.ts.
 
 import { landmarks, type Landmark } from "@/lib/landmarks";
-import type { Venue } from "@/lib/venues";
-import { bandAnchors as resolveBandAnchors } from "@/lib/storyBandGeometry";
-import { bandMemberPubs as matchBandMemberPubs, bandsForVenueIn, venueDistanceToBandIn } from "@/lib/storyBandVenueProximity";
-import type { BandMember as BandMemberResult } from "@/lib/storyBandVenueProximity";
+import { bandAnchors } from "@/lib/storyBandGeometry";
 
 // The kind drives nothing in logic today, but tags each band so a future
 // filter (e.g. "only literary walks") or an analytics slice stays cheap.
@@ -171,17 +168,6 @@ export const STORY_BANDS: StoryBand[] = [
   },
 ];
 
-// Resolve a band's anchor ids to landmark coordinates, dropping any id that
-// doesn't match a real landmark (keeps the map from drawing to a ghost point).
-// Pass `catalog` for non-London cities (Manchester anchors live in a separate
-// landmark list); defaults to London's curated set for back-compat.
-export function bandAnchors(
-  band: StoryBand,
-  catalog: readonly Landmark[] = landmarks,
-): Landmark[] {
-  return resolveBandAnchors(band, catalog);
-}
-
 // --- DTO validation (unit-tested) ------------------------------------------
 //
 // A band is *valid* when every field the map and copy contract depend on is
@@ -248,29 +234,6 @@ export function validateAllStoryBands(
 
 // --- Member-pub matching (unit-tested) -------------------------------------
 
-// The member pubs of a band under the current venue set: every venue within
-// `radiusKm` (straight-line) of ANY anchor landmark, tagged with its distance
-// to the nearest anchor and sorted nearest-first. Only story pubs are eligible
-// so a band highlights heritage, not every boozer on the block. Pure — pass the
-// already-filtered venue list and the result reflects the live map filters.
-export function bandMemberPubs(
-  band: StoryBand,
-  venues: Venue[],
-  catalog: readonly Landmark[] = landmarks,
-): BandMemberResult[] {
-  return matchBandMemberPubs(band, venues, catalog);
-}
-
-// Just the member ids — the map's halo filter wants a plain id list, and the
-// URL/fallback logic wants a fast "is there anything to show" count.
-export function bandMemberIds(
-  band: StoryBand,
-  venues: Venue[],
-  catalog: readonly Landmark[] = landmarks,
-): string[] {
-  return bandMemberPubs(band, venues, catalog).map((m) => m.venue.id);
-}
-
 // Look up a band by id (URL state → band). Undefined for an unknown id so the
 // caller falls back to "no band active" rather than throwing.
 export function bandById(id: string | null | undefined): StoryBand | undefined {
@@ -285,42 +248,3 @@ export function bandById(id: string | null | undefined): StoryBand | undefined {
 // highlights *story* pubs for the map halo), this answers the Lore-tab
 // question for any open venue: which Place stories pass through here.
 // Pure + deterministic; unit-tested in __tests__/storyBands.test.ts.
-
-export type VenueBandPoint = {
-  id: string;
-  latitude: number;
-  longitude: number;
-};
-
-/** Straight-line distance (km) from a venue to the nearest anchor of a band. */
-function venueDistanceToBand(
-  band: StoryBand,
-  venue: VenueBandPoint,
-  catalog: readonly Landmark[] = landmarks,
-): number | null {
-  return venueDistanceToBandIn(band, venue, catalog);
-}
-
-/** True when the venue sits within the band's radius of any anchor. */
-export function venueInBand(
-  band: StoryBand,
-  venue: VenueBandPoint,
-  catalog: readonly Landmark[] = landmarks,
-): boolean {
-  const km = venueDistanceToBand(band, venue, catalog);
-  return km !== null && km <= band.radiusKm;
-}
-
-/**
- * Place stories (bands) this venue belongs to, nearest-first.
- * Accepts a venue id + coordinates (or a full Venue). The id is unused for
- * matching today — membership is geographic — but kept so callers can pass
- * `bandsForVenue(venue)` / `bandsForVenue({ id, latitude, longitude })`.
- */
-export function bandsForVenue(
-  venue: VenueBandPoint,
-  bands: StoryBand[] = STORY_BANDS,
-  catalog: readonly Landmark[] = landmarks,
-): StoryBand[] {
-  return bandsForVenueIn(venue, bands, catalog);
-}

@@ -48,6 +48,7 @@ import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
+import { normaliseVenueKeyPart, stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
@@ -252,28 +253,6 @@ function famousVenueClock(rows, now) {
 }
 
 // --- mirror of lib/venues.ts grouping + id logic (keep in lockstep) ----------
-
-function normaliseVenueKeyPart(value) {
-  return String(value).trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function venueGroupingKey(row) {
-  return [
-    normaliseVenueKeyPart(row.pub_name),
-    normaliseVenueKeyPart(row.address),
-    Number(row.latitude).toFixed(5),
-    Number(row.longitude).toFixed(5),
-  ].join("|");
-}
-
-function stableVenueIdFromKey(key) {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
 
 // --- filter hint helpers ------------------------------------------------------
 

@@ -11,19 +11,13 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { authedFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { beenHereRevision, subscribeBeenHere } from "@/lib/beenHere";
-import type { BeenCompare, BeenVenue, ComparedVenue, PassportVenue, TasteFact } from "@/lib/profilePassport";
+import type { BeenCompare, ComparedVenue, PassportVenue, TasteFact } from "@/lib/profilePassport";
+import type { BeenBody } from "@/lib/profilePassport.server";
 import type { PointsBreakdown } from "@/lib/points";
 
 export type OwnerPointsRead = ReturnType<typeof usePassportRead<PointsBreakdown>>;
 
-export type PassportBeenRead = {
-  access: "full" | "shared";
-  status: "ready" | "degraded";
-  count: number;
-  venues: BeenVenue[];
-  wantToTryCount: number | null;
-  cover: { patch: string | null } | null;
-};
+export type PassportBeenRead = BeenBody;
 export type PassportOverlapRead = {
   topFive: PassportVenue[];
   wantToTry: PassportVenue[];

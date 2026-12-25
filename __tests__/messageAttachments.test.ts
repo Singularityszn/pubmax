@@ -18,9 +18,6 @@ import {
   isMessagePhotoServingKey,
   isMessageVenueId,
   MESSAGE_ATTACHMENT_KINDS,
-  MESSAGE_ATTACH_CONTACT_LABEL,
-  MESSAGE_ATTACH_EVENT_LABEL,
-  MESSAGE_ATTACH_POLL_LABEL,
   MESSAGE_CONTACT_OPEN_LABEL,
   MESSAGE_EVENT_OPEN_LABEL,
   messageContactCardLabel,
@@ -224,11 +221,5 @@ describe("attachment card accessible names", () => {
         planUrl: "/plan/p1" as Route,
       }),
     ).toContain(MESSAGE_EVENT_OPEN_LABEL);
-  });
-
-  it("keeps long attach labels for non-file picker controls", () => {
-    expect(MESSAGE_ATTACH_CONTACT_LABEL).toBe("Share a handle");
-    expect(MESSAGE_ATTACH_EVENT_LABEL).toBe("Share a plan");
-    expect(MESSAGE_ATTACH_POLL_LABEL).toBe("Start a poll");
   });
 });

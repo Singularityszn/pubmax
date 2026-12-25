@@ -26,7 +26,6 @@ const GUEST_DISPLAY_NAME_MAX = 60;
  */
 export const RSVP_PLAN_CEILING = 200;
 
-/** One guest's public RSVP row, as shown on the invite card guest list. */
 export type PlanInviteGuest = { id: string; displayName: string; status: PublicRsvpStatus };
 
 /** The full RSVP tally: the counts and the guest list, newest first. */

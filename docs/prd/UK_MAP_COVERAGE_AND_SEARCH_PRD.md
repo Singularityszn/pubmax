@@ -84,14 +84,6 @@ length + intent only, or a short hash). Analytics event
 changes beyond hashed/ephemeral; prefer PostHog consent-gated event first and
 durable rows only when Supabase is configured.
 
-### WP4 - Wikidata notable pubs seed (M) - this PR
-
-`scripts/fetch_wikidata_notable_pubs.mjs` pulls UK pubs with enwiki + coords
-into `public/data/wikidata_notable_pubs.json` (CC0 ids + labels + coords +
-wiki title); the artifact is generated on demand and is not shipped in the repo.
-Heritage / future POI layer can join on name or QID. ODbL map
-layer stays OSM; the artifact does not become priced pins.
-
 ### WP5 - London amenity=bar densification (L) - follow-up
 
 Extend UK/London OSM fetch taxonomy to `amenity=bar` (and optionally

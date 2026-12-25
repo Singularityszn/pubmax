@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import type { Venue } from "@/lib/venues";
 import type { TabKey } from "@/lib/venueInspectorTabs";
+import type { TabDef } from "./useInspectorTabs";
 import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueSectionTabs from "./VenueSectionTabs";
 
@@ -12,8 +13,6 @@ import { usePubSaveFeedback } from "@/components/savedpubs/PubSaveReturn";
 import { Button } from "@/components/ui/button";
 import VenueHeroActions from "./VenueHeroActions";
 import VenueHero from "./VenueHero";
-
-type TabDef = { key: TabKey; label: string };
 
 type VenueInspectorHeaderProps = {
   venue: Venue;

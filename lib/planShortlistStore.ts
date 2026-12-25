@@ -92,8 +92,6 @@ async function readPlanShortlistWithRetry(id: string, token: string | undefined,
       .eq("plan_id", id).is("plans.social_owner_account_id", null);
     if (token) query.eq("plans.invite_token", token);
     const { data, error } = await query.maybeSingle();
-    // Existing Plans can render before the additive migration is applied.
-    if (error?.code === "PGRST205" || error?.code === "42P01") return { status: "missing" };
     if (error) return { status: "unavailable" };
     if (!data) return { status: "missing" };
     const row = data as unknown as ShortlistRow & { plans: { invite_token: string } };

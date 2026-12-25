@@ -186,14 +186,6 @@ export function getInConfidence(evidence: GetInEvidence): GetInConfidence {
   return "pattern-only";
 }
 
-/**
- * Whether a get-in answer is allowed to be worded positively. This is the gate
- * the "likely" wording sits behind: it is the whole of finding F03(c).
- */
-export function getInMayClaimLikely(evidence: GetInEvidence): boolean {
-  return getInConfidence(evidence) === "evidenced";
-}
-
 /* ------------------------------------------------------------------ *
  * Locality                                                            *
  * ------------------------------------------------------------------ */
@@ -262,15 +254,6 @@ export function venueAreaClaim(
   const relation =
     nearest.distanceKm <= nearest.area.radiusKm * AREA_CORE_RADIUS_FRACTION ? "inside" : "nearby";
   return { relation, area: nearest.area, distanceKm: nearest.distanceKm };
-}
-
-/**
- * The words for one claim. `null` when nothing may be said, so a caller cannot
- * print an empty locality by accident.
- */
-export function areaClaimLabel(claim: VenueAreaClaim): string | null {
-  if (claim.relation === "unplaced") return null;
-  return claim.relation === "inside" ? claim.area.name : `Near ${claim.area.name}`;
 }
 
 /**

@@ -66,13 +66,6 @@
   color: var(--ink);
 }
 
-/* Legacy Mode / forced-colors: drop the tint wash so the header is plain,
-   high-contrast text over the panel — the underline + dot still identify the
-   family. */
-html[data-legacy="1"] .drinkCategoryTitle {
-  background: none;
-}
-
 @media (forced-colors: active) {
   .drinkCategoryTitle {
     background: none;

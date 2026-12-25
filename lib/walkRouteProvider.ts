@@ -16,7 +16,7 @@
 // coordinates, credentials, response bodies or exception text. Caught caller
 // aborts are silent, and an already-aborted signal prevents a provider call.
 
-import { isValidLngLat, type LngLat } from "@/lib/walkRoute";
+import { isValidLngLat, type LngLat, type WalkStep } from "@/lib/walkRoute";
 import { log } from "@/lib/log";
 
 /** The GeoJSON directions endpoint — returns a LineString FeatureCollection. */
@@ -77,7 +77,21 @@ export type RoutedWalkLeg = {
   coordinates: LngLat[];
   /** ORS summary.duration in seconds when present. */
   durationSeconds: number | null;
+  /** Turns, when ORS names them against an unbroken path. */
+  steps?: WalkStep[];
 };
+
+function parseOrsSteps(segments: unknown, pointCount: number): WalkStep[] {
+  if (!Array.isArray(segments)) return [];
+  return segments.flatMap((segment: { steps?: unknown } | null) => {
+    if (!Array.isArray(segment?.steps)) return [];
+    return segment.steps.flatMap((step: { instruction?: unknown; way_points?: unknown } | null) => {
+      const at: unknown = Array.isArray(step?.way_points) ? step.way_points[0] : null;
+      const text = typeof step?.instruction === "string" ? step.instruction.trim().slice(0, 160) : "";
+      return text && typeof at === "number" && Number.isInteger(at) && at >= 0 && at < pointCount ? [{ text, at }] : [];
+    });
+  });
+}
 
 // Pull the LineString coordinates and optional summary duration out of an ORS
 // GeoJSON directions response. ORS coordinates are [lng, lat] (optionally with
@@ -87,7 +101,7 @@ function parseOrsRoute(body: unknown): RoutedWalkLeg | null {
   if (!Array.isArray(features) || features.length === 0) return null;
   const feature = features[0] as {
     geometry?: { type?: unknown; coordinates?: unknown };
-    properties?: { summary?: { duration?: unknown } };
+    properties?: { summary?: { duration?: unknown }; segments?: unknown };
   } | null;
   const geometry = feature?.geometry;
   if (!geometry || geometry.type !== "LineString" || !Array.isArray(geometry.coordinates)) {
@@ -101,9 +115,13 @@ function parseOrsRoute(body: unknown): RoutedWalkLeg | null {
   }
   if (coords.length < 2) return null;
   const duration = Number(feature?.properties?.summary?.duration);
+  // A dropped point would shift every turn after it, so then no turn is named.
+  const steps = coords.length === geometry.coordinates.length
+    ? parseOrsSteps(feature?.properties?.segments, coords.length) : [];
   return {
     coordinates: coords,
     durationSeconds: Number.isFinite(duration) && duration >= 0 ? duration : null,
+    ...(steps.length > 0 ? { steps } : {}),
   };
 }
 

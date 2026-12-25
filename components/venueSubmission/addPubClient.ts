@@ -1,5 +1,3 @@
-"use client";
-
 // Client plumbing for Add a pub: the account-bound proposal, one menu file per
 // request, and the list of pubs the account has added.
 

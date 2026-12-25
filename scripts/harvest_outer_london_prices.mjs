@@ -41,6 +41,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CATEGORY_PRICE_BANDS } from "./harvest/uk-prices/readPrices.mjs";
 import { extractVenueDrinkPricesMaybeJudged } from "./lib/tavilyPubEnrichment.mjs";
+import { venueGroupingKey } from "./lib/venueMatch.mjs";
 import {
   assertProviderCredentials,
   discoverRefreshPages,
@@ -194,18 +195,6 @@ export function selectDiscoveredOuterLondonMenu(candidates, pubWebsite) {
     return candidate;
   }
   return null;
-}
-
-function normaliseVenueKeyPart(v) {
-  return String(v).trim().toLowerCase().replace(/\s+/g, " ");
-}
-function venueGroupingKey(row) {
-  return [
-    normaliseVenueKeyPart(row.pub_name),
-    normaliseVenueKeyPart(row.address),
-    Number(row.latitude).toFixed(5),
-    Number(row.longitude).toFixed(5),
-  ].join("|");
 }
 
 export function priorPublishedSourceFor(row, priorEntries) {

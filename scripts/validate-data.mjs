@@ -2731,8 +2731,8 @@ function validateVenueDetails() {
   return { ok, count: entries.length };
 }
 
-// drink_price_updates/*.json — permissible-source drink price update files
-// (E2 of docs/PRD_ALL_DRINKS.md). Mirrors lib/drinkPriceUpdates.ts
+// drink_price_updates/*.json — permissible-source drink price update files.
+// Mirrors lib/drinkPriceUpdates.ts
 // isValidDrinkPriceUpdate exactly: a shipped file with even one bad row fails
 // CI, because a bad row here means either a broken generator or (worse) an
 // un-attributed / stale-presented-as-live price slipping through.

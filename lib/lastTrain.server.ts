@@ -9,7 +9,6 @@ import "server-only";
 // to the station for a final pint by the platform. Covers user stories 19-24.
 //
 // Strategy
-// --------
 //  1. Nearest station: TfL Unified API `GET /StopPoint?lat&lon&stopTypes&radius&modes`
 //     returns stations nearest-first, each with the lines that serve it.
 //  2. Per line (capped at LINE_CAP to respect the ~50 req/min keyless rate limit):

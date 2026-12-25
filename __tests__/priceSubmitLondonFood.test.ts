@@ -48,7 +48,6 @@ import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import {
   FOOD_PLACE_PRICE_REFUSAL,
   LONDON_FOOD_PACK_PATH,
-  londonMcDonalds,
   parseLondonFoodPack,
 } from "@/lib/londonFoodPlaces";
 import { londonVenueIdFor } from "@/lib/londonVenueShards";
@@ -68,7 +67,7 @@ function readPublicJson(relative: string): unknown {
 }
 
 const foodPlaces = parseLondonFoodPack(readPublicJson(LONDON_FOOD_PACK_PATH)) ?? [];
-const mcdonalds = defined(londonMcDonalds(foodPlaces)[0]);
+const mcdonalds = defined(foodPlaces.find((place) => /^mcdonald/i.test(place.name) && place.borough !== ""));
 
 /** A London venue-layer id that is real but not a counter: the first cafe in the shards. */
 function firstShardIdOfKind(kind: string): string {

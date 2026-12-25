@@ -154,14 +154,14 @@ export function wasPlanGroundedAtCreation(
   );
 }
 
-/* ------------------------------------------------------------------ *
+/*
  * Grounding proof V2 - anchored, exact-order, one-or-three-to-six Stop.
  *
  * V1 above stays valid only for legacy unanchored route creation.
  * V2 binds the exact ordered Route, its approved alternatives, the anchor
  * Venue, and the acceptance source, so a client cannot reorder Stops, swap
  * the anchor, or forge an anchored outcome.
- * ------------------------------------------------------------------ */
+ */
 
 type PlanGroundingOutcome = "route" | "anchor-only";
 type PlanGroundingAnchorSource = PlanningIntentSource;

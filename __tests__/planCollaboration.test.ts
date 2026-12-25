@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -165,16 +163,5 @@ describe("plan collaboration capabilities", () => {
     const second = await store.createProposal(id, guest, { reason: "Different route", expectedRouteRevision: 1, stops: differentStops, resolvedConstraintIds: [], idempotencyKey: "route-scoped-second" });
     if (!second.ok) throw new Error("second proposal failed");
     expect(await store.decideProposal(id, host, second.proposal.id, "accepted", "route-scoped-decision", async () => true)).toMatchObject({ ok: false, error: "constraints_unresolved" });
-  });
-});
-
-describe("configured collaboration migration", () => {
-  it("keeps invite redemption, host decisions, and hard constraints atomic", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260716123000_0031_plan_collaboration.sql"), "utf8");
-    expect(sql).toContain("redeem_plan_invite_atomic");
-    expect(sql).toContain("can_collaborate");
-    expect(sql).toContain("order by joined_at, id");
-    expect(sql).toContain("v_status in ('completed', 'abandoned')");
-    expect(sql).toContain("constraint_row.priority = 'required'");
   });
 });

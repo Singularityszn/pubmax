@@ -84,11 +84,3 @@ export function messagePlanDetail(body: unknown, leaveOut: readonly string[]): M
     joined,
   };
 }
-
-/** "Sam is in", "Sam and Alex are in", "Sam, Alex and 2 more are in". Null for nobody. */
-export function planJoinedLine(names: readonly string[]): string | null {
-  if (names.length === 0) return null;
-  if (names.length === 1) return `${names[0]} is in`;
-  if (names.length === 2) return `${names[0]} and ${names[1]} are in`;
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more are in`;
-}

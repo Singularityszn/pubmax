@@ -1,5 +1,3 @@
-"use client";
-
 import SignInAskShown from "@/components/auth/SignInAskShown";
 import { signInReason } from "@/lib/signInReason";
 

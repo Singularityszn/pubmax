@@ -6,8 +6,6 @@ import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
 
-type RouteContext = { params: Promise<{ profileId: string; generation: string }> };
-
-export async function GET(request: Request, context: RouteContext): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/avatar/[profileId]/[generation]">): Promise<Response> {
   return handleProfileImageServe(request, "avatar", await context.params, avatarServeRouteDeps());
 }

@@ -335,24 +335,6 @@ describe("Pub Pal voice token route", () => {
     expect(providerFetch).not.toHaveBeenCalled();
   });
 
-  // Voice asks no age question. A date of birth an older save stored is
-  // never read, so it cannot close the door.
-  it("issues voice to an account whose stored date of birth is under 18", async () => {
-    const fourteen = new Date();
-    fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
-    voiceState.dateOfBirth = fourteen.toISOString().slice(0, 10);
-    voiceState.rpc.mockResolvedValue({ data: true, error: null });
-    const providerFetch = vi.fn(async () => Response.json({ signed_url: SIGNED_URL }));
-    vi.stubGlobal("fetch", providerFetch);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(200);
-    expect(providerFetch).toHaveBeenCalledOnce();
-    const allowance = await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"));
-    expect(allowance.status).toBe(200);
-  });
-
   it("refuses a muted Pal before quota or provider allocation", async () => {
     voiceState.pal.muted = true;
     const providerFetch = vi.fn();

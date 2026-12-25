@@ -12,9 +12,6 @@ import SignInButton from "@/components/auth/SignInButton";
 const authState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => authState.current }));
-vi.mock("@/components/auth/ClerkAccountControls", () => ({
-  default: () => "Clerk account controls",
-}));
 
 afterEach(() => {
   authState.current = {};
@@ -24,7 +21,6 @@ const session = {
   loading: false,
   configured: true,
   supabaseAuthState: "signed-out",
-  clerkIntegrationConfigured: false,
   socialProviders: { google: false, apple: false , microsoft: false },
   signInWithGoogle: async () => ({}),
   signInWithApple: async () => ({}),

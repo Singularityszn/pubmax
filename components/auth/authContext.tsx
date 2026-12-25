@@ -33,8 +33,6 @@ export type AuthContextValue = {
   loading: boolean;
   /** True when the public Supabase env is present (sign-in can be attempted). */
   configured: boolean;
-  /** True only when server saw both valid Clerk keys. Contains no secret data. */
-  clerkIntegrationConfigured: boolean;
   /** Social providers enabled by the current Supabase Auth settings read. */
   socialProviders: SocialAuthProviderAvailability;
   /** False only while that first settings read is still in flight. */
@@ -85,7 +83,7 @@ export type AuthContextValue = {
   identityUnavailable: boolean;
   /** Retry the failed session or canonical identity read. */
   retryIdentity: () => void;
-  /** Opaque account boundary shared by Supabase and Clerk-backed Social auth. */
+  /** Opaque account boundary. It moves when the signed-in account changes. */
   accountRevision: number;
   /** Provider-neutral auth readiness. No provider identity leaves this seam. */
   providerAuthState: ProviderAuthState;
@@ -104,7 +102,6 @@ const SIGNED_OUT_AUTH: AuthContextValue = {
   user: null,
   loading: false,
   configured: false,
-  clerkIntegrationConfigured: false,
   socialProviders: NO_SOCIAL_AUTH_PROVIDERS,
   socialProvidersResolved: true,
   signInWithGoogle: async () => ({ error: "Sign-in is not configured." }),

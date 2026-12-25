@@ -4,7 +4,6 @@ import {
   decodeWebPushSubscription,
   encodeWebPushSubscription,
   isSupportedWebPushEndpoint,
-  isWebPushToken,
   validateWebPushSubscription,
 } from "@/lib/webPushSubscription";
 
@@ -17,7 +16,6 @@ const SUBSCRIPTION = {
 describe("web push subscription codec", () => {
   it("round-trips the browser JSON as one opaque, bounded token", () => {
     const token = encodeWebPushSubscription(SUBSCRIPTION)!;
-    expect(isWebPushToken(token)).toBe(true);
     expect(token.length).toBeLessThan(2_048);
     expect(decodeWebPushSubscription(token)).toEqual(SUBSCRIPTION);
   });

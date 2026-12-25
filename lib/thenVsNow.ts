@@ -116,9 +116,7 @@ export function computeThenVsNow(
     .slice(0, Math.max(0, limit));
 }
 
-// ────────────────────────────────────────────────────────────────────────────
 // The Prices tab's price history resolves selected price evidence for the venue sheet.
-// ────────────────────────────────────────────────────────────────────────────
 
 // One resolved figure in a venue's price story. `provenance` is carried through
 // verbatim so the surface can badge each row (sourced / contributor / anecdote

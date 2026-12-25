@@ -2,12 +2,10 @@
 // lib/realtime.ts (owned elsewhere; import-only) but under the same privacy and
 // resilience contract.
 //
-// ─────────────────────────────────────────────────────────────────────────────
 // PRIVACY CONTRACT - events are SIGNALS, never CONTENT. `onSignal` is a
 // ZERO-ARGUMENT nudge: on each one the caller REFETCHES through the
 // participant-gated route (GET /api/messages/[id]?handle=…, GET /api/messages)
 // so the courtesy check re-applies to every rendered row. No payload is read.
-// ─────────────────────────────────────────────────────────────────────────────
 //
 // WHY BROADCAST. The thread used to subscribe to `postgres_changes` on the
 // `messages` table. That table is RLS deny-all and is not in the realtime

@@ -498,18 +498,6 @@ describe("nothing in the tree scales one measure into another", () => {
       expect(named, `migration 0147 must flag "${entry.word}"`).toContain(entry.word);
     }
   });
-
-  it("is pointed at by the two files that name their own fence", () => {
-    // Both pointers named a test file that has never existed, so neither the
-    // module nor the migration told a reader where its promise is held.
-    const owner = readFileSync(join(process.cwd(), "lib/drinkMeasure.ts"), "utf8");
-    const sql = readFileSync(MEASURE_MIGRATION, "utf8");
-    for (const [name, source] of [["lib/drinkMeasure.ts", owner], ["migration 0147", sql]] as const) {
-      expect(source, `${name} must name this file`).toContain(
-        "__tests__/drinkMeasure.test.ts",
-      );
-    }
-  });
 });
 
 describe("generated serving sizes", () => {

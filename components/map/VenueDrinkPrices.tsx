@@ -26,11 +26,6 @@ import "./venueDrinkPrices.css";
 /**
  * What drinkers have logged at ONE pub, one row per drink, the map's lane first.
  *
- * The sheet used to print a single community row: the freshest report of any
- * category. So a pub with a pint, a wine and a coffee on record showed one of
- * them, and which one depended on who logged last. A drinker reading a cocktail
- * map got a coffee figure at the top of the pub they had just tapped.
- *
  * Every row carries its OWN drink tag, its own figure, its own date and its own
  * standing, so no ordering can make one drink answer for another. The lane only
  * decides which row is read first, and its absence is what earns the one line

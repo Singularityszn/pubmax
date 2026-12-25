@@ -32,7 +32,6 @@ export function releasePolicy(workflows, check) {
       assert.equal(build.if, "${{ !cancelled() && github.event_name != 'schedule' }}");
       for (const id of ["lint-and-types", "unit-tests"]) assert.deepEqual(needsOf(ci[id]), ["queue-proof"]);
       assert.equal(ci["unit-tests"].strategy?.["max-parallel"], undefined);
-      assert.equal(step(build, "Build").env?.PUBMAX_CI_SKIP_BUILD_TYPECHECK, "1");
       assert(build.steps.indexOf(step(build, "Generate the route types")) < build.steps.indexOf(step(build, "Typecheck (TypeScript 6)")));
       assert.equal(step(build, "Generate the route types").run.trim(), "npx next typegen");
       assert.equal(step(build, "Typecheck (TypeScript 6)").run.trim(), "node node_modules/typescript/bin/tsc --noEmit");

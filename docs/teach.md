@@ -390,15 +390,13 @@ A successful deployment build does not prove the full local gate passed.
 | **Frontend** | Hydration-safe theme; single URL write path; reduced-motion + no-JS safe | `set-state-in-effect` is an ERROR — follow the established patterns |
 | **CI/CD** | See the [common command reference](../README.md) and [CI runbook](CI_RUNBOOK.md) | A deployment build does not prove the local gate passed. |
 
-**Before opening to real public UGC**, the honest to-do list (from `docs/PRD_ADDENDUM_BUILD_REVIEW.md`): unify the two Pint-Drop backends, make the rate limiter's outage behaviour observable/decided, confirm the `x-forwarded-for` trust boundary for the deploy target, move to a private photo bucket + signed URLs if real takedowns are needed, and set `ADMIN_TOKEN` + `RATE_LIMIT_SALT` on every reachable environment.
+**Before opening to real public UGC**, the honest to-do list: unify the two Pint-Drop backends, make the rate limiter's outage behaviour observable/decided, confirm the `x-forwarded-for` trust boundary for the deploy target, move to a private photo bucket + signed URLs if real takedowns are needed, and set `ADMIN_TOKEN` + `RATE_LIMIT_SALT` on every reachable environment.
 
 ---
 
 ## Where to look next
 
-- **Product vision & roadmap:** `docs/PRD_FINAL_FOR_FABLE.md`
-- **Verified build state + defect triage:** `docs/PRD_ADDENDUM_BUILD_REVIEW.md`
-- **Demo script:** `docs/DEMO_DECK.md`
+- **Product vision & roadmap:** `docs/factory/`
 - **The honesty contract in code:** `lib/curation.ts` (`buildVenueClaims`) and `lib/heritage.ts` (`answerHeritage`, `NO_STORY_LINE`)
 - **The one write path:** `app/api/pint-drops/route.ts`
 - **The map lifecycle:** `components/PubMapCanvas.tsx` (read the guards before you touch it)

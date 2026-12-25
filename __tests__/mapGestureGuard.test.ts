@@ -77,10 +77,6 @@ describe("the reactive set is closed", () => {
     expect(isReactiveCameraIntent("route")).toBe(true);
     expect(isReactiveCameraIntent("venue")).toBe(false);
   });
-
-  it("holds long enough to cover a read, short enough to feel like nothing", () => {
-    expect(GESTURE_CAMERA_HOLD_MS).toBe(2_000);
-  });
 });
 
 

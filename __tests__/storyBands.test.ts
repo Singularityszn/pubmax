@@ -4,14 +4,11 @@ import {
   STORY_BANDS,
   validateStoryBand,
   validateAllStoryBands,
-  bandMemberPubs,
-  bandMemberIds,
   bandById,
-  bandAnchors,
-  bandsForVenue,
-  venueInBand,
   type StoryBand,
 } from "@/lib/storyBands";
+import { bandAnchors } from "@/lib/storyBandGeometry";
+import { bandMemberPubs, bandsForVenueIn } from "@/lib/storyBandVenueProximity";
 import { landmarks } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -31,7 +28,7 @@ describe("story band DTO validation", () => {
   it("every band anchors to real landmarks and carries >= 1 source", () => {
     for (const band of STORY_BANDS) {
       expect(validateStoryBand(band), `${band.id} problems`).toEqual([]);
-      expect(bandAnchors(band).length).toBe(band.anchorLandmarkIds.length);
+      expect(bandAnchors(band, landmarks).length).toBe(band.anchorLandmarkIds.length);
       expect(band.sources.length).toBeGreaterThanOrEqual(1);
       for (const source of band.sources) {
         expect(source.url).toMatch(/^https?:\/\//);
@@ -78,7 +75,7 @@ describe("bandMemberPubs matching", () => {
       makeVenue("on-anchor-no-story", lat, lng, false), // excluded: not a story pub
       makeVenue("far-story", 51.7, 0.2, true), // excluded: far from every anchor
     ];
-    const ids = bandMemberIds(royal, venues);
+    const ids = bandMemberPubs(royal, venues, landmarks).map((member) => member.venue.id);
     expect(ids).toContain("on-anchor-story");
     expect(ids).not.toContain("on-anchor-no-story");
     expect(ids).not.toContain("far-story");
@@ -89,13 +86,13 @@ describe("bandMemberPubs matching", () => {
     // ~0.2 km east and ~0.02 km east of Big Ben — nearest should come first.
     const near = makeVenue("near", lat, lng + 0.0003, true);
     const mid = makeVenue("mid", lat, lng + 0.003, true);
-    const members = bandMemberPubs(royal, [mid, near]);
+    const members = bandMemberPubs(royal, [mid, near], landmarks);
     expect(members.map((m) => m.venue.id)).toEqual(["near", "mid"]);
     expect(defined(members[0]).km).toBeLessThan(defined(members[1]).km);
   });
 
   it("returns an empty list when nothing qualifies (honest fallback)", () => {
-    expect(bandMemberPubs(royal, [makeVenue("nope", 51.7, 0.3, true)])).toEqual([]);
+    expect(bandMemberPubs(royal, [makeVenue("nope", 51.7, 0.3, true)], landmarks)).toEqual([]);
   });
 
   it("bandById returns undefined for an unknown/blank id", () => {
@@ -105,22 +102,20 @@ describe("bandMemberPubs matching", () => {
   });
 });
 
-describe("bandsForVenue membership (place stories)", () => {
+describe("bandsForVenueIn membership (place stories)", () => {
   const bigBen = landmarks.find((l) => l.id === "big-ben")!;
 
   it("includes bands whose anchors are within radius of the venue", () => {
     const [lng, lat] = bigBen.coordinates;
-    const venue = { id: "near-westminster", latitude: lat, longitude: lng };
-    const bands = bandsForVenue(venue);
+    const venue = { latitude: lat, longitude: lng };
+    const bands = bandsForVenueIn(venue, STORY_BANDS, landmarks);
     const ids = bands.map((b) => b.id);
     expect(ids).toContain("royal-civic");
-    expect(venueInBand(bandById("royal-civic")!, venue)).toBe(true);
   });
 
   it("returns [] for a venue far from every corridor", () => {
-    const venue = { id: "far", latitude: 51.7, longitude: 0.25 };
-    expect(bandsForVenue(venue)).toEqual([]);
-    expect(venueInBand(bandById("royal-civic")!, venue)).toBe(false);
+    const venue = { latitude: 51.7, longitude: 0.25 };
+    expect(bandsForVenueIn(venue, STORY_BANDS, landmarks)).toEqual([]);
   });
 
   it("sorts membership nearest-corridor first", () => {
@@ -128,7 +123,7 @@ describe("bandsForVenue membership (place stories)", () => {
     // nearer corridor should come first when distances differ.
     const towerBridge = landmarks.find((l) => l.id === "tower-bridge")!;
     const [lng, lat] = towerBridge.coordinates;
-    const bands = bandsForVenue({ id: "at-bridge", latitude: lat, longitude: lng });
+    const bands = bandsForVenueIn({ latitude: lat, longitude: lng }, STORY_BANDS, landmarks);
     expect(bands.length).toBeGreaterThanOrEqual(1);
     expect(bands.map((b) => b.id)).toEqual(
       expect.arrayContaining(["river-history", "thames-industrial"]),

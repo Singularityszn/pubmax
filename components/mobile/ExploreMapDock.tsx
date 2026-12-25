@@ -48,11 +48,11 @@ export function ExploreFilter({
   );
 }
 
-function PinActions({ pin }: { pin: ExplorePin }) {
+function PinActions({ pin, onDismissPin }: { pin: ExplorePin; onDismissPin: () => void }) {
   const { onPlan } = pin;
   return (
     <div className="explorePinActions">
-      <VenueDirectionsButton venue={{ ...pin, id: pin.id ?? pin.baseId }} compact />
+      <VenueDirectionsButton venue={{ ...pin, id: pin.id ?? pin.baseId }} compact onStart={onDismissPin} />
       {onPlan ? <MapPlanAction pin linkedId={pin.linkedId} onPlan={onPlan} /> : null}
     </div>
   );
@@ -136,7 +136,7 @@ export default function ExploreMapDock({
               <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
                 <X size={20} aria-hidden="true" />
               </button>
-              <PinActions pin={pin} key={pin.id ?? pin.linkedId ?? pin.name} />
+              <PinActions pin={pin} onDismissPin={onDismissPin} key={pin.id ?? pin.linkedId ?? pin.name} />
             </div>
           ) : null}
           <div className="exploreMapEdgeActions">

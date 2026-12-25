@@ -1,5 +1,3 @@
-"use client";
-
 import { socialLazy } from "./SocialLazy";
 
 // The edit door on a post the viewer wrote, in the feed and in the outbox.

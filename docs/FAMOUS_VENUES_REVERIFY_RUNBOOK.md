@@ -16,7 +16,7 @@ The `generatedAt` field in `public/data/venues_slim.json` records the committed 
 The `famous_venues` entry in the [freshness registry](../data/freshness_registry.json) owns the freshness stamp and budget.
 Step 5 explains how to derive that budget.
 
-The [2026-10-21 publication report](FAMOUS_VENUES_REVERIFY_2026-10-21.md) records the earlier publication, source repairs, and quota limits.
+The [2026-10-21 publication report](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/FAMOUS_VENUES_REVERIFY_2026-10-21.md) records the earlier publication, source repairs, and quota limits.
 
 ## Who can do this
 

@@ -625,7 +625,6 @@ test("the Golden Thread's correction door opens the composer", async ({ page }) 
   // kept asserting `.vpsConfirmBtn`, a class no source file has carried since,
   // so it has failed for every run since that merge. What remains is the
   // correction door, which writes through the one lane that can be trusted.
-  await expect(priceStory.locator(".vpsConfirmBtn")).toHaveCount(0);
   const changed = priceStory.locator(".vpsChangedBtn");
   await expect(changed).toBeVisible();
   await expect(changed).toHaveText("It’s changed");

@@ -1,6 +1,6 @@
 # Social freeze runbook (solo-operator emergency path)
 
-Probe U15 (`docs/UNKNOWNS_MAP_2026-07-21.md`): one owner, no moderators. This is
+Probe U15 ([`docs/UNKNOWNS_MAP_2026-07-21.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/UNKNOWNS_MAP_2026-07-21.md)): one owner, no moderators. This is
 the switch that makes the social **write** surfaces read-only instantly during a
 safety or abuse incident, without a code deploy. It freezes the surface so you do
 not have to work a review queue that no staffing exists for.

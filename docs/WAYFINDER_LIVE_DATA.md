@@ -164,8 +164,7 @@ measured are different findings with different owners. A dataset named in
 as an advisory warning and never fails the exit. A dataset in `TEMPORARY_ADVISORY_UNTIL`
 (none today) warns the same way only until its lapse, and from then on a stale finding
 fails the exit. This is the owner/ad-hoc gate.
-Plain Node ESM, dependency-free — it mirrors `lib/freshness.ts`'s tiny rules the
-same way `validate-data.mjs` mirrors the app's row rules.
+Plain Node ESM. It imports its rules from `lib/freshness.ts`.
 
 ### Wired into `validate-data` as a **WARN, not a fail**
 Schema validation is a build gate — a malformed dataset must block a merge.
@@ -233,4 +232,4 @@ That is the feature working: the directive "always get live data" has a dial tha
 says out loud when a cadence has slipped, and stays silent about cadences that
 were never machine-owned. The standing per-dataset root causes and the owner
 actions they need are owned by
-[`docs/FRESHNESS_BURNDOWN_2026-07-24.md`](FRESHNESS_BURNDOWN_2026-07-24.md).
+[`docs/FRESHNESS_BURNDOWN.md`](FRESHNESS_BURNDOWN.md).

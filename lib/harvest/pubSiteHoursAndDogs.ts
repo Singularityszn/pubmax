@@ -45,9 +45,7 @@ function passageIsOnPage(pageText: string, passage: string, maxChars: number): b
   return fold(pageText).includes(folded);
 }
 
-// ---------------------------------------------------------------------------
 // Dogs
-// ---------------------------------------------------------------------------
 
 /**
  * Where a page breaks one statement from the next. Markdown list dashes and
@@ -141,9 +139,7 @@ export function statedDogPolicy(pageText: string): StatedDogPolicy | null {
   return { policy: welcome ? "welcome" : "not-allowed", evidence };
 }
 
-// ---------------------------------------------------------------------------
 // Opening hours
-// ---------------------------------------------------------------------------
 
 const DAY = String.raw`(sun|mon|tue|tues|tuesday|wed|weds|wednes|thu|thur|thurs|fri|sat|satur)(?:day)?(?![a-z])\.?`;
 const DAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
@@ -339,9 +335,7 @@ export function statedSiteOpeningHours(pageText: string): StatedSiteHours | null
   return best;
 }
 
-// ---------------------------------------------------------------------------
 // Rows from the amenity harvest's kept pages
-// ---------------------------------------------------------------------------
 
 /** The checkpoint fields this reads. A read is used only when the amenity run finished it: status "ok". */
 export type KeptPageRead = { status?: string; name?: string; venueId?: string | null; sourceUrl?: string };

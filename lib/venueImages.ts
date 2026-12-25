@@ -46,7 +46,6 @@ export function isVenueImageWidth(value: number): value is VenueImageWidth {
   return (VENUE_IMAGE_WIDTHS as readonly number[]).includes(value);
 }
 
-/** The proxy URL for one width. */
 export function proxiedVenueImageUrlAtWidth(url: string, width: VenueImageWidth): string {
   const base = proxiedVenueImageUrl(url);
   return base ? `${base}&w=${width}` : "";

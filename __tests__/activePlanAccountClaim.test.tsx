@@ -97,7 +97,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   if (!rootUnmounted) await act(async () => root.unmount());
-  setProviderIdentity("clerk", null);
   setProviderIdentity("supabase", null);
   container.remove();
   vi.clearAllMocks();
@@ -343,7 +342,7 @@ describe("active Plan account claim", () => {
   });
 });
 
-describe("the claim lifecycle across retries, interruptions and resume", () => {
+describe("the claim lifecycle across retries, account changes and resume", () => {
   const USER_A = "11111111-1111-4111-8111-111111111111";
   const USER_B = "22222222-2222-4222-8222-222222222222";
   const PLAN_ID = "13131313-1313-4131-8131-131313131313";
@@ -357,7 +356,6 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     );
   });
   let announced: number;
-  let clerkSequence: number;
   const announce = () => { announced += 1; };
   const sent = () => state.accountBoundFetch.mock.calls.length;
   const sentSignal = (index: number) => (state.accountBoundFetch.mock.calls[index]?.[2] as Init)?.signal;
@@ -368,11 +366,6 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     await act(async () => {
       root.render(createElement(ActivePlanMarker, { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }));
     });
-    await advance(0);
-  };
-  const interrupt = async () => {
-    clerkSequence += 1;
-    await act(async () => { setProviderIdentity("clerk", `clerk-${clerkSequence}`); });
     await advance(0);
   };
   const resume = async () => {
@@ -389,7 +382,6 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     announced = 0;
-    clerkSequence = 0;
     setProviderIdentity("supabase", USER_A);
     window.addEventListener(planAccountClaimEvent(PLAN_ID), announce);
   });
@@ -531,50 +523,6 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     expect(announced).toBe(claims);
   });
 
-  it("starts a fresh bounded attempt when the same account is interrupted while waiting", async () => {
-    state.accountBoundFetch.mockImplementation(busy);
-    await mount();
-    expect(sent()).toBe(1);
-    await interrupt();
-    expect(sent()).toBe(2);
-    expect(sentSignal(1)?.aborted).toBe(false);
-    await advance(249);
-    expect(sent()).toBe(2);
-    await advance(1);
-    expect(sent()).toBe(3);
-    await advance(1_000);
-    expect(sent()).toBe(4);
-    await advance(60_000);
-    expect(sent()).toBe(4);
-  });
-
-  it("aborts the attempt in flight and starts a fresh bounded attempt for the same account", async () => {
-    state.accountBoundFetch.mockImplementationOnce(held).mockImplementation(busy);
-    await mount();
-    await interrupt();
-    expect(sent()).toBe(2);
-    expect(sentSignal(0)?.aborted).toBe(true);
-    expect(sentSignal(1)?.aborted).toBe(false);
-    await advance(250);
-    await advance(1_000);
-    await advance(60_000);
-    expect(sent()).toBe(4);
-    expect(announced).toBe(0);
-  });
-
-  it("keeps waiting for the app to return after an interruption that follows exhaustion", async () => {
-    state.accountBoundFetch.mockImplementation(busy);
-    await exhaust();
-    await interrupt();
-    await advance(60_000);
-    expect(sent()).toBe(3);
-    state.accountBoundFetch.mockResolvedValue(new Response(null, { status: 200 }));
-    await resume();
-    expect(sent()).toBe(4);
-    expect(sentSignal(3)?.aborted).toBe(false);
-    expect(announced).toBe(1);
-  });
-
   it.each([
     ["another account", USER_B, "waiting"],
     ["another account", USER_B, "exhausted"],
@@ -605,17 +553,6 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     expect(sentToken(0)).toBe("account-token");
     expect(sentToken(1)).toBe("account-b-token");
     expect(announced).toBe(1);
-  });
-
-  it.each([200, 403])("sends no second claim when the same account is interrupted after a %i answer", async (status) => {
-    state.accountBoundFetch.mockImplementation(() => Promise.resolve(new Response(null, { status })));
-    await mount();
-    const claims = announced;
-    await interrupt();
-    await advance(60_000);
-    await resume();
-    expect(sent()).toBe(1);
-    expect(announced).toBe(claims);
   });
 
   it("claims again with a refreshed token and ignores the late answer of the old attempt", async () => {

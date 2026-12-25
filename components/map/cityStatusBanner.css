@@ -188,11 +188,7 @@
   }
 
   .cityStatusBanner {
-    /* F6: was a bare 108px, predating --map-top-clearance's safe-area-aware
-       mobile formula (globals.css). At zero safe-area that left as little as
-       2px of clearance under the toolbar; on a notched phone (bigger
-       --map-top-clearance pushes the toolbar further down) it overlapped the
-       toolbar/search-bar outright. Anchor to --map-top-clearance like the
+    /* Anchor to --map-top-clearance like the
        desktop rule below (D7), stacked under .citySuggestBanner's own
        (now anchored) +58px slot with room for its ~48px height. */
     width: auto;

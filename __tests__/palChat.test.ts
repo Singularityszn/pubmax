@@ -9,7 +9,6 @@ import {
   DIRECTORY_PROVENANCE_LABEL,
   PAL_EMPTY_MESSAGE,
   PAL_ERROR_FALLBACK,
-  PAL_WEB_GROUNDING,
   formatPalWhen,
   palAnswerFromBody,
 } from "@/lib/palChat";
@@ -227,10 +226,6 @@ describe("formatPalWhen", () => {
 });
 
 describe("seams and copy", () => {
-  it("keeps the web-search grounding seam OFF", () => {
-    expect(PAL_WEB_GROUNDING).toBe(false);
-  });
-
   it("keeps house copy free of em dashes", () => {
     assertNoEmDash(PAL_EMPTY_MESSAGE);
     assertNoEmDash(PAL_ERROR_FALLBACK);

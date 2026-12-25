@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** Each directory holding a committed package.json and package-lock.json. */
-export const PACKAGE_DIRS = [".", "scripts/chatgpt-map"];
+export const PACKAGE_DIRS = ["."];
 
 /** @type {Record<string, string>} */
 export const INSTALL_SCRIPT_REASONS = {
