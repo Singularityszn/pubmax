@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { packUkBaseListedPints } from "@/lib/ukBaseListedPrice.mjs";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { basePubsWithLoggedPints, knownBasePints, pintsByBasePub } from "@/lib/loggedPints";
 import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
-import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
+import { packUkBaseListedPints, ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 
 describe("listed prices on UK base pubs", () => {
   it("paints a listed pint on its own base pin, however old", () => {
@@ -98,7 +97,7 @@ it("preserves a named pint and does not promote an unnamed unknown serving", () 
   expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: "Pint" }])).toBeNull();
 });
 
-test("a shard that stores each day once reads the same pints as one that repeats it", () => {
+it("a shard that stores each day once reads the same pints as one that repeats it", () => {
   const pubs = [["n1", "The Anchor", "", 53.3, -6.2, "", "ie"], ["n2", "The Bell", "", 53.3, -6.3, "", "ie"], ["n3", "The Crown", "", 53.3, -6.4, "", "ie"]];
   const listedPints = { n1: [650, "2026-06-26"], n2: [195, "2026-03-20", "pint"], n3: [700, "2026-06-26"] } as Parameters<typeof packUkBaseListedPints>[0];
   const packed = packUkBaseListedPints(listedPints);
