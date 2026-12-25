@@ -101,12 +101,13 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     setFilters((current) => {
       const view = readMapSearchView(current.query);
       const sameBeer = brandId && view.beer?.id === brandId;
+      const keepQuestion = view.area && (sameBeer || (view.anyPint && !brandId));
       const next = brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current);
-      // A place word on its own matches pub names. Keep the area question for its radius.
+      const query = brandId ? next.query : withoutSearchDrinkWords(current.query);
       return {
         ...next,
         maxPrice: sameBeer ? current.maxPrice : NO_PINT_PRICE_CAP,
-        query: sameBeer && view.area ? current.query : withoutSearchDrinkWords(current.query),
+        query: keepQuestion ? current.query : query,
       };
     });
     onHome();

@@ -34,7 +34,7 @@ export default function MapPriceFilterChips({
         role="group"
         aria-label="Max pint price"
       >
-        {pintPriceCapsFor(maxPrice).map((option) => {
+        {pintPriceCapsFor(maxPrice, "penny").map((option) => {
           const on = pintPriceCapIsActive(maxPrice, option.maxPrice);
           return (
             <button

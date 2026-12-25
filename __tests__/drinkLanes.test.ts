@@ -59,6 +59,10 @@ describe("a saved usual on return", () => {
     const guinness = filtersForPintBrand(lager, "guinness");
     expect(guinness).toMatchObject({ drinkBrand: "guinness", drinkSubtype: "", maxPrice: 6, query: "Soho" });
     expect(activeMapDrinkChip(guinness)).toBe("guinness");
+    const inSoho = { ...guinness, query: "Guinness in Soho under £6.50" };
+    const neckOil = filtersForPintBrand(inSoho, "neck-oil");
+    expect(neckOil.query).toBe("Neck Oil in Soho under £6.50");
+    expect(filtersForPintBrand(neckOil, "").query).toBe("pint in Soho under £6.50");
   });
 
   it("restores the usual after comparing beers but keeps a different drink, style, search or budget", () => {

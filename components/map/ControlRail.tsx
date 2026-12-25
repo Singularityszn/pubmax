@@ -143,7 +143,7 @@ export default function ControlRail({
   const searchPlaceholder = citySearchPlaceholder(cityId, cityDisplayName);
   const showWriterCard = cityId === "london";
   const maxPrice = pintBudgetForControls(filters);
-  const maxPintCaps = pintPriceCapsAscendingFor(maxPrice);
+  const maxPintCaps = pintPriceCapsAscendingFor(maxPrice, maxPrice === filters.maxPrice ? "dial" : "penny");
   const exactIndex = maxPintCaps.findIndex((cap) => pintPriceCapIsActive(maxPrice, cap.maxPrice));
   const maxPintCapIndex = exactIndex < 0 ? nearestPintPriceCapIndex(maxPrice) : exactIndex;
   const maxPintCapLabel = pintPriceCapLabel(maxPrice);

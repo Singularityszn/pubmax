@@ -47,7 +47,7 @@ export default function MobilePriceChoices({
               first segment closed its own box and read as a container in its
               own right (design judgement 2026-08-01, finding 2.4). */}
           <div className="mobilePriceChoicesGroup">
-            {pintPriceCapsFor(maxPrice).map((cap) => {
+            {pintPriceCapsFor(maxPrice, "penny").map((cap) => {
               const on = pintPriceCapIsActive(maxPrice, cap.maxPrice);
               return (
                 <button

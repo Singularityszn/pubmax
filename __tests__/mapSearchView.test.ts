@@ -47,6 +47,7 @@ describe("readMapSearchView", () => {
     for (const name of ["Guinness", "cheapest pint"]) {
       const search = { ...initialFilters, query: `${name} in Soho under £6` };
       expect(pintBudgetForControls(search)).toBe(5.99);
+      expect(withPintBudget(search, 5.99)).toEqual(search);
       expect(pintBudgetForControls({ ...search, maxPrice: 5 })).toBe(5);
       const raised = withPintBudget(search, 7);
       expect(raised).toMatchObject({ query: `${name} in Soho`, maxPrice: 7 });

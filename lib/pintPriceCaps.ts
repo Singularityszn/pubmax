@@ -105,13 +105,14 @@ export function appliedPintPriceCapScript(): string {
   return `(maxPrice) => (${applyCap.toString()})(maxPrice,${JSON.stringify(PINT_PRICE_CAPS_ASCENDING.map((cap) => cap.maxPrice))},${NO_PINT_PRICE_CAP},${exactPintPriceCap.toString()},${nearestCapIndex.toString()})`;
 }
 
-/** A dial value is an exact entry in the shared cap set. */
-export function pintPriceCapsFor(value: number): readonly PintPriceCap[] {
-  if (PINT_PRICE_CAPS.some((entry) => pintPriceCapIsActive(value, entry.maxPrice)) || !exactPintPriceCap(value)) return PINT_PRICE_CAPS;
+/** Search can show a limit in pennies. The dial and saved links keep their own steps. */
+export function pintPriceCapsFor(value: number, precision: "dial" | "penny" = "dial"): readonly PintPriceCap[] {
+  if (PINT_PRICE_CAPS.some((entry) => pintPriceCapIsActive(value, entry.maxPrice))) return PINT_PRICE_CAPS;
+  if (precision === "dial" && !exactPintPriceCap(value)) return PINT_PRICE_CAPS;
   const custom: PintPriceCap = { ...cap(value, nearestPintPriceCap(value).tone), kind: "custom", shortLabel: formatGbp(value) };
   return [...PINT_PRICE_CAPS, custom].sort((a, b) => b.maxPrice - a.maxPrice);
 }
 
-export function pintPriceCapsAscendingFor(value: number): readonly PintPriceCap[] {
-  return [...pintPriceCapsFor(value)].sort((a, b) => a.maxPrice - b.maxPrice);
+export function pintPriceCapsAscendingFor(value: number, precision: "dial" | "penny" = "dial"): readonly PintPriceCap[] {
+  return [...pintPriceCapsFor(value, precision)].sort((a, b) => a.maxPrice - b.maxPrice);
 }

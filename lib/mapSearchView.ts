@@ -68,7 +68,10 @@ export function pintBudgetForControls({ query, maxPrice }: Filters): number {
 
 /** A new price choice replaces the typed one, keeping the drink and place. */
 export function withPintBudget(current: Filters, maxPrice: number): Filters {
-  return { ...current, maxPrice, query: pintLimit(current.query) ? withoutSearchLimit(current.query) : current.query };
+  const limit = pintLimit(current.query);
+  // A selected £5.99 may represent "under £6". A stored dial value rounds to 10p.
+  if (limit && hasPintPriceCap(maxPrice) && pintBudgetForControls(current) === maxPrice) return current;
+  return { ...current, maxPrice, query: limit ? withoutSearchLimit(current.query) : current.query };
 }
 
 export function withoutSearchLimit(query: string): string {
@@ -146,6 +149,13 @@ export function readMapSearchView(query: string): MapSearchView {
     ...(readAreaQuestion(words) ?? readQuestion(words, gbp > 0)),
     priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
+}
+
+/** A place on its own matches pub names. Keep the pint question to retain the area. */
+export function pintQuestion(view: MapSearchView, label: string): string {
+  const { area, nameText, priceLimit } = view;
+  const place = area && (area.aliases.find((name) => normalizeSearchText(name) === nameText) ?? area.name);
+  return [label, place && `in ${place}`, priceLimit && searchLimitLabel(priceLimit)].filter(Boolean).join(" ");
 }
 
 export function inSearchArea(at: [number, number], area: NightArea): boolean {
