@@ -18,7 +18,6 @@ import { palDraftStops, palDraftSummary, undoPalDraft } from "@/lib/palDraft";
 import { requestPalDraftSwap, type PalDraftConversation } from "@/lib/palDraftSwap";
 import { resolvePalVenueOpenTarget } from "@/lib/palOpenVenue";
 import { planPalRouteHandoffHref } from "@/lib/planOccasion";
-import { planPriceLimits } from "@/lib/planPriceLimits";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { venueTableRequestUrl } from "@/lib/venueMapUrl";
 
@@ -28,7 +27,13 @@ type Notice = { tone: "status" | "alert"; message: string; needsSignIn?: boolean
 
 function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonly AskDraftStop[] }) {
   const { pintsGbp, unpriced, walkMinutes, overLimit } = palDraftSummary(stops, draft.pintLimitGbp);
-  const { routeBudgetPence } = planPriceLimits(draft.query);
+  if (draft.showPints === false) return (
+    <div className="palDraftSummary">
+      {walkMinutes !== null ? <p>{walkMinutes} min walking in total</p> : null}
+      <p>We can’t compare prices for that drink on this route.</p>
+    </div>
+  );
+  const routeBudgetPence = draft.routeBudgetPence ?? null;
   const overBudget = routeBudgetPence !== null && pintsGbp !== null && Math.round(pintsGbp * 100) > routeBudgetPence;
   return (
     <div className="palDraftSummary">
@@ -117,10 +122,10 @@ export default function PalDraft({
               >
                 {stop.name}
               </Link>
-              <p className="palDraftPint">
+              {draft.showPints !== false && <p className="palDraftPint">
                 {stop.priceGbp !== null ? <PintPriceBadge priceGbp={stop.priceGbp} venueId={stop.venueId} /> : <span>No price yet</span>}
                 {stop.drink ? <span>{stop.drink}</span> : null}
-              </p>
+              </p>}
               {stop.walkMinutes !== null ? <p>{stop.walkMinutes} min walk from stop {index}</p> : null}
               {stop.note ? <p>{stop.note}</p> : null}
               {tablePartySize !== null && tableVenueIds?.has(stop.venueId) ? (

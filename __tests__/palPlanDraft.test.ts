@@ -42,7 +42,7 @@ describe("propose_plan drafts a walkable crawl from the real pack", () => {
     expect(straightLineWalkableKm(stops)).not.toBeNull();
     const draft = result.proposals.find((proposal) => proposal.kind === "draft_plan");
     expect(draft).toBeDefined();
-    expect(result.answerHint).toContain("Open in Plan to keep these pubs.");
+    expect(result.answerHint).toContain("Open in Plan to check the route.");
   });
 });
 

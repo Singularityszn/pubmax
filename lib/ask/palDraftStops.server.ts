@@ -11,6 +11,7 @@ import type { AskDraftProposal, AskDraftStop } from "@/lib/ask/types";
 import type { CityId } from "@/lib/cities";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
@@ -18,7 +19,8 @@ import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { planAreaContains } from "@/lib/planAreaHours";
-import { planPriceLimits } from "@/lib/planPriceLimits";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
@@ -31,11 +33,26 @@ type DraftContext = Pick<AskToolContext, "cityId" | "now">;
 
 const NO_PINT: StopPint = { priceGbp: null, priceKind: null, drink: null };
 
+function draftPrices(query: string) {
+  if (!planUsesPintPrices(inferNightContext(query).context)
+    || planPriceAmounts(query).some(({ drink }) => drink && !drink.supported)) return { showPints: false as const };
+  const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
+  // Pal also understands spoken amounts such as "max 6 a pint".
+  const spoken = routeBudgetPence === null && /\b(?:a|per)\s+pint\b/i.test(query) ? extractExplicitBudget(query) : undefined;
+  const pintLimitGbp = pintCeiling ?? spoken;
+  return {
+    ...(pintLimitGbp !== undefined ? { pintLimitGbp } : {}),
+    ...(routeBudgetPence !== null ? { routeBudgetPence } : {}),
+  };
+}
+
 export function palDraftIntent(query: string, nearReader: boolean) {
   const intent = askIntent(query, nearReader);
-  const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
-  if (pintCeiling === null && routeBudgetPence === null) return intent;
-  return { ...intent, maxPintPrice: pintCeiling ?? undefined };
+  const prices = draftPrices(query);
+  if (prices.showPints === false || prices.routeBudgetPence !== undefined || prices.pintLimitGbp !== undefined) {
+    return { ...intent, maxPintPrice: prices.pintLimitGbp };
+  }
+  return intent;
 }
 
 async function stopPint(venue: ConciergeVenue, presence: PublicPricePresence, ctx: DraftContext): Promise<StopPint> {
@@ -104,8 +121,12 @@ export async function withDraftStops(result: AskToolResult, ctx: AskToolContext)
       return venue ? [{ venue, note }] : [];
     });
     if (route.length !== draft.stopIds.length) return result;
-    const pintLimitGbp = planPriceLimits(draft.query).pintCeiling ?? undefined;
-    const full: AskDraftProposal = { ...draft, stops: await draftStops(route, ctx), ...draftPlanArea(draft.query, ctx.cityId, route.map(({ venue }) => venue)), ...(pintLimitGbp !== undefined ? { pintLimitGbp } : {}) };
+    const full: AskDraftProposal = {
+      ...draft,
+      ...draftPrices(draft.query),
+      stops: await draftStops(route, ctx),
+      ...draftPlanArea(draft.query, ctx.cityId, route.map(({ venue }) => venue)),
+    };
     return { ...result, proposals: result.proposals.map((proposal) => (proposal === draft ? full : proposal)) };
   } catch {
     return result;

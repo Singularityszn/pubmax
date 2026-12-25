@@ -51,13 +51,18 @@ describe("one stop of a Pal draft", () => {
     const draft = await propose(query);
     expect(draft?.stops).toHaveLength(3);
     expect(draft?.pintLimitGbp).toBeUndefined();
+    expect(draft?.routeBudgetPence).toBe(600);
     expect(draft?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
     const { proposals: [swap] } = await swapDraftStop({ stopIds: draft!.stopIds, stopIndex: 1, avoidIds: [] }, ctx);
     expect(swap?.stops).toHaveLength(3);
     expect(swap?.stops?.[1]?.note).not.toMatch(/within budget/i);
 
-    const pint = await propose(query + " per pint");
-    expect(pint?.pintLimitGbp).toBe(6);
+    expect((await propose(query + " per pint"))?.pintLimitGbp).toBe(6);
+    const base = "Plan a pub crawl with 3 pubs in Camden, ";
+    expect((await propose(base + "max 6 a pint"))?.pintLimitGbp).toBe(6);
+    const cocktails = await propose(base + "cocktails under £12");
+    expect(cocktails?.showPints).toBe(false);
+    expect(cocktails?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
   });
 
   it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {
