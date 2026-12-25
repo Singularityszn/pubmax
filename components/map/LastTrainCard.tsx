@@ -144,9 +144,9 @@ function lastRideDecisionCopy(
 const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   order_one_more: "var(--accent-good, #2f7a3d)",
   half_pint_only: "var(--amber)",
-  settle_up_now: "var(--accent-warn, #b5651d)",
-  train_risk: "var(--accent-risk, #b3261e)",
-  no_trains_tonight: "var(--accent-risk, #b3261e)",
+  settle_up_now: "var(--mid-ink)",
+  train_risk: "var(--bad-ink)",
+  no_trains_tonight: "var(--bad-ink)",
   holiday_timetable: "var(--ink)",
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
@@ -627,11 +627,11 @@ const styles: Record<string, React.CSSProperties> = {
   },
   shareError: {
     fontSize: 11,
-    color: "var(--accent-risk, #b3261e)",
+    color: "var(--bad-ink)",
   },
   disruption: {
     margin: "4px 0 0",
-    color: "var(--accent-risk, #b3261e)",
+    color: "var(--bad-ink)",
     fontSize: 12,
   },
   list: {
