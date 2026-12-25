@@ -1813,9 +1813,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [setFilters, selectMapDrink],
   );
 
-  const changeDrinkBrand = useCallback((brand: string, options?: Parameters<typeof filtersForPintBrand>[2]) => {
+  const changeDrinkBrand = useCallback((brand: string) => {
     selectMapDrink();
-    setFilters((current) => filtersForPintBrand(current, brand, options));
+    setFilters((current) => filtersForPintBrand(current, brand));
   }, [setFilters, selectMapDrink]);
 
   const setViewFilters = useCallback((next: typeof filters) => {
@@ -3921,7 +3921,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         }}
         filtersContent={renderMobileFiltersPanel()}
         drinkContent={
-          <PhoneDrinkSheet clear={renderClearDrink()} namesBeers={isLondon} filters={filters} favoritePint={favoritePint} onFavoritePintChange={changeFavoritePint} onBrand={(brand) => { changeExperienceLens("all"); changeDrinkBrand(brand, { clearRefinements: true }); }}
+          <PhoneDrinkSheet clear={renderClearDrink()} namesBeers={isLondon} filters={filters} favoritePint={favoritePint} onFavoritePintChange={changeFavoritePint} onBrand={(brand) => { changeExperienceLens("all"); changeDrinkBrand(brand); }}
             spoons={{ on: spoonsValueOn, state: spoonsValueLens, onChange: changeSpoonsValue }} picker={{
               lane: activeDrinkPick.pick, status: drinkIndexStatus, coverage: experienceLens === "all" ? drinkCoverage : undefined,
               twentyBuys: experienceLens === "all", activeMapChip: activeMapDrinkChip(filters), onMapChipChange: changeDrinkChip,

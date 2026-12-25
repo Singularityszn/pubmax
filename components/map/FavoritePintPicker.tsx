@@ -1,6 +1,6 @@
 "use client";
 
-import { Beer } from "lucide-react";
+import { Beer, ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -36,45 +36,10 @@ export default function FavoritePintPicker({
 }: FavoritePintPickerProps) {
   const savedLabel = beerLabel(saved);
   const currentLabel = beerLabel(drinkBrand);
-  const canSave = Boolean(drinkBrand && drinkBrand !== saved);
   const usualInView = Boolean(saved && drinkBrand === saved);
 
   return (
     <div className="favoritePintPicker">
-      <div className="favoritePintUsual" role="group" aria-label="Usual pint">
-        <span className="favoritePintUsualLabel">Usual pint</span>
-        {savedLabel ? (
-          <Chip
-            variant="usual"
-            aria-pressed={usualInView}
-            onClick={() => onDrinkBrandChange(saved ?? "")}
-          >
-            {savedLabel}
-          </Chip>
-        ) : (
-          <p className="favoritePintUsualEmpty">No usual pint yet. Compare one, then save it.</p>
-        )}
-        <div className="favoritePintActions">
-          {canSave && currentLabel ? (
-            <Button type="button" variant="secondary" size="sm" onClick={() => onChange(drinkBrand)}>
-              Save {currentLabel} as usual
-            </Button>
-          ) : null}
-          {saved ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onChange(null);
-                if (drinkBrand && drinkBrand === saved) onDrinkBrandChange("");
-              }}
-            >
-              Clear usual
-            </Button>
-          ) : null}
-        </div>
-      </div>
       <label className="favoritePintControl">
         <Beer size={16} className="favoritePintBeerIcon" aria-hidden />
         <span className="favoritePintCompareLabel">Compare</span>
@@ -94,7 +59,36 @@ export default function FavoritePintPicker({
             );
           })}
         </select>
+        <ChevronDown size={16} aria-hidden />
       </label>
+      <div className="favoritePintUsual" role="group" aria-label="Usual pint">
+        {savedLabel && saved ? (
+          <>
+            <span className="favoritePintUsualLabel">Usual pint</span>
+            <Chip variant="usual" aria-pressed={usualInView} onClick={() => onDrinkBrandChange(saved)}>
+              {savedLabel}
+            </Chip>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                onChange(null);
+                if (usualInView) onDrinkBrandChange("");
+              }}
+            >
+              Clear usual
+            </Button>
+          </>
+        ) : null}
+        {currentLabel && !usualInView ? (
+          <Button type="button" variant="secondary" onClick={() => onChange(drinkBrand)}>
+            Save {currentLabel} as usual
+          </Button>
+        ) : null}
+        {!currentLabel && !savedLabel ? (
+          <p className="favoritePintUsualEmpty">Choose a beer to save it as your usual.</p>
+        ) : null}
+      </div>
     </div>
   );
 }

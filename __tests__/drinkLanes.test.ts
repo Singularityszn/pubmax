@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForUsualPint, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForPintBrand, filtersForUsualPint, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -40,6 +40,13 @@ describe("storedFiltersFromView", () => {
 });
 
 describe("a saved usual on return", () => {
+  it("replaces a style with the chosen pint without losing the area or budget", () => {
+    const lager = filtersForMapDrinkChip({ ...initialFilters, maxPrice: 6, query: "Soho" }, "lager");
+    const guinness = filtersForPintBrand(lager, "guinness");
+    expect(guinness).toMatchObject({ drinkBrand: "guinness", drinkSubtype: "", maxPrice: 6, query: "Soho" });
+    expect(activeMapDrinkChip(guinness)).toBe("guinness");
+  });
+
   it("opens the same beer in the picker and on the map without overriding an existing choice", () => {
     const saved = filtersForUsualPint(initialFilters, "stella-artois");
     expect(saved).toMatchObject({ drinkBrand: "stella-artois", drinkCategory: "beer" });
