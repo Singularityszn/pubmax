@@ -1,4 +1,4 @@
-<!-- New here? Read CONTRIBUTING.md first. We close PRs that nobody ran, and features that have no agreed issue. -->
+<!-- Read CONTRIBUTING.md first. Check whether you need an agreed issue and what proof to include. -->
 
 ## Problem
 

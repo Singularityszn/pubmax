@@ -950,7 +950,7 @@ time, so a change needs a fresh deployment.
 
 ## Contributing
 
-Small bug fixes with proof are welcome. For a feature, a refactor or a price source, open an issue first. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a PR.
+Small bug fixes with proof are welcome. Before you start, read [CONTRIBUTING.md](CONTRIBUTING.md) to see when you need an agreed issue and what proof to include.
 
 ## Deeper docs
 

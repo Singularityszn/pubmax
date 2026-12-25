@@ -31,12 +31,7 @@ AI tools are welcome. You are the author. Read every line, run the change and an
 
 ## Set up
 
-Use a Node.js version that `engines.node` in [`package.json`](package.json) accepts.
-
-```sh
-npm install
-npm run dev   # http://localhost:3000, no secrets needed
-```
+Follow the [Quick start](README.md#quick-start) to run the app locally without secrets.
 
 Before you push, run the checks that your change reaches:
 
