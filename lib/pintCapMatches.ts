@@ -1,6 +1,5 @@
 import { pintCapQualification as qualifyPintCap, qualifyPintPrice, type PintCapSignals } from "@/lib/comparableVenuePint";
 export { type PintCapQualification } from "@/lib/comparableVenuePint";
-import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { type Venue } from "@/lib/venues";
 
@@ -12,13 +11,10 @@ export function pintCapQualification(
   return qualifyPintCap(venue, maxPrice, signal, false);
 }
 
-/**
- * The pubs a pint price cap keeps. While the budget card is open the pins over
- * the cap fade and stay drawn, but they do not match the filter.
- */
-export function venuesWithinPintCap(venues: Venue[], maxPrice: number, pintSignals: PintCapSignals): Venue[] {
-  if (!hasPintPriceCap(maxPrice)) return venues;
-  return venues.filter((venue) => pintCapQualification(venue, maxPrice, pintSignals.get(venue.id)) !== "over");
+/** Near me can promise a pub within budget only when it has a comparable pint price. */
+export function venuesWithinPintCap(venues: Venue[], maxPrice: number | null, pintSignals: PintCapSignals): Venue[] {
+  if (maxPrice === null) return venues;
+  return venues.filter((venue) => qualifyPintPrice(venue, maxPrice, pintSignals.get(venue.id), false) === "match");
 }
 
 export type PintCapMatches = {

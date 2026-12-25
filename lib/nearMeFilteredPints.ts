@@ -3,7 +3,6 @@ import { filterVenuesForExperienceLens, type MapExperienceLens, type MapLensPric
 import { pintPinBucket } from "@/lib/mapPinPrice";
 import { filterVenuesByPriceBand, type MapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
-import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
@@ -28,7 +27,7 @@ export type NearMeFilters = {
   needsLoadedFacts: boolean;
   /** Open now hides only pubs known to be closed. */
   openNow: boolean;
-  maxPrice: number;
+  maxPrice: number | null;
   /** The saved pubs while Saved only is on. */
   savedIds: ReadonlySet<string> | null;
   /** False while the reader has switched pubs off on the map. */
@@ -38,7 +37,7 @@ export type NearMeFilters = {
 
 /** True while a filter can hide a pub, so the sheet never reads a short list as thin coverage. */
 export function nearMeFiltersNarrow(filters: NearMeFilters): boolean {
-  return !filters.pubsShown || nearMeLoadedOnly(filters) || filters.openNow || filters.savedIds !== null || hasPintPriceCap(filters.maxPrice);
+  return !filters.pubsShown || nearMeLoadedOnly(filters) || filters.openNow || filters.savedIds !== null || filters.maxPrice !== null;
 }
 
 /** True when a pub the map has not loaded cannot answer the active filters, so the sheet leaves it out. */
@@ -81,7 +80,7 @@ export function pintsUnderFilters(
   return points.filter((point) => {
     if (filters.loaded.has(point.id)) return matchingIds.has(point.id);
     return unloadedMayPass &&
-      (!hasPintPriceCap(filters.maxPrice) || (comparablePint(point) ?? Infinity) <= filters.maxPrice) &&
+      (filters.maxPrice === null || (comparablePint(point) ?? Infinity) <= filters.maxPrice) &&
       (!filters.savedIds || filters.savedIds.has(point.id));
   });
 }

@@ -165,9 +165,11 @@ export function useLiveMapPins(
   });
   const budgetPinVenues = useMemo(() => filterDrinkBudgetVenues(pinVenues), [filterDrinkBudgetVenues, pinVenues]);
 
+  // A named beer already has its own price filter. Never test it against the pub's cheapest pint.
+  const nearMeMaxPrice = !namedBeer && activeMapDrinkLane === "beer" && activeBudgetPence !== null ? activeBudgetPence / 100 : null;
   const nearMeVenues = useMemo(
-    () => venuesWithinPintCap(budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals),
-    [budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals],
+    () => venuesWithinPintCap(budgetPinVenues, nearMeMaxPrice, venueSignals),
+    [budgetPinVenues, nearMeMaxPrice, venueSignals],
   );
   const nearMeAround = useMemo(
     () => nearbyMapResult ? nearMeMapVenues(nearbyMapResult.location.lat, nearbyMapResult.location.lng, nearMeVenues) : [],
@@ -238,11 +240,11 @@ export function useLiveMapPins(
     namedBeer,
     needsLoadedFacts: namedServingBudget || namedBeer !== null || mapFiltersNeedVenueFacts(effectiveMapFilters),
     openNow: effectiveMapFilters.openNow,
-    maxPrice: effectiveMapFilters.maxPrice,
+    maxPrice: nearMeMaxPrice,
     savedIds: savedOnly ? savedIds : null,
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
-  }), [effectiveMapFilters, experienceLens, namedBeer, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  }), [effectiveMapFilters, experienceLens, namedBeer, namedServingBudget, nearMeMaxPrice, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
   // The list answers one place and one set of filters. When either changes, its pubs leave the map until it
   // answers again. A closed sheet changes neither, so the pub the reader just picked out stays drawn.
   const nearMeAsked = JSON.stringify([namedBeer?.id, nearbyMapResult?.location, mapPinFilters(effectiveMapFilters), experienceLens, mapDrinkLensCategory,

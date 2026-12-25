@@ -6,7 +6,7 @@ import {
   mapFiltersSuspendUkBasePubs,
   withForcedVenue,
 } from "@/lib/filterMapVenues";
-import { pintCapMatchLines, pintCapMatches, settledPintCapMatches } from "@/lib/pintCapMatches";
+import { pintCapMatchLines, pintCapMatches, settledPintCapMatches, venuesWithinPintCap } from "@/lib/pintCapMatches";
 import { ukBasePubsForDrawableVenues, type UkBasePub } from "@/lib/ukBasePubs";
 import { initialFilters } from "@/components/map/ControlRail";
 import type { Venue } from "@/lib/venues";
@@ -146,6 +146,16 @@ describe("filterMapVenues", () => {
     const unknown = slimPin({ id: "pub-unknown", kind: "pub" });
     const bar = slimPin({ id: "bar-anchor", kind: "bar", cheapestPrice: 14 });
     const capped = { ...initialFilters, maxPrice: 6 };
+
+    it("offers only priced pubs in Near me under a limit, including a typed £10", () => {
+      const high = priced("pub-high", 10.01);
+      const atTen = priced("pub-ten", 10);
+      const list = [under, atCap, atTen, high, unknown];
+      const signals = new Map();
+      expect(venuesWithinPintCap(list, 10, signals)).toEqual([under, atCap, atTen]);
+      expect(venuesWithinPintCap(list, 5.99, signals)).toEqual([under]);
+      expect(venuesWithinPintCap(list, null, signals)).toBe(list);
+    });
 
     it("keeps a pub with no recorded price, and counts it apart from the priced matches", () => {
       const shown = filterMapVenues([under, atCap, over, unknown, bar], capped, () => false);
