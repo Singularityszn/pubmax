@@ -88,6 +88,13 @@ describe("the Overview fold table", () => {
     const host = render(props("pub", { drinkLensCategory, lensPriceShown: true, lensPriceStatus: "ready" }));
     expect(host.textContent).not.toMatch(/No matching regular .* price here yet/i);
   });
+  it("keeps one desktop log action beside a named pint without asking to confirm the pub's cheapest beer", () => {
+    const input = props("pub", { drinkLensCategory: "beer", lensNoun: "Guinness", lensPriceShown: true, lensPriceStatus: "ready" });
+    const host = render(input);
+    expect(host.querySelectorAll("[data-price-door=log]")).toHaveLength(1);
+    expect(host.querySelector("[data-price-door=confirm]")).toBeNull();
+    expect(render({ ...input, phonePrice: true }).querySelector("[data-price-door=log]")).toBeNull();
+  });
   it("waits for the selected drink index before claiming absence", () => {
     const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "loading" }));
     expect(host.textContent).not.toMatch(/No matching regular coffee price here yet/i);

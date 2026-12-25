@@ -1051,7 +1051,7 @@ export default function VenueOverviewTab({
     ? pintReportBelowPrice(drinkPriceRows, priceLane, latestPintDropAt, replacesEstimate,
       venuePriceFallbackPending(priceLane, venueReadStatus, dropReadStatus) || !firstDropNudgeMayClaimAbsence(dropReadStatus))
     : null;
-  const unlistedReport = pintReportOutsideList(reportBelow, drinkLensCategory, drinkPriceRows, latestPintDropAt, replacesEstimate);
+  const unlistedReport = pintReportOutsideList(reportBelow, namedPintView ? null : drinkLensCategory, drinkPriceRows, latestPintDropAt, replacesEstimate);
   const drinkInviteOwnedElsewhere = drinkInviteOwnedByPriceArea(
     showsPriceSummary,
     pub,
@@ -1139,10 +1139,6 @@ export default function VenueOverviewTab({
       className="venueTabPanel"
       hidden={tab !== "overview"}
     >
-      {/* Sun Chaser's estimate, only while its chip is on (main, 30 Oct 2026).
-          Above every fold, so the answer the reader turned the chip on for is
-          never behind a closed summary; the address it used to sit under now
-          lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
       {phonePrice ? priceEntry : null}
       {phonePrice ? areaCompare : null}
@@ -1159,9 +1155,7 @@ export default function VenueOverviewTab({
       ) : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
-      <PubHappyHour venueId={venue.id} enabled={restingPintView} />
-      {/* The phone already shows a price in the footer. Keep the
-          breakdown closed on arrival and open the form above it. */}
+      <PubHappyHour venueId={venue.id} enabled={restingPintView || namedPintView} />
       <OverviewFold
         key={phonePrice ? `price:${venue.id}` : "price"}
         foldKey="price"
@@ -1220,6 +1214,10 @@ export default function VenueOverviewTab({
             laneNoun={`regular ${leadLaneNoun}`}
             readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
           />
+        ) : null}
+        {namedPintView && pub && !phonePrice ? (
+          <PriceDoorRow venue={venue} door={overviewPriceDoor(null, null)}
+            composerOpen={priceEntryOpen} onLogTonightPrice={logTonightPrice} />
         ) : null}
         {!phonePrice ? priceEntry : null}
         <BoardReaderDoor venue={venue} />
