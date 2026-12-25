@@ -37,3 +37,17 @@ export const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
   ),
 );
 Chip.displayName = "Chip";
+
+export interface ChipChoiceProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">,
+    VariantProps<typeof chipVariants> {}
+
+/** One native radio of a group, so the choice works before the page's script starts. */
+export function ChipChoice({ className, variant, children, ...props }: ChipChoiceProps) {
+  return (
+    <label className={cn(chipVariants({ variant, className }), "uiChipChoice pressable")}>
+      <input type="radio" className="uiChipChoice__radio" {...props} />
+      {children}
+    </label>
+  );
+}

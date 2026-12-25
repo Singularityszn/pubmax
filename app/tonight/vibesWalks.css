@@ -2,7 +2,10 @@
 .vibesNightsList + .vibesWalks { margin-top: var(--space-4); }
 .vibesWalkTabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(6em, 1fr)); gap: var(--space-2); }
 .vibesWalkTabs > * { justify-content: center; }
-.vibesWalk { display: grid; gap: var(--space-2); }
+.vibesWalk { display: none; gap: var(--space-2); }
+.vibesWalks:has(> .vibesWalkTabs > :nth-child(1) > :checked) > :nth-child(2),
+.vibesWalks:has(> .vibesWalkTabs > :nth-child(2) > :checked) > :nth-child(3),
+.vibesWalks:has(> .vibesWalkTabs > :nth-child(3) > :checked) > :nth-child(4) { display: grid; }
 .vibesWalkPoster {
   position: relative;
   display: flex;
