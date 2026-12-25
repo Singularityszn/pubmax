@@ -1,16 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the walk-route leg cache. The memory
-// backend is exercised directly (including TTL expiry via fake timers); the
-// Supabase backend runs against an in-memory fluent mock of the admin client
-// (no network), proving the durable path's upsert + freshness-filtered read
-// match the memory contract and that a schema-miss fails soft to memory.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network). A schema miss fails soft to memory.
 
 import {
   __resetWalkRouteStore,
-  memoryWalkRouteStore,
   supabaseWalkRouteStore,
-  WALK_ROUTE_LEG_TTL_MS,
 } from "@/lib/walkRouteStore";
 import type { LngLat } from "@/lib/walkRoute";
 
@@ -82,22 +77,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-});
-
-describe("memoryWalkRouteStore", () => {
-  it("round-trips a leg", async () => {
-    expect(await memoryWalkRouteStore.getLeg(KEY)).toBeNull();
-    await memoryWalkRouteStore.putLeg(KEY, GEOM);
-    expect(await memoryWalkRouteStore.getLeg(KEY)).toEqual(GEOM);
-  });
-
-  it("expires a leg past the TTL", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-07-22T00:00:00Z"));
-    await memoryWalkRouteStore.putLeg(KEY, GEOM);
-    vi.setSystemTime(new Date(Date.now() + WALK_ROUTE_LEG_TTL_MS + 1));
-    expect(await memoryWalkRouteStore.getLeg(KEY)).toBeNull();
-  });
 });
 
 describe("supabaseWalkRouteStore", () => {

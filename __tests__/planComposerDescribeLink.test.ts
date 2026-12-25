@@ -19,8 +19,6 @@ import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 // prefill survives a `sessionStorage` that THROWS - which it does outright when
 // site data is blocked or the document is a sandboxed frame.
 
-vi.mock("server-only", () => ({}));
-
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) =>
     createElement("a", { href }, children),

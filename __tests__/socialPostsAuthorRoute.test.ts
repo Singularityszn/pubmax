@@ -5,11 +5,6 @@ import { readFileSync } from "node:fs";
 // and the Across-town tag filter. The real in-memory stores carry the posts,
 // the follows and the blocks; only Social access is set by hand, because it is
 // the verified viewer the read is about.
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(),
-  isSupabaseConfigured: () => false,
-}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 type Viewer = { accountId: string; profileId: string; handle: string };
 const access = vi.hoisted(() => ({ viewer: null as Viewer | null }));

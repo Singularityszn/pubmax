@@ -1,7 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 import NightAreaCoverage from "@/components/night/NightAreaCoverage";
 import { getNightArea, isNightAreaRouteReady, NIGHT_AREAS } from "@/lib/nightAreas";
 import { oneTapMessage, rememberedOneTapArea } from "@/lib/planOneTap";

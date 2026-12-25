@@ -20,7 +20,7 @@ import { isValidLngLat, type LngLat } from "@/lib/walkRoute";
 
 // ~1 month. Long because pavement geometry is effectively static; the cache just
 // spares ORS quota, so a stale-but-correct leg is fine well past this too.
-export const WALK_ROUTE_LEG_TTL_MS = 30 * DAY_MS;
+const WALK_ROUTE_LEG_TTL_MS = 30 * DAY_MS;
 
 export type WalkRouteStore = {
   /** Cached routed geometry for a leg key, or null on miss/expiry/failure. */
@@ -45,7 +45,7 @@ function coordsFromJson(value: unknown): LngLat[] | null {
 // Module-level so it survives across requests within one server process.
 const memoryRows = new Map<string, { coordinates: LngLat[]; expiresAtMs: number }>();
 
-export const memoryWalkRouteStore: WalkRouteStore = {
+const memoryWalkRouteStore: WalkRouteStore = {
   async getLeg(key) {
     const row = memoryRows.get(key);
     if (!row) return null;

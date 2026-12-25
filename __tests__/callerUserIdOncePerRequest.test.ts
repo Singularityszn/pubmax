@@ -21,7 +21,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
     }),
   };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 import { POST as postCheckIn } from "@/app/api/check-ins/route";
 import { POST as postRoundAction } from "@/app/api/rounds/[code]/route";

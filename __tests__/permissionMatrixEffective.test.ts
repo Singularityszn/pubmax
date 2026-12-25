@@ -41,8 +41,6 @@ import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };

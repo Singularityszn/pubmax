@@ -3,7 +3,6 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/near",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),

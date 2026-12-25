@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const fake = vi.hoisted(() => ({ record: async (args: Record<string, unknown>): Promise<void> => { void args; } }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/supabase", () => ({
   hashActor: () => "hashed-account",

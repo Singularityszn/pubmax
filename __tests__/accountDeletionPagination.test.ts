@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ admin: null as unknown }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   requireSupabaseAdmin: () => state.admin,
   STORAGE_BUCKET: "pint-drops",

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   permanentRedirect: (href: string) => { throw new Error(`redirect:${href}`); },

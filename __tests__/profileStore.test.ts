@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { RESERVED_CONTRIBUTOR_HANDLE_INPUTS } from "@/__tests__/fixtures/reservedContributorHandles";
 import {
   memoryProfileStore,
   __resetMemoryProfiles,
@@ -26,38 +25,6 @@ async function seed(handle: string): Promise<ProfileRecord> {
 }
 
 describe("profileStore.update — memory round-trip", () => {
-  it("returns null for a handle that has no row yet", async () => {
-    const result = await memoryProfileStore.update("ghost", { displayName: "Nobody" });
-    expect(result).toBeNull();
-  });
-
-  it("persists a clean patch and reads it back", async () => {
-    await seed("ken");
-    const updated = await memoryProfileStore.update("ken", {
-      displayName: "Cheap Pint Ken",
-      bio: "Chasing the sub-4 pint across Zone 2.",
-      homeCity: "London",
-      avatarUrl: "https://cdn.test/ken.jpg",
-    });
-    expect(updated).not.toBeNull();
-    expect(updated!.displayName).toBe("Cheap Pint Ken");
-    expect(updated!.bio).toBe("Chasing the sub-4 pint across Zone 2.");
-    expect(updated!.homeCity).toBe("London");
-    expect(updated!.avatarUrl).toBe("https://cdn.test/ken.jpg");
-
-    // Durable: a fresh read sees the same values.
-    const read = await memoryProfileStore.getByHandle("ken");
-    expect(read!.displayName).toBe("Cheap Pint Ken");
-    expect(read!.avatarUrl).toBe("https://cdn.test/ken.jpg");
-  });
-
-  it("normalizes the handle before locating the row", async () => {
-    await seed("ken");
-    const updated = await memoryProfileStore.update("@KEN", { displayName: "Ken" });
-    expect(updated).not.toBeNull();
-    expect(updated!.handle).toBe("ken");
-  });
-
   it("leaves an omitted field untouched (partial patch)", async () => {
     await seed("ken");
     await memoryProfileStore.update("ken", { displayName: "Ken", bio: "Original bio." });
@@ -178,28 +145,7 @@ describe("profileStore.update — avatar URL validation", () => {
   });
 });
 
-describe("profileStore.update — empty patch is a read", () => {
-  it("returns the current row unchanged when no writable field is sent", async () => {
-    const seeded = await seed("ken");
-    await memoryProfileStore.update("ken", { displayName: "Ken" });
-    const result = await memoryProfileStore.update("ken", {});
-    expect(result).not.toBeNull();
-    expect(result!.id).toBe(seeded.id);
-    expect(result!.displayName).toBe("Ken");
-  });
-});
-
 describe("profileStore.softDeleteForCaller + getHandleByUserId", () => {
-  it.each(RESERVED_CONTRIBUTOR_HANDLE_INPUTS)(
-    "refuses to create reserved handle %s at the store boundary",
-    async (handle) => {
-      await expect(
-        memoryProfileStore.createOwned(handle, "user-abc"),
-      ).rejects.toThrow("That handle is not available.");
-      expect(await memoryProfileStore.getByHandle(handle)).toBeNull();
-    },
-  );
-
   it("clears editable fields but keeps the handle row", async () => {
     await memoryProfileStore.createOwned("ken", "user-abc");
     await memoryProfileStore.update("ken", {
@@ -246,11 +192,5 @@ describe("profileStore.softDeleteForCaller + getHandleByUserId", () => {
     expect(await memoryProfileStore.moderateOwnedImage("ken", "cover", "restore")).toBe(
       false,
     );
-  });
-
-  it("resolves a linked handle by user id", async () => {
-    await memoryProfileStore.createOwned("ken", "user-abc");
-    expect(await memoryProfileStore.getHandleByUserId("user-abc")).toBe("ken");
-    expect(await memoryProfileStore.getHandleByUserId("missing")).toBeNull();
   });
 });

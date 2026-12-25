@@ -12,9 +12,6 @@ vi.mock("@/lib/messageOnlineStore.server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messageOnlineStore.server")>();
   return { ...actual, messageOnlineStore: () => actual.memoryMessageOnlineStore, readOnlineHandles: async () => [] };
 });
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false,
-}));
 import { POST } from "@/app/api/message-online/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { memoryMessageOnlineStore, resetMemoryMessageOnlineStore } from "@/lib/messageOnlineStore.server";

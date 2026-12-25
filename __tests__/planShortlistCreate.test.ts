@@ -8,13 +8,7 @@ vi.mock("@/lib/authServer", async (original) => ({
 }));
 
 const source = vi.hoisted(() => ({ available: true, undated: false, second: false }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(),
-  isSupabaseConfigured: () => false,
-}));
 vi.mock("@/lib/pintDrops", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/pintDrops")>(),
   isLimited: async () => false,

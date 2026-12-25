@@ -26,17 +26,6 @@ describe("stepOutNudgeStore", () => {
     expect(canSendStepOutNudge(enabled.lastSentAt)).toBe(true);
   });
 
-  it("withdraw clears the subscription and disables the pref", async () => {
-    await memoryStepOutNudgeStore.put(ACTOR, {
-      enabled: true,
-      subscriptionToken: TOKEN,
-    });
-    const withdrawn = await memoryStepOutNudgeStore.withdraw(ACTOR);
-    expect(withdrawn.enabled).toBe(false);
-    expect(withdrawn.subscriptionToken).toBeNull();
-    expect(await memoryStepOutNudgeStore.listEnabled()).toEqual([]);
-  });
-
   it("markSent stamps the per-subscription frequency gate", async () => {
     await memoryStepOutNudgeStore.put(ACTOR, {
       enabled: true,

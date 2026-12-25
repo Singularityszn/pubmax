@@ -29,7 +29,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => supaGuard.configured };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/notificationsStore", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/notificationsStore")>();

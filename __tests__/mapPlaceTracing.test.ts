@@ -39,7 +39,6 @@ const PRERENDERED_MAP_ROUTE = "/map";
 const ZONE_PINT_INDEX_INCLUDES = venuePackIncludesFor(["london"]);
 const root = join(__dirname, "..");
 
-vi.mock("server-only", () => ({}));
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof fs>();
   return { ...actual, readFileSync: vi.fn(actual.readFileSync) };

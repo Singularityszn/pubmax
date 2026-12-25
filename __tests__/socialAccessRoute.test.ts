@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 const state = vi.hoisted(() => ({
   access: { available: true, state: "sign_in_required" } as unknown,
 }));

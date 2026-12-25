@@ -8,7 +8,6 @@ import { expect, it, vi } from "vitest";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 const fixture = vi.hoisted(() => ({ venues: [] as Venue[] }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/venueDataset", () => ({ loadGroupedVenues: async () => fixture.venues }));
 vi.mock("next/dynamic", async () => ({ default: (await import("next/dist/shared/lib/app-dynamic")).default }));

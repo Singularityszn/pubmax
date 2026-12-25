@@ -66,10 +66,6 @@ vi.mock("@/components/nav/SiteNavMore", () => ({
   siteNavMoreItems: () => [],
 }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
-vi.mock("@/components/command/CommandPaletteProvider", () => ({
-  useCommandPalette: () => ({ open: () => {} }),
-}));
 
 const STORAGE_KEY = "pubmax:preferredCity:v1";
 

@@ -1,25 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 
 // Plan completion has both durable and keyless backends. Pin this unit test to
 // the keyless seam so Vercel credentials cannot turn it into a live database
 // integration test during `npm run ci`.
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return {
-    ...actual,
-    isSupabaseConfigured: () => false,
-  };
-});
 
 // Route modules assert durable production configuration at import time. This
 // suite deliberately exercises the keyless memory backend, so keep the runtime
 // deployment guard outside the unit-test seam even when Vercel runs Vitest with
 // VERCEL_ENV=production during a production build.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as GET_PLAN } from "@/app/api/plans/[id]/route";

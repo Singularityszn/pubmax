@@ -40,7 +40,6 @@ vi.mock("@/lib/planSessionCapability", () => ({
   clearPlanCapability: vi.fn(),
   writePlanCapability: vi.fn(),
 }));
-vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanSavedStopEditor", () => ({ default: () => null }));
 vi.mock("@/lib/momentPhotoFit", () => ({ fitMomentPhoto: async (file: File) => ({ outcome: "ok", file }) }));
 vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => createElement("img", props) }));

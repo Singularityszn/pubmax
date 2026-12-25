@@ -21,7 +21,6 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/profileStore")>();
   return { ...actual, profileStore: () => actual.memoryProfileStore };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 const authState = vi.hoisted(() => ({ userId: null as string | null }));
 vi.mock("@/lib/authServer", async (importOriginal) => {

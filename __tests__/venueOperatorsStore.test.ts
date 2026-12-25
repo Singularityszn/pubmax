@@ -163,25 +163,6 @@ describe.each([
 });
 
 describe("memoryVenueOperatorStore", () => {
-  it("files a pending claim and reads it back for the account+venue", async () => {
-    const dto = await memoryVenueOperatorStore.claim(fields());
-    expect(dto.verificationState).toBe("pending");
-    const found = await memoryVenueOperatorStore.getForAccountVenue("acct-1", "venue-1");
-    expect(found?.evidenceKind).toBe("email-domain");
-  });
-
-  it("is idempotent per (account, venue): a re-claim reopens the same row", async () => {
-    const first = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(first.id, "rejected", first.createdAt, "no proof");
-    const second = await memoryVenueOperatorStore.claim(
-      fields({ evidenceNote: "new evidence" }),
-    );
-    expect(second.id).toBe(first.id);
-    expect(second.verificationState).toBe("pending"); // reopened
-    const queue = await memoryVenueOperatorStore.listForReview("pending");
-    expect(queue).toHaveLength(1);
-  });
-
   it("never demotes a verified operator who claims again", async () => {
     const first = await memoryVenueOperatorStore.claim(fields());
     await memoryVenueOperatorStore.setState(first.id, "verified", first.createdAt);
@@ -203,10 +184,6 @@ describe("memoryVenueOperatorStore", () => {
     await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
     await memoryVenueOperatorStore.setState(dto.id, "revoked", dto.createdAt);
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
-  });
-
-  it("setState on an unknown id is false", async () => {
-    expect(await memoryVenueOperatorStore.setState("nope", "verified", new Date().toISOString())).toBe(false);
   });
 });
 

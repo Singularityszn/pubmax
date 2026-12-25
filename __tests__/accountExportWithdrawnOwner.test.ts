@@ -4,9 +4,7 @@
 // lane, so a suspended owner's export must still hold every drop and report
 // they logged rather than a "complete" empty lane.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   __resetMemoryProfileWithdrawals,

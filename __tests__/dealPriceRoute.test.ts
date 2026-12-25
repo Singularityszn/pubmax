@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const identity = vi.hoisted(() => ({ signedIn: true, moderator: false }));
 vi.mock("@/lib/adminAuth", () => ({ isModerator: () => identity.moderator }));
-vi.mock("@/lib/supabase", async (original) => ({ ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false, requiresSupabaseStore: () => false }));
 vi.mock("@/lib/contributionIdentity.server", () => ({ resolveContributionIdentity: async () => identity.signedIn
   ? { ok: true, accountId: "account-private", actor: "profile-private", handle: "member" }
   : { ok: false, httpStatus: 401, body: { error: "Sign in to contribute." } } }));

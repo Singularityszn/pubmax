@@ -3,9 +3,7 @@ import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { listedDrinkCoverage } from "@/lib/listedDrinkCoverage";
 

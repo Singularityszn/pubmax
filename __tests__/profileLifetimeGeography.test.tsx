@@ -79,7 +79,6 @@ vi.mock("@/lib/authServer", () => ({
   },
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/components/profile/ProfileTimeline", () => ({
   default: () => null,
 }));

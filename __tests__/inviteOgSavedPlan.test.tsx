@@ -2,10 +2,6 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false,
-}));
 vi.mock("next/og", () => ({ ImageResponse: class extends Response {
   constructor(element: ReactElement) { super(renderToStaticMarkup(element)); }
 } }));

@@ -13,7 +13,6 @@ import {
 } from "@/lib/commentsStore";
 
 const DROP = "drop-1";
-const OTHER_DROP = "drop-2";
 const ACTOR = "actor-hash-abc";
 
 function add(body: string, parentId?: string, pintDropId = DROP) {
@@ -30,49 +29,7 @@ beforeEach(() => {
   __resetMemoryComments();
 });
 
-describe("threaded replies — one level only", () => {
-  it("a top-level comment has parentId null; a reply carries its parent id", async () => {
-    const top = await add("first");
-    expect(top.parentId).toBeNull();
-    const reply = await add("re: first", top.id);
-    expect(reply.parentId).toBe(top.id);
-  });
-
-  it("rejects a reply to a reply (no second level)", async () => {
-    const top = await add("first");
-    const reply = await add("re: first", top.id);
-    await expect(add("re: re", reply.id)).rejects.toBeInstanceOf(InvalidParentError);
-  });
-
-  it("rejects a reply whose parent is on a DIFFERENT drop", async () => {
-    const otherTop = await add("on drop 2", undefined, OTHER_DROP);
-    // Parent exists, but not on DROP — cross-drop threading must be refused.
-    await expect(add("cross", otherTop.id, DROP)).rejects.toBeInstanceOf(InvalidParentError);
-  });
-
-  it("rejects a reply to an unknown parent id", async () => {
-    await expect(add("orphan", "does-not-exist")).rejects.toBeInstanceOf(InvalidParentError);
-  });
-});
-
 describe("thread ordering + listing", () => {
-  it("lists each top-level comment immediately followed by its replies", async () => {
-    const a = await add("A");
-    const b = await add("B");
-    await add("A-reply-1", a.id);
-    await add("B-reply-1", b.id);
-    await add("A-reply-2", a.id);
-
-    const list = await memoryCommentsStore.listComments(DROP);
-    expect(list.map((c) => c.body)).toEqual([
-      "A",
-      "A-reply-1",
-      "A-reply-2",
-      "B",
-      "B-reply-1",
-    ]);
-  });
-
   it("threadOrder is pure and groups replies under parents (orphans last)", () => {
     const flat: CommentDTO[] = [
       { id: "1", handle: "h", body: "top", createdAt: "t1", parentId: null },

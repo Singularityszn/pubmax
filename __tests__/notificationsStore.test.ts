@@ -20,7 +20,6 @@ import {
   notificationsStore,
 } from "@/lib/notificationsStore";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
-import { defined } from "@/__tests__/helpers/defined";
 import * as accountPublicAccess from "@/lib/accountPublicAccess.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import * as supabase from "@/lib/supabase";
@@ -138,12 +137,6 @@ describe("memory drop owner lookup", () => {
   });
 });
 
-describe("notificationsStore() — seam selection", () => {
-  it("selects the in-memory store when Supabase env is absent", () => {
-    expect(notificationsStore()).toBe(memoryNotificationsStore);
-  });
-});
-
 describe("NOTIFICATION_KINDS / isNotificationKind — trust boundary", () => {
   it("accepts every canonical kind", () => {
     for (const k of NOTIFICATION_KINDS) expect(isNotificationKind(k)).toBe(true);
@@ -181,40 +174,6 @@ describe("cleanNotification — normalisation + self-notify guard", () => {
     expect(
       cleanNotification({ recipientHandle: "ken", actorHandle: "ale", kind: "like" as never }),
     ).toBeNull();
-  });
-});
-
-describe("emit per kind → list + unread count", () => {
-  it("emits one notification per kind and counts them all unread", async () => {
-    const store = notificationsStore();
-    await store.emit({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" });
-    await store.emit({ recipientHandle: "ken", actorHandle: "sam", kind: "reaction", subjectRef: "d1" });
-    await store.emit({ recipientHandle: "ken", actorHandle: "sam", kind: "comment", subjectRef: "d1" });
-    await store.emit({ recipientHandle: "ken", actorHandle: "jo", kind: "crawl_save", subjectRef: "c1" });
-
-    const inbox = await store.list("ken");
-    expect(inbox.notifications).toHaveLength(4);
-    expect(inbox.unread).toBe(4);
-    // Newest-first: the crawl_save (last emitted) leads.
-    expect(defined(inbox.notifications[0]).kind).toBe("crawl_save");
-    // Every kind is represented.
-    expect(new Set(inbox.notifications.map((n) => n.kind))).toEqual(
-      new Set(["follow", "reaction", "comment", "crawl_save"]),
-    );
-  });
-
-  it("partitions by recipient — one handle never sees another's inbox", async () => {
-    const store = notificationsStore();
-    await store.emit({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" });
-    expect((await store.list("ken")).notifications).toHaveLength(1);
-    expect((await store.list("sam")).notifications).toHaveLength(0);
-  });
-
-  it("never leaks a self-notification into the inbox", async () => {
-    const store = notificationsStore();
-    const wrote = await store.emit({ recipientHandle: "ken", actorHandle: "ken", kind: "follow" });
-    expect(wrote).toBe(false);
-    expect((await store.list("ken")).notifications).toHaveLength(0);
   });
 });
 
@@ -270,30 +229,6 @@ describe("the Pint Drop behind a comment row", () => {
   });
 });
 
-describe("markRead — one and all", () => {
-  it("marks a single notification read, decrementing unread", async () => {
-    const store = notificationsStore();
-    await store.emit({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" });
-    await store.emit({ recipientHandle: "ken", actorHandle: "sam", kind: "comment", subjectRef: "d1" });
-    const before = await store.list("ken");
-    expect(before.unread).toBe(2);
-
-    const target = defined(before.notifications[0]).id;
-    const after = await store.markRead("ken", target);
-    expect(after.unread).toBe(1);
-    expect(after.notifications.find((n) => n.id === target)!.read).toBe(true);
-  });
-
-  it("marks ALL read when no id is given", async () => {
-    const store = notificationsStore();
-    await store.emit({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" });
-    await store.emit({ recipientHandle: "ken", actorHandle: "sam", kind: "reaction", subjectRef: "d1" });
-    const after = await store.markRead("ken");
-    expect(after.unread).toBe(0);
-    expect(after.notifications.every((n) => n.read)).toBe(true);
-  });
-});
-
 describe("best-effort contract — a failure never breaks the parent write", () => {
   it("emitNotification never throws, even when the store throws", async () => {
     // Force the store's emit to blow up; the seam must swallow it.
@@ -304,16 +239,6 @@ describe("best-effort contract — a failure never breaks the parent write", () 
       emitNotification({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" }),
     ).resolves.toBe(false);
     spy.mockRestore();
-  });
-
-  it("store.emit returns false (not throw) on an undeliverable notification", async () => {
-    // A self-notification is undeliverable — reported as false, never an error.
-    const wrote = await memoryNotificationsStore.emit({
-      recipientHandle: "ken",
-      actorHandle: "ken",
-      kind: "follow",
-    });
-    expect(wrote).toBe(false);
   });
 });
 

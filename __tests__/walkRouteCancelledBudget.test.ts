@@ -7,7 +7,6 @@ const state = vi.hoisted(() => ({
   finish: undefined as (() => void) | undefined,
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/supabase")>(),
   isSupabaseConfigured: () => true,

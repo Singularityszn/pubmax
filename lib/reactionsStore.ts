@@ -33,7 +33,6 @@ export {
   REACTION_KEYS,
   isReactionKey,
   type ReactionKey,
-  type ReactionSummary,
 } from "@/lib/reactions";
 import { isReactionKey, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
 
@@ -164,7 +163,7 @@ function memorySummarize(dropId: string, actorHash: string): ReactionSummary {
   return summarizeRows(rows, actorHash);
 }
 
-export const memoryReactionsStore: ReactionsStore = {
+const memoryReactionsStore: ReactionsStore = {
   async toggle(dropId, actorHash, reaction) {
     const key = rowKey(dropId, actorHash, reaction);
     if (memoryRows.has(key)) memoryRows.delete(key);

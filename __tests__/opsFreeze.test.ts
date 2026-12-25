@@ -8,11 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // import would throw — mock it to a no-op, exactly like every sibling route
 // test. The supabase seam is pinned so the pint-drops `report` path (the
 // reporting-stays-open case) selects the memory store instead of 503-ing.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
 
 import {
   readSocialFreeze,
