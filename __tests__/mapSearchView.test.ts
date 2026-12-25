@@ -25,6 +25,7 @@ describe("readMapSearchView", () => {
 
   it.each([
     ["Guinness in Soho", "guinness", "soho"],
+    ["The Guinness in Soho", "guinness", "soho"],
     ["Guinness Soho", "guinness", "soho"],
     ["Neck Oil in Soho", "neck-oil", "soho"],
     ["Stella near Soho", "stella-artois", "soho"],
@@ -37,7 +38,7 @@ describe("readMapSearchView", () => {
   });
 
   it("leaves pub names and area names alone", () => {
-    for (const query of ["The Harp", "Camden", "Soho"]) {
+    for (const query of ["The Harp", "The Corona", "The Stella", "Camden", "Soho"]) {
       expect(readMapSearchView(query)).toMatchObject({ nameText: query.toLowerCase(), beer: null, area: null });
     }
   });

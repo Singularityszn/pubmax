@@ -7,9 +7,8 @@ import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
 import type { Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
-// that drink for as long as it is in the query, and "under £N" narrows to the
-// pubs with a dated price strictly below N. Clearing the query gives the
-// reader's own drink back because nothing was ever written.
+// that drink until the query clears. "Under" excludes the limit and
+// "up to" includes it.
 
 const SEARCH_DRINK_WORDS: ReadonlyMap<string, DrinkCategory> = new Map([
   ["guinness", "beer"],
@@ -65,10 +64,10 @@ export type MapSearchView = {
 
 type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
 
-function readQuestion(typed: readonly string[]): Question {
+function readQuestion(typed: readonly string[], inArea = false): Question {
   const asksPrice = typed.some((word) => PINT_WORDS.has(word));
-  const unnamed = asksPrice ? typed.filter((word) => word !== "the") : typed;
-  const beer = beerNamed(typed.filter((word) => word !== "the" && !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
+  const unnamed = asksPrice || inArea ? typed.filter((word) => word !== "the") : typed;
+  const beer = beerNamed(unnamed.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
   const drinkWord = typed.find((word) => SEARCH_DRINK_WORDS.has(word));
   const namesNothing = beer !== null || unnamed.every((word) =>
     SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word));
@@ -90,7 +89,7 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
     if (area === undefined) continue;
     const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
     if (asked.length === 0) continue;
-    const question = readQuestion(asked);
+    const question = readQuestion(asked, true);
     const pintQuestion = asked.some((word) => PINT_WORDS.has(word));
     if (!question.beer && !pintQuestion) continue;
     // "cider" borrows the pint, and a pint price answers no question about cider.
