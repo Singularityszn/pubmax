@@ -304,7 +304,7 @@ function pintReportOffPin(
   rows: readonly CommunityPrice[] | undefined, pintDropAt: number | null | undefined, replacesEstimate: boolean,
 ): CommunityPrice | null {
   const pint = freshestPintPrice(rows);
-  return pint && !paintsMap(pint, pintDropAt, replacesEstimate) ? pint : null;
+  return pint && !pint.fromPub && !paintsMap(pint, pintDropAt, replacesEstimate) ? pint : null;
 }
 
 /** The pint report that the drink list leaves out: the one below the price, or under another drink the one off the pin. */

@@ -23,6 +23,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import { isCurrentVenueRow } from "@/lib/priceRowEligibility.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "@/lib/venues";
 import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
+import { heldPubPrices } from "@/lib/pubSentPrices.server";
 import { signFoundingYear } from "@/lib/wildPubSign";
 import HistoricPubDetail from "./HistoricPubDetail";
 
@@ -161,7 +162,7 @@ async function historicListedPint(pub: HistoricPub) {
   if (!pub.venueId || pub.venueStatus) return undefined;
   const venue = (await getPricedVenues().catch(() => [])).find((row) => row.id === pub.venueId);
   if (!venue || venue.retired) return undefined;
-  const { prices, publishedPrice } = await readPublishedPubPrice(venue);
+  const { prices, publishedPrice } = await readPublishedPubPrice(venue, await heldPubPrices(venue.id).catch(() => []));
   if (prices.status === "unavailable") return undefined;
   return publishedPrice.publishedPint;
 }
