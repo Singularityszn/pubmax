@@ -5,7 +5,7 @@ import Image from "next/image";
 import { barTabPath } from "@/lib/appLink";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
@@ -134,7 +134,7 @@ function feedPriceLabel(item: FeedItem): string | null {
     : null;
 }
 
-export default function FeedCard({
+function FeedCard({
   item,
   summary,
   onToggleReaction,
@@ -505,6 +505,8 @@ export default function FeedCard({
     </article>
   );
 }
+
+export default memo(FeedCard);
 
 // Map / Drop / Pub — pulled out of FeedCard (taste fix, feed card slim) so the
 // venue-id branching lives here rather than inflating FeedCard's own
