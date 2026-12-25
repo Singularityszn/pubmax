@@ -35,7 +35,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
   },
   {
     name: "Pro",
-    monthly: 49,
+    monthly: 9,
     note: "Your first month is free. We ask before we charge you.",
     gets: [
       "Everything in Free",
@@ -46,7 +46,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
   },
   {
     name: "Max",
-    monthly: 99,
+    monthly: 19,
     note: "Coming later.",
     gets: ["Everything in Pro", "How many people come back", "How you compare with pubs near you", "All your pubs added up"],
   },
