@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { paintedAmbientSurfaces } from "./helpers/ambientMapSurfaces";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { desktopPlannerDrawer, openPlanOptions, planStops } from "./helpers/mapSurfaceDrawers";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 import { storeThemeChoice } from "./helpers/themeClock";
 
@@ -149,12 +150,13 @@ for (const action of ["map", "crawl"] as const) {
       await expect(nearby).toBeVisible();
       await nearby.click();
       await page.getByRole("button", { name: "Edit stops", exact: true }).click();
-      await expect(page.locator(".routePanel ol.routeList > li").first()).toBeVisible({ timeout: 20_000 });
+      const planner = desktopPlannerDrawer(page);
+      await expect(planStops(planner).first()).toBeVisible({ timeout: 20_000 });
+      await openPlanOptions(planner);
       await expect(nearby).toBeEnabled();
       await nearby.click();
       await page.getByRole("button", { name: "Edit stops", exact: true }).click();
-      await expect(nearby).toBeEnabled({ timeout: 20_000 });
-      await expect(page.locator(".routePanel ol.routeList > li").first()).toBeVisible();
+      await expect(planStops(planner).first()).toBeVisible({ timeout: 20_000 });
     }
     expect(errors).toEqual([]);
   });

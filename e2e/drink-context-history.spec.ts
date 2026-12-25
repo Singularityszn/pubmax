@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { desktopPlannerDrawer } from "./helpers/mapSurfaceDrawers";
+import { desktopPlannerDrawer, openPlanOptions } from "./helpers/mapSurfaceDrawers";
 import { mobileVenuePriceButton } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block", actionTimeout: 10_000 });
@@ -34,10 +34,11 @@ for (const direction of ["back", "home", "forward"] as const) {
     const originalIds = new URL(page.url()).searchParams.get("pubs")!.split(",");
     await openPlanner(page);
     const planner = desktopPlannerDrawer(page);
-    const names = planner.locator(".routeList > li > button strong");
+    const names = planner.locator(".planColumnName");
     await expect(names).toHaveCount(5);
     const originalNames = await names.allTextContents();
     await names.first().scrollIntoViewIfNeeded();
+    await openPlanOptions(planner);
     await planner.getByRole("button", { name: "Reverse route", exact: true }).scrollIntoViewIfNeeded();
     const homeBox = await planner.locator(".surfaceNavHome").boundingBox();
     expect(homeBox).not.toBeNull();

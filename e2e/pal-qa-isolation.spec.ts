@@ -5,6 +5,7 @@ import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import type { PlanState } from '../lib/plan';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
+import { openPlanOptions } from './helpers/mapSurfaceDrawers';
 import { holdLondonEvening, LONDON_EVENING } from './helpers/themeClock';
 import { createPlanIntakeDraft } from '../lib/planIntake';
 import { describeFirstQuery, openPlanSuggestions } from './helpers/planDescribeFirst';
@@ -211,12 +212,13 @@ test('a mounted crawl celebration retires on an account switch', async ({ page }
   await seed(page);
   await installDeterministicMapBasemap(page);
   await page.goto(`/map?mode=build&pubs=${STOPS.join(',')}`);
-  const panel=page.locator('.mapDrawer.left .routePanel');
+  const panel=page.locator('.mapDrawer.left .planColumn');
   const toggle=page.getByRole('button',{name:/^(Plan a night|Close plan)$/});
   await expect(async()=>{
     if(await toggle.getAttribute('aria-pressed')!=='true') await toggle.click();
     await expect(panel).toBeVisible({timeout:1000});
   }).toPass({timeout:30000});
+  await openPlanOptions(panel);
   await panel.getByRole('button',{name:'Start this crawl',exact:true}).click();
   await panel.getByRole('button',{name:'Mark complete',exact:true}).click();
   const cheer=page.getByTestId('crawl-celebration').getByTestId('pal-cheer');
