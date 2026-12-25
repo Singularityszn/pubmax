@@ -749,8 +749,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     .sort((a, b) => lastTrainServiceRank(a) - lastTrainServiceRank(b));
 
   const departures = departureResults.flatMap((d) => {
-    if (d.live) return [d];
-    if (holiday) return [];
+    if (holiday && !d.live) return [];
+    // TfL still predicts empty trains leaving the sidings on a line it has closed.
     const times = d.times.filter((clock) => !closures.cancelled(d.lineId, clock)).slice(0, DEPARTURES_PER_LINE);
     return times.length ? [{ ...d, times }] : [];
   });

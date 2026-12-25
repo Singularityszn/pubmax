@@ -125,15 +125,18 @@ describe("GET /api/last-train when TfL's timetable is not what runs", () => {
     }
   });
 
-  it("keeps live departures on a holiday, because those trains are really running", async () => {
+  it.each([
+    ["keeps live departures on a holiday", undefined, "holiday_timetable", [{ lineId: "northern", times: ["20:02"], live: true }]],
+    ["ignores a predicted arrival on a line TfL has closed", ["2026-12-26T04:00:00Z", "2026-12-26T23:59:00Z"], "no_trains_tonight", []],
+  ] as [string, Line["closed"], string, object[]][])("%s", async (_name, closed, decision, departures) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-26T20:00:00Z"));
-    mockTfl([{ ...northern, closed: ["2026-12-26T04:00:00Z", "2026-12-26T23:59:00Z"] }], "Saturday", [
+    mockTfl([{ ...northern, closed }], "Saturday", [
       { lineId: "northern", timeToStation: 120, expectedArrival: "2026-12-26T20:02:00Z" },
     ]);
     const body = await read("");
     expect(body.trains).toEqual([]);
-    expect(body.decision.decision).toBe("holiday_timetable");
-    expect(body.departures).toEqual([expect.objectContaining({ lineId: "northern", times: ["20:02"], live: true })]);
+    expect(body.decision.decision).toBe(decision);
+    expect(body.departures).toMatchObject(departures);
   });
 });
