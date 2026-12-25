@@ -1,3 +1,4 @@
+import owners from "@/data/uk_prices/curated_listing_owners.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
@@ -68,16 +69,21 @@ function londonMenuMatches(row: DirectoryPrice, path: string) {
   return row.basis === "packaged-menu" ? !pint : row.basis === "draught-menu" && row.headlineStatus === "exact";
 }
 
+// Match each page to the reviewed branch and its exact street-address receipt.
+// A Black Cat Club in Leeds or Liverpool cannot use the Manchester card.
+const pintIndexBranches = new Map(Object.entries(owners["pintindex-uk"]));
+
 // PintIndex prints a relative week on each card and names the product on the
 // pub page. A week count cannot establish the actual day the price was paid.
 function pintIndexMatches(row: DirectoryPrice, path: string, packReadAt: number) {
   const card = row.card;
-  const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
+  const branch = pintIndexBranches.get(path);
+  if (!branch || row.venueId !== branch.venueId || row.osmId !== branch.osmId ||
+      row.venueName !== branch.venueName || row.receiptSha256 !== branch.receiptSha256) return false;
   const weeks = /^Updated ([1-9]\d?) weeks? ago$/.exec(row.checkedAge);
-  if (!card || !osm || !weeks || !path.startsWith("/pubs/") || path !== card.path ||
+  if (!card || !weeks || path !== card.path ||
       !card.venue?.trim() || card.venue !== row.venueName || card.product !== row.drinkLabel ||
       !namedComparisonDrinkKey(row.drinkLabel) || isCiderLabel(row.drinkLabel)) return false;
-  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + osm[1]![0] + osm[2]) return false;
   if (row.currency !== "GBP" || row.basis !== "named-pint" || row.category !== "beer" ||
       row.servingSize !== "Pint" || card.serving !== "Pint" || row.priceGbp !== Number(row.priceGbp.toFixed(2)) ||
       card.price !== "£ " + row.priceGbp.toFixed(2) || card.age !== row.checkedAge ||

@@ -15,7 +15,7 @@ const pint = {
   sourceUrl: root + path, venueId: "venue-uk-n9608416949", osmId: "node/9608416949", venueName: card.venue,
   drinkLabel: "Red Stripe", servingSize: "Pint", category: "beer", basis: "named-pint",
   currency: "GBP", priceGbp: 6.8, checkedAge: card.age, dateBasis: "earliest-week-bound",
-  observedAt: "2026-10-04", readAt: "2026-12-20T00:42:14.963Z", receiptSha256: "a".repeat(64), card,
+  observedAt: "2026-10-04", readAt: "2026-12-20T00:42:14.963Z", receiptSha256: "e844b6f4996df2aec26056510b5dbc188834b15b8b92da318a17001ff6c5c4aa", card,
 };
 
 it("limits PintIndex to public listings and individual pub pages", () => {
@@ -39,4 +39,14 @@ it("requires the same branch, named full pint, GBP price and conservative week f
     { ...pint, receiptSha256: "missing" }, { ...pint, card: { ...card, serving: "Glass" } },
   ];
   expect(directoryPriceRows({ sourceId, source, readAt, rows }, sourceId)).toEqual([pint]);
+});
+
+it("keeps the Brown Street report off the Leeds and Liverpool Black Cat Club menus", () => {
+  const rows = [
+    { ...pint, venueId: "venue-uk-n761999424", osmId: "node/761999424" },
+    { ...pint, venueId: "venue-uk-n5871157989", osmId: "node/5871157989" },
+    { ...pint, venueId: "venue-mcr-trsz1v", osmId: "way/165386100" },
+    { ...pint, receiptSha256: "b".repeat(64) },
+  ];
+  expect(directoryPriceRows({ sourceId, source, readAt, rows }, sourceId)).toEqual([]);
 });
