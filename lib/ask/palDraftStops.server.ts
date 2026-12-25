@@ -33,9 +33,9 @@ type DraftContext = Pick<AskToolContext, "cityId" | "now">;
 
 const NO_PINT: StopPint = { priceGbp: null, priceKind: null, drink: null };
 
-function draftPrices(query: string) {
+function draftPrices(query: string): Pick<AskDraftProposal, "showPints" | "pintLimitGbp" | "routeBudgetPence"> {
   if (!planUsesPintPrices(inferNightContext(query).context)
-    || planPriceAmounts(query).some(({ drink }) => drink && !drink.supported)) return { showPints: false as const };
+    || planPriceAmounts(query).some(({ drink }) => drink && !drink.supported)) return { showPints: false };
   const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
   // Pal also understands spoken amounts such as "max 6 a pint".
   const spoken = routeBudgetPence === null && /\b(?:a|per)\s+pint\b/i.test(query) ? extractExplicitBudget(query) : undefined;
