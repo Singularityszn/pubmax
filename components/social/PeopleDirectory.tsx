@@ -41,7 +41,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { normalizeHandle } from "@/lib/profiles";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import type { DirectoryEntry } from "@/app/api/profiles/directory/route";
+import type { DirectoryEntry } from "@/lib/peopleDirectory";
 
 import "./peopleDirectory.css";
 
