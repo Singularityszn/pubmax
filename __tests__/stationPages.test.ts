@@ -64,6 +64,14 @@ describe("station pages", () => {
     expect(nearbyStationPlaces(station, places, ids, [])[0]?.venue.id).toBe("local");
   });
 
+  it("suggests a pub once when another record of it is already on the page", () => {
+    const place = (id: string, name: string, lat: number) => ({ id, name, lat, lng: -0.1, borough: "London", kind: "pub" as const });
+    const places = [place("priced", "The Tap Room", 51.501), place("further", "The Fatling", 51.507), place("branch", "The Railway", 51.502)];
+    const further = [{ ...pub("fatling", 5, 51.5105), name: "Fatling" }, { ...pub("railway", 5, 51.525), name: "The Railway" }];
+    expect(nearbyStationPlaces(station, places, new Set(places.map(({ id }) => id)), [{ venue: { id: "a", name: "TapRoom" } }],
+      further.map((venue) => ({ venue }))).map(({ venue }) => venue.id)).toEqual(["branch"]);
+  });
+
   it("fills only missing station pints from the same map ID and keeps the drink with its evidence", () => {
     const empty = { ...pub("local", null, 51.501), prices: [] };
     const slim = { id: "local", name: "local", lat: 51.501, lng: -0.1, borough: "London",
