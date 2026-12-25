@@ -344,6 +344,18 @@ type PricedLandingFaqNode = {
   mainEntity: Array<{ "@type": "Question"; name: string; acceptedAnswer: { "@type": "Answer"; text: string } }>;
 };
 
+export function faqPageJsonLd(faq: ReadonlyArray<{ question: string; answer: string }>): PricedLandingFaqNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
+}
+
 /** The breadcrumb, the ranked list, then an FAQ when the page has one. */
 export type PricedLandingJsonLd = [PricedLandingListNode, PricedLandingListNode, ...PricedLandingFaqNode[]];
 
@@ -404,15 +416,7 @@ export function pricedLandingJsonLd(input: {
     },
   ];
   if (input.faq?.length) {
-    nodes.push({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: input.faq.map((item) => ({
-        "@type": "Question" as const,
-        name: item.question,
-        acceptedAnswer: { "@type": "Answer" as const, text: item.answer },
-      })),
-    });
+    nodes.push(faqPageJsonLd(input.faq));
   }
   return nodes;
 }

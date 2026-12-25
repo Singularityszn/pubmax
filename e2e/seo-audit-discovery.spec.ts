@@ -189,8 +189,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
   test("Pint Index is indexable and publishes the borough league without the retired June edition", async ({ page }) => {
     const response = await page.goto("/pint-index");
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle("London pint prices by borough and fare zone | PUBMAXX");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("London pint prices by borough and fare zone");
+    await expect(page).toHaveTitle(/^How much is a pint in London\? £\d+\.\d{2}, [A-Z][a-z]+ \d{4} \| PUBMAXX$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How much is a pint in London?");
     await expect(page.getByRole("heading", { name: "By fare zone", exact: true })).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);

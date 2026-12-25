@@ -78,8 +78,8 @@ describe("the public discovery metadata", () => {
 
   it("names the Pint Index content without duplicating the layout's brand suffix", async () => {
     const metadata = await generateMetadata({});
-    expect(metadata.title).toBe("London pint prices by borough and fare zone");
-    expect(metadata.description).toContain("fare zone");
+    expect(metadata.title).toMatch(/^How much is a pint in London\?/);
+    expect(metadata.title).not.toContain("PUBMAXX");
     expect(metadata.alternates?.canonical).toBe("/pint-index");
     expect(metadata.openGraph).toMatchObject({ title: metadata.title, description: metadata.description });
     expect(metadata.twitter).toMatchObject({ title: metadata.title, description: metadata.description });
