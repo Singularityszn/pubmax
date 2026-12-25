@@ -97,12 +97,17 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
 
   const compareDrink = useCallback(({ brandId }: CompareDrink) => {
     setDrinkMaxPence(null);
-    // Without a named beer the drink is the lane on the map, which a word in the search may only borrow.
-    setFilters((current) => ({
-      ...(brandId ? filtersForPintBrand(current, brandId, { clearRefinements: true }) : filtersForSearchView(current)),
-      maxPrice: brandId && readMapSearchView(current.query).beer?.id === brandId ? current.maxPrice : NO_PINT_PRICE_CAP,
-      query: withoutSearchDrinkWords(current.query),
-    }));
+    setFilters((current) => {
+      const view = readMapSearchView(current.query);
+      const sameBeer = brandId && view.beer?.id === brandId;
+      const next = brandId ? filtersForPintBrand(current, brandId, { clearRefinements: true }) : filtersForSearchView(current);
+      // A place word on its own matches pub names. Keep the area question for its radius.
+      return {
+        ...next,
+        maxPrice: sameBeer ? current.maxPrice : NO_PINT_PRICE_CAP,
+        query: sameBeer && view.area ? current.query : withoutSearchDrinkWords(current.query),
+      };
+    });
     onHome();
   }, [onHome, setDrinkMaxPence, setFilters]);
 

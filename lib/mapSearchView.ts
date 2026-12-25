@@ -64,9 +64,9 @@ export type MapSearchView = {
 
 type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
 
-function readQuestion(typed: readonly string[], inArea = false): Question {
+function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Question {
   const asksPrice = typed.some((word) => PINT_WORDS.has(word));
-  const unnamed = asksPrice || inArea ? typed.filter((word) => word !== "the") : typed;
+  const unnamed = asksPrice || hasAreaOrLimit ? typed.filter((word) => word !== "the") : typed;
   const beer = beerNamed(unnamed.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
   const drinkWord = typed.find((word) => SEARCH_DRINK_WORDS.has(word));
   const namesNothing = beer !== null || unnamed.every((word) =>
@@ -109,7 +109,7 @@ export function readMapSearchView(query: string): MapSearchView {
   return {
     text,
     area: null,
-    ...(readAreaQuestion(words) ?? readQuestion(words)),
+    ...(readAreaQuestion(words) ?? readQuestion(words, gbp > 0)),
     priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
 }
@@ -121,11 +121,21 @@ export function searchMovesCamera(view: MapSearchView): boolean {
 
 /** The query with its drink words taken out, so a drink the reader picks wins. */
 export function withoutSearchDrinkWords(query: string): string {
-  const { drink, nameText, text } = readMapSearchView(query);
+  const { drink, nameText, text, area } = readMapSearchView(query);
   if (!drink) return query;
+  const words = query.trim().split(/\s+/);
+  if (area) {
+    // Only the last Camden is the place in "Camden Hells in Camden".
+    const prefix = text.slice(0, -nameText.length).trim().split(" ");
+    return words.filter((word) => {
+      if (normalizeSearchText(word) !== prefix[0]) return true;
+      prefix.shift();
+      return false;
+    }).join(" ");
+  }
   const place = new Set(nameText.split(" "));
   const dropped = new Set(text.split(" ").filter((word) => !place.has(word)));
-  return query.split(/\s+/).filter((word) => word && !dropped.has(normalizeSearchText(trimTypedSearch(word)))).join(" ");
+  return words.filter((word) => !dropped.has(normalizeSearchText(trimTypedSearch(word)))).join(" ");
 }
 
 type EvidenceFor = (venue: Venue) => CheaperNearbyEvidence | null;

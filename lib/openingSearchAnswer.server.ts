@@ -84,12 +84,12 @@ function askedArea(text: string, capped: boolean): { area: NightArea; rest: stri
 }
 
 /** "best guinness in london" names a beer. London Pride keeps its first word. */
-function askedBeer(question: string, inArea: boolean) {
+function askedBeer(question: string, hasAreaOrLimit: boolean) {
   const beer = readMapSearchView(question).beer;
   if (beer) return beer;
   const name = question.split(" ").filter((word) => !FILLER_WORDS.has(word)).join(" ");
   // “The Corona” is a pub name. Only strip its article for a price or an area.
-  if (!inArea && question === `the ${name}`) return null;
+  if (!hasAreaOrLimit && question === `the ${name}`) return null;
   return readMapSearchView(name).beer;
 }
 
@@ -138,7 +138,7 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   if (NEAR_ME.test(text)) return { results: [{ name: "Find my pint", area: "Pubs near you, cheapest first", href: "/near" }] };
   const near = askedArea(text, cap !== null);
   const question = near?.rest ?? text;
-  const beer = askedBeer(question, near !== null);
+  const beer = askedBeer(question, near !== null || cap !== null);
   if (beer || asksForPints(question, cap !== null)) {
     const [index, pins, listed] = await Promise.all([
       loadOpeningIndex(),

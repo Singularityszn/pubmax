@@ -4,6 +4,7 @@ import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   mapSearchAnswer,
   readMapSearchView,
+  withoutSearchDrinkWords,
   searchAnswerMode,
 } from "@/lib/mapSearchView";
 import type { Venue } from "@/lib/venues";
@@ -35,6 +36,17 @@ describe("readMapSearchView", () => {
     expect(view).toMatchObject({ nameText: place, drink: "beer", beer: { id }, anyPint: false });
     expect(view.area?.slug).toContain(place);
     expect(searchAnswerMode(view)).toBe("beer");
+  });
+
+  it("reads a beer after an article when the question also names a price", () => {
+    expect(readMapSearchView("the Guinness under £6")).toMatchObject({
+      beer: { id: "guinness" }, nameText: "", priceLimit: { kind: "under", gbp: 6 },
+    });
+  });
+
+  it("removes only the beer when its name also contains the area", () => {
+    expect(withoutSearchDrinkWords("Camden Hells in Camden")).toBe("Camden");
+    expect(withoutSearchDrinkWords("Camden Hells Camden up to £7")).toBe("Camden up to £7");
   });
 
   it("leaves pub names and area names alone", () => {
