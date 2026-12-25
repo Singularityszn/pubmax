@@ -193,6 +193,8 @@ export type LastPintDecisionKind =
   | "half_pint_only"
   | "settle_up_now"
   | "train_risk"
+  | "no_trains_tonight"
+  | "holiday_timetable"
   | "live_data_unavailable";
 
 export type LastPintDecision = {
@@ -425,6 +427,8 @@ export type LastPintDecisionInput = {
   // False when TfL itself couldn't be reached at all (StopPoint/timetable both
   // failed) — distinct from "reached TfL, no disruption, but no train times".
   live?: boolean;
+  // Why TfL's timetable gives no last train tonight, when we know the reason.
+  timetableGap?: "no_trains_tonight" | "holiday_timetable" | null;
   now?: Date;
 };
 
@@ -434,6 +438,7 @@ export type LastPintDecisionInput = {
 //
 // Thresholds (minutes of margin = minutesUntilLastTrain - walk - buffer):
 //   TfL unreachable                       -> live_data_unavailable
+//   every line shut, or a public holiday  -> no_trains_tonight, holiday_timetable
 //   margin < 5  OR disruption on the line -> train_risk
 //   5  <= margin < 20                     -> settle_up_now
 //   20 <= margin < 45                     -> half_pint_only
@@ -449,6 +454,7 @@ export function computeLastPintDecision(input: LastPintDecisionInput): LastPintD
     disruptionSummary = null,
     destinationLabel = null,
     live = true,
+    timetableGap = null,
     now = new Date(),
   } = input;
 
@@ -462,6 +468,9 @@ export function computeLastPintDecision(input: LastPintDecisionInput): LastPintD
     live,
   };
 
+  if (live && timetableGap) {
+    return { ...base, decision: timetableGap, leaveByIso: null };
+  }
   if (!live || minutesUntilLastTrain === null) {
     return { ...base, decision: "live_data_unavailable", leaveByIso: null };
   }
@@ -558,6 +567,10 @@ function shareToneTag(kind: LastPintDecisionKind): string {
       return "Time to settle up.";
     case "train_risk":
       return "Cutting it fine. Sort a backup way home.";
+    case "no_trains_tonight":
+      return "Sort another way home.";
+    case "holiday_timetable":
+      return "Check TfL before you head out.";
     case "live_data_unavailable":
       return "Couldn't check live times. Check before you head out.";
   }
@@ -569,7 +582,13 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
   const mode = modeWord || "train";
   const lines: string[] = [];
 
-  if (decision === "live_data_unavailable" || !leaveByClock) {
+  if (decision === "no_trains_tonight") {
+    lines.push(`No TfL trains from ${stationName} tonight.`);
+    lines.push(shareToneTag(decision));
+  } else if (decision === "holiday_timetable") {
+    lines.push(`Trains from ${stationName} run to a holiday timetable tonight.`);
+    lines.push(shareToneTag(decision));
+  } else if (decision === "live_data_unavailable" || !leaveByClock) {
     lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
     lines.push(shareToneTag("live_data_unavailable"));
   } else {

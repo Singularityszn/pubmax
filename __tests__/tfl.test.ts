@@ -148,6 +148,16 @@ describe("minutesUntilDeparture — evening trains seen from the small hours", (
 // --- Last Pint Guardian: "send to crew" share (issue #45 remaining item) -----
 describe("buildLastPintShareText", () => {
 
+  it("tells the crew when no trains run, and never sends them to a last train", () => {
+    const base = { stationName: "Angel", leaveByClock: null, modeWord: "train" };
+    expect(buildLastPintShareText({ ...base, decision: "no_trains_tonight" })).toBe(
+      "No TfL trains from Angel tonight.\nSort another way home.\nvia PUBMAXX",
+    );
+    expect(buildLastPintShareText({ ...base, decision: "holiday_timetable" })).toBe(
+      "Trains from Angel run to a holiday timetable tonight.\nCheck TfL before you head out.\nvia PUBMAXX",
+    );
+  });
+
   it("degrades honestly when live data was unavailable (no invented time)", () => {
     const text = buildLastPintShareText({
       decision: "live_data_unavailable",

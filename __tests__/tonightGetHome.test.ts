@@ -36,6 +36,23 @@ const BASE: LastTrainResult = {
 };
 
 describe("summariseGetHome", () => {
+  it("says no trains run, or that the timetable is a holiday one, with no time", () => {
+    const answer = (decision: "no_trains_tonight" | "holiday_timetable", disruptionSummary: string | null) =>
+      summariseGetHome({
+        ...BASE,
+        trains: [],
+        decision: { ...BASE.decision!, decision, leaveByIso: null, disruptionSummary },
+      });
+    expect(answer("no_trains_tonight", "Victoria: Planned Closure")).toEqual({
+      statusLine: "Victoria: Planned Closure",
+      trainLine: "No TfL trains from Oxford Circus tonight.",
+    });
+    expect(answer("holiday_timetable", null)).toEqual({
+      statusLine: "Holiday timetable tonight.",
+      trainLine: "Check TfL for the last train from Oxford Circus.",
+    });
+  });
+
   it("summarises good service with the latest last train across lines", () => {
     const now = new Date("2026-07-17T20:00:00.000Z");
     const summary = summariseGetHome(BASE, now);

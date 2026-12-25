@@ -102,7 +102,7 @@ function googleMapsTransitHref(venue: GetHomeHandoffVenue): string {
 function orderGetHomeLinkKinds(
   decision: LastPintDecisionKind | null | undefined,
 ): GetHomeHandoffLinkKind[] {
-  if (decision === "train_risk") {
+  if (decision === "train_risk" || decision === "no_trains_tonight") {
     return ["uber", "citymapper", "google_transit"];
   }
   return ["citymapper", "google_transit", "uber"];

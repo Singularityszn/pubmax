@@ -127,6 +127,10 @@ function lastRideDecisionCopy(
       if (modeLabel === "tram") return "Tram risk tonight";
       if (modeLabel === "subway") return "Subway risk tonight";
       return "Train risk tonight";
+    case "no_trains_tonight":
+      return "No TfL trains here tonight";
+    case "holiday_timetable":
+      return "Holiday timetable tonight. Check TfL for the last train";
     case "live_data_unavailable":
       if (provider === "metrolink") return "Can't check Metrolink right now";
       if (provider === "spt-subway") return "Can't check the Subway right now";
@@ -142,6 +146,8 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   half_pint_only: "var(--amber)",
   settle_up_now: "var(--accent-warn, #b5651d)",
   train_risk: "var(--accent-risk, #b3261e)",
+  no_trains_tonight: "var(--accent-risk, #b3261e)",
+  holiday_timetable: "var(--ink)",
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
@@ -161,6 +167,7 @@ function provenanceCopyForResult(
   if (typeof ride.provenance === "string" && ride.provenance.trim()) {
     return ride.provenance;
   }
+  if (!ride.trains?.length && !ride.departures?.length) return "Line status from TfL.";
   return provenanceCopyForDepartures(ride.departures);
 }
 

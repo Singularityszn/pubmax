@@ -422,7 +422,6 @@ describe("GET /api/last-train", () => {
     );
     let calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
     expect(calls.some((url) => url.includes("/Arrivals"))).toBe(false);
-    expect(calls.some((url) => url.includes("/Status"))).toBe(false);
 
     const res = await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"));
     expect(res.status).toBe(200);

@@ -78,6 +78,19 @@ export function summariseGetHome(
   // The route's graceful-failure shape is 200 + `error` + empty body, so both
   // station and trains must be defensively checked, not assumed.
   const stationName = result.station?.name;
+  const known = result.decision?.decision;
+  if (stationName && known === "no_trains_tonight") {
+    return {
+      statusLine: truncate(result.decision?.disruptionSummary ?? "Lines closed."),
+      trainLine: `No TfL trains from ${stationName} tonight.`,
+    };
+  }
+  if (stationName && known === "holiday_timetable") {
+    return {
+      statusLine: "Holiday timetable tonight.",
+      trainLine: `Check TfL for the last train from ${stationName}.`,
+    };
+  }
   if (
     !stationName ||
     !Array.isArray(result.trains) ||
