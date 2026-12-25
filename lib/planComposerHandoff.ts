@@ -496,10 +496,12 @@ export function composerAcceptanceStorage(
     if (value === null) storage!.removeItem(key);
     else storage!.setItem(key, value);
     const expected = owner![scope];
-    if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
-    if (scope === "local") {
-      noteTabWrote(safeSessionStorage(), key, value);
-      owner!.unseen = owner!.unseen?.filter((item) => item !== key);
+    if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) {
+      expected[key] = value;
+      if (scope === "local") {
+        noteTabWrote(safeSessionStorage(), key, value);
+        owner!.unseen = owner!.unseen?.filter((item) => item !== key);
+      }
     }
     if (!owner!.hidden) showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed, owner!.unseen);
   }

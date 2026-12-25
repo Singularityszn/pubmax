@@ -48,6 +48,7 @@ import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { createPlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
@@ -521,12 +522,12 @@ it.each(["another guest", "this guest"])("keeps a route that a request in this t
   expect(PLAN_LOCAL_KEYS.map((key) => localStorage.getItem(key) !== null)).toEqual([maker === "this guest", maker === "this guest", false]);
 });
 
-it("keeps the displayed V1 route at sign-in and drops another guest's older V2", async () => {
+it.each([["Pub B", "venue-b"], ["Pub Z", "venue-a"]])("keeps the displayed V1 route at sign-in and drops another guest's older V2 (%s)", async (venueName, venueId) => {
   authSeedFixture.user = null;
   authSeedFixture.handle = null;
   pinClock();
   expect(writePlanRouteDraftEnvelope({
-    stops: [{ key: 1, venueId: "venue-b", venueName: "Pub B", alternatives: [] }],
+    stops: [{ key: 1, venueId, venueName, alternatives: [] }],
     anchorVenueId: null, anchorSource: null, outcome: "unanchored", alternatives: [],
     nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null,
     warnings: [], groundingProof: null, operationKey: null, routeRevision: null, routeStale: true,
@@ -538,8 +539,23 @@ it("keeps the displayed V1 route at sign-in and drops another guest's older V2",
   openLink("");
   await mountComposer();
   expect(firstStop()).toBe("Pub A");
-  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toContain("Pub B");
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toContain(venueName);
   await accountArrives(true);
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toContain("Pub A");
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBeNull();
+});
+
+it("drops another guest's route when a pub from the map opens in its place", async () => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  expect(acceptMapVenue({ cityId: "london", acceptedVenueId: "venue-c" }).accepted).toBe(true);
+  openLink("build=1");
+  await mountComposer();
+  expect(document.body.textContent).not.toContain("Pub A");
+  await accountArrives(true);
+  expect(JSON.stringify({ ...localStorage })).not.toContain("Pub A");
 });

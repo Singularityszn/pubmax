@@ -1333,14 +1333,10 @@ function composerStopIdentity(stops: StoredPlanDraft["stops"]): string {
   return JSON.stringify(stops.map(({ venueId, venueName }) => venueId ? { venueId } : { venueName }));
 }
 
-function unseenPlanKeys({ v1, v2 }: ComposerDraftPair, stored: StoredRouteDraft | null, recovery: ReturnType<typeof projectComposerRecovery>) {
-  const shown = composerStopIdentity(recovery.route.route?.stops ?? []);
-  const unseen = (route: StoredRouteDraft | null) => !route?.stops.length || composerStopIdentity(route.stops) !== shown;
-  const keys: string[] = [];
-  if (unseen(readComposerRouteDraft({ v1, v2: null, pair: null }).route)) keys.push(PLAN_ROUTE_DRAFT_KEY);
-  if (unseen(readComposerRouteDraft({ v1: null, v2, pair: null }).route)) keys.push(PLAN_ROUTE_DRAFT_V2_KEY);
-  if (stored?.stops.length && unseen(stored) && recovery.intakeDraft === null) keys.push(PLAN_INTAKE_STORAGE_KEY);
-  return keys;
+function unseenPlanKeys({ route, envelope, conflicting }: ReturnType<typeof readComposerRouteDraft>, recovery: ReturnType<typeof projectComposerRecovery>): string[] {
+  const shown = route?.stops.length && composerStopIdentity(route.stops) === composerStopIdentity(recovery.route.route?.stops ?? []);
+  if (shown) return conflicting ? [envelope?.legacy ? PLAN_ROUTE_DRAFT_V2_KEY : PLAN_ROUTE_DRAFT_KEY] : [];
+  return [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, ...(route?.stops.length && recovery.intakeDraft === null ? [PLAN_INTAKE_STORAGE_KEY] : [])];
 }
 
 function composerRouteRecoveryContent(routeDraft: StoredRouteDraft): string {
@@ -2074,7 +2070,12 @@ function PlanComposerForm({
     if (owner && raw && arrival && JSON.stringify(parsePlanningIntent(raw)) === JSON.stringify(arrival)) owner.pendingMapIntent = raw;
   }, [manualArrival]);
   const manualMapArrival = manualArrival.active;
-  const [stops, setStops] = useState<DraftStop[]>(initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
+  const [initialStops] = useState<DraftStop[]>(() => initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
+  const [stops, setStops] = useState(initialStops);
+  const hidesRoute = recoveredRouteDraft?.stops.some((stop) => initialStops.every(({ venueId }) => venueId !== stop.venueId));
+  useLayoutEffect(() => {
+    if (hidesRoute && requestOwner.current) requestOwner.current.unseen = [...requestOwner.current.unseen ?? [], PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY];
+  }, [hidesRoute]);
   const [venues, setVenues] = useState<PlanVenueOption[]>([]);
   const [zoneIndex, setZoneIndex] = useState<ZonePintIndex | null>(null);
   const [venueIndexRead, setVenueIndexRead] = useState(0);
@@ -4265,8 +4266,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
       const v2 = records.session?.[PLAN_DRAFT_V2_KEY];
       const routeV1 = records.local?.[PLAN_ROUTE_DRAFT_KEY];
       const routeV2 = records.local?.[PLAN_ROUTE_DRAFT_V2_KEY];
-      const bytes = { v1: routeV1 ?? null, v2: routeV2 ?? null };
-      const routeRecovery = readComposerRouteDraft({ ...bytes,
+      const routeRecovery = readComposerRouteDraft({ v1: routeV1 ?? null, v2: routeV2 ?? null,
         pair: routeV1 !== undefined && routeV2 !== undefined ? { v1: routeV1, v2: routeV2 } : null,
       });
       const recovery = projectComposerRecovery({
@@ -4277,7 +4277,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
         planningIntent: parsePlanningIntent(records.session?.[PLANNING_INTENT_STORAGE_KEY] ?? ""),
       }, routeRecovery);
       return { ...recovery, previewToCopy: recoveredPreviewForStorage(recovery, routeRecovery),
-        unseen: unseenPlanKeys(bytes, routeRecovery.route, recovery) };
+        unseen: unseenPlanKeys(routeRecovery, recovery) };
     } catch { return null; }
   }, [records, discarded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- read with the records, so a city picked in the open form never judges the plan again
