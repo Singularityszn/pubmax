@@ -224,15 +224,16 @@ export function searchChoosesPint(view: MapSearchView): boolean {
  * as long as it is there. The stored filters never change, so clearing the
  * query gives the reader's own lane back.
  */
-export function filtersForSearchView(filters: Filters): Filters {
+export function filtersForSearchView(filters: Filters, namedPintsAvailable = false): Filters {
   const search = readMapSearchView(filters.query);
   if (!search.drink) return filters;
   if (!searchChoosesPint(search)) return applyDrinkLane(filters, search.drink);
+  const beer = namedPintsAvailable ? search.beer : null;
   const pints = applyDrinkLane(filters, DEFAULT_DRINK_LANE, { clearRefinements: true });
   return {
     ...pints,
-    drinkCategory: search.beer ? DEFAULT_DRINK_LANE : "",
-    drinkBrand: search.beer?.id ?? "",
+    drinkCategory: beer ? DEFAULT_DRINK_LANE : "",
+    drinkBrand: beer?.id ?? "",
     // Keep an independent amenity filter, but leave the cocktail lane behind.
     requireCocktails: activeDrinkLane(filters.drinkCategory) === DEFAULT_DRINK_LANE && filters.requireCocktails,
   };
@@ -246,8 +247,8 @@ const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnl
  * never stored. A lane the control picked itself stays, and the drink word
  * that would hide it leaves the query.
  */
-export function storedFiltersFromView(stored: Filters, next: Filters): Filters {
-  const view = filtersForSearchView(stored);
+export function storedFiltersFromView(stored: Filters, next: Filters, namedPintsAvailable = false): Filters {
+  const view = filtersForSearchView(stored, namedPintsAvailable);
   if (view === stored) return next;
   if (drinkSelectionChanged(view, next)) {
     return { ...next, query: withoutSearchDrinkWords(next.query) };

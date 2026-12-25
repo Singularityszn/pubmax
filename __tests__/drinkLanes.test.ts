@@ -35,10 +35,15 @@ describe("storedFiltersFromView", () => {
   it.each([["Neck Oil", "neck-oil"], ["cheapest pint", ""]])("uses the prices for '%s' until the reader clears the search", (query, drinkBrand) => {
     const guinness = { ...filtersForMapDrinkChip(initialFilters, "guinness"), maxPrice: 7, requireCocktails: true };
     const searching = { ...guinness, query };
-    const view = filtersForSearchView(searching);
+    const view = filtersForSearchView(searching, true);
     expect(view).toMatchObject({ drinkBrand, query, maxPrice: 7, requireCocktails: true });
-    const cleared = storedFiltersFromView(searching, { ...view, query: "" });
+    const cleared = storedFiltersFromView(searching, { ...view, query: "" }, true);
     expect(filtersForSearchView(cleared)).toEqual(guinness);
+  });
+
+  it("does not put an unpriced brand on the map when named pint prices are unavailable", () => {
+    const view = filtersForSearchView({ ...initialFilters, query: "Neck Oil" }, false);
+    expect(view).toMatchObject({ drinkCategory: "", drinkBrand: "", query: "Neck Oil" });
   });
 
   it("keeps the reader's own lane when a control writes back the lane a search borrowed", () => {

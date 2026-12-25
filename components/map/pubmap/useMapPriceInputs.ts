@@ -57,7 +57,10 @@ export function useMapPriceInputs(
   const { storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence } = useDrinkBudgetFilters(() =>
     lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters, seed.drinkMaxPence, cityId,
   );
-  const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters);
+  const [experienceLens, setExperienceLens] =
+    useState<MapExperienceLensValue>("all");
+  const namedPintsAvailable = isLondon && experienceLens === "all";
+  const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters, namedPintsAvailable);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
   );
@@ -139,8 +142,6 @@ export function useMapPriceInputs(
       cancelled = true;
     };
   }, [spoonsValueOn]);
-  const [experienceLens, setExperienceLens] =
-    useState<MapExperienceLensValue>("all");
   const [mapViewport, setMapViewport] = useState<MapViewportSnapshot>(() =>
     openingViewport
       ? withCityCameraAttitude(openingViewport, city.mapView)
@@ -360,7 +361,7 @@ export function useMapPriceInputs(
     ],
   );
   const search = readMapSearchView(filters.query);
-  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
+  const namedBeer = useNamedBeerLens(namedPintsAvailable && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, namedBeer, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = namedBeer?.status ?? combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // A phone list opens on the lowest price once the reader names a drink or a limit, until they choose an order.

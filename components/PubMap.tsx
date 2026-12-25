@@ -3729,7 +3729,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             <MobilePriceChoices {...mobilePriceChoicesProps}>
               <DrinkShapeChips filters={filters} onFiltersChange={setViewFilters} />
               {activeMapDrinkLane === DEFAULT_DRINK_LANE ? (
-                <FavoritePintPicker value={favoritePint} onChange={changeFavoritePint} drinkBrand={filters.drinkBrand} onDrinkBrandChange={changeDrinkBrand} />
+                <FavoritePintPicker value={pinFavoritePint} onChange={changeFavoritePint} drinkBrand={filters.drinkBrand} onDrinkBrandChange={changeDrinkBrand} />
               ) : null}
             </MobilePriceChoices>
             {openFairPint && !outsideCuratedBounds ? (
@@ -3806,7 +3806,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           <>
             {isLondon ? <ZonePicker variant="inline" zone={filters.zone} onZoneChange={(zone) => setFilters((current) => ({ ...current, zone }))} index={zoneIndex} /> : null}
             {activeMapDrinkLane === DEFAULT_DRINK_LANE ? (
-              <FavoritePintPicker value={favoritePint} onChange={changeFavoritePint} drinkBrand={filters.drinkBrand} onDrinkBrandChange={changeDrinkBrand} />
+              <FavoritePintPicker value={pinFavoritePint} onChange={changeFavoritePint} drinkBrand={filters.drinkBrand} onDrinkBrandChange={changeDrinkBrand} />
             ) : null}
             <PersonaLensPicker personaId={personaLensId} onSelect={selectPersona} tonightCategory={personaTonightCategory} />
           </>
@@ -4193,7 +4193,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           mode: "toolbar",
           placeholder: mapSearchPlaceholder,
         }}
-        favoritePint={favoritePint}
+        favoritePint={pinFavoritePint}
         onFavoritePintChange={changeFavoritePint}
         drinkFiltersActive={drinkFiltersActive}
         drinkCategory={filters.drinkCategory}
