@@ -1,3 +1,4 @@
+import { setImmediate as yieldToRenderer } from "node:timers/promises";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
@@ -183,27 +184,20 @@ function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null,
   return !shown || shown.priceGbp === listed?.priceGbp ? listed : null;
 }
 
-async function pubDetail(id: string) {
-  const read = await lookupVenueDetail(id, { deferLinks: true });
-  if (read.status !== "found" || !read.withLinks) return read;
-  const finished = isPubVenueKind(read.venue.kind) ? await readForRobot(read.withLinks) : await read.withLinks;
-  return finished ? { ...read, venue: finished, withLinks: undefined } : read;
-}
-
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
   const londonId = isLondonVenueId(id);
-  if (!londonId && !isNationalBaseVenueId(id)) return pubDetail(id);
+  if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
   if (!canonicalOsmId(id)) return { status: "missing" };
   const baseId = londonId ? ukBaseIdFor(id.slice(LONDON_VENUE_ID_PREFIX.length)) : id;
   const alias = await lookupCanonicalVenueId(baseId);
   if (alias.status === "unavailable") return alias;
-  if (!isNationalBaseVenueId(alias.venueId)) return pubDetail(alias.venueId);
+  if (!isNationalBaseVenueId(alias.venueId)) return lookupVenueDetail(alias.venueId);
 
   const read = await lookupUkBasePub(alias.venueId);
   if (read.status !== "ready") return read;
   const { pub } = read;
   if (pub.curatedVenueId) {
-    const curated = await pubDetail(pub.curatedVenueId);
+    const curated = await lookupVenueDetail(pub.curatedVenueId);
     if (curated.status === "found" || curated.status === "unavailable") return curated;
   }
   return { status: "base", pub };
@@ -347,11 +341,10 @@ function plainDrinkName(name: string) {
     && Boolean(namedComparisonDrinkKey(name.replace(/^(?:a )?pint of /i, "")));
 }
 
-async function pubSearchDetails(venue: Venue, location: string, withLinks?: Promise<Venue>) {
-  const [{ shownPints, publishedPrice, prices, zero, branchMenu }, read, detail] = await Promise.all([
-    resolvePublishedPrice(venue), readForRobot(shownPint(venue.id)), withLinks ?? venue,
+async function pubSearchDetails(venue: Venue, location: string) {
+  const [{ shownPints, publishedPrice, prices, zero, branchMenu }, read] = await Promise.all([
+    resolvePublishedPrice(venue), readForRobot(shownPint(venue.id)),
   ]);
-  const hasMenu = Boolean(detail.menuUrl);
   const pint = publishedPrice.publishedPint;
   const shown = read?.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
@@ -370,7 +363,7 @@ async function pubSearchDetails(venue: Venue, location: string, withLinks?: Prom
   if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
 
   const actions = [];
-  if (hasMenu) actions.push("read the menu");
+  if (venue.menuUrl) actions.push("read the menu");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
   if (venue.bookingLink) actions.push("book a table");
   if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
@@ -380,7 +373,6 @@ async function pubSearchDetails(venue: Venue, location: string, withLinks?: Prom
   return {
     description: description.length < 105 ? `${description} ${action.charAt(0).toUpperCase()}${action.slice(1)}.` : description,
     hasPints,
-    hasMenu,
     hasDrinks: rows.length > 0,
   };
 }
@@ -474,15 +466,15 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description: summary, hasPints, hasDrinks, hasMenu } = await pubSearchDetails(venue, searchLocation(venue, area, postcode), read.withLinks);
+  const { description: summary, hasPints, hasDrinks } = await pubSearchDetails(venue, searchLocation(venue, area, postcode));
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
-  const listing = !postcode && !hasMenu && !hasPints && isPubVenueKind(venue.kind)
+  const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
     ? await getListedBuilding(venue.id)
     : null;
   const description = listing ? `${summary} ${listing.fact}` : summary;
   const fallback = listing ? `Grade ${listing.grade} listed` : `${venueKindLabel(venue.kind)} on the map`;
-  const subject = hasMenu ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
+  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = [venue.imageUrl ? { url: venue.imageUrl, alt: venue.name } : pintCardImage(venue)];
   return {
@@ -545,26 +537,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const query = await searchParams;
   redirectLegacyVenuePage(venue.id, query);
   redirectMergedVenueId("/pubs", id, venue.id);
-  return renderPub(venue, read.withLinks);
+  return renderPub(venue);
 }
 
-type PubLinks = { venue: Venue; withLinks?: Promise<Venue> };
-
-function PubLink({ venue, withLinks, field }: PubLinks & { field: "menuUrl" | "website" }) {
-  const link = (detail: Venue) => {
-    const href = detail[field];
-    if (!href) return null;
-    return field === "menuUrl" ? (
-      <li><a data-pub-action="menu" href={href} target="_blank" rel="noopener noreferrer">Pub menu</a></li>
-    ) : (
-      <a className="pubPage__action" href={href} target="_blank" rel="noopener noreferrer">Website</a>
-    );
-  };
-  if (venue[field] || !withLinks) return link(venue);
-  return <Suspense fallback={null}>{withLinks.then(link)}</Suspense>;
-}
-
-function MoreActions({ venue, withLinks }: PubLinks) {
+function MoreActions({ venue }: { venue: Venue }) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const shortlistArea = shortlistAreaForVenue(venue);
   const actions = (
@@ -576,7 +552,9 @@ function MoreActions({ venue, withLinks }: PubLinks) {
           Vote with mates
         </PendingLink>
       ) : null}
-      <PubLink venue={venue} withLinks={withLinks} field="website" />
+      {venue.website ? (
+        <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
+      ) : null}
       <LedgerReadAloud intro={[`The Ledger for ${venue.name}, ${venueAreaLabel(venue)}.`, venue.curation.heritageNote ?? ""]} />
       <ShareWithFamilyButton venueName={venue.name} url={`${pageUrl}#ledger`} label="Share this ledger" />
     </div>
@@ -584,7 +562,7 @@ function MoreActions({ venue, withLinks }: PubLinks) {
   return isPubVenueKind(venue.kind) ? <LinkedDetails className="pubPage__group" summary="More actions">{actions}</LinkedDetails> : actions;
 }
 
-async function renderPub(venue: Venue, withLinks?: Promise<Venue>) {
+async function renderPub(venue: Venue) {
   const shown = shownPint(venue.id);
   const nearby = nearbyPubs(venue);
   const priced = pricedNearbyPubs(venue, nearby);
@@ -606,6 +584,9 @@ async function renderPub(venue: Venue, withLinks?: Promise<Venue>) {
   const mapHref = venueMapUrl(venue.id);
 
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
+  // React sends stylesheet preload headers only while the shell is unfinished.
+  // Give it a turn even when every venue read came from memory.
+  await yieldToRenderer();
   return (
     <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null} venueName={venue.name}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
@@ -630,7 +611,11 @@ async function renderPub(venue: Venue, withLinks?: Promise<Venue>) {
               {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}
-                  <PubLink venue={venue} withLinks={withLinks} field="menuUrl" />
+                  {venue.menuUrl ? (
+                    <li>
+                      <a data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Pub menu</a>
+                    </li>
+                  ) : null}
                   {band ? <li>{priceBandLabel(band)} for the area</li> : null}
                   {listed ? (
                     <li>
@@ -682,7 +667,7 @@ async function renderPub(venue: Venue, withLinks?: Promise<Venue>) {
                 </a>
               </div>
             ) : null}
-            <MoreActions venue={venue} withLinks={withLinks} />
+            <MoreActions venue={venue} />
           </PubPageSaveReturn>
         </div>
 

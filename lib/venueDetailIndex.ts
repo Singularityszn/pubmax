@@ -67,7 +67,7 @@ export function setVenueDetailCacheMaxForTests(max: number | null): void {
  * a retired id as a live pub.
  */
 export type VenueDetailLookupResult =
-  | { status: "found"; venue: Venue; priceDatasetDigest?: string; withLinks?: Promise<Venue> }
+  | { status: "found"; venue: Venue; priceDatasetDigest?: string }
   | { status: "retired"; venue: Venue }
   | { status: "missing" }
   | { status: "unavailable" };
@@ -129,6 +129,9 @@ async function lookupOverlayIds(id: string) {
 }
 
 async function addHarvestLinks(venue: Venue, osmIds: string[]) {
+  if (!osmIds.length || (venue.website && isHttpsUrl(venue.website) && venue.menuUrl && isHttpsUrl(venue.menuUrl))) {
+    return venue;
+  }
   try {
     const reads = await Promise.all(osmIds.map((id) => harvestOverlayStore().getByVenueId(id)));
     if (reads.some((read) => read.status === "degraded")) return venue;
@@ -138,34 +141,24 @@ async function addHarvestLinks(venue: Venue, osmIds: string[]) {
   }
 }
 
-/** Only the pub document can stream the website and menu after the rest of the detail. */
-export async function lookupVenueDetail(requestedId: string, { deferLinks = false } = {}): Promise<VenueDetailLookupResult> {
+export async function lookupVenueDetail(requestedId: string): Promise<VenueDetailLookupResult> {
   const base = await lookupVenueDetailBase(requestedId);
   if (base.status !== "found") return base;
   const { venue, overlayVenueIds: osmIds = [], priceDatasetDigest } = base.entry;
-  const result = { status: "found" as const, ...(priceDatasetDigest ? { priceDatasetDigest } : {}) };
-  const complete = venue.website && isHttpsUrl(venue.website) && venue.menuUrl && isHttpsUrl(venue.menuUrl);
-  const links = osmIds.length && !complete ? addHarvestLinks(venue, osmIds) : null;
-  const [record, siteFacts, osmFacts] = await Promise.all([
+  const [linked, record, siteFacts, osmFacts] = await Promise.all([
+    addHarvestLinks(venue, osmIds),
     placesRecordForVenue(venue.id, osmIds),
     siteFactsForVenue(venue.id),
     osmFactsForOsmIds(osmIds),
   ]);
-  // Places has priority over harvested websites. Editorial menus need the final postcode.
-  const now = new Date();
-  const finish = (detail: Venue) => {
-    const located = applyOfficialMenu(applyPlacesEnrichment(applyVenueSiteFacts(detail, siteFacts, now), record, now));
-    return osmFacts ? { ...located, osmFacts } : located;
+  // Match the editorial menu against the final address, after Places supplies any missing postcode.
+  const located = applyPlacesEnrichment(applyVenueSiteFacts(linked, siteFacts), record);
+  const detail = applyOfficialMenu(located);
+  return {
+    status: "found",
+    venue: osmFacts ? { ...detail, osmFacts } : detail,
+    ...(priceDatasetDigest ? { priceDatasetDigest } : {}),
   };
-  if (!links) return { ...result, venue: finish(venue) };
-  if (!deferLinks) return { ...result, venue: finish(await links) };
-  const initial = finish(venue);
-  // Never put a temporary destination under a finger. A harvested menu can precede an editorial fallback.
-  if ((initial.menuUrl && (!venue.menuUrl || !isHttpsUrl(venue.menuUrl))) ||
-      (initial.website && !isHttpsUrl(initial.website))) {
-    return { ...result, venue: finish(await links) };
-  }
-  return { ...result, venue: initial, withLinks: links.then(finish) };
 }
 
 /** The address a detail read shows, without the network overlays that never change it. */
