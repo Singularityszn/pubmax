@@ -11,6 +11,22 @@
   gap: 8px;
 }
 
+@media (max-width: 640px) {
+  .mobileMapSearchRow {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--mobile-map-top) - var(--mobile-map-dock-clearance));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    min-width: 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
 /* The phone overlay variant. Its host is a fixed-width chrome stack, so the
    field and the panel take the host's width and never their content's: a row
    of long pub names would otherwise size the panel to max-content and push the
