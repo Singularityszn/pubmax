@@ -100,6 +100,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
+import { palPlanStartInput } from "@/lib/planWhen";
 import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, savedPlanOpensRequest, startPlanLink } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
@@ -2779,6 +2780,7 @@ function PlanComposerForm({
     stopCount: PlanStopCount | undefined = matchPlanStopCount(query),
     intakeBase: PlanIntakeDraft = planIntake,
     context?: Partial<NightContext>,
+    firstPint?: string,
   ) {
     // Computed once and threaded through explicitly: setPlanIntake has not
     // re-rendered yet when sortWithConcierge runs below, so reading the
@@ -2797,7 +2799,7 @@ function PlanComposerForm({
     setConciergeQuery(query);
     setExplicitNightContext({ ...(context ?? explicitNightContext), stopCount });
     updatePlanIntake(skippedIntake);
-    sortWithConcierge(query, skippedIntake, context);
+    sortWithConcierge(query, skippedIntake, context, firstPint);
   }
 
   useEffect(() => {
@@ -2815,12 +2817,9 @@ function PlanComposerForm({
       const handoffAsk = describeAskFromLocation().handoffAsk ?? liveHandoff;
       if (!handoffAsk?.trim()) return;
       markPlanLink(handoffAsk, "sent");
-      submitFromEntry(
-        handoffAsk.trim(),
-        undefined,
-        skipRemainingPlanIntake(createPlanIntakeDraft()),
-        {},
-      );
+      const firstPint = palPlanStartInput(handoffAsk);
+      if (firstPint) setStartTime(firstPint);
+      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint ?? undefined);
     });
     // submitFromEntry is intentionally excluded: it is recreated on render,
     // while this effect must run only when the URL handoff changes.
@@ -3216,6 +3215,7 @@ function PlanComposerForm({
     queryOverride?: string,
     intakeOverride?: PlanIntakeDraft,
     context: Partial<NightContext> = requestContext,
+    firstPint = startTime,
   ) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal || activityRef.current !== "idle") return;
@@ -3239,7 +3239,7 @@ function PlanComposerForm({
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
-    let submittedStart = startTime;
+    let submittedStart = firstPint;
     if (startHasPassed(submittedStart)) {
       submittedStart = nextEvening();
       setStartTime(submittedStart);

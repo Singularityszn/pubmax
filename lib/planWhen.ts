@@ -48,6 +48,35 @@ export function planEndLabel(startInput: string, stopCount: number, walkMinutes:
   return `About ${clock(Math.floor(rounded / 60) % 24, rounded % 60)}`;
 }
 
+/** Only the incoming Pal link owns the wording. A later edit owns First pint. */
+export function palPlanStartInput(query: string, now = new Date()): string | null {
+  const days = [...query.matchAll(/\b(today|tonight|tomorrow)\b/gi)];
+  const times = [...query.matchAll(/\b(\d{1,2})(?::(\d{2}))?(?:\s*([ap]m))?\b/gi)]
+    .filter((match) => match[2] !== undefined || match[3] !== undefined);
+  if (days.length !== 1 || times.length !== 1) return null;
+  const day = days[0]!;
+  const time = times[0]!;
+  const [first, last] = day.index < time.index ? [day, time] : [time, day];
+  const between = query.slice(first.index + first[0].length, last.index).trim();
+  if (!/^,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
+  if (/\b(?:by|until|finish|end|leave|home|train|bus|tube|closes?)\s*(?:at|by)?\s*$/i.test(query.slice(0, first.index))) return null;
+
+  let hour = Number(time[1]);
+  const minute = Number(time[2] ?? 0);
+  const period = time[3]?.toLowerCase();
+  if (period) {
+    if (hour < 1 || hour > 12) return null;
+    hour = hour % 12 + (period === "pm" ? 12 : 0);
+  }
+  if (hour > 23 || minute > 59) return null;
+  const today = londonToday(now);
+  if (!today) return null;
+  const offset = day[0].toLowerCase() === "tomorrow" ? 1 : 0;
+  const date = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
+  const value = date.toISOString().slice(0, 10) + "T" + String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+  return londonNightsAhead(value, now)?.past === false ? value : null;
+}
+
 /** Tonight and the three days after it, each keeping the chosen clock time. */
 export function planDayChoices(startInput: string, now = new Date()): PlanWhenChoice[] {
   const today = londonToday(now);
