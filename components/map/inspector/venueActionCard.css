@@ -159,11 +159,6 @@
     align-items: baseline;
     gap: var(--space-1) var(--space-2);
   }
-
-  .mobileVenuePeekSummary[data-compact-price] .venuePeekSource {
-    margin: 0;
-    line-height: 1.5;
-  }
 }
 
 @media (max-width: 360px) {

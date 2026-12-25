@@ -135,7 +135,7 @@ function serverEnv() {
   const printed = JSON.parse(execFileSync("npx", ["tsx", "scripts/print-e2e-server-env.ts"], {
     encoding: "utf8", env: { ...process.env, PUBMAX_E2E_KEYLESS: "1" },
   }));
-  return { ...process.env, ...printed, NODE_OPTIONS: "--max-old-space-size=6144", NEXT_DIST_DIR: DIST_DIR, PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1" };
+  return { ...process.env, ...printed, NODE_OPTIONS: "--max-old-space-size=6144", NEXT_DIST_DIR: DIST_DIR };
 }
 
 async function serve(checkout, port, env, servers) {

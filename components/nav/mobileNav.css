@@ -71,34 +71,9 @@
      (components/mobile/exploreMapDock.css). */
   --float-stack-top-plan: calc(var(--float-stack-base) + 58px);
   --map-corner-locate-size: 52px;
-  /* What the Pal's door adds to the column's top edge: its 44px circle and the
-     column's 10px gap. Zero until the door is in the document (below). */
-  --map-corner-pal-door-h: 0px;
-  /* London's Fair Pint card spans the foot of the map and publishes its top
-     edge (components/map/fairpint/FairPintFrame.tsx), so the column parks one
-     gap above it while it is up. */
-  --map-corner-bottom: max(
-    calc(var(--float-stack-base) + 72px),
-    calc(var(--map-fair-pint-berth, 0px) + var(--float-stack-gap))
-  );
-
-  /* The map's first-visit ask is NOT a member of this stack. It was, as a
-     256px panel at the foot of the phone, and every member above it read a
-     published berth to step clear. It is a compact pill now
-     (components/map/mapArrivalCard.css) that parks on the map-edge column's
-     published top edge, so it reads this stack and nothing steps around it. */
 
   /* Each member's top edge, which is the only thing a control above it needs. */
   --float-stack-top-pal: calc(var(--pal-summon-bottom) + var(--pal-summon-h));
-  --float-stack-top-map-corner: calc(
-    var(--map-corner-bottom) + var(--map-corner-locate-size)
-  );
-}
-
-body {
-  --float-stack-top-map-corner: calc(
-    var(--map-corner-bottom) + var(--map-corner-locate-size) + var(--map-corner-pal-door-h)
-  );
 }
 
 body:has(.mapStage) {
@@ -108,15 +83,6 @@ body:has(.mapStage) {
 
 body:has(.palVoiceBar) {
   --pal-summon-h: var(--pal-voice-bar-h, 60px);
-}
-
-/* When a member lifts the map-edge column, its published top edge must move
-   with it or the first-visit ask reads a stale berth and lands on Near me. The
-   Pal's door stands down beside the Pub Pal pill, so it adds nothing here. */
-body:has(.mapStage):has(.palSummon, .palVoiceBar) {
-  --float-stack-top-map-corner: calc(
-    var(--float-stack-top-pal) + var(--float-stack-gap) + var(--map-corner-locate-size)
-  );
 }
 
 /* The route loading shell (App Router loading.tsx): the page's nav, the held

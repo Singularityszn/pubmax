@@ -297,8 +297,8 @@ the one axe finding in the 17 September 2026 sweep — with a Young's badge at
 
 No ladder ink fixes it. `--brass-ink` is tuned against `--paper`, `--panel` and
 `--panel-raised`, and on a 12 per cent coral tint of the recessed panel it is
-4.25:1. `app/plan/plan.css` already derived a local answer twice (`--fit-ink`
-and `--plan-stamp-ink`, the hue deepened toward `--ink` per theme); the
+4.25:1. `app/plan/plan.css` already derived a local answer (`--fit-ink`,
+the hue deepened toward `--ink` per theme); the
 **tint inks** are that derivation promoted to the token layer, one per semantic
 hue, so the next badge reads a token instead of inventing a percentage:
 
