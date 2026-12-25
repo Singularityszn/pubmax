@@ -105,6 +105,69 @@ export function takePlanEarlyRow(form: Element | null): string | null {
   return row;
 }
 
+export const PLAN_EARLY_PEOPLE_CLASS = "planNight__early";
+
+/**
+ * Runs the people editor the document paints, so a tap before the planner code arrives is answered at once.
+ * It listens on the document, ahead of React, which stops a tap it cannot hydrate yet.
+ * It runs before the rows are parsed, so it finds the people row at each tap.
+ * The counts wait in attributes. Only the number and the people row's words change, and both say so to React.
+ */
+export const PLAN_EARLY_PEOPLE_SCRIPT = `(() => {
+  const editor = document.currentScript.previousElementSibling;
+  const people = () => editor.closest(".planNight")?.querySelector('[data-night-row="people"]');
+  const [back, fewer, more, done] = editor.querySelectorAll("button");
+  const max = Number(editor.dataset.max);
+  const show = (count) => {
+    editor.dataset.draft = String(count);
+    editor.querySelector("output").textContent = String(count);
+    fewer.disabled = count <= 1;
+    more.disabled = count >= max;
+  };
+  const close = () => { editor.hidden = true; people()?.focus(); };
+  document.addEventListener("click", (event) => {
+    const control = editor.isConnected && event.target instanceof Element && event.target.closest("button");
+    const row = control && people();
+    if (!row) return;
+    const draft = Number(editor.dataset.draft);
+    if (control === row) {
+      editor.dataset.opened = "";
+      show(Number(editor.dataset.value));
+      editor.hidden = false;
+      editor.querySelector("h1").focus();
+    } else if (control === fewer && draft > 1) show(draft - 1);
+    else if (control === more && draft < max) show(draft + 1);
+    else if (control === back) close();
+    else if (control === done) {
+      editor.dataset.value = String(draft);
+      editor.dataset.saved = "";
+      const words = row.querySelector("span");
+      words.textContent = draft === 1 ? "1 person" : draft + " people";
+      words.removeAttribute("data-unset");
+      close();
+    }
+  }, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && editor.isConnected && !editor.hidden) close();
+  }, true);
+})();`;
+
+/** What the painted people editor holds as React removes it: its open draft and the count saved with Done. */
+export function takePlanEarlyPeople(editor: HTMLElement): { open: boolean; draft: number | null; saved: number | null; focus: string | null } | null {
+  if (!editor.hasAttribute("data-opened")) return null;
+  const count = (value: string | undefined) => {
+    const number = Number(value);
+    return Number.isInteger(number) && number >= 1 && number <= Number(editor.dataset.max) ? number : null;
+  };
+  const focused = editor.ownerDocument.activeElement;
+  return {
+    open: !editor.hidden,
+    draft: count(editor.dataset.draft),
+    saved: editor.hasAttribute("data-saved") ? count(editor.dataset.value) : null,
+    focus: focused instanceof HTMLButtonElement && editor.contains(focused) ? focused.getAttribute("aria-label") ?? focused.textContent : null,
+  };
+}
+
 function popoverOpen(element: Element): boolean {
   try {
     return element.matches(":popover-open");
