@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:52:39.750Z",
+  "readAt": "2026-12-25T22:11:10.744Z",
   "counts": {
-    "pagesRead": 395,
-    "pricedPages": 335,
+    "pagesRead": 397,
+    "pricedPages": 337,
     "droppedUnnamed": 0,
-    "rows": 1014
+    "rows": 1016
   },
   "rows": [
     {
@@ -9673,6 +9673,24 @@
       "category": "beer",
       "drinkLabel": "Pale Ale & IPA",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w242199846",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-black-lion--w242199846",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-24"
+    },
+    {
+      "venueId": "venue-uk-n254059184",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-crescent--n254059184",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-24"
     }
   ]
 }

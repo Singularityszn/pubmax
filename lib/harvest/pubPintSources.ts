@@ -14,7 +14,31 @@ const trackerTowns = [
   "templepatrick", "toome", "whitehead",
 ].join("|");
 
+const publicReport = {
+  kind: "price-listing", firstParty: false,
+  nonFirstPartyException: "The owner confirmed automated collection and commercial reuse of public UK pub price facts.",
+  access: {
+    allowed: true, checkedOn: "2026-12-25",
+    evidence: "The public price pages passed the robots check. No profiles, personal details, reviews or media.",
+  },
+} as const;
+
 export const pubPintSources: readonly HarvestSource[] = [
+  {
+    ...publicReport, id: "guinness-map-uk", label: "The Guinness Map",
+    url: "https://www.theguinnessmap.com/", publicListingPath: /^\/guinness-reviews\/[a-z0-9-]+$/,
+    notes: "Only a named UK branch with the same GBP pint price on its page and dated individual Guinness report.",
+  },
+  {
+    ...publicReport, id: "getpint-ni", label: "GetPint",
+    url: "https://www.getpint.ie/", publicListingPath: /^\/pub\/the-wild-duck$/,
+    notes: "Use the approved Harp report at Portglenone only. Require the same GBP price and date on the pub page.",
+  },
+  {
+    ...publicReport, id: "pubscene-uk", label: "PubScene",
+    url: "https://pubscene.co.uk/", publicListingPath: /^\/(?:towns\/southampton|pubs\/stags-head-southampton-219989)$/,
+    notes: "Use the dated university pub menu in the Southampton pint table. Check its food hygiene identifier.",
+  },
   {
     id: "pintindex-uk",
     label: "PintIndex",

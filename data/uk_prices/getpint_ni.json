@@ -1,0 +1,32 @@
+{
+  "source": "GetPint",
+  "sourceId": "getpint-ni",
+  "readAt": "2026-12-25T21:35:41.926Z",
+  "rows": [
+    {
+      "venueId": "venue-uk-w457078495",
+      "venueName": "The Wild Duck",
+      "osmId": "way/457078495",
+      "sourceUrl": "https://www.getpint.ie/pub/the-wild-duck",
+      "drinkLabel": "Harp",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 8.3,
+      "currency": "GBP",
+      "observedAt": "2026-05-06T00:00:00.000Z",
+      "readAt": "2026-12-25T21:35:41.926Z",
+      "receiptSha256": "089fffc5d3f761cdc38303e4ae3c2a2e1897c48ab2d1a9eeb74cd5c64d501b54",
+      "checkedAge": "Reported 2026-05-06T00:00:00.000Z",
+      "evidence": {
+        "display": "Pint of Harp at The Wild Duck",
+        "price": 8.3,
+        "status": "approved",
+        "verified": false,
+        "at": "2026-05-06T00:00:00+00:00",
+        "validFrom": "2026-05-06T00:00:00.000Z",
+        "currency": "GBP"
+      }
+    }
+  ]
+}

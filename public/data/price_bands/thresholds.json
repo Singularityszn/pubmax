@@ -4,28 +4,28 @@
   "all": {
     "cheapMaxGbp": 5.35,
     "averageMaxGbp": 6.35,
-    "sampleSize": 1892
+    "sampleSize": 1933
   },
   "cities": {
     "birmingham": {
-      "cheapMaxGbp": 4.35,
-      "averageMaxGbp": 5.45,
-      "sampleSize": 77
+      "cheapMaxGbp": 4.4,
+      "averageMaxGbp": 5.65,
+      "sampleSize": 79
     },
     "bristol": {
-      "cheapMaxGbp": 5.5,
-      "averageMaxGbp": 6.45,
-      "sampleSize": 59
+      "cheapMaxGbp": 5.55,
+      "averageMaxGbp": 6.5,
+      "sampleSize": 61
     },
     "cambridge": {
       "cheapMaxGbp": 5.8,
-      "averageMaxGbp": 6.6,
+      "averageMaxGbp": 6.5,
       "sampleSize": 37
     },
     "glasgow": {
-      "cheapMaxGbp": 4.55,
+      "cheapMaxGbp": 4.59,
       "averageMaxGbp": 5.5,
-      "sampleSize": 84
+      "sampleSize": 87
     },
     "leeds": {
       "cheapMaxGbp": 4.55,
@@ -33,38 +33,38 @@
       "sampleSize": 70
     },
     "liverpool": {
-      "cheapMaxGbp": 4,
-      "averageMaxGbp": 4.99,
-      "sampleSize": 69
+      "cheapMaxGbp": 4.15,
+      "averageMaxGbp": 5.35,
+      "sampleSize": 80
     },
     "london": {
-      "cheapMaxGbp": 5.6,
+      "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1307
+      "sampleSize": 1318
     },
     "manchester": {
-      "cheapMaxGbp": 4.9,
-      "averageMaxGbp": 6.05,
-      "sampleSize": 111
+      "cheapMaxGbp": 4.99,
+      "averageMaxGbp": 6.15,
+      "sampleSize": 118
     },
     "oxford": {
       "cheapMaxGbp": 5.5,
       "averageMaxGbp": 6.5,
-      "sampleSize": 33
+      "sampleSize": 34
     }
   },
   "sampleSizes": {
-    "bath": 21,
-    "birmingham": 77,
-    "bristol": 59,
+    "bath": 24,
+    "birmingham": 79,
+    "bristol": 61,
     "cambridge": 37,
     "durham": 10,
-    "glasgow": 84,
+    "glasgow": 87,
     "leeds": 70,
-    "liverpool": 69,
-    "llandudno": 14,
-    "london": 1307,
-    "manchester": 111,
-    "oxford": 33
+    "liverpool": 80,
+    "llandudno": 15,
+    "london": 1318,
+    "manchester": 118,
+    "oxford": 34
   }
 }
