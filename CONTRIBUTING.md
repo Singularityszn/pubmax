@@ -4,12 +4,13 @@ Thank you for wanting to make PubMaxxing better. We are a very small team. A sma
 
 ## What we take
 
-- **Bug fixes.** Fix one bug that a drinker can hit. Link its issue, or describe how to see the bug.
+- **Bug fixes.** Fix one small bug that a drinker can hit. Link its issue, or describe how to see the bug.
 - **Small docs fixes.** A wrong command, a dead link or a stale fact.
 - **Issues.** A clear bug report is a full contribution. So is a wrong price, with the pub and what you paid.
 
 Open an issue and wait for a yes before you write any of these:
 
+- a large change, even for one bug
 - a new feature, page or API route, or a redesign
 - a refactor, or a dependency change
 - a change to sign-in, permissions, money, database migrations or GitHub workflows
@@ -52,7 +53,7 @@ npm run verify:no-mistakes:changed
 3. Fill in the [template](.github/PULL_REQUEST_TEMPLATE.md).
 4. Leave the PR as a draft until it is ready.
 
-A maintainer starts the checks on a PR from a fork, so they do not run at once. We merge when the checks are green and a maintainer agrees. We can decline a working PR that does not fit the product. We can close a PR when its author has not answered a review for 14 days.
+A maintainer starts the checks on a PR from a fork, so they do not run at once. The owner decides each merge, after the checks are green. We can decline a working PR that does not fit the product.
 
 ## Security
 
