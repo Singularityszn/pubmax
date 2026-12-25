@@ -6,6 +6,7 @@
 }
 
 .operatorRailTrigger {
+  display: inline-block;
   appearance: none;
   border: none;
   background: none;

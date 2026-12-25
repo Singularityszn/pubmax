@@ -275,7 +275,7 @@ html[data-theme="dark"] [data-look="light"] {
   accent-color: currentcolor;
 }
 
-.businessChoices label:focus-within {
+.businessChoices label:has(:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -453,6 +453,7 @@ html[data-theme="dark"] [data-look="light"] {
 .businessRequests section,
 .businessNights,
 .businessNights form,
+.businessNightFields:not([hidden]),
 .businessOffers,
 .businessPrices,
 .businessWeek {
@@ -460,6 +461,15 @@ html[data-theme="dark"] [data-look="light"] {
   align-content: start;
   gap: var(--space-4);
   min-width: 0;
+}
+
+.businessNightFields {
+  padding: 0;
+  border: 0;
+}
+
+.businessNights > [role="status"]:empty {
+  display: none;
 }
 
 .businessRequests ul {

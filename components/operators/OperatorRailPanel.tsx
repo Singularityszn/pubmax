@@ -4,7 +4,7 @@
 // runs the pub: on the venue sheet's pub fold (behind "Run this pub?", mounted
 // by components/operators/VenueFromThePub.tsx) and in the Ledger footer.
 // Value-first, nothing loud:
-//   • signed out            → a plain "Run this pub?" line that explains sign-in.
+//   • signed out            → "Run this pub?" leads to /business, where setup starts.
 //   • signed in, no claim    → "Run this pub?" opens a small verify form (how they
 //                              can prove it + a note). Submitting files a claim.
 //   • claim pending          → a calm "Verification pending" confirmation.
@@ -193,6 +193,14 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
   // Nothing to offer when auth is not configured on this deployment.
   if (!configured) return null;
 
+  if (loading || !signedIn) {
+    return (
+      <section className="operatorRail" aria-label={`Run ${venueName}`}>
+        <Link<string> className="operatorRailTrigger" prefetch={false} href={BUSINESS_PATH}>Run this pub?</Link>
+      </section>
+    );
+  }
+
   const state = claim?.verificationState;
   const canReclaim = !claim || state === "rejected" || state === "revoked";
 
@@ -216,14 +224,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
             </button>
           </div>
 
-          {loading ? (
-            <p className="operatorRailBody">One moment…</p>
-          ) : !signedIn ? (
-            <p className="operatorRailBody">
-              Tell people what’s on, reward your regulars and see how many looked you up.{" "}
-              <Link<string> prefetch={false} href={BUSINESS_PATH}>Set up your pub</Link>
-            </p>
-          ) : !checked ? (
+          {!checked ? (
             <p className="operatorRailBody">Checking your status…</p>
           ) : state === "pending" ? (
             <p className="operatorRailBody" role="status">

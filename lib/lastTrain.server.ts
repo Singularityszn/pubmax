@@ -67,6 +67,7 @@ import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
+import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import { cachedLastTrainValue } from "@/lib/lastTrainStableCache.server";
 import { lastTrainServiceRank } from "@/lib/tonightGetHome";
@@ -457,6 +458,23 @@ async function scheduledDeparturesForLine(
   };
 }
 
+type LineDisruptions = {
+  summary: string | null;
+  affectedLineIds: ReadonlySet<string>;
+  /** Lines with no trains at all, so their timetable clocks are wrong. */
+  closedLineIds: ReadonlySet<string>;
+};
+const NO_DISRUPTIONS: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
+// "Service Closed" is not here: TfL also says it every night after the last train.
+// A suspended line can reopen before its last train, but its clock is no longer safe to rely on.
+const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
+
+/** On a holiday no line's timetable clock holds, whatever its status says. */
+function holidayDisruptions(status: LineDisruptions, lineIds: string[]): LineDisruptions {
+  const all = new Set(lineIds);
+  return { summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
+}
+
 // Disruption summary for the served lines (user stories 21, 24): TfL Line
 // Status, one call for all lineIds at once. Returns null when every line is
 // "Good Service" (nothing to say) and a short human line when not. Also
@@ -465,21 +483,22 @@ async function scheduledDeparturesForLine(
 async function lineDisruptions(
   lineIds: string[],
   signal?: AbortSignal,
-): Promise<{ summary: string | null; affectedLineIds: Set<string> }> {
-  if (lineIds.length === 0) return { summary: null, affectedLineIds: new Set() };
+): Promise<LineDisruptions> {
+  if (lineIds.length === 0) return NO_DISRUPTIONS;
   const statuses = await tflGet<LineStatusEntry[]>(
     `/Line/${encodeURIComponent(lineIds.join(","))}/Status`,
     { signal },
   );
-  if (!statuses) return { summary: null, affectedLineIds: new Set() };
+  if (!statuses) return NO_DISRUPTIONS;
 
   return summarizeLineStatuses(statuses);
 }
 
 export function summarizeLineStatuses(
   statuses: LineStatusEntry[],
-): { summary: string | null; affectedLineIds: Set<string> } {
+): LineDisruptions {
   const affectedLineIds = new Set<string>();
+  const closedLineIds = new Set<string>();
   const notes: string[] = [];
   for (const line of statuses) {
     const worst = (line.lineStatuses ?? []).find(
@@ -487,10 +506,11 @@ export function summarizeLineStatuses(
     );
     if (worst && line.id) {
       affectedLineIds.add(line.id);
+      if (line.lineStatuses?.some((s) => CLOSED_LINE.has(s.statusSeverityDescription ?? ""))) closedLineIds.add(line.id);
       notes.push(`${line.name ?? line.id}: ${worst.statusSeverityDescription}`);
     }
   }
-  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds };
+  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds };
 }
 
 // The 3 nearest pubs to the station (user story 22) reuse the shared
@@ -685,7 +705,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   }
   const lineIds = lines.map((l) => l.id as string);
 
-  const [lastTrainResults, departureResults, disruption] = await Promise.all([
+  const [lastTrainResults, departureResults, status] = await Promise.all([
     Promise.all(
         lines.map((line) =>
         lastTrainForLine(
@@ -719,7 +739,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       ),
     ),
     stableOnly
-      ? Promise.resolve({ summary: null, affectedLineIds: new Set<string>() })
+      ? Promise.resolve(NO_DISRUPTIONS)
       : lineDisruptions(lineIds, routeController.signal),
   ]);
 
@@ -736,11 +756,13 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // Keep only lines we actually resolved; sort earliest-departing first so the
   // most urgent "leave now" line is at the top. Ranked in the service-day frame:
   // a string sort puts "00:15" before "23:50".
+  const disruption = tflTimetableApplies(now) ? status : holidayDisruptions(status, lineIds);
+  const onTimetable = (lineId: string) => !disruption.closedLineIds.has(lineId);
   const trains: LastTrain[] = lastTrainResults
-    .filter((t): t is LastTrain => t !== null)
+    .filter((t): t is LastTrain => t !== null && onTimetable(t.lineId))
     .sort((a, b) => lastTrainServiceRank(a) - lastTrainServiceRank(b));
 
-  const departures: NextDepartures[] = departureResults.filter((d) => d.times.length > 0);
+  const departures: NextDepartures[] = departureResults.filter((d) => d.times.length > 0 && (d.live || onTimetable(d.lineId)));
 
   if (stableOnly) {
     return json(

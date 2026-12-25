@@ -1,17 +1,20 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
+import { londonServiceDayBounds } from "@/lib/whatsOn";
 
-const MatchFixturePicker = dynamic(() => import("@/components/plan/MatchFixturePicker"), {
-  loading: () => <p role="status">Checking fixtures…</p>,
-});
+const MatchFixturePicker = lazyPanel(
+  () => import("@/components/plan/MatchFixturePicker"),
+  "The fixtures did not load.",
+  <p role="status">Checking fixtures…</p>,
+);
 
 const FAILED = "That did not send. Try again.";
 
@@ -20,13 +23,25 @@ type Kind = keyof typeof KINDS;
 
 /** A quiz, a deal or a match, sent to the same review as every other word from the pub. */
 export default function PubNights({ venueId }: { venueId: string }) {
-  /** The London day the form opened on, or null while it is shut. */
+  /** The London night the form opened on, or null while it is shut. */
   const [today, setToday] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("event");
   const [fixture, setFixture] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const form = useRef<HTMLFormElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const open = today !== null;
+
+  // The control that was pressed goes away, so focus moves to what replaced it.
+  useEffect(() => {
+    if (open) form.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+    else if (wasOpen.current) add.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,10 +75,10 @@ export default function PubNights({ venueId }: { venueId: string }) {
   return (
     <section className="businessNights" aria-labelledby="business-nights">
       <h2 id="business-nights">What’s on</h2>
-      {sent && !today ? <p role="status">Sent. We check it, then people see it on your pub.</p>
-        : <p>Got a quiz, a deal or the football? Tell people, so they pick your pub that night.</p>}
-      {today ? (
-        <form onSubmit={(event) => void send(event)}>
+      <p>Got a quiz, a deal or the football? People see it when they open your pub on the map. Add a date and it shows on Tonight that day too.</p>
+      <p role="status">{sent && !open ? "Sent. We check it before it shows." : null}</p>
+      {open ? (
+        <form ref={form} onSubmit={(event) => void send(event)}>
           <fieldset className="businessChoices">
             <legend className="sr-only">What it is</legend>
             {(Object.keys(KINDS) as Kind[]).map((key) => (
@@ -73,29 +88,28 @@ export default function PubNights({ venueId }: { venueId: string }) {
               </label>
             ))}
           </fieldset>
-          {kind === "match" ? <MatchFixturePicker value={fixture} onChange={setFixture} disabled={sending} /> : (
-            <>
-              <label className="businessField">
-                {kind === "deal" ? "The deal" : "What’s on"}
-                <input name="title" required pattern=".*\S.*" maxLength={120} placeholder={kind === "deal" ? "£4 pints of bitter" : "Quiz night"} />
+          {kind === "match" ? <MatchFixturePicker value={fixture} onChange={setFixture} disabled={sending} /> : null}
+          <fieldset className="businessNightFields" hidden={kind === "match"} disabled={kind === "match"}>
+            <label className="businessField">
+              {kind === "deal" ? "The deal" : "What’s on"}
+              <input name="title" required pattern=".*\S.*" maxLength={120} placeholder={kind === "deal" ? "£4 pints of bitter" : "Quiz night"} />
+            </label>
+            {kind === "deal" ? (
+              <label key="details" className="businessField">
+                Times and conditions
+                <input name="details" required pattern=".*\S.*" maxLength={500} placeholder="5pm to 7pm, at the bar" />
               </label>
-              {kind === "deal" ? (
-                <label className="businessField">
-                  Times and conditions
-                  <input name="details" required pattern=".*\S.*" maxLength={500} placeholder="5pm to 7pm, at the bar" />
-                </label>
-              ) : (
-                <label className="businessField">
-                  When
-                  <input name="startsAt" required pattern=".*\S.*" maxLength={60} placeholder="Thursdays, 8pm" />
-                </label>
-              )}
-              <label className="businessField">
-                {kind === "deal" ? "Which day" : "Date, if it’s one night only"}
-                <input name="onDate" type="date" min={today} required={kind === "deal"} />
+            ) : (
+              <label key="when" className="businessField">
+                When
+                <input name="startsAt" required pattern=".*\S.*" maxLength={60} placeholder="Thursdays, 8pm" />
               </label>
-            </>
-          )}
+            )}
+            <label className="businessField">
+              {kind === "deal" ? "Which day" : "Date, if it’s one night only"}
+              <input name="onDate" type="date" min={today} required={kind === "deal"} />
+            </label>
+          </fieldset>
           {error ? <p role="alert">{error}</p> : null}
           <div className="businessActions">
             <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending || (kind === "match" && !fixture)}>
@@ -104,7 +118,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
             <button type="button" className="businessLink" onClick={() => setToday(null)}>Cancel</button>
           </div>
         </form>
-      ) : <button type="button" className="businessLink" onClick={() => { setToday(londonDayKey(Date.now())); setError(null); }}>Add what’s on</button>}
+      ) : <button ref={add} type="button" className="businessLink" onClick={() => { setToday(londonDayKey(Date.parse(londonServiceDayBounds(Date.now()).start))); setError(null); }}>Add what’s on</button>}
     </section>
   );
 }

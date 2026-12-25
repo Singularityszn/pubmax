@@ -156,3 +156,14 @@ export async function resolveProfileProjection({
     publicProfileFromRecord(profile, coverUrls ? { coverUrls } : {}),
   );
 }
+
+/**
+ * True when `handle` is a private account and this request's caller is neither
+ * its owner nor a mate, so nothing filed under it may be answered. Throws when
+ * the profile cannot be read: a row nobody could check is not a public one.
+ */
+export async function profileHiddenFromCaller(request: Request, handle: string): Promise<boolean> {
+  const profile = await profileStore().getByHandle(handle);
+  if (!accountIsPrivate(profile?.visibility)) return false;
+  return (await resolveProfileProjection({ request, profile })).projection === "limited";
+}

@@ -14,16 +14,16 @@ const HELP: readonly { title: string; text: string }[] = [
     text: "Locals and visitors look here for a cheap pint, a deal tonight or a pub near their station. We show them yours.",
   },
   {
-    title: "Groups ask for a table",
-    text: "Parties of 6 to 20 send you the day, the time and how many. You say yes or no.",
-  },
-  {
     title: "Regulars come back",
     text: "They show a code at your bar each time they visit. You choose what they earn, such as a free snack after 5 visits.",
   },
   {
     title: "You see if it’s working",
-    text: "Your page shows how often people looked at your pub, asked for directions and put you in a plan, and how many guests came. You see this week and last week.",
+    text: "Your page shows how often people looked at your pub, asked for directions and put you in a plan, and how many visits you confirmed at the bar. You see this week and last week.",
+  },
+  {
+    title: "Groups ask for a table",
+    text: "Coming soon. Parties of 6 to 20 will send you the day, the time and how many. You say yes or no.",
   },
 ];
 
@@ -40,9 +40,9 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     note: "Your first month is free. We ask before we charge you.",
     gets: [
       "Everything in Free",
-      "Table requests from groups",
       "Rewards for your regulars",
-      "How many plans include your pub, and how many guests came",
+      "How many plans include your pub, and how many visits you confirmed",
+      "Table requests from groups, coming soon",
     ],
   },
   {
@@ -74,7 +74,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         <Screen
           as="div"
           title="Get more people into your pub"
-          lede="People use PUBMAXX to choose where to drink. We help them find you, then show you how many came."
+          lede="People use PUBMAXX to choose where to drink. We help them find you, and show you how it’s going."
         >
           <div className="businessWelcomeAction">
             <Button asChild size="large" shape="pill" data-primary-action="">
@@ -92,7 +92,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
               alt="A pub’s page, with table requests to answer and the last 7 days in numbers" />
           </picture>
         ))}
-        <figcaption>This is an example pub.</figcaption>
+        <figcaption>This is an example pub. Table requests are coming soon.</figcaption>
       </figure>
       <section className="businessHelp" aria-labelledby="business-help">
         <h2 id="business-help">How we help</h2>
