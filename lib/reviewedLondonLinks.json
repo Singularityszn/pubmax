@@ -175,5 +175,13 @@
     "sourceName": "vacant",
     "sourceAddress": "Kingston upon Thames",
     "displayAddress": "The Rotunda, Clarence Street, Kingston, KT1 1QJ"
+  },
+  {
+    "osmId": "node/4870230621",
+    "name": "Cahoots",
+    "address": "13, Kingly Court, London",
+    "id": "bar-cahoots",
+    "ownerName": "cahoots underground",
+    "metres": 10
   }
 ]
