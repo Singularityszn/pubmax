@@ -25,7 +25,8 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({ user: { id: "host" }, session: null, identityResolved: true }),
 }));
-vi.mock("@/lib/activePlan", () => ({
+vi.mock("@/lib/activePlan", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/activePlan")>(),
   markActivePlan: vi.fn(),
   setActivePlanRole: vi.fn(),
 }));
