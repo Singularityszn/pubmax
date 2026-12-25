@@ -57,15 +57,23 @@ const FIGURE_INKS = [
   "var(--price-band-expensive-ink)",
 ] as const;
 
-/** The map's own loading frame (MapLoadingFrame), over the canvas until the reveal unmounts it. */
-const MAP_LOADING_FRAME_SELECTOR = ".mapLoading";
+/**
+ * The app's map is not on screen yet: its code is still downloading (the
+ * skeleton FairPintMapLoader holds) or its loading frame (MapLoadingFrame)
+ * covers the canvas. The document's own map can reveal its pins long before
+ * either goes.
+ */
+const MAP_NOT_SHOWN_SELECTOR = ".mapSkeleton, .mapLoading";
+/** The app's map code failed to arrive (FairPintMapLoader's card). */
+const MAP_CODE_FAILED_SELECTOR = '.fairPintCard[role="alert"]';
 /** The longest the preview waits, after the reveal, for the streets to be drawn. */
 const MAP_SHOWS_CEILING_MS = 3000;
 /**
- * The longest it waits, after the reveal, for anything. The loading frame is
- * the shell's to lift and the shell bounds that itself
+ * The longest it waits, once the app's map has mounted, for anything. The
+ * loading frame is the shell's to lift and the shell bounds that itself
  * (MAP_CANVAS_READINESS_CEILING_MS), so this only stops a preview outliving a
- * frame that somehow never goes.
+ * frame that somehow never goes. Code that is still downloading has not
+ * failed: its failure card is the last word there.
  */
 const MAP_SHOWS_BACKSTOP_MS = 10_000;
 
@@ -85,7 +93,7 @@ function standDown(): void {
 
 /**
  * After the reveal, stand down in the frame the map is there to be seen: the
- * loading frame has lifted and the canvas has painted either the phone's
+ * app's map has mounted, its loading frame has lifted and the canvas has painted either the phone's
  * street image or live tiles. Standing down on the lift alone showed the engine's
  * pins on bare paper while its street tiles were still arriving, a blank
  * frame between the picture and the map.
@@ -95,7 +103,9 @@ function standDown(): void {
  * because standing down while the loading frame is still up shows that frame
  * on bare paper, which is never better than the picture: a busy phone took
  * 3.1 to 3.6 s to lift it after the reveal and showed exactly that.
- * MAP_SHOWS_BACKSTOP_MS is the last word.
+ * The document's map reveals its pins first, and standing down while the app's
+ * map code still downloaded left the reader on the bare skeleton until it
+ * came. MAP_SHOWS_BACKSTOP_MS and the code's failure card are the last word.
  *
  * The streets wait is only for a picture that still shows the prices. When
  * the discs have gone (data-map-preview-discs), the picture held the streets
@@ -104,7 +114,9 @@ function standDown(): void {
  * Returns the cleanup.
  */
 function standDownWhenTheMapShows(): () => void {
-  const frameLifted = () => !document.querySelector(MAP_LOADING_FRAME_SELECTOR);
+  const frameLifted = () => !document.querySelector(MAP_NOT_SHOWN_SELECTOR);
+  const codeFailed = () => document.querySelector(MAP_CODE_FAILED_SELECTOR) !== null;
+  const mapMounted = () => !document.querySelector(".mapSkeleton");
   // With no street picture, waiting for tiles puts the document buttons
   // on top of the live prices. Retire them as soon as the loading frame lifts.
   const buttonsOnly = Boolean(document.querySelector(".mapEarly")?.getClientRects().length) &&
@@ -113,7 +125,7 @@ function standDownWhenTheMapShows(): () => void {
     buttonsOnly || document.documentElement.dataset.mapPreviewDiscs === "off" ||
     document.querySelector('[data-opening-streets="drawn"]') !== null ||
     performance.getEntriesByName(BASEMAP_DRAWN_EVENT).length > 0;
-  if (frameLifted() && streetsDrawn()) {
+  if (codeFailed() || (frameLifted() && streetsDrawn())) {
     standDown();
     return () => {};
   }
@@ -124,7 +136,8 @@ function standDownWhenTheMapShows(): () => void {
   // set inside the engine's own render, so either way the frame that shows
   // the map is the frame that drops the preview.
   const check = () => {
-    if (frameLifted() && (streetsDrawn() || streetsWaived)) finish();
+    if (codeFailed() || (frameLifted() && (streetsDrawn() || streetsWaived))) return finish();
+    if (!backstop && mapMounted()) backstop = window.setTimeout(finish, MAP_SHOWS_BACKSTOP_MS);
   };
   const observer = new MutationObserver(check);
   const stop = () => {
@@ -144,7 +157,7 @@ function standDownWhenTheMapShows(): () => void {
     streetsWaived = true;
     check();
   }, MAP_SHOWS_CEILING_MS);
-  backstop = window.setTimeout(finish, MAP_SHOWS_BACKSTOP_MS);
+  check();
   return stop;
 }
 
