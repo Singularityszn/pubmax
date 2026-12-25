@@ -7,8 +7,7 @@
 //   • Location is AREA-LEVEL ONLY — a night-area slug (lib/nightAreas.ts). There
 //     is no lat/lng field anywhere in this model; coordinates cannot be stored.
 //   • The area is OPTIONAL. A check-in with no area is a plain presence signal
-//     ("out tonight") rather than a broken area name — see normalizeCheckIn in
-//     lib/feed.ts and the CheckInCard it feeds.
+//     ("out tonight") rather than a broken area name.
 //   • `venueId` is present ONLY when the author explicitly tagged a venue.
 //   • `visibility` defaults to 'friends' (friends-only). 'area' is reserved for a
 //     future public opt-in (owner decision pending) — the field is extensible so

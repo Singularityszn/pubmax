@@ -99,12 +99,10 @@ Honest accounting of what will **not** get fresher on its own:
 
 1. **Pint Index and Pint Drops.** The builder combines the saved London and UK prices
    with public Pint Drops. The latest observation dates the snapshot. Its budget is 2,160 hours.
-2. **Two price lanes are CLOSED, and a third is dry.** `price_updates` and
-   `food_price_updates` both declare `retired: true`: the first had a publish
-   whose only parser returned `[]` by construction (deleted, with the parser
-   module and the `refresh:prices` script), and the second never had a writer at
-   all. Both report `retired` rather than `untracked`, because "not budgeted"
-   reads as a lane somebody might still refresh. Beside them,
+2. **One price lane is CLOSED, and a second is dry.** `food_price_updates`
+   declares `retired: true` because it never had a writer. It reports `retired`
+   rather than `untracked`, because "not budgeted" reads as a lane somebody
+   might still refresh. Beside it,
    `drink_price_updates` is a closed lane of a DIFFERENT kind (`class:
    snapshot`, budget `null`): its retrieval-only workflow still runs weekly and
    finds nothing, because the one permitted source (Wetherspoons) exposes **no
@@ -223,9 +221,9 @@ or read `GET /api/freshness`. Two things to know when reading it:
   committed artifact.
 - **A human-gated feed is `untracked`, not `stale`.** `night_signals` advances
   only on an approved publish, so it never reads as a broken weekly cron.
-- **A feed nobody writes is `retired`, not `untracked`.** `price_updates` and
-  `food_price_updates` have no producer at all, so no run is owed and none can
-  be made. Reporting them as merely unbudgeted left a reader waiting for a
+- **A feed nobody writes is `retired`, not `untracked`.** `food_price_updates`
+  has no producer at all, so no run is owed and none can
+  be made. Reporting it as merely unbudgeted left a reader waiting for a
   refresh that was never coming. Retiring a lane retires its REFRESH and never
   its artifact's integrity: a declared stamp that stops resolving is still an
   `unknown` breach, which is what keeps the 3 MB food pack honest while it

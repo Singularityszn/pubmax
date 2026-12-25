@@ -39,8 +39,23 @@
     document.addEventListener("DOMContentLoaded", begin, { once: true });
   }
 
+  var holder = window.__pubmaxLastMap && document.querySelector(".mapLastPicture");
+  if (holder) {
+    var last = window.__pubmaxLastMap.picture;
+    root.dataset.mapPreview = "last";
+    holder.append(last);
+    last.decode().then(function () { performance.mark("pubmax:last-map-shown"); }).catch(function () {});
+    // If the app never starts, the loading line must say so. A picture alone looks like a working map.
+    setTimeout(function () {
+      if (root.dataset.mapPreview !== "last" || document.querySelector(".maplibregl-canvas")) return;
+      holder.replaceChildren();
+      root.dataset.mapPreview = "done";
+    }, 8000);
+  }
   if (root.dataset.mapPreview !== "on") return warmEngine();
-  if (root.dataset.mapGround !== "on" || location.search) return afterPrices(warmEngine);
+  if (!root.dataset.mapGround || location.search) return afterPrices(warmEngine);
+  var wide = root.dataset.mapGround === "wide";
+  var streets = wide ? config.streets.wide : config.streets;
 
   var recovery = new AbortController();
   var originalUrl = location.href;
@@ -101,14 +116,14 @@
   var dark = root.dataset.theme === "dark";
   var picture = new Image();
   picture.fetchPriority = "high";
-  picture.src = config.streets[dark ? "dark" : "light"];
+  picture.src = streets[dark ? "dark" : "light"];
   var controller = new AbortController();
   var pubs;
   var host = document.createElement("div");
   host.className = "mapBoot";
-  host.style.cssText = "position:fixed;inset:0;z-index:21;visibility:hidden;pointer-events:none";
+  host.style.cssText = "position:fixed;inset:0;left:var(--desktop-split-list-width);z-index:21;visibility:hidden;pointer-events:none";
   document.body.append(host);
-  var boot = { host: host, map: null, loaded: false, picture: picture, controller: controller };
+  var boot = { host: host, wide: wide, map: null, loaded: false, picture: picture, controller: controller };
   var finishPubs = function () {};
   window.__pubmaxMapBoot = boot;
 
@@ -131,7 +146,7 @@
     var view = config.view;
     var origin = engine.MercatorCoordinate.fromLngLat(view.center);
     var world = 512 * Math.pow(2, view.zoom);
-    var rect = config.streets.rect;
+    var rect = streets.rect;
     function corner(x, y) {
       return new engine.MercatorCoordinate(origin.x + x / world, origin.y + y / world).toLngLat().toArray();
     }
@@ -157,8 +172,12 @@
     var gl = map.getCanvas().getContext("webgl2");
     var gpu = gl?.getExtension("WEBGL_debug_renderer_info");
     boot.renderer = gpu ? String(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)) : "";
-    if (new RegExp(config.softwareRenderer, "i").test(boot.renderer)) map.setPixelRatio(1);
-    map.setPadding(config.padding);
+    if (new RegExp(config.softwareRenderer, "i").test(boot.renderer)) {
+      // Without a graphics card, a wide map is slow to draw. The app draws it once, over the street picture.
+      if (wide) return abandon();
+      map.setPixelRatio(1);
+    }
+    if (!wide) map.setPadding(config.phonePadding);
     map.once("remove", function () { boot.map = null; abandon(); });
 
     var markers = [];

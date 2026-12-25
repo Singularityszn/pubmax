@@ -153,8 +153,7 @@ for (const hasDrops of [false, true]) {
     await seedSignedIn(page, "A");
     const response = await page.goto("/social?tab=discover");
     expect(response?.status()).toBe(200);
-    // The city table prints only with real counts in every row (lib/cityRivalry.ts),
-    // so the lazy-load anchor it leaves behind is what the reader scrolls to.
+    // The board reads wait for the lazy-load anchor (lib/discoverLazy.ts).
     await expectStreamedPageSettled(page);
     const analysisAnchor = page.locator(".discoverAnalysisAnchor");
     await expectHydrated(analysisAnchor);
@@ -335,14 +334,9 @@ test("/map mounts the map region without crashing (WebGL-agnostic overlay guard)
 // uncaught page errors) on all four, and the single main-landmark on the pages
 // that expose one today. `/` (LandingPage) and `/feed` render a real <main>;
 // `/discover` and `/borough` currently wrap in a plain <div> (no <main> / no
-// [role=main]) — see the DEFECT note below — so we tolerate 0-or-1 there rather
+// [role=main]), so we tolerate 0-or-1 there rather
 // than false-fail, but STILL forbid MORE than one landmark anywhere. Read-only:
 // bare GETs, no interaction, no data written.
-//
-// DEFECT (reported, not fixed): app/discover/page.tsx and app/borough/page.tsx
-// expose no <main> landmark (their sibling read pages — feed, crawls, u/[handle],
-// p/[id] — all do). A screen-reader "jump to main content" lands nowhere on those
-// two. Low severity, but the landmark should be added for parity.
 for (const path of ["/?home=1", "/feed", "/discover", "/borough"]) {
   test(`a11y: ${path} exposes a reachable <h1> and at most one main landmark, no page errors`, async ({
     page,

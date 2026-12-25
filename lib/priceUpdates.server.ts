@@ -18,9 +18,9 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 // The two observed price-update packs, read once per process and indexed by the
 // venue key each row is about.
 //
-// ONE READ, LIKE EVERY OTHER BUNDLED DATASET HERE (lib/ukPriceBundle.server.ts,
-// app/feed/feedSightings.server.ts). The pair is 3.4 MB of build-time JSON, so
-// re-parsing it per request is the mistake those modules already exist to stop.
+// ONE READ, LIKE EVERY OTHER BUNDLED DATASET HERE (lib/ukPriceBundle.server.ts).
+// The pair is 3.4 MB of build-time JSON, so
+// re-parsing it per request is the mistake that module already exists to stop.
 //
 // A READ THAT FAILED IS NEVER CACHED and is never an empty pack either: the
 // answer is null, so a sheet that cannot tell "this pub has no sourced price"

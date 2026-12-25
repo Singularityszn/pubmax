@@ -1,5 +1,4 @@
 import { isFiniteNumber } from "@/lib/finiteNumber";
-import { lastOf } from "@/lib/tuple";
 import { isRecentReport } from "@/lib/priceAskWindow";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
@@ -119,89 +118,7 @@ export function computeThenVsNow(
 
 // ────────────────────────────────────────────────────────────────────────────
 // The Prices tab's price history resolves selected price evidence for the venue sheet.
-// CPI helpers remain available, but the current report contract cannot date
-// a historical price independently of its memory's era.
 // ────────────────────────────────────────────────────────────────────────────
-
-// UK CPI (all items, 2015 = 100) decadal anchors, annual averages. Post-1988
-// values are ONS series D7BT; pre-1988 use the ONS long-run modelled CPI
-// back-series, rounded to the tenth. These are the only "inflation" numbers in
-// the app, kept as a compact anchor table so the math stays deterministic and
-// unit-testable offline (no live index fetch). We linearly interpolate BETWEEN
-// anchors and clamp OUTSIDE the covered range, so a stray year never throws.
-type CpiAnchor = readonly [year: number, index: number];
-const CPI_ANCHORS: readonly [CpiAnchor, ...CpiAnchor[]] = [
-  [1950, 6.6],
-  [1960, 8.1],
-  [1970, 11.0],
-  [1980, 33.4],
-  [1990, 58.2],
-  [2000, 74.8],
-  [2010, 92.6],
-  [2015, 100.0],
-  [2020, 108.9],
-  [2024, 133.4],
-];
-
-// The "today" the CPI table revalues into — the newest anchor year. Kept as a
-// named constant so both the math and the copy ("in today's money") agree on
-// which year "today" means without a wall-clock dependency (deterministic).
-export const INFLATION_TODAY_YEAR = lastOf(CPI_ANCHORS)[0];
-
-// The CPI index for a year, linearly interpolated between the nearest anchors
-// and clamped to the endpoint index outside the covered range. Returns null
-// only for a non-finite year.
-export function cpiIndexForYear(year: number): number | null {
-  if (!isFiniteNumber(year)) return null;
-  const first = CPI_ANCHORS[0];
-  const last = lastOf(CPI_ANCHORS);
-  if (year <= first[0]) return first[1];
-  if (year >= last[0]) return last[1];
-  for (const [i, [hiYear, hiIdx]] of CPI_ANCHORS.entries()) {
-    const previous = CPI_ANCHORS[i - 1];
-    if (!previous) continue;
-    const [loYear, loIdx] = previous;
-    if (year <= hiYear) {
-      const t = (year - loYear) / (hiYear - loYear);
-      return loIdx + t * (hiIdx - loIdx);
-    }
-  }
-  return last[1]; // unreachable given the clamp above, but keeps TS total
-}
-
-// Revalue a GBP amount from `fromYear` into INFLATION_TODAY_YEAR money using the
-// CPI anchor table. Returns null when either the amount or the year can't be
-// used (so the caller shows the honest "no historical anchor" state instead of
-// a bogus figure). Rounds to the penny.
-export function inflateToToday(amountGbp: number, fromYear: number): number | null {
-  if (!isFiniteNumber(amountGbp)) return null;
-  const fromIdx = cpiIndexForYear(fromYear);
-  const todayIdx = cpiIndexForYear(INFLATION_TODAY_YEAR);
-  if (fromIdx === null || todayIdx === null || fromIdx === 0) return null;
-  return Math.round(amountGbp * (todayIdx / fromIdx) * 100) / 100;
-}
-
-// Pull a memory year out of a free-text era string. Community era tags
-// look like "Dad's rule, 1980s", "The wedding, 1971", "Nan's shift, 1950s".
-// A decade resolves to its midpoint, such as 1985 for the 1980s. Otherwise,
-// use a bare four-digit year. This does not date a logged price.
-// Only years from 1900 to INFLATION_TODAY_YEAR count.
-export function parseEraYear(era: string | null | undefined): number | null {
-  if (typeof era !== "string") return null;
-  // Decade first ("1980s") so "1980" inside it doesn't win as a bare year.
-  const decade = era.match(/\b(19|20)(\d)0s\b/);
-  if (decade) {
-    const base = Number(`${decade[1]}${decade[2]}0`);
-    const mid = base + 5;
-    if (mid >= 1900 && mid <= INFLATION_TODAY_YEAR) return mid;
-  }
-  const bare = era.match(/\b(19|20)\d{2}\b/);
-  if (bare) {
-    const year = Number(bare[0]);
-    if (year >= 1900 && year <= INFLATION_TODAY_YEAR) return year;
-  }
-  return null;
-}
 
 // One resolved figure in a venue's price story. `provenance` is carried through
 // verbatim so the surface can badge each row (sourced / contributor / anecdote
@@ -225,17 +142,6 @@ export type VenuePriceStamp = {
   };
 };
 
-// A historical adjustment needs a dated price observation. A parsed memory
-// era alone cannot supply one.
-type VenueInflationAnchor = {
-  year: number;
-  thenGbp: number; // the price as originally remembered/logged
-  todayGbp: number; // that same price in INFLATION_TODAY_YEAR money
-  todayYear: number;
-  provenance: Provenance;
-  handle: string;
-};
-
 export type VenuePriceStory = {
   venueId: string;
   venueName: string;
@@ -247,9 +153,6 @@ export type VenuePriceStory = {
   // comparableStoryPrices owns whether these differences can be claimed.
   deltaGbp: number | null;
   pct: number | null;
-  // Reserved for a historical price with its own observation date. An era
-  // belongs to the memory, so the current drop contract cannot supply this.
-  inflation: VenueInflationAnchor | null;
   // True when there is nothing to show at all — the surface renders its honest
   // empty state ("no price story on record yet").
   isEmpty: boolean;
@@ -455,8 +358,6 @@ export function computeVenuePriceStory(
   const deltaGbp = comparable ? nowStamp.gbp - baseline.gbp : null;
   const pct = comparable ? ((nowStamp.gbp - baseline.gbp) / baseline.gbp) * 100 : null;
 
-  // An era dates a memory, not the numeric price beside it. The current DTO
-  // carries no historical price observation, so it cannot support inflation.
   return {
     venueId: venue.id,
     venueName: venue.name,
@@ -464,7 +365,6 @@ export function computeVenuePriceStory(
     now: nowStamp,
     deltaGbp,
     pct,
-    inflation: null,
     isEmpty: !baseline && !nowStamp,
   };
 }
@@ -514,7 +414,6 @@ export function computeDrinkLensPriceStory(
     now: nowStamp,
     deltaGbp: comparable ? nowStamp.gbp - baseline.gbp : null,
     pct: comparable ? ((nowStamp.gbp - baseline.gbp) / baseline.gbp) * 100 : null,
-    inflation: null,
     isEmpty: !baseline && !nowStamp,
   };
 }

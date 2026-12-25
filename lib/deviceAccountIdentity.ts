@@ -44,6 +44,7 @@ import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDr
 import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, GUEST_PLAN_CLEARED_KEY, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
+import { LAST_MAP_PICTURE_KEY } from "@/lib/lastMapPicture";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { SAVED_CRAWLS_TAB_KEY } from "@/lib/savedCrawlsPlace";
 import { forgetTabNote, holdsUnstoredWork, noteTypedWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
@@ -249,6 +250,9 @@ export function clearDeviceAccountArtifacts(
     else writeKey(local, key, kept);
   }
   removeKey(local, LAST_CREW_STORAGE_KEY);
+  // The map can draw what this account saved or logged. Not an identity key: each
+  // new picture would wake every identity reader in the other tabs.
+  removeKey(local, LAST_MAP_PICTURE_KEY);
   removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);

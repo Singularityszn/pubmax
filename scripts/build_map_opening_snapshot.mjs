@@ -20,8 +20,9 @@
 // HOW. A bare MapLibre map, looking straight down (pitch 0, bearing 0) at the
 // opening zoom, over the ground rectangle openingGroundRect() says the largest
 // supported phone can see at the opening pitch with its padded camera
-// (lib/phoneOpeningFrame.ts), rendered at PIXEL_RATIO picture
-// pixels per world pixel. The app's TypeScript modules are served to the page
+// (lib/phoneOpeningFrame.ts), or the largest supported computer can see, at each
+// picture's own picture pixels per world pixel. `--only=phone` or `--only=wide`
+// captures one of the two and keeps the other. The app's TypeScript modules are served to the page
 // through Playwright's router, transpiled by the repo's own `typescript`, so
 // this needs no bundler. Each picture is re-encoded as WebP through sharp at
 // the highest quality that fits MAX_BYTES.
@@ -44,11 +45,13 @@ import sharp from "sharp";
 import ts from "typescript";
 
 import { MAP_STYLES } from "../components/map/canvas/tokens.ts";
+import { MAP_ARRIVAL_BEARING_DEG } from "../lib/mapArrivalBearing.ts";
 import { MAPLIBRE_VERSION } from "../lib/maplibreVendor.mjs";
 import { MAP_OPENING_PREVIEW_CAMERA } from "../lib/mapOpeningPreview.ts";
 import {
   MAP_OPENING_SNAPSHOT_MARGIN_PX,
   MAP_OPENING_SNAPSHOT_MAX_VIEWPORT,
+  MAP_OPENING_WIDE_MAX_MAP,
   openingGroundRect,
 } from "../lib/mapOpeningSnapshot.ts";
 import { PHONE_OPENING_OFFSET_Y } from "../lib/phoneOpeningFrame.ts";
@@ -58,16 +61,25 @@ const IMAGE_DIR = join(ROOT, "public", "landing", "map-opening");
 const META_PATH = join(ROOT, "lib", "mapOpeningSnapshot.json");
 
 /**
- * Picture pixels per world pixel. Measured on the first capture (WebP, the
- * quality that fits): 2x was 152 KB light and 201 KB dark at the lowest
- * quality tried, because the dark style draws every building outline at this
- * zoom. 1x is soft on a 3x phone for the seconds it shows, and the engine's
- * own frame replaces it. 1.25x cost the dark picture 116 KB, and every 180 KB
- * on a cold throttled phone delays the pins by about a second.
+ * Picture pixels per world pixel, and the ceiling each picture is encoded
+ * under. Both are on the wire before the pins are. Measured on the first phone
+ * capture (WebP, the quality that fits): 2x was 152 KB light and 201 KB dark at
+ * the lowest quality tried, because the dark style draws every building outline
+ * at this zoom. 1x is soft on a 3x phone for the seconds it shows, and the
+ * engine's own frame replaces it. 1.25x cost the dark picture 116 KB, and every
+ * 180 KB on a cold throttled phone delays the pins by about a second. The wide
+ * picture covers four times the ground, and at 1x its dark one was 389 KB.
  */
-const PIXEL_RATIO = 1;
-/** The ceiling each picture is encoded under. It is on the wire before the pins are. */
-const MAX_BYTES = 85 * 1024;
+const PICTURES = [
+  {
+    name: "phone", suffix: "", viewport: MAP_OPENING_SNAPSHOT_MAX_VIEWPORT, offsetY: PHONE_OPENING_OFFSET_Y, turn: 0,
+    pixelRatio: 1, maxBytes: 85 * 1024,
+  },
+  {
+    name: "wide", suffix: "-wide", viewport: MAP_OPENING_WIDE_MAX_MAP, offsetY: 0, turn: MAP_ARRIVAL_BEARING_DEG,
+    pixelRatio: 0.6, maxBytes: 150 * 1024,
+  },
+];
 const QUALITIES = [72, 66, 60, 54, 50, 46, 42, 38];
 /** A page that loads the app's global CSS and little else. */
 const TOKEN_PAGE = "/privacy";
@@ -211,96 +223,109 @@ function offsetCenter(center, zoom, dx, dy) {
   return [lng, lat];
 }
 
-async function encode(png) {
+async function encode(png, width, height, maxBytes) {
   for (const quality of QUALITIES) {
-    const webp = await sharp(png).webp({ quality, effort: 6, smartSubsample: true, smartDeblock: true }).toBuffer();
-    if (webp.length <= MAX_BYTES || quality === QUALITIES.at(-1)) return { webp, quality };
+    const webp = await sharp(png).resize(width, height).webp({ quality, effort: 6, smartSubsample: true, smartDeblock: true }).toBuffer();
+    if (webp.length <= maxBytes || quality === QUALITIES.at(-1)) return { webp, quality };
   }
   throw new Error("unreachable");
 }
 
+async function capturePicture(browser, { name, suffix, viewport, offsetY, turn, pixelRatio, maxBytes }) {
+  const camera = MAP_OPENING_PREVIEW_CAMERA;
+  const ground = openingGroundRect(camera.pitch, viewport, MAP_OPENING_SNAPSHOT_MARGIN_PX, offsetY, turn);
+  const center = offsetCenter(camera.center, camera.zoom, ground.x + ground.width / 2, ground.y + ground.height / 2);
+  const images = {};
+  let attribution = "";
+  for (const theme of /** @type {const} */ (["light", "dark"])) {
+    const context = await browser.newContext({
+      viewport: { width: ground.width, height: ground.height },
+      deviceScaleFactor: 1,
+      colorScheme: theme,
+      bypassCSP: true,
+    });
+    await context.addInitScript((value) => {
+      try {
+        localStorage.setItem("pubmax-theme", value);
+      } catch {}
+    }, theme);
+    const page = await context.newPage();
+    page.on("pageerror", (error) => console.warn(`[snapshot] page error: ${error.message}`));
+    await routeModules(page);
+    await page.goto(`${baseUrl}${TOKEN_PAGE}`, { waitUntil: "load" });
+    const shot = await page.evaluate(
+      async (args) => {
+        const entry = await import(args.entryUrl);
+        return entry.capture(args);
+      },
+      {
+        entryUrl: `${baseUrl}${MODULE_PREFIX}entry.mjs`,
+        style: MAP_STYLES[theme],
+        dark: theme === "dark",
+        center,
+        zoom: camera.zoom,
+        width: ground.width,
+        height: ground.height,
+        pixelRatio: 1,
+        workerUrl: `${baseUrl}${WORKER_URL}`,
+      },
+    );
+    if (shot.width !== ground.width || shot.height !== ground.height) {
+      throw new Error(`${name} ${theme}: captured ${shot.width}x${shot.height}, expected the ground at 1x`);
+    }
+    const width = Math.round(ground.width * pixelRatio);
+    const height = Math.round(ground.height * pixelRatio);
+    const { webp, quality } = await encode(Buffer.from(shot.png, "base64"), width, height, maxBytes);
+    await mkdir(IMAGE_DIR, { recursive: true });
+    const file = join(IMAGE_DIR, `london-${theme}${suffix}.webp`);
+    await writeFile(file, webp);
+    images[theme] = {
+      path: `/${relative(join(ROOT, "public"), file).split(sep).join("/")}`,
+      bytes: webp.length,
+      sha256: createHash("sha256").update(webp).digest("hex"),
+      width,
+      height,
+    };
+    attribution ||= shot.attribution;
+    console.log(`[snapshot] ${name} ${theme}: ${width}x${height}, WebP q${quality}, ${(webp.length / 1024).toFixed(1)} KB`);
+    await context.close();
+  }
+  return { attribution, picture: { ground, maxViewport: { ...viewport }, pixelRatio, images, capturedOn: new Date().toISOString().slice(0, 10) } };
+}
+
 async function main() {
   const camera = MAP_OPENING_PREVIEW_CAMERA;
-  // The picture shows on a phone only, whose opening camera is padded to its free map.
-  const ground = openingGroundRect(
-    camera.pitch,
-    MAP_OPENING_SNAPSHOT_MAX_VIEWPORT,
-    MAP_OPENING_SNAPSHOT_MARGIN_PX,
-    PHONE_OPENING_OFFSET_Y,
-  );
-  const center = offsetCenter(camera.center, camera.zoom, ground.x + ground.width / 2, ground.y + ground.height / 2);
+  const only = argument("only");
+  const committed = only ? JSON.parse(readFileSync(META_PATH, "utf8")) : {};
+  const pictures = { phone: committed, wide: committed.wide };
+  let { attribution } = committed;
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
   });
-  const images = {};
-  let attribution = "";
   try {
-    for (const theme of /** @type {const} */ (["light", "dark"])) {
-      const context = await browser.newContext({
-        viewport: { width: ground.width, height: ground.height },
-        deviceScaleFactor: 1,
-        colorScheme: theme,
-        bypassCSP: true,
-      });
-      await context.addInitScript((value) => {
-        try {
-          localStorage.setItem("pubmax-theme", value);
-        } catch {}
-      }, theme);
-      const page = await context.newPage();
-      page.on("pageerror", (error) => console.warn(`[snapshot] page error: ${error.message}`));
-      await routeModules(page);
-      await page.goto(`${baseUrl}${TOKEN_PAGE}`, { waitUntil: "load" });
-      const shot = await page.evaluate(
-        async (args) => {
-          const entry = await import(args.entryUrl);
-          return entry.capture(args);
-        },
-        {
-          entryUrl: `${baseUrl}${MODULE_PREFIX}entry.mjs`,
-          style: MAP_STYLES[theme],
-          dark: theme === "dark",
-          center,
-          zoom: camera.zoom,
-          width: ground.width,
-          height: ground.height,
-          pixelRatio: PIXEL_RATIO,
-          workerUrl: `${baseUrl}${WORKER_URL}`,
-        },
-      );
-      if (shot.width !== ground.width * PIXEL_RATIO || shot.height !== ground.height * PIXEL_RATIO) {
-        throw new Error(`${theme}: captured ${shot.width}x${shot.height}, expected the ground at ${PIXEL_RATIO}x`);
-      }
-      const { webp, quality } = await encode(Buffer.from(shot.png, "base64"));
-      await mkdir(IMAGE_DIR, { recursive: true });
-      const file = join(IMAGE_DIR, `london-${theme}.webp`);
-      await writeFile(file, webp);
-      images[theme] = {
-        path: `/${relative(join(ROOT, "public"), file).split(sep).join("/")}`,
-        bytes: webp.length,
-        sha256: createHash("sha256").update(webp).digest("hex"),
-        width: shot.width,
-        height: shot.height,
-      };
-      attribution ||= shot.attribution;
-      console.log(`[snapshot] ${theme}: ${shot.width}x${shot.height}, WebP q${quality}, ${(webp.length / 1024).toFixed(1)} KB`);
-      await context.close();
+    for (const spec of PICTURES) {
+      if (only && spec.name !== only) continue;
+      const captured = await capturePicture(browser, spec);
+      pictures[spec.name] = captured.picture;
+      attribution ??= captured.attribution;
     }
   } finally {
     await browser.close();
   }
 
+  const { ground, maxViewport, pixelRatio, images, capturedOn } = pictures.phone;
   const meta = {
     city: "london",
     camera: { center: [...camera.center], zoom: camera.zoom, pitch: camera.pitch, bearing: camera.bearing },
     ground,
-    maxViewport: { ...MAP_OPENING_SNAPSHOT_MAX_VIEWPORT },
+    maxViewport,
     marginPx: MAP_OPENING_SNAPSHOT_MARGIN_PX,
-    pixelRatio: PIXEL_RATIO,
+    pixelRatio,
     styles: { light: MAP_STYLES.light, dark: MAP_STYLES.dark },
     images,
-    capturedOn: new Date().toISOString().slice(0, 10),
+    wide: pictures.wide,
+    capturedOn,
     attribution,
     regenerate: "npm run build:map-opening-snapshot -- --base-url=<a production server of this tree>",
   };

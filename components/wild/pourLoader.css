@@ -153,7 +153,7 @@ html[data-theme="dark"] .pourGlass--stout .pourStream {
 /* The map's opening picture: while it stands behind the loading line, the
    glass holds still, because every frame of a pour repainted the picture
    (the same hold the classic glass takes in the map's opening styles). */
-html[data-map-preview="on"][data-map-ground="on"]:has(.mapOpeningGround)
+html[data-map-preview="on"][data-map-ground]:has(.mapOpeningGround)
   :is(.mapSkeleton, .mapLoading)
   .pourGlass
   * {

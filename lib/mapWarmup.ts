@@ -305,7 +305,7 @@ export function warmMapFirstPaint(load: () => Promise<unknown>): void {
     navigator: typeof navigator !== "undefined" ? navigator : undefined,
     schedule: (callback) => {
       const { mapPreview, mapGround } = document.documentElement.dataset;
-      if (mapPreview === "on" && mapGround === "on") {
+      if (mapPreview === "on" && mapGround) {
         // Let the document's opening prices paint before MapLibre adds its CSS and JS.
         window.requestAnimationFrame(() => window.requestAnimationFrame(callback));
       } else {

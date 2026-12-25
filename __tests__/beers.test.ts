@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import { defined } from "@/__tests__/helpers/defined";
 import { BEERS, favoritePintPriceEvidence, normalizeBeer, priceForBeer } from "@/lib/beers";
-import { mergePriceUpdates } from "@/lib/priceUpdates";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { mergeVenueDrops, type SummaryDrop, type Venue, type VenuePrice } from "@/lib/venues";
 
@@ -230,11 +229,10 @@ describe("priceForBeer", () => {
     };
     expect(favoritePintPriceEvidence(venue, "guinness")).toEqual(evidence);
     expect(priceForBeer(venue, "guinness")).toBe(evidence?.priceGbp ?? null);
-    const overridden = defined(mergePriceUpdates([venue], [{
-      venueKey: pin.id, price: priceGbp,
-      source: { label: "Pub menu", url: "https://example.com/menu" },
-      observedAt: "2026-11-30T18:00:00.000Z",
-    }], (entry) => entry.id)[0]);
+    const overridden = {
+      ...venue, cheapestPrice: priceGbp,
+      sourcedPrice: { provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: "2026-11-30T18:00:00.000Z" },
+    };
     expect(favoritePintPriceEvidence(overridden, "guinness")).toBeNull();
     expect(priceForBeer(overridden, "guinness")).toBeNull();
   });
@@ -249,14 +247,13 @@ describe("priceForBeer", () => {
       pint_name: "Guinness", price_gbp: 4.2, scraped_at_values: "2026-10-01",
       pub_url: "https://pint-prices.com/pub/new-moon",
     });
-    const [overriddenPin, overriddenDetail] = mergePriceUpdates([pin, { ...pin, prices: [row] }], [{
-      venueKey: pin.id, price: 3,
-      source: { label: "Pub menu", url: "https://example.com/menu" },
-      observedAt: "2026-11-30T12:00:00.000Z",
-    }], (venue) => venue.id);
-    expect(favoritePintPriceEvidence(defined(overriddenPin), "guinness")).toBeNull();
-    expect(priceForBeer(defined(overriddenPin), "guinness")).toBeNull();
-    expect(favoritePintPriceEvidence(defined(overriddenDetail), "guinness")).toEqual({
+    const overriddenPin = {
+      ...pin, cheapestPrice: 3,
+      sourcedPrice: { provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: "2026-11-30T12:00:00.000Z" },
+    };
+    expect(favoritePintPriceEvidence(overriddenPin, "guinness")).toBeNull();
+    expect(priceForBeer(overriddenPin, "guinness")).toBeNull();
+    expect(favoritePintPriceEvidence({ ...overriddenPin, prices: [row] }, "guinness")).toEqual({
       priceGbp: 4.2,
       publisher: { label: "Pint Prices", url: "https://pint-prices.com/pub/new-moon" },
       observedAt: "2026-10-01T00:00:00.000Z",

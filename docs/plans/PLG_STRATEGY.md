@@ -191,6 +191,6 @@ Public comps are not “Twitter for pubs.” Closer economic story: **category-d
 The [5 November weekly evidence](https://github.com/Singularityszn/pubmax/blob/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/evidence/search-growth-2026-11-05/weekly.md) records the search, venue and plan checks and the remaining source gaps.
 The [29 October implementation record](https://github.com/Singularityszn/pubmax/blob/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/evidence/uk-execution-2026-10-29/implementation.md) tracks the first UK pack slice.
 The [README basket guidance](../../README.md#features) owns the user instructions and subtotal limits.
-`lib/outingQuote.ts` owns the reviewed offer contract. No synthetic offer enters published data.
+No synthetic offer enters published data.
 Complete result-card and plan quotes depend on approved branch terms, fees and availability.
 The existing source, consent, consumer-free and London release rules remain binding.

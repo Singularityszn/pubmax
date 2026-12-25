@@ -5,7 +5,7 @@ import { parseEnv } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ambientPresenceCurve, ambientPresenceRows } from "@/lib/ambientPresence";
-import { demoContentEnabled, demoDrinksEnabled } from "@/lib/demoContent";
+import { demoContentEnabled } from "@/lib/demoContent";
 import {
   parseDrinkPriceUpdates,
   type DrinkPriceUpdate,
@@ -15,9 +15,7 @@ import type { VenuePrice } from "@/lib/venues";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 
 const FLAG = "NEXT_PUBLIC_DEMO_CONTENT";
-const DRINKS_FLAG = "NEXT_PUBLIC_DEMO_DRINKS";
 const original = process.env[FLAG];
-const originalDrinks = process.env[DRINKS_FLAG];
 const SEEDED_VENUE_ID = "venue-16pnwmm";
 const PROSPECT_KEY =
   "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113";
@@ -115,21 +113,14 @@ function inspectorMenu() {
 afterEach(() => {
   if (original === undefined) delete process.env[FLAG];
   else process.env[FLAG] = original;
-  if (originalDrinks === undefined) delete process.env[DRINKS_FLAG];
-  else process.env[DRINKS_FLAG] = originalDrinks;
 });
 
 describe("demo content opt-in", () => {
-  it("keeps both template defaults disabled under the documented opt-in policy", () => {
+  it("keeps the template default disabled under the documented opt-in policy", () => {
     const example = parseEnv(readFileSync(join(process.cwd(), ".env.example"), "utf8"));
     expect(example).toHaveProperty(FLAG);
-    expect(example).toHaveProperty(DRINKS_FLAG);
     process.env[FLAG] = example[FLAG];
-    process.env[DRINKS_FLAG] = example[DRINKS_FLAG];
     expect(demoContentEnabled()).toBe(false);
-    expect(demoDrinksEnabled()).toBe(false);
-    delete process.env[FLAG];
-    expect(demoDrinksEnabled()).toBe(false);
   });
 
   it("test baseline is hermetic: ambient deployment env cannot flip the flag", () => {
@@ -172,18 +163,8 @@ describe("demo content opt-in", () => {
     expect(ambientPresenceCurve("venue-16pnwmm", new Date("2026-07-17T21:00:00Z"))).toBe(0);
   });
 
-  it("off removes menu seeds", () => {
-    process.env[FLAG] = "off";
-    process.env[DRINKS_FLAG] = "on";
-
-    const menu = inspectorMenu();
-
-    expect(menu.some((drink) => drink.provenance.source === "seed")).toBe(false);
-  });
-
-  it("off removes demo overlays while keeping publisher rows", () => {
-    process.env[FLAG] = "off";
-    process.env[DRINKS_FLAG] = "on";
+  it("never shows demo overlays beside publisher rows", () => {
+    process.env[FLAG] = "on";
 
     const menu = inspectorMenu();
 
@@ -193,9 +174,8 @@ describe("demo content opt-in", () => {
     expect(menu.some((drink) => drink.name === "Publisher Pinot")).toBe(true);
   });
 
-  it("off removes demo rows from the shipped drink-price artifact", () => {
-    process.env[FLAG] = "off";
-    process.env[DRINKS_FLAG] = "on";
+  it("never shows demo rows from the shipped drink-price artifact", () => {
+    process.env[FLAG] = "on";
 
     const menu = venueMenuForInspector(
       { id: SEEDED_VENUE_ID, prices: [prospectPrice()] },
@@ -206,43 +186,10 @@ describe("demo content opt-in", () => {
     expect(menu.some((drink) => drink.provenance.source.includes("demo"))).toBe(false);
   });
 
-  it("the demo-drink opt-in works without the seeded-drop opt-in", () => {
-    delete process.env[FLAG];
-    process.env[DRINKS_FLAG] = "on";
-
-    const menu = inspectorMenu();
-
-    expect(menu.some((drink) => drink.provenance.source === "seed")).toBe(true);
-    expect(menu.some((drink) => drink.name === "Fixture Spritz")).toBe(true);
-  });
-
   it("only the literal 'on' enables: anything else stays off", () => {
     for (const value of ["true", "1", "ON", "yes", "off", ""]) {
       process.env[FLAG] = value;
       expect(demoContentEnabled()).toBe(false);
     }
   });
-
-  // The demo DRINK gate is the same switch read from the other side (#1427):
-  // a seeded pour beside a real Pint Drop is the failure the kill switch was
-  // one forgotten deployment setting away from, so drinks are opt-in and the
-  // kill switch still overrides the opt-in.
-  it("demo drinks are off unless asked for by name", () => {
-    delete process.env[FLAG];
-    delete process.env[DRINKS_FLAG];
-    expect(demoDrinksEnabled()).toBe(false);
-
-    process.env[DRINKS_FLAG] = "true";
-    expect(demoDrinksEnabled()).toBe(false);
-
-    process.env[DRINKS_FLAG] = "on";
-    expect(demoDrinksEnabled()).toBe(true);
-  });
-
-  it("the kill switch still overrides the demo-drink opt-in", () => {
-    process.env[FLAG] = "off";
-    process.env[DRINKS_FLAG] = "on";
-    expect(demoDrinksEnabled()).toBe(false);
-  });
-
 });

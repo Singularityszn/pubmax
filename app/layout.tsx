@@ -333,6 +333,8 @@ export default async function RootLayout({
           data-entry-cities={themeEntryCityIds}
           data-streets-light={openingGround?.light}
           data-streets-dark={openingGround?.dark}
+          data-streets-wide-light={openingGround?.wide.light}
+          data-streets-wide-dark={openingGround?.wide.dark}
           dangerouslySetInnerHTML={{ __html: themeInitSource }}
         />
         {/* IDEAS B5 — Speculation Rules: declaratively prerender the LIKELY next

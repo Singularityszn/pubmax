@@ -8,17 +8,15 @@ import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
-import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { heldPricedDropsByVenue, publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
-import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { SlimVenue } from "@/lib/venuesSlim";
-import priceUpdates from "@/public/data/price_updates/latest.json";
 
 export type VenuePintDisplay = {
   priceGbp: number;
@@ -58,10 +56,7 @@ export async function readVenuePintDisplays(
         ? null : runtimeBundlePricesForCategory(bundle.rowsFor(pin.id), BUNDLE_DEFAULT_CATEGORY),
     };
   });
-  const priced = mergePriceUpdates(pins, parsePriceUpdates(priceUpdates, now), (pin) =>
-    usesLondonPriceIndex(pin.id) ? pin.id : "",
-  );
-  for (const venue of priced) {
+  for (const venue of pins) {
     const index = usesLondonPriceIndex(venue.id) ? zoneIndex : null;
     const venueDrops = drops?.get(venue.id) ?? [];
     const trust = pintTrustSignalFields(pintTrustFor(venueDrops, now));
@@ -70,7 +65,7 @@ export async function readVenuePintDisplays(
     const logged = mapBeer && (trust.latestContributorAt ?? 0) <= mapBeer.submittedAt
       ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt, confirmed: drivesMap(mapBeer) }
       : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt, confirmed: true };
-    const lane = venuePriceLane(venue, logged.priceGbp, venueSourcedPrice(venue), venueBundlePrices(venue, index));
+    const lane = venuePriceLane(venue, logged.priceGbp, null, venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
     if (estimated && (!drops || !community || community.degraded)) continue;

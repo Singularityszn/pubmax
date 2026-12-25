@@ -437,7 +437,6 @@ export function renderReport(decisions, date) {
     "## Not scored here",
     "",
     "- Venue resolution (`venue-resolution-probabilities.json`): the recording keeps the chosen candidate slot (`c0`, `c1`, ...) but not which venue each slot held, so a choice cannot be graded without re-running the candidate search.",
-    "- Concierge intent (`conciergeIntentProbabilities.json`): several answers per case with no single threshold in front of them.",
     "- Pint price judgment (`pint-price-judgment-probabilities.json`): the recording has no hand label to grade against.",
     "- A comparison against another judge (TypeSafe's System One adapter or AnyJev) needs a live key and is not part of this offline report.",
     "",

@@ -21,7 +21,6 @@ const loads = vi.hoisted(() => ({
   pricedVenues: vi.fn(async () => []),
   whatsOn: vi.fn(async () => ({ body: null })),
   out: vi.fn(async () => ({ body: null })),
-  rivalry: vi.fn(async () => []),
   heritage: vi.fn(async () => []),
   pints: vi.fn(async () => []),
   alternatives: vi.fn(async () => undefined),
@@ -35,7 +34,6 @@ vi.mock("@/lib/todayListings.server", () => ({
   loadTodayWhatsOnAnswer: loads.whatsOn,
   loadTodayOutAnswer: loads.out,
 }));
-vi.mock("@/lib/cityRivalry", () => ({ buildCityRivalrySnapshot: loads.rivalry }));
 vi.mock("@/lib/heritageCrawls", () => ({ loadHeritageCrawls: loads.heritage }));
 vi.mock("@/lib/londonPintRanking.server", () => ({ loadLondonPintRanking: loads.pints }));
 vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: loads.alternatives }));
@@ -215,7 +213,7 @@ describe("the account-only pages", () => {
     const page = gate(result);
     expect(page.props.server).toBe("signed_out");
     expect(page.props.children).toBeDefined();
-    expect(loads.rivalry).not.toHaveBeenCalled();
+    expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
 
@@ -252,11 +250,10 @@ describe("the account-only pages", () => {
     const page = gate(result);
     expect(page.props.server).toBe("signed_out");
     expect(page.props.returnTo).toBe("/social");
-    const shell = page.props.children as ReactElement<{ rivalry: unknown[]; heritageCrawls: unknown[]; publicFeed?: Promise<unknown> }>;
+    const shell = page.props.children as ReactElement<{ heritageCrawls: unknown[]; publicFeed?: Promise<unknown> }>;
     expect(shell.type).toBe(SocialClientShell);
-    expect(shell.props).toMatchObject({ rivalry: [], heritageCrawls: [] });
+    expect(shell.props).toMatchObject({ heritageCrawls: [] });
     expect(shell.props.publicFeed).toBeUndefined();
-    expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
     expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.pints).not.toHaveBeenCalled();
@@ -319,7 +316,7 @@ describe("the account-only pages", () => {
 
     expect(isValidElement(page)).toBe(true);
     expect((page as ReactElement).type).toBe(SocialClientShell);
-    expect(loads.rivalry).toHaveBeenCalledOnce();
+    expect(loads.heritage).toHaveBeenCalledOnce();
   });
 
   it("renders the Social hub cleanly when friends launch is off", async () => {

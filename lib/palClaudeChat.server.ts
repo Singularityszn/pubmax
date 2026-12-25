@@ -31,7 +31,7 @@ import {
   proposePalMemoryForConversation,
 } from "@/lib/palMemoryProposal.server";
 import { pubPalTypedChatSystemPrompt } from "@/lib/palVoicePrompt.mjs";
-import { traceArizeModelLoop } from "@/lib/observability/arize";
+import { startModelCall } from "@/lib/posthog/modelCall";
 import { newPalLocalThreadId } from "@/lib/pubPalConversationId";
 import {
   PUB_PAL_TOOL_DESCRIPTIONS,
@@ -202,103 +202,86 @@ export async function runPalClaudeChatTurn(
   };
 
   try {
-    return await traceArizeModelLoop({
-      route: TRACE_ROUTE,
-      model,
-      provider: "anthropic",
-      prompt: query,
-      invocationParameters: { max_tokens: MAX_TOKENS, effort: EFFORT },
-      run: async ({ modelRound, toolCall, setError }) => {
-        const messages: Anthropic.MessageParam[] = [{ role: "user", content: userText }];
-        for (let round = 0; round < MAX_ROUNDS; round += 1) {
-          if (abort.signal.aborted) return failed("TIMEOUT");
-          const span = modelRound({});
-          let message: Anthropic.Message;
-          try {
-            const stream = client.stream(
-              {
-                model,
-                max_tokens: MAX_TOKENS,
-                // The tools and prompt are the same for every caller: the
-                // marker on the prompt caches both across turns, and the
-                // top-level marker lets a later round of this turn read the
-                // earlier rounds from the cache too.
-                system: claudeCachedSystem(pubPalTypedChatSystemPrompt()),
-                tools: PAL_TOOLS,
-                cache_control: { type: "ephemeral" },
-                output_config: { effort: EFFORT },
-                messages,
-              },
-              { signal: abort.signal },
-            );
-            message = await stream.finalMessage();
-          } catch (error) {
-            span.setError(error);
-            span.end();
-            setError(error);
-            return failed(abort.signal.aborted ? "TIMEOUT" : "PROVIDER_UNAVAILABLE");
-          }
-          span.setUsage({
-            promptTokens: claudePromptTokens(message.usage),
-            completionTokens: message.usage.output_tokens,
-          });
-          const reply = replyText(message);
-          span.setOutput(reply);
-          span.end();
+    const messages: Anthropic.MessageParam[] = [{ role: "user", content: userText }];
+    for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      if (abort.signal.aborted) return failed("TIMEOUT");
+      const call = startModelCall({ route: TRACE_ROUTE, model, provider: "anthropic" });
+      let message: Anthropic.Message;
+      try {
+        const stream = client.stream(
+          {
+            model,
+            max_tokens: MAX_TOKENS,
+            // The tools and prompt are the same for every caller: the
+            // marker on the prompt caches both across turns, and the
+            // top-level marker lets a later round of this turn read the
+            // earlier rounds from the cache too.
+            system: claudeCachedSystem(pubPalTypedChatSystemPrompt()),
+            tools: PAL_TOOLS,
+            cache_control: { type: "ephemeral" },
+            output_config: { effort: EFFORT },
+            messages,
+          },
+          { signal: abort.signal },
+        );
+        message = await stream.finalMessage();
+      } catch {
+        call.fail();
+        call.end();
+        return failed(abort.signal.aborted ? "TIMEOUT" : "PROVIDER_UNAVAILABLE");
+      }
+      call.setUsage({
+        promptTokens: claudePromptTokens(message.usage),
+        completionTokens: message.usage.output_tokens,
+      });
+      call.end();
+      const reply = replyText(message);
 
-          const toolUses = message.content.filter(
-            (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
-          );
-          if (message.stop_reason !== "tool_use" || toolUses.length === 0) {
-            // A refusal, or a reply cut off before any text, is no answer.
-            if (message.stop_reason === "refusal" || !reply) {
-              setError(new Error(`Claude stopped with ${message.stop_reason ?? "no reason"}.`));
-              return failed("PROVIDER_UNAVAILABLE");
-            }
-            // A store that cannot be read in time costs the cards, never the
-            // turn, as on the ElevenLabs path.
-            const turn = await beforePalChatDeadline(deadline, () => readPubPalToolTurn(conversationId)).catch(() => null);
-            return palChatLookupAnswer(turn, conversationId, { ownerId: input.ownerId, deadline, memories, onTool: input.onTool });
-          }
-
-          // The whole assistant turn goes back, thinking blocks included.
-          messages.push({ role: "assistant", content: message.content });
-          for (const use of toolUses) input.onTool?.(use.name);
-          const results = await Promise.all(
-            toolUses.map(async (use): Promise<Anthropic.ToolResultBlockParam> => {
-              const args =
-                use.input && typeof use.input === "object" && !Array.isArray(use.input)
-                  ? (use.input as Record<string, unknown>)
-                  : {};
-              const toolSpan = toolCall({ name: use.name, input: args });
-              try {
-                // A caller that leaves ends the turn now, not when a slow tool returns.
-                const result = await untilAborted(abort.signal, () =>
-                  beforePalChatDeadline(deadline, () => runTool(use.name, args, conversationId)),
-                );
-                toolSpan?.end();
-                const content = toolResultText(result);
-                return { type: "tool_result", tool_use_id: use.id, content };
-              } catch (error) {
-                toolSpan?.setError(error);
-                toolSpan?.end();
-                if (error instanceof PalChatDeadlineExceeded || error instanceof PalClaudeTurnAborted) throw error;
-                return {
-                  type: "tool_result",
-                  tool_use_id: use.id,
-                  is_error: true,
-                  content: "That tool failed. Say it could not be checked just now.",
-                };
-              }
-            }),
-          );
-          // Every result goes back in one user message.
-          messages.push({ role: "user", content: results });
+      const toolUses = message.content.filter(
+        (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
+      );
+      if (message.stop_reason !== "tool_use" || toolUses.length === 0) {
+        // A refusal, or a reply cut off before any text, is no answer.
+        if (message.stop_reason === "refusal" || !reply) {
+          return failed("PROVIDER_UNAVAILABLE");
         }
-        setError(new Error("Pub Pal used every model round without a reply."));
-        return failed("PROVIDER_UNAVAILABLE");
-      },
-    });
+        // A store that cannot be read in time costs the cards, never the
+        // turn, as on the ElevenLabs path.
+        const turn = await beforePalChatDeadline(deadline, () => readPubPalToolTurn(conversationId)).catch(() => null);
+        return await palChatLookupAnswer(turn, conversationId, { ownerId: input.ownerId, deadline, memories, onTool: input.onTool });
+      }
+
+      // The whole assistant turn goes back, thinking blocks included.
+      messages.push({ role: "assistant", content: message.content });
+      for (const use of toolUses) input.onTool?.(use.name);
+      const results = await Promise.all(
+        toolUses.map(async (use): Promise<Anthropic.ToolResultBlockParam> => {
+          const args =
+            use.input && typeof use.input === "object" && !Array.isArray(use.input)
+              ? (use.input as Record<string, unknown>)
+              : {};
+          try {
+            // A caller that leaves ends the turn now, not when a slow tool returns.
+            const result = await untilAborted(abort.signal, () =>
+              beforePalChatDeadline(deadline, () => runTool(use.name, args, conversationId)),
+            );
+            const content = toolResultText(result);
+            return { type: "tool_result", tool_use_id: use.id, content };
+          } catch (error) {
+            if (error instanceof PalChatDeadlineExceeded || error instanceof PalClaudeTurnAborted) throw error;
+            return {
+              type: "tool_result",
+              tool_use_id: use.id,
+              is_error: true,
+              content: "That tool failed. Say it could not be checked just now.",
+            };
+          }
+        }),
+      );
+      // Every result goes back in one user message.
+      messages.push({ role: "user", content: results });
+    }
+    return failed("PROVIDER_UNAVAILABLE");
   } catch (error) {
     if (error instanceof PalChatDeadlineExceeded || error instanceof PalClaudeTurnAborted) return failed("TIMEOUT");
     return failed("UNAVAILABLE");

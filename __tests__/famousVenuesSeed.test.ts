@@ -67,7 +67,7 @@ function loadSeed(file: string): FamousVenueRow[] {
 }
 
 const PACKS = [
-  ["bars.json", 23, "bar"],
+  ["bars.json", 24, "bar"],
   ["late_food.json", 17, "food"],
   ["restaurants.json", 21, "restaurant"],
 ] as const;
@@ -124,11 +124,11 @@ describe("famous venue seeds", () => {
     expect(lateNovember.rows.map((row) => row.originalSeedRow.id)).toEqual(["bar-punch-room"]);
     const december = loadAudit("withheld_2026-12-09.json");
     expect(december.rows.map((row) => row.originalSeedRow.id)).toEqual([
-      "bar-viajante87", "bar-cahoots", "food-kebab-kid-fulham", "restaurant-hoppers-soho",
+      "bar-viajante87", "food-kebab-kid-fulham", "restaurant-hoppers-soho",
     ]);
     const audit = { rows: [...october.rows, ...november.rows, ...lateNovember.rows, ...december.rows] };
     const active = PACKS.flatMap(([file]) => loadSeed(file));
-    expect(active).toHaveLength(61);
+    expect(active).toHaveLength(62);
     const activeIds = new Set(active.map((row) => row.id));
     expect(activeIds.has("food-lahore-kebab-house")).toBe(true);
     for (const row of audit.rows) {
@@ -152,7 +152,7 @@ describe("famous venue seeds", () => {
     const sourceUrl = "https://www.thewolseleypiccadilly.com/app/uploads/2017/10/00728_WOLSELEY_OG_Winter_2026_All_Day_KCALS_BREAKFAST.pdf";
     expect(row).toMatchObject({
       sourceUrl,
-      observedAt: "2026-12-09",
+      observedAt: "2026-12-25",
       anchor: { kind: "signature_dish", label: "The English", course: "breakfast", price: 24.5,
         observedAt: "2026-10-21", sourceUrl },
     });

@@ -1025,8 +1025,7 @@ export default function VenueOverviewTab({
   };
   const lanePint = mapPaintedPint(paintedPint);
 
-  // Sourced attribution from mergePriceUpdates (optional field on the runtime
-  // venue object). Absent when community is fresher or no refresh exists.
+  // Sourced attribution, an optional field on the runtime venue object.
   const sourcedPrice = (venue as PricedVenue).sourcedPrice ?? null;
 
   // ONE precedence, taken ONCE for this tab and shared with the first-drop gate

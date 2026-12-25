@@ -124,7 +124,7 @@ Social ships behind one server-checked launch switch:
 
 | Flag | Read in | Emergency rollback (`=0`) | Live default |
 |---|---|---|---|
-| `PUBMAX_SOCIAL_FRIENDS_LAUNCH` | `lib/socialAccessServer.ts`, `app/layout.tsx`, `app/api/out/route.ts`, and public Crew route | Set only to `0` during an incident. Every Social surface returns to **preview**. Landing and `/we-are-out` point at Memories, not Open Social. The surface names itself **Social preview** in the desktop nav, command palette, and Social pages; the phone tab keeps `Social` with a preview dot and spoken name `Social preview`. | Unset, empty, `1`, or `true` keeps Social **live**. Signed-in Supabase accounts with active ownership and a claimed handle reach **verified** access. Social requires no date of birth or adult assertion. Friends-only reads use mutual follows (WP6). |
+| `PUBMAX_SOCIAL_FRIENDS_LAUNCH` | `lib/socialAccessServer.ts`, `app/layout.tsx`, `app/api/out/route.ts`, and public Crew route | Set only to `0` during an incident. Every Social surface returns to **preview**. Landing points at Memories, not Open Social. The surface names itself **Social preview** in the desktop nav, command palette, and Social pages; the phone tab keeps `Social` with a preview dot and spoken name `Social preview`. | Unset, empty, `1`, or `true` keeps Social **live**. Signed-in Supabase accounts with active ownership and a claimed handle reach **verified** access. Social requires no date of birth or adult assertion. Friends-only reads use mutual follows (WP6). |
 
 **Live default:** leave `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset or empty in Production and Preview. `1` and `true` are also live values. `0` is the only emergency rollback value and returns Social to preview.
 
@@ -471,7 +471,6 @@ Vercel, project `chengdu`, Settings, Environment Variables, filter Production: `
 | Name | Value in Production | Why |
 |---|---|---|
 | `NEXT_PUBLIC_DEMO_CONTENT` | Unset, empty or `off`. Never `on`. | `on` shows seeded Pint Drops and presence counts to the public (`lib/demoContent.ts`). If the row is marked Sensitive, you cannot read it: delete the row, because unset means off. |
-| `NEXT_PUBLIC_DEMO_DRINKS` | Unset or empty | `on` shows seeded menus beside real prices. |
 | `RESEND_API_KEY` | The Resend API key, Sensitive, Production only | The [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) define delivery outcomes when this key is absent. |
 | `EMAIL_FROM` | A sender on a domain verified in Resend, as a bare address or `Name <address>` | Resend refuses any other sender. |
 | `PUBMAX_ALERT_WEBHOOK_URL` | The https Discord or Slack incoming-webhook URL, Sensitive | The app posts error-level events there (`lib/alertSink.ts`). Unset is silent. See 8.6.2. |
@@ -490,7 +489,6 @@ The code caps requests, not money (launch plan C1). Set a cap in each vendor das
 | Anthropic | `ANTHROPIC_API_KEY` | A monthly spend limit in the Claude Console. Auto reload off. | Not set |
 | ElevenLabs | `ELEVENLABS_API_KEY` | Usage-based billing off, or a usage cap on it | Not set |
 | OpenAI | `OPENAI_API_KEY` | A monthly budget on the project. Auto recharge off. | Not set |
-| Vercel AI Gateway | `AI_GATEWAY_API_KEY` | Auto top-up off | Not set |
 | TypeSafe | `TYPESAFE_API_KEY` | The plan's own limit, or prepaid credit only | Not set |
 | Google Places | `GOOGLE_PLACES_API_KEY` | A budget alert on the billing account, and a daily request quota on the API | Not set |
 | Resend | `RESEND_API_KEY` | Read the plan's daily and monthly send limits. Write them here. | Not set |

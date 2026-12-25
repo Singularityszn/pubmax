@@ -9,12 +9,8 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { venueMenuLookupKeys } from "@/lib/venueMenu";
-import { parsePriceUpdates } from "@/lib/priceUpdates";
 import { MAX_PUBLIC_PRICE_VENUES } from "@/lib/publicPricePresence";
 import { groupsOf } from "@/lib/groupsOf";
-import rawPriceUpdates from "@/public/data/price_updates/latest.json";
-
-const priceUpdates = parsePriceUpdates(rawPriceUpdates);
 
 /** Each id answers on its own, so a large request reads in the store-sized groups. */
 export async function readPublicBasePricePresence(ids: readonly string[]): Promise<Record<string, PublicPricePresence>> {
@@ -45,7 +41,6 @@ async function readGroup(ids: readonly string[]): Promise<Record<string, PublicP
       // A bare legacy beer row has no displayable base pint. Use the sheet’s serving rule.
       if (pub.pub.listedPint || (logged.status === "fulfilled" && logged.value.has(aliases.canonical(id))) ||
         keys.some((key) => bundle.status === "fulfilled" && currentBaseListedPint(bundle.value.byVenue.get(key) ?? [])) ||
-        priceUpdates.some((row) => menuKeys.includes(row.venueKey)) ||
         updates?.drink.some((row) => row.lane !== "demo" && isRecordedPintPrice({ ...row, drinkLabel: row.drinkName })) ||
         (owner && ownerPresence.status === "fulfilled" && ownerPresence.value[owner] === "present")) {
         result[id] = "present";

@@ -53,7 +53,6 @@ when updating this inventory.
 | followStore | factory-ready | Directed follow graph with shared backend selection. |
 | harvestOverlayStore | factory-ready | Fold-written UK harvest overlays; one shared selector, with a `requireDurable` guard for the non-dry fold CLI. |
 | identityHandleStore | factory-eligible, policy-heavy | Handle ownership, rename, reservation, and tombstone policy. |
-| importNotesStore | not dual-backend | JSON-file store with memory fallback when the filesystem is unavailable. |
 | kitchenReportsStore | factory-ready | "Still serving" and "Kitchen closed" taps on a pub's food row: 90 minute read window, one confirmation by another account. |
 | leagueStore | factory-ready | Private leagues and their members (migration 0239). The member and league limits live in the create and join functions. A missing table reads as "not open yet", never as memory. |
 | messageNotificationStore | factory-eligible, policy-heavy | Shared backend selection for message alert preferences, session-bound subscriptions, chat mutes, presence, and delivery claims. |
@@ -91,7 +90,7 @@ when updating this inventory.
 | ratingsStore | factory-ready | Drink and venue rating rows with shared backend selection; public reads expose summaries, not venue leaderboards. |
 | reactionsStore | factory-ready | Pint Drop reactions with shared backend selection. |
 | referralStore | factory-eligible, policy-heavy | Referral identity, milestone, and proof-expiry policy. |
-| regularNightReportsStore | factory-ready | Regular nights a drinker adds with a board photo: 90-day expiry, once-per-account "still on", moderator confirm or hide. |
+| regularNightReportsStore | factory-ready | Read only: the regular night rows a drinker added, for their account export (0206). |
 | roundsStore | factory-eligible, policy-heavy | Round membership, spend-line provenance, and promotion policy. |
 | savedPubsStore | legacy-exception | Inline Supabase configuration branch keyed by existing profile rows; needs its own selector refactor. |
 | socialConnectionStore | factory-ready | Connected provider rows with one backend selector. |
@@ -127,7 +126,7 @@ The following stores intentionally stay outside the factory-ready path:
   `pubPalStore`, and `savedPubsStore`. Each needs a separate selector
   refactor before a factory wrapper can preserve its behavior. Owner: the
   next issue #727 store wave.
-- **not dual-backend:** `crawlAdmissionStore`, `importNotesStore`, `openCrawlArrivalStore`, `socialCrewStore`,
+- **not dual-backend:** `crawlAdmissionStore`, `openCrawlArrivalStore`, `socialCrewStore`,
   `socialPostConsentStore`, `socialSafetyModerationStore`, and `whatsOnStore`. Their storage premise is not
   memory-or-Supabase. Owner: not applicable for this factory.
 - **policy-heavy:** `commentsStore`, `communityPriceStore`, `dealPriceStore`,
@@ -183,7 +182,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/areaDemandStore.ts",
     "lib/cheapPintPingDispatch.server.ts",
     "lib/checkInStore.ts",
-    "lib/cityEnrichmentCheckpointStore.server.ts",
     "lib/commentsStore.ts",
     "lib/communityPriceStore.ts",
     "lib/contributorLeaderboardStore.ts",
@@ -251,7 +249,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/ratingsStore.ts",
     "lib/reactionsStore.ts",
     "lib/referralStore.ts",
-    "lib/regularNightReportMedia.server.ts",
     "lib/roundPriceBudget.ts",
     "lib/roundsStore.ts",
     "lib/savedPlans.server.ts",

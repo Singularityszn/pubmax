@@ -13,7 +13,6 @@ import { TodayCoffee } from "@/components/today/TodayDaytimeSections";
 import OpenTableCard from "@/components/social/OpenTableCard";
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
 import MapOpeningEarly from "@/components/map/MapOpeningEarly";
-import LogInPublicDay from "@/components/pintdrop/LogInPublicDay";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
 import { OgPintReceipt } from "@/lib/ogPintReceipt";
 import { buildPintReceipt, buildReceiptShareText, buildPersonalReceiptShareText } from "@/lib/pintReceipt";
@@ -22,8 +21,6 @@ import { encodeDrinkLensSearch } from "@/lib/crawlUrl";
 import { venueShareLens } from "@/lib/venueShareLens";
 import { summonShareText, summonText } from "@/lib/summonMates";
 import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
-import { LOG_IN_PUBLIC_FEED_HREF } from "@/lib/logInPublicDrops";
-import { forgetSurfaceSnapshot } from "@/lib/surfaceDataCache";
 
 const SOURCE = "https://example.com/price-evidence";
 const READ = "2026-10-09T12:00:00.000Z";
@@ -65,32 +62,6 @@ describe("price views omit evidence while preserving their answer", () => {
       expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(false);
       expect(host.querySelector('button[popovertarget="early-venue-0"]')).not.toBeNull();
       expect(host.querySelector('a[href="/map?sel=v"]')).not.toBeNull();
-    }
-  });
-
-  it("keeps the Social day's prices and venue links without individual report times", async () => {
-    forgetSurfaceSnapshot(LOG_IN_PUBLIC_FEED_HREF);
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ drops: [{
-      id: "d", venueId: "v", venueName: "The Dog", venueMapUrl: "/map?sel=v", drink: "Lager",
-      priceGbp: 5.2, measure: "pint", createdAt: READ, provenance: "contributor", visibility: "public",
-    }] })));
-    const host = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(host);
-    try {
-      await act(async () => root.render(<LogInPublicDay day="2026-10-09" />));
-      const row = host.querySelector('.logInPublicList a[href="/map?sel=v"]')?.closest("li");
-      expect(row?.textContent).toContain("The Dog");
-      expect(row?.textContent).toContain("£5.20");
-      expect(row?.textContent).toContain("Lager, pint");
-      expect(row?.querySelector("time")).toBeNull();
-      expect(row?.textContent).not.toContain("logged at");
-      expect(host.querySelector('header time[datetime="2026-10-09"]')).not.toBeNull();
-    } finally {
-      await act(async () => root.unmount());
-      host.remove();
-      forgetSurfaceSnapshot(LOG_IN_PUBLIC_FEED_HREF);
-      vi.unstubAllGlobals();
     }
   });
 
