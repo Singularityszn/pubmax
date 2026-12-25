@@ -228,6 +228,22 @@ async function readIrelandPriceRows() {
   return byVenue;
 }
 
+/**
+ * Irish pubs and bars with their listed prices. The total base budget is fixed:
+ * every Irish pub joins, and only priced Irish bars join beside them so the
+ * pack stays under the 5 MiB ceiling.
+ */
+async function readIrelandVenues() {
+  const iePubsPack = JSON.parse(await readFile(IE_PUBS_PATH, "utf8").catch(() => "{}"));
+  const ieBarsPack = JSON.parse(await readFile(IE_BARS_PATH, "utf8").catch(() => "{}"));
+  const iePriceRows = await readIrelandPriceRows();
+  const iePubs = (Array.isArray(iePubsPack?.pubs) ? iePubsPack.pubs : []).filter(isRenderablePub);
+  const ieBars = (Array.isArray(ieBarsPack?.bars) ? ieBarsPack.bars : [])
+    .filter(isRenderablePub)
+    .filter((bar) => iePriceRows.has(`venue-ie-${compactOsmRef(bar.osmId)}`));
+  return { iePubs, ieBars, iePriceRows, ieExportedAt: iePubsPack.exportedAt ?? null };
+}
+
 function ownerKey(source, id) {
   return `${source}\0${id}`;
 }
@@ -440,15 +456,7 @@ async function main() {
       `${DRINK_PACK_PATH} has no bars - refresh it with npm run fetch:uk-venues`,
     );
   }
-  const iePubsPack = JSON.parse(await readFile(IE_PUBS_PATH, "utf8").catch(() => "{}"));
-  const ieBarsPack = JSON.parse(await readFile(IE_BARS_PATH, "utf8").catch(() => "{}"));
-  const iePubs = (Array.isArray(iePubsPack?.pubs) ? iePubsPack.pubs : []).filter(isRenderablePub);
-  const iePriceRows = await readIrelandPriceRows();
-  // The total base budget is fixed. Irish pubs all join; only priced Irish
-  // bars join beside them so the pack stays under the 5 MiB ceiling.
-  const ieBars = (Array.isArray(ieBarsPack?.bars) ? ieBarsPack.bars : [])
-    .filter(isRenderablePub)
-    .filter((bar) => iePriceRows.has(`venue-ie-${compactOsmRef(bar.osmId)}`));
+  const { iePubs, ieBars, iePriceRows, ieExportedAt } = await readIrelandVenues();
 
   const { owners: curatedVenueOwners, ownersByOsmId, curatedVenues, londonVenues, excludedOsmIds } =
     await loadCuratedVenueOwners();
@@ -647,7 +655,7 @@ async function main() {
         ireland: {
           pubs: iePubs.length,
           bars: ieBars.length,
-          exportedAt: iePubsPack.exportedAt ?? null,
+          exportedAt: ieExportedAt,
         },
       },
       shards,

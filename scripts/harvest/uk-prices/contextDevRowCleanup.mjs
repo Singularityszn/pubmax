@@ -2,7 +2,8 @@
 // Row cleanup for the Context.dev price lane, and the command that re-cleans a
 // committed batch file in place:
 //
-//   npm run clean:ie-price-batch -- data/ie_prices/batches/2026-12-25.jsonl
+//   node --conditions=react-server --import tsx \
+//     scripts/harvest/uk-prices/contextDevRowCleanup.mjs data/ie_prices/batches/2026-12-25.jsonl
 //
 // The shared reader finds a price beside a label. A menu page often puts food,
 // a heading, a tasting note or a drink from the next section beside it. This
@@ -108,45 +109,52 @@ function labelCategory(label) {
   return categoryFor(label, Math.floor(label.length / 2));
 }
 
+function isNotADrink(label, row) {
+  if (!/[A-Za-z]/.test(label) || label.length < 2) return true;
+  if (META_LABEL.test(label) || BOILER_LABEL.test(label) || GENERIC_LABEL.test(label)) return true;
+  if (label.startsWith("(") || /[£€]\s?\d/.test(label)) return true;
+  const bare = label.replace(/\([^)]*\)/g, " ");
+  if (hasFoodWords(label) || EXTRA_FOOD.test(bare) || TASTING_NOTE.test(bare)) return true;
+  if (/west coast cooler/i.test(label)) return true;
+  if (/\b(fernet|limoncello)\b/i.test(label) && row.category === "wine" && !/spritz/i.test(label)) return true;
+  if (/\([^)]*\/[^)]*\)/.test(label)) return true;
+  return /\b(?:gin|vodka|whiskey|whisky|rum)\s+or\s+(?:gin|vodka|whiskey|whisky|rum)\b/i.test(label);
+}
+
+/** The category a row keeps when the page filed it as `category` and its label reads as `detected`, or null. */
+function repairedCategory(category, detected, label) {
+  // "Other" holds what the menu did not file: a named spirit gets its category, a cider stays put.
+  if (category === "other") return SPIRIT_CATEGORIES.has(detected) ? detected : category;
+  if (detected === "liqueur") {
+    if (category === "shot") return category;
+    if (category === "coffee" && /\b(?:coffee|hot chocolate)\b/i.test(label)) return category;
+    if (category === "wine" && /\b(?:port|sherry|mulled)\b/i.test(label)) return category;
+    return null;
+  }
+  if (detected === "cocktail") return "cocktail";
+  if (category === "coffee" && detected === "shot" && /\b(?:coffee|espresso)\b/i.test(label)) return category;
+  if (category === "whisky" && detected === "coffee" && /irish coffee/i.test(label)) return category;
+  const spiritRepair = SPIRIT_CATEGORIES.has(detected) &&
+    (SPIRIT_CATEGORIES.has(category) || category === "beer" || category === "wine" || category === "cocktail");
+  return spiritRepair ? detected : null;
+}
+
 /** Drop boilerplate, food and ambiguous labels, and repair a category the label made obvious. */
 export function cleanContextDevRow(row) {
   const label = cleanLabel(row.drinkLabel);
-  if (!/[A-Za-z]/.test(label) || label.length < 2) return null;
-  if (META_LABEL.test(label) || BOILER_LABEL.test(label) || GENERIC_LABEL.test(label)) return null;
-  if (label.startsWith("(")) return null;
-  if (/[£€]\s?\d/.test(label)) return null;
-  const bare = label.replace(/\([^)]*\)/g, " ");
-  if (hasFoodWords(label) || EXTRA_FOOD.test(bare)) return null;
-  if (TASTING_NOTE.test(bare)) return null;
-  if (/west coast cooler/i.test(label) || (/\b(fernet|limoncello)\b/i.test(label) && row.category === "wine" && !/spritz/i.test(label))) return null;
-  if (/\([^)]*\/[^)]*\)/.test(label)) return null;
-  if (/\b(?:gin|vodka|whiskey|whisky|rum)\s+or\s+(?:gin|vodka|whiskey|whisky|rum)\b/i.test(label)) return null;
-
+  if (isNotADrink(label, row)) return null;
   const category = row.category;
   // An alcohol-free row must say so, and never states a positive strength.
-  if (isAlcoholFree(label)) return category === "soft-drink" ? withCategory(row, category, label) : withCategory(row, "alcohol-free", label);
+  if (isAlcoholFree(label)) return withCategory(row, category === "soft-drink" ? category : "alcohol-free", label);
   if (category === "alcohol-free") return null;
-
   const detected = labelCategory(label);
   if (!detected || detected === category) return withCategory(row, category, label);
-  // "Other" holds what the menu did not file: a named spirit gets its category, a cider stays put.
-  if (category === "other") return withCategory(row, SPIRIT_CATEGORIES.has(detected) ? detected : category, label);
-  if (detected === "liqueur") {
-    if (category === "shot") return withCategory(row, category, label);
-    if (category === "coffee" && /\b(?:coffee|hot chocolate)\b/i.test(label)) return withCategory(row, category, label);
-    if (category === "wine" && /\b(?:port|sherry|mulled)\b/i.test(label)) return withCategory(row, category, label);
-    return null;
-  }
-  if (detected === "cocktail") return withCategory(row, "cocktail", label);
-  if (category === "coffee" && detected === "shot" && /\b(?:coffee|espresso)\b/i.test(label)) return withCategory(row, category, label);
-  if (category === "whisky" && detected === "coffee" && /irish coffee/i.test(label)) return withCategory(row, category, label);
-  const spiritRepair = SPIRIT_CATEGORIES.has(detected) &&
-    (SPIRIT_CATEGORIES.has(category) || category === "beer" || category === "wine" || category === "cocktail");
-  return spiritRepair ? withCategory(row, detected, label) : null;
+  const repaired = repairedCategory(category, detected, label);
+  return repaired ? withCategory(row, repaired, label) : null;
 }
 
 /** Re-clean one committed batch file. Returns the kept and dropped counts. */
-export function recleanBatchFile(file) {
+function recleanBatchFile(file) {
   const lines = readFileSync(file, "utf8").split("\n").filter((line) => line.trim());
   const kept = [];
   let dropped = 0;

@@ -65,7 +65,7 @@ const UK_BASE_URL_PREFIX =
 // The prefix itself is owned by lib/cityVenueIds.ts, the module that answers
 // what a venue id says about where it is, and re-exported here so this layer's
 // own callers keep their import (review finding F-21).
-export { IE_BASE_ID_PREFIX, UK_BASE_ID_PREFIX };
+export { UK_BASE_ID_PREFIX };
 /** Maximum stable base ids one store read and one budget unit may cover. */
 export const MAX_PROVISIONAL_BASE_VENUE_IDS = 64;
 /**
