@@ -11,6 +11,7 @@ import { haversineKm } from "@/lib/haversine";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
+import { defaultSearchIndex, mapSearchPints } from "@/lib/mapSearchPints";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
@@ -39,6 +40,8 @@ export type OpeningSearchAnswer = {
   results: (OpeningSearchRow & { price?: string })[];
   /** What the rows are, when they are not simply pubs with this name. */
   heading?: string;
+  /** Omitted for an ordinary list. -1 requires an explicit choice. */
+  defaultIndex?: number;
   /** A price read failed, so this answer must not outlive the request. */
   partial?: true;
 };
@@ -169,13 +172,24 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const pin = pins?.get(id);
     return { name, area, ...(qualifier ? { qualifier } : {}), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}), href: pubHref(id) };
   });
-  const results = [...places, ...pubs, ...towns];
+  const drinks = mapSearchPints(query).map(({ label }) => ({
+    name: label, area: "Compare pint prices", href: `/map?${new URLSearchParams({ q: label })}`,
+  }));
+  const matchesHere = [...places, ...pubs, ...towns];
+  const suggestions = (other: OpeningSearchRow[]) => {
+    const results = [...drinks, ...other].slice(0, LIMIT);
+    return drinks.length ? { results, defaultIndex: defaultSearchIndex(results.length, drinks.length) } : { results };
+  };
   // "lager" is no pub's name, so a pub called The Villager is no answer to it.
-  if (results.length > 0 || isDrinkQuestion(query)) return { results, ...partial };
+  if (matchesHere.length > 0 || isDrinkQuestion(query)) return { ...suggestions(matchesHere), ...partial };
 
   const national = searchUkNationalPubs(query, LIMIT, undefined, true);
-  if (national.status !== "ready") throw new Error("opening search: the UK pub index could not be read");
-  return { results: national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) })) };
+  if (national.status !== "ready") {
+    if (drinks.length) return { ...suggestions([]), partial: true };
+    throw new Error("opening search: the UK pub index could not be read");
+  }
+  const ukPubs = national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) }));
+  return suggestions(ukPubs);
 }
 
 function isDrinkQuestion(query: string): boolean {

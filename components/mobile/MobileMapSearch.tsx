@@ -8,8 +8,11 @@ import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import { UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import type { MapSearchSuggestProps, SearchFieldBinding } from "@/components/map/MapSearchSuggest";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
+import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
 import { useMapSearchInput, useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { SearchField } from "@/components/ui/search-field";
+import type { Beer } from "@/lib/beers";
+import { canSuggestPints, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { trackEvent } from "@/lib/analytics";
 import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { discardBody } from "@/lib/responseBody";
@@ -64,7 +67,7 @@ function useOpeningMatches(query: string, enabled: boolean) {
 // The phone field stays mounted when the full suggestions take over, including
 // during composition. The desktop toolbar still loads the whole panel together.
 export default function MobileMapSearch(props: MapSearchSuggestProps) {
-  const { id, onClose, cityId, drinkCategory, includeLocalResults, placeholder } = props;
+  const { id, onClose, cityId, placeholder } = props;
   const input = useMapSearchInput(props.query, props.onQueryChange);
   const { inputQuery: query, onQueryChange } = input;
   const [binding, bind] = useState<SearchFieldBinding | null>(null);
@@ -72,27 +75,38 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
   const pendingEnter = usePendingMapEnter();
   const priceTotals = useContext(UkPriceTotalsContext);
   const listId = useId();
-  const london = cityId === "london" && includeLocalResults !== false &&
-    (!drinkCategory || drinkCategory === "beer") && !props.priceResults;
+  const pints = canSuggestPints(props);
+  const london = pints && !props.priceResults;
   // A new ranking must never change the pub under a finger or a keyboard highlight.
   const choosing = london && choice === query;
   const field = choosing ? null : binding;
-  const opening = useOpeningMatches(query.trim(), !binding && london && !choosing);
-  const rows = london && !field ? opening : EMPTY;
-  const select = (row?: Match) => {
+  const opening = useOpeningMatches(query.trim(), !field && london);
+  const drinks = london && !field ? mapSearchPints(query) : [];
+  const rows = london && !field ? [...drinks, ...opening] : [];
+  const select = (row?: Match | Beer) => {
     if (!row) return;
+    if ("label" in row) {
+      setChoice(null);
+      onQueryChange(row.label);
+      return;
+    }
     trackEvent("map_search_jump");
     props.onSelectVenue(row.id, row.cityId);
   };
   const keys = useMapSearchKeyboard({
-    mode: "overlay", query, querySettled: query === props.query, searchIndexLoading: !field && rows.length !== 1,
+    mode: "overlay", query,
+    // Drink suggestions already match the text in the field while the map catches up.
+    querySettled: drinks.length > 0 || query === props.query,
+    // Only the full index can rule out a pub or place outside London for a beer prefix.
+    searchIndexLoading: !field && !choosing && (drinks.length > 0 || opening.length !== 1),
+    defaultItem: opening[0],
     items: rows, itemKey: (row) => row.id, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (
     <div className="mapSearchSuggest mapSearchSuggest--overlay">
       <DiscoveryIntentChoices surface="explore-search" cityId={cityId} />
       <SearchField
-        id={id} value={query} placeholder={placeholder} autoFocus role="combobox" aria-autocomplete="list"
+        id={id} value={query} label={pints ? PINT_SEARCH_LABEL : undefined} placeholder={mapSearchFieldPlaceholder(placeholder, pints)} autoFocus role="combobox" aria-autocomplete="list"
         aria-expanded={rows.length > 0}
         aria-controls={rows.length ? listId : undefined}
         aria-activedescendant={keys.safeActive >= 0 ? `${listId}-${keys.safeActive}` : undefined}
@@ -108,21 +122,26 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
       {!query.trim() && !props.priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
       {rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
-          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London pub results"
+          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London search results"
             onPointerDown={() => setChoice(query)}
             onPointerCancel={() => setChoice(null)}
             onPointerUp={() => requestAnimationFrame(() => setChoice(null))}>
-            {rows.map((row, index) => (
-              <div key={row.id} id={`${listId}-${index}`} role="option" data-venue-id={row.id}
-                aria-selected={keys.safeActive === index}
-                className={`mapSearchSuggestRow${keys.safeActive === index ? " isActive" : ""}`}
-                onMouseDown={(event) => event.preventDefault()} onClick={() => select(row)}>
-                <span className="mapSearchSuggestRowMain">
-                  <span className="mapSearchSuggestRowName">{row.name}</span>
-                  <span className="mapSearchSuggestBorough">{[row.area, row.street].filter(Boolean).join(" · ")}</span>
-                </span>
-              </div>
-            ))}
+            <MapSearchDrinkSuggestions drinks={drinks} optionId={(index) => `${listId}-${index}`} active={keys.safeActive}
+              highlight={keys.chooseActiveIndex} onPick={select} />
+            {opening.map((row, offset) => {
+              const index = drinks.length + offset;
+              return (
+                <div key={row.id} id={`${listId}-${index}`} role="option" data-venue-id={row.id}
+                  aria-selected={keys.safeActive === index}
+                  className={`mapSearchSuggestRow${keys.safeActive === index ? " isActive" : ""}`}
+                  onMouseDown={(event) => event.preventDefault()} onClick={() => select(row)}>
+                  <span className="mapSearchSuggestRowMain">
+                    <span className="mapSearchSuggestRowName">{row.name}</span>
+                    <span className="mapSearchSuggestBorough">{[row.area, row.street].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}
