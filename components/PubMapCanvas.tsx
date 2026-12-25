@@ -113,7 +113,7 @@ import { openingStyle } from "@/lib/mapEngineWarm";
 import { openingStreetRequests } from "@/lib/openingStreetTiles";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
-  OSM_ATTRIBUTION, DASH_SEQ,
+  OSM_ATTRIBUTION,
   GLOW_BASE_STROKE_OPACITY, GLOW_BASE_STROKE_WIDTH, GLOW_SELECTED_STROKE_WIDTH,
   PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS, PIN_ENTRANCE_SETTLE_CEILING_MS,
   readTokens,
@@ -127,8 +127,8 @@ import {
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import {
   applyPoiCategoryVisibility,
-  TONIGHT_OPPORTUNITY_LAYERS, pubIconOpacityExpr, selectedGlowPaint,
-  ambientMotionLevel, ambientMotionResting, routeLineShowsDash,
+  TONIGHT_OPPORTUNITY_LAYERS, pubIconOpacityExpr,
+  routeLineShowsDash,
   pinEntranceIconOpacityExpr,
   selectedPinIconSizeExpr, selectedPinFilter, pinSortKeyExpr, pinPriceLabelExpr, pricePillFilter,
   selectedPricePillFilter, clusterEntranceProgress,
@@ -154,6 +154,7 @@ import {
 } from "@/components/map/canvas/buildScene";
 import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { preloadMapIconSprite, resolveMissingMapIcon } from "@/components/map/canvas/iconSprite";
+import { createMapMotion } from "@/components/map/canvas/mapMotion";
 import { createDonutClusterSync, type DonutClusterSync } from "@/components/map/canvas/donutClusters";
 import {
   BASEMAP_RETRY_NOTICE,
@@ -1441,12 +1442,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, []);
 
   const reducedRef = useRef(false);
-  const blurredRef = useRef(false);
-  // When ambient motion (the selected-pin pulse, the route's marching ants)
-  // was last woken; the RAF loop lets it move for AMBIENT_MOTION_WINDOW_MS
-  // after this, then rests. Null until the first route, selection or camera
-  // change.
-  const ambientMotionWokeAtRef = useRef<number | null>(null);
+  const motionRef = useRef<ReturnType<typeof createMapMotion> | null>(null);
   const ambientMotionKeyRef = useRef<string | null>(null);
   const themeRef = useRef<"dark" | "light">("dark");
   const textFontRef = useRef<string[]>(["Noto Sans Bold"]);
@@ -1623,19 +1619,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     performance.clearMarks("pubmax:pin-entrance-settled");
     const onReducedChange = () => {
       reducedRef.current = reducedQuery.matches;
+      motionRef.current?.wake();
     };
     reducedQuery.addEventListener("change", onReducedChange);
-
-    // Window blur pauses motivated map animation, matching document.hidden.
-    // Some browsers blur without hiding the tab.
-    const onBlur = () => {
-      blurredRef.current = true;
-    };
-    const onFocus = () => {
-      blurredRef.current = false;
-    };
-    window.addEventListener("blur", onBlur);
-    window.addEventListener("focus", onFocus);
 
     let sizeObserver: ResizeObserver | undefined;
     let creditObserver: ResizeObserver | undefined;
@@ -1756,8 +1742,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       stopFollowingPixelRatio?.();
       stopFollowingPixelRatio = undefined;
       reducedQuery.removeEventListener("change", onReducedChange);
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("focus", onFocus);
 
       // MapLibre's constructor inserts its canvas-container DOM into
       // `container` BEFORE it validates/creates a GL context — so a throw
@@ -1958,7 +1942,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       ].join("|");
       if (cameraKey !== ambientMotionCameraKey) {
         ambientMotionCameraKey = cameraKey;
-        ambientMotionWokeAtRef.current = performance.now();
+        motionRef.current?.wake();
       }
       setMapBearing(map.getBearing());
       setMapPitch(map.getPitch());
@@ -2347,6 +2331,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       setPinsVisible: (visible) => {
         if (visible) markPubmaxTiming("pubmax:pins-visible");
         setPinLayersVisible(map, PUB_PIN_LAYERS, visible);
+        motionRef.current?.invalidate();
       },
       subscribeRender: (listener) => {
         map.on("render", listener);
@@ -2855,6 +2840,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // Paint t=0 synchronously so there's no one-frame flash of full-size,
       // full-opacity pins before the RAF loop's next tick picks up the ramp.
       applyPinEntranceFrame(0);
+      motionRef.current?.invalidate();
     };
     // settle* helpers close over hangFailTimer; they only run after this let
     // and the arm/clear pair are initialized (and after style.load listeners
@@ -3692,109 +3678,25 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const donutSync: DonutClusterSync = createDonutClusterSync(map, cinematic, {
       glOnlyQuery: window.matchMedia("(max-width: 640px), (pointer: coarse)"),
     });
-    // One RAF loop for motivated feedback only: pin entrance, route direction,
-    // and the selected-pin pulse. The old perpetual camera orbit changed the
-    // whole canvas every frame while idle, forcing tile churn that read as
-    // flicker and fought the user's spatial memory. The dash and the pulse
-    // obey the same rule: they move for a window after a change, then rest.
-    let rafId = 0;
-    let dashStep = 0;
-    let dashAt = 0;
-    // The layers are built on their static frame, so the loop starts at rest.
-    let ambientResting = true;
-    let ambientLevel = 0;
-    let ambientAt = performance.now();
-    // The frame reduced-motion readers see: the dash's first step, and the
-    // ring the selection effect sets.
-    const restAmbientMotion = () => {
-      dashStep = 0;
-      if (map.getLayer("route-line-dash")) {
-        map.setPaintProperty("route-line-dash", "line-dasharray", DASH_SEQ[0]);
-      }
-      if (map.getLayer("pubs-selected-glow")) {
-        map.setPaintProperty("pubs-selected-glow", "circle-stroke-opacity", GLOW_BASE_STROKE_OPACITY);
-        map.setPaintProperty(
-          "pubs-selected-glow",
-          "circle-stroke-width",
-          selectedIdRef.current ? GLOW_SELECTED_STROKE_WIDTH : GLOW_BASE_STROKE_WIDTH,
-        );
-      }
-    };
-    const frame = (now: number) => {
-      rafId = requestAnimationFrame(frame);
-      const ambientDt = now - ambientAt;
-      ambientAt = now;
-      // M7 pin entrance — progressed ahead of the big early-return below so
-      // it isn't starved by a hidden/blurred tab (a background tab still
-      // ticks rAF, just throttled; the elapsed-time check below simply
-      // finishes instantly once the tab is foregrounded again — no visible
-      // pop since nothing was visible meanwhile). A mid-ramp reduced-motion
-      // toggle also finishes instantly rather than leaving pins stuck
-      // half-visible forever.
-      //
-      // Style guard: app-owned style.load state, NOT isStyleLoaded(), which also waits for
-      // tiles/sprite and reports false for seconds after style.load on a slow
-      // connection (and again during every zoom-triggered tile load), which
-      // starved this block entirely: startPinEntrance's t=0 write (opacity 0)
-      // then sat un-progressed until the map fully quiesced — pins invisible
-      // for the whole window. The app-owned state only goes false across a
-      // genuine setStyle swap or teardown, which is the case this guard exists for.
-      if (
-        pinEntranceActiveRef.current &&
-        styleStructureReadyRef.current &&
-        map.getLayer("pubs-point")
-      ) {
-        if (reducedRef.current) {
+    const motion = createMapMotion(map, {
+      selectedId: () => selectedIdRef.current,
+      hasDash: () => routeLineShowsDash(routeLineRef.current),
+      reduced: () => reducedRef.current,
+      entering: () => pinEntranceActiveRef.current,
+      entranceFrame(now) {
+        if (!pinEntranceActiveRef.current || !styleStructureReadyRef.current || !map.getLayer("pubs-point")) {
+          return false;
+        }
+        const elapsed = now - pinEntranceStartRef.current;
+        if (reducedRef.current || elapsed >= PIN_ENTRANCE_TOTAL_MS) {
           finishPinEntrance();
-        } else {
-          const elapsed = now - pinEntranceStartRef.current;
-          if (elapsed >= PIN_ENTRANCE_TOTAL_MS) {
-            finishPinEntrance();
-          } else {
-            applyPinEntranceFrame(elapsed);
-          }
+          return false;
         }
-      }
-      // isStyleLoaded() is null-safe and false mid-swap; check it BEFORE
-      // getLayer, which throws on the transiently-null style during a theme
-      // setStyle({diff:false}) or on teardown.
-      if (!map.isStyleLoaded() || !map.getLayer("pubs-point")) return;
-      // Every write below is a full map redraw. Motion runs only for a window
-      // after the route, selection or camera changed, easing in and out of
-      // rest with the dash marching on to its first step, and never for
-      // reduced-motion, hidden or blurred, which drop straight to rest; at
-      // rest one write puts the static frame back and the loop draws nothing
-      // more.
-      const ambientHeld = reducedRef.current || document.hidden || blurredRef.current;
-      ambientLevel = ambientHeld
-        ? 0
-        : ambientMotionLevel(ambientLevel, ambientDt, now, ambientMotionWokeAtRef.current);
-      const dashMarching =
-        Boolean(map.getLayer("route-line-dash")) && routeLineShowsDash(routeLineRef.current);
-      if (ambientHeld || ambientMotionResting(ambientLevel, dashMarching ? dashStep : 0)) {
-        if (!ambientResting) {
-          ambientResting = true;
-          restAmbientMotion();
-        }
-        return;
-      }
-      ambientResting = false;
-      if (dashMarching && now - dashAt > 90) {
-        dashAt = now;
-        dashStep = (dashStep + 1) % DASH_SEQ.length;
-        map.setPaintProperty("route-line-dash", "line-dasharray", DASH_SEQ[dashStep]);
-      }
-      // M1 selection spotlight — breathing pulse on the selected pub's glow
-      // ring, reusing THIS RAF loop (no second one). Gated by the same
-      // reduced-motion / hidden / blurred guard above, so reduced-motion gets
-      // a static ring (the dim-opacity spotlight still applies, unaffected).
-      if (selectedIdRef.current && map.getLayer("pubs-selected-glow")) {
-        const pulse = selectedGlowPaint(now, ambientLevel);
-        map.setPaintProperty("pubs-selected-glow", "circle-stroke-opacity", pulse.opacity);
-        map.setPaintProperty("pubs-selected-glow", "circle-stroke-width", pulse.width);
-      }
-    };
-    rafId = requestAnimationFrame(frame);
+        applyPinEntranceFrame(elapsed);
+        return true;
+      },
+    });
+    motionRef.current = motion;
 
     // --- Theme: watch html[data-theme]; setStyle re-triggers buildScene, which
     // re-reads the (already flipped) CSS tokens.
@@ -3827,7 +3729,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     constructCleanup = () => {
       gestureGuard.dispose();
       stopFollowingPixelRatio?.();
-      cancelAnimationFrame(rafId);
+      motionRef.current = null;
+      motion.destroy();
       if (firstFrameTimer) clearTimeout(firstFrameTimer);
       map.off("render", onFirstFrame);
       map.off("render", stampRender);
@@ -3858,8 +3761,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       map.off("sourcedata", onPubsSourceLoaded);
       themeObserver.disconnect();
       reducedQuery.removeEventListener("change", onReducedChange);
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("focus", onFocus);
       donutSync.destroy();
       palMarkerRef.current?.destroy();
       palMarkerRef.current = null;
@@ -3897,8 +3798,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // the window/media listeners; guard so cleanup is idempotent.
       if (!constructCleanup) {
         reducedQuery.removeEventListener("change", onReducedChange);
-        window.removeEventListener("blur", onBlur);
-        window.removeEventListener("focus", onFocus);
       }
     };
   }, [
@@ -4192,7 +4091,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const motionKey = `${route.map((venue) => venue.id).join(",")}|${selectedVenueId}`;
     if (motionKey !== ambientMotionKeyRef.current) {
       ambientMotionKeyRef.current = motionKey;
-      ambientMotionWokeAtRef.current = performance.now();
+      motionRef.current?.wake();
+    } else {
+      motionRef.current?.invalidate();
     }
     if (!mapReady) return;
     // Route source data via the permissive gate (see applyRouteData) so a

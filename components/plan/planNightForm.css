@@ -152,6 +152,10 @@
 .planNight .planOwnCrawl__searchField > input { padding-inline-start: 48px; }
 .planNight :is(.planNight__field, .planOwnCrawl__searchField) > input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; box-shadow: none; }
 
+/* The painted people editor stands in for the sheet until the planner code arrives (PLAN_EARLY_PEOPLE_SCRIPT). */
+.planNight__early:not([hidden]) { display: contents; }
+.planNight__sheet:has(> .planNight__early:not([hidden])) > :not(.planNight__early) { display: none; }
+
 .planNight__stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-6); padding-block: var(--space-6); }
 .planNight__stepper output { min-inline-size: 2ch; font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
 

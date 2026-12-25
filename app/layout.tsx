@@ -38,6 +38,7 @@ import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
 import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
 import { listEnabledCityIds } from "@/lib/cities";
 import { openingGround } from "@/lib/mapOpeningGround";
+import { MAP_RESUME_MAX_AGE_MS } from "@/lib/mapResumeLimits";
 import { readThemeInitSource } from "@/lib/themeInit.server";
 import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 
@@ -319,6 +320,7 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           data-entry-cities={themeEntryCityIds}
+          data-map-resume-max-age-ms={MAP_RESUME_MAX_AGE_MS}
           data-streets-light={openingGround?.light}
           data-streets-dark={openingGround?.dark}
           data-streets-wide-light={openingGround?.wide.light}

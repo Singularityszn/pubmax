@@ -22,6 +22,7 @@ import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 import { markMapLocationExposure, TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
+import { MAP_RESUME_MAX_AGE_MS } from "@/lib/mapResumeLimits";
 import { MOBILE_MAP_SESSION_KEY } from "@/lib/mobileShell";
 import {
   BASEMAP_DRAWN_EVENT,
@@ -44,12 +45,11 @@ function runThemeInit(pathname: string, search = "", native = false) {
     }),
     navigator: { webdriver: false },
   };
-  Object.defineProperty(document, "currentScript", { configurable: true, value: { dataset: { mapLinkTag: MAP_LINK_TAG.source } } });
-  try {
-    new Function("window", themeInit)(page);
-  } finally {
-    delete (document as { currentScript?: unknown }).currentScript;
-  }
+  const script = document.createElement("script");
+  script.dataset.mapResumeMaxAgeMs = String(MAP_RESUME_MAX_AGE_MS);
+  script.dataset.mapLinkTag = MAP_LINK_TAG.source;
+  const current = vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
+  try { new Function("window", themeInit)(page); } finally { current.mockRestore(); }
   return page;
 }
 
@@ -133,6 +133,25 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       forgetLocation();
     });
 
+    const viewKey = "map-resume:v2:london:view";
+    const view = {
+      version: 2, cityId: "london", cameraProvenance: { version: 1, source: "public-place" },
+      viewport: { center: [-0.105, 51.512], zoom: 15, pitch: 25, bearing: 5 },
+    };
+    it.each([
+      ["expired", { savedAt: Date.now() - MAP_RESUME_MAX_AGE_MS - 1 }],
+      ["future", { savedAt: Date.now() + MAP_RESUME_MAX_AGE_MS }],
+      ["wrong version", { version: 1 }],
+      ["wrong city", { cityId: "manchester" }],
+      ["non-numeric date", { savedAt: "123" }],
+      ["broken JSON", null],
+    ] as const)("ignores a rejected resume record (%s)", (_, change) => {
+      leave();
+      localStorage.setItem(viewKey, change ? JSON.stringify({ ...view, savedAt: Date.now(), ...change }) : "{");
+      runThemeInit("/map/london");
+      expect(document.documentElement.dataset.mapPreview).toBe("on");
+    });
+
     it.each(["", "?utm_source=x"])("turns the preview on for a phone whose map opens on London again at %s", (search) => {
       leave();
       runThemeInit("/map", search);
@@ -200,7 +219,7 @@ describe("the pre-paint gate in public/theme-init.js", () => {
         leave();
         vi.restoreAllMocks();
       }],
-      ["a resumed camera", () => { leave(); localStorage.setItem("map-resume:v2:london:view", "{}"); }],
+      ["a resumed camera", () => { leave(); localStorage.setItem(viewKey, JSON.stringify({ ...view, savedAt: Date.now() })); }],
       ["a view this tab holds", () => { leave(); sessionStorage.setItem(TAB_VIEW_KEY, "{}"); }],
       ["a shared pub link", () => leave(), "?sel=venue-1"],
       ["a tagged shared pub link", () => leave(), "?sel=venue-1&utm_source=x"],
