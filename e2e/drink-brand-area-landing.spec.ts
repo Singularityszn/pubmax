@@ -88,7 +88,7 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<FirstRow
   await expect(heading).toBeVisible();
   await expect(fromPrice).toBeVisible();
   await expect(primaryAction).toBeVisible();
-  await expect(summary).toHaveText(new RegExp(`^[1-9]\\d* pubs with listed ${BRAND_LABEL} pints\\.$`));
+  await expect(summary).toBeVisible();
 
   const first: FirstRow = {
     venueId: await rowVenueId(firstRow),
@@ -101,7 +101,7 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<FirstRow
   await expect(primaryAction).toHaveAttribute("href", expectedMapHref(first.venueId));
 
   // The list shows 20 pubs at most. The count is every pub.
-  const total = Number((await summary.innerText()).match(/^\d+/)?.[0]);
+  const total = Number((await summary.innerText()).match(/across ([1-9]\d*) pubs/)?.[1]);
   await expect(rows).toHaveCount(Math.min(total, 20));
   const priceTexts = await rows.locator(".drinkBrandDirectory__price").allTextContents();
   const prices = priceTexts.map((text) => Number(text.replace(/[^\d.]/g, "")));
@@ -118,9 +118,7 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<FirstRow
   const middle = Math.floor(total / 2);
   expect(middle, "the middle price should be among the rows").toBeLessThan(prices.length);
   const areaMedian = total % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
-  const estimate = page.locator(".drinkBrandDirectory__estimate");
-  await expect(estimate).toBeVisible();
-  await expect(estimate).toHaveText(`Area pint price: £${areaMedian.toFixed(2)}`);
+  await expect(summary).toHaveText(`The median ${BRAND_LABEL} price across ${total} pubs is £${areaMedian.toFixed(2)}.`);
 
   // The pub's own page lists this drink at the price that this page quotes (#5563).
   await expectPubPageListsDrink(page, `/pubs/${encodeURIComponent(first.venueId)}`, BRAND_LABEL, first.priceLabel);
@@ -190,7 +188,7 @@ test.describe("governed brand area landing", () => {
     isMobile: true,
   });
 
-  test("lists the governed prices, labels the area estimate and opens the map", async ({ page }) => {
+  test("lists the governed prices, names the median and sample size and opens the map", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = watchBrowserErrors(page);
     await setLandingState(page, "light");
