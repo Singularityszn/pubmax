@@ -1,3 +1,5 @@
+import { BEERS } from "@/lib/beers";
+import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import {
@@ -180,24 +182,21 @@ export function applyDrinkLane(
   };
 }
 
-/**
- * A pint brand implies the pint lane, including when the map was at rest. It
- * leaves another lane as a lane switch does, and the drink words in the search
- * go, because they would put their own lane back over the brand.
- */
-export function filtersForPintBrand(
-  current: Filters,
-  drinkBrand: string,
-  options?: { clearRefinements?: boolean },
-): Filters {
-  const pints = applyDrinkLane(current, DEFAULT_DRINK_LANE, options);
+/** A specific pint replaces the previous style and any drink named in search. */
+export function filtersForPintBrand(current: Filters, drinkBrand: string): Filters {
   return {
-    ...pints,
+    ...applyDrinkLane(current, DEFAULT_DRINK_LANE, { clearRefinements: true }),
     query: withoutSearchDrinkWords(current.query),
     drinkCategory: DEFAULT_DRINK_LANE,
     drinkBrand,
-    drinkSubtype: current.drinkCategory === DEFAULT_DRINK_LANE ? pints.drinkSubtype : "",
   };
+}
+
+/** On a plain return, a saved pint supersedes a temporary beer comparison. */
+export function filtersForUsualPint(filters: Filters, usual: string | null): Filters {
+  if (!usual || (filters.drinkCategory && filters.drinkCategory !== DEFAULT_DRINK_LANE) || filters.drinkSubtype ||
+      filters.query || filters.topShelfOnly || filters.requireCocktails || hasPintPriceCap(filters.maxPrice)) return filters;
+  return BEERS.some((beer) => beer.id === usual) ? filtersForPintBrand(filters, usual) : filters;
 }
 
 /** A link with its own drink displaces any drink word borrowed from search. */
@@ -215,7 +214,7 @@ export function drinkSelectionChanged(current: Filters, next: Filters): boolean 
 }
 
 /** Both "Neck Oil" and "cheapest pint" choose their own prices over a saved pint. */
-export function searchChoosesPint(view: MapSearchView): boolean {
+function searchChoosesPint(view: MapSearchView): boolean {
   return view.beer !== null || view.anyPint;
 }
 

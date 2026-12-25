@@ -99,7 +99,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     setDrinkMaxPence(null);
     // Without a named beer the drink is the lane on the map, which a word in the search may only borrow.
     setFilters((current) => ({
-      ...(brandId ? filtersForPintBrand(current, brandId, { clearRefinements: true }) : filtersForSearchView(current)),
+      ...(brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current)),
       maxPrice: brandId && readMapSearchView(current.query).beer?.id === brandId ? current.maxPrice : NO_PINT_PRICE_CAP,
       query: withoutSearchDrinkWords(current.query),
     }));
