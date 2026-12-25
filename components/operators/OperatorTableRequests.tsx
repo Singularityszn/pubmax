@@ -7,6 +7,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import type { OperatorBrief } from "@/lib/operatorBrief";
 import {
   TABLE_REQUEST_OPERATOR_HEADING,
+  TABLE_REQUESTS_LIVE,
   tableRequestDayLabel,
   type OperatorTableRequest,
 } from "@/lib/tableRequests";
@@ -62,7 +63,11 @@ function InboxView({ requests, brief, status }: Inbox) {
       {status !== "ready" ? (
         <p className="operatorRailBody" role="status">We could not load your table requests just now.</p>
       ) : requests.length === 0 ? (
-        <p className="operatorRailBody">No table requests yet. Each one also comes to your email.</p>
+        <p className="operatorRailBody">
+          {TABLE_REQUESTS_LIVE
+            ? "No table requests yet. Each one also comes to your email."
+            : "Table requests are coming soon. They’ll show here and come to your email."}
+        </p>
       ) : (
         <>
           {days && days.length > 0 ? (

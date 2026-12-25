@@ -30,14 +30,11 @@
 .venueActionSecondaryActions > .venueSheetStickyGhost {
   flex: 1 1 calc(50% - 3px);
   min-width: 0;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 @container venue-actions (max-width: 19em) {
-  .venueActionCardActions .venueSheetStickyGhost {
-    white-space: normal;
-    text-wrap: balance;
-  }
-
   .venueActionCardActions .venueActionMoreToggle {
     min-width: var(--control-height);
     padding-inline: 0;
