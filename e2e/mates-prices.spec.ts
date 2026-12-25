@@ -1,10 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { VENUE_PHOTO_SIGN_IN_LINE } from "../lib/venuePhotos";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 import { openMobileVenuePriceDetails } from "./helpers/mobileMapShell";
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // Mates' prices on the venue sheet (round 5 F8), signed out.
 //
@@ -20,12 +21,6 @@ import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixtur
 // `matesPrices` and the heading "Your mates paid" (components/map/MatesPricesLine.tsx).
 
 const WIDTHS = [390, 1280] as const;
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await stubSocialAuthProviders(page);

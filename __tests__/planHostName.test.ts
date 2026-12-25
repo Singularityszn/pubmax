@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   DEVICE_IDENTITY_LOCAL_KEYS,
   clearDeviceAccountArtifacts,
@@ -16,18 +17,6 @@ import {
   readRememberedPlanHostName,
   rememberPlanHostName,
 } from "@/lib/planHostName";
-
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() { return values.size; },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => { values.delete(key); },
-    setItem: (key, value) => { values.set(key, String(value)); },
-  };
-}
 
 const blocked = {
   getItem: () => { throw new Error("blocked"); },

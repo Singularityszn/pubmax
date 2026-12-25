@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { mkdir, writeFile } from "node:fs/promises";
 
 import { londonDayKey } from "../lib/pintContributions";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
@@ -9,10 +8,7 @@ import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDouble
 // /year-in-pints: the story of the pubs visited and the drinks logged, then the
 // nights kept and the crawls walked on this device. Then "Share my year"
 // (components/pal/PalYearShare.tsx): the person ticks the lines, the link
-// carries only those, and the shared page and its card read the link. Shots
-// land in artifacts/pal-year/ (gitignored).
-
-const SHOTS = "artifacts/pal-year";
+// carries only those, and the shared page and its card read the link.
 
 test("the Pal reads the year back from this device", async ({ page }) => {
   test.setTimeout(120_000);
@@ -106,8 +102,6 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(relive).toBeFocused();
 
   await card.scrollIntoViewIfNeeded();
-  await mkdir(SHOTS, { recursive: true });
-  await card.screenshot({ path: `${SHOTS}/pal-year-390.png` });
 
   // The person ticks what goes on the card. The counts start ticked, a line
   // that names a pub or a day starts unticked.
@@ -123,7 +117,6 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(first).not.toBeChecked();
   await first.check();
   await pick.getByRole("checkbox", { name: /^6 prices mapped across 2 boroughs\./ }).uncheck();
-  await card.screenshot({ path: `${SHOTS}/pal-year-share-390.png` });
 
   await card.getByRole("button", { name: "Share the card" }).click();
   await expect(card.getByRole("status")).toHaveText("Sent. Only the lines you ticked went with it.");
@@ -150,10 +143,8 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const cardUrl = await page.locator('meta[property="og:image"]').getAttribute("content");
   expect(cardUrl).toContain(`/api/year-card?y=${year}&${link.search.slice(1)}`);
-  await page.screenshot({ path: `${SHOTS}/year-in-pints-page-390.png`, fullPage: true });
 
   const image = await page.request.get(new URL(cardUrl!).pathname + new URL(cardUrl!).search);
   expect(image.status()).toBe(200);
   expect(image.headers()["content-type"]).toBe("image/png");
-  await writeFile(`${SHOTS}/year-card.png`, await image.body());
 });

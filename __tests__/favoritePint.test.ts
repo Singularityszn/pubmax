@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // (resetModules) is unnecessary here because the module holds no module-level
 // state — all state lives in the (stubbed) storage.
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { getFavoritePint, setFavoritePint, clearFavoritePint } from "@/lib/favoritePint";
 
 const STORAGE_KEY = "pubmax:favoritePint:v1";
@@ -21,19 +22,6 @@ const STORAGE_KEY = "pubmax:favoritePint:v1";
 type WindowLike = { localStorage: Storage };
 
 // A tiny spec-shaped localStorage backed by a Map — enough for get/set/remove.
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 // A storage whose every access throws — the private-mode / disabled case.
 function makeThrowingStorage(): Storage {
@@ -64,7 +52,7 @@ afterEach(() => {
 
 describe("favoritePint — storage present (browser case)", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("get returns null when nothing has been set", () => {
@@ -89,14 +77,14 @@ describe("favoritePint — storage present (browser case)", () => {
   });
 
   it("writes under the versioned storage key", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     installWindow(storage);
     setFavoritePint("guinness");
     expect(storage.getItem(STORAGE_KEY)).toBe("guinness");
   });
 
   it("normalizes a blank / whitespace stored value to null on read", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     installWindow(storage);
     // A directly-written empty/whitespace value must read back as null, not "".
     storage.setItem(STORAGE_KEY, "   ");

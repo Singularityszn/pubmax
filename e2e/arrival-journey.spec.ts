@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { addSessionHint } from "./helpers/authDoubles";
-import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // Arrival is the moment of togetherness, never an admin form.
 //
@@ -21,7 +20,6 @@ import { runnerShotDir } from "./helpers/runnerShotDir";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-0000000000a1";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const HANDLE = "karan";
-const SHOTS = runnerShotDir("pubmax-arrival");
 
 type OnboardingBody = { complete: boolean; handle?: string };
 
@@ -127,7 +125,6 @@ test.describe("returning drinker", () => {
     await page.goto("/today");
     await page.waitForLoadState("domcontentloaded");
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${SHOTS}/returning-1-today.png` });
 
     await expect(identityDialog(page)).toHaveCount(0);
     await expect(page.getByText("Rename handle")).toHaveCount(0);
@@ -141,13 +138,11 @@ test.describe("returning drinker", () => {
       await page.waitForTimeout(1200);
       await expect(identityDialog(page)).toHaveCount(0);
     }
-    await page.screenshot({ path: `${SHOTS}/returning-2-after-tabs.png` });
 
     // A hard reload discarded the old React-only dismissal. It must stay quiet.
     await page.reload();
     await page.waitForTimeout(2500);
     await expect(identityDialog(page)).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/returning-3-after-reload.png` });
   });
 
   test("is welcomed back by name, then left alone", async ({ page }) => {
@@ -160,12 +155,10 @@ test.describe("returning drinker", () => {
     await page.goto("/today");
     const welcome = page.getByText(`Welcome back, @${HANDLE}.`);
     await expect(welcome).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: `${SHOTS}/returning-4-welcome-back.png` });
 
     // A greeting, not a gate: no dialog, and it retires itself.
     await expect(identityDialog(page)).toHaveCount(0);
     await expect(welcome).toBeHidden({ timeout: 15_000 });
-    await page.screenshot({ path: `${SHOTS}/returning-5-welcome-gone.png` });
   });
 
   test("is greeted once, not again on the next page", async ({ page }) => {
@@ -193,7 +186,6 @@ test.describe("first-timer", () => {
     await page.goto("/today");
     const sheet = page.locator(".accountOnboarding").first();
     await expect(sheet).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: `${SHOTS}/first-timer-1-welcome.png` });
 
     // Beat one is the place. Beat two is the only thing it cannot start without.
     await expect(sheet.getByText("Welcome to PUBMAXX")).toBeVisible();
@@ -215,7 +207,6 @@ test.describe("first-timer", () => {
     const handle = sheet.locator('input[autocomplete="username"]');
     await handle.fill("newdrinker");
     await expect(handle).toHaveValue("newdrinker");
-    await page.screenshot({ path: `${SHOTS}/first-timer-2-filled.png` });
   });
 });
 
@@ -233,14 +224,12 @@ test.describe("the two doors", () => {
       "aria-selected",
       "true",
     );
-    await page.screenshot({ path: `${SHOTS}/doors-1-signin.png` });
 
     await page.getByRole("tab", { name: "New here" }).click();
     await expect(
       page.getByRole("heading", { name: "Make an account", level: 1 }),
     ).toBeVisible();
     await expect(page).toHaveURL(/mode=signup/);
-    await page.screenshot({ path: `${SHOTS}/doors-2-signup.png` });
 
     // A direct link opens the right door on first paint.
     await page.goto("/login?mode=signup");

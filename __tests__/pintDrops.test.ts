@@ -76,16 +76,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
   };
 });
 
-// assertServerEnv() runs at ROUTE IMPORT (route.ts:39) — before any beforeEach —
-// and throws a FATAL when NODE_ENV==="production" and Supabase is unconfigured.
-// Under a production build (Vercel CI) that import-time throw would fail the whole
-// suite regardless of the supabase mock above (the throw fires during module
-// evaluation, before the mocked isSupabaseConfigured is reliably wired into the
-// transitive serverEnv binding). It is a pure startup guard with no bearing on
-// route behaviour — the 503 durable-store contract is exercised via the
-// requiresSupabaseStore() flag below — so no-op it here for a deterministic import
-// in every environment.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // A stored drop nudges Realtime in the background, never awaited by the
 // response. The Supabase-configured cases below point at an unreachable stub
 // URL, so the real nudge outlived the file and logged its failure while the

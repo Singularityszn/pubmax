@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // The landmark story, in the frame each width already owns.
 //
@@ -43,12 +44,6 @@ async function preparePage(page: Page): Promise<void> {
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-}
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
 }
 
 type Box = { top: number; bottom: number; left: number; right: number; height: number };

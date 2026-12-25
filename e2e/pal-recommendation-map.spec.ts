@@ -49,7 +49,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   });
 
   for (const acknowledge of [false, true]) {
-  test(`a typed map follow-up${acknowledge ? " after an acknowledgement" : ""} retains the four choices and the reader's camera at ${viewport.width}px`, async ({ page }, testInfo) => {
+  test(`a typed map follow-up${acknowledge ? " after an acknowledgement" : ""} retains the four choices and the reader's camera at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/pal/chat");
     const field = page.getByRole("textbox", { name: "Where, how many, what budget", exact: true });
@@ -70,7 +70,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
     await page.mouse.move(box!.x + box!.width / 2 + 25, box!.y + 40, { steps: 10 });
     await page.mouse.up();
     const moved = await settledPinPositions(canvas);
-    await map.screenshot({ path: testInfo.outputPath("choices-before-map-followup.png") });
     if (acknowledge) {
       await field.fill("Thanks");
       await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -86,7 +85,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
     expect(await settledPinPositions(canvas)).toEqual(moved);
     expect(await pins.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-venue-id")))).toEqual(ids);
     for (const pin of await pins.all()) await pin.click({ trial: true });
-    await map.screenshot({ path: testInfo.outputPath("choices-after-map-followup.png") });
   });
 
   }

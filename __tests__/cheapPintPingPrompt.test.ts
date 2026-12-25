@@ -1,23 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   markCheapPintPingQualified,
   syncCheapPintPingPromptFromServer,
 } from "@/lib/cheapPintPingPrompt";
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function installWindow(storage: Storage): void {
   (globalThis as { window?: { localStorage: Storage } }).window = { localStorage: storage };
@@ -39,7 +26,7 @@ describe("cheap pint ping prompt server sync", () => {
   let storage: Storage;
 
   beforeEach(() => {
-    storage = makeMemoryStorage();
+    storage = memoryStorage();
     installWindow(storage);
     vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "test-vapid");
   });

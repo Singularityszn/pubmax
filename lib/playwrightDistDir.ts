@@ -1,17 +1,7 @@
-type PlaywrightDistDirEnv = Readonly<
-  Partial<
-    Pick<NodeJS.ProcessEnv, "NEXT_DIST_DIR" | "PW_NEXT_DIST_DIR" | "PW_SCREENSHOTS">
-  >
->;
+type PlaywrightDistDirEnv = Readonly<Partial<Pick<NodeJS.ProcessEnv, "PW_NEXT_DIST_DIR">>>;
 
 export function resolvePlaywrightNextDistDir(
-  env: PlaywrightDistDirEnv = {
-    NEXT_DIST_DIR: process.env.NEXT_DIST_DIR,
-    PW_NEXT_DIST_DIR: process.env.PW_NEXT_DIST_DIR,
-    PW_SCREENSHOTS: process.env.PW_SCREENSHOTS,
-  },
+  env: PlaywrightDistDirEnv = { PW_NEXT_DIST_DIR: process.env.PW_NEXT_DIST_DIR },
 ): string {
-  if (env.PW_NEXT_DIST_DIR !== undefined) return env.PW_NEXT_DIST_DIR;
-  if (env.PW_SCREENSHOTS) return env.NEXT_DIST_DIR ?? ".next";
-  return ".next-e2e";
+  return env.PW_NEXT_DIST_DIR ?? ".next-e2e";
 }

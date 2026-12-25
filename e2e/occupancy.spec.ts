@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openOverviewFold } from "./helpers/overviewFolds";
+import { seedSignedInSession as seedSession } from "./helpers/signedInSession";
 
 const SEED_VENUE_ID = "venue-16pnwmm";
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000011";
-const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 
 test.use({ serviceWorkers: "block" });
 
@@ -14,33 +14,12 @@ function occupancyPath(url: string): boolean {
 }
 
 async function seedSignedInSession(page: Page): Promise<void> {
-  await page.addInitScript(
-    ({ authStorageKey, userId }) => {
-      window.localStorage.setItem("pubmax-tour-v1-done", "1");
-      window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-      window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      window.localStorage.setItem(
-        authStorageKey,
-        JSON.stringify({
-          access_token: "pubmaxx-e2e-access-token",
-          refresh_token: "pubmaxx-e2e-refresh-token",
-          expires_at: Math.floor(Date.now() / 1000) + 86_400,
-          expires_in: 86_400,
-          token_type: "bearer",
-          user: {
-            id: userId,
-            aud: "authenticated",
-            role: "authenticated",
-            email: "occupancy-e2e@example.test",
-            app_metadata: {},
-            user_metadata: {},
-            created_at: "2026-08-16T00:00:00.000Z",
-          },
-        }),
-      );
-    },
-    { authStorageKey: E2E_AUTH_STORAGE_KEY, userId: E2E_AUTH_USER_ID },
-  );
+  await page.addInitScript(() => {
+    window.localStorage.setItem("pubmax-tour-v1-done", "1");
+    window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
+    window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+  });
+  await seedSession(page, { userId: E2E_AUTH_USER_ID, email: "occupancy-e2e@example.test" });
 }
 
 test.beforeEach(async ({ page }) => {

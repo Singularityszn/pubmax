@@ -5,6 +5,7 @@ import { readPriceSubmission } from "./helpers/priceBill";
 import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
 } from "./helpers/communitySheetFixture";
+import { openVenueSheet } from "./helpers/venueSheet";
 
 test.use({
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
@@ -30,19 +31,6 @@ async function interceptSubmit(page: Page, submitted: SubmittedBody[]): Promise<
       }),
     });
   });
-}
-
-async function openVenueSheet(page: Page) {
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible({ timeout: 30_000 });
-  const inspector = venueSheet.locator(".venueInspector");
-  const expand = venueSheet.getByRole("button", { name: "Expand sheet" });
-  await expect
-    .poll(async () => (await inspector.isVisible()) || (await expand.isVisible()))
-    .toBe(true);
-  if (!(await inspector.isVisible()) && (await expand.isVisible())) await expand.click();
-  await expect(inspector).toBeVisible();
-  return venueSheet;
 }
 
 test.beforeEach(async ({ page }) => {

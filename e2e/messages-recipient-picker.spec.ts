@@ -223,7 +223,6 @@ test("switching the mounted account cancels the old picker and uses the new send
   await dialog.getByRole("button", { name: "Message @maisie" }).click();
   await expect(page).toHaveURL(/\/messages\/dm-maisie$/);
   expect(journal.opened).toEqual([{ action: "open", handle: ACCOUNTS.B.handle, other: "maisie" }]);
-  await page.screenshot({ path: testInfo.outputPath("new-account-thread.png") });
   await recordPickerJournal(testInfo, journal.opened);
   await control.close();
 });

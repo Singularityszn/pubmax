@@ -72,16 +72,6 @@ async function geometry(page: Page) {
   });
 }
 
-async function evidence(page: Page, receipt: Locator, info: TestInfo, label: string) {
-  await receipt.scrollIntoViewIfNeeded();
-  const elementPath = info.outputPath(`${label}-receipt.png`);
-  const viewportPath = info.outputPath(`${label}-viewport.png`);
-  await receipt.screenshot({ path: elementPath });
-  await page.screenshot({ path: viewportPath });
-  await info.attach(`${label}-receipt`, { path: elementPath, contentType: "image/png" });
-  await info.attach(`${label}-viewport`, { path: viewportPath, contentType: "image/png" });
-}
-
 async function jsonEvidence(info: TestInfo, name: string, value: unknown) {
   const path = info.outputPath(`${name}.json`);
   await mkdir(dirname(path), { recursive: true });
@@ -128,17 +118,16 @@ for (const width of [390, 1440]) {
       const natural = await geometry(page);
       expect(natural.documentWidth).toBeLessThanOrEqual(width + 1);
       expect(natural.clipped).toEqual([]);
-      const linePath = info.outputPath("natural-pint-line.png");
-      await line.screenshot({ path: linePath });
-      await info.attach("natural-pint-line", { path: linePath, contentType: "image/png" });
-      await evidence(page, receipt, info, "natural-100-percent");
       await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
       await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
-      const large = await geometry(page);
-      await evidence(page, receipt, info, "large-text-200-percent");
+      // The receipt and pint line reflow after the root size changes, so read until they settle.
+      let large = natural;
+      await expect(async () => {
+        large = await geometry(page);
+        expect(large.documentWidth).toBeLessThanOrEqual(width + 1);
+        expect(large.clipped).toEqual([]);
+      }).toPass();
       await jsonEvidence(info, "large-text-geometry", large);
-      expect(large.documentWidth).toBeLessThanOrEqual(width + 1);
-      expect(large.clipped).toEqual([]);
       await jsonEvidence(info, "provenance-and-observed-evidence", {
         buildRevisionProvided: process.env.PW_EVIDENCE_BUILD_SHA ?? "UNKNOWN",
         baseURL: info.project.use.baseURL, path: "/routes/victorian-soho?wild=0", width, theme,
@@ -161,9 +150,6 @@ for (const width of [390, 1440]) {
         await expect(planner.locator("ol.routeList > li")).toHaveCount(STOP_IDS.length);
         for (const stop of stops) await expect(planner).toContainText(stop.name);
         expect(new URL(page.url()).searchParams.get("pubs")?.split(",")).toEqual(STOP_IDS);
-        const mapPath = info.outputPath("real-map-handoff-viewport.png");
-        await page.screenshot({ path: mapPath });
-        await info.attach("real-map-handoff-viewport", { path: mapPath, contentType: "image/png" });
         await page.goto(`/map?sel=${STOP_IDS[0]}`);
         await expectMapLoadingFrameReleased(page);
         await expectSoleDesktopDrawer(page, "venue");
@@ -176,9 +162,6 @@ for (const width of [390, 1440]) {
         const drink = sheet.locator(".drinkRow").filter({ hasText: stops[0]!.drink }).first();
         await expect(drink).toContainText(stops[0]!.price);
         await expect(drink.locator("time")).toHaveCount(0);
-        const drinkPath = info.outputPath("actual-pub-sheet-menu.png");
-        await drink.screenshot({ path: drinkPath });
-        await info.attach("actual-pub-sheet-menu", { path: drinkPath, contentType: "image/png" });
       }
     });
   }
