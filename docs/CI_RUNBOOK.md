@@ -648,6 +648,24 @@ A stacked PR, whose base is another branch, takes the same path. Its code
 reaches `main` only inside a PR to `main`, and the queue runs every check on
 that commit.
 
+### Merge a stack in one queue run
+
+Never send a stack through the queue one PR at a time. Each layer then waits for a
+new base, new checks and its own queue run. Fold the stack into its bottom PR:
+
+1. Get the captain's word for every PR in the stack. Check that each one has a
+   finished review and green checks on its latest commit.
+2. Start at the top. Merge each PR into the branch below it with
+   `gh pr merge <number> --merge`. Only `main` has the queue, so this is immediate.
+   Do not squash: the branch below would lose the shared history and conflict.
+3. Merge `main` into the bottom branch. Rebuild generated data. Never merge it by hand.
+4. List the folded PRs in the bottom PR's body. Run
+   `npm run verify:no-mistakes:changed`, push, and wait for green checks.
+5. Queue the bottom PR once.
+
+`main` gets one squash commit, so the layers can only be reverted together. Keep a
+layer with a migration, auth, RLS or money change out of the fold and merge it alone.
+
 A PR keeps security, freshness, data validation, review scope, lint
 and TypeScript 7 under their usual file rules. `Review and related tests`
 uses the first parent of the PR merge commit to select changed tests, tests
