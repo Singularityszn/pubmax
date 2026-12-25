@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 
 import {
   PINT_DROP_SIGN_IN_RETURN_PARAM,
@@ -76,6 +77,18 @@ export function useVenueDraft({
 }: UseVenueDraftArgs) {
   const revision = readDeviceAccountSessionRevision();
   const [beerReport, setBeerReport] = useState(false);
+  // The map can make its Back entry before this form mounts. Read the same
+  // request as the map, without rehydrating typed fields on every URL change.
+  const request = useSearchParams();
+  const readRequest = useEffectEvent(() => {
+    const live = new URLSearchParams(window.location.search);
+    if (!live.has("log") && request?.get("log") === "1" &&
+      live.get("sel") === venueId && request.get("sel") === venueId &&
+      live.get("brand") && live.get("brand") === request.get("brand")) {
+      return request;
+    }
+    return live;
+  });
   const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
   // Each form that this hook filled, with the draft it came from. An edit makes a new form, even one with the same values.
@@ -96,7 +109,7 @@ export function useVenueDraft({
   useEffect(() => {
     let active = true;
     async function hydrateVenueDraft() {
-      const params = new URLSearchParams(window.location.search);
+      const params = readRequest();
       const handoff = accountId
         ? takePintDropSignInHandoff(safeLocalStorage(), venueId, params.get(PINT_DROP_SIGN_IN_RETURN_PARAM))
         : null;
