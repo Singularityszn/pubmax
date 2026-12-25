@@ -81,15 +81,13 @@ Fix what breaks inside your change. File what breaks outside it. In the PR, say 
 
 ## 5. Put the images on the PR
 
-GitHub has no API for PR images. Upload them through the T3 browser, which is signed in to GitHub.
+Upload with `gh`. It needs no browser and no permission from the captain. Never ask whether you may attach proof to your own PR.
 
-1. Call `preview_open` with the PR URL.
-2. Check that the browser is signed in: `preview_evaluate` of `document.querySelector('meta[name="user-login"]')?.content` must not be empty. If it is empty, ask the captain to sign in once in the browser panel. Do not drop the images.
-3. Call `preview_act` with `action: "upload"`, `selector: "#fc-new_comment_field"` and the absolute PNG paths. Several files go in one call.
-4. Read the `#new_comment_field` value with `preview_evaluate`. Wait until it holds one `https://github.com/user-attachments/assets/...` link for each file.
-5. Clear `#new_comment_field`. Never post that comment.
-6. Put the links in the PR body Verification section with `gh pr edit <n> --body-file <file>`. Give each image alt text that says the state, width and theme.
-7. Open the PR page again and check that each image has `naturalWidth > 0`.
+1. In the Verification section of the body file, reference each local file: `![After, 390, night theme](./after-map-dark-390.png)`. The alt text says the state, width and theme.
+2. Run `gh pr edit <n> --body-file <file> --attach ./after-map-dark-390.png`, with one `--attach` for each file, up to 50. `gh` swaps each path for its uploaded link. Paths are relative to the body file. `gh pr create` and `gh pr comment` take the same flag.
+3. Check the exit code. If it is not zero, some files did not upload. Read the body back with `gh pr view <n> --json body`: each image must have a `https://github.com/user-attachments/assets/...` link.
+
+If `gh` has no `--attach` flag, update `gh`.
 
 A UI PR body shows before and after at the widths it changed, night and light, and one large-text image. Motion needs a short video, uploaded the same way.
 
