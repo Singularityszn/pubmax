@@ -104,7 +104,8 @@ describe("a write that meets a missing table", () => {
     expect(memoryOpen).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a rating", async () => {
+  it("refuses a rating in production", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
     reply = MISSING_RATINGS;
     await expect(
       ratingsStore().rate({ kind: "venue", ref: "venue-1", handle: "ripley", rating: 5 }),
