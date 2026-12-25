@@ -23,6 +23,8 @@ type HeadPose = {
 const REST: HeadPose = { yaw: 0, pitch: 0, roll: 0, lean: 0, lift: 0, scale: 1 };
 const EVEN_TEMPERAMENT: PalTemperament = { pace: 1, sway: 1, nod: 1, keen: 1 };
 const POINTER_IDLE_MS = 3_000;
+const GLANCE_DELAY_MS = 8_500;
+const GLANCE_MS = 560;
 
 /** The states in which the Pal talks, and its photograph shows instead of the model. */
 function talking(state: PalAnimationState): boolean {
@@ -115,13 +117,12 @@ export function usePalHead3D(
 ): void {
   const stateRef = useRef(state);
   const temperamentRef = useRef(temperament);
-  // Set by the model lifetime below: re-reads whether the ready model is the
-  // thing on screen, after the Pal starts or stops talking.
-  const syncExposureRef = useRef<(() => void) | null>(null);
+  const onStateChangeRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    stateRef.current = state;
     temperamentRef.current = temperament;
-    syncExposureRef.current?.();
+    if (stateRef.current === state) return;
+    stateRef.current = state;
+    onStateChangeRef.current?.();
   }, [state, temperament]);
 
   useEffect(() => {
@@ -142,8 +143,12 @@ export function usePalHead3D(
     let pointerY = 0;
     let pointerAt = 0;
     let tiltBase: { beta: number; gamma: number } | null = null;
+    let lastTilt: { beta: number; gamma: number } | null = null;
     let visible = modelUrl ? inViewport() : true;
     let raf = 0;
+    let lastActivity = 0;
+    let glanceTimer = 0;
+    let glanceStart: number | null = null;
     let disposed = false;
     let parked = false;
     let mesh: PalMeshSurface | null = null;
@@ -185,15 +190,26 @@ export function usePalHead3D(
       host.removeAttribute("tabindex");
       mesh?.endDrag();
     };
+    function wake() {
+      if (!active()) return;
+      if (glanceTimer) window.clearTimeout(glanceTimer);
+      glanceTimer = 0;
+      glanceStart = null;
+      lastActivity = performance.now();
+      if (!raf) raf = window.requestAnimationFrame(tick);
+    }
     const setModelState = (status: PalMeshStatus | "poster") => {
       meshReady = status === "ready";
       if (host && host.dataset.modelState !== status) host.dataset.modelState = status;
       syncExposure();
       setDrawingMode();
+      if (status !== "poster") wake();
     };
     const stop = () => {
       if (raf) window.cancelAnimationFrame(raf);
       raf = 0;
+      window.clearTimeout(glanceTimer);
+      glanceTimer = 0;
       mesh?.setVisible(false);
     };
     const retireModel = () => {
@@ -242,21 +258,28 @@ export function usePalHead3D(
     };
 
     const onPointer = (event: PointerEvent) => {
+      if (!active()) return;
       const box = frame.getBoundingClientRect();
       if (!box.width || !box.height) return;
       const half = Math.max(box.width, window.innerWidth / 3);
       pointerX = Math.max(-1, Math.min(1, (event.clientX - (box.left + box.width / 2)) / half));
       pointerY = Math.max(-1, Math.min(1, (event.clientY - (box.top + box.height / 2)) / half));
       pointerAt = performance.now();
+      wake();
     };
     // The tilt is read only when the browser sends it without asking; the
     // panel never prompts for motion permission for a flourish.
     const onTilt = (event: DeviceOrientationEvent) => {
-      if (event.beta === null || event.gamma === null) return;
+      if (event.beta === null || event.gamma === null || !active()) return;
       tiltBase ??= { beta: event.beta, gamma: event.gamma };
+      lastTilt ??= tiltBase;
+      // A stationary phone can keep reporting slightly different angles.
+      if (Math.abs(event.beta - lastTilt.beta) < 1 && Math.abs(event.gamma - lastTilt.gamma) < 1) return;
+      lastTilt = { beta: event.beta, gamma: event.gamma };
       pointerX = Math.max(-1, Math.min(1, (event.gamma - tiltBase.gamma) / 25));
       pointerY = Math.max(-1, Math.min(1, (event.beta - tiltBase.beta) / 25));
       pointerAt = performance.now();
+      wake();
     };
     const tick = (now: number) => {
       raf = 0;
@@ -271,14 +294,19 @@ export function usePalHead3D(
       }
       const levels = signal?.read();
       const currentState = stateRef.current;
-      const mode = levels && levels.mode !== "idle" ? levels.mode : voiceModeFor(currentState);
+      const voiceLive = levels && levels.mode !== "idle";
+      // "noticing" is also the permanent pose at the sign-in gate.
+      const resting = now - lastActivity >= POINTER_IDLE_MS
+        && !voiceLive && !talking(currentState) && currentState !== "thinking";
+      const mode = voiceLive ? levels.mode : resting ? "idle" : voiceModeFor(currentState);
       // With no live levels (a typed chat), the state alone gives a gentle
       // talking rhythm instead of a frozen head.
       const spoken = levels && levels.mode === "speaking"
         ? levels.output
         : mode === "speaking" ? 0.3 + 0.2 * Math.sin(t * 9) : 0;
+      if (resting) pointerX = pointerY = 0;
       const target = palHeadTarget({
-        t,
+        t: resting ? 0 : t,
         pointerX,
         pointerY,
         mode,
@@ -294,6 +322,21 @@ export function usePalHead3D(
       pose.lean += (target.lean - pose.lean) * 0.15;
       pose.lift += (target.lift - pose.lift) * 0.4;
       pose.scale += (target.scale - pose.scale) * 0.4;
+      // Stop below the precision of the CSS pose. A glance starts from that exact pose.
+      const settled = resting && (glanceStart !== null || (
+        Math.abs(pose.yaw) < 0.005 && Math.abs(pose.pitch - target.pitch) < 0.005
+        && Math.abs(pose.roll - target.roll) < 0.005 && Math.abs(pose.lean) < 0.05
+        && Math.abs(pose.lift - target.lift) < 0.05 && Math.abs(pose.scale - target.scale) < 0.0005
+        && mouth < 0.0005
+      ));
+      if (settled) {
+        Object.assign(pose, target);
+        if (glanceStart !== null) {
+          const progress = Math.max(0, (now - glanceStart) / GLANCE_MS);
+          if (progress < 1) pose.yaw = 4 * Math.sin(progress * Math.PI) ** 2;
+          else glanceStart = null;
+        }
+      }
       const style = frame.style;
       const writeProperty = (name: string, value: string) => {
         if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
@@ -316,7 +359,16 @@ export function usePalHead3D(
       const open = palMouthOpenness(spoken);
       mouth += (open - mouth) * (open > mouth ? 0.6 : 0.35);
       writeProperty("--pal-mouth", mouth.toFixed(3));
-      raf = window.requestAnimationFrame(tick);
+      if (!settled || glanceStart !== null) {
+        raf = window.requestAnimationFrame(tick);
+      } else if (currentState !== "sleeping") {
+        glanceTimer = window.setTimeout(() => {
+          glanceTimer = 0;
+          if (!active()) return;
+          glanceStart = performance.now();
+          raf = window.requestAnimationFrame(tick);
+        }, GLANCE_DELAY_MS);
+      }
     };
 
     function updateActivity() {
@@ -335,7 +387,7 @@ export function usePalHead3D(
       mesh?.setVisible(true);
       ensureModel();
       setDrawingMode();
-      if (!raf) raf = window.requestAnimationFrame(tick);
+      wake();
     }
     const onVisibility = () => updateActivity();
     const onMotion = () => updateActivity();
@@ -369,6 +421,9 @@ export function usePalHead3D(
       });
       observer.observe(frame);
     }
+    window.addEventListener("focus", wake);
+    frame.addEventListener("focusin", wake);
+    window.addEventListener("pointerdown", onPointer, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("deviceorientation", onTilt);
     window.addEventListener("pagehide", onPageHide);
@@ -376,15 +431,23 @@ export function usePalHead3D(
     document.addEventListener("visibilitychange", onVisibility);
     motion?.addEventListener("change", onMotion);
     if (!decorative) host?.addEventListener("keydown", onTurnKey);
-    syncExposureRef.current = syncExposure;
+    const unsubscribe = signal?.subscribe(wake);
+    onStateChangeRef.current = () => {
+      syncExposure();
+      wake();
+    };
     updateActivity();
 
     return () => {
       disposed = true;
-      if (syncExposureRef.current === syncExposure) syncExposureRef.current = null;
+      onStateChangeRef.current = null;
+      unsubscribe?.();
       stop();
       retireModel();
       observer?.disconnect();
+      window.removeEventListener("focus", wake);
+      frame.removeEventListener("focusin", wake);
+      window.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("deviceorientation", onTilt);
       window.removeEventListener("pagehide", onPageHide);

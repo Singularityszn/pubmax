@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -22,19 +22,21 @@ import "./business.css";
 
 const CLAIM_CHECK_MS = 60_000;
 
-/** The code a guest's QR carried here. Read only once the session has answered, so never on the server. */
+const subscribeToNothing = () => () => {};
+
+/** The code a guest's QR carried here. Browser only: the signed-out page renders on the server too. */
 function scannedCode(): string {
   return readPubCode(new URLSearchParams(window.location.search).get("code")) ?? "";
 }
 
-function signInHref(): Route {
-  const code = scannedCode();
+function signInHref(code: string): Route {
   return `/login?mode=signin&from=${encodeURIComponent(code ? `${BUSINESS_PATH}?code=${code}` : BUSINESS_PATH)}` as Route;
 }
 
 export default function BusinessApp() {
   const { session, accountRevision } = useAuth();
   const { signedOut } = useViewerSession();
+  const code = useSyncExternalStore(subscribeToNothing, scannedCode, () => "");
   return (
     <div className="businessApp">
       <header className="businessBar">
@@ -53,7 +55,7 @@ export default function BusinessApp() {
             >
               <div className="businessWelcomeAction">
                 <Button asChild size="large" shape="pill" data-primary-action="">
-                  <Link<string> href={signInHref()}>Sign in</Link>
+                  <Link<string> href={signInHref(code)}>Sign in</Link>
                 </Button>
               </div>
             </Screen>

@@ -16,10 +16,11 @@
 // the new plan id. Another device, or a plan built before this shipped, has no
 // line and the card prints none.
 
+import { PLAN_REPORT_LINE_PREFIX as STORAGE_PREFIX } from "@/lib/savedPlanKeys";
+
 /** The report codes the card prints, in this order. */
 const PLAN_REPORT_LINE_CODES = ["short_walks", "tube_stations", "exact_area"] as const;
 
-const STORAGE_PREFIX = "pubmax:plan-report-line:";
 const LINE_MAX = 400;
 
 /**

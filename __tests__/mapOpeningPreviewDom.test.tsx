@@ -16,7 +16,9 @@ import {
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import { seedCrawlState } from "@/lib/crawlSeed";
+import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 import { markMapLocationExposure, TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
+import { MAP_RESUME_MAX_AGE_MS } from "@/lib/mapResumeLimits";
 import { MOBILE_MAP_SESSION_KEY } from "@/lib/mobileShell";
 import {
   BASEMAP_DRAWN_EVENT,
@@ -39,7 +41,11 @@ function runThemeInit(pathname: string, search = "", native = false) {
     }),
     navigator: { webdriver: false },
   };
-  new Function("window", themeInit)(page);
+  const script = document.createElement("script");
+  script.dataset.mapResumeMaxAgeMs = String(MAP_RESUME_MAX_AGE_MS);
+  script.dataset.mapLinkTag = MAP_LINK_TAG.source;
+  const current = vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
+  try { new Function("window", themeInit)(page); } finally { current.mockRestore(); }
   return page;
 }
 
@@ -73,6 +79,25 @@ const WIDE_PICTURE = {
 };
 
 describe("the pre-paint gate in public/theme-init.js", () => {
+  it.each([
+    ["a tagged link", "/map", "?utm_source=poster&utm_medium=poster&fbclid=x"],
+    ["a tagged London link", "/map/london", "?gclid=x"],
+  ])("turns the preview on for a cold first visit to %s", (_label, pathname, search) => {
+    runThemeInit(pathname, search);
+    expect(document.documentElement.dataset.mapPreview).toBe("on");
+  });
+
+  it.each([
+    ["a tagged shared pub link", "/map", "?sel=venue-1&utm_source=x"],
+    ["a tagged search", "/map", "?q=Soho&utm_source=x"],
+    ["a tagged plan", "/map", "?plan=abc&fbclid=x"],
+    ["a tagged camera", "/map", "?lat=51.5&lng=-0.1&gclid=x"],
+    ["a tagged offer", "/map", "?src=poster&utm_medium=poster"],
+  ])("leaves it off for %s", (_label, pathname, search) => {
+    runThemeInit(pathname, search);
+    expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+  });
+
   describe("for a returning visitor", () => {
     const session = {
       cityId: "london" as const, viewport: null, cameraProvenance: null, filters: seedCrawlState("").filters,
@@ -95,6 +120,31 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     afterEach(() => {
       vi.unstubAllGlobals();
       forgetLocation();
+    });
+
+    const viewKey = "map-resume:v2:london:view";
+    const view = {
+      version: 2, cityId: "london", cameraProvenance: { version: 1, source: "public-place" },
+      viewport: { center: [-0.105, 51.512], zoom: 15, pitch: 25, bearing: 5 },
+    };
+    it.each([
+      ["expired", { savedAt: Date.now() - MAP_RESUME_MAX_AGE_MS - 1 }],
+      ["future", { savedAt: Date.now() + MAP_RESUME_MAX_AGE_MS }],
+      ["wrong version", { version: 1 }],
+      ["wrong city", { cityId: "manchester" }],
+      ["non-numeric date", { savedAt: "123" }],
+      ["broken JSON", null],
+    ] as const)("ignores a rejected resume record (%s)", (_, change) => {
+      leave();
+      localStorage.setItem(viewKey, change ? JSON.stringify({ ...view, savedAt: Date.now(), ...change }) : "{");
+      runThemeInit("/map/london");
+      expect(document.documentElement.dataset.mapPreview).toBe("on");
+    });
+
+    it("turns the preview on for a phone whose map opens on London again from a tagged link", () => {
+      leave();
+      runThemeInit("/map", "?utm_source=x");
+      expect(document.documentElement.dataset.mapPreview).toBe("on");
     });
 
     it("keeps the answer withdrawn for other tabs when the location read came before the map's code", async () => {
@@ -135,9 +185,10 @@ describe("the pre-paint gate in public/theme-init.js", () => {
         leave();
         vi.restoreAllMocks();
       }],
-      ["a resumed camera", () => { leave(); localStorage.setItem("map-resume:v2:london:view", "{}"); }],
+      ["a resumed camera", () => { leave(); localStorage.setItem(viewKey, JSON.stringify({ ...view, savedAt: Date.now() })); }],
       ["a view this tab holds", () => { leave(); sessionStorage.setItem(TAB_VIEW_KEY, "{}"); }],
       ["a shared pub link", () => leave(), "?sel=venue-1"],
+      ["a tagged shared pub link", () => leave(), "?sel=venue-1&utm_source=x"],
       ["a desktop", () => { leave(); vi.stubGlobal("innerWidth", 1440); }],
       ["a short wide window", () => { leave(); vi.stubGlobal("innerWidth", 420); vi.stubGlobal("innerHeight", 360); }],
     ])("leaves it off for %s", (_label, arrange, search = "") => {
@@ -155,6 +206,13 @@ describe("the pre-paint gate in public/theme-init.js", () => {
         vi.stubGlobal("innerWidth", 1440);
         vi.stubGlobal("innerHeight", 900);
         localStorage.setItem("pubmax-theme", "light");
+      });
+
+      it("loads it on a desktop that opens on London again from a tagged link", () => {
+        leave();
+        keep();
+        expect(runThemeInit("/map", "?utm_source=x&ttclid=y")).toHaveProperty("__pubmaxLastMap.bearing", 0);
+        expect(document.documentElement.dataset.mapPreview).toBeUndefined();
       });
 
       it.each<[string, () => void]>([
@@ -177,6 +235,16 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     runThemeInit("/map");
     expect(localStorage.getItem("pubmax:map-opening-location:v1")).toBeNull();
     expect(document.documentElement.dataset.mapPreview).toBe("on");
+  });
+});
+
+describe("the early search gate in public/theme-init.js", () => {
+  it.each([
+    ["/map", "?igsh=x&msclkid=y", undefined],
+    ["/map", "?sel=venue-1&utm_source=x", "off"],
+  ])("on %s%s the mark is %s", (pathname, search, mark) => {
+    runThemeInit(pathname, search);
+    expect(document.documentElement.dataset.mapSearch).toBe(mark);
   });
 });
 
@@ -244,6 +312,28 @@ describe("MapOpeningPreview", () => {
       });
       expect(document.documentElement.dataset.mapPreview).toBe("done");
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds the document's map past the backstop while the app's map code downloads, until it fails", async () => {
+    // The document's map reveals priced pins first. Standing down before the app's map mounted left a bare skeleton.
+    vi.useFakeTimers();
+    const skeleton = Object.assign(document.createElement("main"), { className: "mapSkeleton" });
+    const failure = Object.assign(document.createElement("aside"), { className: "fairPintCard", role: "alert" });
+    document.body.append(skeleton);
+    try {
+      Object.assign(document.documentElement.dataset, { mapPreview: "on", mapBoot: "pubs" });
+      await mount();
+      await act(() => window.dispatchEvent(new Event(PINS_VISIBLE_EVENT)));
+      await act(() => vi.advanceTimersByTime(30_000));
+      expect(document.documentElement.dataset.mapBoot).toBe("pubs");
+      await act(async () => skeleton.after(failure));
+      expect(document.documentElement.dataset.mapBoot).toBeUndefined();
+    } finally {
+      skeleton.remove();
+      failure.remove();
+      delete document.documentElement.dataset.mapBoot;
       vi.useRealTimers();
     }
   });

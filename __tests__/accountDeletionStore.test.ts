@@ -90,6 +90,7 @@ function fakeDeps(): Fake {
     async clearPlanCovers(userId) {
       fake.planCoversCleared.push(userId);
     },
+    async clearRecapDrafts() {},
     releases: 0,
     releaseThrows: false,
     releaseAnswer: { ok: true, crews: 0, released: 0 },

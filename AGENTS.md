@@ -105,6 +105,7 @@ of these applied:
   change. Dismiss false ones with a reason. Stop when the checks are green on the latest commit. After three
   rounds of fixes, stop and question the approach before a fourth.
 - No `Co-Authored-By` agent trailer and no session link. Merges happen only on the captain's word.
+- Fold a stack of PRs into its bottom PR and queue that once: `docs/CI_RUNBOOK.md`, "Merge a stack in one queue run".
 
 ## Docs
 

@@ -16,8 +16,9 @@ import type { CrawlEnding, PlanMemberRole } from "@/lib/plan";
 import { isPlanId } from "@/lib/planId";
 import { DAY_MS } from "@/lib/dayMs";
 import { ACTIVE_PLAN_POST_MS, ACTIVE_PLAN_PRE_MS } from "@/lib/nightWindows";
+import { ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
 
-export const ACTIVE_PLAN_KEY = "pubmax_active_plan";
+export { ACTIVE_PLAN_KEY };
 const ACTIVE_PLAN_VERSION = 1 as const;
 
 // The plan is only "on tonight" for a bounded window around its start time

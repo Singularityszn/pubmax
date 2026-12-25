@@ -92,6 +92,7 @@ export type MapSearchSuggestProps = {
   mode?: "overlay" | "toolbar";
   cityId: CityId;
   query: string;
+  inputQuery?: string;
   onQueryChange: (query: string) => void;
   venues: Venue[];
   drinkCategory?: string;
@@ -146,7 +147,7 @@ export default function MapSearchSuggest({
   id, bindField, pendingEnter, openingMatches,
   mode = "overlay",
   cityId,
-  query,
+  query: mapQuery, inputQuery: query = mapQuery,
   onQueryChange,
   venues,
   drinkCategory,
@@ -160,8 +161,6 @@ export default function MapSearchSuggest({
   onSelectUkBasePub,
   onSelectPlace,
   onSelectCity, leaveMap, onFlyToArea,
-  // onSubmitQuery intentionally not used: zero-result Enter keeps the miss
-  // empty state open (hits use activate). Prop stays on the type for callers.
   onClose,
   priceResults = null,
 }: MapSearchSuggestProps) {
@@ -179,7 +178,7 @@ export default function MapSearchSuggest({
     if (active instanceof HTMLElement) active.blur();
   }, [mode]);
 
-  const deferredQuery = useDeferredValue(query);
+  const deferredQuery = useDeferredValue(mapQuery);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
   const [venueIndexLoading, setSearchIndexLoading] = useState(mode === "overlay");
   const [indexUnread, setIndexUnread] = useState(false);
@@ -227,6 +226,7 @@ export default function MapSearchSuggest({
     venue.id, mapSearchPintRank(venue.kind, mapSearchVerifiedPrice(venue)),
   ])), [venues]);
 
+  const opening = !searchIndex && deferredQuery === query ? openingMatches : undefined;
   const indexedResults = useMemo(
     () => {
       const cityOnlyIndex = {
@@ -244,10 +244,10 @@ export default function MapSearchSuggest({
           }).filter(
             (result) => result.kind === "venue",
           )
-        : deferredQuery === query && openingMatches ? openingMatches : [];
+        : opening ?? [];
       return [...cityResults, ...venueResults];
     },
-    [deferredQuery, drinkCategory, knownPintRanks, searchIndex, query, openingMatches],
+    [deferredQuery, drinkCategory, knownPintRanks, searchIndex, opening],
   );
   const newIndexedCities = useMemo(
     () => indexedResults.filter((result): result is Extract<MapSearchIndexResult, { kind: "city" }> => result.kind === "city"),
@@ -272,9 +272,7 @@ export default function MapSearchSuggest({
     [cityId, deferredQuery, venues, drinkCategory, localities, stations, places, includeLocalResults,
       ukBasePubs, venueIndexLoading, indexedResults, userLocation, mapCenter],
   );
-  // The map holds only the shards around its viewport, so a pub of this city
-  // the reader has not panned to comes from the index. It shares the Venues
-  // group's ranking with held pubs; other cities keep their own lane.
+  // Rank local index hits alongside held pubs, even outside the viewport.
   const { currentCityIndexedVenues, indexedVenues } = useMemo(() => {
     const localVenueIds = new Set(newSuggestions.pubs.map((pub) => pub.id));
     const venueResults = indexedResults.filter(
@@ -353,9 +351,7 @@ export default function MapSearchSuggest({
   }, [crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
 
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
-  // Panel stays present for a typed miss so the combobox never collapses into a
-  // silent empty state. Toolbar search still closes when focus deliberately
-  // leaves the search surface; overlay search remains open until Escape/X.
+  // Keep the panel open for a typed miss.
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
   const hasResults =
     nearby ||
@@ -454,8 +450,6 @@ export default function MapSearchSuggest({
   }, [ensureSearchIndex, id, retryNational]);
   useDismissOnEscape(mode === "toolbar" && showPanel, dismissToolbarResults, rootRef);
 
-  // Keep option indices aligned with FlatItem order (venues ahead of areas when
-  // the typed query matches pubs).
   let cursor = indexedCities.length;
   let areaStartIndex: number;
   let indexedVenueStartIndex: number;
@@ -640,7 +634,7 @@ export default function MapSearchSuggest({
           ) : null}
           <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults}
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
-          {priceResults}
+          {querySettled && priceResults}
           <div className="mapSearchSuggestScroll">
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               {indexedCities.length > 0 ? (
