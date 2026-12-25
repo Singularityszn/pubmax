@@ -179,6 +179,16 @@ describe("governed drink brand landings", () => {
     expect(model?.collectedAt).toBeNull();
   });
 
+  it.each([
+    ["peroni", "Peroni GF"],
+    ["coors", "Coors Light 4.2%"],
+    ["leffe-blonde", "Leffe"],
+    ["guinness", "Guinness Foreign Extra Stout"],
+  ])("does not price %s from a different or ambiguous menu entry", (id, pint_name) => {
+    const pub = venue("other", [priceRow({ pint_name })]);
+    expect(drinkBrandCandidateForVenue(pub, findDrinkBrandLandingBrand(id)!)).toBeNull();
+  });
+
   it("uses the newest price a pub's own page prints, not an older cheaper one", () => {
     const brand = findDrinkBrandLandingBrand("guinness")!;
     const pub = venue("updated", [priceRow({ price_gbp: 3.09, scraped_at_values: "2026-07-03T11:15:56.000Z" })]);

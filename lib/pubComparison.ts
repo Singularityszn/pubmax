@@ -1,5 +1,6 @@
 import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
-import { comparisonBeerName, namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
+import { comparisonBeerName } from "@/lib/beers";
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { isRecord } from "@/lib/isRecord";
@@ -131,7 +132,8 @@ function comparisonTextKey(value: string): string {
 }
 
 export function comparisonLabelKey(category: PubComparisonOrderLine["category"], label: string): string {
-  return comparisonTextKey(category === "beer" ? comparisonBeerName(label) : label);
+  const key = comparisonTextKey(category === "beer" ? comparisonBeerName(label) : label);
+  return category === "beer" && key === "greene king abbot ale" ? "abbot ale" : key;
 }
 
 export function parseComparisonVenueIds(value: unknown, allowEmpty = false): string[] | null {

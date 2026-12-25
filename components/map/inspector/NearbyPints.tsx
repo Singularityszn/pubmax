@@ -9,7 +9,8 @@ import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { formatPence } from "@/lib/formatGbp";
-import { comparisonBeerName, namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
+import { comparisonBeerName } from "@/lib/beers";
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import {
   comparisonDrinkKey, comparisonEvidenceEligible, PUB_COMPARISON_MAX_QUANTITY,
   type NearbyPubComparisonResult,

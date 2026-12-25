@@ -10,7 +10,7 @@ import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { drinkMeasureName, measureFromServingSize, measureNamedInDrinkText, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { comparisonBeerName } from "@/lib/namedComparisonDrinkKey";
+import { comparisonBeerName } from "@/lib/beers";
 import { drinkAgreementKey } from "@/lib/pintDropAgreement";
 import { isComparablePintServing, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { firstHttp } from "@/lib/httpUrl";

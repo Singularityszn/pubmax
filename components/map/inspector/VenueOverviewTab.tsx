@@ -1060,7 +1060,7 @@ export default function VenueOverviewTab({
 
   // The install ask waits for this (lib/priceAnswerMoment.ts). A mark in
   // sessionStorage, never a beacon.
-  const priceAnswered = overviewPriceAnswered(showsPriceSummary, priceLane);
+  const priceAnswered = (namedPintView && lensPriceShown) || overviewPriceAnswered(showsPriceSummary, priceLane);
   useEffect(() => {
     if (priceAnswered) markPriceAnswerMoment("venue-price");
   }, [priceAnswered]);

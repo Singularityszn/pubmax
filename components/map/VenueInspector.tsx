@@ -377,7 +377,7 @@ export default function VenueInspector({
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
   // A named pint has its own prices and history, even when this pub has no price for it.
-  const priceCategory = shareNamedBeer ? "beer" : drinkLensCategory;
+  const priceCategory = pubVenue && shareNamedBeer ? "beer" : drinkLensCategory;
   const shareLens = useMemo(
     () => venueShareLens({ experienceLens, drinkLensCategory, namedBeer: shareNamedBeer, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
     [experienceLens, drinkLensCategory, shareNamedBeer, shareDrinkLensSearch, lensPrice],

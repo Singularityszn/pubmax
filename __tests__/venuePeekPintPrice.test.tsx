@@ -285,19 +285,19 @@ describe("other action-card prices omit attribution", () => {
     expect(host.querySelector("small")?.textContent).toBe("Guinness, pint");
   });
 
-  it("does not substitute the pub’s cheaper beer for a missing favourite", async () => {
+  it("does not call a Camden Pale Ale a Camden Hells pint", async () => {
     const venue = {
       ...slimVenueToPin({
-        id: "favourite-miss", name: "The Test Arms", lat: 51.52, lng: -0.11,
-        borough: "Camden", cheapestPrice: 2.43, kind: "pub",
+        id: "favourite-miss", name: "The Scottish Stores", lat: 51.53, lng: -0.11,
+        borough: "Islington", cheapestPrice: 6.5, kind: "pub",
       }),
-      cheapestPint: "Bud Light", priceSource: "Menu", priceObservedAt: NOW,
+      cheapestPint: "Camden Pale Ale", priceSource: "Menu", priceObservedAt: NOW,
     };
     await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
-      venue, beer: { id: "guinness", label: "Guinness" }, checking: false, compact: false,
+      venue, beer: { id: "camden-hells", label: "Camden Hells" }, checking: false, compact: false,
     })));
-    expect(host.textContent).toBe("Guinness price unavailable");
-    expect(host.textContent).not.toContain("£2.43");
+    expect(host.textContent).toBe("Camden Hells price unavailable");
+    expect(host.textContent).not.toContain("£6.50");
   });
 
   it.each([true, false])("names the exact menu serving from the budget pin with compact=%s", async (compact) => {
