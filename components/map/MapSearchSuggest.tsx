@@ -53,7 +53,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { MapSearchVenueMeta } from "@/components/map/MapSearchPriceResults";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { Beer } from "@/lib/beers";
-import { canSuggestPints, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
+import { canSuggestPints, defaultSearchIndex, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
@@ -437,7 +437,7 @@ export default function MapSearchSuggest({
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
     query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
-    defaultItem: trimmed ? items[drinks.length] ?? (drinks.length === 1 ? items[0] : undefined) : undefined,
+    defaultItem: trimmed ? items[defaultSearchIndex(items.length, drinks.length)] : undefined,
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,

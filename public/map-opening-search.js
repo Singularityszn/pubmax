@@ -51,17 +51,19 @@
   const part = (selector) => document.querySelector(`.mapOpeningSearch ${selector}`);
   let timer;
   let active;
+  let submitAfterSearch = false;
 
   function say(message) {
     const status = part(".mapOpeningSearchStatus");
     if (status) status.textContent = message;
   }
 
-  function showMatches(matches, heading) {
-    const rows = matches.map((match) => {
+  function showMatches(matches, heading, defaultIndex = 0) {
+    const rows = matches.map((match, index) => {
       const row = document.createElement("li");
       const link = document.createElement("a");
       link.href = match.href;
+      if (index === defaultIndex) link.dataset.enter = "";
       const name = document.createElement("div");
       name.textContent = match.name;
       const location = [match.area, match.qualifier].filter(Boolean).join(" · ");
@@ -94,14 +96,18 @@
       const params = new URLSearchParams({ opening: "1", q: query });
       const response = await fetch(`/api/map-search?${params}`, { priority: "high", signal: request.signal });
       if (!response.ok) throw new Error("Search request failed");
-      const { results: matches, heading } = await response.json();
-      if (!request.signal.aborted) showMatches(matches, heading);
+      const { results: matches, heading, defaultIndex } = await response.json();
+      if (request.signal.aborted) return;
+      showMatches(matches, heading, defaultIndex);
+      if (submitAfterSearch && document.activeElement === part("input")) part("a[data-enter]")?.click();
+      submitAfterSearch = false;
     } catch {
       if (!request.signal.aborted) say("Search is unavailable. Try again.");
     }
   }
 
   function queryChanged() {
+    submitAfterSearch = false;
     clearTimeout(timer);
     active?.abort();
     part(".mapOpeningSearchResults")?.replaceChildren();
@@ -116,9 +122,12 @@
   document.addEventListener("submit", (event) => {
     if (event.target !== part("form")) return;
     event.preventDefault();
-    const first = part(".mapOpeningSearchResults a");
-    if (first) first.click();
-    else queryChanged();
+    const target = part("a[data-enter]");
+    if (target) target.click();
+    else if (!part(".mapOpeningSearchResults a")) {
+      queryChanged();
+      submitAfterSearch = true;
+    }
   });
   // `required` stops an empty Enter from reloading the map before this file is here.
   document.addEventListener("invalid", (event) => {

@@ -97,8 +97,9 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     mode: "overlay", query,
     // Drink suggestions already match the text in the field while the map catches up.
     querySettled: drinks.length > 0 || query === props.query,
-    searchIndexLoading: !field && !choosing && rows.length !== 1,
-    defaultItem: opening[0] ?? (query.trim() && drinks.length === 1 ? drinks[0] : undefined),
+    // Only the full index can rule out a pub or place outside London for a beer prefix.
+    searchIndexLoading: !field && !choosing && (drinks.length > 0 || opening.length !== 1),
+    defaultItem: opening[0],
     items: rows, itemKey: (row) => row.id, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (

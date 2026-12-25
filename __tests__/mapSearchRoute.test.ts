@@ -92,7 +92,9 @@ describe("GET /api/map-search", () => {
     });
     const { GET } = await import("@/app/api/map-search/route");
     const partial = await GET(new Request("http://localhost/api/map-search?opening=1&q=pravh"));
-    expect((await partial.json()).results).toEqual(expect.arrayContaining([
+    const prefix = await partial.json();
+    expect(prefix.results[prefix.defaultIndex]?.name).toBe("Pravha Arms");
+    expect(prefix.results).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: "Pravha" }),
       expect.objectContaining({ name: "Pravha Arms" }),
     ]));

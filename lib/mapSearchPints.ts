@@ -14,6 +14,11 @@ export function canSuggestPints({ cityId, includeLocalResults, drinkCategory, al
 
 const featured = BEERS.filter(({ id }) => id === "guinness" || id === "peroni");
 
+/** Enter prefers a place. A lone beer is a shortcut, several need a choice. */
+export function defaultSearchIndex(total: number, drinks: number): number {
+  return total > drinks ? drinks : total === 1 ? 0 : -1;
+}
+
 /** Exact beers get a price answer. Camden on its own is the place. */
 export function mapSearchPints(query: string): Beer[] {
   if (!query.trim()) return featured;
