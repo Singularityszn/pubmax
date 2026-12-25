@@ -4,13 +4,13 @@ import "server-only";
 // The figure is the one the pub's page shows. A stop whose prices could not
 // all be read carries none, so a failed read never becomes an estimate.
 
+import { askIntent } from "@/lib/ask/nearestPicks";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
 import type { AskToolContext, AskToolResult } from "@/lib/ask/toolContract";
 import type { AskDraftProposal, AskDraftStop } from "@/lib/ask/types";
 import type { CityId } from "@/lib/cities";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
-import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
@@ -18,6 +18,7 @@ import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { planAreaContains } from "@/lib/planAreaHours";
+import { planPriceLimits } from "@/lib/planPriceLimits";
 import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
@@ -29,12 +30,12 @@ type StopPint = Pick<AskDraftStop, "priceGbp" | "priceKind" | "drink">;
 type DraftContext = Pick<AskToolContext, "cityId" | "now">;
 
 const NO_PINT: StopPint = { priceGbp: null, priceKind: null, drink: null };
-/** "£30 each" or "£60 in total" is a budget for the night, not for a pint. */
-const NIGHT_BUDGET_RE = /\b(?:each|per\s+(?:person|head)|a\s+head|(?:in\s+)?total|altogether|all\s+in)\b/i;
 
-/** The most the ask says it will pay for one pint. An inferred limit ("somewhere cheap") is never stated back. */
-function askedPintLimit(query: string): number | undefined {
-  return NIGHT_BUDGET_RE.test(query) ? undefined : extractExplicitBudget(query);
+export function palDraftIntent(query: string, nearReader: boolean) {
+  const intent = askIntent(query, nearReader);
+  const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
+  if (pintCeiling === null && routeBudgetPence === null) return intent;
+  return { ...intent, maxPintPrice: pintCeiling ?? undefined };
 }
 
 async function stopPint(venue: ConciergeVenue, presence: PublicPricePresence, ctx: DraftContext): Promise<StopPint> {
@@ -103,7 +104,7 @@ export async function withDraftStops(result: AskToolResult, ctx: AskToolContext)
       return venue ? [{ venue, note }] : [];
     });
     if (route.length !== draft.stopIds.length) return result;
-    const pintLimitGbp = askedPintLimit(draft.query);
+    const pintLimitGbp = planPriceLimits(draft.query).pintCeiling ?? undefined;
     const full: AskDraftProposal = { ...draft, stops: await draftStops(route, ctx), ...draftPlanArea(draft.query, ctx.cityId, route.map(({ venue }) => venue)), ...(pintLimitGbp !== undefined ? { pintLimitGbp } : {}) };
     return { ...result, proposals: result.proposals.map((proposal) => (proposal === draft ? full : proposal)) };
   } catch {

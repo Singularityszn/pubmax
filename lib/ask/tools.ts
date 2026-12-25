@@ -12,7 +12,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
-import { withDraftStops } from "@/lib/ask/palDraftStops.server";
+import { palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -829,7 +829,7 @@ async function toolProposePlan(
   const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
   try {
-    const intent = askIntent(query, Boolean(reader));
+    const intent = palDraftIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("propose_plan", intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;

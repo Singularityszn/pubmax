@@ -18,6 +18,7 @@ import { palDraftStops, palDraftSummary, undoPalDraft } from "@/lib/palDraft";
 import { requestPalDraftSwap, type PalDraftConversation } from "@/lib/palDraftSwap";
 import { resolvePalVenueOpenTarget } from "@/lib/palOpenVenue";
 import { planPalRouteHandoffHref } from "@/lib/planOccasion";
+import { planPriceLimits } from "@/lib/planPriceLimits";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { venueTableRequestUrl } from "@/lib/venueMapUrl";
 
@@ -27,6 +28,8 @@ type Notice = { tone: "status" | "alert"; message: string; needsSignIn?: boolean
 
 function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonly AskDraftStop[] }) {
   const { pintsGbp, unpriced, walkMinutes, overLimit } = palDraftSummary(stops, draft.pintLimitGbp);
+  const { routeBudgetPence } = planPriceLimits(draft.query);
+  const overBudget = routeBudgetPence !== null && pintsGbp !== null && Math.round(pintsGbp * 100) > routeBudgetPence;
   return (
     <div className="palDraftSummary">
       {pintsGbp !== null || walkMinutes !== null ? (
@@ -34,6 +37,9 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
           {pintsGbp !== null ? <span><b>{formatGbp(pintsGbp)}</b> for one pint at each stop</span> : null}
           {walkMinutes !== null ? <span><b>{walkMinutes} min</b> walking in total</span> : null}
         </p>
+      ) : null}
+      {routeBudgetPence !== null ? (
+        <p>{overBudget ? "This draft is over your" : "Plan will check your"} {formatGbp(routeBudgetPence / 100)} budget for the whole route.</p>
       ) : null}
       {unpriced > 0 ? <p>{unpriced === 1 ? "1 stop has" : `${unpriced} stops have`} no price yet.</p> : null}
       {draft.pintLimitGbp !== undefined && overLimit > 0 ? (

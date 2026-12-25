@@ -12,6 +12,8 @@ vi.mock("@/lib/communityPriceStore", async (load) => {
 
 import { POST } from "@/app/api/pub-pal/chat/route";
 import type { AskDraftProposal } from "@/lib/ask/types";
+import { swapDraftStop } from "@/lib/ask/palDraftSwap.server";
+import { runAskTool } from "@/lib/ask/tools";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { palDraftAttempts, palPlanDraftFor } from "@/lib/palPlanHandoff";
@@ -37,6 +39,25 @@ describe("one stop of a Pal draft", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     priceReads.degraded = false;
+  });
+
+  it("keeps the route budget separate from the pint limit, including a swap", async () => {
+    const query = "Plan a pub crawl with 3 pubs in Camden tonight under £6";
+    const ctx = { cityId: "london", query, skipModel: true } as const;
+    const propose = async (words: string) => {
+      const result = await runAskTool("propose_plan", { query: words }, { ...ctx, query: words });
+      return result.proposals.find((option) => option.kind === "draft_plan");
+    };
+    const draft = await propose(query);
+    expect(draft?.stops).toHaveLength(3);
+    expect(draft?.pintLimitGbp).toBeUndefined();
+    expect(draft?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
+    const { proposals: [swap] } = await swapDraftStop({ stopIds: draft!.stopIds, stopIndex: 1, avoidIds: [] }, ctx);
+    expect(swap?.stops).toHaveLength(3);
+    expect(swap?.stops?.[1]?.note).not.toMatch(/within budget/i);
+
+    const pint = await propose(query + " per pint");
+    expect(pint?.pintLimitGbp).toBe(6);
   });
 
   it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {
