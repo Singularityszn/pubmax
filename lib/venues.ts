@@ -24,7 +24,7 @@ import {
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
 import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
 import { WALK_KMH } from "@/lib/routeLegs";
@@ -566,8 +566,8 @@ function splitList(value: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-export function formatPrice(value: number | null): string {
-  return typeof value === "number" ? formatGbp(value) : "No price";
+export function formatPrice(value: number | null, currency: PriceCurrency = "GBP"): string {
+  return typeof value === "number" ? formatMoney(value, currency) : "No price";
 }
 
 function normaliseVenueKeyPart(value: string): string {

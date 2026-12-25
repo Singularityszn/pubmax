@@ -56,6 +56,23 @@ describe("UK base shards", () => {
 });
 
 describe("UK base rows", () => {
+  it("reads an ie flag as an Irish venue priced in euros", () => {
+    const pubs = parseUkBaseShard({
+      version: 1,
+      cell: "53.25_-6.25",
+      pubs: [
+        ["n1", "The Anchor", "1 Dock Road", 51.5, -0.1, ""],
+        ["r3", "The Brazen Head", "Bridge Street, Dublin", 53.34, -6.27, "", "ie"],
+        ["r4", "Dublin Bar", "1 Main Street, Dublin", 53.35, -6.28, "", "bar", "ie"],
+      ],
+    });
+    expect(pubs.map((pub) => [pub.id, pub.kind, pub.currency])).toEqual([
+      ["venue-uk-n1", "pub", undefined],
+      ["venue-ie-r3", "pub", "EUR"],
+      ["venue-ie-r4", "bar", "EUR"],
+    ]);
+  });
+
   it("never calls a bar a pub in the map list", () => {
     const model = buildUkBasePubListModel(
       [

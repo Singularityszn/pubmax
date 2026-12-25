@@ -54,6 +54,7 @@ import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
@@ -62,7 +63,7 @@ import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
-import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
+import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
@@ -256,7 +257,8 @@ function basePubVenue({ id, name, address, lat, lng, kind }: UkBasePub, page: Se
   return { ...slimVenueToPin({ id, name, lat, lng, kind, borough: page.borough ?? "", cheapestPrice: null }), address, locality: page.town };
 }
 
-async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, page?: SearchPubPage) {
+async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>> | { status: "ready" | "empty" | "unavailable"; rows: UkPriceBundleRow[] }, page?: SearchPubPage) {
+  const currency = pub.currency ?? "GBP";
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const priceLink = pubPriceLink(prices);
   const pint = pub.listedPint;
@@ -278,7 +280,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
-            <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} stored={storedPint(
+            <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (
@@ -300,7 +302,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         <NextPubs borough={page?.borough} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubDeals venueId={pub.id} />
-        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor />
+        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}
@@ -385,7 +387,10 @@ async function pubSearchDetails(venue: Venue, location: string) {
 }
 
 const basePubPrices = cache(async (pub: UkBasePub) => {
-  const [prices, sent] = await Promise.all([ukPriceBundleRowsFor(pub.id), sentPrices(pub.id)]);
+  const [prices, sent] = await Promise.all([
+    isIrelandBaseId(pub.id) ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id),
+    sentPrices(pub.id),
+  ]);
   return { ...prices, rows: withPubSentRows(pub, prices.rows, sent) };
 });
 const basePint = cache(shownBasePint);
@@ -411,7 +416,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const drinks = [...beers, ...menuExamples(rows)];
   const shown = listedPintShown(pint, read);
   const listed = shown
-    ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
+    ? ` Listed pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
   return {
     title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })
       : `${pub.name}, ${area} ${postcode} | Pint & drink prices`,

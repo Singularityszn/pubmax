@@ -2,7 +2,7 @@ import { drinkNounInSentence } from "@/lib/drinkBrands";
 import type { MapListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { pintCapQualification, type PintCapQualification } from "@/lib/pintCapMatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { formatGbp, formatPence } from "@/lib/formatGbp";
+import { formatGbp, formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
@@ -402,7 +402,7 @@ function sortMapVenueListRowsCheapest(
  * with it.
  */
 function figureRank(row: LogNearbyCandidate): number {
-  return row.priceLabel.includes("£") ? 0 : 1;
+  return row.priceLabel.includes("£") || row.priceLabel.includes("€") ? 0 : 1;
 }
 
 /** The cheapest order between two priced entries: price, then name, then id. */
@@ -462,8 +462,8 @@ export function buildUkBasePubListModel(
     return {
       id: pub.id,
       name: pub.name,
-      priceLabel: pint ? formatPence(pint[0]) : pub.mapEstimateLabel ?? `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
-      rankGbp: pint ? pint[0] / 100 : null,
+      priceLabel: pint ? formatMoneyPence(pint[0], pub.currency ?? "GBP") : pub.mapEstimateLabel ?? `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
+      rankGbp: pint ? poundFigureFor(pub.id, pint[0] / 100) : null,
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,
     };

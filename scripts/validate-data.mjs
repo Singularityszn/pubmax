@@ -1989,17 +1989,26 @@ const UK_PLACE_INDEX_FILE = "places.json";
 const UK_BASE_OVERVIEW_FILE = "overview.json";
 const UK_PLACE_INDEX_BUDGET_BYTES = 512 * 1024;
 const UK_BASE_ID_PREFIX = "venue-uk-";
+const IE_BASE_ID_PREFIX = "venue-ie-";
+
+// The flags after the six base fields: "bar" where OSM states a bar, then "ie"
+// for a pub in the Republic of Ireland.
+function ukBaseRowFlagsAreValid(flags) {
+  const known = ["bar", "ie"];
+  return flags.length <= 2 && flags.every((flag, index) => known.includes(flag) && flags.indexOf(flag) === index &&
+    (index === 0 || known.indexOf(flags[index - 1]) < known.indexOf(flag)));
+}
 
 function isUkBaseRow(row) {
   return (
     Array.isArray(row) &&
-    (row.length === 6 || (row.length === 7 && row[6] === "bar")) &&
+    ukBaseRowFlagsAreValid(row.slice(6)) &&
     typeof row[0] === "string" &&
     row[0].length > 0 &&
     // "" is an unnamed pub, decoded by lib/ukBasePubs.ts without inventing a name.
     // A bar always carries the name OSM gave it.
     typeof row[1] === "string" &&
-    (row[1].length > 0 || row[6] !== "bar") &&
+    (row[1].length > 0 || !row.slice(6).includes("bar")) &&
     typeof row[2] === "string" &&
     Number.isFinite(row[3]) &&
     Number.isFinite(row[4]) &&
@@ -2265,7 +2274,7 @@ function isMalformedUkBaseEstimate(estimate, basis, computedAt) {
 
 function validateUkBasePubIdentity(shard, row, ids, curatedVenueIds) {
   const errors = [];
-  const id = `${UK_BASE_ID_PREFIX}${row[0]}`;
+  const id = `${row.slice(6).includes("ie") ? IE_BASE_ID_PREFIX : UK_BASE_ID_PREFIX}${row[0]}`;
   if (ids.has(id)) errors.push(`duplicate base id "${id}"`);
   ids.add(id);
   if (row[5] && !curatedVenueIds.has(row[5])) {

@@ -8,6 +8,7 @@ import VenuePriceField from "../VenuePriceField";
 import HeldPriceCard, { focusAfterRemove } from "../HeldPriceCard";
 import type { HeldPriceHere } from "../useHeldPrice";
 import type { DrinkCategory } from "@/lib/drinks";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import { trackEvent } from "@/lib/analytics";
 import { HELD_PRICE_BLOCKED_LINE, HELD_PRICE_INVITE_LINE, holdPrice } from "@/lib/heldPrice";
 import { haptic } from "@/lib/nativeHaptics";
@@ -22,6 +23,7 @@ export default function VenuePriceSignInGate({
   held,
   owner,
   returnTo,
+  currency = "GBP",
 }: {
   venueName: string;
   venueId: string;
@@ -32,6 +34,7 @@ export default function VenuePriceSignInGate({
   /** An account with no handle yet, or null for a guest. */
   owner: string | null;
   returnTo: string;
+  currency?: PriceCurrency;
 }) {
   const [price, setPrice] = useState("");
   const [blocked, setBlocked] = useState(false);
@@ -73,12 +76,13 @@ export default function VenuePriceSignInGate({
       </h3>
       {loading ? null : (
         <>
-          {held ? <HeldPriceCard key={held.id} held={held} returnTo={returnTo} focusOnShow={justSaved} onRemove={focusAfterRemove} /> : null}
+          {held ? <HeldPriceCard key={held.id} held={held} returnTo={returnTo} focusOnShow={justSaved} onRemove={focusAfterRemove} currency={currency} /> : null}
           {saved ? null : (
             <>
               <VenuePriceField
                 category={category}
                 venueName={venueName}
+                currency={currency}
                 value={price}
                 errorId={price && !result.ok ? "draftPriceError" : undefined}
                 onChange={(value) => {

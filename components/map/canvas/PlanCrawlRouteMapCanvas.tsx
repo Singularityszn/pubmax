@@ -9,7 +9,7 @@ import { followMapPixelRatio, mapPixelRatio } from "@/components/map/canvas/webg
 import {
   MAP_STYLES,
   LONDON_VIEW,
-  UK_BOUNDS,
+  UK_AND_IRELAND_BOUNDS,
   OSM_ATTRIBUTION,
 } from "@/components/map/canvas/tokens";
 import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
@@ -95,7 +95,7 @@ export default function PlanCrawlRouteMapCanvas({
       zoom: LONDON_VIEW.zoom,
       pitch: PREVIEW_PITCH,
       bearing: PREVIEW_BEARING,
-      maxBounds: UK_BOUNDS,
+      maxBounds: UK_AND_IRELAND_BOUNDS,
       pixelRatio: mapPixelRatio(),
       attributionControl: { compact: true, customAttribution: OSM_ATTRIBUTION },
       interactive: false,

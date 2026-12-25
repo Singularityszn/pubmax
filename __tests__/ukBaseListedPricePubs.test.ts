@@ -49,6 +49,20 @@ describe("listed prices on UK base pubs", () => {
     }
     expect(ukBaseListedPintsMatchShard({ n42: [-1, ""] }, [["n42"]])).toBe(false);
   });
+  it("shows an Irish base pub listed price in euros without a UK band", () => {
+    const pubs = parseUkBaseShard({
+      pubs: [["r9", "The Brazen Head", "Bridge Street, Dublin", 53.34, -6.27, "", "ie"]],
+      listedPints: { r9: [550, "2026-12-25"] },
+    });
+    expect(pubs[0]).toMatchObject({ id: "venue-ie-r9", currency: "EUR", listedPint: [550, "2026-12-25"] });
+    const feature = ukBasePubsToGeoJSON(pubs).features[0];
+    expect(feature?.properties).toMatchObject({ listedPriceLabel: "€5.50", listedPriceEur: 5.5 });
+    expect(feature?.properties).not.toHaveProperty("listedPriceBucket");
+    expect(feature?.properties).not.toHaveProperty("listedPriceGbp");
+    expect(buildUkBasePubListModel(pubs, [-6.27, 53.34]).rows[0]).toMatchObject({ priceLabel: "€5.50", rankGbp: null });
+    expect(ukBasePubsForDrawableVenues(pubs, new Set(), 6)).toEqual([]);
+  });
+
   it("validates the listed pint the parser paints on an unnamed base pub", () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     const shard = {

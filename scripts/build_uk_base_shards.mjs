@@ -59,7 +59,7 @@
 //
 // Run: node scripts/build_uk_base_shards.mjs   (wired into `npm run build`)
 
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
@@ -107,6 +107,9 @@ const DRINK_PACK_PATH = path.join(
   "uk_osm_venues_drink.json",
 );
 const OUT_DIR = path.join(ROOT, "public", "data", SHARD_DIR_NAME);
+const IE_PUBS_PATH = path.join(ROOT, "data", "osm", "ie", "ie_osm_pubs.json");
+const IE_BARS_PATH = path.join(ROOT, "data", "osm", "ie", "ie_osm_bars.json");
+const IE_BATCH_DIR = path.join(ROOT, "data", "ie_prices", "batches");
 const LONDON_SLIM_PATH = path.join(ROOT, "public", "data", "venues_slim.json");
 const LONDON_VENUE_ALIASES_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
 const LONDON_DATASET_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
@@ -170,16 +173,75 @@ function isRenderableUnnamedPub(pub) {
  * One shard row: `[osmRef, name, address, lat, lng, curatedVenueId]`, plus
  * `"bar"` where OSM states a bar. A pub row stays six elements long.
  */
-function toRow(pub, curatedVenueId, kind = "pub") {
+function toRow(pub, curatedVenueId, kind = "pub", country = "uk") {
   const row = [
-    compactOsmRef(pub.osmId),
+    typeof pub.ref === "string" && pub.ref ? pub.ref : compactOsmRef(pub.osmId),
     publishedOsmName(pub),
     typeof pub.address === "string" ? pub.address.trim() : "",
     round5(pub.lat),
     round5(pub.lng),
     curatedVenueId,
   ];
-  return kind === "bar" ? [...row, "bar"] : row;
+  if (kind === "bar") row.push("bar");
+  if (country === "ie") row.push("ie");
+  return row;
+}
+
+function rowIsIreland(row) {
+  return Array.isArray(row) && row.slice(6).includes("ie");
+}
+
+async function readIrelandPriceRows() {
+  const byVenue = new Map();
+  let files = [];
+  try {
+    files = (await readdir(IE_BATCH_DIR)).filter((name) => /^\d{4}-\d{2}-\d{2}(?:-[a-z0-9-]+)?\.jsonl$/.test(name)).sort();
+  } catch {
+    return byVenue;
+  }
+  for (const name of files) {
+    const text = await readFile(path.join(IE_BATCH_DIR, name), "utf8");
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      const row = JSON.parse(line);
+      const price = typeof row?.priceEur === "number" ? row.priceEur : row?.priceGbp;
+      if (typeof row?.venueId !== "string" || typeof price !== "number") continue;
+      const rows = byVenue.get(row.venueId) ?? [];
+      rows.push({
+        venueId: row.venueId,
+        name: row.name ?? null,
+        category: row.category,
+        priceGbp: price,
+        lane: "site-harvest",
+        standing: "listed",
+        sourceUrl: row.sourceUrl,
+        publisher: row.host ?? null,
+        observedAt: row.observedAt,
+        basis: null,
+        sampleSize: null,
+        ...(row.drinkLabel ? { drinkLabel: row.drinkLabel } : {}),
+        ...(row.servingSize ? { servingSize: row.servingSize } : {}),
+      });
+      byVenue.set(row.venueId, rows);
+    }
+  }
+  return byVenue;
+}
+
+/**
+ * Irish pubs and bars with their listed prices. The total base budget is fixed:
+ * every Irish pub joins, and only priced Irish bars join beside them so the
+ * pack stays under the 5 MiB ceiling.
+ */
+async function readIrelandVenues() {
+  const iePubsPack = JSON.parse(await readFile(IE_PUBS_PATH, "utf8").catch(() => "{}"));
+  const ieBarsPack = JSON.parse(await readFile(IE_BARS_PATH, "utf8").catch(() => "{}"));
+  const iePriceRows = await readIrelandPriceRows();
+  const iePubs = (Array.isArray(iePubsPack?.pubs) ? iePubsPack.pubs : []).filter(isRenderablePub);
+  const ieBars = (Array.isArray(ieBarsPack?.bars) ? ieBarsPack.bars : [])
+    .filter(isRenderablePub)
+    .filter((bar) => iePriceRows.has(`venue-ie-${compactOsmRef(bar.osmId)}`));
+  return { iePubs, ieBars, iePriceRows, ieExportedAt: iePubsPack.exportedAt ?? null };
 }
 
 function ownerKey(source, id) {
@@ -394,6 +456,7 @@ async function main() {
       `${DRINK_PACK_PATH} has no bars - refresh it with npm run fetch:uk-venues`,
     );
   }
+  const { iePubs, ieBars, iePriceRows, ieExportedAt } = await readIrelandVenues();
 
   const { owners: curatedVenueOwners, ownersByOsmId, curatedVenues, londonVenues, excludedOsmIds } =
     await loadCuratedVenueOwners();
@@ -471,20 +534,24 @@ async function main() {
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }
+  for (const pub of iePubs) addRow(pub, toRow(pub, "", "pub", "ie"));
+  for (const bar of ieBars) addRow(bar, toRow(bar, "", "bar", "ie"));
 
   const previousRows = await readPublishedRows();
   const nextRows = [...cells.values()].flatMap((cell) => cell.rows);
-  const aliasPlan = previousRows
+  const previousUkRows = previousRows ? previousRows.filter((row) => !rowIsIreland(row)) : null;
+  const nextUkRows = nextRows.filter((row) => !rowIsIreland(row));
+  const aliasPlan = previousUkRows
     ? await planUkBaseVenueIdAliases(
         ROOT,
-        previousRows,
-        nextRows,
+        previousUkRows,
+        nextUkRows,
         new Set(curatedVenues.map((venue) => venue.id)),
         twins,
       )
     : { superseded: [], retired: [], doc: null };
   const joinedPlan = planUkBaseJoinedIds(
-    nextRows,
+    nextUkRows,
     new Map(curatedVenues.map((venue) => [venue.id, venue])),
     await venueAliasPairs(ROOT, aliasPlan.doc?.aliases),
   );
@@ -512,11 +579,13 @@ async function main() {
       const cell = pending.pop();
       const key = cellKey(cell.latIndex, cell.lonIndex, cell.grid);
       cell.rows.sort((a, b) => a[3] - b[3] || a[4] - b[4] || String(a[0]).localeCompare(String(b[0])));
-      const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, sourceName, address, lat, lng, curatedVenueId]) => {
-        const prices = ukBasePriceRows(
-          { id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId },
-          (venueId) => listedRows.get(venueId) ?? [],
-        );
+      const listedPints = Object.fromEntries(cell.rows.flatMap((row) => {
+        const [ref, sourceName, address, lat, lng, curatedVenueId] = row;
+        const isIe = rowIsIreland(row);
+        const id = isIe ? `venue-ie-${ref}` : `venue-uk-${ref}`;
+        const prices = isIe
+          ? iePriceRows.get(id) ?? []
+          : ukBasePriceRows({ id, sourceName, address, lat, lng, curatedVenueId }, (venueId) => listedRows.get(venueId) ?? []);
         const pint = currentBaseListedPint(prices);
         return pint ? [[ref, encodeUkBaseListedPint(Math.round(pint.priceGbp * 100), priceRowReadDay({ scraped_at_values: pint.observedAt }))]] : [];
       }));
@@ -566,7 +635,7 @@ async function main() {
       });
     }
 
-    const reviewedKeys = curatedReviewedPriceKeys(nextRows.map(([ref, sourceName, address, lat, lng, curatedVenueId]) => ({
+    const reviewedKeys = curatedReviewedPriceKeys(nextUkRows.map(([ref, sourceName, address, lat, lng, curatedVenueId]) => ({
       id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId,
     })), (id) => listedRows.get(id) ?? []);
     await writeFile(path.join(stagedDir, "curated-reviewed-keys.json"), JSON.stringify(reviewedKeys));
@@ -579,10 +648,15 @@ async function main() {
       generatedFrom: {
         fetchedAt: pack.fetchedAt ?? null,
         barsFetchedAt: drinkPack.fetchedAt ?? null,
-        count: mergedPubRows.length + renderableUnnamed.length + renderableBars.length,
+        count: mergedPubRows.length + renderableUnnamed.length + renderableBars.length + iePubs.length + ieBars.length,
         pubs: mergedPubRows.length,
         unnamed: renderableUnnamed.length,
         bars: renderableBars.length,
+        ireland: {
+          pubs: iePubs.length,
+          bars: ieBars.length,
+          exportedAt: ieExportedAt,
+        },
       },
       shards,
     });
@@ -609,7 +683,7 @@ async function main() {
         `  curated owners ...... ${matchedOwners}`,
         `  unusable (dropped) .. ${skipped}`,
         `  osm twins merged .... ${twins.size}`,
-        `  shipped ............. ${mergedPubRows.length} pubs, ${renderableUnnamed.length} unnamed pubs, ${renderableBars.length} bars`,
+        `  shipped ............. ${mergedPubRows.length} pubs, ${renderableUnnamed.length} unnamed pubs, ${renderableBars.length} bars, ${iePubs.length} Ireland pubs, ${ieBars.length} Ireland bars`,
         `  cells split ......... ${splitCells}`,
         `  manifest ............ ${formatBytes(publication.manifestBytes)} (deferred until the zoom gate)`,
         `  shards total ........ ${formatBytes(totalBytes)}`,

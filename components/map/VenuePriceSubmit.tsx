@@ -29,9 +29,10 @@ import {
   NON_PINT_PRICE_REACH_LINE,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
-import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
+import { formatPriceGbp, QUICK_ADD_PRICES_EUR, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
+import { currencySymbol, type PriceCurrency } from "@/lib/formatGbp";
 import { formatPrice } from "@/lib/venues";
 import { submittedMeasureFor, submittedReachNote, stampReach } from "./venuePriceSubmitLogic";
 import VenuePriceField from "./VenuePriceField";
@@ -93,6 +94,7 @@ type VenuePriceSubmitProps = {
   /** The venue's price on record, used to lead the quick-tap chips. */
   baselinePriceGbp?: number | null;
   replaceEstimate?: boolean;
+  currency?: PriceCurrency;
   /**
    * Epoch ms of the venue's latest Pint Drop, from the SAME unmerged drop
    * signal mergeCommunityPriceSignals consults - a drop newer than the map
@@ -143,13 +145,15 @@ type VenuePriceSubmitProps = {
 function NonPintReceipt({
   priceGbp,
   measureName,
+  currency,
 }: {
   priceGbp: number;
   measureName: string;
+  currency: PriceCurrency;
 }) {
   return (
     <>
-      <strong className="vpsubStampPrice">{formatPrice(priceGbp)}</strong>
+      <strong className="vpsubStampPrice">{formatPrice(priceGbp, currency)}</strong>
       <span className="vpsubStampMeta">
         {[measureName, "On this pub’s page"].filter(Boolean).join(" · ")}
       </span>
@@ -174,6 +178,7 @@ export default function VenuePriceSubmit({
   communityPrices,
   baselinePriceGbp = null,
   replaceEstimate = false,
+  currency = "GBP",
   latestPintDropAt = null,
   mapReach = "paint",
   focusRequest = 0,
@@ -349,7 +354,7 @@ export default function VenuePriceSubmit({
     measure: submittedMeasure,
   };
   const pintOnRecord = lastPriceHere({ ...priceContext, latestGbp: undefined });
-  const quickPrices = mergePriceChips(QUICK_ADD_PRICES_GBP, pintOnRecord).slice(0, 3);
+  const quickPrices = mergePriceChips(currency === "EUR" ? QUICK_ADD_PRICES_EUR : QUICK_ADD_PRICES_GBP, pintOnRecord).slice(0, 3);
   const recordChipGbp = pintOnRecord !== null && Number.isFinite(pintOnRecord) && pintOnRecord > 0
     ? Number(formatPriceGbp(pintOnRecord)) : null;
   const lastPriceGbp = lastPriceHere({ ...priceContext, latestGbp: stamped?.priceGbp });
@@ -549,10 +554,10 @@ export default function VenuePriceSubmit({
           {logged.missionReceipt ? (
             <strong className="vpsubStampPrice">{logged.missionReceipt.line}</strong>
           ) : logged.nonPint ? (
-            <NonPintReceipt {...logged.nonPint} />
+            <NonPintReceipt {...logged.nonPint} currency={currency} />
           ) : stamped ? (
             <>
-              <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp)}</strong>
+              <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp, currency)}</strong>
               <span className="vpsubStampMeta">
                 {stampStanding}
               </span>
@@ -710,6 +715,7 @@ export default function VenuePriceSubmit({
       <VenuePriceField
         category={category}
         venueName={venueName}
+        currency={currency}
         inputRef={priceInputRef}
         pending={requestPending}
         value={price}
@@ -723,7 +729,7 @@ export default function VenuePriceSubmit({
         }}
       />
       {farAskShown ? (
-        <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
+        <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} currency={currency} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}
       {logged?.category === category && logged.pointsEarned ? (
         <p className="vpsubPointsToast" role="status">
@@ -749,7 +755,7 @@ export default function VenuePriceSubmit({
                     enterPrice(formatPriceGbp(value));
                   }}
                 >
-                  {formatPrice(value)}
+                  {formatPrice(value, currency)}
                   {isRecord ? (
                     <span className="vpsubQuickTag">on record</span>
                   ) : null}
@@ -774,7 +780,7 @@ export default function VenuePriceSubmit({
       {receipt ? null : (
         <p className="vpsubNote">
           {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
-          Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
+          Up to {currencySymbol(currency)}{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.
         </p>
       )}

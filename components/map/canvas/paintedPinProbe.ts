@@ -1,6 +1,6 @@
 import type * as maplibregl from "maplibre-gl";
 
-import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
+import { IE_BASE_ID_PREFIX, UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import { readMinPrice } from "@/lib/donutClusterGeometry";
 import { lngLatOf } from "@/lib/geo";
 import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
@@ -140,7 +140,7 @@ function ukBaseIdFromFeature(feature: maplibregl.MapGeoJSONFeature): string | nu
   const props = feature.properties;
   if (!props || feature.geometry?.type !== "Point") return null;
   const { id, name } = props;
-  if (typeof id !== "string" || !id.startsWith(UK_BASE_ID_PREFIX) || id.length <= UK_BASE_ID_PREFIX.length) return null;
+  if (typeof id !== "string" || (!id.startsWith(UK_BASE_ID_PREFIX) && !id.startsWith(IE_BASE_ID_PREFIX)) || id.length <= 10) return null;
   if (typeof name !== "string" || name.length === 0) return null;
   const lngLat = lngLatOf(feature.geometry.coordinates);
   return lngLat && lngLat.every(Number.isFinite) ? id : null;
@@ -162,7 +162,7 @@ function hasFreshPrice(kind: PaintedMapTapPoint["kind"], target: NonNullable<Ret
   const properties = target.feature.properties;
   return kind === "pin" && target.kind === "pub" && properties?.aging !== true &&
     properties?.estimated !== true && typeof properties?.priceLabel === "string" &&
-    /^£\d+(?:\.\d{2})?(?: |$)/.test(properties.priceLabel);
+    /^[£€]\d+(?:\.\d{2})?(?: |$)/.test(properties.priceLabel);
 }
 
 function paintedMapTapPoints(

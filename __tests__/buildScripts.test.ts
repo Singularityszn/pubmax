@@ -55,6 +55,7 @@ describe("build scripts", () => {
     const steps = [
       "prepare:maplibre-worker",
       "build:uk-price-index",
+      "build:ie-price-bundle",
       "build:places-enrichment",
       "build:slim",
       "build:nonbeer-listed-index",

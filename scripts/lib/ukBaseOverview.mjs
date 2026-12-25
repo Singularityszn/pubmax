@@ -74,6 +74,9 @@ export function buildUkBaseOverview(manifest, shards, sources) {
       }
       representative ??= row;
       rows += 1;
+      // Ireland uses EUR, and the overview bubble formatter prints pounds. Leave
+      // its bubbles as counts until the bubble format carries a currency.
+      if (Array.isArray(row) && row.slice(6).includes("ie")) continue;
       const pint = shard.listedPints?.[row[0]];
       if (!isUkBaseListedPint(pint) || sources.closedIds.has(row[0]) || sources.closedIds.has(row[5])) continue;
       priced += 1;

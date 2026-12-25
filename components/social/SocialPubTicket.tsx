@@ -3,7 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import PriceBadge from "@/components/PriceBadge";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { SocialPostDTO } from "@/lib/socialPosts";
@@ -31,8 +31,8 @@ export default function SocialPubTicket({ post, onMedia = false }: { post: Socia
         {area ? <small>{area.name}</small> : null}
       </span>
       {price ? (
-        <PriceBadge size="compact" band={price.estimated ? null : priceBand(price.priceGbp, priceBandAreaForVenue(post.venueId))}>
-          {formatGbp(price.priceGbp)}
+        <PriceBadge size="compact" band={price.estimated || currencyForVenueId(post.venueId) === "EUR" ? null : priceBand(price.priceGbp, priceBandAreaForVenue(post.venueId))}>
+          {formatMoney(price.priceGbp, currencyForVenueId(post.venueId))}
         </PriceBadge>
       ) : null}
       <span className="socialPubTicket__go" aria-hidden="true"><ArrowRight size={18} /></span>
