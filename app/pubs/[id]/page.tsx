@@ -571,6 +571,10 @@ function MoreActions({ venue }: { venue: Venue }) {
   return isPubVenueKind(venue.kind) ? <LinkedDetails className="pubPage__group" summary="More actions">{actions}</LinkedDetails> : actions;
 }
 
+function OwnerDoor({ venue }: { venue: Venue }) {
+  return isPubVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} /> : null;
+}
+
 async function renderPub(venue: Venue) {
   const shown = shownPint(venue.id);
   const nearby = nearbyPubs(venue);
@@ -725,8 +729,8 @@ async function renderPub(venue: Venue) {
           <AddToThisPub venueId={venue.id} venueName={venue.name}>
             {isPub ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
             {isPublicRankablePub(venue) ? <NoiseNote key={venue.id} venueId={venue.id} venueName={venue.name} /> : null}
-            <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
           </AddToThisPub>
+          <OwnerDoor venue={venue} />
         </div>
       </div>
     </main></PubVisitProvider></LedgerLiveProvider>

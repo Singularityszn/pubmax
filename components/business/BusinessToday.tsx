@@ -1,6 +1,7 @@
 "use client";
 
 import GuestCode from "@/components/business/GuestCode";
+import PubNights from "@/components/business/PubNights";
 import PubOffers from "@/components/business/PubOffers";
 import PubPrices from "@/components/business/PubPrices";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
@@ -62,6 +63,7 @@ export default function BusinessToday({ pub, pubs, scanned, onChoose }: {
       {scanned || offers.data?.rewards.length ? <GuestCode scanned={scanned} /> : null}
       <div className="businessGuests">
         <TableRequests pub={pub} />
+        <PubNights venueId={pub.venueId} />
         {offers.data ? <PubOffers venueId={pub.venueId} rewards={offers.data.rewards} onChange={offers.refresh} /> : null}
         <PubPrices venueId={pub.venueId} />
       </div>
