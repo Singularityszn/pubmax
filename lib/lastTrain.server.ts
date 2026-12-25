@@ -24,8 +24,8 @@ import "server-only";
 //       comes back empty for a line (last train of the night has gone, or the
 //       line just isn't running), we fall back to the same timetable's *next*
 //       scheduled entry after "now" so the card still shows something. The
-//       stable scope skips Arrivals and line status, omits the decision, and
-//       returns only timetable-safe data that can be prefetched and cached.
+//       stable scope skips Arrivals, omits the decision, and returns only
+//       timetable data for lines that run, which can be prefetched and cached.
 //  3. Pick the LATEST lastJourney across all matching schedules/routes for the line
 //     (a station can host several branches; the drinker cares about the last one).
 //  4. Disruption: `GET /Line/{ids}/Status` for the served lines feeds both the
@@ -69,7 +69,12 @@ import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
-import { cachedLastTrainValue } from "@/lib/lastTrainStableCache.server";
+import {
+  awaitCachedValueForRequest,
+  cachedLastTrainValue,
+  LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
+  runSharedProducer,
+} from "@/lib/lastTrainStableCache.server";
 import { lastTrainServiceRank } from "@/lib/tonightGetHome";
 
 const STATION_RADIUS_M = 1500;
@@ -110,6 +115,8 @@ type TimetableResponse = {
 
 const STATION_CACHE_TTL_MS = 30 * 60_000;
 const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
+// Long enough for the stable read and the live read of one card to share a call.
+const STATUS_CACHE_TTL_MS = 60_000;
 
 // The card has a useful static station fallback, so a stalled TfL request must
 // not occupy the browser or a serverless function for the platform timeout.
@@ -117,49 +124,6 @@ const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
 // work and the rate limiter still sit outside it. A timeout returns only known
 // station context and the unavailable decision, never a guessed departure.
 const LAST_TRAIN_ROUTE_BUDGET_MS = 1_800;
-
-// A shared producer may outlive its first request so a later request can reuse
-// it. Keep that orphan work finite: three seconds gives the latency test's
-// two-second producer time to help a second waiter, while avoiding the default
-// nine-second read plus retry (up to eighteen seconds without a waiter).
-const LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS = 3_000;
-
-function runSharedProducer<T>(
-  load: (signal: AbortSignal) => Promise<T>,
-): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-  );
-  return Promise.resolve()
-    .then(() => load(controller.signal))
-    .finally(() => clearTimeout(timer));
-}
-
-// Stable values are shared across requests, but a request must own only its
-// wait. The producer must not receive one request's deadline, or a timed-out
-// caller would cancel work that a second caller could still use.
-function awaitCachedValueForRequest<T>(
-  producer: Promise<T>,
-  signal: AbortSignal | undefined,
-  fallback: T,
-): Promise<T> {
-  if (!signal) return producer;
-  if (signal.aborted) return Promise.resolve(fallback);
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (value: T) => {
-      if (settled) return;
-      settled = true;
-      signal.removeEventListener("abort", onAbort);
-      resolve(value);
-    };
-    const onAbort = () => finish(fallback);
-    signal.addEventListener("abort", onAbort, { once: true });
-    void producer.then(finish, () => finish(fallback));
-  });
-}
 
 async function nearestStation(
   lat: number,
@@ -484,12 +448,23 @@ async function lineDisruptions(
   lineIds: string[],
   signal?: AbortSignal,
 ): Promise<LineDisruptions> {
-  if (lineIds.length === 0) return NO_DISRUPTIONS;
-  const statuses = await tflGet<LineStatusEntry[]>(
-    `/Line/${encodeURIComponent(lineIds.join(","))}/Status`,
-    { signal },
+  if (lineIds.length === 0 || signal?.aborted) return NO_DISRUPTIONS;
+  const ids = lineIds.join(",");
+  const producer = cachedLastTrainValue(
+    "statuses",
+    ids,
+    STATUS_CACHE_TTL_MS,
+    () => runSharedProducer((producerSignal) =>
+      tflGet<LineStatusEntry[]>(`/Line/${encodeURIComponent(ids)}/Status`, {
+        retries: 0,
+        timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
+        signal: producerSignal,
+      }),
+    ),
+    Array.isArray,
   );
-  if (!statuses) return NO_DISRUPTIONS;
+  const statuses = await awaitCachedValueForRequest(producer, signal, null);
+  if (!Array.isArray(statuses)) return NO_DISRUPTIONS;
 
   return summarizeLineStatuses(statuses);
 }
@@ -738,9 +713,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
             ),
       ),
     ),
-    stableOnly
-      ? Promise.resolve(NO_DISRUPTIONS)
-      : lineDisruptions(lineIds, routeController.signal),
+    lineDisruptions(lineIds, routeController.signal),
   ]);
 
   // Venue enrichment is optional and cache-only. A cold dataset read must not
@@ -762,7 +735,10 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     .filter((t): t is LastTrain => t !== null && onTimetable(t.lineId))
     .sort((a, b) => lastTrainServiceRank(a) - lastTrainServiceRank(b));
 
-  const departures: NextDepartures[] = departureResults.filter((d) => d.times.length > 0 && (d.live || onTimetable(d.lineId)));
+  const departures: NextDepartures[] = departureResults.filter(
+    // TfL still predicts empty trains leaving the sidings on a line it has closed.
+    (d) => d.times.length > 0 && (d.live ? !status.closedLineIds.has(d.lineId) : onTimetable(d.lineId)),
+  );
 
   if (stableOnly) {
     return json(
