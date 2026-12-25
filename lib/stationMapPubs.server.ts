@@ -24,6 +24,8 @@ function plainWords(name: string) {
   return ` ${name.toLowerCase().replace(/^the /, "").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
 }
 
+const squash = (name: string) => name.replaceAll(" ", "");
+
 /** One pub can trade under a longer or shorter name, such as The George and The George and Dragon. */
 function nameOpensOther(a: string, b: string) {
   return a.startsWith(b) || b.startsWith(a);
@@ -49,7 +51,7 @@ export async function stationMapPubs(station: Station, curated: readonly Venue[]
     if (samePremises(venue, pub)) return true;
     const name = plainWords(pub.name);
     const metres = haversineMeters(venue.lat, venue.lng, pub.lat, pub.lng);
-    return venue.name === name ? metres <= SAME_NAME_METRES : metres <= NEAR_NAME_METRES && nameOpensOther(venue.name, name);
+    return squash(venue.name) === squash(name) ? metres <= SAME_NAME_METRES : metres <= NEAR_NAME_METRES && nameOpensOther(venue.name, name);
   });
   return pubs.filter((pub) =>
     haversineMeters(lat, lng, pub.lat, pub.lng) <= withinMetres
