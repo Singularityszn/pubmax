@@ -152,6 +152,18 @@ describe("mapSearchAnswer priceRows", () => {
   const pubs = [pub("five"), pub("four"), pub("cheap"), pub("unpriced"), pub("dear")];
   const prices = priced({ five: 5, four: 4.9, cheap: 3.8, dear: 6.2 });
 
+  it("keeps a students' union out of public price results without hiding its name", () => {
+    const club = { ...pub("union"), name: "The Three Tuns - LSE Student Union" };
+    const places = [club, pub("public")];
+    const evidence = priced({ union: 2, public: 4 });
+    for (const query of ["under £5", "guinness"]) {
+      const result = mapSearchAnswer(places, answerMode(query), evidence);
+      expect(result.priceRows?.map(row => row.venue.id)).toEqual(["public"]);
+      expect(result.matchIds?.has(club.id)).toBe(false);
+    }
+    expect(mapSearchAnswer([club], "name", evidence).matches).toEqual([club]);
+  });
+
   it("lists pubs strictly under the cap, cheapest first, each with its evidence", () => {
     const rows = mapSearchAnswer(pubs, answerMode("under £5"), prices).priceRows;
     expect(rows?.map((row) => row.venue.id)).toEqual(["cheap", "four"]);

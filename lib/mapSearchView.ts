@@ -6,6 +6,7 @@ import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import type { Filters, Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
@@ -257,6 +258,7 @@ export function mapSearchAnswer(
   const matchIds = new Set<string>();
   const rows: SearchPriceResult[] = [];
   for (const venue of venues) {
+    if (mode !== "name" && isNonPublicVenue(venue)) continue;
     const evidence = mode === "name" ? null : evidenceFor(venue);
     if (cap !== null) {
       if (!evidence || !matchesSearchLimit(evidence.priceGbp, cap)) continue;

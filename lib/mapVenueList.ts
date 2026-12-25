@@ -24,7 +24,7 @@ import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import { CITY_PUBS_REACH_KM } from "@/lib/mapPriceAreas";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
@@ -106,7 +106,7 @@ export type UkBasePubListRow = {
 export function basePintSearchRows(rows: readonly UkBasePubListRow[], maxPence: number | null) {
   return rows.flatMap((row) => {
     const price = row.rankGbp;
-    if (price == null || (maxPence !== null && Math.round(price * 100) > maxPence)) return [];
+    if (price == null || !isPublicRankablePub(row.pub) || (maxPence !== null && Math.round(price * 100) > maxPence)) return [];
     return [{ ...row, rankGbp: price }];
   }).sort((a, b) => a.rankGbp - b.rankGbp).slice(0, 6);
 }

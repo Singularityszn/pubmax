@@ -222,6 +222,7 @@ describe("buildUkBasePubListModel", () => {
       { ...basePubs[1]!, listedPint: [500, day] },
       { ...basePubs[0]!, id: "venue-uk-n7", name: "Seven", listedPint: [350, day] },
       { ...basePubs[1]!, id: "venue-uk-n8", mapEstimateLabel: "£2.00" },
+      { ...basePubs[0]!, id: "venue-uk-n87", name: "The Three Tuns - LSE Student Union", listedPint: [100, day] },
       { ...basePubs[0]!, id: "venue-ie-n9", currency: "EUR", listedPint: [300, day] },
     ], null);
     expect(basePintSearchRows(rows, 499).map(({ name }) => name)).toEqual(["Seven", "Far Arms"]);
