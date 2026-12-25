@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({
   user: auth.user, loading: false, configured: true,
   supabaseAuthState: auth.unavailable ? "unavailable" : auth.user ? "authenticated" : "signed-out",
-  clerkIntegrationConfigured: false, socialProviders: { google: false, apple: false, microsoft: false },
+  socialProviders: { google: false, apple: false, microsoft: false },
   socialProvidersResolved: true, handle: null, welcomeBack: null,
   cancelAuthAttempt: vi.fn(), signOut: vi.fn(), switchAccount: vi.fn(), resumeSignIn: vi.fn(),
   signInWithEmail: vi.fn(), signInWithGoogle: vi.fn(), signInWithApple: vi.fn(),

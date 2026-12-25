@@ -10,7 +10,7 @@
 > Laws: root `CLAUDE.md` + `docs/VOICE.md`. The guardrails at the bottom are
 > law, not advice.
 > Stack truth: Supabase (identity + durable stores), PostHog (consent-gated
-> analytics), optional Clerk (not a PUBMAXX User ID), Vercel deploy. No new
+> analytics), Vercel deploy. No new
 > identity authority in this vision.
 
 ## Why we build

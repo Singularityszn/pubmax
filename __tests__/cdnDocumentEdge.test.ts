@@ -2,7 +2,7 @@
 //
 // F1 item 3 of the Vercel insights read (15 Oct 2026): `/`, `/map`,
 // `/tonight`, `/today` and `/near` were `x-vercel-cache: HIT` with no nonce,
-// yet every request still ran proxy.ts and clerkMiddleware in front of the
+// yet every request still ran proxy.ts in front of the
 // cache. The matcher now leaves them out on the canonical host, keeps the
 // proxy only on the queries it acts on (the poster QR landing and the /map
 // document twin), and next.config.mjs ships the same policy from `headers()`.
@@ -29,9 +29,6 @@ import { CDN_CACHED_DOCUMENT_PATHS, config } from "@/proxy";
 const ROOT = process.cwd();
 const CANONICAL = "https://pubmaxxing.com";
 const PREVIEW = "https://pubmax-preview.vercel.app";
-// The captain's development instance key (a PUBLISHABLE key, safe to commit),
-// the same one __tests__/clerkProxyCsp.test.ts uses.
-const PUBLISHABLE_KEY = "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk";
 const SUPABASE_URL = "https://abcdefghijklmnop.supabase.co";
 
 function matches(url: string, headers?: Record<string, string>): boolean {
@@ -136,14 +133,8 @@ describe("one list, held in every place it is written", () => {
 
 describe("the static policy is the policy the proxy would have sent", () => {
   const envs: Array<[string, Record<string, string>]> = [
-    ["no Clerk and no Supabase", {}],
-    [
-      "Clerk and Supabase configured",
-      {
-        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
-        NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
-      },
-    ],
+    ["no Supabase", {}],
+    ["Supabase configured", { NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL }],
   ];
 
   it.each(envs)("with %s", async (_label, env) => {

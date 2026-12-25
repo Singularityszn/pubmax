@@ -13,12 +13,9 @@ const authState = vi.hoisted(() => ({
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => authState.current,
 }));
-// Clerk controls are portalled in by the Clerk tree (ConfiguredClerkTree); the
-// gate SignInButton owns is whether it renders their ClerkAccountSlot host.
 
 afterEach(() => {
   authState.current = {};
-  vi.unstubAllEnvs();
 });
 
 const noop = async () => {};
@@ -127,13 +124,11 @@ describe("signed-out sign-in surface", () => {
     expect(html).not.toContain("Continue with Apple");
   });
 
-  it("hides Clerk login when no product Supabase session exists", () => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk");
+  it("renders no sign-in door when sign-in is not configured", () => {
     authState.current = {
       user: null,
       loading: false,
       configured: false,
-      clerkIntegrationConfigured: false,
       socialProviders: { google: true, apple: false, microsoft: false },
       signInWithGoogle: vi.fn(),
       signInWithApple: vi.fn(),
@@ -151,58 +146,5 @@ describe("signed-out sign-in surface", () => {
     expect(html).not.toContain('aria-label="Continue with Google"');
     expect(html).not.toContain("Continue with Apple");
     expect(html).not.toContain("Continue with email");
-    expect(html).not.toContain("clerkAccountSlot");
-  });
-});
-
-describe("signed-in account surface", () => {
-  it("hides Clerk controls when a publishable key exists without the server key", () => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk");
-    authState.current = {
-      user: {
-        id: "account-a",
-        email: "reader@example.com",
-        user_metadata: {},
-      },
-      loading: false,
-      configured: true,
-      clerkIntegrationConfigured: false,
-      socialProviders: { google: false, apple: false, microsoft: false },
-      signInWithGoogle: vi.fn(),
-      signInWithApple: vi.fn(),
-      signInWithMicrosoft: vi.fn(),
-      signInWithEmail: vi.fn(),
-      cancelAuthAttempt: vi.fn(),
-      signOut: vi.fn(),
-    };
-
-    const html = renderToStaticMarkup(createElement(SignInButton));
-
-    expect(html).toContain("reader@example.com");
-    expect(html).not.toContain("clerkAccountSlot");
-  });
-
-  it("makes Clerk secondary controls reachable only after the server confirms both keys", () => {
-    authState.current = {
-      user: {
-        id: "account-a",
-        email: "reader@example.com",
-        user_metadata: {},
-      },
-      loading: false,
-      configured: true,
-      clerkIntegrationConfigured: true,
-      socialProviders: { google: false, apple: false, microsoft: false },
-      signInWithGoogle: vi.fn(),
-      signInWithApple: vi.fn(),
-      signInWithMicrosoft: vi.fn(),
-      signInWithEmail: vi.fn(),
-      cancelAuthAttempt: vi.fn(),
-      signOut: vi.fn(),
-    };
-
-    const html = renderToStaticMarkup(createElement(SignInButton));
-
-    expect(html).toContain("clerkAccountSlot");
   });
 });

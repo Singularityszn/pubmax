@@ -137,7 +137,7 @@ async function mount(surface: "social" | "discover" | "you") {
           },
         }),
       }));
-  await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false },
+  await act(async () => root.render(createElement(AuthProvider, null,
     createElement(Probe), createElement(Suspense, { fallback: "Loading" }, content))));
 }
 function retry() {

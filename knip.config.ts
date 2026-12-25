@@ -94,8 +94,6 @@ const config: KnipConfig = {
     // The sidecar half of every `.mjs` + `.d.mts` pair; see declaredMjsPairs.
     "**/*.d.mts",
 
-    // Browser evidence entry point run manually for PR captures.
-    "scripts/clerk-auth-firefox-proof.mjs",
     // Refreshes TypeSafe fixture probabilities for Pub Pal fence tests.
     "scripts/record_pubpal_fence_probabilities.ts",
     // The same, for Ask-router fixtures: needs TYPESAFE_API_KEY and writes

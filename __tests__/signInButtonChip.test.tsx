@@ -14,7 +14,6 @@ import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 const authState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => authState.current }));
-vi.mock("@/components/auth/ClerkAccountControls", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const CARDS: Record<string, { displayName?: string; avatarUrl?: string }> = {
@@ -30,7 +29,6 @@ function signedIn(handle: string): void {
     loading: false,
     configured: true,
     supabaseAuthState: "signed-in",
-    clerkIntegrationConfigured: false,
     socialProviders: { google: false, apple: false, microsoft: false },
     signInWithGoogle: async () => ({}),
     signInWithApple: async () => ({}),

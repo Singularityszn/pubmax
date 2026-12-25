@@ -105,7 +105,7 @@ beforeEach(async () => {
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => {
     await import("@/components/identity/AccountOnboarding");
-    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
+    root.render(createElement(AuthProvider, null, createElement(Probe)));
   });
   await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("account-a:signed-in"));
   cookie = restored;
@@ -270,7 +270,7 @@ async function openWithExpiredToken(id: string) {
   // A token of its own, because the SDK remembers a failed refresh for a while.
   localStorage.setItem(STORED, JSON.stringify({ ...original, refresh_token: id, expires_at: Math.floor(Date.now() / 1000) - 60 }));
   root = createRoot(container);
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
 }
 const phase = () => container.querySelector("output")?.textContent;
 

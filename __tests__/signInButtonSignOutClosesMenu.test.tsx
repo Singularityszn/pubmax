@@ -12,7 +12,6 @@ import SignInButton from "@/components/auth/SignInButton";
 const authState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => authState.current }));
-vi.mock("@/components/auth/ClerkAccountControls", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/u/someone" }));
 
 let container: HTMLDivElement;
@@ -22,7 +21,6 @@ const base = {
   loading: false,
   configured: true,
   supabaseAuthState: "authenticated",
-  clerkIntegrationConfigured: false,
   socialProviders: { google: false, apple: false, microsoft: false },
   signInWithGoogle: async () => ({}),
   signInWithApple: async () => ({}),
