@@ -36,10 +36,8 @@ export type LastTrainBadge = {
   tone: "safe" | "risk";
 };
 
-// The decision kinds that represent a GENUINE live last-train verdict — i.e. TfL
-// was reachable and produced a real leave-by time. `live_data_unavailable` is
-// excluded on purpose: it means we could not reach TfL, so any badge would be a
-// guess dressed as a fact, which is exactly the failure mode A5 warns against.
+// A train_risk warning can have no leave-by time. The badge and the compose
+// path must check the timestamp separately before they use the decision.
 const LIVE_DECISION_KINDS: ReadonlySet<LastPintDecisionKind> = new Set([
   "order_one_more",
   "half_pint_only",

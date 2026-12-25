@@ -196,6 +196,8 @@ describe("GET /api/last-train when trains are not running", () => {
       expect(body).toMatchObject({ trains: [], departures: [] });
       if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
     }
+    // The clock goes back here, so the kept line status is not older than a minute.
+    __resetLastTrainStableCache();
     vi.setSystemTime(new Date("2026-12-24T18:00:00.000Z"));
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
     const eve = await read(scope);
@@ -206,14 +208,60 @@ describe("GET /api/last-train when trains are not running", () => {
     expect((await read(scope)).trains).toMatchObject([{ clock: "00:10" }]);
   });
 
-  it("leaves out a closed line and keeps the open one", async () => {
+  it("prints no weekday clock on a bank holiday that moved to a Monday", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-28T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Monday");
+    expect(await read()).toMatchObject({ trains: [], departures: [], decision: { decision: "train_risk", leaveByIso: null } });
+    vi.setSystemTime(new Date("2026-12-29T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Monday Tuesday");
+    expect((await read()).trains).toMatchObject([{ clock: "00:10" }]);
+  });
+
+  it("does not list a predicted train on a closed line", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Sunday", { victoria: "Planned Closure" });
+    const upstream = global.fetch;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => String(input).includes("/Arrivals")
+      ? Promise.resolve(Response.json([{ lineId: "victoria", expectedArrival: "2026-07-12T18:05:00.000Z", timeToStation: 300 }]))
+      : upstream(input, init)) as unknown as typeof fetch;
+    expect((await read()).departures).toEqual([]);
+  });
+
+  it("discards unusable statuses but shares a closure among malformed rows", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Sunday");
+    const upstream = global.fetch;
+    let statuses: unknown[] = [null, { id: "victoria", lineStatuses: {} }, { id: "victoria", lineStatuses: [null] }];
+    global.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/Status") ? Response.json(statuses) : upstream(input, init);
+    expect((await read("&scope=stable")).trains).toMatchObject([{ clock: "00:10" }]);
+
+    const closure = { statusSeverityDescription: "Planned Closure" };
+    statuses = [
+      null,
+      { id: 42, lineStatuses: [closure] },
+      { id: "victoria", name: {}, lineStatuses: [null, { statusSeverityDescription: 3 }, closure] },
+    ];
+    expect(await read()).toMatchObject({
+      trains: [],
+      departures: [],
+      decision: { decision: "train_risk", disruptionSummary: "victoria: Planned Closure" },
+    });
+    statuses = [];
+    expect((await read("&scope=stable")).trains).toEqual([]);
+  });
+
+  it.each(["", "&scope=stable"])("leaves out a closed line and keeps the open one%s", async (scope) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
     mockMultiLineResponses([
       { id: "victoria", name: "Victoria", journeys: [{ hour: "24", minute: "50" }] },
       { id: "central", name: "Central", journeys },
     ], "Sunday", { victoria: "Planned Closure" });
-    const body = await read();
+    const body = await read(scope);
     expect(body.trains).toMatchObject([{ lineId: "central", clock: "00:10" }]);
     expect(body.departures).toMatchObject([{ lineId: "central" }]);
   });
@@ -464,7 +512,6 @@ describe("GET /api/last-train", () => {
     );
     let calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
     expect(calls.some((url) => url.includes("/Arrivals"))).toBe(false);
-    expect(calls.some((url) => url.includes("/Status"))).toBe(false);
 
     const res = await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"));
     expect(res.status).toBe(200);

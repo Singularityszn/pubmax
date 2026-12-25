@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   currentLastTrainState,
+  lastRideTimingCopy,
   lastTrainRequestKey,
   type LastTrainCardState,
 } from "@/components/map/LastTrainCard";
@@ -47,7 +48,18 @@ function lastTrainResult(stationName: string): LastTrainResult {
   };
 }
 
-describe("LastTrainCard venue switching", () => {
+describe("LastTrainCard", () => {
+  it("only describes times shown at a London station", () => {
+    const liveOnly = { ...lastTrainResult("Oxford Circus"), trains: [] };
+    const first = { ...liveOnly, decision: undefined, departures: [] };
+    expect(lastRideTimingCopy("london", first)).toEqual({
+      note: "No last train time here tonight. Check TfL before you head out.",
+    });
+    expect(lastRideTimingCopy("london", liveOnly)).toEqual({
+      provenance: "Live departures from TfL.",
+    });
+  });
+
   it("hides a ready result from the previous venue while the new venue is loading", () => {
     const oldRequest = lastTrainRequestKey({
       lat: 51.515,

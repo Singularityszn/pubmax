@@ -2698,7 +2698,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       drinkCategory: filters.drinkCategory, drinkPrices: experienceLens === "all" ? drinkLensPrices : null,
       localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
       places: ukPlaces,
-      includeLocalResults: !limitedCoverageSearch,
+      includeLocalResults: !limitedCoverageSearch, allowPints: experienceLens === "all",
       ukBasePubs: residentUkBasePubs,
       userLocation,
       mapCenter: mapViewport.center,
