@@ -3,7 +3,7 @@ import "server-only";
 import { basePubPrice } from "@/lib/basePubPrice";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
-import { canReplaceEstimate, drivesMap, mapPintOf } from "@/lib/communityPrice";
+import { canReplaceEstimate, isCorroborated, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
@@ -21,10 +21,12 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 export type VenuePintDisplay = {
   priceGbp: number;
   estimated: boolean;
-  /** ISO time of the drinker's log. Present only when the price comes from one. */
+  /** ISO time of the report, from a drinker or the pub. Present only when the price comes from one. */
   loggedAt?: string;
   /** Present only when a second person confirmed that log. */
   confirmed?: true;
+  /** Present only when the pub sent the price itself. */
+  fromPub?: true;
 };
 
 /**
@@ -63,8 +65,8 @@ export async function readVenuePintDisplays(
     const beer = beerByVenue.get(venue.id);
     const mapBeer = beer ? mapPintOf(beer, () => canReplaceEstimate(venue, trust.latestContributorPrice, index)) : null;
     const logged = mapBeer && (trust.latestContributorAt ?? 0) <= mapBeer.submittedAt
-      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt, confirmed: drivesMap(mapBeer) }
-      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt, confirmed: true };
+      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt, confirmed: isCorroborated(mapBeer), fromPub: mapBeer.fromPub }
+      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt, confirmed: true, fromPub: undefined };
     const lane = venuePriceLane(venue, logged.priceGbp, null, venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
@@ -77,7 +79,7 @@ export async function readVenuePintDisplays(
         priceGbp,
         estimated,
         ...(lane.lane === "contributor" && logged.at !== null
-          ? { loggedAt: new Date(logged.at).toISOString(), ...(logged.confirmed ? { confirmed: true as const } : {}) } : {}),
+          ? { loggedAt: new Date(logged.at).toISOString(), ...(logged.confirmed ? { confirmed: true as const } : {}), ...(logged.fromPub ? { fromPub: true as const } : {}) } : {}),
       });
     }
   }

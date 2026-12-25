@@ -336,7 +336,8 @@ export function submitterBucket(actor: string | null): string {
  * How many INDEPENDENT submitters back `reference`, counting whoever logged it.
  * Only rows for the same drink category that agree within the shared tolerance
  * count; a contributor who reported a different figure is not corroborating this
- * one, it is contradicting it.
+ * one, it is contradicting it. The pub is not an independent drinker, so its own
+ * report backs no drinker's and no drinker's backs it.
  */
 export function countCorroborations(
   rows: readonly CommunityPriceAgreementRow[],
@@ -344,7 +345,7 @@ export function countCorroborations(
 ): number {
   const submitters = new Set<string>();
   for (const row of rows) {
-    if (row.drinkCategory !== reference.drinkCategory) continue;
+    if (row.drinkCategory !== reference.drinkCategory || isPubActor(row.actor) !== isPubActor(reference.actor)) continue;
     if (!agreesWithinTolerance(reference.priceGbp, row.priceGbp)) continue;
     submitters.add(submitterBucket(row.actor));
   }
@@ -369,12 +370,13 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   now: number = Date.now(),
 ): { row: T; corroborations: number } | null {
   const counts = new Map<T, number>();
-  const categories = new Map<CommunityPriceAgreementRow["drinkCategory"], T[]>();
+  const categories = new Map<string, T[]>();
   for (const row of rows) {
     if (!Number.isFinite(row.priceGbp)) continue;
-    const category = categories.get(row.drinkCategory) ?? [];
+    const key = `${row.drinkCategory}${isPubActor(row.actor) ? ":pub" : ""}`;
+    const category = categories.get(key) ?? [];
     category.push(row);
-    categories.set(row.drinkCategory, category);
+    categories.set(key, category);
   }
   for (const category of categories.values()) {
     category.sort((a, b) => pennies(a.priceGbp) - pennies(b.priceGbp));

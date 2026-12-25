@@ -8,12 +8,11 @@ import { BUSINESS_SERVINGS, correctionPrice, drinkField } from "@/lib/businessPr
 import { COMMUNITY_PRICE_MAX_GBP, COMMUNITY_PRICE_MIN_GBP } from "@/lib/communityPrice";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
-import { reviewedDrinkItemId, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { drinkSelectionKey, reviewedDrinkItemId, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { DrinkCategory } from "@/lib/drinks";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
-import { observationOrderOf } from "@/lib/priceObservationDate";
 import { pintDisplayName } from "@/lib/pubPintRows";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -119,11 +118,11 @@ export function pubPint(
 
 export const pubPageUrl = (venueId: string) => `${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venueId)}`;
 
-/** The approved prices as menu rows. The newest date wins, so a later menu can still replace one. */
-export function pubSentMenuUpdates(venue: Venue, sent: readonly SentPrice[], updates: DrinkPriceUpdate[]): DrinkPriceUpdate[] {
+/** The menu updates with the approved prices in place of ours, whatever the date of ours. */
+export function withPubSentDrinks(venue: Venue, sent: readonly SentPrice[], updates: DrinkPriceUpdate[]): DrinkPriceUpdate[] {
   const venueKey = venueMenuLookupKeys(venue)[0];
-  if (!venueKey) return [];
-  return sentDrinks(sent, venue, updates).map(({ name, category, servingSize, priceGbp, approvedAt }) => {
+  if (!venueKey || sent.length === 0) return updates;
+  const own = sentDrinks(sent, venue, updates).map(({ name, category, servingSize, priceGbp, approvedAt }) => {
     const update: DrinkPriceUpdate = {
       venueKey, drinkName: name, category, priceGbp, observedAt: approvedAt, lane: "publisher",
       source: { label: venue.name, url: pubPageUrl(venue.id), licence: "Price sent by the pub" },
@@ -131,21 +130,17 @@ export function pubSentMenuUpdates(venue: Venue, sent: readonly SentPrice[], upd
     };
     return servingSize && !sharesRatingAcrossServings(category) ? { ...update, itemId: reviewedDrinkItemId(update) } : update;
   });
+  const drinkKey = (update: DrinkPriceUpdate) => drinkSelectionKey(venueKey, update.drinkName, update.category, update.servingSize);
+  const repriced = new Set(own.map(drinkKey));
+  return [...updates.filter((update) => !repriced.has(drinkKey(update))), ...own];
 }
 
-/** The listed rows of a pub's page with its approved prices in place of ours. A newer listing stays. */
+/** The listed rows of a pub's page with its approved prices in place of ours, whatever the date of ours. */
 export function withPubSentRows(
   venue: { id: string; name: string }, rows: readonly UkPriceBundleRow[], sent: readonly SentPrice[],
 ): UkPriceBundleRow[] {
   const own = new Map(sent.map((price) => [price.field.toLowerCase(), price]));
-  const kept = rows.filter((row) => {
-    const field = drinkField(pintDisplayName(row.drinkLabel ?? ""), row.servingSize).toLowerCase();
-    const price = own.get(field);
-    if (!price) return true;
-    const newer = observationOrderOf(row.observedAt) > Date.parse(price.approvedAt);
-    if (newer) own.delete(field);
-    return newer;
-  });
+  const kept = rows.filter((row) => !own.has(drinkField(pintDisplayName(row.drinkLabel ?? ""), row.servingSize).toLowerCase()));
   return [...[...own.values()].map(({ field, priceGbp, approvedAt }): UkPriceBundleRow => {
     const { name, category, servingSize } = typedDrink(field);
     return {

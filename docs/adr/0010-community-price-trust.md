@@ -178,8 +178,10 @@ as the pub's own report, under the actor `pub:<venue id>`.
 - The pub's price for a drink replaces our listed price for that drink. The
   pin shows the cheapest pint left. If the pub raises our cheapest pint, the
   next cheapest listed pint takes the pin.
+- A listing we read later does not replace the pub's price. The pub changes it
+  by sending a new one.
 - Two drinkers who agree on a newer price take the pin back. An older pair,
-  or a lone newer drinker, does not.
+  or a lone newer drinker, does not. The pub never counts as one of the two.
 - Declining an approved price restores the figure that stood before it.
 - A half, a bottle, wine or a soft drink never sets the pint. It shows on the
   pub's menu only.

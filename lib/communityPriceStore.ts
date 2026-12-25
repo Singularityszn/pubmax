@@ -559,7 +559,7 @@ function bestCorroboratedCandidate(
   if (!best) return null;
   const pub = bestCorroboratedRow(categoryRows.filter((row) => isPubActor(row.actor)), now)?.row;
   if (pub && (!isCorroborated(best) || observationOrder(pub.submittedAt, now) >= observationOrder(best.row.submittedAt, now))) {
-    return { priceGbp: pub.priceGbp, submittedAt: pub.submittedAt, corroborations: countCorroborations(categoryRows, pub), fromPub: true };
+    return { priceGbp: pub.priceGbp, submittedAt: pub.submittedAt, corroborations: 1, fromPub: true };
   }
   const account = isCorroborated(best) ? null : bestCorroboratedRow(categoryRows.filter(isAccountRow), now);
   const { row } = account ?? best;

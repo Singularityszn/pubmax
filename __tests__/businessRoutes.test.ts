@@ -31,6 +31,8 @@ import { drivesMap, mapCandidateOf, pubActor } from "@/lib/communityPrice";
 import {
   __resetCommunityPrices, listCommunityPriceObservationsForActor, memoryCommunityPriceStore, readCommunityPrices, submitCommunityPrice,
 } from "@/lib/communityPriceStore";
+import { PUB_SENT_SOURCE } from "@/lib/crawlPriceEvidence";
+import { readLoggedPints } from "@/lib/loggedPints.server";
 import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetOperatorProposals, operatorProposalsStore } from "@/lib/operatorProposalsStore";
@@ -175,6 +177,7 @@ describe("Prices a pub sends", () => {
     expect((await prices()).body).toMatchObject({
       drinks: expect.arrayContaining([{ field, price: 6.2 }]), sent: [{ field, price: 6.2, status: "accepted" }],
     });
+    expect(await readLoggedPints()).toMatchObject([{ venueId: pub, publisher: PUB_SENT_SOURCE, confirmed: true }]);
   });
 
   it("puts the pub's cheapest approved pint on the map until two newer drinkers agree on another", async () => {
@@ -202,6 +205,8 @@ describe("Prices a pub sends", () => {
     await decide("decline", lager);
     expect(await onMap()).toBe(6.2);
 
+    await submitCommunityPrice({ venueId: pub, drinkCategory: "beer", priceGbp: 6.4, actor: "anon:3" });
+    expect(await onMap()).toBe(6.2);
     await submitCommunityPrice({ venueId: pub, drinkCategory: "beer", priceGbp: 5, actor: "anon:1" });
     expect(await onMap()).toBe(6.2);
     await submitCommunityPrice({ venueId: pub, drinkCategory: "beer", priceGbp: 5, actor: "anon:2" });

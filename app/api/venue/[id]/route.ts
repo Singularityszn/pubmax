@@ -26,7 +26,7 @@ import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
-import { heldPubPrices, pubSentMenuUpdates } from "@/lib/pubSentPrices.server";
+import { heldPubPrices, withPubSentDrinks } from "@/lib/pubSentPrices.server";
 import { VENUE_DETAIL_INCLUDE_RETIRED_PARAM } from "@/lib/prefetchVenue";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueAmenityStatus, type Venue, type VenuePrice } from "@/lib/venues";
@@ -77,7 +77,7 @@ export async function GET(
   // (lib/venueMenu.ts), and a pack the server could not read publishes null
   // rather than an empty answer.
   const priceUpdates = await curatedVenuePriceUpdatesFor(venue);
-  if (priceUpdates) priceUpdates.drink = priceUpdates.drink.concat(pubSentMenuUpdates(venue, sentPrices, priceUpdates.drink));
+  if (priceUpdates) priceUpdates.drink = withPubSentDrinks(venue, sentPrices, priceUpdates.drink);
 
   // THE STATUS IS THE ONLY AMENITY ANSWER ON THE WIRE. The ten amenity columns
   // carry yes-shaped values and blanks over 3,760 rows, so `Venue.amenities`
