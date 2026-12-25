@@ -16,7 +16,7 @@ export default function MapSearchDrinkSuggestions({ drinks, heading, optionId, a
   highlight: (index: number) => void;
   onPick: (beer: Beer) => void;
 }) {
-  if (!drinks.length) return heading ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null;
+  if (!drinks.length) return null;
   return (
     <div className="mapSearchSuggestGroup" role="group" aria-label="Pints">
       <p className="mapSearchSuggestGroupHead"><span>{heading ?? "Pints"}</span></p>

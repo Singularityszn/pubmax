@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   mapSearchAnswer,
+  searchMovesCamera,
   pintBudgetForControls,
   withPintBudget,
   namedBeerList,
@@ -44,7 +45,7 @@ describe("readMapSearchView", () => {
   });
 
   it("lets a price control show and replace the current search limit", () => {
-    for (const name of ["Guinness", "cheapest pint", "lager"]) {
+    for (const name of ["Guinness", "cheapest pint"]) {
       const search = { ...initialFilters, query: `${name} in Soho under £6` };
       expect(pintBudgetForControls(search)).toBe(5.99);
       expect(withPintBudget(search, 5.99)).toEqual(search);
@@ -65,6 +66,12 @@ describe("readMapSearchView", () => {
     const cider = readMapSearchView("cheapest cider in Soho under £5");
     expect(cider).toMatchObject({ style: "cider", nameText: "soho", beer: null, anyPint: false });
     expect(searchAnswerMode(cider)).toBe("none");
+    expect(searchMovesCamera(cider)).toBe(true);
+    expect(searchMovesCamera(readMapSearchView("IPA under £6"))).toBe(false);
+    expect(pintBudgetForControls({ ...initialFilters, query: "cider under £5" })).toBeNull();
+    const lager = { ...initialFilters, query: "lager in Soho under £6" };
+    expect(pintBudgetForControls(lager)).toBeNull();
+    expect(withPintBudget(lager, 7)).toMatchObject({ query: "lager in Soho", maxPrice: 7 });
     expect(searchAnswerMode(readMapSearchView("The Ale House"))).toBe("name");
     expect(searchAnswerMode(readMapSearchView("lager"))).toBe("none");
   });

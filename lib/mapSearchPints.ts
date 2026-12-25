@@ -37,7 +37,7 @@ export function mapSearchPints(query: string | null, enabled = true): { drinks: 
   const { style } = readMapSearchView(query);
   if (!style) return { drinks: enabled ? prefixMatches(query) : [] };
   const drinks = enabled
-    ? BEERS.filter(({ label }) => drinkSubtypeFromText(label, "beer")?.id === `beer-${style}`).slice(0, 5)
+    ? BEERS.filter(({ label }) => drinkSubtypeFromText(label, "beer")?.id === `beer-${style}`)
     : [];
   const name = style === "ipa" ? "IPA" : style;
   const heading = drinks.length ? `Compare ${name} prices` : `We can’t compare ${name} prices here yet.`;

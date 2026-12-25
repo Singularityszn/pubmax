@@ -633,6 +633,7 @@ export default function MapSearchSuggest({
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {querySettled && priceResults}
           <div className="mapSearchSuggestScroll">
+            {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={optionId} active={safeActive}
                 highlight={chooseActiveIndex} onPick={(item) => activate({ type: "drink", item })} />

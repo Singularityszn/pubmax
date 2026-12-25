@@ -120,7 +120,9 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         {...field?.input}
       />
       {!query.trim() && !props.priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
-      {rows.length > 0 || heading ? (
+      {heading && !drinks.length ? (
+        <div className="mapSearchSuggestPanel"><p className="mapSearchSuggestEmpty" role="status">{heading}</p></div>
+      ) : rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
           <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London search results"
             onPointerDown={() => setChoice(query)}

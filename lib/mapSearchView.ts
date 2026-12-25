@@ -51,14 +51,14 @@ export function searchBudgetPence(limit: SearchPriceLimit | null, chosen: number
   return chosen === null ? pence : Math.min(chosen, pence);
 }
 
-function pintLimit(query: string): SearchPriceLimit | null {
-  const view = readMapSearchView(query);
+function pintLimit(view: MapSearchView): SearchPriceLimit | null {
   return view.drink && view.drink !== "beer" ? null : view.priceLimit;
 }
 
 export function pintBudgetPence(query: string, maxPrice: number): number | null {
   const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
-  return searchBudgetPence(pintLimit(query), chosen);
+  const view = readMapSearchView(query);
+  return view.style ? chosen : searchBudgetPence(pintLimit(view), chosen);
 }
 
 export function pintBudgetForControls({ query, maxPrice }: Filters): number | null {
@@ -68,9 +68,10 @@ export function pintBudgetForControls({ query, maxPrice }: Filters): number | nu
 
 /** A new price choice replaces the typed one, keeping the drink and place. */
 export function withPintBudget(current: Filters, maxPrice: number | null): Filters {
-  const limit = pintLimit(current.query);
+  const view = readMapSearchView(current.query);
+  const limit = pintLimit(view);
   // A selected £5.99 may represent "under £6". A stored dial value rounds to 10p.
-  if (limit && pintBudgetForControls(current) === maxPrice) return current;
+  if (!view.style && limit && pintBudgetForControls(current) === maxPrice) return current;
   return { ...current, maxPrice: maxPrice ?? NO_PINT_PRICE_CAP, query: limit ? withoutSearchLimit(current.query) : current.query };
 }
 
@@ -184,7 +185,7 @@ export function namedBeerList(
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */
 export function searchMovesCamera(view: MapSearchView): boolean {
-  return !view.style && (view.nameText !== "" || view.priceLimit !== null);
+  return view.nameText !== "" || (!view.style && view.priceLimit !== null);
 }
 
 /** The query with its drink words taken out, so a drink the reader picks wins. */
