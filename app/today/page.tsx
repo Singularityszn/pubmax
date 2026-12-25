@@ -97,7 +97,7 @@ export default async function TodayPage() {
     // Store-first read-through: the freshest durable/cached reading when it is
     // recent, else a live Open-Meteo top-up (reusing the cron's fetcher), else
     // the committed snapshot with its honest staleness banner. Never needlessly
-    // stale even between cron runs or before migration 0047 lands.
+    // stale even between cron runs.
     loadFreshWeatherSnapshot({ now }),
     // Cheapest priced pints per area and the lunch pubs, both precomputed from
     // the bundled price dataset so the client answers the viewer's remembered

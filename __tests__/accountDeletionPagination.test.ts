@@ -13,7 +13,7 @@ vi.mock("@/lib/profileCoverCleanup.server", () => ({ evidenceCoverKeys: async ()
 import { deleteOwnAccount } from "@/lib/accountDeletion.server";
 
 describe("account deletion object pagination", () => {
-  it.each([false, true])("removes every wall and message photo with legacy=%s", async (legacy) => {
+  it("removes every wall and message photo", async () => {
     const wall = Array.from({ length: 1001 }, (_, i) => `venue-photos/v/${i}.jpg`);
     const messages = Array.from({ length: 1001 }, (_, i) => `messages/c/${i}.jpg`);
     const remaining = new Set([...wall, ...messages]);
@@ -33,21 +33,17 @@ describe("account deletion object pagination", () => {
       } },
       rpc: async () => ({ data: { ok: true, crews: 0, released: 0 }, error: null }),
       from: (table: string) => {
-        let primary = false;
         let cursor = "";
         const query = {
           select: () => query,
           update: () => query,
           eq: () => query,
           not: () => query,
-          or: () => { primary = true; return query; },
+          or: () => query,
           order: () => query,
           gt: (_column: string, value: string) => { cursor = value; return query; },
           limit: () => query,
           then: (resolve: (value: unknown) => void) => {
-            if (table === "messages" && primary && legacy) {
-              return resolve({ data: null, error: { code: "42703", message: "sender_profile_id does not exist" } });
-            }
             const rows = table === "venue_photos" ? wall.map((object_key) => ({ id: object_key.split("/").pop()!.split(".")[0]!.padStart(5, "0"), object_key }))
               : table === "messages" ? messages.map((attachment_object_key) => ({ id: attachment_object_key.split("/").pop()!.split(".")[0]!.padStart(5, "0"), attachment_object_key })) : [];
             const page = rows.filter((row) => row.id > cursor).slice(0, 1000);

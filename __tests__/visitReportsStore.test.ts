@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The Supabase backend runs against an in-memory fluent mock of the admin
-// client (no network). Schema misses fall back only outside deployed production.
+// client (no network).
 
 import {
   __resetVisitReports,
-  memoryVisitReportStore,
   supabaseVisitReportStore,
 } from "@/lib/visitReportsStore";
 import type { VisitReportFields } from "@/lib/visitReports";
@@ -13,7 +12,7 @@ import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown>;
 
-const db = vi.hoisted(() => ({ rows: [] as Row[], schemaMiss: false, failWrites: false }));
+const db = vi.hoisted(() => ({ rows: [] as Row[], failReads: false, failWrites: false }));
 
 // The fake database holds only the visit-report table; moderation reads
 // profiles, so it answers from a local withdrawn set here and is pinned in
@@ -27,8 +26,6 @@ vi.mock("@/lib/accountPublicAccess.server", () => ({
 }));
 
 vi.mock("@/lib/supabase", () => {
-  const TABLE_MISSING = "Could not find the table 'public.structured_visit_reports'";
-
   function makeQuery() {
     const state: {
       op: "select" | "insert" | "update" | null;
@@ -55,7 +52,7 @@ vi.mock("@/lib/supabase", () => {
       state.greaterThan.every((f) => Number(r[f.col] ?? 0) > f.value);
 
     const result = () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
+      if (db.failReads && state.op === "select") return { data: null, error: { message: "read boom" } };
       const rows = db.rows.filter(matches);
       if (state.op === "insert") {
         if (db.failWrites) return { data: null, error: { message: "insert boom" } };
@@ -141,7 +138,6 @@ vi.mock("@/lib/supabase", () => {
       // covered separately in venueVisitReportActorAppendMigrationEffective.
       rpc: async (name: string, args: { p_id: string; p_actor: string; p_reason: string | null }) => {
         if (name !== "append_visit_report_report_actor") throw new Error("Unexpected fixture RPC");
-        if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
         if (db.failWrites) return { data: null, error: { message: "update boom" } };
         const row = db.rows.find((candidate) => candidate.id === args.p_id);
         if (!row) return { data: false, error: null };
@@ -173,13 +169,12 @@ const fields = (over: Partial<VisitReportFields> = {}): VisitReportFields => ({
 
 beforeEach(() => {
   db.rows = [];
-  db.schemaMiss = false;
+  db.failReads = false;
   db.failWrites = false;
   __resetVisitReports();
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
@@ -287,48 +282,13 @@ describe("supabaseVisitReportStore", () => {
     await expect(supabaseVisitReportStore.create(fields())).rejects.toThrow();
   });
 
-  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    db.schemaMiss = true;
-    const dto = await supabaseVisitReportStore.create(fields());
-    expect(dto.handle).toBe("sam");
-    // The memory fallback holds the row.
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    // A read also fails soft to memory.
-    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
-      status: "degraded",
-      reports: [{ handle: "sam" }],
-    });
-  });
+  it("refuses a failed flag or moderation, and marks a failed read as degraded", async () => {
+    const { id } = await supabaseVisitReportStore.create(fields());
+    db.failWrites = true;
+    await expect(supabaseVisitReportStore.report(id, "spam", "actor-a")).rejects.toThrow("update boom");
+    await expect(supabaseVisitReportStore.moderate(id, "hidden")).rejects.toThrow("update boom");
 
-  it("refuses all schema-miss write fallbacks in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    db.schemaMiss = true;
-
-    await expect(supabaseVisitReportStore.create(fields())).rejects.toThrow(
-      /refusing process-memory write fallback.*0046/,
-    );
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(0);
-
-    const seeded = await memoryVisitReportStore.create(fields());
-    await expect(supabaseVisitReportStore.report(seeded.id, "spam", "actor-a")).rejects.toThrow(
-      /Could not find the table/,
-    );
-    await expect(supabaseVisitReportStore.moderate(seeded.id, "hidden")).rejects.toThrow(
-      /refusing process-memory write fallback.*0046/,
-    );
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("keeps schema-miss reads fail-soft in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    await memoryVisitReportStore.create(fields());
-    db.schemaMiss = true;
-
-    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
-      status: "degraded",
-      reports: [{ handle: "sam" }],
-    });
+    db.failReads = true;
+    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toEqual({ status: "degraded", reports: [] });
   });
 });

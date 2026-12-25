@@ -3,13 +3,9 @@
 // public.structured_visit_reports), chosen at the single visitReportsStore()
 // seam, exactly like areaDemandStore / ratingsStore / communityPriceStore.
 //
-// Supabase when env keys exist, process-memory otherwise. Before migrations
-// 0046 and 0058 land (or on a schema-cache miss) local/preview paths fail soft
-// to the in-memory store so demos keep working. Deployed production fails closed: missing-schema
-// and hard write failures throw so the route answers 503 (house rule: degraded
-// dependency, never a fake success). Reads remain fail-soft. The durable
-// `report` is the exception: it needs the migration 0175 RPC and never falls
-// back to memory, so a missing RPC answers 503 on every path.
+// Supabase when env keys exist, process-memory otherwise. A failed durable
+// write throws so the route answers 503 (house rule: degraded dependency, never
+// a fake success). Reads remain fail-soft.
 //
 // Idempotent by construction: ONE report per handle per venue per night. A
 // re-submission for the same (venueId, handle, visitedAt) UPDATES the existing
@@ -30,7 +26,6 @@ import {
   admin,
   createFailSoftGuard,
   isUniqueViolation,
-  onMissingDurableWrite,
   rowUnderCurrentVenueId,
   selectStore,
   whereVenueIdIn,
@@ -285,11 +280,7 @@ export const memoryVisitReportStore: VisitReportStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "visit-reports",
-  tables: TABLE,
-  migrationHint: "apply migrations 0046 and 0058",
-});
+const { guard } = createFailSoftGuard({ tag: "visit-reports" });
 
 // snake_case row <-> camelCase VisitReport, in one place.
 function toRow(report: VisitReport) {
@@ -374,12 +365,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
     const createdAt = new Date(now).toISOString();
     return guard<VisitReportDTO>({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "visit-reports",
-          migrationHint: "apply migrations 0046 and 0058",
-          fallback: () => memoryVisitReportStore.create(fields, now),
-        }),
       // No onError: a hard write failure THROWS so the route answers 503.
       run: async () => {
         // Idempotent upsert (one per night): update in place when a row for this
@@ -410,10 +395,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
   async readForVenue(venueId) {
     return guard<VisitReportReadResult>({
       context: "readForVenue",
-      onSchemaMiss: async () => ({
-        ...(await memoryVisitReportStore.readForVenue(venueId)),
-        status: "degraded",
-      }),
       message: "readForVenue failed - returning no reports",
       onError: () => ({ status: "degraded", reports: [] }),
       run: async () => {
@@ -442,10 +423,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
     if (!contributor) return { status: "ready", count: 0 };
     return guard<VisitReportContributorCount>({
       context: "countForContributor",
-      onSchemaMiss: async () => ({
-        ...(await memoryVisitReportStore.countForContributor(contributor)),
-        status: "degraded",
-      }),
       message: "countForContributor failed - returning unavailable count",
       onError: () => ({ status: "degraded", count: 0 }),
       run: async () => {
@@ -467,7 +444,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
   async listForReview() {
     return guard<VisitReport[]>({
       context: "listForReview",
-      onSchemaMiss: () => memoryVisitReportStore.listForReview(),
       message: "listForReview failed — returning empty queue",
       onError: () => [],
       run: async () => {
@@ -486,7 +462,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
   async listHidden() {
     return guard<VisitReport[]>({
       context: "listHidden",
-      onSchemaMiss: () => memoryVisitReportStore.listHidden(),
       message: "listHidden failed — returning empty lane",
       onError: () => [],
       run: async () => {
@@ -519,12 +494,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
   async moderate(id, status, note) {
     return guard<boolean>({
       context: "moderate",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "visit-reports",
-          migrationHint: "apply migrations 0046 and 0058",
-          fallback: () => memoryVisitReportStore.moderate(id, status, note),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -546,10 +515,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
     if (!contributor) return { status: "ready", reports: [] };
     return guard<VisitReportReadResult>({
       context: "listForContributor",
-      onSchemaMiss: async () => ({
-        ...(await memoryVisitReportStore.listForContributor(contributor)),
-        status: "degraded",
-      }),
       message: "listForContributor failed - returning no reports",
       onError: () => ({ status: "degraded", reports: [] }),
       run: async () => {
@@ -574,10 +539,6 @@ export const supabaseVisitReportStore: VisitReportStore = {
   async listLeaderboardContributions() {
     return guard<ContributionRecordReadResult>({
       context: "leaderboard-contributions",
-      onSchemaMiss: async () => ({
-        ...(await memoryVisitReportStore.listLeaderboardContributions()),
-        status: "degraded",
-      }),
       message: "leaderboard contribution read failed",
       onError: () => ({ status: "degraded", records: [] }),
       run: async () => {
@@ -612,9 +573,8 @@ export function visitReportsStore(): VisitReportStore {
   return selectStore(memoryVisitReportStore, supabaseVisitReportStore);
 }
 
-/** Test-only: clear the in-memory state + warn dedupe between cases. */
+/** Test-only: clear the in-memory state between cases. */
 export function __resetVisitReports(): void {
   byId.clear();
   idByNight.clear();
-  resetSchemaMissWarnings();
 }

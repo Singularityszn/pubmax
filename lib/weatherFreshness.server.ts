@@ -1,15 +1,13 @@
 import "server-only";
 
 // Runtime read-through freshness for weather surfaces that must never show
-// stale readings, regardless of cron cadence or whether migration 0047 has
-// landed. The cron plane pre-warms the durable store every 6h; this module is
-// the safety net for the gaps between runs (and for the window before the
-// durable table exists, when the store falls back to per-instance memory the
-// scheduled write cannot durably keep warm).
+// stale readings, regardless of cron cadence. The cron plane pre-warms the
+// durable store every 6h; this module is the safety net for the gaps between
+// runs.
 //
 // Ordering, honest freshness:
 //   1. Read the freshest available snapshot via loadWeatherSnapshot
-//      (durable store -> memory -> committed public/data/weather/latest.json).
+//      (durable store -> committed public/data/weather/latest.json).
 //   2. If that snapshot was generated within the freshness window (~90 min), it
 //      is current enough — serve it, no network.
 //   3. Otherwise fetch live from Open-Meteo server-side, REUSING the exact

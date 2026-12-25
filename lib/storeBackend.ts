@@ -6,7 +6,6 @@ import "server-only";
 // store keeps its own interface, empty sentinels, and domain logic.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isDeployedProduction } from "@/lib/deploymentEnv";
 import {
   isSupabaseConfigured,
   requireSupabaseAdmin,
@@ -27,8 +26,7 @@ export function errorMessage(err: unknown): string {
  * SUPABASE_SERVICE_ROLE_KEY) reads as unconfigured while the deploy stays otherwise
  * healthy, and every write would answer 200 and evaporate on the next cold start.
  * The guard used to be the caller's, one `assertServerEnv()` line per route, and 63 of
- * 116 mutating routes carried none. It is the seam's now, on the same reasoning
- * `onMissingDurableWrite` already applies to a missing TABLE.
+ * 116 mutating routes carried none. It is the seam's now.
  */
 export function selectStore<T>(memory: T, supabase: T): T {
   if (isSupabaseConfigured()) return supabase;
@@ -55,29 +53,6 @@ export function selectStore<T>(memory: T, supabase: T): T {
  */
 export function createDualBackendStore<T>(memory: T, supabase: T): () => T {
   return () => selectStore(memory, supabase);
-}
-
-/**
- * Missing-table handling for write paths in dual-backend stores. Keyless local
- * development and preview deployments may keep using the process-memory
- * implementation while a migration is being prepared. A deployed production
- * instance must never acknowledge that ephemeral write as persisted.
- */
-export function onMissingDurableWrite<T>(opts: {
-  storeTag: string;
-  migrationHint: string;
-  fallback: () => Promise<T>;
-  /** Optional result-style failure for stores whose public contract never throws. */
-  onProduction?: (error: Error) => Promise<T>;
-}): Promise<T> {
-  if (isDeployedProduction()) {
-    const error = new Error(
-      `[${opts.storeTag}] durable schema missing in production; refusing process-memory write fallback (${opts.migrationHint})`,
-    );
-    if (opts.onProduction) return opts.onProduction(error);
-    return Promise.reject(error);
-  }
-  return opts.fallback();
 }
 
 /**

@@ -78,11 +78,9 @@ own observation times and bundled files remain the fallback.
    - `0119` is the same shape for `whats_on_listings` (service-role only).
    - Apply loudly via the Supabase MCP or `supabase db push`, then run the
      **advisor pass** (security + performance lints).
-   - **Until they land, local and Preview stores fail soft to process-memory;**
-     deployed Production writes fail closed and the read side falls back to the
-     committed `public/data/weather/latest.json` and `public/data/whats_on/*`
-     files. Weather and all successful What's-On lanes become durable the moment
-     the tables exist.
+   - If a table is missing or cannot be read, writes fail and the read side
+     falls back to the committed `public/data/weather/latest.json` and
+     `public/data/whats_on/*` files.
 
 3. **Confirm the existing Supabase env** is present (already required by the app):
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Local and Preview may run without

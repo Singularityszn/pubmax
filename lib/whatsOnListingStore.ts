@@ -4,7 +4,7 @@ import "server-only";
 // route (app/api/cron/refresh-whats-on) writes refreshed What's-On rows HERE,
 // and the read side (lib/whatsOnListings.server.ts) reads them
 // store-first, falling back to the committed public/data/whats_on files so
-// nothing breaks before migration 0119 lands or when the store is empty.
+// nothing breaks when the store is empty or unavailable.
 //
 // WHY a store and not the committed file: on Vercel the serverless filesystem
 // is read-only, so a cron cannot rewrite the checked-in feeds. Same dual-backend
@@ -17,7 +17,6 @@ import "server-only";
 import {
   createFailSoftGuard,
   errorMessage,
-  onMissingDurableWrite,
   selectStore,
 } from "@/lib/storeBackend";
 import type { Json } from "@/types/database";
@@ -168,11 +167,7 @@ const READ_PAGE_ROWS = 1_000;
 // matchesQuery applies the exact bound after parsing.
 const SPORT_TEXT_BOUND_SLACK_MS = 2 * 60 * 60 * 1000;
 
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "whats-on-listings",
-  tables: TABLE,
-  migrationHint: "apply migration 0119",
-});
+const { guard } = createFailSoftGuard({ tag: "whats-on-listings" });
 
 type ListingRow = {
   id: string;
@@ -207,12 +202,6 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
   async replaceKind(kind, rows, generatedAt) {
     return guard<WhatsOnListingWriteOutcome>({
       context: "replaceKind",
-      onSchemaMiss: () => onMissingDurableWrite({
-        storeTag: "whats-on-listings",
-        migrationHint: "apply migration 0119",
-        fallback: () => memoryWhatsOnListingStore.replaceKind(kind, rows, generatedAt),
-        onProduction: async () => ({ written: 0, failed: true }),
-      }),
       message: "replaceKind failed - flagging degraded write",
       onError: () => ({ written: 0, failed: true }),
       run: async () => {
@@ -234,11 +223,6 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
   async readAll(query = {}) {
     return guard<WhatsOnListingSnapshot>({
       context: "readAll",
-      onSchemaMiss: async () => ({
-        ...(await memoryWhatsOnListingStore.readAll(query)),
-        failed: true as const,
-        failure: "durable table missing (apply migration 0119)",
-      }),
       message: "readAll failed - returning empty",
       onError: (error) => ({
         rows: [],
@@ -265,11 +249,6 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
   async readGeneratedAt() {
     return guard<WhatsOnListingGeneration>({
       context: "readGeneratedAt",
-      onSchemaMiss: async () => ({
-        ...(await memoryWhatsOnListingStore.readGeneratedAt()),
-        failed: true as const,
-        failure: "durable table missing (apply migration 0119)",
-      }),
       message: "readGeneratedAt failed - returning empty",
       onError: (error) => ({
         generatedAt: null,
@@ -379,5 +358,4 @@ export function whatsOnListingStore(): WhatsOnListingStore {
 
 export function __resetWhatsOnListingStore(): void {
   memoryKinds.clear();
-  resetSchemaMissWarnings();
 }
