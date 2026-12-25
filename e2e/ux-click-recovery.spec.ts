@@ -294,6 +294,7 @@ for (const start of ["/today", "/map"]) {
     await page.getByRole("option", { name: /Plan a night on the map/ }).click();
     await expect(page).toHaveURL(/\/map\?.*plan=1/);
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
-    await expect(page.getByRole("button", { name: "Build your own", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: "Your plan", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pick a pub", exact: true })).toBeVisible();
   });
 }
