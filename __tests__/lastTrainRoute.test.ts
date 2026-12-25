@@ -92,6 +92,7 @@ afterEach(() => {
 function mockMultiLineResponses(
   lines: { id: string; name: string; journeys: { hour: string; minute: string }[] }[],
   scheduleName: string,
+  statuses: Record<string, string> = {},
 ): void {
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
@@ -136,7 +137,7 @@ function mockMultiLineResponses(
         lines.map(({ id, name }) => ({
           id,
           name,
-          lineStatuses: [{ statusSeverityDescription: "Good Service" }],
+          lineStatuses: [{ statusSeverityDescription: statuses[id] ?? "Good Service" }],
         })),
       );
     }
@@ -174,6 +175,42 @@ describe("GET /api/last-train service-day frame", () => {
     expect(body.departures).toEqual([
       expect.objectContaining({ lineId: "victoria", times: ["00:28"], live: false }),
     ]);
+  });
+});
+
+describe("GET /api/last-train when trains are not running", () => {
+  const read = async (scope = "") => (await GET(
+    new Request(`http://localhost/api/last-train?lat=51.5&lng=-0.12${scope}`, {
+      headers: { "x-forwarded-for": "198.51.100.42" },
+    }),
+  )).json();
+  const journeys = [{ hour: "24", minute: "10" }];
+
+  it.each(["", "&scope=stable"])("prints no timetable clock on Christmas Day%s, and does again on 27 December", async (scope) => {
+    vi.useFakeTimers();
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday", { victoria: "Planned Closure" });
+    // 02:00 on Boxing Day still belongs to the Christmas Day service.
+    for (const instant of ["2026-12-25T18:00:00.000Z", "2026-12-26T02:00:00.000Z"]) {
+      vi.setSystemTime(new Date(instant));
+      const body = await read(scope);
+      expect(body).toMatchObject({ trains: [], departures: [] });
+      if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
+    }
+    vi.setSystemTime(new Date("2026-12-27T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday");
+    expect((await read(scope)).trains).toMatchObject([{ clock: "00:10" }]);
+  });
+
+  it("leaves out a closed line and keeps the open one", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
+    mockMultiLineResponses([
+      { id: "victoria", name: "Victoria", journeys: [{ hour: "24", minute: "50" }] },
+      { id: "central", name: "Central", journeys },
+    ], "Sunday", { victoria: "Planned Closure" });
+    const body = await read();
+    expect(body.trains).toMatchObject([{ lineId: "central", clock: "00:10" }]);
+    expect(body.departures).toMatchObject([{ lineId: "central" }]);
   });
 });
 
