@@ -40,5 +40,10 @@ export function recoveryFormTransition(state: RecoveryFormState, event: Recovery
 export function recoveryToken(fragment: string): string | null {
   const params = new URLSearchParams(fragment.replace(/^#/, ""));
   const values = params.getAll("token_hash");
-  return values.length === 1 && /^(?:[a-f0-9]{56}|[a-f0-9]{64})$/i.test(values[0] ?? "") ? values[0]! : null;
+  return values.length === 1 && isRecoveryTokenHash(values[0]) ? values[0] : null;
+}
+
+export function isRecoveryTokenHash(value: unknown): value is string {
+  return typeof value === "string"
+    && /^(?:[a-f0-9]{56}|[a-f0-9]{64})$/i.test(value);
 }

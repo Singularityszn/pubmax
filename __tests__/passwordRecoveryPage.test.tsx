@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ configured: true }) }));
-vi.mock("@/lib/authClient", () => ({ captureRecoverySessionBaseline: vi.fn(() => ({ value: null, matches: () => true })), installRecoveredSession: vi.fn(), preloadPasswordRecoveryAuth: vi.fn() }));
+vi.mock("@/lib/authClient", () => ({ captureRecoverySessionBaseline: vi.fn(() => ({ value: null, matches: () => true })), installRecoveredSession: vi.fn() }));
 vi.mock("@/lib/passwordRecoveryClient", () => ({ createPasswordRecoveryFinisher: vi.fn() }));
 
 import PasswordRecoveryPage from "@/components/auth/PasswordRecoveryPage";
@@ -74,19 +74,20 @@ it("marks only confirmation invalid when passwords differ", () => {
   expect(document.getElementById(confirm.getAttribute("aria-describedby")!)).not.toBeNull();
 });
 
-it.each(["unmount", "replacement"])("cancels private verification on page %s before any password mutation", async mode => {
+it.each(["unmount", "replacement"])("does not publish a recovered session after page %s", async mode => {
   const actual = await vi.importActual<typeof import("@/lib/passwordRecoveryClient")>("@/lib/passwordRecoveryClient");
   const { createPasswordRecoveryFinisher } = await import("@/lib/passwordRecoveryClient");
-  let release!: (value: unknown) => void;
+  const { installRecoveredSession } = await import("@/lib/authClient");
+  let release!: (value: Response) => void;
   let began!: () => void;
   let ended!: () => void;
   const started = new Promise<void>(resolve => { began = resolve; });
   const settled = new Promise<void>(resolve => { ended = resolve; });
-  const auth = {
-    verifyOtp: vi.fn(() => { began(); return new Promise<never>(resolve => { release = resolve as (value: unknown) => void; }); }),
-    updateUser: vi.fn(), signOut: vi.fn(), getSession: vi.fn(),
-  };
-  const finish = actual.passwordRecoveryFinisher(auth, token);
+  const request = vi.fn<typeof fetch>(() => {
+    began();
+    return new Promise<Response>(resolve => { release = resolve; });
+  });
+  const finish = actual.passwordRecoveryFinisher(token, request);
   vi.mocked(createPasswordRecoveryFinisher).mockResolvedValue(Object.assign(async (...args: Parameters<typeof finish>) => {
     const result = await finish(...args); ended(); return result;
   }, { dispose: vi.fn() }));
@@ -105,11 +106,17 @@ it.each(["unmount", "replacement"])("cancels private verification on page %s bef
     }
   });
   await act(async () => {
-    release({ data: { session: { access_token: "private", refresh_token: "private", user: { id: "owner" } }, user: { id: "owner" } }, error: null });
+    release(Response.json({
+      saved: true,
+      session: {
+        access_token: "private",
+        refresh_token: "private",
+        user: { id: "owner" },
+      },
+    }));
     await settled;
   });
-  expect(auth.updateUser).not.toHaveBeenCalled();
-  expect(auth.signOut).not.toHaveBeenCalled();
+  expect(installRecoveredSession).not.toHaveBeenCalled();
 });
 
 it("offers only session completion after a saved password needs cleanup retry", async () => {
@@ -197,7 +204,7 @@ it("offers existing sign-in after a saved password cannot be persisted in this b
   expect(dispose).toHaveBeenCalledTimes(1);
 });
 
-it("disposes the private recovery client when the submitted proof is invalid", async () => {
+it("disposes the recovery finisher when the submitted proof is invalid", async () => {
   const { createPasswordRecoveryFinisher } = await import("@/lib/passwordRecoveryClient");
   const dispose = vi.fn();
   vi.mocked(createPasswordRecoveryFinisher).mockResolvedValue(Object.assign(vi.fn().mockResolvedValue({ status: "invalid" }), { dispose }));

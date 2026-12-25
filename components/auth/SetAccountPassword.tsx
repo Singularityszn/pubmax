@@ -9,6 +9,7 @@ import {
   authedActionFetch,
 } from "@/lib/authedFetch";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
+import { persistSessionForResume } from "@/lib/authSessionResumeClient";
 import { readAuthedIdentity } from "@/lib/currentIdentityRead";
 import {
   CURRENT_PASSWORD_WRONG_CODE,
@@ -17,7 +18,6 @@ import {
   PASSWORD_CURRENT_MISSING_ERROR,
   PASSWORD_CURRENT_WRONG_ERROR,
   checkPassword,
-  passwordUpdateErrorMessage,
 } from "@/lib/passwordPolicy";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { Button } from "@/components/ui/button";
@@ -25,14 +25,13 @@ import { Button } from "@/components/ui/button";
 /**
  * Create or change the password on the signed-in account.
  *
- * SIGNED-IN ONLY, and that is the whole security argument: the update is
- * `supabase.auth.updateUser({ password })`, which GoTrue binds to the caller's
- * OWN session. There is deliberately no route of ours in this path. A form that
- * could set a password for a named handle without a session is account
- * takeover, however it is worded.
+ * SIGNED-IN ONLY. The server binds every password mutation to the caller's
+ * verified account and a one-use database proof. An existing password also
+ * requires a fresh password grant, whose session replaces and revokes the
+ * older browser session after the change.
  *
- * The password is Supabase auth's. It is never sent to our server, never
- * stored in our tables and never logged.
+ * The password is Supabase auth's. Our server relays it to GoTrue inside this
+ * operation, but never stores or logs it.
  *
  * `hasPassword` is TRI-STATE (`/api/identity/handle/current`): null means the
  * read could not answer, and then no password surface renders.
@@ -128,47 +127,70 @@ export default function SetAccountPassword(): React.JSX.Element | null {
 
     setBusy(true);
     try {
-      const supabase = await ensureSupabaseBrowser();
-      if (!supabase) {
-        setError("Sign-in is not configured on this build.");
+      const response = await authedActionFetch(
+        "/api/auth/change-password/verify",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            password,
+            ...(hasPassword === true ? { currentPassword } : {}),
+          }),
+        },
+        { requiresIdentity: true },
+      );
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        // Only the route's own wrong-password code names the current password.
+        // A 429 carries its own words; anything else is generic.
+        if (
+          response.status === 401 &&
+          (body as { code?: unknown } | null)?.code === CURRENT_PASSWORD_WRONG_CODE
+        ) {
+          setError(PASSWORD_CURRENT_WRONG_ERROR);
+        } else if (response.status === 429) {
+          setError(errorMessageFrom(body, PASSWORD_CHANGE_GENERIC_ERROR));
+        } else {
+          setError(
+            hasPassword === true
+              ? PASSWORD_CHANGE_GENERIC_ERROR
+              : errorMessageFrom(body, "Could not set your password. Try again."),
+          );
+        }
         return;
       }
+      const session =
+        body && typeof body === "object" && "session" in body
+          ? (body.session as {
+              access_token?: unknown;
+              refresh_token?: unknown;
+            } | null)
+          : null;
       if (hasPassword === true) {
-        const verification = await authedActionFetch(
-          "/api/auth/change-password/verify",
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ currentPassword }),
-          }, { requiresIdentity: true },
-        );
-        if (!verification.ok) {
-          // Only the route's own wrong-password code names the current password.
-          // A 429 carries its own words; anything else is generic.
-          const body: unknown = await verification.json().catch(() => null);
-          if (
-            verification.status === 401 &&
-            (body as { code?: unknown } | null)?.code === CURRENT_PASSWORD_WRONG_CODE
-          ) {
-            setError(PASSWORD_CURRENT_WRONG_ERROR);
-          } else if (verification.status === 429) {
-            setError(errorMessageFrom(body, PASSWORD_CHANGE_GENERIC_ERROR));
-          } else {
-            setError(PASSWORD_CHANGE_GENERIC_ERROR);
-          }
+        if (
+          typeof session?.access_token !== "string"
+          || typeof session.refresh_token !== "string"
+        ) {
+          setError(PASSWORD_CHANGE_GENERIC_ERROR);
           return;
         }
-        await verification.json().catch(() => null);
-      }
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) {
-        const named = passwordUpdateErrorMessage(updateError);
-        setError(
-          named !== PASSWORD_CHANGE_GENERIC_ERROR || hasPassword === true
-            ? named
-            : "Could not set your password. Try again.",
-        );
-        return;
+        const supabase = await ensureSupabaseBrowser();
+        if (!supabase) {
+          setError(PASSWORD_CHANGE_GENERIC_ERROR);
+          return;
+        }
+        const installed = await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+        if (installed.error) {
+          setError(PASSWORD_CHANGE_GENERIC_ERROR);
+          return;
+        }
+        void persistSessionForResume({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
       }
       setCurrentPassword("");
       setPassword("");

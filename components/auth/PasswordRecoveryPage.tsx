@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import PasswordPolicyHint from "@/components/auth/PasswordPolicyHint";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
-import { captureRecoverySessionBaseline, installRecoveredSession, preloadPasswordRecoveryAuth } from "@/lib/authClient";
+import { captureRecoverySessionBaseline, installRecoveredSession } from "@/lib/authClient";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { forgetTabSignIn } from "@/lib/guestPlanProof";
 import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
@@ -126,7 +126,6 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
       if (!token.current) dispatch({ type: "invalid" });
       else {
         performance.mark?.("pubmax:password-recovery:proof-captured");
-        preloadPasswordRecoveryAuth();
       }
     };
     if (!captured.current) {

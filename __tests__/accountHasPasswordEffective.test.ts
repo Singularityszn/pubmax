@@ -47,6 +47,7 @@ const RANDOM_HASH = "$2a$10$randomrandomrandomrandomuJ0r9Yq7a2l1oYb3hQ0tq6Qm3cZb
 const CHOSEN_HASH = "$2a$10$chosenchosenchosenchosenuJ0r9Yq7a2l1oYb3hQ0tq6Qm3cZbQx1e";
 
 let session: PostgresSession | null = null;
+let passwordMutation = 0;
 
 function db(): PostgresSession {
   if (!session) throw new Error("PostgreSQL password session did not start.");
@@ -66,7 +67,20 @@ function signUpByEmailLink(userId: string): void {
 
 /** `updateUser({ password })` from the owner's session: GoTrue rewrites the hash. */
 function ownerSetsPassword(userId: string, hash = CHOSEN_HASH): void {
-  db().sql(`update auth.users set encrypted_password = '${hash}' where id = '${userId}'`);
+  passwordMutation += 1;
+  const mutationId = `ff000000-0000-4000-8000-${String(passwordMutation).padStart(12, "0")}`;
+  const marker = db().sql(asServiceRole(`
+    select public.authorize_account_password_change(
+      '${userId}', null, 'operator', '${mutationId}'
+    )::text
+  `));
+  db().sql(`
+    update auth.users
+    set encrypted_password = '${hash}',
+        raw_app_meta_data = raw_app_meta_data ||
+          jsonb_build_object('pubmax_password_change', '${marker}'::jsonb)
+    where id = '${userId}'
+  `);
 }
 
 beforeAll(async () => {
@@ -113,7 +127,7 @@ describe.skipIf(skipReason !== null)("account_has_password", () => {
     expect(db().sql(hasPassword(BLANK_PASSWORD))).toBe("f");
 
     ownerSetsPassword(BLANK_PASSWORD);
-    db().sql(`update auth.users set encrypted_password = '' where id = '${BLANK_PASSWORD}'`);
+    ownerSetsPassword(BLANK_PASSWORD, "");
     expect(db().sql(hasPassword(BLANK_PASSWORD))).toBe("f");
   });
 

@@ -223,4 +223,34 @@ describe("signInWithEmailPassword", () => {
     ).resolves.not.toBeNull();
     expect(fetchMock).toHaveBeenCalled();
   });
+
+  it("revokes every session except the fresh password grant", async () => {
+    const { signOutOtherPasswordSessions } = await import("@/lib/handlePasswordSignIn");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(signOutOtherPasswordSessions("fresh-access")).resolves.toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://mock-project.supabase.co/auth/v1/logout?scope=others");
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fresh-access");
+  });
+
+  it("sends password and proof together through the fresh owner session", async () => {
+    const { updatePasswordWithProof } = await import("@/lib/handlePasswordSignIn");
+    const fetchMock = vi.fn(async () => Response.json({ id: "owner" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(updatePasswordWithProof(
+      "fresh-access",
+      "London123!",
+      { proof: "private-proof" },
+    )).resolves.toEqual({ ok: true });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://mock-project.supabase.co/auth/v1/user");
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fresh-access");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      password: "London123!",
+      data: { pubmax_password_change: { proof: "private-proof" } },
+    });
+  });
 });
