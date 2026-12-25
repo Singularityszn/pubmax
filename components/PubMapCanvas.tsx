@@ -127,7 +127,7 @@ import {
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import {
   applyPoiCategoryVisibility,
-  TONIGHT_OPPORTUNITY_LAYERS, pubIconOpacityExpr, selectedGlowPaint,
+  TONIGHT_OPPORTUNITY_LAYERS, pubIconOpacityExpr,
   ambientMotionLevel, ambientMotionResting, routeLineShowsDash,
   pinEntranceIconOpacityExpr,
   selectedPinIconSizeExpr, selectedPinFilter, pinSortKeyExpr, pinPriceLabelExpr, pricePillFilter,
@@ -154,6 +154,7 @@ import {
 } from "@/components/map/canvas/buildScene";
 import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { preloadMapIconSprite, resolveMissingMapIcon } from "@/components/map/canvas/iconSprite";
+import { createSelectionPulse } from "@/components/map/canvas/selectionPulse";
 import { createDonutClusterSync, type DonutClusterSync } from "@/components/map/canvas/donutClusters";
 import {
   BASEMAP_RETRY_NOTICE,
@@ -3704,22 +3705,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     let ambientResting = true;
     let ambientLevel = 0;
     let ambientAt = performance.now();
-    // The frame reduced-motion readers see: the dash's first step, and the
-    // ring the selection effect sets.
-    const restAmbientMotion = () => {
-      dashStep = 0;
-      if (map.getLayer("route-line-dash")) {
-        map.setPaintProperty("route-line-dash", "line-dasharray", DASH_SEQ[0]);
-      }
-      if (map.getLayer("pubs-selected-glow")) {
-        map.setPaintProperty("pubs-selected-glow", "circle-stroke-opacity", GLOW_BASE_STROKE_OPACITY);
-        map.setPaintProperty(
-          "pubs-selected-glow",
-          "circle-stroke-width",
-          selectedIdRef.current ? GLOW_SELECTED_STROKE_WIDTH : GLOW_BASE_STROKE_WIDTH,
-        );
-      }
-    };
+    const selectionPulse = createSelectionPulse(map);
     const frame = (now: number) => {
       rafId = requestAnimationFrame(frame);
       const ambientDt = now - ambientAt;
@@ -3766,6 +3752,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // rest one write puts the static frame back and the loop draws nothing
       // more.
       const ambientHeld = reducedRef.current || document.hidden || blurredRef.current;
+      selectionPulse.frame(now, ambientDt, selectedIdRef.current, ambientMotionWokeAtRef.current, ambientHeld);
       ambientLevel = ambientHeld
         ? 0
         : ambientMotionLevel(ambientLevel, ambientDt, now, ambientMotionWokeAtRef.current);
@@ -3774,7 +3761,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (ambientHeld || ambientMotionResting(ambientLevel, dashMarching ? dashStep : 0)) {
         if (!ambientResting) {
           ambientResting = true;
-          restAmbientMotion();
+          dashStep = 0;
+          if (map.getLayer("route-line-dash")) {
+            map.setPaintProperty("route-line-dash", "line-dasharray", DASH_SEQ[0]);
+          }
         }
         return;
       }
@@ -3783,15 +3773,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         dashAt = now;
         dashStep = (dashStep + 1) % DASH_SEQ.length;
         map.setPaintProperty("route-line-dash", "line-dasharray", DASH_SEQ[dashStep]);
-      }
-      // M1 selection spotlight — breathing pulse on the selected pub's glow
-      // ring, reusing THIS RAF loop (no second one). Gated by the same
-      // reduced-motion / hidden / blurred guard above, so reduced-motion gets
-      // a static ring (the dim-opacity spotlight still applies, unaffected).
-      if (selectedIdRef.current && map.getLayer("pubs-selected-glow")) {
-        const pulse = selectedGlowPaint(now, ambientLevel);
-        map.setPaintProperty("pubs-selected-glow", "circle-stroke-opacity", pulse.opacity);
-        map.setPaintProperty("pubs-selected-glow", "circle-stroke-width", pulse.width);
       }
     };
     rafId = requestAnimationFrame(frame);
@@ -3860,6 +3841,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       reducedQuery.removeEventListener("change", onReducedChange);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
+      selectionPulse.destroy();
       donutSync.destroy();
       palMarkerRef.current?.destroy();
       palMarkerRef.current = null;
