@@ -1,8 +1,8 @@
-import { WALK_KMH } from "@/lib/routeLegs";
+import { WALK_KMH, type TimedStop } from "@/lib/routeLegs";
 import type { LngLat } from "@/lib/routeMiniMap";
 import { PLAN_HEADING } from "@/lib/planCopy";
 
-export type MapRouteStop = {
+export type MapRouteStop = TimedStop & {
   id: string;
   name: string;
   latitude: number;

@@ -98,8 +98,8 @@ export default function RouteActions({
           <div>
             <strong>{routeMapped ? `Mapped on ${cityDisplayName}` : "Map this plan?"}</strong>
             <span>
-              {legSummary.totalKm.toFixed(1)} km, {legSummary.totalMinutes} min{" "}
-              {pace === "run" ? "run" : "walk"}, {routeTotalBasisLabel(legSummary)}.
+              {legSummary.totalMinutes} min {pace === "run" ? "run" : "walk"}, {legSummary.totalKm.toFixed(1)} km{" "}
+              {routeTotalBasisLabel(legSummary)}.
             </span>
             {typeof originDistanceKm === "number" ? (
               <small>From you: {originDistanceKm.toFixed(1)} km to the first stop.</small>

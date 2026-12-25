@@ -4084,7 +4084,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     routeLineRef.current = walk ? curatedWalkLine(walk) : walkRouting?.line ?? routeToLine(route);
     routeStopsRef.current = routeToStops(route, Boolean(walk));
     routeLegTimesRef.current = walk ? { type: "FeatureCollection", features: [] }
-      : walkRouting?.legs ? routeLegTimes(walkRouting.legs) : routeToLegTimes(route);
+      : walkRouting?.legs ? routeLegTimes(walkRouting.legs, route) : routeToLegTimes(route);
     selectedIdRef.current = selectedVenueId;
     // A parent re-render hands over a new `route` array for the same stops;
     // only a real change of stops or selection is news worth moving for.

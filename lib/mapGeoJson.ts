@@ -17,7 +17,7 @@ import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { bandAnchors } from "@/lib/storyBandGeometry";
 import type { StoryBand } from "@/lib/storyBands";
 import type { Venue } from "@/lib/venues";
-import { legMinutes } from "@/lib/routeLegs";
+import { walkMinutesInto, type TimedStop } from "@/lib/routeLegs";
 import { truncateStopName } from "@/lib/routeStopLabel";
 import { legDistances, straightLegs, type WalkLegDistance } from "@/lib/walkRoute";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
@@ -427,7 +427,7 @@ export function routeToLine(route: MapRouteStop[]): GeoJSON.FeatureCollection {
   };
 }
 
-type LegTime = Pick<WalkLegDistance, "distanceKm" | "source"> & Required<Pick<WalkLegDistance, "midpoint">>;
+type LegTime = Pick<WalkLegDistance, "distanceKm" | "source"> & Partial<Pick<WalkLegDistance, "toIndex">> & Required<Pick<WalkLegDistance, "midpoint">>;
 
 function isLegTime(leg: Partial<LegTime> | null | undefined): leg is LegTime {
   const mid = leg?.midpoint;
@@ -443,13 +443,13 @@ function isLegTime(leg: Partial<LegTime> | null | undefined): leg is LegTime {
 // One time bubble per leg of the crawl route, at the middle of the drawn leg
 // (buildScene.buildRouteLegTimes): "6 min" on foot along a routed leg, and
 // "~6 min" on a straight-line leg, because that one is an estimate.
-export function routeLegTimes(legs: readonly Partial<LegTime>[]): GeoJSON.FeatureCollection {
+export function routeLegTimes(legs: readonly Partial<LegTime>[], stops: readonly TimedStop[] = []): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: legs.filter(isLegTime).map((leg) => ({
       type: "Feature" as const,
       properties: {
-        label: `${leg.source === "ors" ? "" : "~"}${legMinutes(leg.distanceKm)} min`,
+        label: `${leg.source === "ors" ? "" : "~"}${walkMinutesInto(stops[leg.toIndex ?? -1], leg.distanceKm)} min`,
       },
       geometry: { type: "Point" as const, coordinates: leg.midpoint },
     })),
@@ -460,7 +460,7 @@ export function routeLegTimes(legs: readonly Partial<LegTime>[]): GeoJSON.Featur
 // /api/walk-route answers with the routed legs.
 export function routeToLegTimes(route: MapRouteStop[]): GeoJSON.FeatureCollection {
   if (route.some((stop) => stop.partialRouteNumber !== undefined)) return { type: "FeatureCollection", features: [] };
-  return routeLegTimes(legDistances(straightLegs(route.map((venue) => [venue.longitude, venue.latitude]))));
+  return routeLegTimes(legDistances(straightLegs(route.map((venue) => [venue.longitude, venue.latitude]))), route);
 }
 
 export function routeToStops(route: MapRouteStop[], walk = false): GeoJSON.FeatureCollection {

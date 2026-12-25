@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { haversineKm } from "@/lib/haversine";
-import { legMinutes, WALK_KMH } from "@/lib/routeLegs";
+import { legMinutes } from "@/lib/routeLegs";
 import type { LngLat } from "@/lib/walkRoute";
 
 const { fetchWalkLegRouteMock, orsApiKeyMock, walkRouteStoreMock } = vi.hoisted(() => ({
@@ -50,7 +50,7 @@ describe("estimatePlanWalking", () => {
 
     expect(estimate.distanceBasis).toBe("straight-line");
     expect(estimate.straightLineWalkingKm).toBeCloseTo(straightKm, 6);
-    expect(estimate.estimatedWalkingMinutes).toBe(Math.ceil((straightKm / WALK_KMH) * 60));
+    expect(estimate.estimatedWalkingMinutes).toBe(legMinutes(haversineKm(A, B)) + legMinutes(haversineKm(B, C)));
     expect(estimate.walkingMinutesFromPrevious).toEqual([
       null,
       legMinutes(haversineKm(A, B)),
@@ -94,10 +94,8 @@ describe("estimatePlanWalking", () => {
     fetchWalkLegRouteMock.mockResolvedValue(null);
 
     const estimate = await estimatePlanWalking([stop(A), stop(B), stop(C)]);
-    const straightKm = haversineKm(A, B) + haversineKm(B, C);
-
     expect(estimate.distanceBasis).toBe("straight-line");
-    expect(estimate.estimatedWalkingMinutes).toBe(Math.ceil((straightKm / WALK_KMH) * 60));
+    expect(estimate.estimatedWalkingMinutes).toBe(legMinutes(haversineKm(A, B)) + legMinutes(haversineKm(B, C)));
     expect(estimate.walkingMinutesFromPrevious[1]).toBe(legMinutes(haversineKm(A, B)));
   });
 });

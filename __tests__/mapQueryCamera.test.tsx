@@ -548,7 +548,7 @@ describe("query camera with contextual price pins", () => {
         .toEqual([[-0.22, 51.56], [-0.21, 51.57]]);
       act(() => {
         const plan = planRef.current!;
-        if (action === "generated plan") plan.activateGeneratedPlan(null, soho.map((venue) => venue.id));
+        if (action === "generated plan") plan.activateGeneratedPlan(null, soho.map((venue) => ({ venueId: venue.id })));
         else {
           if (action === "reverse") plan.setBuiltIds((ids) => [...ids].reverse());
           if (action.endsWith("crawl") || action === "stop change") plan.setBuiltIds(soho.map((venue) => venue.id));
