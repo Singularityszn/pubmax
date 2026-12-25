@@ -103,7 +103,7 @@ export function scopePolicy(workflows, check) {
   });
   check("ci.yml", "PRs use focused tests, wait for no other job first and hold no heavy runner", () => {
     const { jobs } = all["ci.yml"];
-    const focused = ["check", "freshness", "lint-and-types", "production-build", "rls-session", "security"];
+    const focused = ["check", "freshness", "lint-and-types", "production-build", "related-tests", "rls-session", "security"];
     assert.deepEqual(jobsThatRun(jobs, "pull_request"), focused);
     const build = jobs["production-build"];
     for (const scope of ["code", "data", "docs"]) {
@@ -126,8 +126,11 @@ export function scopePolicy(workflows, check) {
       for (const id of proved) assert(running.includes(id), `${event} / ${id}`);
       assert.equal(running.includes("queue-proof"), event === "push");
     }
-    assert.deepEqual(jobsThatRun(jobs, "merge_group", { result: "skipped" }), Object.keys(jobs).filter((id) => id !== "queue-proof").sort());
+    // The unit shards run every file that the related tests of a pull request pick from.
+    const notInQueue = ["queue-proof", "related-tests"];
+    assert.deepEqual(jobsThatRun(jobs, "merge_group", { result: "skipped" }), Object.keys(jobs).filter((id) => !notInQueue.includes(id)).sort());
     const guard = jobs.check.steps.find((entry) => entry.name === "Reject skipped merge checks");
+    assert.equal(/del\(([^)]*)\)/.exec(guard.run)?.[1], notInQueue.map((id) => `."${id}"`).join(", "));
     assert(guard && browserJobCondition(guard.if, { event: "merge_group" }), "the queue must reject skipped checks");
   });
 }

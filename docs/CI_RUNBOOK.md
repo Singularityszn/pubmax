@@ -669,7 +669,9 @@ layer with a migration, auth, RLS or money change out of the fold and merge it a
 A PR keeps security, freshness, data validation, review scope, lint
 and TypeScript 7 under their usual file rules. `Review and related tests`
 uses the first parent of the PR merge commit to select changed tests, tests
-that import changed code and tests that name changed paths. It checks the
+that import changed code and tests that name changed paths. When those
+tests take more than a minute of measured time, `Related tests (2/3)` and `(3/3)`
+run two thirds of them, split by `scripts/ci/vitest-shard-durations.json`. It checks the
 committed map on every PR. Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
@@ -711,6 +713,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
 | CI / Lint and typecheck: data validation | runs | runs | runs |
 | CI / Review and related tests: review scope, test growth and related tests | runs | runs | runs |
+| CI / Related tests (2-3/3): the other two shares of the related tests | stop at once unless the listed tests take over a minute | same | same |
 | CI / production build, TypeScript 6, unit shards, coverage, local Supabase jobs and browser law pins | not run on pull requests (merge queue) | same | same |
 | CI / CI check (required) | reports | reports | reports |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |

@@ -10,6 +10,7 @@ import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
+import { measuredTime } from "./ci/vitestShardBalance.mjs";
 import { POSTGRES_BACKED_SUITES } from "./rls/postgresSuites.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -203,7 +204,17 @@ export function planChecks({ changed, importers, testFiles, readText }) {
 
 const TSCONFIG_DIR = "node_modules/.cache/verify-changed";
 
-function relatedTests(tests, { prTests = false, candidates = null } = {}) {
+// Below this much measured test time a second runner costs more than it saves.
+const ONE_RUNNER_MS = 60_000;
+
+/** Whether the pull request's related tests are worth splitting over the related test runners. */
+function splitsOverRunners(candidates) {
+  if (!candidates) return true;
+  const { files } = JSON.parse(readFileSync(join(REPO_ROOT, "scripts/ci/vitest-shard-durations.json"), "utf8"));
+  return measuredTime(candidates, files) > ONE_RUNNER_MS;
+}
+
+function relatedTests(tests, { prTests = false, candidates = null, shard = null } = {}) {
   return {
     label: "unit tests (related)",
     ...(candidates
@@ -219,7 +230,9 @@ function relatedTests(tests, { prTests = false, candidates = null } = {}) {
       "--fsModuleCache=false",
       ...["default", ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []), "./scripts/ci/coldLateImports.mjs"]
         .map((reporter) => `--reporter=${reporter}`),
-      ...(prTests ? [] : ["--passWithNoTests"]),
+      ...(shard ? [`--shard=${shard}`] : []),
+      // Vitest may keep fewer files than there are runners. The committed map test is always one of them.
+      ...(prTests && !shard ? [] : ["--passWithNoTests"]),
       ...POSTGRES_BACKED_SUITES.flatMap((suite) => ["--exclude", suite]),
       ...tests.map((path) => path.startsWith("-") ? `./${path}` : path),
     ],
@@ -354,7 +367,14 @@ function run(step) {
 }
 
 function main() {
-  const prTests = process.argv[2] === "--pr-tests";
+  // "--pr-tests 1/3" runs one runner's share. "--pr-tests-split" says whether the other runners have a share.
+  const splitOnly = process.argv[2] === "--pr-tests-split";
+  const prTests = splitOnly || process.argv[2] === "--pr-tests";
+  const shard = prTests && !splitOnly ? process.argv[3] : null;
+  if (prTests && !splitOnly && !/^[1-9]\d*\/[1-9]\d*$/.test(shard ?? "")) {
+    console.error("[verify:changed] --pr-tests needs its share, such as 1/3.");
+    process.exit(1);
+  }
   const base = prTests ? "HEAD^1" : mergeBase(process.env);
   if (!base) {
     console.error("[verify:changed] No merge-base with origin/main. Fetch origin/main or set PUBMAX_VERIFY_BASE.");
@@ -373,18 +393,26 @@ function main() {
     readText,
   });
 
-  console.log(`[verify:changed] ${changed.length} changed file(s) since ${base.slice(0, 12)}.`);
   if (prTests) {
     // Exercise the committed map even for a diff with no related unit tests.
     const tests = [...new Set([...plan.tests, "__tests__/fairPint.test.ts"])];
-    if (!run(relatedTests(tests, { prTests: true }))) process.exit(1);
+    const candidates = testCandidates(tests, runtimeImportGraph(sources, readText, tests));
+    const split = splitsOverRunners(candidates);
+    if (splitOnly) {
+      console.log(`split=${split}`);
+      return;
+    }
+    console.log(`[verify:changed] ${changed.length} changed file(s) since ${base.slice(0, 12)}.`);
+    console.log(`[verify:changed] Unit tests that could reach the change: ${candidates ? candidates.length : "all"}. ${split ? `This runner takes share ${shard}.` : "One runner takes them all."}`);
+    if (!split && !shard.startsWith("1/")) return;
+    if (!run(relatedTests(tests, { prTests: true, candidates, shard: split ? shard : null }))) process.exit(1);
     return;
   }
+  console.log(`[verify:changed] ${changed.length} changed file(s) since ${base.slice(0, 12)}.`);
   console.log(
     `[verify:changed] Scoped: lint ${plan.lint.length}, typecheck ${plan.typecheck.length}, related sources ${plan.tests.length}.`,
   );
   if (plan.typecheck.length > 0) writeScopedTsconfig(plan.typecheck);
-  // Only the local run takes this shorter search. The pull request job lets Vitest search every test.
   const candidates = testCandidates(plan.tests, runtimeImportGraph(sources, readText, plan.tests));
   console.log(`[verify:changed] Unit tests that could reach the change: ${candidates ? candidates.length : "all"}.`);
 
