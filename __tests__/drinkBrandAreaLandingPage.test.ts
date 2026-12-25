@@ -66,7 +66,7 @@ describe("governed drink brand by Night Area landing page", () => {
     });
     const html = renderToStaticMarkup(page);
     const firstRow = landing!.rows[0]!;
-    const median = `Median ${landing!.brandLabel} price across ${landing!.totalPricedVenues} pubs: £${landing!.areaEstimate!.priceGbp.toFixed(2)}.`;
+    const median = `The median ${landing!.brandLabel} price across ${landing!.totalPricedVenues} pubs is £${landing!.areaEstimate!.priceGbp.toFixed(2)}.`;
     expect(html).toContain(median);
     expect((await generateMetadata({ params: Promise.resolve({ slug: "clapham", brand: "guinness" }) })).description).toContain(median);
     // Never ?q=<area name>: that is a free-text VENUE filter, so it narrows the

@@ -37,7 +37,7 @@ function areaMedianText(landing: Landing): string | null {
   if (!("areaEstimate" in landing) || landing.areaEstimate?.basis !== "area_median") return null;
   const estimate = landing.areaEstimate;
   const figure = priceStandingFigure(priceStandingFor({ estimate }));
-  return figure ? `Median ${landing.brandLabel} price across ${estimate.sampleSize} pubs: ${figure}.` : null;
+  return figure ? `The median ${landing.brandLabel} price across ${estimate.sampleSize} pubs is ${figure}.` : null;
 }
 
 export function areaPintDescription(landing: Landing) {
