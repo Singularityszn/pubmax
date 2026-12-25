@@ -46,9 +46,7 @@ import {
   isHarvestableOperatorUrl,
 } from "../../../lib/harvest/sourcePolicy.ts";
 import {
-  categoryFor,
   cheapestPerCategory,
-  hasFoodWords,
   pageMayPriceThisPub,
   pageNamesAnotherBranch,
   pageStatesADrinksList,
@@ -57,6 +55,7 @@ import {
   siteHarvestPriceKey,
 } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { expandUkPriceBundleRows } from "../../../lib/ukPriceBundleStorage.ts";
+import { cleanContextDevRow, compactContextDevMarkdown } from "./contextDevRowCleanup.mjs";
 import { PUB_SITE_MENU_PAGES, renderedMenuLinks, singlePubSiteTargets } from "./pubSites.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -149,59 +148,6 @@ function snapshotPubs() {
     else pubs.push(...(snapshot.pubs ?? snapshot.bars ?? []));
   }
   return pubs;
-}
-
-export function compactContextDevMarkdown(markdown) {
-  return String(markdown ?? "")
-    .replace(/\r\n/g, "\n")
-    .replace(/\n[ \t]*\n(?:[ \t]*\n)*/g, "\n");
-}
-
-const META_LABEL = /^(?:contains|suitable for|vegetarian|vegan|allergen|allergens|dietary|gluten|adults need|v\/ve|vg|v)\b/i;
-const BOILER_LABEL = /^(?:size\s*:|price\s*:|extra shot\b|large bottle\b|small bottle\b|bottle\b|btl\.?$|glass\b$)/i;
-const COCKTAIL_MARKERS = /\b(coolers?|sours?|spritz|mule|martini|fizz|punch|smash|collins|highball|mojito|daiquiri|margarita|negroni|old fashioned)\b/i;
-const BRAND_CATEGORY = [
-  ["whisky", /\b(whisk(?:y|ey)|scotch|bourbon|single malt|single pot still|bushmills|jameson|tullamore|tyrconnell|connemara|dunville|fercullen|irishman|kilbeggan|knappogue|lambay|paddy|powers|redbreast|teeling|green spot|yellow spot|red spot|midleton|jura|whistlers?|bodega cask|bourbon cask|sherry cask|wine cask|madeira cask|port cask|sauternes)\b/i],
-  ["gin", /\b(gin|gordon'?s|bombay|tanqueray|hendrick'?s|beefeater|drumshanbo|gunpowder)\b/i],
-  ["vodka", /\b(vodka|smirnoff|absolut|grey goose|istil)\b/i],
-  ["rum", /\b(rum|bacardi|captain morgan|kraken|havana club|sailor jerry)\b/i],
-  ["shot", /\b(shot|shots|tequila|sambuca|j[aä]germeister|jagerbomb|tequila rose)\b/i],
-];
-const SPIRIT_CATEGORIES = new Set(["whisky", "gin", "vodka", "rum", "shot"]);
-
-function cleanLabel(label) {
-  if (typeof label !== "string") return "";
-  return label.replace(/\\/g, " ").replace(/\s+/g, " ")
-    .replace(/^[\s|_*–—-]+/, "").replace(/[\s|_*]+$/, "").trim();
-}
-
-function brandCategory(label) {
-  for (const [category, pattern] of BRAND_CATEGORY) if (pattern.test(label)) return category;
-  return null;
-}
-
-/** Drop boilerplate, food and ambiguous labels, and repair a category the page made obvious. */
-export function cleanContextDevRow(row) {
-  const label = cleanLabel(row.drinkLabel);
-  if (!/[A-Za-z]/.test(label) || label.length < 2) return null;
-  if (META_LABEL.test(label) || BOILER_LABEL.test(label)) return null;
-  if (/[£€]\s?\d/.test(label)) return null;
-  if (hasFoodWords(label)) return null;
-  if (/west coast cooler/i.test(label) || (/\b(fernet|limoncello)\b/i.test(label) && row.category === "wine" && !/spritz/i.test(label))) return null;
-  if (/\([^)]*\/[^)]*\)/.test(label)) return null;
-  if (/\b(?:gin|vodka|whiskey|whisky|rum)\s+or\s+(?:gin|vodka|whiskey|whisky|rum)\b/i.test(label)) return null;
-  let category = row.category;
-  if (category === "cocktail" || category === "alcohol-free") return { ...row, category, drinkLabel: label };
-  if (COCKTAIL_MARKERS.test(label)) return { ...row, category: "cocktail", drinkLabel: label };
-  const detected = brandCategory(label) ?? categoryFor(label, Math.floor(label.length / 2));
-  if (detected && detected !== category) {
-    if (category === "coffee" && detected === "shot" && /\b(?:coffee|espresso)\b/i.test(label)) return { ...row, category, drinkLabel: label };
-    const spiritToSpirit = SPIRIT_CATEGORIES.has(detected) && (SPIRIT_CATEGORIES.has(category) || category === "beer" || category === "wine");
-    const coffeeLabel = detected === "coffee" && category === "whisky" && /irish coffee/i.test(label);
-    if (!spiritToSpirit && !coffeeLabel) return null;
-    category = detected;
-  }
-  return { ...row, category, drinkLabel: label };
 }
 
 function jsonLines(file) {
@@ -526,7 +472,11 @@ async function readPubSite(target, { robots, budget }) {
     }
     for (const link of links) {
       if (pageNamesAnotherBranch(link, identity)) continue;
-      if (budget.remaining() <= 0) break;
+      if (budget.remaining() <= 0) {
+        // Unread menu links are not a finished read: the pub stays due.
+        pages.push({ url: link, outcome: "not-read", reason: "BUDGET_EXHAUSTED" });
+        break;
+      }
       const page = await readPage(link, {
         robots,
         budget,
@@ -636,7 +586,8 @@ async function main() {
       const result = target.kind === "chain-menu"
         ? await readChainMenu(target, { robots, budget })
         : await readPubSite(target, { robots, budget });
-      const exhaustedEarly = result.rows.length === 0 && result.pages.some((page) => page.reason === "BUDGET_EXHAUSTED");
+      // A read the budget cut short is not recorded, so the next run reads the pub again.
+      const exhaustedEarly = result.pages.some((page) => page.reason === "BUDGET_EXHAUSTED");
       if (exhaustedEarly) {
         stoppedForBudget = true;
         return;

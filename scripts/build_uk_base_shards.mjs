@@ -128,10 +128,8 @@ const SHARD_BUDGET_BYTES = 150 * 1024;
 // London is the one cell that needs it once bars join the layer.
 const MAX_CELL_SPLITS = 2;
 // Whole-layer ceiling, so a refresh that doubles the dataset fails CI rather
-// than quietly doubling the repository and the cache footprint. Measured
-// 5,337,321 bytes on 2026-12-25 with the first Ireland pubs and prices; raised
-// from 5 MiB to 6 MiB for that measured family, not for routine refresh growth.
-const TOTAL_BUDGET_BYTES = 6 * 1024 * 1024;
+// than quietly doubling the repository and the cache footprint.
+const TOTAL_BUDGET_BYTES = 5 * 1024 * 1024;
 // The manifest is fetched in full the first time the camera crosses the zoom
 // gate, so it is a real (if deferred) payload line and gets its own budget.
 const MANIFEST_BUDGET_BYTES = 64 * 1024;
@@ -447,7 +445,7 @@ async function main() {
   const iePubs = (Array.isArray(iePubsPack?.pubs) ? iePubsPack.pubs : []).filter(isRenderablePub);
   const iePriceRows = await readIrelandPriceRows();
   // The total base budget is fixed. Irish pubs all join; only priced Irish
-  // bars join beside them so the pack stays under the 5 MB ceiling.
+  // bars join beside them so the pack stays under the 5 MiB ceiling.
   const ieBars = (Array.isArray(ieBarsPack?.bars) ? ieBarsPack.bars : [])
     .filter(isRenderablePub)
     .filter((bar) => iePriceRows.has(`venue-ie-${compactOsmRef(bar.osmId)}`));
