@@ -351,11 +351,3 @@ html[data-theme="dark"] .mapOnboarding {
   --panel-raised: var(--chrome-panel-raised);
   --line: var(--chrome-line);
 }
-
-/* 2b) Feed — the diagonal category streaks + every card surface under it. */
-html[data-theme="dark"] .feedShell {
-  --panel: var(--chrome-panel);
-  --panel-raised: var(--chrome-panel-raised);
-  --paper: var(--chrome-paper);
-  --line: var(--chrome-line);
-}

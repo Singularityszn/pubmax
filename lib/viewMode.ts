@@ -29,14 +29,6 @@ export const LEGACY_STORAGE_KEY = "pubmax-legacy";
 /** The default when nothing is stored: Lock-In (energetic, chaos-forward). */
 const DEFAULT_MODE: ViewMode = "lock-in";
 
-/** The feed lane each mode opens on. Both start with the complete chronological
- *  read so a signed-out first visit cannot land in a misleading personalised
- *  or empty lane. These are existing FeedFilter ids - no new lane is added. */
-export const MODE_DEFAULT_LANE: Record<ViewMode, "for-you" | "latest"> = {
-  "lock-in": "latest",
-  ledger: "latest",
-};
-
 /** Narrow an arbitrary value to a ViewMode, or null if it isn't one. */
 export function parseMode(value: unknown): ViewMode | null {
   return value === "lock-in" || value === "ledger" ? value : null;

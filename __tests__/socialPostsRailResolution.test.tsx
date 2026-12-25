@@ -87,7 +87,7 @@ afterEach(async () => {
 
 async function renderSocial(initialState: SocialShellState = posts, friendsLaunchEnabled = true): Promise<void> {
   await act(async () => {
-    root.render(createElement(SocialPageClient, { initialState, friendsLaunchEnabled, rivalry: [], heritageCrawls: [] }));
+    root.render(createElement(SocialPageClient, { initialState, friendsLaunchEnabled, heritageCrawls: [] }));
   });
 }
 

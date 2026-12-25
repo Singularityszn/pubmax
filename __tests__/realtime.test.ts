@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The Realtime helper (issue #37). Two things matter and are unit-testable
-// without a live socket:
-//   1. countSpillingNow — a pure recency counter.
-//   2. The SIGNAL-ONLY contract: on a private broadcast the helper invokes the
-//      caller's nudge and NEVER hands over a payload (which would leak a
-//      hidden/anonymous drop, bypassing #29). We assert this with a fake
-//      channel that captures the registered handler and fires it with a raw
-//      row — the nudge must receive NOTHING from that row.
+// The Realtime helper (issue #37) has a SIGNAL-ONLY contract: on a private
+// broadcast the helper invokes the caller's nudge and NEVER hands over a payload
+// (which would leak a hidden/anonymous drop, bypassing #29). We assert this with
+// a fake channel that captures the registered handler and fires it with a raw
+// row — the nudge must receive NOTHING from that row.
 //
 // authClient is mocked so no real Supabase env / browser is needed.
 
@@ -65,8 +62,6 @@ vi.mock("@/lib/authClient", () => ({
 // Imported AFTER the mock is registered.
 import { PINT_DROPS_LIVE_EVENT, PINT_DROPS_LIVE_TOPIC } from "@/lib/pintDropsTopics";
 import {
-  countSpillingNow,
-  SPILLING_NOW_WINDOW_MIN,
   subscribeToComments,
   subscribeToNewDrops,
 } from "@/lib/realtime";
@@ -90,43 +85,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-});
-
-describe("countSpillingNow (pure)", () => {
-  const now = Date.parse("2026-07-06T22:00:00.000Z");
-  const minsAgo = (m: number) => new Date(now - m * 60_000).toISOString();
-
-  it("counts only drops within the window", () => {
-    const drops = [
-      { createdAt: minsAgo(5) }, // in
-      { createdAt: minsAgo(59) }, // in
-      { createdAt: minsAgo(61) }, // out (older than 60m)
-    ];
-    expect(countSpillingNow(drops, now)).toBe(2);
-  });
-
-  it("uses the default 60-minute window", () => {
-    expect(SPILLING_NOW_WINDOW_MIN).toBe(60);
-    const drops = [{ createdAt: minsAgo(30) }];
-    expect(countSpillingNow(drops, now)).toBe(1);
-  });
-
-  it("ignores bad, missing, and future timestamps (no inflation)", () => {
-    const drops = [
-      { createdAt: "not-a-date" },
-      { createdAt: null },
-      {},
-      { createdAt: new Date(now + 60_000).toISOString() }, // future
-      { createdAt: minsAgo(1) }, // the only valid one
-    ];
-    expect(countSpillingNow(drops, now)).toBe(1);
-  });
-
-  it("respects a custom window", () => {
-    const drops = [{ createdAt: minsAgo(20) }];
-    expect(countSpillingNow(drops, now, 10)).toBe(0);
-    expect(countSpillingNow(drops, now, 30)).toBe(1);
-  });
 });
 
 describe("subscribeToNewDrops — SIGNAL ONLY", () => {

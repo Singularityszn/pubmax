@@ -21,7 +21,6 @@ import {
   type StoreRead,
 } from "@/lib/freshness";
 import { readFreshnessArtifact, resolveDatasetStamp } from "@/lib/freshnessArtifact";
-import { SIGHTING_MAX_AGE_HOURS } from "@/lib/feedSightings";
 
 const NOW = new Date("2026-07-18T12:00:00Z");
 
@@ -871,10 +870,6 @@ describe("data/freshness_registry.json integrity", () => {
       class: "snapshot",
       stalenessBudgetHours: null,
     });
-    // The feed's recency window is now this surface's own number and no longer
-    // borrows the registry's, so a registry edit can never silently move what a
-    // heading claims. See lib/feedSightings.ts.
-    expect(SIGHTING_MAX_AGE_HOURS).toBe(336);
     expect(byId.has("price_update_retrieval")).toBe(false);
   });
 
