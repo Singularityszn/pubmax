@@ -544,8 +544,6 @@ export type LastPintShareInput = {
   lastServiceClock?: string | null;
   // "train" | "tram" | "subway" — from the city's mode word.
   modeWord: string;
-  // Session-only destination label, if the drinker set one.
-  destinationLabel?: string | null;
 };
 
 // One calm home-logistics line per state. None of these nudge "one more" as an
@@ -567,7 +565,7 @@ function shareToneTag(kind: LastPintDecisionKind): string {
 
 // Build the crew message text. Pure — no window, no navigator.
 export function buildLastPintShareText(input: LastPintShareInput): string {
-  const { decision, stationName, leaveByClock, lastServiceClock, modeWord, destinationLabel } = input;
+  const { decision, stationName, leaveByClock, lastServiceClock, modeWord } = input;
   const mode = modeWord || "train";
   const lines: string[] = [];
 
@@ -579,10 +577,7 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
       ? `Last ${mode} home: ${lastServiceClock} from ${stationName}.`
       : `Last ${mode} home from ${stationName}.`;
     lines.push(anchor);
-    const leaveLine = destinationLabel
-      ? `Leave by ${leaveByClock} for ${destinationLabel}.`
-      : `Leave by ${leaveByClock}.`;
-    lines.push(leaveLine);
+    lines.push(`Leave by ${leaveByClock}.`);
     lines.push(shareToneTag(decision));
   }
 

@@ -26,7 +26,8 @@ async function coldFirstVisit(page: Page) {
     // covered the canvas, and where the basemap picture lay while it showed.
     new MutationObserver(() => {
       const state = document.documentElement.dataset.mapPreview;
-      const picture = document.querySelector<HTMLElement>(".mapOpeningGroundPicture");
+      const picture = [...document.querySelectorAll<HTMLElement>(".mapOpeningGroundPicture")]
+        .find((el) => el.getClientRects().length > 0);
       const ground = document.querySelector<HTMLElement>(".mapOpeningGround");
       if (state === "on" && picture && ground && getComputedStyle(ground).display !== "none") {
         const r = picture.getBoundingClientRect();
@@ -156,9 +157,13 @@ test.describe("the document's opening prices", () => {
     // the loading frame still covered the canvas.
     const handoff = await page.evaluate(() => (window as unknown as { __handoff: Handoff | null }).__handoff);
     if (marks.done! > marks.visible! + 1) expect(handoff?.loadingFrameUp).toBe(false);
-    // A desktop is wider than any picture of the opening streets, so it never
-    // showed one.
-    expect(handoff?.ground ?? null).toBeNull();
+    // The wide picture of the streets reached past every edge of the map,
+    // which starts where the list beside it ends (30vw of 1440).
+    expect(handoff?.ground, "the basemap picture never showed").not.toBeNull();
+    expect(handoff!.ground!.left).toBeLessThanOrEqual(432);
+    expect(handoff!.ground!.top).toBeLessThanOrEqual(0);
+    expect(handoff!.ground!.right).toBeGreaterThanOrEqual(1440);
+    expect(handoff!.ground!.bottom).toBeGreaterThanOrEqual(900);
     // Where the camera was still the opening one at the reveal, the desktop's
     // own discs stand where the document's stood.
     if (!reveal.moved && (marks.arrival === null || marks.arrival > marks.visible!)) {
@@ -202,6 +207,28 @@ test.describe("the document's opening prices", () => {
     await page.goto("/map");
     await expect(page.locator(".mapOpeningPreview")).toBeHidden();
     expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();
+  });
+
+  test("show the last map on a return desktop visit until the live map has drawn", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await installDeterministicMapBasemap(page);
+    await page.goto("/map");
+    await page.waitForFunction(() => localStorage.getItem("pubmax:last-map-picture:v1") !== null);
+
+    const app = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await app.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto("/map", { waitUntil: "commit" });
+      await expect(page.locator(".mapLastPicture img")).toBeVisible();
+    } finally {
+      app.resolve();
+    }
+    await expect(page.locator("html")).toHaveAttribute("data-map-preview", "done");
+    await expect(page.locator(".mapLastPicture")).toBeHidden();
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   });
 
   test("opens a London pub before the app loads and keeps its Prices tab when the app takes over", async ({ page }) => {

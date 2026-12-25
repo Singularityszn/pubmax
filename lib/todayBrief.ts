@@ -28,7 +28,8 @@ import {
 import { daySlot } from "@/lib/daySlot";
 import { haversineKm } from "@/lib/haversine";
 import { firstHttp } from "@/lib/httpUrl";
-import type { NightAreaSlug } from "@/lib/nightAreas";
+import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
+import { resolveNightPatch, type NightPatchId } from "@/lib/nightPatches";
 import { formatConditionDate, londonMonth } from "@/lib/tonightConditions";
 import { latestWeatherForArea, type NightAreaWeatherObservation } from "@/lib/weatherSnapshots";
 import { observationFacts } from "@/lib/weatherObservationCopy";
@@ -233,28 +234,16 @@ export function toTonightPickDto(row: WhatsOnRow): TonightPickDto {
   };
 }
 
-/**
- * Stable-reorder the (already server-chosen) picks so the ones nearest a point
- * lead. Same picks, same count — only the order moves; rows without a
- * coordinate keep their relative order at the tail. Pure for hermetic tests;
- * the client calls it with the remembered patch's heart (#427 seam) so Today
- * agrees with the map's Near me about which corner of London is "yours".
- */
-export function orderPicksNear(
-  picks: readonly TonightPickDto[],
-  point: { lat: number; lng: number } | null,
-): TonightPickDto[] {
-  if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) {
-    return [...picks];
-  }
-  const km = (pick: TonightPickDto): number =>
-    pick.lat != null && pick.lng != null
-      ? haversineKm([pick.lng, pick.lat], [point.lng, point.lat])
-      : Number.POSITIVE_INFINITY;
-  return picks
-    .map((pick, index) => ({ pick, index, km: km(pick) }))
-    .sort((a, b) => a.km - b.km || a.index - b.index)
-    .map((entry) => entry.pick);
+/** The modelled area whose forecast stands for a night patch. */
+export function nearestWeatherArea(patchId: NightPatchId): NightAreaSlug {
+  const patch = resolveNightPatch(patchId);
+  if (!patch) return BRIEF_DEFAULT_AREA;
+  return NIGHT_AREAS
+    .map((area) => ({
+      slug: area.slug,
+      km: haversineKm([patch.lng, patch.lat], [area.centre.lng, area.centre.lat]),
+    }))
+    .sort((left, right) => left.km - right.km)[0]?.slug ?? BRIEF_DEFAULT_AREA;
 }
 
 // ---------------------------------------------------------------------------

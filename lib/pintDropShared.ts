@@ -191,8 +191,8 @@ export type ValidationResult =
  * A friends-only drop is visible to the author and to mutuals — never to a
  * one-way follower (Social Launch D3 / WP6).
  *
- * `followingHandles` remains for feed ranking / discovery lanes that are not
- * friends-only visibility (e.g. the Friends feed filter in `lib/feed.ts`).
+ * `followingHandles` remains for discovery lanes that are not friends-only
+ * visibility.
  *
  * All fields optional: an anonymous viewer sees only public + anonymous drops.
  */

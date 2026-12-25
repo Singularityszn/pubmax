@@ -4,8 +4,8 @@
 // docs/SPONSORSHIP_POLICY.md for the rules these types encode.
 //
 // Deliberate structural walls:
-//   1. This module imports NOTHING from any ranking seam (lib/forYou.ts,
-//      lib/concierge/rank.ts, lib/nearMeAnswer.ts). The fence in
+//   1. This module imports NOTHING from any ranking seam
+//      (lib/concierge/rank.ts, lib/nearMeAnswer.ts). The fence in
 //      __tests__/sponsorshipFence.test.ts enforces the reverse edge too:
 //      no ranker may import this file or name a sponsorship token.
 //   2. This module has NO knowledge of Provenance (lib/curation.ts). A

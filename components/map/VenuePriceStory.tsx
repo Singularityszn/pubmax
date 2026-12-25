@@ -7,8 +7,6 @@ import PriceBadge from "@/components/PriceBadge";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { drinkMeasureName, measureFromServingSize } from "@/lib/drinkMeasure";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
-import type { Provenance } from "@/lib/curation";
-import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
 import type { DrinkCategory } from "@/lib/drinks";
 import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import {
@@ -31,12 +29,6 @@ import "./venuePriceStory.css";
 // Each figure retains its own drink, serving and internal evidence. Only
 // comparable observations show a price change. A memory's era cannot date
 // its price. Demo and anecdotal provenance remain separate.
-
-// Price attribution stays hidden. Non-price story provenance keeps its chip.
-function ProvChip({ provenance }: { provenance: Provenance }) {
-  if (provenance === "sourced") return null;
-  return <span className={`provChip ${provenance}`}>{PROVENANCE_LABEL[provenance]}</span>;
-}
 
 // A half or a bottle never reads as a pint price, so its figure names its
 // measure, as the Pint Drop list does. A pint or an unstated serving stays bare.
@@ -201,7 +193,7 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplay
     return <EmptyStory venueName={venue.name} line={emptyLine} />;
   }
 
-  const { baseline, now, deltaGbp, pct, inflation } = story;
+  const { baseline, now, deltaGbp, pct } = story;
   // The newest community observation is shown beside the baseline. Its label
   // says whether it is still fresh enough to describe as tonight's price.
 
@@ -264,24 +256,6 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplay
       {/* The correction door. A price that has moved is logged as a new dated
           observation by a named drinker, never vouched anonymously (L03). */}
       {changeDoor ? <PriceChangedDoor onPriceChanged={changeDoor} /> : null}
-
-      {/* Reserved for an independently dated historical price. The current
-          report contract cannot supply one, so the resolver returns null. */}
-      {inflation ? (
-        <div className="vpsInflation">
-          <p className="vpsInflationLine">
-            A pint here was <strong>{formatPrice(inflation.thenGbp)}</strong> in{" "}
-            <strong>{inflation.year}</strong>. That&rsquo;s{" "}
-            <strong className="vpsToday">{formatPrice(inflation.todayGbp)}</strong> in{" "}
-            {inflation.todayYear}&rsquo;s money.
-          </p>
-          <div className="vpsInflationMeta">
-            <ProvChip provenance={inflation.provenance} />
-            <span className="vpsInflationBy">passed down by {inflation.handle}</span>
-          </div>
-        </div>
-      ) : null}
-
     </section>
   );
 }

@@ -39,9 +39,9 @@ import {
 import SiteNav from "@/components/nav/SiteNav";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import AdminSessionEntry from "./AdminSessionEntry";
-import RegularNightModeration from "./RegularNightModeration";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";
 import BillCheckModeration from "./BillCheckModeration";
+import { EmptyQueue, readQueue, rowsRead, type QueueStates } from "./moderationQueues";
 import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 import VenueSubmissionModeration, { type AdminRequest } from "./VenueSubmissionModeration";
 
@@ -190,8 +190,7 @@ type AdminTab =
   | "import"
   | "operators"
   | "pubs"
-  | "corrections"
-  | "regular-nights";
+  | "corrections";
 
 const ADMIN_TABS: ReadonlyArray<{ key: AdminTab; label: string }> = [
   { key: "moderation", label: "Moderation" },
@@ -200,7 +199,6 @@ const ADMIN_TABS: ReadonlyArray<{ key: AdminTab; label: string }> = [
   { key: "operators", label: "Operators" },
   { key: "pubs", label: "Added pubs" },
   { key: "corrections", label: "Corrections" },
-  { key: "regular-nights", label: "Regular nights" },
 ];
 
 function AdminTabs({ tab, onSelect }: { tab: AdminTab; onSelect: (next: AdminTab) => void }) {
@@ -254,6 +252,23 @@ type ImportNoteRow = {
   dismissedAt?: string;
 };
 
+type AdminQueue =
+  | "reportedDrops"
+  | "hiddenDrops"
+  | "communityPrices"
+  | "comments"
+  | "reportedVisits"
+  | "hiddenVisits"
+  | "reportedPhotos"
+  | "hiddenPhotos"
+  | "reportedAvatars"
+  | "hiddenAvatars"
+  | "reportedCovers"
+  | "hiddenCovers"
+  | "operatorClaims"
+  | "operatorProposals"
+  | "importNotes";
+
 const SESSION_FETCH: RequestInit = { credentials: "include" };
 
 type AdminRetryResult =
@@ -283,48 +298,9 @@ async function fetchVenueNames(): Promise<Map<string, string>> {
   return new Map(groupVenuePrices(rows).map((venue) => [venue.id, venue.name]));
 }
 
-export async function readQueueResponse<T extends object>(response: Response): Promise<T> {
-  if (!response.ok) {
-    discardBody(response);
-    return {} as T;
-  }
-  return (await response.json()) as T;
-}
-
-async function loadProfileModerationQueues(): Promise<{
-  reportedAvatars: ModeratorProfileAvatar[];
-  hiddenAvatars: ModeratorProfileAvatar[];
-  reportedCovers: ModeratorProfileCover[];
-  hiddenCovers: ModeratorProfileCover[];
-}> {
-  const [reportedAvatarResponse, hiddenAvatarResponse, reportedCoverResponse, hiddenCoverResponse] =
-    await Promise.all([
-      fetch("/api/admin/profile-avatars?status=reported", SESSION_FETCH),
-      fetch("/api/admin/profile-avatars?status=hidden", SESSION_FETCH),
-      fetch("/api/admin/profile-avatars?status=reported&slot=cover", SESSION_FETCH),
-      fetch("/api/admin/profile-avatars?status=hidden&slot=cover", SESSION_FETCH),
-    ]);
-  const [reportedAvatarBody, hiddenAvatarBody, reportedCoverBody, hiddenCoverBody] =
-    await Promise.all([
-      readQueueResponse<{ avatars?: ModeratorProfileAvatar[] }>(reportedAvatarResponse),
-      readQueueResponse<{ avatars?: ModeratorProfileAvatar[] }>(hiddenAvatarResponse),
-      readQueueResponse<{
-        avatars?: ModeratorProfileAvatar[];
-        rotationCovers?: ModeratorProfileCover[];
-      }>(reportedCoverResponse),
-      readQueueResponse<{
-        avatars?: ModeratorProfileAvatar[];
-        rotationCovers?: ModeratorProfileCover[];
-      }>(hiddenCoverResponse),
-    ]);
-  const reportedCovers = mergeProfileCoverQueue(reportedCoverBody.avatars ?? [], reportedCoverBody.rotationCovers ?? []);
-  const hiddenCovers = mergeProfileCoverQueue(hiddenCoverBody.avatars ?? [], hiddenCoverBody.rotationCovers ?? []);
-  return {
-    reportedAvatars: reportedAvatarBody.avatars ?? [],
-    hiddenAvatars: hiddenAvatarBody.avatars ?? [],
-    reportedCovers,
-    hiddenCovers,
-  };
+function coverRows(body: Record<string, unknown>): ModeratorProfileCover[] | null {
+  const { avatars, rotationCovers } = body as { avatars?: ModeratorProfileAvatar[]; rotationCovers?: ModeratorProfileCover[] };
+  return Array.isArray(avatars) ? mergeProfileCoverQueue(avatars, rotationCovers ?? []) : null;
 }
 
 function PintDropModerationSection({
@@ -445,6 +421,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const [hiddenAvatars, setHiddenAvatars] = useState<ModeratorProfileAvatar[]>([]);
   const [reportedCovers, setReportedCovers] = useState<ModeratorProfileCover[]>([]);
   const [hiddenCovers, setHiddenCovers] = useState<ModeratorProfileCover[]>([]);
+  const [queueStates, setQueueStates] = useState<QueueStates<AdminQueue>>({});
   const fullLoadInFlight = useRef(false);
   const [message, setMessage] = useState<AdminNotice | null>(null);
   const [communityPriceMessage, setCommunityPriceMessage] = useState<AdminNotice | null>(null);
@@ -520,6 +497,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     setImportLoading(true);
     setImportMsg(null);
     const showDismissed = opts?.includeDismissed ?? importShowDismissed;
+    let state: "ready" | "failed" = "failed";
     try {
       // Prefer the httpOnly session cookie (same as drop/comment moderation) —
       // never send the raw ADMIN_TOKEN as a request header from the browser.
@@ -553,10 +531,12 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       }
       const body = (await res.json()) as { notes?: ImportNoteRow[] };
       setImportNotes(body.notes ?? []);
+      state = "ready";
     } catch {
       setImportNotes([]);
       setImportMsg(adminAlert("Could not reach the server."));
     } finally {
+      setQueueStates((current) => ({ ...current, importNotes: state }));
       setImportLoading(false);
     }
   }, [ensureAdminSession, importShowDismissed, retryWithFreshSession]);
@@ -565,6 +545,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     async (authenticatedSession?: AdminSessionSubmitOutcome): Promise<ModeratorCommunityPrice[] | null> => {
       setCommunityPriceLoading(true);
       setCommunityPriceMessage(null);
+      let state: "ready" | "failed" = "failed";
       try {
         const session = authenticatedSession ?? (await ensureAdminSession());
         if (session.status !== "open") {
@@ -602,11 +583,13 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         const prices = Array.isArray(body.prices) ? body.prices : [];
         setReportedCommunityPrices(prices.filter((price) => !price.hidden));
         setHiddenCommunityPrices(prices.filter((price) => price.hidden));
+        state = "ready";
         return prices;
       } catch {
         setCommunityPriceMessage(adminAlert("Could not reach the server."));
         return null;
       } finally {
+        setQueueStates((current) => ({ ...current, communityPrices: state }));
         setCommunityPriceLoading(false);
       }
     },
@@ -633,118 +616,65 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         setReportedDrops([]);
         setDrops([]);
         setComments([]);
+        setQueueStates({});
         setMessage(adminAlert(session.message));
         return;
       }
 
-
-      // Community observations have their own reversible queues. Load them in
-      // this pass, but keep their failures isolated from Pint Drops and the
-      // other moderation lanes.
+      // Each queue answers for itself: one that could not be read says so, and
+      // never stops the others or passes for an empty one.
+      const queue = <T,>(path: string, rowsOf: (body: Record<string, unknown>) => unknown) =>
+        readQueue<T>(fetch(path, SESSION_FETCH), rowsOf);
       const communityPrices = await loadCommunityPriceQueues(session);
-      await ensureVenueNames(Boolean(communityPrices?.length));
-
-      const [reportedRes, hiddenRes] = await Promise.all([
-        fetch("/api/pint-drops?status=reported", SESSION_FETCH),
-        fetch("/api/pint-drops?status=hidden", SESSION_FETCH),
-      ]);
-      if (reportedRes.status === 403 || hiddenRes.status === 403) {
-        discardBody(reportedRes);
-        discardBody(hiddenRes);
-        setReportedDrops([]);
-        setDrops([]);
-        setMessage(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      if (!reportedRes.ok || !hiddenRes.ok) {
-        discardBody(reportedRes);
-        discardBody(hiddenRes);
-        setReportedDrops([]);
-        setDrops([]);
-        setMessage(adminAlert("Could not load reported drops."));
-        return;
-      }
-      const reportedBody = (await reportedRes.json()) as { drops: ModeratorDrop[] };
-      const hiddenBody = (await hiddenRes.json()) as { drops: ModeratorDrop[] };
-      const reported = reportedBody.drops ?? [];
-      const hidden = hiddenBody.drops ?? [];
-      setReportedDrops(reported);
-      setDrops(hidden);
-      // Resolve venue names lazily alongside the queue — best-effort, so a
-      // dataset fetch failure never blocks moderation.
-      await ensureVenueNames(reported.length + hidden.length > 0);
-      // Also load the hidden-comment queue (story 37) with the same session, in the
-      // same pass. Best-effort — a comments failure never blocks drop moderation.
-      try {
-        const cRes = await fetch("/api/admin/comments?status=hidden", SESSION_FETCH);
-        if (cRes.ok) {
-          const cBody = (await cRes.json()) as { comments: ModeratorComment[] };
-          setComments(cBody.comments ?? []);
-        } else {
-          setComments([]);
-        }
-      } catch {
-        setComments([]);
-      }
-      // Load both Visit Report lanes in the same pass: the reported queue and
-      // the already-hidden rows (a hide has to stay reversible from here).
-      // Best-effort — a failure never blocks drop/comment moderation.
-      try {
-        const [vRes, hRes] = await Promise.all([
-          fetch("/api/visit-reports?status=reported", SESSION_FETCH),
-          fetch("/api/visit-reports?status=hidden", SESSION_FETCH),
+      const [reported, hidden, hiddenComments, visits, visitsHidden, photos, photosHidden, avatars, avatarsHidden, covers, coversHidden] =
+        await Promise.all([
+          queue<ModeratorDrop>("/api/pint-drops?status=reported", (body) => body.drops),
+          queue<ModeratorDrop>("/api/pint-drops?status=hidden", (body) => body.drops),
+          queue<ModeratorComment>("/api/admin/comments?status=hidden", (body) => body.comments),
+          queue<ModeratorVisitReport>("/api/visit-reports?status=reported", (body) => body.reports),
+          queue<ModeratorVisitReport>("/api/visit-reports?status=hidden", (body) => body.reports),
+          queue<ModeratorVenuePhoto>("/api/venue-photos?status=reported", (body) => body.photos),
+          queue<ModeratorVenuePhoto>("/api/venue-photos?status=hidden", (body) => body.photos),
+          queue<ModeratorProfileAvatar>("/api/admin/profile-avatars?status=reported", (body) => body.avatars),
+          queue<ModeratorProfileAvatar>("/api/admin/profile-avatars?status=hidden", (body) => body.avatars),
+          queue<ModeratorProfileCover>("/api/admin/profile-avatars?status=reported&slot=cover", coverRows),
+          queue<ModeratorProfileCover>("/api/admin/profile-avatars?status=hidden&slot=cover", coverRows),
         ]);
-        const reported = vRes.ok
-          ? ((await vRes.json()) as { reports: ModeratorVisitReport[] }).reports ?? []
-          : [];
-        const hidden = hRes.ok
-          ? ((await hRes.json()) as { reports: ModeratorVisitReport[] }).reports ?? []
-          : [];
-        setVisitReports(reported);
-        setHiddenVisitReports(hidden);
-        await ensureVenueNames(reported.length + hidden.length > 0);
-      } catch {
-        setVisitReports([]);
-        setHiddenVisitReports([]);
-      }
-      // Both pub photo wall lanes, same pass and same shape: a flag reaches a
-      // human here or it reaches nobody, and a hide has to stay reversible.
-      try {
-        const [pRes, phRes] = await Promise.all([
-          fetch("/api/venue-photos?status=reported", SESSION_FETCH),
-          fetch("/api/venue-photos?status=hidden", SESSION_FETCH),
-        ]);
-        setReportedPhotos(
-          pRes.ok
-            ? ((await pRes.json()) as { photos: ModeratorVenuePhoto[] }).photos ?? []
-            : [],
-        );
-        setHiddenPhotos(
-          phRes.ok
-            ? ((await phRes.json()) as { photos: ModeratorVenuePhoto[] }).photos ?? []
-            : [],
-        );
-      } catch {
-        setReportedPhotos([]);
-        setHiddenPhotos([]);
-      }
-      // Load both owned-avatar lanes in the same pass: reported queue and
-      // already-hidden rows (a hide has to stay reversible from here).
-      try {
-        const queues = await loadProfileModerationQueues();
-        setReportedAvatars(queues.reportedAvatars);
-        setHiddenAvatars(queues.hiddenAvatars);
-        setReportedCovers(queues.reportedCovers);
-        setHiddenCovers(queues.hiddenCovers);
-      } catch {
-        setReportedAvatars([]);
-        setHiddenAvatars([]);
-        setReportedCovers([]);
-        setHiddenCovers([]);
-      }
-      if (reported.length + hidden.length === 0) {
-        setMessage(adminStatus("No reported drops in the queue."));
-      }
+      setReportedDrops(rowsRead(reported));
+      setDrops(rowsRead(hidden));
+      setComments(rowsRead(hiddenComments));
+      setVisitReports(rowsRead(visits));
+      setHiddenVisitReports(rowsRead(visitsHidden));
+      setReportedPhotos(rowsRead(photos));
+      setHiddenPhotos(rowsRead(photosHidden));
+      setReportedAvatars(rowsRead(avatars));
+      setHiddenAvatars(rowsRead(avatarsHidden));
+      setReportedCovers(rowsRead(covers));
+      setHiddenCovers(rowsRead(coversHidden));
+      setQueueStates((current) => ({
+        ...current,
+        reportedDrops: reported.status,
+        hiddenDrops: hidden.status,
+        comments: hiddenComments.status,
+        reportedVisits: visits.status,
+        hiddenVisits: visitsHidden.status,
+        reportedPhotos: photos.status,
+        hiddenPhotos: photosHidden.status,
+        reportedAvatars: avatars.status,
+        hiddenAvatars: avatarsHidden.status,
+        reportedCovers: covers.status,
+        hiddenCovers: coversHidden.status,
+      }));
+      const statuses = [reported, hidden, hiddenComments, visits, visitsHidden, photos, photosHidden, avatars, avatarsHidden, covers, coversHidden]
+        .map((read) => read.status);
+      if (statuses.includes("denied")) setMessage(adminAlert("Not authorised. Check the admin token."));
+      else if (statuses.includes("failed")) setMessage(adminAlert("Some queues could not be loaded."));
+      else if (rowsRead(reported).length + rowsRead(hidden).length === 0) setMessage(adminStatus("No reported drops in the queue."));
+      // Names are best-effort, so a dataset failure never blocks moderation.
+      await ensureVenueNames(
+        [communityPrices ?? [], ...[reported, hidden, visits, visitsHidden].map((read) => rowsRead<unknown>(read))]
+          .some((rows) => rows.length > 0),
+      );
     } catch {
       setReportedDrops([]);
       setDrops([]);
@@ -1206,6 +1136,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const loadOperators = useCallback(async () => {
     setOperatorLoading(true);
     setOperatorMsg(null);
+    let states: QueueStates<AdminQueue> = { operatorClaims: "failed", operatorProposals: "failed" };
     try {
       const session = await ensureAdminSession();
       if (session.status !== "open") {
@@ -1236,19 +1167,17 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         setOperatorMsg(adminAlert("Not authorised. Check the admin token."));
         return;
       }
-      setOperatorClaims(
-        claimsRes.ok ? ((await claimsRes.json()) as { claims?: OperatorClaimRow[] }).claims ?? [] : [],
-      );
-      setOperatorProposals(
-        proposalsRes.ok
-          ? ((await proposalsRes.json()) as { proposals?: OperatorProposalRow[] }).proposals ?? []
-          : [],
-      );
+      const claims = await readQueue<OperatorClaimRow>(Promise.resolve(claimsRes), (body) => body.claims);
+      const proposals = await readQueue<OperatorProposalRow>(Promise.resolve(proposalsRes), (body) => body.proposals);
+      setOperatorClaims(rowsRead(claims));
+      setOperatorProposals(rowsRead(proposals));
+      states = { operatorClaims: claims.status, operatorProposals: proposals.status };
     } catch {
       setOperatorClaims([]);
       setOperatorProposals([]);
       setOperatorMsg(adminAlert("Could not reach the server."));
     } finally {
+      setQueueStates((current) => ({ ...current, ...states }));
       setOperatorLoading(false);
     }
   }, [ensureAdminSession, retryWithFreshSession]);
@@ -1338,6 +1267,8 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     [retryWithFreshSession],
   );
 
+  const dropsState = queueStates.reportedDrops === "ready" ? queueStates.hiddenDrops : queueStates.reportedDrops;
+
   return (
     <main id="main" className="admin">
       <SiteNav />
@@ -1382,14 +1313,14 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             Review reported community drops. Restore the good, keep the rest hidden.
           </p>
 
-          {reportedDrops.length === 0 && drops.length === 0 ? (
-            <div className="admin-empty">
+          {dropsState !== "ready" || (reportedDrops.length === 0 && drops.length === 0) ? (
+            <EmptyQueue state={dropsState} subject="reported Pint Drops" busy={loading} onRetry={() => void load()}>
               <strong>Queue clear</strong>
               <span>
                 Reported Pint Drops will appear here when a moderator review is needed.
               </span>
               <Link href="/map">Open the map</Link>
-            </div>
+            </EmptyQueue>
           ) : null}
 
           <PintDropModerationSection
@@ -1416,19 +1347,12 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
               {communityPriceMessage.text}
             </div>
           ) : null}
-          {communityPriceLoading &&
-          reportedCommunityPrices.length === 0 &&
-          hiddenCommunityPrices.length === 0 ? (
-            <div className="admin-empty" role="status">
-              Loading community prices…
-            </div>
-          ) : null}
 
           <h3 className="admin-section">Reported Community Prices</h3>
           {reportedCommunityPrices.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.communityPrices} subject="reported community prices" busy={communityPriceLoading} onRetry={() => void loadCommunityPriceQueues()}>
               <strong>No reported community prices</strong>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {reportedCommunityPrices.map((row) => (
@@ -1489,9 +1413,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
 
           <h3 className="admin-section">Hidden Community Prices</h3>
           {hiddenCommunityPrices.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.communityPrices} subject="hidden community prices" busy={communityPriceLoading} onRetry={() => void loadCommunityPriceQueues()}>
               <strong>No hidden community prices</strong>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {hiddenCommunityPrices.map((row) => (
@@ -1556,10 +1480,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             Review hidden Pint Drop comments. Restore the good, keep the rest hidden.
           </p>
           {comments.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.comments} subject="hidden comments" busy={loading} onRetry={() => void load()}>
               <strong>No hidden comments</strong>
               <span>Hidden or reported comments will appear here for review.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {comments.map((c) => (
@@ -1604,10 +1528,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             Check reported visit accounts. Keep the good visible, hide the rest.
           </p>
           {visitReports.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.reportedVisits} subject="reported visit reports" busy={loading} onRetry={() => void load()}>
               <strong>No reported visit reports</strong>
               <span>Visit accounts appear here after a reader reports one.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {visitReports.map((v) => (
@@ -1661,10 +1585,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             of these can go back on the pub&apos;s page.
           </p>
           {hiddenVisitReports.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.hiddenVisits} subject="hidden visit reports" busy={loading} onRetry={() => void load()}>
               <strong>No hidden visit reports</strong>
               <span>Accounts you hide from the queue above appear here.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {hiddenVisitReports.map((v) => (
@@ -1714,6 +1638,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
 
           {/* ── Pub photo wall queues ─────────────────────────────────────── */}
           <VenuePhotoModeration
+            states={{ reported: queueStates.reportedPhotos, hidden: queueStates.hiddenPhotos }}
+            busy={loading}
+            onRetry={() => void load()}
             reported={reportedPhotos}
             hidden={hiddenPhotos}
             venueNames={venueNames}
@@ -1728,10 +1655,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             A report never hides a face on its own.
           </p>
           {reportedAvatars.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.reportedAvatars} subject="reported profile pictures" busy={loading} onRetry={() => void load()}>
               <strong>No reported profile pictures</strong>
               <span>Faces appear here after a reader reports one.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {reportedAvatars.map((a) => (
@@ -1796,10 +1723,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             any of these can go back on the profile.
           </p>
           {hiddenAvatars.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.hiddenAvatars} subject="hidden profile pictures" busy={loading} onRetry={() => void load()}>
               <strong>No hidden profile pictures</strong>
               <span>Faces you hide from the queue above appear here.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {hiddenAvatars.map((a) => (
@@ -1840,10 +1767,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             Check reported photos in a profile rotation. Keep the good visible, hide the rest.
           </p>
           {reportedCovers.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.reportedCovers} subject="reported cover photos" busy={loading} onRetry={() => void load()}>
               <strong>No reported cover photos</strong>
               <span>Rotation photos appear here after a reader reports one.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {reportedCovers.map((cover) => (
@@ -1906,10 +1833,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             Cover photos a moderator has hidden. Hiding never deletes one, so it can be restored.
           </p>
           {hiddenCovers.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.hiddenCovers} subject="hidden cover photos" busy={loading} onRetry={() => void load()}>
               <strong>No hidden cover photos</strong>
               <span>Hidden rotation photos appear here after moderation.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {hiddenCovers.map((cover) => (
@@ -2052,9 +1979,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
               </div>
             </div>
             {importNotes.length === 0 ? (
-              <p className="admin-sub" role="status">
-                {importLoading ? "Loading notes…" : "No notes in the queue."}
-              </p>
+              <EmptyQueue state={queueStates.importNotes} subject="import notes" busy={importLoading} onRetry={() => void loadImportNotes()}>
+                No notes in the queue.
+              </EmptyQueue>
             ) : (
               <ul className="admin-import-list">
                 {importNotes.map((note) => (
@@ -2108,8 +2035,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         <VenueCorrectionModeration request={adminRequest} />
       ) : tab === "bills" ? (
         <BillCheckModeration request={adminRequest} />
-      ) : tab === "regular-nights" ? (
-        <RegularNightModeration request={adminRequest} />
       ) : (
         <>
           <h2 className="admin-section" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
@@ -2139,10 +2064,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
 
           <h3 className="admin-section">Pending operator claims</h3>
           {operatorClaims.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.operatorClaims} subject="pending claims" busy={operatorLoading} onRetry={() => void loadOperators()}>
               <strong>No pending claims</strong>
               <span>Confirm a claim outside PUBMAXX. Check the email domain, ring the bar or read the document.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {operatorClaims.map((c) => (
@@ -2181,10 +2106,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
 
           <h3 className="admin-section">Pending proposals</h3>
           {operatorProposals.length === 0 ? (
-            <div className="admin-empty">
+            <EmptyQueue state={queueStates.operatorProposals} subject="pending proposals" busy={operatorLoading} onRetry={() => void loadOperators()}>
               <strong>No pending proposals</strong>
               <span>Proposals from approved pub operators land here for review before they show.</span>
-            </div>
+            </EmptyQueue>
           ) : (
             <div className="admin-list">
               {operatorProposals.map((p) => (

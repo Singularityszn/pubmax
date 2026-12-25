@@ -13,7 +13,7 @@ const NIGHT_PROFILE_VOICE_PREFERENCES = ["off", "tts", "ptt"] as const;
 type NightProfileVoicePreference =
   (typeof NIGHT_PROFILE_VOICE_PREFERENCES)[number];
 
-export type NightBriefingPreferences = {
+type NightBriefingPreferences = {
   muteAll: boolean;
   mutedAreas: NonNullable<NightContext["nightArea"]>[];
   mutedTopics: string[];

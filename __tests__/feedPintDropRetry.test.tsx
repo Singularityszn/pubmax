@@ -1,28 +1,17 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { FeedItem, PintDropDTO } from "@/lib/feed";
+import type { PintDropDTO } from "@/lib/feed";
 import { defined } from "@/__tests__/helpers/defined";
 
 const card = vi.hoisted(() => ({ retry: null as null | ((id: string) => Promise<void>) }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ handle: "alice" }) }));
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "test-token" }));
-vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
-vi.mock("@/components/feed/PresenceStrip", () => ({ default: () => null }));
-vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => false }));
-vi.mock("@/lib/realtime", () => ({ countSpillingNow: () => 0, subscribeToNewDrops: () => () => {} }));
 vi.mock("@/components/map/composer/proposeWithTags", () => ({ proposeWithTagsForDrop: vi.fn() }));
-vi.mock("@/components/feed/FeedCard", () => ({
-  default: ({ item, onRetryPost }: { item: FeedItem; onRetryPost: (id: string) => Promise<void> }) => {
-    card.retry = onRetryPost;
-    return createElement("article", null, item.id);
-  },
-}));
 
-import FeedPageClient from "@/app/feed/FeedPageClient";
+import { useOptimisticSpillRetry } from "@/components/feed/useOptimisticSpillRetry";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { proposeWithTagsForDrop } from "@/components/map/composer/proposeWithTags";
@@ -31,6 +20,12 @@ import {
   failOptimisticSpill, readOptimisticSpills, upsertOptimisticSpill, writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
+
+function RetryProbe() {
+  const retry = useOptimisticSpillRetry();
+  useEffect(() => { card.retry = retry; }, [retry]);
+  return null;
+}
 
 type Request = { body: FormData; resolve: (response: Response) => void; reject: (error: Error) => void };
 let requests: Request[];
@@ -86,7 +81,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => { root.render(createElement(FeedPageClient)); });
+  await act(async () => { root.render(createElement(RetryProbe)); });
 });
 
 afterEach(async () => {

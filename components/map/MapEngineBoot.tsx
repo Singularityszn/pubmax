@@ -16,7 +16,7 @@ export default function MapEngineBoot({ ground }: { ground: OpeningGround }) {
     shared: MAPLIBRE_SHARED_URL,
     worker: MAPLIBRE_WORKER_URL,
     view: MAP_OPENING_PREVIEW_CAMERA,
-    padding: PHONE_OPENING_PADDING,
+    phonePadding: PHONE_OPENING_PADDING,
     maxPixelRatio: MAX_MAP_PIXEL_RATIO,
     softwareRenderer: SOFTWARE_RENDERER.source,
     attribution: OSM_ATTRIBUTION,

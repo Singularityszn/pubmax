@@ -5,7 +5,7 @@ import { MAP_OPENING_PREVIEW_CAMERA as opening } from "@/lib/mapOpeningPreview";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-function start(phone = true) {
+function start(phone = true, wide = !phone) {
   const host = document.createElement("div");
   const map = {
     getCenter: () => ({ lng: opening.center[0] + 0.01, lat: opening.center[1] }),
@@ -17,14 +17,14 @@ function start(phone = true) {
     remove: vi.fn(),
   };
   vi.stubGlobal("matchMedia", () => ({ matches: phone }));
-  const boot = { host, map, controller: new AbortController(), picture: new Image() };
+  const boot = { host, wide, map, controller: new AbortController(), picture: new Image() };
   vi.stubGlobal("__pubmaxMapBoot", boot);
   const options = { ...opening, center: [...opening.center] as [number, number], container: document.createElement("div") };
   return { map, host, options, boot };
 }
 
-it("keeps a phone pan and gives the app the same map", () => {
-  const { map, host, options } = start();
+it.each([true, false])("keeps a pan and gives the app the same map (phone: %s)", (phone) => {
+  const { map, host, options } = start(phone);
   const adopted = adoptBootMap(options);
   expect(adopted).not.toBeNull();
   expect(adopted?.map).toBe(map);
@@ -34,11 +34,11 @@ it("keeps a phone pan and gives the app the same map", () => {
 });
 
 it.each([
-  { reason: "wide screen", phone: false, overrides: {} },
+  { reason: "window that grew past a phone", phone: false, overrides: {} },
   { reason: "low-power retry", phone: true, overrides: { canvasContextAttributes: { powerPreference: "low-power" } } },
   { reason: "different starting view", phone: true, overrides: { zoom: opening.zoom + 1 } },
 ] as const)("discards the phone map for a $reason", ({ phone, overrides }) => {
-  const { map, options } = start(phone);
+  const { map, options } = start(phone, false);
   expect(adoptBootMap({ ...options, ...overrides })).toBeNull();
   expect(map.remove).toHaveBeenCalledOnce();
 });

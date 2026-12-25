@@ -483,6 +483,8 @@ export async function handleProfileCoverPhotoMove(
  * QUEUES one photo for a human moderator: it never auto-hides, never deletes,
  * and never touches the other four. The reporter actor is server-derived from
  * the request origin, so one client cannot mint many distinct reporters.
+ * `coverId` is the row id or the generation. A reader knows only the
+ * generation, because it is the end of the cover's public path.
  */
 export async function handleProfileCoverPhotoReport(
   request: Request,
@@ -519,11 +521,12 @@ export async function handleProfileCoverPhotoReport(
   }
 
   try {
-    const done = await profileCoverPhotoStore().report(
-      coverId,
-      readString(body.reason),
-      actorHash,
-    );
+    const store = profileCoverPhotoStore();
+    const profile = await profileStore().getByHandle(handle);
+    const cover = profile && !isProfileTombstoned(profile)
+      ? (await store.listApproved(profile.id)).find((row) => row.id === coverId || row.generation === coverId)
+      : undefined;
+    const done = cover ? await store.report(cover.id, readString(body.reason), actorHash) : false;
     return done
       ? jsonNoStore({ ok: true }, { status: 200 })
       : publicApiError(`${SPEC.noun} not found.`, "NOT_FOUND", 404);

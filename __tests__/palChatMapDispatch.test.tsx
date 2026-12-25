@@ -97,8 +97,7 @@ describe("mounted typed map dispatch", () => {
     const submitted = JSON.parse(sent[0]![1].body).query;
     expect(submitted).toBe(query);
     expect(host.textContent).toContain(query);
-    const parsed = await parseConciergeIntent(submitted, { skipModel: true });
-    expect(parsed.intent).toMatchObject({ groupSize: 8, area: "Soho" });
+    expect(parseConciergeIntent(submitted)).toMatchObject({ groupSize: 8, area: "Soho" });
   });
 
   describe.each([false, true])("named target with another retained choice %s", (retained) => {

@@ -70,8 +70,7 @@ type DrinkWeatherRule = DrinkWeatherVerdict & {
    *
    * `line` stays the EVENING sentence, because that is where this table was
    * written; a caller that passes no `dayPart` gets it. /today and the
-   * conditions summary pass the clock's band (lib/daySlot.ts), and /tonight's
-   * strip re-reads the line for its own band through `drinkWeatherLine`.
+   * conditions summary pass the clock's band (lib/daySlot.ts).
    * Only the rules that name a time of day carry entries here: a reader
    * greeted "Good morning" on /today met "Crisp autumn evening. Amber ale
    * weather." underneath it, and the card and the greeting were describing two
@@ -230,15 +229,4 @@ export function evaluateDrinkWeather(input: DrinkWeatherInput): DrinkWeatherVerd
 
 function ruleLine(rule: DrinkWeatherRule, dayPart: DaySlot | undefined): string {
   return (dayPart && rule.dayPartLine?.[dayPart]) || rule.line;
-}
-
-/**
- * The line a verdict that has already fired reads in another day band. A
- * surface that names its own part of the day rather than the clock's
- * (/tonight, the Tonight side of the Day/Tonight switch) re-reads the
- * summary's rule here.
- */
-export function drinkWeatherLine(ruleId: DrinkWeatherRuleId, dayPart: DaySlot): string | null {
-  const rule = DRINK_WEATHER_RULES.find((candidate) => candidate.ruleId === ruleId);
-  return rule ? ruleLine(rule, dayPart) : null;
 }

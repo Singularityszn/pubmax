@@ -51,15 +51,11 @@ import {
   readRememberedArea,
   rememberedPatchId,
 } from "@/lib/nightPatches";
-import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft } from "@/lib/planIntake";
+import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft, planIntakeNightContextPatch } from "@/lib/planIntake";
 import { readPlanOwnerHold } from "@/lib/planOwnerHold";
-import { weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
+import { nearestWeatherArea, weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
 import { STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
-import {
-  applyTodayPersonalization,
-  resolveTodayPersonalization,
-} from "@/lib/todayPersonalization";
 
 import TodayGetThereStrip from "./TodayGetThereStrip";
 import TodayPintsCard from "./TodayPintsCard";
@@ -285,23 +281,16 @@ export default function TodayClient({
       // The same deferred pass reads the address once: whether this arrival
       // carried the daily brief's own landing marker.
       setOpenedFromBrief(arrivedFromBriefingPush(window.location.search));
-      const resolved = resolveTodayPersonalization({
-        progressiveIntake: readPlanIntakeDraftReadonly(),
-        reviewedDevice: null,
-        defaults: rememberedPatch ? { preferredPatch: rememberedPatch } : null,
-      });
-      // Tonight's picks no longer ride this page, so only the weather is
-      // personalised here; the daytime modules follow the patch.
-      const personalized = applyTodayPersonalization(
-        { weather, picks: [], filteredPickCount: 0 },
-        weatherByArea,
-        resolved,
-      );
+      // The area in an open plan draft wins over the remembered one.
+      const draft = readPlanIntakeDraftReadonly();
+      const patchId = draft?.answers.area ?? rememberedPatch;
       setBrief({
-        weather: personalized.weather,
-        patchId: resolved.preferredPatch.value ?? rememberedPatch,
+        weather: (patchId ? weatherByArea[nearestWeatherArea(patchId)] : null) ?? weather,
+        patchId,
       });
-      setBriefShape({ personalized: resolved.personalized, muted: false });
+      const personalized = draft !== null
+        && (draft.answers.area !== null || Object.keys(planIntakeNightContextPatch(draft)).length > 0);
+      setBriefShape({ personalized, muted: false });
     });
     return () => {
       cancelled = true;
