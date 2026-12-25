@@ -45,7 +45,8 @@
   }
 }
 
-.uiChip:focus-visible {
+.uiChip:focus-visible,
+.uiChip:has(> .uiChipChoice__radio:focus-visible) {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
@@ -58,7 +59,8 @@
 /* Chosen: the NEUTRAL selected row, never coral. A chip row is a refinement,
    so coral stays with the screen's one primary action and the create disc
    (docs/DESIGN_SYSTEM.md "Coral is spent twice"); the choice reads in ink. */
-.uiChip[aria-pressed="true"] {
+.uiChip[aria-pressed="true"],
+.uiChip:has(> .uiChipChoice__radio:checked) {
   border-color: var(--state-selected-border);
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
@@ -91,7 +93,8 @@
   color: var(--ink);
 }
 
-.uiChip--category[aria-pressed="true"] {
+.uiChip--category[aria-pressed="true"],
+.uiChip--category:has(> .uiChipChoice__radio:checked) {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--paper);
@@ -108,7 +111,8 @@
   overflow-wrap: anywhere;
 }
 
-.uiChip--usual[aria-pressed="true"] {
+.uiChip--usual[aria-pressed="true"],
+.uiChip--usual:has(> .uiChipChoice__radio:checked) {
   border-color: var(--state-selected-border);
   background: var(--panel-raised);
   color: var(--state-selected-ink);
@@ -118,4 +122,17 @@
 .uiChip--usual:disabled {
   opacity: 1;
   color: var(--color-text-muted);
+}
+
+.uiChipChoice {
+  position: relative;
+}
+
+.uiChipChoice__radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
 }
