@@ -61,6 +61,15 @@ export function normaliseUkPlaceQuery(value: string): string {
     .toLocaleLowerCase("en-GB");
 }
 
+/** A single exact place leads partial pub names in both the opening search and the loaded map. */
+export function exactPlaceLeads(query: string, places: readonly { name: string }[], firstPub?: string): boolean {
+  if (!places.length) return false;
+  const text = normaliseUkPlaceQuery(query);
+  return normaliseUkPlaceQuery(places[0].name) === text
+    && normaliseUkPlaceQuery(places[1]?.name ?? "") !== text
+    && normaliseUkPlaceQuery(firstPub ?? "") !== text;
+}
+
 export function parseUkPlaceIndex(raw: unknown): UkPlace[] {
   if (!raw || typeof raw !== "object") return [];
   const rows = (raw as { places?: unknown }).places;

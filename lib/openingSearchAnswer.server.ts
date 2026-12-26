@@ -15,7 +15,7 @@ import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, 
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
-import { UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { exactPlaceLeads, UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
 import { formatPrice } from "@/lib/venues";
@@ -122,7 +122,7 @@ function townRows(query: string): OpeningSearchRow[] {
 }
 
 function orderSearchRows(text: string, places: OpeningSearchRow[], towns: OpeningSearchRow[], pubs: OpeningSearchRow[]) {
-  if (towns.length === 1 && !pubs.some((pub) => normalizeSearchText(pub.name) === text)) return [...towns, ...pubs];
+  if (exactPlaceLeads(text, towns, pubs[0]?.name)) return [...towns, ...pubs];
   return [...places, ...pubs, ...towns];
 }
 

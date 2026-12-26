@@ -1,6 +1,8 @@
-import { isNationalPubLinkId } from "@/lib/cityVenueIds";
 import { useCallback, useEffect, useState } from "react";
 
+import { isNationalPubLinkId } from "@/lib/cityVenueIds";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { venueShareMapUrl } from "@/lib/venueMapUrl";
 import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
 import type { UkNationalPubHit } from "@/lib/ukNationalPubSearch.server";
 
@@ -18,7 +20,7 @@ function suggestions(data: unknown): NationalSuggestion[] | null {
         Math.abs(row.lat) > 90 || Math.abs(row.lng) > 180) return [];
     // A deep link restores the complete pub from its cell. The search response
     // intentionally has no venue kind, prices or other pub details.
-    return [{ id: row.id, name: row.name, address: row.address, href: `/map?sel=${row.id}&at=${row.lat},${row.lng}` }];
+    return [{ id: row.id, name: row.name, address: row.address, href: venueShareMapUrl(row.id, formatSelectionHint(row.lat, row.lng)) }];
   });
 }
 

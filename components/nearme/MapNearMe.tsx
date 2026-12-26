@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { cheapestPintPoints } from "@/lib/cheapestPintScope";
+import { cheapestPintPoints, listedPintEvidence } from "@/lib/cheapestPintScope";
 import { basePubPint } from "@/lib/loggedPints";
 import { londonDayKey } from "@/lib/londonHour";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
@@ -34,7 +34,7 @@ function basePubPoint(pub: UkBasePub): PricedPoint {
   const pint = basePubPint(pub);
   return {
     id: pub.id, name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng, borough: pub.address, kind: pub.kind,
-    ...(pint ? { cheapestPrice: pint[0] / 100, priceSource: "Cheapest pint list", priceObservedAt: pint[1] } : { cheapestPrice: null }),
+    ...(pint ? listedPintEvidence(pint[0] / 100, pint[1]) : { cheapestPrice: null }),
   };
 }
 
