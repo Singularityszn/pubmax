@@ -32,6 +32,7 @@ import {
 } from "@/lib/clientErrorReport";
 import { boundedText } from "@/lib/boundedRequest.server";
 import { isClientErrorLimited } from "@/lib/clientErrorRateLimit";
+import { posthogDropsUserAgent } from "@/lib/posthogVisitor.server";
 
 export const runtime = "nodejs";
 
@@ -41,6 +42,7 @@ function noContent(): Response {
 
 export async function POST(req: Request): Promise<Response> {
   try {
+    if (posthogDropsUserAgent(req.headers.get("user-agent"))) return noContent();
     if (await isClientErrorLimited(req)) return noContent();
 
     // A bounded read: an oversized POST is dropped at the cap, never buffered.
