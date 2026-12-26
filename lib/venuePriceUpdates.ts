@@ -1,8 +1,8 @@
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
-import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
-import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { isDrinkCategory } from "@/lib/drinks";
+import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { hasFoodWords, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
@@ -170,10 +170,7 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
   const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco|clean co clean t tequila|strykk not gin|botivo|tanqueray zero gin)$/i.test(label);
   if (!namedNoLow && !isNonAlcoholicDrink(label) &&
       (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return false;
-  for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
-    if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return false;
-  }
-  return true;
+  return !contradictsLowNo(label);
 }
 
 function plainCoffeeLabel(label: string): boolean {

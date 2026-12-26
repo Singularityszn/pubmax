@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { isCocktailRecipe } from "@/lib/nonDrinkMenuItem.mjs";
+import { namedZeroProduct } from "@/lib/nonAlcoholicDrinks";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import {
   bundleRowSupersedes,
@@ -128,6 +129,11 @@ export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): Site
     : input;
   const unmarked = withPublishedPackaging(withoutMenuText(withoutHeadingMarks(owner)));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
+  // These complete beer labels identify zero variants. Preserve the printed
+  // serving and never turn a name such as Oakham Below Zero into a zero beer.
+  if (unmarked.category === "beer" && typeof label === "string" && namedZeroProduct(label)) {
+    return { ...unmarked, category: "alcohol-free" };
+  }
   const notBeer = unmarked.category === "beer" &&
     NOT_BEER.find((entry) => entry.sourceUrl === unmarked.sourceUrl && entry.printed === label);
   if (notBeer) return { ...unmarked, category: notBeer.category };
