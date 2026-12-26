@@ -709,22 +709,19 @@ export async function GET(request: Request): Promise<Response> {
       if (!snapshot.loadedCities.has(geographyCity)) return storageUnavailable();
     }
     const store = pintDropsStore();
-    const drops = await store.listVisible(
-      venueId,
-      viewer,
-      author,
-      cityId,
-    );
+    // Geography and the badge visit counts use the complete attributed history, independently of the feed cap.
+    // A failed page fails this response rather than publishing a partial lifetime count.
+    const [drops, history] = await Promise.all([
+      store.listVisible(venueId, viewer, author, cityId),
+      author ? store.listVisibleAuthorHistory(author, viewer, cityId, venueId) : undefined,
+    ]);
     const [enriched, verified] = await Promise.all([
       withVenueNames(drops).then(enrichItemsWithAvatarUrls),
       verifiedPublicContributionIds(drops),
     ]);
-    // Geography and the badge visit counts use the complete attributed history, independently of the feed cap.
-    // A failed page fails this response rather than publishing a partial lifetime count.
     let passportAreas: string[] | undefined;
     let badgeVisits: BadgeVisits | undefined;
-    if (author) {
-      const history = await store.listVisibleAuthorHistory(author, viewer, cityId, venueId);
+    if (history) {
       badgeVisits = history.badgeVisits;
       const venues = await withVenueNames(history.venueIds.map((venueId) => ({ venueId })));
       passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
