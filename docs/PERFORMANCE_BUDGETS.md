@@ -104,12 +104,13 @@ arithmetic, and `londonServiceDayBounds` owns the rollover. An answer whose
 bundled read was degraded, whose live lane failed, missed its deadline or fell
 back to its last copy, and every error and 429, stays no-store.
 
-The reader sees an answer up to two and a half minutes old. `servedAt` is when
-the function built it, and the client checks only that it falls in the current
-service night. `sourceObservedAt` and `sourceFreshnessKind` date the listings
-themselves, so an edge copy cannot misdate one. The per-IP limiter now runs
-only on a CDN miss: it guards the function and the live provider, not each
-reader, and a 429 is never shared.
+The reader sees an answer up to two and a half minutes old, and the stored
+listings in it can be one minute older (`lib/whatsOnListings.server.ts` holds
+them). `servedAt` is when the function built it, and the client checks only
+that it falls in the current service night. `sourceObservedAt` and
+`sourceFreshnessKind` date the listings themselves, so an edge copy cannot
+misdate one. The per-IP limiter now runs only on a CDN miss: it guards the
+function and the live provider, not each reader, and a 429 is never shared.
 
 | class | contract | verdict |
 | --- | --- | --- |

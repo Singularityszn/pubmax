@@ -8,11 +8,13 @@ import TonightClient from "@/app/tonight/TonightClient";
 import { fetchThingsToDo } from "@/lib/citymcp/client";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
+import { __resetStableValueCache } from "@/lib/stableValueCache.server";
 import { loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
 import { __resetWhatsOnLiveTopUp, type LoadWhatsOnResult } from "@/lib/whatsOnStore";
 
 const listingStore = vi.hoisted(() => ({ readAll: vi.fn() }));
-vi.mock("@/lib/whatsOnListingStore", () => ({
+vi.mock("@/lib/whatsOnListingStore", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/whatsOnListingStore")>(),
   whatsOnListingStore: () => listingStore,
 }));
 vi.mock("@/lib/citymcp/client", () => ({ fetchThingsToDo: vi.fn() }));
@@ -78,6 +80,7 @@ describe("Tonight's server listing composition", () => {
 
   beforeEach(() => {
     __resetWhatsOnLiveTopUp();
+    __resetStableValueCache();
     vi.mocked(loadOutVenueMatchIndex).mockReset().mockResolvedValue(buildOutVenueMatchIndex([
       { id: "venue-quiz", name: independent.placeName, borough: "Camden", lat: 51.5, lng: -0.1 },
     ]));

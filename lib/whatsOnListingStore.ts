@@ -45,7 +45,7 @@ type WhatsOnListingGeneration = {
   failure?: string;
 };
 
-type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
+export type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
   rows: WhatsOnRow[];
 };
 
@@ -55,7 +55,7 @@ type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
  * returns only the sport rows starting inside [sportStartsFrom,
  * sportStartsBefore) and leaves the rest in the store.
  */
-type WhatsOnListingQuery = {
+export type WhatsOnListingQuery = {
   listingId?: string;
   kind?: WhatsOnKind;
   /**
@@ -118,7 +118,7 @@ export function rowInLanes(row: WhatsOnRow, lanes: readonly WhatsOnListingLane[]
   );
 }
 
-function matchesQuery(row: WhatsOnRow, query: WhatsOnListingQuery): boolean {
+export function matchesQuery(row: WhatsOnRow, query: WhatsOnListingQuery): boolean {
   if (query.listingId && row.id !== query.listingId) return false;
   if (query.kind && row.kind !== query.kind) return false;
   if (query.lanes && !rowInLanes(row, query.lanes)) return false;

@@ -3,7 +3,7 @@ import { promises as fs } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/last-train/route";
-import { __resetLastTrainStableCache } from "@/lib/lastTrainStableCache.server";
+import { __resetStableValueCache } from "@/lib/stableValueCache.server";
 import {
   getPricedVenues,
   resetVenuePriceIndexForTests,
@@ -43,7 +43,7 @@ describe("GET /api/last-train latency boundary", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T22:00:00.000Z"));
-    __resetLastTrainStableCache();
+    __resetStableValueCache();
     resetVenuePriceIndexForTests();
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
