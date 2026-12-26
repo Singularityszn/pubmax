@@ -352,7 +352,8 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
         });
         if (filters.length === 0) throw new Error("An account owner filter is required.");
         return sqlJson(`select coalesce(jsonb_agg(r), '[]'::jsonb)::text from (
-          select id,clerk_user_id,supabase_user_id,profile_id,ownership_state
+          select id,clerk_user_id,supabase_user_id,profile_id,ownership_state,
+            (select jsonb_build_object('id',p.id,'handle',p.handle,'user_id',p.user_id) from public.profiles p where p.id=profile_id) as profile
           from public.private_social_accounts where ${filters.join(" and ")}
         ) r`);
       }
