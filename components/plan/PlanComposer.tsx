@@ -125,7 +125,7 @@ import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
 import PlanDrinkSelect from "@/components/plan/PlanDrinkSelect";
-import { withoutPlanBeerNames } from "@/lib/planPriceLimits";
+import { planBeerNamesChanged } from "@/lib/planPriceLimits";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import {
   cleanPlanPintPrice, type PlanPintPriceFields, type PlanPintPriceOrigin, type RawPlanPintPriceFields,
@@ -2766,7 +2766,7 @@ function PlanComposerForm({
   function editDescription(query: string) {
     pendingDraftSave.current = true;
     setConciergeQuery(query);
-    if (query !== conciergeQuery && (explicitNightContext?.beerId === null || withoutPlanBeerNames(query) !== query)) {
+    if (planBeerNamesChanged(conciergeQuery, query)) {
       setExplicitNightContext((current) => current && { ...current, beerId: undefined });
     }
   }

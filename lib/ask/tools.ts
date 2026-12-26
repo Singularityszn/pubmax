@@ -14,6 +14,7 @@ import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
 import { draftBeerPubs, palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
 import { planBeerPrices } from "@/lib/planBeer.server";
+import { planPriceLimits } from "@/lib/planPriceLimits";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -839,8 +840,6 @@ async function toolProposePlan(
     const coverageGaps = requirementCoverageGaps(requirements, context);
     const evidenceById = new Map<string, RequirementProof[]>();
     const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
-    // A draft crawl may be sent to people who have never met, so it never
-    // holds a members', students' or staff bar (lib/venueKindFilters.ts).
     const matches = loadedVenues
       .filter((venue) => !isNonPublicVenue(venue) && (!reader || withinPlace(reader, venue)))
       .filter((venue) => {
@@ -876,6 +875,7 @@ async function toolProposePlan(
         { limit: 10, now: ctx.now },
       ).map(asCandidate), stopCount);
     if (!ranked) {
+      const cap = named && planPriceLimits(query).pintCeiling;
       return {
         ok: false,
         tool: "propose_plan",
@@ -885,8 +885,9 @@ async function toolProposePlan(
           venueCard(row.venue, stopNote(row), undefined),
         ),
         proposals: [],
-        answerHint: requirements.length && (pool.length < stopCount || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
+        answerHint: named && cap !== null && pool.length < stopCount && !coverageGaps.length
+          ? `I can’t confirm ${stopCount} pubs with ${named.beer.label} at ${formatGbp(cap)} a pint or less. Try a higher limit or another beer.`
+          : requirements.length && (pool.length < stopCount || coverageGaps.length) ? requirementScarcityLine({ requirements, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
           : pool.length < stopCount
             ? `No ${stopCount}-stop route meets that ask with the information available.`
             : "These pubs are too far apart to walk as one crawl. Pick one to start, or name a smaller area.",

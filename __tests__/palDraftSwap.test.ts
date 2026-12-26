@@ -76,7 +76,7 @@ describe("one stop of a Pal draft", () => {
   });
 
   it("quotes the beer the reader named, including after a swap", async () => {
-    const query = "Plan a pub crawl with 3 pubs in Camden, Guinness at £6 a pint";
+    const query = "Plan a pub crawl with 3 pubs in Camden, Guinness at £7 a pint";
     const ctx = { cityId: "london", query, skipModel: true } as const;
     const result = await runAskTool("propose_plan", { query }, ctx);
     const draft = result.proposals.find((option) => option.kind === "draft_plan")!;
@@ -88,16 +88,20 @@ describe("one stop of a Pal draft", () => {
         expect(price, stop.name).toBeGreaterThan(0);
         expect(stop.priceGbp, stop.name).toBe(price);
         expect(stop.drink).toBe("Guinness");
-        if (price > 6) expect(stop.note).not.toMatch(/within budget/i);
+        expect(price).toBeLessThanOrEqual(7);
       }
     };
     check(draft);
-    expect(draft.pintLimitGbp).toBe(6);
+    expect(draft.pintLimitGbp).toBe(7);
     for (const card of result.cards) expect(card.price).toBe(listed.get(card.venueId) ?? null);
     const { proposals } = await swapDraftStop({ stopIds: draft.stopIds, stopIndex: 1, avoidIds: [] }, ctx);
     const swapped = swapPalDraft(draft, proposals[0]!, 1)!;
     expect(swapped).toMatchObject({ beerId: "guinness", planArea: "camden" });
     check(swapped);
+    const lower = query.replace("£7", "£1");
+    const impossible = await runAskTool("propose_plan", { query: lower }, { ...ctx, query: lower });
+    expect(impossible.proposals).not.toContainEqual(expect.objectContaining({ kind: "draft_plan" }));
+    expect(impossible.answerHint).toContain("Guinness at £1.00");
   });
 
   it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {

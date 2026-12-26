@@ -45,7 +45,7 @@ import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { allowUnpricedPlanBeer, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
-import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
+import { fitsPintCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { planGenerationLimitKey } from "@/lib/planStarterAdmission.server";
 import { normalizePlanStopCount } from "@/lib/planStopCount";
@@ -488,7 +488,7 @@ export async function preparePlanGeneration(
 	const cappedVenues = !pintEvidence ? venues : venues.flatMap((venue): typeof venues => {
 		const price = pintEvidence.get(venue.id);
 		if (named && !price && !allowUnpricedBeer) return [];
-		if (pintCap !== null && (!price || !priceEvidenceUsableForCeiling(price) || price.pence! > Math.round(pintCap * 100))) return [];
+		if (!fitsPintCeiling(price, pintCap)) return [];
 		if (!price?.pence || !price.source) return [{ ...venue, cheapestPrice: null }];
 		return [{ ...venue, cheapestPrice: price.pence / 100, priceSource: price.source.label,
 			priceObservedAt: price.source.observedAt ?? undefined, measure: "pint" }];

@@ -21,6 +21,7 @@ import { planAreaContains } from "@/lib/planAreaHours";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { allowUnpricedPlanBeer, mixedPlanBeers, type PlanBeer } from "@/lib/planBeer.server";
 import { planGeographyContains } from "@/lib/planGeography.server";
+import { fitsPintCeiling } from "@/lib/planRouteEvidence";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
@@ -66,7 +67,7 @@ export function draftBeerPubs(venues: ConciergeVenue[], named: PlanBeer | null, 
   return venues.flatMap((venue): ConciergeVenue[] => {
     if (area && !planGeographyContains(area, areaFocus, venue)) return [];
     const price = named.prices.get(venue.id);
-    if (!price && !allowUnpriced) return [];
+    if ((!price && !allowUnpriced) || !fitsPintCeiling(price, pintCeiling)) return [];
     return [{
       ...venue,
       cheapestPint: named.beer.label,
