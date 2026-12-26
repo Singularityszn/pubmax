@@ -47,6 +47,7 @@ import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
+import { VENUE_BRANCHES_FILE } from "../lib/venueBranchesFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 import { normaliseVenueKeyPart, stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
@@ -865,7 +866,8 @@ async function main() {
   const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
-  const canonical = new Map(groupVenuePrices(rows, priceNow).map((venue) =>
+  const venues = groupVenuePrices(rows, priceNow);
+  const canonical = new Map(venues.map((venue) =>
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
   const bundleRows = await readBundleRows();
@@ -1045,6 +1047,8 @@ async function main() {
     d: priceDatasetDigest,
     generatedAt: builtAt.toISOString(),
   });
+  const { buildVenueBranches } = await tsImport("./lib/venueBranchIndex.ts", import.meta.url);
+  await writeFile(path.join(ROOT, VENUE_BRANCHES_FILE), buildVenueBranches(rawText, venues));
   await writeFile(SLIM_PATH, slimText);
   // Keep names in the separate nearby download, off the map's first paint.
   const nearby = londonNearbyPriceRows(slim, nearbyPintNames);
