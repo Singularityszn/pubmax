@@ -16,7 +16,7 @@
 }
 
 .routePanel > .mapPlanHandoff {
-  margin-bottom: var(--space-3);
+  margin-block: var(--space-3);
 }
 
 .altStylePicker {

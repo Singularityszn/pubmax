@@ -18,7 +18,7 @@ import { openMobileMapLayers } from "./helpers/mobileMapShell";
 // the reader had picked. The toggle keeps the map in build mode
 // (components/PubMap.tsx, toggleBuiltStop), the pill names the built crawl
 // (lib/planActivationPill.ts), and the built crawl leads the phone planner
-// with its stops first (lib/pubMap.ts, phonePlannerOrder).
+// with its stops first (components/map/pubmap/MapPlannerPanel.tsx).
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 // The crawl already in progress when the reader opens VENUE: one picked stop.
