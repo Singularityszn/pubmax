@@ -511,12 +511,12 @@ describe("addListingSiteRows", () => {
         const { pushed } = run([crownTavern], { ...order, now: READ_NOW });
         expect(pushed).toHaveLength(2);
         expect(pushed[0]).toMatchObject({ drinkLabel: "Asahi", priceGbp: 5.4 });
-        expect(pushed[0].menuOnly).toBeUndefined();
+        expect(pushed[0]).not.toHaveProperty("menuOnly");
         expect(pushed[1]).toMatchObject({
           drinkLabel: "Guinness", menuOnly: true, observedAt: crownTavern.observedAt, priceGbp: 3,
         });
         expect(authoritativeBundleRows(pushed)).toEqual([pushed[0]]);
-        expect(isListedMenuRow(pushed[1])).toBe(true);
+        expect(pushed.filter(isListedMenuRow)).toEqual(pushed);
       }
     });
 

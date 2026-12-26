@@ -10,6 +10,13 @@ export declare function ownReadingDays(
 
 export declare function pricesAPin(row: UkPriceBundleRow): boolean;
 
+export declare function recordDatedPin(
+  row: UkPriceBundleRow,
+  sourceId: string,
+  priced: Set<string>,
+  exchangeOnly: Set<string>,
+): void;
+
 export declare function pinnedReadingKeys(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedPinned: Iterable<string>,

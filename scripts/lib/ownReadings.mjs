@@ -1,3 +1,4 @@
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { isBranchBeerMenu, isNamedDirectoryPint, isTapBoardCategory, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
 import { isComparablePintServing, isPintServingField } from "../../lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "../../lib/priceRowEligibility.mjs";
@@ -44,6 +45,25 @@ export function ownReadingDays(heldRows, curatedDays) {
 /** True when a bundle row could price a map pin. */
 export function pricesAPin(row) {
   return isPintServingField(row.servingSize) && isLivePintBundleRow(row);
+}
+
+// A Pub Exchange entry for another named beer does not describe the
+// branch's entire menu. A generic pint or a Guinness quote is not a gap.
+function otherExchangePint(row, sourceId) {
+  return sourceId === "pubexchange-uk" && row.publisher === "The Pub Exchange" &&
+    /^https:\/\/thepubexchange\.com\/pubs\/[a-z0-9-]+\/?$/.test(row.sourceUrl) &&
+    row.category === "beer" && row.servingSize === "Pint" && typeof row.drinkLabel === "string" &&
+    namedComparisonDrinkKey(row.drinkLabel) && !/guinness/i.test(row.drinkLabel);
+}
+
+/** A separate Guinness can remain on the menu only if every pin so far
+ * comes from the partial list. Any other pin rules it out in either order. */
+export function recordDatedPin(row, sourceId, priced, exchangeOnly) {
+  if (!pricesAPin(row)) return;
+  const key = ownReadingKey(row.venueId, row.category);
+  if (!otherExchangePint(row, sourceId)) exchangeOnly.delete(key);
+  else if (!priced.has(key)) exchangeOnly.add(key);
+  priced.add(key);
 }
 
 /**

@@ -34,7 +34,7 @@ import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
-import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin, recordDatedPin } from "./lib/ownReadings.mjs";
 import { listingUrlReader, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -49,7 +49,6 @@ import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { stableVenueIdFromKey } from "@/lib/venues";
 import { boroughLookup } from "./lib/boroughFromPoint.mjs";
 import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink, isNamedDirectoryPint } from "@/lib/branchPriceSource";
-import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
@@ -485,15 +484,6 @@ export const curatedBaselineDays = (rows, readings = new Map()) => curatedBaseli
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
-// A Pub Exchange entry for another named beer does not describe the
-// branch's entire menu. A generic pint or a Guinness quote is not a gap.
-function otherExchangePint(row, sourceId) {
-  return sourceId === "pubexchange-uk" && row.publisher === "The Pub Exchange" &&
-    /^https:\/\/thepubexchange\.com\/pubs\/[a-z0-9-]+\/?$/.test(row.sourceUrl) &&
-    row.category === "beer" && row.servingSize === "Pint" && typeof row.drinkLabel === "string" &&
-    namedComparisonDrinkKey(row.drinkLabel) && !/guinness/i.test(row.drinkLabel);
-}
-
 /**
  * Lane three: third parties' price listings, such as the Guinndex UK, given as
  * `{ listing, rows }` per pack.
@@ -587,14 +577,7 @@ export function addListingSiteRows(
         continue;
       }
       push(dated);
-      if (pricesAPin(dated)) {
-        const key = ownReadingKey(venueId, category);
-        // Track only keys whose every pin comes from the partial list.
-        // A different source in either pack order rules out a supplement.
-        if (!otherExchangePint(dated, listing.sourceId)) exchangeOnly.delete(key);
-        else if (!priced.has(key)) exchangeOnly.add(key);
-        priced.add(key);
-      }
+      recordDatedPin(dated, listing.sourceId, priced, exchangeOnly);
     }
   }
   fillUnpricedGaps(readDated, priced, exchangeOnly, push, report);
