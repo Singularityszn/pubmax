@@ -9,7 +9,7 @@ import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntak
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
 
-import { claimPublicHandle, completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
+import { claimPublicHandle, completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost, trackRealPlanSessionPersistence } from './helpers/realPlanAuth';
 import { emailedSignInLink } from "./helpers/emailedSignInLink";
 import { openPlanSuggestions, pickOwnPubs } from "./helpers/planDescribeFirst";
 import { expectHydrated } from "./helpers/streamedPage";
@@ -174,6 +174,7 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
     const accounts = { A: account(sessionA, handleA), B: account(sessionB, handleB) };
     expect(sessionA.user.id === hostA.userId && sessionB.user.id === hostB.userId).toBe(true);
     await expectRealPlanAccountReadCookie(page.context());
+    const sessionSavesSettled = trackRealPlanSessionPersistence(page);
     await seedDraftStorage(page, accounts, recovery);
     let providerPage: Page | undefined;
     // A second same-origin tab runs the installed SDK. Its storage writes and
@@ -210,11 +211,9 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
     return {
       accounts, cleanup,
       signOut: async () => {
-        const persisted = page.waitForResponse(response => response.request().method() === 'POST'
-          && new URL(response.url()).pathname === '/api/auth/session');
-        void persisted.catch(() => undefined);
         await providerSession('prepare');
-        expect((await persisted).ok()).toBe(true);
+        // A save still in flight would put back the cookie cleared next.
+        await sessionSavesSettled();
         await page.context().clearCookies({ name: 'pubmax_session_resume' });
         await providerSession(null);
         await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
