@@ -124,7 +124,8 @@ export default function PlanColumn({
 
   function openPlan(answer?: "add" | "replace") {
     const carry = carryMapPlan(route.map(({ id, name }) => ({ id, name })), {
-      cityId: cityIdFromVenueId(route[0]?.id ?? "") ?? host.cityId, drinkCategory: host.drinkCategory, answer,
+      cityId: cityIdFromVenueId(route[0]?.id ?? "") ?? host.cityId, answer,
+      drinkCategory: drinkPresentation?.beerId ? "beer" : host.drinkCategory, beerId: drinkPresentation?.beerId,
     });
     setAsked(carry.status === "asks" ? { others: carry.others, canAdd: carry.canAdd, stops: stopsKey } : null);
     setRefused(carry.status === "withheld" || carry.status === "unsaved" ? PLAN_REFUSED[carry.status] : "");
