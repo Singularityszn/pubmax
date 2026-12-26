@@ -213,6 +213,10 @@ function parseContext(value: unknown): Partial<NightContext> | null | undefined 
         result.zeroProof = item;
         break;
       case "beerId": {
+        if (item === null) {
+          result.beerId = null;
+          break;
+        }
         const beer = planBeerById(item);
         if (!beer) return undefined;
         result.beerId = beer.id;

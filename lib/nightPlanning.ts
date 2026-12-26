@@ -343,7 +343,7 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
       : typeof row.budgetLimitPence === "number" && Number.isInteger(row.budgetLimitPence) && row.budgetLimitPence >= 500 && row.budgetLimitPence <= 50_000
         ? { budgetLimitPence: row.budgetLimitPence }
         : {}),
-    ...(beer ? { beerId: beer.id } : {}),
+    ...(beer ? { beerId: beer.id } : row.beerId === null ? { beerId: null } : {}),
     ...(row.drinkServing === null || drinkServing ? { drinkServing } : {}),
     ...(typeof row.zeroProof === "boolean" ? { zeroProof: row.zeroProof } : {}),
     ...(row.drinkCategory === null || isDrinkCategory(row.drinkCategory) ? { drinkCategory: row.drinkCategory } : {}),

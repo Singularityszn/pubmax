@@ -124,6 +124,7 @@ import { cleanNightContext, cleanNightContextPatch, inferNightContext, type Nigh
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { categoryLabel, DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import {
@@ -641,6 +642,7 @@ export function nightContextChanged(before: NightContext | null, after: NightCon
     || before.zeroProof !== after.zeroProof
     || before.drinkCategory !== after.drinkCategory
     || before.drinkServing !== after.drinkServing
+    || (before.beerId ?? null) !== (after.beerId ?? null)
     || before.wetherspoonsPreferred !== after.wetherspoonsPreferred
     || normalizePlanStopCount(before.stopCount) !== normalizePlanStopCount(after.stopCount)
     || !sameList(before.atmosphere, after.atmosphere)
@@ -2301,6 +2303,7 @@ function PlanComposerForm({
     stopCount: normalizePlanStopCount(requestedStopCount),
   } : null);
   const editableContext = editableBase ? { ...editableBase, ...explicitNightContext, ...(areaMismatch ? { nightArea: null } : {}) } : null;
+  const namedBeer = selectedPlanBeer(editableContext);
   const selectedDrink = editableContext?.zeroProof && editableContext.drinkCategory !== "soft-drink"
     ? "zero-proof" : editableContext?.drinkCategory ?? "any";
   const [routeRevision, setRouteRevision] = useState<RouteRevision | null>(routeDraftFields.routeRevision);
@@ -3678,14 +3681,15 @@ function PlanComposerForm({
             <option value="value">Value</option><option value="standard">Standard</option><option value="treat">Treat</option>
           </select></label>
           <label htmlFor="plan-context-budget-limit">Max per person<input id="plan-context-budget-limit" aria-describedby="plan-route-status" type="number" inputMode="decimal" min="5" max="500" step="1" value={editableContext.budgetLimitPence === null ? "" : editableContext.budgetLimitPence / 100} onChange={(event) => updateNightContext({ budgetLimitPence: event.target.value ? Math.round(Number(event.target.value) * 100) : null })} /></label>
-          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={selectedDrink} onChange={(event) => {
+          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={namedBeer ? "named" : selectedDrink} onChange={(event) => {
             const choice = event.target.value;
             updateNightContext({
-              zeroProof: choice === "zero-proof",
-              drinkServing: null,
+              zeroProof: choice === "zero-proof", drinkServing: null,
+              ...(namedBeer ? { beerId: null } : {}),
               drinkCategory: choice === "any" || choice === "zero-proof" ? null : choice as DrinkCategory,
             });
           }}>
+            {namedBeer ? <option value="named">{namedBeer.label}</option> : null}
             <option value="any">Any drinks</option><option value="zero-proof">Alcohol-free</option>
             {DRINK_CATEGORIES.filter((category) =>
               category === selectedDrink || !["alcohol-free", "soft-drink", "coffee", "other"].includes(category)
@@ -4011,11 +4015,10 @@ function PlanComposerForm({
       setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
       return;
     }
-    const query = night.description.trim();
-    const { drinkCategory, drinkServing, zeroProof } = newOrder ?? explicitNightContext ?? {};
-    submitFromEntry(query, undefined, planNightIntake(night), {
+    const { drinkCategory, drinkServing, zeroProof, beerId } = newOrder ?? explicitNightContext ?? {};
+    submitFromEntry(night.description.trim(), undefined, planNightIntake(night), {
       nightArea,
-      ...(hasDrink ? { drinkCategory, drinkServing, zeroProof } : {}),
+      ...(hasDrink ? { drinkCategory, drinkServing, zeroProof, beerId } : {}),
     });
   }
 

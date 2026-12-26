@@ -4,7 +4,8 @@ import type { DrinkCategory } from "@/lib/drinks";
 
 export type PlanDrink = {
   drinkCategory?: DrinkCategory | null;
-  beerId?: string;
+  /** An explicit null clears a named pint from the original request. */
+  beerId?: string | null;
   zeroProof: boolean;
   drinkServing?: PlanServing | null;
 };

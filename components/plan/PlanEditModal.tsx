@@ -15,6 +15,7 @@ import { cleanNightContext } from "@/lib/nightPlanning";
 import type { PlanState } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { planEditSaveInFlight, transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
@@ -264,6 +265,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   }
 
   const editingDisabled = saving || saved;
+  const originalDrink = state && savedPlanDrink(state);
+  const originalBeer = selectedPlanBeer(originalDrink);
   const closeDisabled = saving && !slowSave;
 
   if (!isHost) return null;
@@ -296,11 +299,16 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               </label> : null}
               <PlanSavedStopEditor night={state} stops={stops} lockedFirstVenueId={lockedFirstVenueId} drink={draft.drink} disabled={editingDisabled} onChange={(next) => setStops(next)} />
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Drink preference
-                <select disabled={editingDisabled} value={draft.drink.drinkCategory ?? (draft.drink.zeroProof ? "alcohol-free" : "")} onChange={(event) => {
+                <select disabled={editingDisabled} value={selectedPlanBeer(draft.drink) ? "named" : draft.drink.drinkCategory ?? (draft.drink.zeroProof ? "alcohol-free" : "")} onChange={(event) => {
+                  if (event.target.value === "named" && originalDrink) {
+                    setDraft({ ...draft, drink: originalDrink });
+                    return;
+                  }
                   const choice = event.target.value as DrinkCategory | "";
                   const zeroProof = choice === "alcohol-free";
                   setDraft({ ...draft, drink: { drinkCategory: zeroProof ? null : choice || null, zeroProof, drinkServing: null } });
                 }}>
+                  {originalBeer ? <option value="named">{originalBeer.label}</option> : null}
                   <option value="">Any drink</option>
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>

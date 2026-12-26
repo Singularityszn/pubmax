@@ -392,7 +392,7 @@ export async function preparePlanGeneration(
 	if (!context.nightArea) {
 		return { response: publicApiError(missingAreaError.error, missingAreaError.code, 422) };
 	}
-	const requirements = venueRequirementsInText(query);
+	const requirements = contextPatch?.beerId === null ? [] : venueRequirementsInText(query);
 	if (planUsesPintPrices(context) && mixedPlanBeers(requirements)) {
 		return { response: publicApiError(
 			"Choose one beer to compare across all the pubs in your plan.",
