@@ -225,8 +225,20 @@ describe("buildUkBasePubListModel", () => {
       { ...basePubs[0]!, id: "venue-uk-n87", name: "The Three Tuns - LSE Student Union", listedPint: [100, day] },
       { ...basePubs[0]!, id: "venue-ie-n9", currency: "EUR", listedPint: [300, day] },
     ], null);
+    expect(basePintSearchRows(rows, null).map(({ name }) => name)).toEqual(["Seven", "Far Arms", "Near Arms"]);
     expect(basePintSearchRows(rows, 499).map(({ name }) => name)).toEqual(["Seven", "Far Arms"]);
     expect(basePintSearchRows(rows, 500).map(({ name }) => name)).toEqual(["Seven", "Far Arms", "Near Arms"]);
+  });
+
+  it("compares recorded euro pints in an Irish view and never applies a pound limit", () => {
+    const day = "2026-11-18";
+    const { rows } = buildUkBasePubListModel([
+      { ...basePubs[0]!, id: "venue-ie-n8", currency: "EUR", listedPint: [725, day] },
+      { ...basePubs[1]!, id: "venue-ie-n9", currency: "EUR", listedPint: [655, day] },
+      { ...basePubs[1]!, id: "venue-ie-n10", currency: "EUR" },
+    ], null);
+    expect(basePintSearchRows(rows, null).map((row) => row.priceLabel)).toEqual(["€6.55", "€7.25"]);
+    expect(basePintSearchRows(rows, 800)).toEqual([]);
   });
 
   it("uses an estimate only while public price absence is confirmed", () => {

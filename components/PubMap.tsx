@@ -263,7 +263,7 @@ DEFAULT_DRINK_LANE, activeMapDrinkPick, applyMapDrinkPick, mapDrinkPickLane, map
 drinkLaneLabel,
 venueDrinkPriceView
 } from "@/lib/drinkLanes";
-import { isLocalPintSearch, pintBudgetForControls, searchMovesCamera, withoutSearchDrinkWords, withPintBudget } from "@/lib/mapSearchView";
+import { localPintSearchRows, pintBudgetForControls, searchMovesCamera, withoutSearchDrinkWords, withPintBudget } from "@/lib/mapSearchView";
 import {
 bandChipHasResolvedBand,
 bandChipDismissedKey,
@@ -2500,8 +2500,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const focusArea = useMemo(() => styleArea ? () => moveMapCameraTo({
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
-  const localPints = baseLedChrome && !activeLensPrices && !searchView.beerLabel && isLocalPintSearch(searchView.view, arrival.placeName);
-  const localPriceSearch = localPints || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
+  const localPints = baseLedChrome && !activeLensPrices && !searchView.beerLabel
+    ? localPintSearchRows(searchView.view, arrival.placeName, ukBasePubListModel.rows) : null;
+  const localPriceSearch = localPints !== null || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
     query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
@@ -2697,7 +2698,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onSelectVenue: selectVenueFromSearch,
     priceResults: searchView.priceRows || localPriceSearch ? <MapSearchPriceResults
       local={localPriceSearch ? {
-        rows: ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints,
+        rows: localPints ?? ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints !== null,
         onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters,
       } : undefined}
       rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}

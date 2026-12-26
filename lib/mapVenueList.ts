@@ -102,13 +102,20 @@ export type UkBasePubListRow = {
   pub: UkBasePub;
 };
 
-/** A pound limit only compares recorded pound prices. */
+export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
+  return rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
+}
+
+/** Compare in one currency. A pound limit never qualifies a euro price. */
 export function basePintSearchRows(rows: readonly UkBasePubListRow[], maxPence: number | null) {
+  const euros = onlyEuroPubs(rows);
+  if (euros && maxPence !== null) return [];
   return rows.flatMap((row) => {
-    const price = row.rankGbp;
-    if (price == null || !isPublicRankablePub(row.pub) || (maxPence !== null && Math.round(price * 100) > maxPence)) return [];
-    return [{ ...row, rankGbp: price }];
-  }).sort((a, b) => a.rankGbp - b.rankGbp).slice(0, 6);
+    if (!euros && row.rankGbp == null) return [];
+    const amount = basePubPint(row.pub)?.[0];
+    if (amount == null || !isPublicRankablePub(row.pub) || (maxPence !== null && amount > maxPence)) return [];
+    return [{ row, amount }];
+  }).sort((a, b) => a.amount - b.amount).slice(0, 6).map(({ row }) => row);
 }
 
 export type UkBasePubListModel = {

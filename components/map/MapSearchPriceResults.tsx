@@ -4,7 +4,7 @@ import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
-import { basePintSearchRows, type UkBasePubListRow } from "@/lib/mapVenueList";
+import { basePintSearchRows, onlyEuroPubs, type UkBasePubListRow } from "@/lib/mapVenueList";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,7 @@ function localPriceMessage(local: LocalPrices | undefined, drink: string, limit:
   if (local?.status === "suspended") return "Your filters hide local pub prices.";
   if (local?.status === "zoom_required") return "Zoom in to see pub prices.";
   if (retry || local?.status === "unavailable") return `We couldn't load ${drink} prices.`;
+  if (limit && local?.pints && onlyEuroPubs(local.rows)) return "Prices here are in euros. Clear the pound limit to compare them.";
   return limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
 }
 
@@ -107,7 +108,8 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   const retry = local ? undefined : onRetry;
   const waiting = local ? local.pints && local.status === "loading" : loading;
   const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
-  const recovery = waiting ? undefined : retry ?? showPubs ?? (useBudget ? pintBudget?.clear : undefined);
+  const clearLimit = useBudget || (local?.pints && limit && onlyEuroPubs(local.rows));
+  const recovery = waiting ? undefined : retry ?? showPubs ?? (clearLimit ? pintBudget?.clear : undefined);
   const noPrices = localPriceMessage(local, drink, limit, Boolean(retry));
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">

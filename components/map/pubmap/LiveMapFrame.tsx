@@ -147,7 +147,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   } = model.pins;
 
   const baseSuspended = priceBanded.narrowed || mapFiltersSuspendUkBasePubs(effectiveMapFilters);
-  const maxBasePrice = experienceLens === "all" && !mapDrinkLensCategory ? pintBudgetForControls(effectiveMapFilters) : null;
+  const maxBasePrice = experienceLens === "all" && !mapDrinkLensCategory ? pintBudgetForControls(effectiveMapFilters, "base") : null;
   const selected = app.selectedBasePub;
   const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected) && app.controls.onUkBasePubClick ? {
     local: !!selected || recoveryView.zoom >= PIN_MIN_ZOOM,

@@ -56,14 +56,15 @@ function pintLimit(view: MapSearchView): SearchPriceLimit | null {
   return view.drink && view.drink !== "beer" ? null : view.priceLimit;
 }
 
-export function pintBudgetPence(query: string, maxPrice: number): number | null {
+export function pintBudgetPence(query: string, maxPrice: number, scope: "selected" | "base" = "selected"): number | null {
   const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
   const view = readMapSearchView(query);
+  if (scope === "base" && (view.beer || view.style || (view.drink && view.drink !== "beer"))) return null;
   return view.style ? chosen : searchBudgetPence(pintLimit(view), chosen);
 }
 
-export function pintBudgetForControls({ query, maxPrice }: Filters): number | null {
-  const pence = pintBudgetPence(query, maxPrice);
+export function pintBudgetForControls({ query, maxPrice }: Filters, scope: "selected" | "base" = "selected"): number | null {
+  const pence = pintBudgetPence(query, maxPrice, scope);
   return pence === null ? null : pence / 100;
 }
 
@@ -171,6 +172,20 @@ export function isLocalPintSearch(view: MapSearchView, place: string | undefined
     if (PLACE_JOINS.has(words.at(-1) ?? "")) words.pop();
   }
   return words.length ? readQuestion(words).anyPint : view.priceLimit !== null;
+}
+
+/** After a pan the arrival name may be absent. A whole address part can confirm the town. */
+export function localPintSearchRows<T extends { pub: { address: string } }>(
+  view: MapSearchView, place: string | undefined, rows: readonly T[],
+): readonly T[] | null {
+  if (isLocalPintSearch(view, place)) return rows;
+  const words = view.text.split(" ");
+  const join = words.findIndex((word) => PLACE_JOINS.has(word));
+  if (join < 0 || join === words.length - 1) return null;
+  const town = words.slice(join + 1).join(" ");
+  if (!isLocalPintSearch(view, town)) return null;
+  const local = rows.filter(({ pub }) => pub.address.split(",").some((part) => normalizeSearchText(part) === town));
+  return local.length ? local : null;
 }
 
 /** A place on its own matches pub names. Keep the pint question to retain the area. */

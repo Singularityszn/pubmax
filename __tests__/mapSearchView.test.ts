@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   isLocalPintSearch,
+  localPintSearchRows,
   mapSearchAnswer,
   searchMovesCamera,
   pintBudgetForControls,
@@ -28,6 +29,25 @@ describe("readMapSearchView", () => {
       "Guinness near me", "wine under £5", "IPA in Sheffield", "The Pint Shop in Sheffield under £5",
     ]) expect(local(q), q).toBe(false);
     expect(isLocalPintSearch(readMapSearchView("cheap pint in Newcastle upon Tyne"), "Newcastle upon Tyne")).toBe(true);
+  });
+
+  it("matches a town in the visible addresses after a pan without borrowing nearby prices", () => {
+    const here = { pub: { address: "Division Street, Sheffield, S1 4GF" } };
+    const away = { pub: { address: "Sheffield Road, Rotherham, S60" } };
+    const ask = (query: string) => localPintSearchRows(readMapSearchView(query), undefined, [here, away]);
+    expect(ask("cheapest pint in Sheffield under £5")).toEqual([here]);
+    expect(ask("pints near Sheffield")).toEqual([here]);
+    expect(ask("pints near me")).toEqual([here, away]);
+    expect(ask("cheapest pint in Cardiff under £5")).toBeNull();
+    expect(ask("Guinness in Sheffield under £5")).toBeNull();
+    expect(ask("The Pint Shop in Sheffield under £5")).toBeNull();
+  });
+
+  it("keeps a named beer limit off ordinary regional pint pins", () => {
+    const limit = (query: string) => pintBudgetForControls({ ...initialFilters, query }, "base");
+    expect(limit("Guinness under £5")).toBeNull();
+    expect(limit("Peroni under £5")).toBeNull();
+    expect(limit("pints under £5")).toBe(4.99);
   });
 
   it("reads a pint question with no drink, and one about a place", () => {
