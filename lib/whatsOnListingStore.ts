@@ -53,7 +53,8 @@ export type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
  * Narrows a read to what the caller can serve. Sport rows fan one fixture out
  * across every screening pub, so they dominate the table; a bounded read
  * returns only the sport rows starting inside [sportStartsFrom,
- * sportStartsBefore) and leaves the rest in the store.
+ * sportStartsBefore) and leaves the rest in the store. The other kinds have no
+ * start bound, because an all-day or multi-day row can start long before `now`.
  */
 export type WhatsOnListingQuery = {
   listingId?: string;
@@ -71,6 +72,8 @@ export type WhatsOnListingQuery = {
   lanes?: readonly WhatsOnListingLane[];
   sportStartsFrom?: number;
   sportStartsBefore?: number;
+  /** Leaves out the other kinds' rows that start at or after this. A row with no start stays. */
+  nonSportStartsBefore?: number;
 };
 
 export type WhatsOnListingLane = {
@@ -122,8 +125,9 @@ export function matchesQuery(row: WhatsOnRow, query: WhatsOnListingQuery): boole
   if (query.listingId && row.id !== query.listingId) return false;
   if (query.kind && row.kind !== query.kind) return false;
   if (query.lanes && !rowInLanes(row, query.lanes)) return false;
-  if (row.kind !== "sport" || !row.startsAt) return true;
+  if (!row.startsAt) return true;
   const startsAt = Date.parse(row.startsAt);
+  if (row.kind !== "sport") return query.nonSportStartsBefore === undefined || startsAt < query.nonSportStartsBefore;
   if (query.sportStartsFrom !== undefined && startsAt < query.sportStartsFrom) return false;
   if (query.sportStartsBefore !== undefined && startsAt >= query.sportStartsBefore) return false;
   return true;
@@ -161,11 +165,11 @@ const GENERATIONS_TABLE = "whats_on_listing_generations";
 // (hosted default 1000), so the listing read pages in chunks no larger than
 // that and stops on the first short page.
 const READ_PAGE_ROWS = 1_000;
-// Sport startsAt is stored as London wall clock with its offset
+// startsAt can be stored as London wall clock with its offset
 // ("...T20:00:00+01:00"), so the text the table compares runs up to an hour
 // ahead of the instant. The table-side bound is widened past that skew and
 // matchesQuery applies the exact bound after parsing.
-const SPORT_TEXT_BOUND_SLACK_MS = 2 * 60 * 60 * 1000;
+const TEXT_BOUND_SLACK_MS = 2 * 60 * 60 * 1000;
 
 const { guard } = createFailSoftGuard({ tag: "whats-on-listings" });
 
@@ -281,27 +285,32 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
     if (query.sportStartsFrom !== undefined) {
       sport = sport.gte(
         "payload->>startsAt",
-        new Date(query.sportStartsFrom - SPORT_TEXT_BOUND_SLACK_MS).toISOString(),
+        new Date(query.sportStartsFrom - TEXT_BOUND_SLACK_MS).toISOString(),
       );
     }
     if (query.sportStartsBefore !== undefined) {
       sport = sport.lt(
         "payload->>startsAt",
-        new Date(query.sportStartsBefore + SPORT_TEXT_BOUND_SLACK_MS).toISOString(),
+        new Date(query.sportStartsBefore + TEXT_BOUND_SLACK_MS).toISOString(),
       );
     }
     return sport;
+  };
+  const boundOthers = (select: ListingSelect): ListingSelect => {
+    if (query.nonSportStartsBefore === undefined) return select;
+    const before = new Date(query.nonSportStartsBefore + TEXT_BOUND_SLACK_MS).toISOString();
+    return select.or(`payload->>startsAt.is.null,payload->>startsAt.lt."${before}"`);
   };
   const reads = lanes
     ? lanes.map((lane) =>
         readListingPages(city, (select) => {
           let narrowed = select.eq("kind", lane.kind);
           if (lane.sources) narrowed = narrowed.in("payload->source->>label", [...lane.sources]);
-          return lane.kind === "sport" ? boundSport(narrowed) : narrowed;
+          return lane.kind === "sport" ? boundSport(narrowed) : boundOthers(narrowed);
         }),
       )
     : [
-        readListingPages(city, (select) => select.neq("kind", "sport")),
+        readListingPages(city, (select) => boundOthers(select.neq("kind", "sport"))),
         readListingPages(city, (select) => boundSport(select.eq("kind", "sport"))),
       ];
   return (await Promise.all(reads)).flat();
