@@ -1,8 +1,8 @@
 import type { Route } from "next";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
-import { getCity, parseCityId } from "@/lib/cities";
+import { getCity } from "@/lib/cities";
 import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
-import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { guessedCoreShardUrl, manifestPathFor, MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { mapLinkSearch } from "@/lib/mapLinkTags";
 
 type MapWarmConnection = {
@@ -42,8 +42,8 @@ const MAP_INTENT_WARM_PATHS = [
 const BLOCKED_EFFECTIVE_TYPES = new Set(["slow-2g", "2g"]);
 const sessionSeen = new Set<string>();
 
-// The foreground venue loaders read the London manifest/core and city monoliths
-// under a `?v=<revision>` key, so a warm must use the same URL to be reused.
+// The foreground venue loaders read every city's manifest and core under a
+// `?v=<revision>` key, so a warm must use the same URL to be reused.
 // Local builds and overlay paths keep their bare keys.
 function venueWarmRequestPath(path: string): string {
   if (MAP_DATA_REVISION === "local" || !/\/venues_slim(?:\.core|\.manifest)?\.json$/.test(path)) return path;
@@ -56,20 +56,14 @@ function venueWarmRequestPath(path: string): string {
  */
 function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string[] } {
   const path = href.split("?")[0] || href;
-  const londonDefault = {
-    venueIndex: ["/data/venues_slim.manifest.json", "/data/venues_slim.core.json"],
-    overlays: ["/data/london_pois.json", "/data/tfl_lines.json"],
-  };
-  if (path === "/map" || path === "/map/") return londonDefault;
-  const match = /^\/map\/([^/]+)\/?$/.exec(path);
-  if (!match) return londonDefault;
-  const cityId = parseCityId(match[1]);
-  if (!cityId) return londonDefault;
-  const city = getCity(cityId);
+  const city = getCity(/^\/map\/([^/]+)\/?$/.exec(path)?.[1]);
   const overlays: string[] = [];
   if (city.poisPath) overlays.push(city.poisPath);
   if (city.transitLinesPath) overlays.push(city.transitLinesPath);
-  return { venueIndex: [city.slimVenuesPath], overlays };
+  return {
+    venueIndex: [manifestPathFor(city.slimVenuesPath), guessedCoreShardUrl(city.slimVenuesPath)],
+    overlays,
+  };
 }
 
 /** Slim (+ optional POI/transit) paths to warm for a map href. */
