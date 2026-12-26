@@ -45,6 +45,8 @@ it("keeps both sizes of a combined black and white Americano without treating th
 it.each([
   "Dirty Chai Latte", "Cream Floater Coffee", "Flavoured Latte", "Café Macchiato",
   "Gingerbread cappuccino", "Pumpkin spiced latte", "GINGER & CINNAMON LATTE", "STICKY TOFFEE LATTE",
+  "Americano (black)", "Americano (milk)", "White Chocolate Mocha",
+  "DIRTY MACHA (COFFEE)", "DOUBLE MACHIATO", "ICED SPANISH LATTE", "MACHIATO",
   "Classic Iced Latte", "Matcha Iced Latte", "Pistachio Iced Latte", "Tiramisu Iced Latte",
   "Toffee Iced Latte", "Ube Vanilla Iced Latte", "Pot of Filter Coffee", "Iced Coffee / Latte", "Mocha (milk or dark)",
 ])("keeps the printed drink %s separate from liqueur coffees", (label) => {

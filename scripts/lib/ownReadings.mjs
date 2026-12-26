@@ -92,6 +92,12 @@ const spoonersNames = new Map([
   ["Kopparberg Alcohol Free Strawberry & Lime 0.1%", "Kopparberg Strawberry & Lime - Alcohol free"],
   ["Lilley's Cherries & Berries Cider", "Lilleys Cider Cherries & Berries"],
   ["Lilley's Mango Cider", "Lilleys Cider Mango"],
+  ["Lilley's Gladiator Cider", "Lilleys Cider Gladiator"],
+  ["Lilley's Bee Sting Cider", "Lilleys Cider Bee Sting"],
+  ["Lilley's Peach Cider", "Lilleys Cider Peach"],
+  ["Lilley's Pina Colada Cider", "Lilleys Cider Pina Colada"],
+  ["Lilley's Tropical Cider", "Lilleys Cider Tropical"],
+  ["Lilley's Rhubarb Cider", "Lilleys Cider Rhubarb"],
   ["Lilley's Raspberry Lemonade Cider", "Lilleys Cider Raspberry Lemonade"],
   ["Nethergate Growling Dog Tropical IPA", "Growling Dog Tropical IPA"],
   ["Siren craft Brewery Paloma Gose", "Siren Paloma Gose"],
@@ -155,7 +161,7 @@ export function beerBoardServings(heldRows, curatedDays) {
       if (alias) rememberServing(servings, boardServingKey({ ...row, drinkLabel: alias }), day);
       // The branch identifies the can but omits its volume. A different
       // explicit volume remains a distinct serving.
-      if (row.drinkLabel === "Kirkstall Judicious" && row.servingSize === "440ml Can") {
+      if (row.category === "beer" && row.servingSize === "440ml Can") {
         rememberServing(servings, boardServingKey({ ...row, servingSize: "Can" }), day);
       }
     }
