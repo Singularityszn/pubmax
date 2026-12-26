@@ -70,7 +70,10 @@ describe("fact prices keep their own evidence and population", () => {
     expect(pubs.find((row) => row.id === "venue-mtvaah")).toMatchObject({
       name: "Bermondsey Bar & Kitchen", cheapestPint: "PRAVHA, 4%", cheapestPrice: 7.20, measure: "pint",
     });
-    expect(stats.pubCount).toBe(1338);
+    expect(pubs.find((row) => row.id === "venue-1o6anff")).toMatchObject({
+      name: "The Fox Inn, Hanwell", cheapestPint: "Guinness", cheapestPrice: 6.50, measure: "pint",
+    });
+    expect(stats.pubCount).toBe(1339);
     expect(stats.totalPubCount).toBe(expectedCount);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);
