@@ -47,6 +47,7 @@ vi.mock("@/lib/planStore", () => ({
 }));
 
 import { GET } from "@/app/api/out/route";
+import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { OUT_OPEN_PLAN_LIMIT, outPlansWindow, type OutOpenPlan } from "@/lib/out";
 import {
   MAX_OUT_EVENTS,
@@ -114,10 +115,12 @@ beforeEach(() => {
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.TICKETMASTER_API_KEY;
   delete process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({})));
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   if (ORIGINAL_SUPABASE_URL === undefined) delete process.env.SUPABASE_URL;
   else process.env.SUPABASE_URL = ORIGINAL_SUPABASE_URL;
   if (ORIGINAL_SUPABASE_SERVICE_ROLE_KEY === undefined) {
@@ -387,10 +390,20 @@ describe("GET /api/out openPlans", () => {
     });
   });
 
-  it("answers with the events when the open-plan read stalls", async () => {
-    vi.useRealTimers();
-    store.listOpen.mockReturnValue(new Promise(() => {}));
-    const body = await (await GET(new Request("http://localhost/api/out?city=london&day=today"))).json();
+  it.each([
+    ["stalls", () => new Promise(() => {})],
+    ["fails before the listings settle", () => Promise.reject(new Error("rpc down"))],
+  ])("answers with the events when the open-plan read %s", async (_case, read) => {
+    store.listOpen.mockImplementation(read);
+    // Ticketmaster answers only after the plans deadline, so a plans read that
+    // waits for the listings never settles.
+    createTicketmasterProvider().reset();
+    const ticketmaster = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockReturnValue(ticketmaster.promise);
+    const answer = GET(new Request("http://localhost/api/out?city=london&day=today"));
+    await vi.advanceTimersByTimeAsync(3_000);
+    ticketmaster.resolve(Response.json({}));
+    const body = await (await answer).json();
     expect(Array.isArray(body.events)).toBe(true);
     expect(body.openPlans).toEqual([]);
     expect(body.openPlansStatus).toBe("degraded");

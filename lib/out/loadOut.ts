@@ -292,34 +292,25 @@ export async function buildOutResponse(
     city === "london" ? (opts.liveProviders ?? [createTicketmasterProvider()]) : [];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
 
-  let status: OutStatus = "ready";
-  let reason: string | undefined;
-  let baseline: WhatsOnRow[] = [];
-  try {
-    if (opts.loadBaseline) {
-      baseline = opts.loadBaseline(city);
-    } else {
-      const served = await loadServedOutEvents(city, now);
-      baseline = served.rows;
-      if (served.readStatus === "degraded") {
-        status = "degraded";
-        reason = "Some listings could not be checked.";
-      }
+  const readBaseline = async (): Promise<ServedOutEvents> => {
+    try {
+      if (opts.loadBaseline) return { rows: opts.loadBaseline(city), readStatus: "ready" };
+      return await loadServedOutEvents(city, now);
+    } catch {
+      return { rows: [], readStatus: "degraded" };
     }
-  } catch {
-    status = "degraded";
-    reason = "Some listings could not be checked.";
-    baseline = [];
-  }
+  };
 
   const window = outDayWindow(query.day, now);
 
-  // Every lane is asked AT ONCE. Each carries its own request timeout, so a
-  // sequential walk spends them one after another: two slow upstreams cost more
-  // than the function's whole budget and the reader gets a platform error
-  // instead of the honest degraded body this status design exists to produce.
-  const settled = await Promise.all(
-    liveProviders.map(
+  // The stored listings and every live lane are asked AT ONCE. Each lane
+  // carries its own request timeout, so a sequential walk spends them one after
+  // another: two slow upstreams cost more than the function's whole budget and
+  // the reader gets a platform error instead of the honest degraded body this
+  // status design exists to produce.
+  const [served, ...settled] = await Promise.all([
+    readBaseline(),
+    ...liveProviders.map(
       async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[] }> => {
         if (!provider.isConfigured()) {
           return {
@@ -352,11 +343,14 @@ export async function buildOutResponse(
         }
       },
     ),
-  );
+  ]);
 
+  const baseline = served.rows;
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
   const liveRows: WhatsOnRow[] = settled.flatMap((entry) => entry.rows);
-  if (reports.some((report) => report.status === "degraded")) {
+  let status: OutStatus = "ready";
+  let reason: string | undefined;
+  if (served.readStatus === "degraded" || reports.some((report) => report.status === "degraded")) {
     status = "degraded";
     reason = "Some listings could not be checked.";
   }
