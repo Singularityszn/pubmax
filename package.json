@@ -93,7 +93,7 @@
     "build:map-search": "node --conditions=react-server --import tsx scripts/build_map_search_index.ts",
     "build:nonbeer-listed-index": "node --import tsx scripts/build-nonbeer-listed-index.mjs",
     "build:city-slim": "node scripts/build_city_slim_index.mjs",
-    "build:uk-base": "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_pub_search_index.mjs",
+    "build:uk-base": "node scripts/build_uk_base_shards.mjs && node --conditions=react-server --import tsx scripts/build_uk_base_shard_hints.ts && node scripts/build_uk_place_index.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_pub_search_index.mjs",
     "build:uk-price-index": "tsx scripts/build_uk_price_index.mjs",
     "build:uk-pub-search": "node scripts/build_uk_pub_search_index.mjs",
     "build:osm-pub-facts": "node scripts/build_osm_pub_facts.mjs",
