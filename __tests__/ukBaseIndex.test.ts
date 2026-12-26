@@ -113,7 +113,7 @@ describe("getUkBaseIdIndex", () => {
 });
 
 describe("lookupUkBasePub", () => {
-  it("retries a damaged cell and never treats a single pub as proof of full membership", async () => {
+  it("retries a damaged cell and never treats one pub or a batch as proof of full membership", async () => {
     const prefix = "/data/uk_base/packs/1234567890abcdef/";
     const manifest = JSON.stringify({
       version: 1, urlPrefix: prefix,
@@ -143,6 +143,34 @@ describe("lookupUkBasePub", () => {
       return read(...args);
     });
     try {
+      resetUkBaseIndexForTests(hints);
+      expect(await lookupUkBasePubs([])).toEqual(new Map());
+      expect(spy).not.toHaveBeenCalled();
+
+      const pair = ["venue-uk-n2", "venue-uk-n1"];
+      expect([...(await lookupUkBasePubs(pair)).values()]).toEqual([
+        { status: "unavailable" }, { status: "unavailable" },
+      ]);
+      firstCell = first;
+      otherCell = null;
+      resetUkBaseIndexForTests(hints);
+      spy.mockClear();
+      const batch = await lookupUkBasePubs([...pair, "venue-uk-n2"]);
+      expect([...batch.values()]).toMatchObject([
+        { status: "ready", pub: { id: "venue-uk-n2" } },
+        { status: "ready", pub: { id: "venue-uk-n1" } },
+      ]);
+      expect(spy.mock.calls.map(([file]) => String(file)).filter((file) => file.includes("/data/uk_base/")))
+        .toEqual([expect.stringMatching(/\/manifest\.json$/), expect.stringMatching(/\/first\.json$/)]);
+      expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
+      expect((await lookupUkBasePubs(pair)).get("venue-uk-n1")).toEqual({ status: "unavailable" });
+      otherCell = second;
+      const recovered = await lookupUkBasePubs(["venue-uk-n1", "venue-uk-n4"]);
+      expect([...recovered.values()]).toMatchObject([
+        { status: "ready", pub: { id: "venue-uk-n1" } }, { status: "missing" },
+      ]);
+
+      firstCell = first.replace("n2", "n4");
       resetUkBaseIndexForTests(hints);
       expect(await lookupUkBasePub("venue-uk-n1")).toEqual({ status: "unavailable" });
       expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
