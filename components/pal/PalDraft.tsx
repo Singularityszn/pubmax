@@ -37,6 +37,8 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
   );
   const beer = BEERS.find(({ id }) => id === draft.beerId);
   const area = beer ? tryGetNightArea(draft.planArea) : null;
+  const limit = draft.pintLimitGbp === undefined ? "" : ` up to ${formatGbp(draft.pintLimitGbp)}`;
+  const comparison = beer ? `${beer.label}${area ? ` in ${area.name}` : ""}${limit}` : null;
   const routeBudgetPence = draft.routeBudgetPence ?? null;
   const overBudget = routeBudgetPence !== null && pintsGbp !== null && Math.round(pintsGbp * 100) > routeBudgetPence;
   return (
@@ -54,10 +56,9 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
       {draft.pintLimitGbp !== undefined && overLimit > 0 ? (
         <p>{overLimit === 1 ? "1 stop is" : `${overLimit} stops are`} over your {formatGbp(draft.pintLimitGbp)} a pint.</p>
       ) : null}
-      {beer ? (
-        <Link<string> prefetch={false} className="palDraftTable"
-          href={`/map?q=${encodeURIComponent(area ? `${beer.label} in ${area.name}` : beer.label)}`}>
-          Compare {beer.label} prices{area ? ` in ${area.name}` : " on the map"}
+      {comparison ? (
+        <Link<string> prefetch={false} className="palDraftTable" href={`/map?q=${encodeURIComponent(comparison)}`}>
+          Compare {comparison}{!area && !limit ? " on the map" : ""}
         </Link>
       ) : null}
     </div>
@@ -137,7 +138,7 @@ export default function PalDraft({
                 {stop.drink ? <span>{stop.drink}</span> : null}
               </p>}
               {stop.walkMinutes !== null ? <p>{stop.walkMinutes} min walk from stop {index}</p> : null}
-              {stop.note ? <p>{stop.note}</p> : null}
+              {stop.note && stop.note !== stop.drink ? <p>{stop.note}</p> : null}
               {tablePartySize !== null && tableVenueIds?.has(stop.venueId) ? (
                 <Link<string>
                   prefetch={false}

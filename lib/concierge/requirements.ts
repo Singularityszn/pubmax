@@ -452,7 +452,7 @@ export function requirementProofLine(
     case "quiz":
       return `Quiz listed${dated}`;
     case "drink":
-      return `${requirement.label} on its listed drinks${dated}`;
+      return requirement.label;
     case "wetherspoon":
       return "Wetherspoon ownership not checked";
   }
