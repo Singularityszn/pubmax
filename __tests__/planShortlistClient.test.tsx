@@ -80,6 +80,7 @@ afterEach(async () => {
   localStorage.removeItem(ACTIVE_PLAN_KEY);
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 async function mountHost() {
@@ -114,6 +115,45 @@ it("only enables a same-name pub when its own address checks out", async () => {
   expect(disabled()).toEqual([false, true, false]);
   expect(container.textContent).toContain("East Street");
   expect(container.textContent).toContain("Address unavailable");
+});
+
+it("keeps earlier picks when a distant same-name pub needs a second address check", async () => {
+  vi.stubGlobal("IntersectionObserver", class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  const venues = Array.from({ length: 40 }, (_, i) => ({
+    venueId: `venue-${i}`, venueName: i < 38 ? `Pub ${i}` : "The Bell",
+  }));
+  const reply = deferred<Response>();
+  const fetcher = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("Offline")).mockReturnValue(reply.promise);
+  await act(async () => root.render(<PassportMutualVote venues={venues}>Pub links</PassportMutualVote>));
+  await click("Choose together");
+  expect(fetcher).not.toHaveBeenCalled();
+
+  const first = container.querySelector<HTMLInputElement>("li input")!;
+  const last = container.querySelector<HTMLInputElement>("li:last-child input")!;
+  await act(async () => first.click());
+  await act(async () => last.focus());
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls[0]?.[0]).toBe("/api/venue/venue-39");
+  await act(async () => container.querySelector<HTMLButtonElement>("li:last-child button")!.focus());
+  await click("Try again");
+  expect(document.activeElement).toBe(last);
+  await act(async () => last.click());
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher.mock.calls[1]?.[0]).toBe("/api/venue/venue-39");
+  expect(last.checked).toBe(false);
+  expect(container.textContent).toContain("1 selected");
+
+  await act(async () => reply.resolve(json({ venue: { id: "venue-39", name: "The Bell", address: "West Street" } })));
+  expect(document.activeElement).toBe(last);
+  expect(last.labels?.[0]?.textContent).toContain("West Street");
+  await act(async () => last.click());
+  expect(first.checked).toBe(true);
+  expect(last.checked).toBe(true);
+  expect(container.textContent).toContain("2 selected");
 });
 
 describe("organiser account continuity", () => {
