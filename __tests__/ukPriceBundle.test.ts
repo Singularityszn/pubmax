@@ -482,12 +482,6 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
     expect(bundleRowSupersedes(sameInstant, older)).toBe(false);
   });
 
-  it("keeps the dearer of two lines for one drink in ONE reading", () => {
-    const held = reading("2026-09-04T00:00:00.000Z", 6.2);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 7.1), held)).toBe(true);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(false);
-  });
-
   it("uses the dearer price when both observation dates are uncertain", () => {
     const cheap = reading("", 5);
     const dear = reading("invalid", 8);

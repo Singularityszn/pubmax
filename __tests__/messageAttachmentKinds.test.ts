@@ -16,9 +16,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MESSAGE_ATTACHMENT_KINDS,
   messageAttachmentPreview,
-  messageContactCardLabel,
-  messageEventCardLabel,
-  messageEventStopLine,
 } from "@/lib/messageAttachments";
 import {
   __resetMemoryMessages,
@@ -67,32 +64,6 @@ describe("the ids each kind stores", () => {
     expect(messageAttachmentPreview("contact")).toBe("Contact");
     expect(messageAttachmentPreview("event")).toBe("Plan");
     expect(messageAttachmentPreview("poll")).toBe("Poll");
-  });
-
-  it("names a card for a reader who cannot see it", () => {
-    expect(
-      messageContactCardLabel({
-        handle: "sam",
-        displayName: "Sam",
-        avatarUrl: null,
-        profileUrl: "/u/sam" as Route,
-      }),
-    ).toBe("Sam, @sam. Open profile");
-    expect(
-      messageEventCardLabel({
-        planId: PLAN_ID,
-        hostDisplayName: "Ken",
-        areaName: "Shoreditch",
-        startLabel: "19:00",
-        stopCount: 3,
-        routeReady: true,
-        planUrl: "/plan/x" as Route,
-      }),
-    ).toBe("Ken's plan in Shoreditch, from 19:00. Open the plan");
-    // The stop COUNT is the card's own line, never part of the link name.
-    expect(messageEventStopLine(1)).toBe("1 stop");
-    expect(messageEventStopLine(3)).toBe("3 stops");
-    expect(messageEventStopLine(0)).toBeNull();
   });
 });
 

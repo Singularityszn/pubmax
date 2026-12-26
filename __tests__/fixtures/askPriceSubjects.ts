@@ -46,6 +46,10 @@ const PRICE_SUBJECT_REQUESTS = UNSUPPORTED_DISCOVERY_PRICES.flatMap(([subject, c
 
 export const QUALIFIED_PRICE_REQUESTS = PRICE_SUBJECT_REQUESTS.filter(({ query }) => !query.includes("Fox and Anchor"));
 
+/** One request per subject, each in a different sentence shape. The router test reads them all. */
+export const QUALIFIED_PRICE_REQUEST_SAMPLE = UNSUPPORTED_DISCOVERY_PRICES.map(([subject], index) =>
+  QUALIFIED_PRICE_REQUESTS.filter(({ query }) => query.includes(` ${subject}`) || query.startsWith(subject))[index * 2]!);
+
 export const JOURNEY_ENDPOINT_REQUESTS = [
   { query: "How do I get from Kings Cross to Fox and Anchor?", from: "51.53000,-0.12400", to: "51.52042,-0.10071", venueId: "venue-phg4ss", name: "Fox and Anchor" },
   { query: "Directions to Fox and Anchor from Kings Cross", from: "51.53000,-0.12400", to: "51.52042,-0.10071", venueId: "venue-phg4ss", name: "Fox and Anchor" },

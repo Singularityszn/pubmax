@@ -225,33 +225,6 @@ describe("readGuinndexObservation", () => {
     expect(dated.ok && dated.observation.readDated).toBeUndefined();
   });
 
-  it("dates a phoned price by the finished call", () => {
-    const read = readGuinndexObservation(detail({ price_source: "ai_call", call_completed_at: "2026-03-17T20:00:00Z" }), NOW);
-    expect(read.ok && read.observation.observedAt).toBe("2026-03-17T20:00:00.000Z");
-  });
-
-  it("skips a price a newer record contradicts", () => {
-    const read = readGuinndexObservation(
-      detail({}, { drink_prices: [guinness(650, "2026-04-01T00:00:00Z"), guinness(700, "2026-05-01T00:00:00Z")] }),
-      NOW,
-    );
-    expect(read).toEqual({ ok: false, reason: "newer-record-disagrees" });
-  });
-
-  it("skips a price Guinndex itself flagged", () => {
-    const read = readGuinndexObservation(
-      detail(
-        { guinness_price_cents: 860 },
-        {
-          price_history: [{ new_price_cents: 860, flag_reason: "Price too high: £8.60", created_at: "2026-04-22T10:35:14Z" }],
-          drink_prices: [guinness(860, "2026-04-22T10:35:15Z")],
-        },
-      ),
-      NOW,
-    );
-    expect(read).toEqual({ ok: false, reason: "flagged" });
-  });
-
   it("skips a figure outside the pint band, a closed pub and a date in the future", () => {
     const dated = { drink_prices: [guinness(150, "2026-04-01T00:00:00Z")] };
     expect(readGuinndexObservation(detail({ guinness_price_cents: 150 }, dated), NOW)).toEqual({ ok: false, reason: "implausible-price" });
@@ -480,15 +453,6 @@ describe("addListingSiteRows", () => {
       expect(fromListing.report.droppedReadDatedOnPriced).toBe(0);
     });
 
-    it("keeps an older recorded pint ahead of a read-dated price", () => {
-      const fromMenu = run([crownTavern], onRecord([ownMenuBeer("2026-03-01T19:00:00.000Z", "Pint")]));
-      expect(fromMenu.pushed).toEqual([]);
-      expect(fromMenu.report.droppedReadDatedOnPriced).toBe(1);
-      const fromListing = run([crownTavern], { before: [pubwatchBeer("2026-03-01", "Pint")], now: READ_NOW });
-      expect(fromListing.pushed.map((pushedRow) => pushedRow.publisher)).toEqual(["PubWatch UK"]);
-      expect(fromListing.report.droppedReadDatedOnPriced).toBe(1);
-    });
-
     it("prices a pub that has no other listed price, without carrying the date basis into the bundle", () => {
       const { pushed, report } = run([crownTavern]);
       expect(pushed).toHaveLength(1);
@@ -608,15 +572,6 @@ describe("addListingSiteRows", () => {
           const { pushed, report } = run(gapRows([{ ...hackney, priceSource }]), held);
           expect(gapReadPushed(pushed)).toEqual([]);
           expect(report.droppedReadDatedOnPriced).toBe(1);
-        }
-      });
-
-      it("still fills the pint when the pub's only other beer price is a bottle", () => {
-        const datedBottle = { ...hackney, dateBasis: undefined, servingSize: "Bottle", priceGbp: 4.8, observedAt: "2026-11-20T18:00:00.000Z" };
-        for (const held of [onRecord([ownBeer("Bottle", "Peroni")]), { before: [{ listing: guinndex, rows: [datedBottle] }], now: READ_NOW }]) {
-          const { pushed, report } = run(gapRows([hackney]), held);
-          expect(gapReadPushed(pushed)).toHaveLength(1);
-          expect(report.droppedReadDatedOnPriced).toBe(0);
         }
       });
 

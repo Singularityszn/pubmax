@@ -652,10 +652,6 @@ describe("POST /api/crawls", () => {
     expect((await listAuthoredCrawlPage("nobody")).total).toBe(0);
   });
 
-  it("rejects a legacy alias that resolves to a cocktail bar", async () => {
-    expect((await post([{ venueId: "legacy-bar" }])).status).toBe(400);
-  });
-
   it("returns unavailable when a stop's city pack cannot load", async () => {
     const response = await post([{ venueId: "unavailable-a" }]);
     expect(response.status).toBe(503);

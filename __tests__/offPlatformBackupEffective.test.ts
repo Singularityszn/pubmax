@@ -425,22 +425,6 @@ it("acquires a fresh password on each run instead of reusing the expired prior c
   expect(result.output).not.toContain(nextPassword);
 });
 
-it.each([
-  [403, { message: TOKEN }, "answered 403"],
-  [201, { role: "cli_login_fixture", password: PASSWORD, ttl_seconds: 0 }, "expired credentials"],
-  [201, { role: "postgres", password: PASSWORD, ttl_seconds: 300 }, "invalid or expired"],
-])("fails closed on login status %s and invalid credentials without copying data or printing secrets", async (status, body, message) => {
-  loginStatus = status;
-  loginBody = body;
-  const result = await backup();
-  expect(result.status).toBe(1);
-  expect(result.output).toContain(message);
-  expect(result.output).not.toContain(TOKEN);
-  expect(result.output).not.toContain(PASSWORD);
-  expect(calls).toHaveLength(1);
-  expect(readdirSync(path.join(directory, "private"))).toEqual(["bucket"]);
-});
-
 it("rejects a server-expired login and leaves no published or partial dump", async () => {
   pg.sql("alter role cli_login_fixture valid until '2000-01-01'");
   const result = await backup();

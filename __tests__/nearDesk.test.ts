@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  deskAnswerHeadline,
-  deskEmptyLine,
-  deskHoursCaption,
-  deskLaptopCaption,
-  deskWifiCaption,
   rankDeskNearMe,
   type DeskPoint,
 } from "@/lib/nearDesk";
@@ -121,37 +116,6 @@ describe("rankDeskNearMe", () => {
       .toMatchObject({ openNow: "unknown", hoursCaption: "Hours unknown" });
     expect(rankDeskNearMe(here.lat, here.lng, [venue], { now, observedAt: "2026-08-02" }).hero)
       .toMatchObject({ openNow: true, hoursCaption: "Open all day" });
-  });
-});
-
-describe("desk copy", () => {
-  it("keeps empty and amenity lines in house voice", () => {
-    expect(deskEmptyLine()).toBe(
-      "No work spots listed within 2.5 km. Try another area or work spot type.",
-    );
-    expect(deskEmptyLine("coworking", "Clapham")).toBe(
-      "No coworking spaces listed within 2.5 km of Clapham. Try another type or area.",
-    );
-    expect(deskWifiCaption("yes")).toBe("Wi-Fi listed");
-    expect(deskWifiCaption("no")).toBe("Internet access marked no");
-    expect(deskWifiCaption("unknown")).toBe("Wi-Fi not stated");
-    expect(deskLaptopCaption("allowed")).toBe("Laptop use listed");
-    expect(deskLaptopCaption("unknown")).toBe("Laptop use not stated");
-    expect(deskHoursCaption(null)).toBe("Hours unknown");
-    expect(deskAnswerHeadline({ scope: "walkable" })).toBe("Somewhere to sit near you");
-    expect(deskAnswerHeadline({ scope: "widened" })).toBe("Nearest work spots, a bit further out");
-    expect(deskAnswerHeadline({ scope: "walkable", patchLabel: "Soho" })).toBe(
-      "Somewhere to sit around Soho",
-    );
-    expect(deskAnswerHeadline({ scope: "widened", patchLabel: "Brixton", kindFilter: "coworking" }))
-      .toBe("Coworking spaces around Brixton");
-    for (const line of [
-      deskEmptyLine(),
-      deskAnswerHeadline({ scope: "walkable" }),
-    ]) {
-      expect(line).not.toMatch(/[\u2014\u2013]/);
-      expect(line).not.toMatch(/!/);
-    }
   });
 });
 

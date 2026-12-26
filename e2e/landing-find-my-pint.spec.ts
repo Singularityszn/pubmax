@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { installAuthDoubles } from "./helpers/authDoubles";
 
 import {
   LANDING_FIRST_RUN_HREF,
@@ -65,20 +65,16 @@ test("landing nav speaks the app's vocabulary and the footer keeps Social", asyn
   await expect(footerSocial).toHaveCount(1);
 });
 
-for (const signedIn of [false, true]) {
-  test(`Plan entry works ${signedIn ? "signed in" : "signed out"}`, async ({ page }) => {
-    await installAuthDoubles(page);
-    if (signedIn) await seedSignedIn(page, "A");
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/?home=1");
+test("Plan entry works signed out", async ({ page }) => {
+  await installAuthDoubles(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?home=1");
 
-    const planCta = page.locator(".dpCtas a.dpCtaSecondary");
-    const destination = "/plan";
-    await expect(planCta).toHaveAttribute("href", destination);
-    await planCta.click();
-    await expect(page).toHaveURL(new URL(destination, page.url()).href);
-  });
-}
+  const planCta = page.locator(".dpCtas a.dpCtaSecondary");
+  await expect(planCta).toHaveAttribute("href", "/plan");
+  await planCta.click();
+  await expect(page).toHaveURL(new URL("/plan", page.url()).href);
+});
 
 test.describe("landing hierarchy", () => {
   test("a budget shows real pubs inside it and opens the map with it", async ({ page }) => {

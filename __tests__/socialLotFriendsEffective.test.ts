@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 import { postgresSkipReason } from "./helpers/postgres";
@@ -38,10 +36,6 @@ beforeAll(async () => {
   if (skipReason) return;
   session = await startRlsSession();
   try {
-    const migrations = join(process.cwd(), "supabase/migrations");
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name > "20260806035204_0070_v1_release_security.sql").sort()) {
-      session.sqlFile(join(migrations, name));
-    }
     run(people.map((person) => `insert into public.profiles(id,handle) values ('${profile(person)}','lot${person}');`).join(""));
     run((["friend", "busy", "unfollowed", "blockedbyme", "blocksme", "suspended"] as const).map((person) => follow("me", person) + follow(person, "me")).join(""));
     run(follow("me", "ifollow") + follow("followsme", "me"));

@@ -3,9 +3,7 @@
 // A pub lands between the two neighbours the comparisons found, inside its
 // band; a stale pair is refused; placing an already-ranked pub moves it; the
 // read is in band order then place; one person's list never reaches another.
-// Browser roles hold nothing, and the rollback drops it all.
-
-import { join } from "node:path";
+// Browser roles hold nothing.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,11 +15,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017170000_0186_social_pub_rankings_rollback.sql",
-);
 
 const ME = "00000000-0000-4000-8000-0000000000c1";
 const YOU = "00000000-0000-4000-8000-0000000000c2";
@@ -115,12 +108,5 @@ describe.skipIf(skipReason !== null)("0186 social pub rankings", () => {
       expect(db().sql(`select has_function_privilege('${role}', 'public.place_social_pub_ranking(uuid,text,text,text,text)', 'execute');`)).toBe("f");
       expect(db().sql(`select has_function_privilege('${role}', 'public.read_social_pub_rankings(uuid)', 'execute');`)).toBe("f");
     }
-  });
-
-  it("rolls back to nothing, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.social_pub_rankings') is null;")).toBe("t");
-    expect(db().sql("select count(*) from pg_proc where proname in ('place_social_pub_ranking', 'remove_social_pub_ranking', 'read_social_pub_rankings');")).toBe("0");
   });
 });

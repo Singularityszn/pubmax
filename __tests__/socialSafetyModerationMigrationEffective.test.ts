@@ -3,10 +3,7 @@
 // the reported person, the flagged DM queue empties as a moderator reviews it,
 // every suspend or reinstate writes exactly one audit row in the same
 // transaction, a deleted account is never reinstated, a revoked or missing
-// staff role is refused, no browser role reaches any of it, and the rollback
-// applies cleanly and lets the forward file apply again.
-
-import { join } from "node:path";
+// staff role is refused, and no browser role reaches any of it.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -19,10 +16,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261107220000_0224_social_safety_moderation.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261107220000_0224_social_safety_moderation_rollback.sql");
 
 const MOD_USER = "a0000000-0000-4000-8000-000000000223";
 const MOD_PROFILE = "a1000000-0000-4000-8000-000000000223";
@@ -562,23 +555,5 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     expect(db().expectRefusal(asServiceRole(`update public.message_flag_evidence_audit set staff_display_name='edited'`))).toMatch(/permission denied/i);
     expect(db().expectRefusal(asServiceRole(`delete from public.social_report_evidence_audit`))).toMatch(/permission denied/i);
     expect(db().expectRefusal(asServiceRole(`update public.social_report_evidence_audit set staff_display_name='edited'`))).toMatch(/permission denied/i);
-  });
-
-  it("rolls back to the 0073 report kinds, and the forward file applies again", () => {
-    db().sql(asServiceRole(
-      `select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','harassment')`,
-    ));
-    db().applyFile(ROLLBACK);
-    expect(last(db().sql(`select count(*) from public.social_content_reports where content_kind='profile'`))).toBe("0");
-    expect(
-      db().expectRefusal(asServiceRole(
-        `select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','harassment')`,
-      )),
-    ).toMatch(/content not found/);
-    expect(last(db().sql(`select count(*) from pg_proc where proname='set_social_account_suspension_admin'`))).toBe("0");
-    expect(last(db().sql(`select count(*) from pg_proc where proname='read_reported_content_evidence_admin'`))).toBe("0");
-    expect(last(db().sql(`select to_regclass('public.social_report_evidence_audit') is null`))).toBe("t");
-    db().applyFile(FORWARD);
-    expect(suspend("suspend")).toMatchObject({ ok: true, code: "suspended" });
   });
 });

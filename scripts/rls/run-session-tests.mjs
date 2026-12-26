@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildMigratedTemplate } from "./migratedDatabase.mjs";
 import { missingPostgresReason } from "./postgresHost.mjs";
 import { POSTGRES_BACKED_SUITES } from "./postgresSuites.mjs";
 
@@ -77,10 +78,12 @@ const focused = process.argv.includes("--focused") && POSTGRES_BACKED_SUITES.inc
   "types/database.ts", "__tests__/helpers/postgres.ts", ...POSTGRES_BACKED_SUITES,
 ], { cwd: REPO_ROOT, stdio: "inherit" }).status === 0;
 
+const template = await buildMigratedTemplate();
+
 // Verbose and not silent: each test name and any skip reason stays in the log.
 const result = spawnSync(
   join(REPO_ROOT, "node_modules/.bin/vitest"),
   ["run", ...(focused ? [SESSION_SUITE] : POSTGRES_BACKED_SUITES), "--reporter=verbose", "--silent=false"],
-  { cwd: REPO_ROOT, stdio: "inherit" },
+  { cwd: REPO_ROOT, stdio: "inherit", env: { ...process.env, ...template } },
 );
 process.exit(result.status ?? 1);

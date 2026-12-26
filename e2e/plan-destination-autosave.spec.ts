@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { expectHydrated } from "./helpers/streamedPage";
+
 // The area list shows the cheapest few pubs, so which pubs it lists follows the prices.
 
 test("an unfinished night keeps its answers through a reload", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/plan");
   const row = (name: string) => page.getByRole("button", { name, exact: true });
+  await expectHydrated(row("Choose a pub or area"));
   await row("Choose a pub or area").click();
   await row("Clapham").click();
   await row("How many people").click();

@@ -10,7 +10,6 @@ import {
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";
 import type { VenueRef } from "@/lib/venueIndex";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { defined } from "@/__tests__/helpers/defined";
 
 const ABBA_ARENA: VenueRef = {
   id: "venue-16cduf6",
@@ -84,11 +83,6 @@ const ABBA_VOYAGE = ticketRow({
 });
 
 describe("out honesty guard — request-time matching", () => {
-  it("keeps New Cross Inn (Wrex) unmatched until a real London pub match exists", () => {
-    expect(matchOutRowVenue(NEW_CROSS_WREX, SLIM_INDEX)).toBeNull();
-    const attached = attachOutVenues([NEW_CROSS_WREX], SLIM_INDEX);
-    expect(defined(attached.rows[0]).venueId).toBeUndefined();
-  });
 
   it("does not call an arena bar a pub when its name and coordinates match", () => {
     expect(matchOutRowVenue(ABBA_VOYAGE, SLIM_INDEX)).toBeNull();

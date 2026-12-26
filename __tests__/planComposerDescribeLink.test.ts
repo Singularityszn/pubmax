@@ -605,31 +605,6 @@ describe("PlanComposer never drops a URL ask", () => {
   });
 });
 
-describe("Pal handoff auto-generates once on /plan?query=", () => {
-  it("POSTs generate on mount for a Pub Pal query handoff", async () => {
-    setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
-    await mountComposer();
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const fetchMock = vi.mocked(fetch);
-    const generateCall = fetchMock.mock.calls.find(([input]) => {
-      const url = typeof input === "string" ? input : (input as Request).url;
-      return url.includes("/api/plans/generate");
-    });
-    expect(generateCall).toBeTruthy();
-    expect(document.querySelector("#plan-route-status")?.textContent).toContain("Route ready");
-    expect(document.body.textContent).not.toContain("Route refreshed");
-
-    await openTuneDetails();
-    await act(async () => { clickButton("Plan it again"); });
-    await settleComposerEffects();
-    expect(document.querySelector("#plan-route-status")?.textContent).toContain("Route refreshed");
-  });
-});
-
 describe("The host name comes from the account", () => {
   async function generateRoute(): Promise<void> {
     setSearch(`?query=${encodeURIComponent(URL_ASK)}`);

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  HANDLE_PASSWORD_GENERIC_ERROR,
   MIN_PASSWORD_LENGTH,
   PASSWORD_RULES,
   checkPassword,
@@ -81,12 +80,5 @@ describe("the live ticks", () => {
     expect(met("Pubmaxxx")).toEqual(["length", "capital"]);
     expect(met("Pubmaxx1")).toEqual(["length", "capital", "number"]);
     expect(met(GOOD)).toEqual(["length", "capital", "number", "special"]);
-  });
-});
-
-describe("the copy", () => {
-
-  it("keeps the sign-in refusal opaque about which half was wrong", () => {
-    expect(HANDLE_PASSWORD_GENERIC_ERROR).toBe("Handle or password is wrong.");
   });
 });

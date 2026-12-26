@@ -1,5 +1,5 @@
 import { VIBE_CHIPS } from "@/lib/vibeChips";
-import { NAMED_QUALIFIED_PRICE_REQUESTS, QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
+import { NAMED_QUALIFIED_PRICE_REQUESTS, QUALIFIED_PRICE_REQUEST_SAMPLE } from "./fixtures/askPriceSubjects";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { isLimitedMock } = vi.hoisted(() => ({
@@ -158,7 +158,7 @@ describe("POST /api/ask", () => {
     }
   });
 
-  it.each(QUALIFIED_PRICE_REQUESTS)("fences the complete price request at HTTP and tool boundaries: $query", async ({ query, code, wording }) => {
+  it.each(QUALIFIED_PRICE_REQUEST_SAMPLE)("fences the complete price request at HTTP and tool boundaries: $query", async ({ query, code, wording }) => {
     const response = await post({ query, cityId: "london" }, "203.0.113.82");
     const body = await response.json();
     expect(body.answer).toMatch(wording);

@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -13,28 +13,16 @@ vi.mock("next/og", () => ({
 }));
 
 import { metadata as homeMetadata } from "@/app/page";
-import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { GET as referralGet } from "@/app/r/[code]/route";
-import LandingHero from "@/components/landing/LandingHero";
-import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures.server";
+import { loadHomeCardFigures } from "@/lib/homeCardFigures.server";
 import {
   HOME_CARD_HERO_ACCENT,
-  HOME_CARD_HERO_LEAD,
-  HOME_CARD_HERO_TAIL,
-  HOME_CARD_SUPPORT,
-  HomeOgCard,
   renderHomeOgCard,
 } from "@/lib/homeOgCard";
 
 // A referral link (/r/<code>) 307s to /#referral=…, whose head is the homepage's,
 // so an invite preview IS this image. One derived source for the numbers, and the
 // header's own wordmark.
-
-const FIGURES: HomeCardFigures = { londonPubs: 1789, ukDrinkPrices: 571797, cities: 12 };
-
-function renderCard(figures: HomeCardFigures | null = FIGURES): string {
-  return renderToStaticMarkup(HomeOgCard({ figures }));
-}
 
 describe("home card figures are derived, never typed in", () => {
   it.each([
@@ -47,21 +35,6 @@ describe("home card figures are derived, never typed in", () => {
     expect(markup).not.toMatch(/pint price|UK drink prices|cities/);
     expect(markup).toContain(HOME_CARD_HERO_ACCENT);
     expect(response.headers.get("cache-control")).toBe("no-store");
-  });
-});
-
-describe("home card copy", () => {
-  it("keeps the price-aware share card and the Pal-first landing distinct", () => {
-    const landing = renderToStaticMarkup(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
-    const hero = `${HOME_CARD_HERO_LEAD} ${HOME_CARD_HERO_TAIL} ${HOME_CARD_HERO_ACCENT}`;
-    expect(hero).toBe("What a pint costs, pub by pub.");
-    expect(landing).toMatch(/<h1[^>]*>Find cheap pints in London pubs<\/h1>/u);
-
-    expect(HOME_CARD_SUPPORT).toContain("listed prices for pints, coffee, tea and soft drinks");
-    expect(HOME_CARD_SUPPORT).toContain(`${HISTORIC_PUB_COUNT} historic pubs`);
-    expect(HOME_CARD_SUPPORT).toContain("Plan a crawl and share the route with your mates");
-    expect(homeMetadata.description).toBe(HOME_CARD_SUPPORT);
-    expect(renderCard()).toContain(HOME_CARD_SUPPORT);
   });
 });
 

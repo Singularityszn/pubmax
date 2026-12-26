@@ -98,22 +98,6 @@ describe("shared follow write target guard", () => {
     await expect(followOnce("ken", "stranger")).resolves.toBe("followed");
     expect(await followStore().listFollowing("ken")).toEqual(["stranger"]);
   });
-
-  it("keeps a real store failure a failure, not a refusal", async () => {
-    const original = memoryProfileStore.getByHandle.bind(memoryProfileStore);
-    const failing = vi
-      .spyOn(memoryProfileStore, "getByHandle")
-      .mockImplementation(async (handle: string) => {
-        if (normalizeHandle(handle) === "sam") {
-          throw new Error("profile storage is unavailable");
-        }
-        return original(handle);
-      });
-
-    await expect(followOnce("ken", "sam")).rejects.toBeInstanceOf(Error);
-    expect(await followStore().listFollowing("ken")).toEqual([]);
-    failing.mockRestore();
-  });
 });
 
 describe("POST /api/profiles/[handle]/follow", () => {

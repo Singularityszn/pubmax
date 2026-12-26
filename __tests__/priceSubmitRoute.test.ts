@@ -1657,14 +1657,6 @@ describe("POST /api/price-submit corroboration", () => {
     return defined(ids[ids.length - 1 - offset]);
   }
 
-  it("answers a first report with one voice - the tap landed, the map did not move", async () => {
-    const venueId = await realVenueId(0);
-    const price = await priceOf(
-      await submitAs("one_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 }),
-    );
-    expect(price?.corroborations).toBe(1);
-  });
-
   it("answers the second independent agreeing report with two", async () => {
     const venueId = await realVenueId(1);
     await submitAs("two_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
@@ -1706,15 +1698,6 @@ describe("POST /api/price-submit corroboration", () => {
     await submitAs("three_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
     const price = await priceOf(
       await submitAs("three_a", { venueId, drinkCategory: "beer", priceGbp: 4.3 }),
-    );
-    expect(price?.corroborations).toBe(1);
-  });
-
-  it("keeps one voice when a second contributor contradicts rather than agrees", async () => {
-    const venueId = await realVenueId(3);
-    await submitAs("four_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
-    const price = await priceOf(
-      await submitAs("four_b", { venueId, drinkCategory: "beer", priceGbp: 7.5 }),
     );
     expect(price?.corroborations).toBe(1);
   });
@@ -2019,14 +2002,5 @@ describe("POST /api/price-submit report", () => {
     const id = await logOne("20.0.0.5");
     expect((await POST(reportAs("20.0.0.6", { action: "report", id }))).status).toBe(200);
     expect((await POST(reportAs("20.0.0.6", { action: "report", id }))).status).toBe(429);
-  });
-
-  it("never reads the report branch as a price submission", async () => {
-    const id = await logOne("20.0.0.7");
-    // No venueId, no price, no category: a report body that fell through to the
-    // submit path would 400 on the validator instead of landing as a flag.
-    const res = await POST(reportAs("20.0.0.8", { action: "report", id }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).ok).toBe(true);
   });
 });

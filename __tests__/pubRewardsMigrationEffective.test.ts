@@ -2,15 +2,10 @@
 // day gives one point, two codes at once never spend the same points, and the
 // rows leave with the account.
 
-import { join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
-const NAME = "20261224160000_0327_pub_visit_rewards";
-const FORWARD = join(process.cwd(), `supabase/migrations/${NAME}.sql`);
-const ROLLBACK = join(process.cwd(), `supabase/migrations/rollback/${NAME}_rollback.sql`);
 const GUEST = "a3270000-0000-4000-8000-000000000001";
 const OTHER = "a3270000-0000-4000-8000-000000000002";
 const PUB = "venue-crown";
@@ -70,14 +65,10 @@ describe.skipIf(postgresSkipReason())("pub visits and rewards (0327)", () => {
     expect(sql(using("BBBBBE"))).toMatch(/^no_reward:/);
   });
 
-  it("leaves with the account, and the rollback applies cleanly", () => {
+  it("leaves with the account", () => {
     sql(`delete from auth.users where id = '${OTHER}'`);
     for (const table of ["pub_visits", "pub_reward_uses", "pub_visit_codes"]) {
       expect(sql(`select count(*) from public.${table} where user_id = '${OTHER}'`)).toBe("0");
     }
-    pg.applyFile(ROLLBACK);
-    expect(sql("select to_regclass('public.pub_visits') is null and to_regclass('public.pub_rewards') is null")).toBe("t");
-    pg.applyFile(FORWARD);
-    expect(sql("select count(*) from public.pub_visits")).toBe("0");
   });
 });

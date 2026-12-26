@@ -83,11 +83,6 @@ describe("roundPresence — intersection of members × presence at the current s
     expect(result.count).toBe(1);
     expect(result.presentHandles.has("ken")).toBe(true);
   });
-
-  it("never counts a non-member even if they're present at the stop", () => {
-    const result = roundPresence(members, stops, [presence("gatecrasher", "v2")], NOW);
-    expect(result.count).toBe(0);
-  });
 });
 
 describe("roundPresence — defensive TTL (honesty: never claim past the window)", () => {

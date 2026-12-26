@@ -216,13 +216,13 @@ export function isDeskEligible(input: { kind: VenueKind; wifi: WifiState }): boo
   return input.kind === "pub" && input.wifi === "yes";
 }
 
-export function deskWifiCaption(wifi: WifiState): string {
+function deskWifiCaption(wifi: WifiState): string {
   if (wifi === "yes") return "Wi-Fi listed";
   if (wifi === "no") return "Internet access marked no";
   return "Wi-Fi not stated";
 }
 
-export function deskLaptopCaption(laptop: LaptopState): string {
+function deskLaptopCaption(laptop: LaptopState): string {
   return laptop === "allowed" ? "Laptop use listed" : "Laptop use not stated";
 }
 
