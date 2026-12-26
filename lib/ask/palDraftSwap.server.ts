@@ -5,8 +5,8 @@ import "server-only";
 // and no model takes part.
 
 import { withinPlace } from "@/lib/ask/nearestPicks";
-import { planBeerPrices, venueWithPlanBeer } from "@/lib/planBeer.server";
-import { draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
+import { planBeerPrices } from "@/lib/planBeer.server";
+import { draftBeerPubs, draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
 import { needsReaderPlace, READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import { rankedNote, requirementNote } from "@/lib/ask/tools";
@@ -40,13 +40,14 @@ export async function swapDraftStop(
   const proofs = new Map<string, RequirementProof[]>();
   const taken = new Set([...stopIds, ...avoidIds]);
   const withStop = (venue: ConciergeVenue) => route.map((stop, index) => (index === stopIndex ? venue : stop));
-  const candidates = venues.filter((venue) => {
+  const matches = venues.filter((venue) => {
     if (taken.has(venue.id) || isNonPublicVenue(venue) || straightLineWalkableKm(withStop(venue)) === null) return false;
     if (reader && !withinPlace(reader, venue)) return false;
     const proof = requirementProofs(venue, requirements, context);
     if (proof) proofs.set(venue.id, proof);
     return proof !== null;
-  }).map((venue) => venueWithPlanBeer(venue, named));
+  });
+  const candidates = draftBeerPubs(matches, named, ctx.query, ctx.cityId);
   const noteFor = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }) => requirements.length
     ? requirementNote(row, requirements, proofs.get(row.venue.id) ?? [], context.now)
     : rankedNote(row);

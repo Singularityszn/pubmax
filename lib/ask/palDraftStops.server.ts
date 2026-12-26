@@ -15,11 +15,12 @@ import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { haversineKm } from "@/lib/haversine";
-import { getNightAreasForCity } from "@/lib/nightAreas";
+import { getNightArea, getNightAreasForCity } from "@/lib/nightAreas";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { planAreaContains } from "@/lib/planAreaHours";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
-import { mixedPlanBeers, type PlanBeer } from "@/lib/planBeer.server";
+import { allowUnpricedPlanBeer, mixedPlanBeers, type PlanBeer } from "@/lib/planBeer.server";
+import { planGeographyContains } from "@/lib/planGeography.server";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
@@ -53,6 +54,29 @@ export function palDraftIntent(query: string, nearReader: boolean) {
     return { ...intent, maxPintPrice: prices.pintLimitGbp };
   }
   return intent;
+}
+
+/** Only offer named beers at stops the planner can keep in the requested area. */
+export function draftBeerPubs(venues: ConciergeVenue[], named: PlanBeer | null, query: string, cityId: CityId): ConciergeVenue[] {
+  if (!named) return venues;
+  const { nightArea, areaFocus } = inferNightContext(query).context;
+  const area = nightArea ? getNightArea(nightArea) : null;
+  const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
+  const allowUnpriced = allowUnpricedPlanBeer(cityId, pintCeiling, routeBudgetPence);
+  return venues.flatMap((venue): ConciergeVenue[] => {
+    if (area && !planGeographyContains(area, areaFocus, venue)) return [];
+    const price = named.prices.get(venue.id);
+    if (!price && !allowUnpriced) return [];
+    return [{
+      ...venue,
+      cheapestPint: named.beer.label,
+      cheapestPrice: price?.pence ? price.pence / 100 : null,
+      measure: "pint",
+      priceSource: price?.source?.label,
+      priceObservedAt: price?.source?.observedAt ?? undefined,
+      fairPint: undefined,
+    }];
+  });
 }
 
 async function stopPint(venue: ConciergeVenue, presence: PublicPricePresence, ctx: DraftContext): Promise<StopPint> {

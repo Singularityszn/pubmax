@@ -84,10 +84,11 @@ describe("one stop of a Pal draft", () => {
     const listed = new Map(await listedBeerPrices("guinness"));
     const check = (route: AskDraftProposal) => {
       for (const stop of route.stops!) {
-        const price = listed.get(stop.venueId) ?? null;
+        const price = listed.get(stop.venueId) ?? 0;
+        expect(price, stop.name).toBeGreaterThan(0);
         expect(stop.priceGbp, stop.name).toBe(price);
-        expect(stop.drink).toBe(price === null ? null : "Guinness");
-        if (price === null || price > 6) expect(stop.note).not.toMatch(/within budget/i);
+        expect(stop.drink).toBe("Guinness");
+        if (price > 6) expect(stop.note).not.toMatch(/within budget/i);
       }
     };
     check(draft);

@@ -12,8 +12,8 @@ import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
-import { palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
-import { planBeerPrices, venueWithPlanBeer } from "@/lib/planBeer.server";
+import { draftBeerPubs, palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
+import { planBeerPrices } from "@/lib/planBeer.server";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -841,14 +841,14 @@ async function toolProposePlan(
     const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
-    const venues = loadedVenues
+    const matches = loadedVenues
       .filter((venue) => !isNonPublicVenue(venue) && (!reader || withinPlace(reader, venue)))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);
         if (evidence) evidenceById.set(venue.id, evidence);
         return evidence !== null;
-      })
-      .map((venue) => venueWithPlanBeer(venue, named));
+      });
+    const venues = draftBeerPubs(matches, named, query, ctx.cityId);
     const stopCount = Math.min(PAL_DRAFT_STOP_MAX, Math.max(2, requestedVenueCount(query) ?? 3));
     const stopNote = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }, fallback = "") => requirements.length
       ? requirementNote(row, requirements, evidenceById.get(row.venue.id) ?? [], context.now)

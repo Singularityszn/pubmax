@@ -2,7 +2,6 @@ import "server-only";
 
 import { BEERS, type Beer } from "@/lib/beers";
 import type { CityId } from "@/lib/cities";
-import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { VenueRequirement } from "@/lib/concierge/requirements";
 import { listedBeerPints } from "@/lib/listedBeerPrices.server";
 import { buildPriceEvidence, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
@@ -54,16 +53,6 @@ export async function planBeerEvidence(beer: Beer, cityId: CityId, now = Date.no
   return prices;
 }
 
-export function venueWithPlanBeer(venue: ConciergeVenue, named: PlanBeer | null): ConciergeVenue {
-  if (!named) return venue;
-  const price = named.prices.get(venue.id);
-  return {
-    ...venue,
-    cheapestPint: named.beer.label,
-    cheapestPrice: price?.pence ? price.pence / 100 : null,
-    measure: "pint",
-    priceSource: price?.source?.label,
-    priceObservedAt: price?.source?.observedAt ?? undefined,
-    fairPint: undefined,
-  };
+export function allowUnpricedPlanBeer(cityId: CityId, pintCap: number | null, routeBudgetPence: number | null | undefined): boolean {
+  return cityId !== "london" && pintCap === null && routeBudgetPence == null;
 }

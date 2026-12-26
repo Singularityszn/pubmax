@@ -42,7 +42,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
-import { mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
+import { allowUnpricedPlanBeer, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
@@ -484,7 +484,7 @@ export async function preparePlanGeneration(
 	// that asks for Spoons also earns the scoring boost.
 	const wetherspoonBranchIds = await matchedWetherspoonsVenueIds(venues);
 	const wetherspoonsMatchedIds = context.wetherspoonsPreferred ? wetherspoonBranchIds : undefined;
-	const allowUnpricedBeer = named && cityId !== "london" && pintCap === null && context.budgetLimitPence == null;
+	const allowUnpricedBeer = named && allowUnpricedPlanBeer(cityId, pintCap, context.budgetLimitPence);
 	const cappedVenues = !pintEvidence ? venues : venues.flatMap((venue): typeof venues => {
 		const price = pintEvidence.get(venue.id);
 		if (named && !price && !allowUnpricedBeer) return [];
