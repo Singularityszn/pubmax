@@ -296,7 +296,7 @@ export const winterNorthWestOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/north-west/venue/rural-ambleside--the-ambleside-inn--n746858332",
     title: "Steak and wine for £25",
     terms: "Thursday from noon. An 8oz sirloin with wine. Wine measure unspecified.",
-    windows: [],
+    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "18:00", dealId: "two-cocktails-for-14", title: "Two cocktails for £14", terms: "Choose any two cocktails. Check dates and availability at the pub.", source: "https://www.inncollectiongroup.com/wp-content/uploads/2026/11/The-Ambleside-Inn-Drinks-Autumnx3aWinter-2026-DIGITAL.pdf", checkedAt: "2026-12-26T00:25:50.244Z" }],
     dayDeals: [
       { days: [4] },
     ],
@@ -555,7 +555,7 @@ export const winterNorthWestOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/north-west/venue/rural-bowness-on-windermere--the-angel-inn--w412743046",
     title: "8oz sirloin and wine for £25",
     terms: "Wine quantity unspecified.",
-    windows: [],
+    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "18:00", dealId: "two-cocktails-for-14", title: "Two cocktails for £14", terms: "Choose any two cocktails. Check dates and availability at the pub.", source: "https://www.inncollectiongroup.com/wp-content/uploads/2026/11/The-Angel-Inn-Drinks-Autumnx3aWinter-2026-DIGITAL.pdf", checkedAt: "2026-12-26T00:27:12.785Z" }],
     dayDeals: [
       { days: [4] },
     ],

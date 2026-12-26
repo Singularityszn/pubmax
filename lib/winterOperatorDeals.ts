@@ -25,6 +25,7 @@ export const winterOperatorDeals: PubOffer[] = [
     title: "50p off selected pints and wine",
     terms: "Fridays from 17:00 until closing. Save 50p on a pint of lager, cider or ale, or a medium or large glass of wine.",
     windows: [{ days: [5], start: "17:00", end: "00:00" }],
+    dayDeals: [{ days: [5], title: "Fish and chips with wine for two for £35", terms: "Friday lunch and evening. Two large fish and chips with a bottle of fizz or house red or white.", source: "https://www.royaloakcornwall.com/whats-on/", checkedAt: "2026-12-26T01:42:09.564Z" }, { days: [5], title: "Bottle of fizz for £15.99", terms: "Standard or rosé. Available all day and night on Friday.", source: "https://www.royaloakcornwall.com/whats-on/", checkedAt: "2026-12-26T01:42:09.564Z" }],
     exceptions: holidays,
   },
   {

@@ -51,7 +51,7 @@ export const winterDayOnlyMenus: PubOffer[] = [
     source: "https://www.thequeensarmsbirmingham.co.uk/offers",
     title: menu.doubleSpirit200.title, terms: menu.doubleSpirit200.terms,
     windows: [],
-    dayDeals: [menu.doubleSpirit200],
+    dayDeals: [menu.doubleSpirit200, { days: [0, 1, 2, 3, 4, 5, 6], title: "Two bombs for £7.35", terms: "Any two bombs listed on the menu during standard opening hours.", source: "https://www.thequeensarmsbirmingham.co.uk/drinks", checkedAt: "2026-12-26T00:30:54.250Z" }],
     exceptions: holidays,
   },
   {

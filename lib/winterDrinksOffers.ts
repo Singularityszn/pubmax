@@ -403,6 +403,7 @@ export const winterDrinksOffers: PubOffer[] = [
     windows: [
       { days: [1, 2, 3, 4], start: "16:00", end: "19:00" },
     ],
+    dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6], title: "£5 house drinks", terms: "Includes BOOM Lager and glasses of Prosecco. Available any time on opening days. Beer measure unstated.", source: "https://boombattlebar.com/uk/theo2/food-drinks/", checkedAt: "2026-12-25T23:54:50.304Z" }],
     exceptions: holidays,
   },
   {

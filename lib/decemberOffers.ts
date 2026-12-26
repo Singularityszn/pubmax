@@ -221,8 +221,8 @@ export const decemberOffers: PubOffer[] = [
     source: "https://barreldropnottingham.co.uk/",
     title: "50p off cask pints and £1 off selected beers",
     terms: "Save £1 on pints of Only Tomorrow pale, Helles lager or London Black porter. Also £1 off spritzes.",
-    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" }],
-    dayDeals: [{ days: [0] }],
+    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" }, { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "double-a-house-spirit-for-1-extra", title: "Double a house spirit for £1 extra", terms: "House spirits only. The base drink costs extra.", source: "https://barreldropnottingham.co.uk/", checkedAt: "2026-12-25T23:27:12.462Z" }],
+    dayDeals: [{ days: [0] }, { days: [0], title: "Double a house spirit for £1 extra", terms: "House spirits only. The base drink costs extra.", source: "https://barreldropnottingham.co.uk/", checkedAt: "2026-12-25T23:27:12.462Z" }],
     exceptions: holidays,
   },
   {
