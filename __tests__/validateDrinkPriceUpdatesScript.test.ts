@@ -166,6 +166,7 @@ function buildBaseScratch(): string {
     join(ROOT, "data", "priced_index_excluded_venues.json"),
     join(scratchRoot, "data", "priced_index_excluded_venues.json"),
   );
+  cpSync(join(ROOT, "data", "pint_index_league.json"), join(scratchRoot, "data", "pint_index_league.json"));
   // The UK overview leaves out a closed pub's pint, so its check reads both closure lists.
   for (const file of ["venue_kind_corrections.json", "confirmed_pub_closures.json", "places_verification/closed_pubs.json"]) {
     cpSync(join(ROOT, "data", file), join(scratchRoot, "data", file));
@@ -499,7 +500,7 @@ describe("validate-data.mjs drink-price-update extension", () => {
     expect(stdout).toContain("SKIP public/data/drink_price_updates/: no .json files present");
   });
 
-  it("validates an official-publisher Pint Index source without relying on empty coverage", async () => {
+  it("validates an official-publisher Pint Index source and refuses a league file it did not produce", async () => {
     const scriptsDir = setupScratch({});
     const snapshotPath = join(scriptsDir, "..", "public", "data", "pint_index_snapshot.json");
     const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
@@ -527,6 +528,14 @@ describe("validate-data.mjs drink-price-update extension", () => {
       sourceId: "official-pub-1",
     }];
     writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
+    const stale = await validateInProcess(scriptsDir, ["pint_index_snapshot"]);
+    expect(stale.ok).toBe(false);
+    expect(stale.stdout).toContain("data/pint_index_league.json does not match this snapshot");
+
+    writeScratchFile(join(scriptsDir, "..", "data", "pint_index_league.json"), JSON.stringify({
+      snapshotId: snapshot.snapshotId,
+      rows: [{ slug: "hackney", name: "Hackney", averageGbp: 6 }],
+    }), "utf8");
     const { ok, stdout } = await validateInProcess(scriptsDir, ["pint_index_snapshot"]);
     expect(ok).toBe(true);
     expect(stdout).toContain("PASS public/data/pint_index_snapshot.json: 1 public observations");

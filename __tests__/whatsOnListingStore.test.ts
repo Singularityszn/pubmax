@@ -72,6 +72,15 @@ vi.mock("@/lib/supabase", () => ({
               filters.push((row) => String(payloadText(row, field)) < value);
               return query;
             },
+            or(filter: string) {
+              db.boundFilters.push(filter);
+              const [field, value] = filter.split(/\.is\.null,.+\.lt\./).map((part) => part.replaceAll('"', ""));
+              filters.push((row) => {
+                const text = payloadText(row, defined(field));
+                return text == null || String(text) < defined(value);
+              });
+              return query;
+            },
             order(column: string) {
               return {
                 range(from: number, to: number) {
@@ -220,7 +229,7 @@ describe("supabaseWhatsOnListingStore", () => {
     expect(snap.rows.some((row) => row.id === "quiz-1")).toBe(true);
   });
 
-  it("leaves sport rows outside a bounded read in the table", async () => {
+  it("leaves rows outside a bounded read in the table, and keeps a row with no start", async () => {
     const sport = (id: string, startsAt: string) =>
       eventRow(id, { kind: "sport", startsAt, endsAt: undefined, sourceId: id });
     const outside = Array.from({ length: 60 }, (_, i) =>
@@ -236,9 +245,17 @@ describe("supabaseWhatsOnListingStore", () => {
       ],
       GENERATED,
     );
+    const quiz = (id: string, startsAt: string | undefined, over: Partial<WhatsOnRow> = {}) =>
+      eventRow(id, { kind: "quiz", startsAt, endsAt: undefined, sourceId: id, ...over });
     await supabaseWhatsOnListingStore.replaceKind(
       "quiz",
-      [eventRow("quiz-1", { kind: "quiz", sourceId: "quiz-1" })],
+      [
+        ...Array.from({ length: 60 }, (_, i) => quiz(`quiz-later-${i}`, "2026-10-13T20:00:00+01:00")),
+        quiz("quiz-edge-in", "2026-10-07T03:59:00+01:00"),
+        quiz("quiz-edge-out", "2026-10-07T04:00:00+01:00"),
+        quiz("quiz-no-start", undefined, { listedWindow: "tonight" }),
+        quiz("quiz-running", "2026-08-24T19:00:00.000Z"),
+      ],
       GENERATED,
     );
     db.rowsServed = 0;
@@ -246,10 +263,17 @@ describe("supabaseWhatsOnListingStore", () => {
     const snap = await supabaseWhatsOnListingStore.readAll({
       sportStartsFrom: Date.parse("2026-10-06T19:00:00.000Z"),
       sportStartsBefore: Date.parse("2026-10-07T03:00:00.000Z"),
+      nonSportStartsBefore: Date.parse("2026-10-07T03:00:00.000Z"),
     });
 
-    expect(snap.rows.map((row) => row.id).sort()).toEqual(["edge-in", "quiz-1", "tonight"]);
-    expect(db.boundFilters.length).toBe(2);
+    expect(snap.rows.map((row) => row.id).sort()).toEqual([
+      "edge-in",
+      "quiz-edge-in",
+      "quiz-no-start",
+      "quiz-running",
+      "tonight",
+    ]);
+    expect(db.boundFilters.length).toBe(3);
     expect(db.rowsServed).toBeLessThan(10);
   });
 

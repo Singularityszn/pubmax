@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanManualStops from "@/components/plan/PlanManualStops";
+import { usePlanDrinkPrices } from "@/components/plan/usePlanPriceAbsence";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import type { PlanDrink } from "@/lib/planDrinkServing";
 import type { EditableStop } from "@/lib/planRouteEditor";
 import type { MeasuredLegMinutes } from "@/lib/planRouteView";
 import { planStopsAhead, type PlanNight } from "@/lib/planStopsAhead";
@@ -13,13 +15,13 @@ import { discardBody } from "@/lib/responseBody";
 
 const NO_MEASURED_LEGS: MeasuredLegMinutes = new Map();
 
-export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange, lockedFirstVenueId, swapVenueId }: {
+export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CITY_ID, drink, disabled, onChange, lockedFirstVenueId, swapVenueId }: {
   night: PlanNight;
   stops: EditableStop[];
   lockedFirstVenueId?: string | null;
   swapVenueId?: string | null;
   cityId?: CityId;
-  allowPintPrices: boolean;
+  drink: PlanDrink;
   disabled: boolean;
   onChange: (stops: EditableStop[], status: string) => void;
 }) {
@@ -30,6 +32,7 @@ export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CIT
   });
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState<{ pubs: PlanVenueOption[]; status: "reading" | "read" | "failed" }>({ pubs: [], status: "reading" });
+  const { pricedVenues, allowPintPrices } = usePlanDrinkPrices(index.pubs, drink, null);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -52,7 +55,7 @@ export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CIT
 
   return (
     <fieldset className="planOwnCrawl planOwnCrawl__controls" disabled={disabled}>
-      <PlanManualStops lockedFirstVenueId={lockedFirstVenueId} swapVenueId={swapVenueId} stops={draftStops} venues={index.pubs} measured={NO_MEASURED_LEGS} indexStatus={index.status}
+      <PlanManualStops lockedFirstVenueId={lockedFirstVenueId} swapVenueId={swapVenueId} stops={draftStops} venues={pricedVenues} measured={NO_MEASURED_LEGS} indexStatus={index.status}
         prices={{ allowPintPrices }} onRetry={() => {
           setIndex({ pubs: [], status: "reading" });
           setAttempt(attempt + 1);

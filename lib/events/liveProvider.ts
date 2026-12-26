@@ -2,7 +2,7 @@
 //
 // A provider supplies its env var, the URL it builds and the normaliser that
 // reads the answer. Everything else - reading the key at call time (never at
-// import, never logged), the 8s timeout, the per (city x window) memo, draining
+// import, never logged), the 3s timeout, the per (city x window) memo, draining
 // a non-2xx body before throwing - is policy and lives here.
 
 import {
@@ -14,7 +14,9 @@ import type { EventsProvider, EventsProviderContext } from "@/lib/events/provide
 import { log } from "@/lib/log";
 import { londonServiceDayBounds, type WhatsOnRow } from "@/lib/whatsOn";
 
-const REQUEST_TIMEOUT_MS = 8_000;
+// A reader waits on this lane while the stored listings are ready, and the
+// browser gives up on /api/out at 8 s, so a hung upstream must fail well before.
+const REQUEST_TIMEOUT_MS = 3_000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 // The three /out day windows, on both sides of the 04:00 London rollover.
 const MAX_CACHED_WINDOWS = 6;

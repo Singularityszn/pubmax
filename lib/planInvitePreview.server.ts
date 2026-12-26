@@ -7,14 +7,15 @@ import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
 import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
-import { listedStopPint } from "@/lib/planStopListedPint.server";
+import { planPintReader } from "@/lib/planStopListedPint.server";
 import { directVenueImageUrl } from "@/lib/venueImages";
 
-export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<InviteStop[]> => {
+export const loadInviteStops = cache(async (stops: PlanStopDTO[], context?: PlanState["context"]): Promise<InviteStop[]> => {
+  const readPint = planPintReader(context);
   const ordered = [...stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX);
   const details = await Promise.all(
     ordered.map(async (stop) => {
-      const [detail, listedPint] = await Promise.all([lookupVenueDetail(stop.venueId), listedStopPint(stop.venueId)]);
+      const [detail, listedPint] = await Promise.all([lookupVenueDetail(stop.venueId), readPint(stop.venueId)]);
       return { stop, detail, listedPint };
     }),
   );
@@ -35,7 +36,7 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<Invit
 // Call only after the invite token resolves. Metadata and the share image use
 // the meeting pub, with the image adding only the known per-head cost.
 export async function buildPlanInviteLinkPreview(state: PlanState) {
-  const stops = await loadInviteStops(state.stops);
+  const stops = await loadInviteStops(state.stops, state.context);
   const meeting = planMeetingStop(state, stops);
   const meet = meeting?.shut ? planStopsAhead(state, stops).find((stop) => !stop.shut) : meeting;
   const metadataTitle = meet?.venueName || "You’re invited";

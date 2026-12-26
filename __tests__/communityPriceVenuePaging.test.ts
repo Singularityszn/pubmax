@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const database = vi.hoisted(() => ({ rows: [] as Array<Record<string, string | number>> }));
 
@@ -27,7 +27,13 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }));
 
-import { supabaseCommunityPriceStore } from "@/lib/communityPriceStore";
+import {
+  __resetCommunityPrices,
+  readProvisionalCommunityPriceVenueIds,
+  supabaseCommunityPriceStore,
+} from "@/lib/communityPriceStore";
+
+beforeEach(__resetCommunityPrices);
 
 describe("durable venue price history", () => {
   it("retains an older corroborated category beyond a full page", async () => {
@@ -51,7 +57,7 @@ describe("durable venue price history", () => {
       { id: "b", venue_id: "venue-a", drink_category: "beer", price_pennies: 700, submitted_at: "2999-01-01T00:00:00Z", actor: "person" },
     ];
     expect((await supabaseCommunityPriceStore.latestForVenue(["venue-a"])).prices[0]?.priceGbp).toBe(5);
-    expect((await supabaseCommunityPriceStore.latestProvisionalVenueIds([["venue-a"]])).venueIds).toEqual(["venue-a"]);
+    expect((await readProvisionalCommunityPriceVenueIds(["venue-a"])).venueIds).toEqual(["venue-a"]);
   });
 
   it("keeps a provisional mark beyond the former history cap", async () => {
@@ -60,7 +66,7 @@ describe("durable venue price history", () => {
       price_pennies: 500, submitted_at: "2024-01-01T00:00:00Z", actor: "person",
       hidden_at: index < 12800 ? "2024-01-02T00:00:00Z" : "",
     }));
-    const result = await supabaseCommunityPriceStore.latestProvisionalVenueIds([["venue-a"]]);
+    const result = await readProvisionalCommunityPriceVenueIds(["venue-a"]);
     expect(result).toEqual({ venueIds: ["venue-a"], degraded: false });
   });
 

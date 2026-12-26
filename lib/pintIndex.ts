@@ -227,6 +227,14 @@ export function buildLeagueTable(snapshot: PintIndexSnapshot): LeagueRow[] {
   }).sort((a, b) => a.averageGbp - b.averageGbp || a.name.localeCompare(b.name));
 }
 
+/** What the venue sheet's comparison line needs, saved as data/pint_index_league.json. */
+export function pintIndexLeagueFile(snapshot: PintIndexSnapshot) {
+  return {
+    snapshotId: snapshot.snapshotId,
+    rows: buildLeagueTable(snapshot).map(({ slug, name, averageGbp }) => ({ slug, name, averageGbp })),
+  };
+}
+
 /**
  * The same table, read from the expensive end.
  *

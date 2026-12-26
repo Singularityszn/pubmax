@@ -61,6 +61,7 @@ import {
 } from "@/lib/out/outStatus";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
+import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import type { OutResponse } from "@/lib/out/types";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
@@ -161,6 +162,95 @@ describe("buildOutResponse", () => {
       status: "degraded",
     });
     expect(JSON.stringify(body)).not.toContain("503");
+  });
+
+  it("answers with the stored listings within 3 s when Ticketmaster hangs", async () => {
+    process.env.TICKETMASTER_API_KEY = "test-key";
+    createTicketmasterProvider().reset();
+    // Fake timers do not move the native clock behind AbortSignal.timeout.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    vi.mocked(fetch).mockImplementation((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("timed out", "TimeoutError")));
+    }));
+    const answered = vi.fn<(body: OutResponse) => void>();
+    const answer = buildOutResponse(
+      { city: "london", day: "today" },
+      {
+        now: FIXTURE_NOW.getTime(),
+        loadBaseline: () => [eventRow()],
+        loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
+      },
+    ).then(answered);
+    await vi.advanceTimersByTimeAsync(3_000);
+    timeout.mockRestore();
+    expect(answered).toHaveBeenCalledOnce();
+    await answer;
+    const body = defined(answered.mock.calls[0])[0];
+    expect(body.events.map((event) => event.id)).toEqual(["events-tm-1"]);
+    expect(body.providers).toEqual([
+      { name: "ticketmaster", configured: true, rows: 0, status: "degraded" },
+    ]);
+  });
+
+  describe("with a deadline on the live lane", () => {
+    const LIVE_MS = 1_000;
+    const DEADLINE_MS = 150;
+    const atPub = { placeName: "The Lexington", lat: 51.5326, lng: -0.1119, venueId: "venue-1137z1c" };
+    const liveOnly = eventRow({ id: "events-tm-late", sourceId: "late", ...atPub });
+
+    async function answerAt(ms: number, stored: WhatsOnRow[], live: () => WhatsOnRow[]) {
+      const answered = vi.fn<(body: OutResponse) => void>();
+      void buildOutResponse(
+        { city: "london", day: "today", audience: "vibes" },
+        {
+          now: FIXTURE_NOW.getTime(),
+          liveDeadline: {
+            ms: DEADLINE_MS,
+            standsAlone: (events) => filterTonightPubSurfaceRows(events, FIXTURE_NOW.getTime()).length > 0,
+          },
+          loadBaseline: () => stored,
+          loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
+          liveProviders: [{
+            name: "ticketmaster",
+            isConfigured: () => true,
+            fetchTonight: () => new Promise((resolve, reject) => {
+              setTimeout(() => {
+                try { resolve(live()); } catch (error) { reject(error); }
+              }, LIVE_MS);
+            }),
+          }],
+        },
+      ).then(answered);
+      await vi.advanceTimersByTimeAsync(ms);
+      return answered.mock.calls[0]?.[0];
+    }
+
+    it("answers with tonight's stored listings and never reads the lapse as a failure", async () => {
+      const lines = vi.spyOn(console, "log").mockImplementation(() => {});
+      const body = defined(await answerAt(DEADLINE_MS, [eventRow(atPub)], () => [liveOnly]));
+      const logged = lines.mock.calls.flat().join("\n");
+      lines.mockRestore();
+      expect(body.events.map((row) => row.id)).toEqual(["events-tm-1"]);
+      expect(body).toMatchObject({ status: "ready", listingsStatus: "ready", providers: [] });
+      expect(body.reason).toBeUndefined();
+      expect(logged).not.toContain("out.provider_failed");
+      expect(logged).toContain("ticketmaster:not-waited:0");
+    });
+
+    it.each([
+      ["nothing", []],
+      ["only another night's listings", [eventRow({ ...atPub, startsAt: "2026-08-19T19:00:00.000Z" })]],
+      ["only listings too old for the page to show", [eventRow({ ...atPub, observedAt: "2026-08-14T09:00:00.000Z" })]],
+      ["only events with no pub and no pint before", [eventRow()]],
+    ])("still waits for the live lane when the store holds %s", async (_label, stored) => {
+      expect(await answerAt(LIVE_MS - 1, stored, () => [liveOnly])).toBeUndefined();
+      const body = defined(await answerAt(LIVE_MS, stored, () => [liveOnly]));
+      expect(body.events.map((row) => row.id)).toContain("events-tm-late");
+    });
   });
 
   it("serves a map city its own listings and never another city's rows", async () => {

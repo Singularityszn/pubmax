@@ -220,7 +220,15 @@ export function releasePolicy(workflows, check) {
     assert.deepEqual(proof.permissions, { actions: "read" });
     assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}" });
     assert.equal(step(ci.check, "Confirm main requires the merge queue").if, "${{ !cancelled() && github.event_name == 'pull_request' }}");
-    assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests");
+    // Every share of the related tests has one runner, and each runner reads the same split.
+    const related = ci["related-tests"];
+    assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests 1/3");
+    assert.deepEqual(related.strategy?.matrix?.shard, [2, 3]);
+    assert.equal(related.if, "github.event_name == 'pull_request'");
+    assert.equal(step(related, "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests ${{ matrix.shard }}/3");
+    assert.deepEqual(step(related, "Run related tests").env, step(ci["production-build"], "Run related tests").env);
+    const split = related.steps.indexOf(step(related, "Check whether the tests need this runner"));
+    for (const entry of related.steps.slice(split + 1)) assert.equal(entry.if, "steps.plan.outputs.split == 'true'", entry.name);
     assert.equal(step(ci["rls-session"], "Run effective RLS session tests").run,
       "npm run test:rls ${{ github.event_name == 'pull_request' && '-- --focused' || '' }}");
   });
