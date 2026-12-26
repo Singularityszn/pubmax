@@ -723,6 +723,7 @@ export default function CrewDetailClient({
                     <li key={request.requestId} className="crews__member">
                       <Link
                         className="crews__memberHandle"
+                        prefetch={false}
                         href={`/u/${encodeURIComponent(request.requesterHandle)}`}
                       >
                         {displayHandle(request.requesterHandle)}
