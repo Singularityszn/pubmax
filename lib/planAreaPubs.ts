@@ -110,7 +110,9 @@ export function planNightAround(first: PlanVenueOption, pubs: readonly PlanVenue
   const close = (left: PlanVenueOption, right: PlanVenueOption) =>
     legMinutes(pubsKm(left, right)) <= NIGHT_AROUND_WALK_MINUTES && !clashes(left, right);
   const pence = (pub: PlanVenueOption) => (byPrice ? pub.listedPint?.pence : undefined) ?? Number.MAX_SAFE_INTEGER;
-  const near = pubs.filter((pub) => currencyForVenueId(pub.id) === currencyForVenueId(first.id) && pub.lat !== undefined && pub.lng !== undefined && close(first, pub))
+  const currency = currencyForVenueId(first.id);
+  const near = pubs.filter((pub) => (!byPrice || currencyForVenueId(pub.id) === currency)
+    && pub.lat !== undefined && pub.lng !== undefined && close(first, pub))
     .sort((left, right) => pence(left) - pence(right) || pubsKm(first, left) - pubsKm(first, right));
   for (const [index, pick] of near.entries()) {
     const other = near.slice(index + 1).find((pub) => close(pick, pub));

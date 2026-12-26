@@ -1,3 +1,4 @@
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { findBrand } from "@/lib/drinkBrands";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
@@ -134,13 +135,13 @@ export function mapPlanDrinkPriceDescription(
     ? selectedDrinkPriceEvidenceForPrice(price, { drinkCategory: presentation.category, zeroProof: false })
     : null;
   if (evidence) {
-    const description = selectedDrinkPriceDescription(evidence);
+    const description = selectedDrinkPriceDescription(evidence, venueId);
     if (description) return description;
   }
   if (price?.venueId === venueId && price.observedAt && listedMenuPricePence(presentation, price) !== null) {
     const serving = price.servingSize?.trim();
     const date = formatObservedDate(new Date(price.observedAt));
-    return `${price.drinkLabel} ${formatPrice(price.priceGbp)}. ${serving ? `${serving} · ` : ""}${date}.`;
+    return `${price.drinkLabel} ${formatPrice(price.priceGbp, currencyForVenueId(venueId))}. ${serving ? `${serving} · ` : ""}${date}.`;
   }
   return drinkLensUnknownRowLabel(presentation.priceNoun, status);
 }
