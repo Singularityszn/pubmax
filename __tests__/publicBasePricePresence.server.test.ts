@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_PUBLIC_PRICE_VENUES } from "@/lib/publicPricePresence";
 
 const sources = vi.hoisted(() => ({ pubs: vi.fn(), logged: vi.fn(), bundle: vi.fn(), aliases: vi.fn(), owner: vi.fn(), updates: vi.fn() }));
 vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: sources.pubs }));
@@ -26,6 +27,19 @@ describe("base pub price presence", () => {
   it("keeps an unread source unknown", async () => {
     sources.logged.mockRejectedValue(new Error("unavailable"));
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "unknown" });
+  });
+  it("keeps every price group unknown when the last requested pub file fails", async () => {
+    const ids = Array.from({ length: MAX_PUBLIC_PRICE_VENUES }, (_, i) => `venue-uk-n${i + 1}`);
+    const damaged = "venue-uk-w1";
+    ids.push(damaged);
+    sources.pubs.mockImplementation(async (requested: string[]) => {
+      const failed = requested.includes(damaged);
+      return new Map(requested.map((id) => {
+        const pub = { id, curatedVenueId: "", name: "Test", address: "", lat: 53, lng: -2 };
+        return [id, failed ? { status: "unavailable" } : { status: "ready", pub }];
+      }));
+    });
+    expect(await readPublicBasePricePresence(ids)).toEqual(Object.fromEntries(ids.map((id) => [id, "unknown"])));
   });
   it("keeps an unavailable menu read unknown and honours a known logged price", async () => {
     sources.updates.mockResolvedValue(null);

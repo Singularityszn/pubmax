@@ -4,6 +4,7 @@ import { promises as fs } from "fs";
 import { crc32 } from "node:zlib";
 import path from "path";
 
+import { groupsOf } from "@/lib/groupsOf";
 import { bboxIntersects, type MapBounds, type ShardEntry } from "@/lib/slimShards";
 import { decodeUkBaseShardHints } from "@/lib/ukBaseShardHints";
 import { UK_BASE_SHARD_HINTS_FILE } from "@/lib/ukBaseShardHintsFile.mjs";
@@ -15,7 +16,7 @@ import {
   parseUkBaseShardForEntry,
   type UkBasePub,
 } from "@/lib/ukBasePubs";
-import { lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { verifiedClosedOsmRefs, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 import { resolveReviewedPin, withoutReviewedDuplicates } from "@/lib/ukBaseReviewedPins";
 
@@ -52,6 +53,7 @@ export type UkBasePubLookupResult =
   | { status: "unavailable" };
 
 type Cell = { pubs: UkBasePub[]; checksum: number };
+const SHARD_BATCH_SIZE = 8;
 const shardPubCache = new Map<string, Promise<Cell | null>>();
 type ReadyIndex = { status: "ready"; urls: Map<string, string>; membership?: UkBaseIdIndexResult };
 type FullIndex =
@@ -145,11 +147,10 @@ async function buildFullIndex(knownManifest?: BaseManifest): Promise<ReadyIndex 
   if (!manifestIsUsable(manifest)) return null;
   const table = await readShardHints(manifest);
   if (!table && hints?.manifest === manifest.text) hints = null;
-  const shardBatchSize = 8;
   const index = new Map<string, string>();
   let expectedCount = 0;
-  for (let offset = 0; offset < manifest.shards.length; offset += shardBatchSize) {
-    const batch = manifest.shards.slice(offset, offset + shardBatchSize);
+  for (let offset = 0; offset < manifest.shards.length; offset += SHARD_BATCH_SIZE) {
+    const batch = manifest.shards.slice(offset, offset + SHARD_BATCH_SIZE);
     const cells = await Promise.all(batch.map((shard, i) =>
       readShardPubs(shard, manifest.estimateComputedAt, table?.checksum(offset + i))));
     for (const [position, shard] of batch.entries()) {
@@ -223,7 +224,10 @@ function lookupInCell(
   closedOsmRefs: ReadonlySet<string>,
 ): UkBasePubLookupResult | null {
   const hit = pubs.find((row) => row.id === id);
-  if (!hit) return null;
+  return hit ? reviewedHit(hit, pubs, closedOsmRefs) : null;
+}
+
+function reviewedHit(hit: UkBasePub, pubs: UkBasePub[], closedOsmRefs: ReadonlySet<string>): UkBasePubLookupResult {
   const pub = resolveReviewedPin(hit, pubs, closedOsmRefs);
   return pub ? { status: "ready", pub } : { status: "missing" };
 }
@@ -272,25 +276,80 @@ export async function lookupUkBasePub(
   }
 }
 
-export async function lookupUkBasePubs(ids: readonly string[]): Promise<Map<string, UkBasePubLookupResult>> {
-  const result = new Map<string, UkBasePubLookupResult>();
-  const [complete, manifest, resolved] = await Promise.all([
-    ensureFullIndex(), readManifest(), Promise.all(ids.map((id) => isUkBaseId(id) ? currentUkBaseId(id) : Promise.resolve(""))),
-  ]);
-  if (!complete || !manifestIsUsable(manifest)) {
-    for (const id of ids) result.set(id, { status: "unavailable" });
-    return result;
+type BatchResult = Map<string, UkBasePubLookupResult>;
+
+function failBatch(ids: Iterable<string>): BatchResult {
+  // Subsequent hints must not bypass a pack failure observed by a batch.
+  if (fullIndex.status === "idle") fullIndex = { status: "failed" };
+  return new Map(Array.from(ids, (id) => [id, { status: "unavailable" }]));
+}
+
+/** Only a matching row proves a hit. One uncertain ID sends the batch through the full index. */
+async function lookupHintedBatch(
+  manifest: BaseManifest,
+  resolved: ReadonlyMap<string, string | null>,
+): Promise<BatchResult | null> {
+  const table = await readShardHints(manifest);
+  if (!table || fullIndex.status !== "idle") return null;
+  const byCell = new Map<number, Set<string>>();
+  for (const id of new Set(resolved.values())) {
+    if (!id) return null;
+    const index = table.find(id);
+    if (index === null) return null;
+    const group = byCell.get(index);
+    if (group) group.add(id);
+    else byCell.set(index, new Set([id]));
   }
+  const closed = verifiedClosedOsmRefs();
+  const hits: BatchResult = new Map();
+  for (const group of groupsOf([...byCell], SHARD_BATCH_SIZE)) {
+    const cells = await Promise.all(group.map(([index]) =>
+      readShardPubs(manifest.shards[index]!, manifest.estimateComputedAt, table.checksum(index))));
+    if (cells.includes(null)) return failBatch(resolved.keys());
+    for (const [position, [, remaining]] of group.entries()) {
+      const pubs = cells[position]!;
+      for (const pub of pubs) {
+        if (!remaining.delete(pub.id)) continue;
+        hits.set(pub.id, isVerifiedClosedPub(pub.id, closed) ? { status: "missing" } : reviewedHit(pub, pubs, closed));
+        if (!remaining.size) break;
+      }
+    }
+  }
+  if (fullIndex.status !== "idle") return null;
+  const result: BatchResult = new Map();
+  for (const [requestedId, id] of resolved) {
+    const hit = id && hits.get(id);
+    if (!hit) return null;
+    result.set(requestedId, hit);
+  }
+  return result;
+}
+
+export async function lookupUkBasePubs(ids: readonly string[]): Promise<BatchResult> {
+  if (!ids.length) return new Map();
+  const [manifest, aliases] = await Promise.all([readManifest(), loadVenueAliasResolver({ joined: false })]);
+  if (!manifestIsUsable(manifest)) return failBatch(ids);
+  const resolved = new Map<string, string | null>();
+  for (const id of ids) {
+    if (!isUkBaseId(id)) resolved.set(id, "");
+    else resolved.set(id, aliases.status === "ready" ? aliases.canonical(id) : null);
+  }
+  if (fullIndex.status === "idle") {
+    const hinted = await lookupHintedBatch(manifest, resolved);
+    if (hinted) return hinted;
+  }
+  const complete = await ensureFullIndex(manifest);
+  if (!complete) return failBatch(ids);
   const index = complete.urls;
   const shards = new Map(manifest.shards.map((shard) => [shard.url, shard]));
-  const needed = new Set(resolved.flatMap((id) => id && index.has(id) ? [index.get(id)!] : []));
+  const needed = new Set([...resolved.values()].flatMap((id) => id && index.has(id) ? [index.get(id)!] : []));
   const bodies = new Map(await Promise.all([...needed].map(async (url) => {
     try { return [url, await readShardPubs(shards.get(url)!, manifest.estimateComputedAt)] as const; }
     catch { return [url, null] as const; }
   })));
   const closedRefs = verifiedClosedOsmRefs();
-  ids.forEach((requestedId, position) => {
-    const id = resolved[position];
+  const result: BatchResult = new Map();
+  resolved.forEach((id, requestedId) => {
     if (id === null) { result.set(requestedId, { status: "unavailable" }); return; }
     const url = id ? index.get(id) : undefined;
     if (!id || !url || isVerifiedClosedPub(id, closedRefs)) { result.set(requestedId, { status: "missing" }); return; }
