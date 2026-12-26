@@ -7,9 +7,11 @@
 // anything was unread or not. This file counts the queries.
 
 import { createMessageReadAdmin, type Recorded } from "@/__tests__/helpers/messageReadAdmin";
+import { createClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
+  http: null as unknown,
   queries: [] as Recorded[],
   answer: (() => ({ data: null, error: null })) as (q: Recorded) => { data: unknown; error: { code?: string; message: string } | null },
 }));
@@ -17,13 +19,12 @@ const state = vi.hoisted(() => ({
 const fakeAdmin = createMessageReadAdmin(state);
 
 vi.mock("@/lib/supabase", () => ({
-  requireSupabaseAdmin: () => fakeAdmin,
-  getSupabaseAdmin: () => fakeAdmin,
+  requireSupabaseAdmin: () => state.http ?? fakeAdmin,
+  getSupabaseAdmin: () => state.http ?? fakeAdmin,
   isSupabaseConfigured: () => true,
 }));
 
 import {
-  INBOX_LAST_MESSAGE_WINDOW,
   INBOX_UNREAD_SCAN_CAP,
   supabaseMessagesStore,
 } from "@/lib/messagesStore";
@@ -37,50 +38,76 @@ function filterValue(q: { filters: Array<[string, ...unknown[]]> }, name: string
   return q.filters.find((f) => f[0] === name)?.slice(1);
 }
 
+/** The inbox's read of every chat's newest message, embedded in its conversation. */
+function isLastMessageRead(q: Recorded): boolean {
+  return q.table === "conversations" && String(filterValue(q, "select")?.[0]).includes("messages!");
+}
+
 beforeEach(() => {
   state.queries = [];
+  state.http = null;
 });
 
+/**
+ * An inbox behind the real client and a stub PostgREST. It reads the limit off
+ * the URL, so a limit for each chat and one for the whole answer differ here.
+ */
+function serveInbox(chats: Array<{ id: string; messages: Array<Record<string, unknown>> }>): URL[] {
+  const requests: URL[] = [];
+  const fetchInbox = async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    requests.push(url);
+    if (!url.pathname.endsWith("/conversations")) return Response.json([]);
+    const newestFirst = url.searchParams.get("messages.order") === "visibility_sequence.desc";
+    const perChat = Number(url.searchParams.get("messages.limit") ?? Infinity);
+    const rows = chats.map(({ id, messages }, index) => ({
+      id, handle_a: "ken", handle_b: `pal${index}`, last_message_at: "2026-09-05T10:00:00Z",
+      messages: (newestFirst ? messages.toReversed() : messages).slice(0, perChat),
+    }));
+    return Response.json(rows.slice(0, Number(url.searchParams.get("limit") ?? Infinity)));
+  };
+  state.http = createClient("https://inbox.test", "test-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchInbox },
+  });
+  return requests;
+}
+
 describe("inbox read", () => {
-  it("answers a whole inbox in one conversations read plus TWO batched message reads, in parallel", async () => {
+  it("answers a whole inbox in one lane read, one last-message read and one unread scan", async () => {
     state.answer = (q) => {
       // Two DMs and no group, so the group lane finds nothing and costs the
       // inbox one read of the members table and nothing else.
-      if (q.table === "conversation_members") return { data: [], error: null };
       if (q.table === "conversations") {
         return {
           data: [
-            { id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-09-05T10:00:00Z" },
-            { id: C2, handle_a: "jen", handle_b: "ken", last_message_at: "2026-09-05T09:00:00Z" },
+            {
+              id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-09-05T10:00:00Z",
+              messages: [{ id: "m2", conversation_id: C1, sender_handle: "sam", body: "latest in c1", attachment_kind: null }],
+            },
+            {
+              id: C2, handle_a: "jen", handle_b: "ken", last_message_at: "2026-09-05T09:00:00Z",
+              messages: [{ id: "m3", conversation_id: C2, sender_handle: "ken", body: "latest in c2", attachment_kind: "photo" }],
+            },
           ],
           error: null,
         };
       }
-      if (q.table === "messages" && q.filters.some((f) => f[0] === "is")) {
+      if (q.table === "messages") {
         return { data: [{ conversation_id: C1 }, { conversation_id: C1 }], error: null };
       }
-      return {
-        data: [
-          { id: "m2", conversation_id: C1, sender_handle: "sam", body: "latest in c1", attachment_kind: null },
-          { id: "m1", conversation_id: C1, sender_handle: "ken", body: "older in c1", attachment_kind: null },
-          { id: "m3", conversation_id: C2, sender_handle: "ken", body: "latest in c2", attachment_kind: "photo" },
-        ],
-        error: null,
-      };
+      return { data: [], error: null };
     };
 
     const { conversations: inbox, status } = await supabaseMessagesStore.listConversations("ken");
     expect(status).toBe("ready");
 
+    const conversationReads = state.queries.filter((q) => q.table === "conversations");
     const messageReads = state.queries.filter((q) => q.table === "messages");
-    expect(state.queries.filter((q) => q.table === "conversations")).toHaveLength(1);
-    expect(messageReads).toHaveLength(2);
-    for (const read of messageReads) {
-      expect(read.op).toBe("select");
-      expect(filterValue(read, "in")).toEqual(["conversation_id", [C1, C2]]);
-    }
-    const recent = messageReads.find((q) => !q.filters.some((f) => f[0] === "is"));
-    expect(recent?.limit).toBe(2 * INBOX_LAST_MESSAGE_WINDOW);
+    expect(conversationReads).toHaveLength(2);
+    expect(filterValue(defined(conversationReads[1]), "in")).toEqual(["id", [C1, C2]]);
+    expect(messageReads).toHaveLength(1);
+    expect(filterValue(defined(messageReads[0]), "in")).toEqual(["conversation_id", [C1, C2]]);
 
     expect(inbox).toEqual([
       { id: C1, otherHandle: "sam", lastMessageId: "m2", lastBody: "latest in c1", lastAt: "2026-09-05T10:00:00Z", lastFromMe: false, unread: 2 },
@@ -88,35 +115,25 @@ describe("inbox read", () => {
     ]);
   });
 
-  it("asks for a conversation's last message on its own only when the recent window filled up without it", async () => {
-    const busyRows = Array.from({ length: 2 * INBOX_LAST_MESSAGE_WINDOW }, (_, i) => ({
-      conversation_id: C1,
-      sender_handle: "sam",
-      body: `busy ${i}`,
-      attachment_kind: null,
-    }));
-    state.answer = (q) => {
-      if (q.table === "conversations") {
-        return {
-          data: [
-            { id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-09-05T10:00:00Z" },
-            { id: C2, handle_a: "jen", handle_b: "ken", last_message_at: "2026-09-05T09:00:00Z" },
-          ],
-          error: null,
-        };
-      }
-      if (q.filters.some((f) => f[0] === "is")) return { data: [], error: null };
-      if (q.single) {
-        return { data: { id: "quiet-message", conversation_id: C2, sender_handle: "jen", body: "quiet one", attachment_kind: null }, error: null };
-      }
-      return { data: busyRows, error: null };
-    };
+  it.each([1, 3, 11])("finds the last message of %i chats in one read, however long one chat is", async (count) => {
+    const requests = serveInbox(Array.from({ length: count }, (_, chat) => ({
+      id: `chat-${chat}`,
+      messages: Array.from({ length: chat === 0 ? 4 * count + 1 : 2 }, (_, i) => ({
+        id: `chat-${chat}-m${i + 1}`, conversation_id: `chat-${chat}`, sender_handle: `pal${chat}`,
+        body: `line ${i + 1}`, visibility_sequence_text: String(i + 1),
+      })),
+    })));
 
-    const { conversations: inbox } = await supabaseMessagesStore.listConversations("ken");
-    const singles = state.queries.filter((q) => q.single);
-    expect(singles).toHaveLength(1);
-    expect(filterValue(defined(singles[0]), "eq")).toEqual(["conversation_id", C2]);
-    expect(inbox[1]).toMatchObject({ id: C2, lastMessageId: "quiet-message", lastBody: "quiet one", lastFromMe: false });
+    const { conversations, status } = await supabaseMessagesStore.listConversations("ken");
+
+    expect(status).toBe("ready");
+    expect(conversations.map((chat) => chat.lastMessageId)).toEqual(
+      Array.from({ length: count }, (_, chat) => `chat-${chat}-m${chat === 0 ? 4 * count + 1 : 2}`),
+    );
+    expect(requests.map((url) => url.pathname.split("/").at(-1)).sort()).toEqual([
+      "conversation_deletions", "conversation_deletions", "conversation_members",
+      "conversations", "conversations", "messages",
+    ]);
   });
 });
 
@@ -193,8 +210,11 @@ const RE_ASKED_COUNT = 1_234;
 describe("inbox read is honest about what it could not do", () => {
   const conversationRows = {
     data: [
-      { id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-09-05T10:00:00Z" },
-      { id: C2, handle_a: "jen", handle_b: "ken", last_message_at: "2026-09-05T09:00:00Z" },
+      {
+        id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-09-05T10:00:00Z",
+        messages: [{ conversation_id: C1, sender_handle: "sam", body: "still here", attachment_kind: null }],
+      },
+      { id: C2, handle_a: "jen", handle_b: "ken", last_message_at: "2026-09-05T09:00:00Z", messages: [] },
     ],
     error: null,
   };
@@ -218,13 +238,7 @@ describe("inbox read is honest about what it could not do", () => {
     }));
     state.answer = (q) => {
       if (q.table === "conversations") return conversationRows;
-      const isUnreadLane = q.filters.some((f) => f[0] === "is");
-      if (!isUnreadLane) {
-        return {
-          data: [{ conversation_id: C1, sender_handle: "sam", body: "hi", attachment_kind: null }],
-          error: null,
-        };
-      }
+      if (q.table !== "messages") return { data: [], error: null };
       // A HEAD count carries no rows, only a count.
       const asksOneConversation = q.filters.some(
         (f) => f[0] === "eq" && f[1] === "conversation_id",
@@ -252,13 +266,10 @@ describe("inbox read is honest about what it could not do", () => {
   it("keeps the conversations when the unread scan fails, and SAYS the read is degraded", async () => {
     state.answer = (q) => {
       if (q.table === "conversations") return conversationRows;
-      if (q.filters.some((f) => f[0] === "is")) {
+      if (q.table === "messages") {
         return { data: null, error: { message: "canceling statement due to statement timeout" } };
       }
-      return {
-        data: [{ conversation_id: C1, sender_handle: "sam", body: "still here", attachment_kind: null }],
-        error: null,
-      };
+      return { data: [], error: null };
     };
 
     const { conversations, status } = await supabaseMessagesStore.listConversations("ken");
@@ -273,16 +284,12 @@ describe("inbox read is honest about what it could not do", () => {
     }
   });
 
-  it("keeps the conversations when the recent window fails, and says so", async () => {
+  it("keeps the conversations when the last-message read fails, and says so", async () => {
     state.answer = (q) => {
+      if (isLastMessageRead(q)) return { data: null, error: { message: "connection reset" } };
       if (q.table === "conversations") return conversationRows;
-      if (q.table === "conversation_deletions" || q.table === "conversation_members") {
-        return { data: [], error: null };
-      }
-      if (q.filters.some((f) => f[0] === "is")) {
-        return { data: [{ conversation_id: C1 }], error: null };
-      }
-      return { data: null, error: { message: "connection reset" } };
+      if (q.table === "messages") return { data: [{ conversation_id: C1 }], error: null };
+      return { data: [], error: null };
     };
 
     const { conversations, status } = await supabaseMessagesStore.listConversations("ken");
@@ -411,7 +418,7 @@ describe("removal privacy on durable reads", () => {
   it.each([1, 2])("returns no inbox projection when deletion read %i fails", async (failedRead) => {
     let deletionReads = 0;
     state.answer = (q) => {
-      if (q.table === "conversations") return { data: [{ id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-11-10T20:00:00Z" }], error: null };
+      if (q.table === "conversations") return { data: [{ id: C1, handle_a: "ken", handle_b: "sam", last_message_at: "2026-11-10T20:00:00Z", messages: [{ conversation_id: C1, body: "deleted secret", sender_handle: "sam" }] }], error: null };
       if (q.table === "conversation_deletions") {
         deletionReads += 1;
         return deletionReads === failedRead
@@ -445,6 +452,13 @@ describe("removal privacy on durable reads", () => {
     newestFor: (row: InboxRow) => string,
     failLatestFor?: string,
   ) {
+    const newestIn = (row: InboxRow) => ({
+      conversation_id: row.id,
+      sender_handle: "sam",
+      body: `said in ${row.id}`,
+      created_at: newestFor(row),
+      visibility_sequence_text: String(Date.parse(newestFor(row))),
+    });
     state.answer = (q) => {
       if (q.table === "conversation_members") {
         const batch = filterValue(q, "in");
@@ -455,7 +469,7 @@ describe("removal privacy on durable reads", () => {
       }
       if (q.table === "conversations") {
         const ids = filterValue(q, "in")?.[1] as string[] | undefined;
-        if (ids) return { data: rows.filter((row) => ids.includes(row.id)), error: null };
+        if (ids) return { data: rows.filter((row) => ids.includes(row.id)).map((row) => ({ ...row, messages: [newestIn(row)] })), error: null };
         if (kind === "group") return { data: [], error: null };
         const [start, end] = filterValue(q, "range") as number[];
         return { data: rows.slice(start, end! + 1), error: null };
@@ -469,19 +483,7 @@ describe("removal privacy on durable reads", () => {
         if (id === failLatestFor && filterValue(q, "select")?.[0] === "created_at, visibility_sequence_text") {
           return { data: null, error: { message: "connection reset" } };
         }
-        if (q.filters.some((f) => f[0] === "is")) return { data: [], error: null };
-        const ids = filterValue(q, "in")?.[1] as string[] | undefined;
-        const messages = rows
-          .filter((row) => id ? row.id === id : ids?.includes(row.id))
-          .map((row) => ({
-            conversation_id: row.id,
-            sender_handle: "sam",
-            body: `said in ${row.id}`,
-            created_at: newestFor(row),
-            visibility_sequence_text: String(Date.parse(newestFor(row))),
-          }))
-          .sort((a, b) => b.created_at.localeCompare(a.created_at));
-        return { data: q.single ? messages[0] ?? null : messages, error: null };
+        return { data: q.single ? rows.filter((row) => row.id === id).map(newestIn)[0] ?? null : [], error: null };
       }
       return { data: [], error: null };
     };
@@ -543,9 +545,9 @@ describe("removal privacy on durable reads", () => {
 
   it.each(
     (["direct", "group"] as const).flatMap((kind) =>
-      (["recent-failure", "individual-failure", "success"] as const).map((read) => ({ kind, read })),
+      (["failure", "before-sequence", "success"] as const).map((read) => ({ kind, read })),
     ),
-  )("retains a restored $kind chat with $read", async ({ kind, read }) => {
+  )("retains a restored $kind chat with last-message read: $read", async ({ kind, read }) => {
     const restoredMessage = {
       conversation_id: C2, sender_handle: "sam", body: "Hello again",
       created_at: "2028-01-01T00:00:00Z", visibility_sequence_text: "2",
@@ -553,8 +555,15 @@ describe("removal privacy on durable reads", () => {
     const rows = [C1, C2].map((id) => ({
       id, kind, handle_a: "ken", handle_b: "sam",
       last_message_at: id === C1 ? "2028-02-01T00:00:00Z" : "2026-01-01T00:00:00Z",
+      messages: id === C1
+        ? [{ conversation_id: C1, sender_handle: "sam", body: "Busy chat", created_at: "2028-02-01T00:00:00Z" }]
+        : [restoredMessage],
     }));
     state.answer = (q) => {
+      if (read === "failure" && isLastMessageRead(q)) return { data: null, error: { message: "connection reset" } };
+      if (read === "before-sequence" && String(filterValue(q, "select")?.[0]).includes("sequence")) {
+        return { data: null, error: { code: "42703", message: "column messages_1.visibility_sequence does not exist" } };
+      }
       if (q.table === "conversation_members") {
         if (filterValue(q, "in")) return {
           data: [C1, C2].flatMap((id) => ["ken", "sam", "jen"].map((handle) => ({ conversation_id: id, handle }))),
@@ -567,31 +576,22 @@ describe("removal privacy on durable reads", () => {
         error: null,
       };
       if (q.table === "conversation_deletions") return {
-        data: [{ conversation_id: C2, deleted_sequence_text: "1" }], error: null,
+        data: [read === "before-sequence"
+          ? { conversation_id: C2, deleted_at: "2027-01-01T00:00:00Z" }
+          : { conversation_id: C2, deleted_sequence_text: "1" }], error: null,
       };
-      if (q.table === "messages") {
-        if (filterValue(q, "select")?.[0] === "created_at, visibility_sequence_text") return { data: restoredMessage, error: null };
-        if (q.filters.some((f) => f[0] === "is")) return { data: [], error: null };
-        if (read === "recent-failure" || (read === "individual-failure" && q.single)) {
-          return { data: null, error: { message: "connection reset" } };
-        }
-        if (q.single) return { data: restoredMessage, error: null };
-        return {
-          data: Array.from({ length: 2 * INBOX_LAST_MESSAGE_WINDOW }, () => ({
-            conversation_id: C1, sender_handle: "sam", body: "Busy chat",
-            created_at: "2028-02-01T00:00:00Z",
-          })),
-          error: null,
-        };
-      }
-      return { data: [], error: null };
+      return { data: q.table === "messages" && q.single ? restoredMessage : [], error: null };
     };
 
     const inbox = await supabaseMessagesStore.listConversations("ken");
 
-    expect(inbox.status).toBe(read === "success" ? "ready" : "degraded");
+    expect(inbox.status).toBe(read === "failure" ? "degraded" : "ready");
     expect(inbox.conversations.map((row) => row.id)).toEqual([C1, C2]);
-    expect(inbox.conversations[1]?.lastBody).toBe(read === "success" ? "Hello again" : undefined);
+    expect(inbox.conversations[1]?.lastBody).toBe(read === "failure" ? undefined : "Hello again");
+    expect(filterValue(defined(state.queries.filter(isLastMessageRead).at(-1)), "order")).toEqual([
+      read === "before-sequence" ? "created_at" : "visibility_sequence",
+      { ascending: false, referencedTable: "messages" },
+    ]);
   });
 
   it("pages older messages by sequence and records only the returned page", async () => {
@@ -695,7 +695,7 @@ describe("removal privacy on durable reads", () => {
 // every member's unread. Each seat now keeps its own mark.
 // ─────────────────────────────────────────────────────────────────────────────
 describe("a group reads through each member's own seat mark", () => {
-  const groupRow = { id: C1, kind: "group", title: null, last_message_at: "2026-11-22T10:02:00Z" };
+  const groupRow = { id: C1, kind: "group", title: null, last_message_at: "2026-11-22T10:02:00Z", messages: [] };
   const messages = [
     { id: "m1", conversation_id: C1, sender_handle: "ana", body: "one", created_at: "2026-11-22T10:00:00Z", read_at: null },
     { id: "m2", conversation_id: C1, sender_handle: "ana", body: "two", created_at: "2026-11-22T10:02:00Z", read_at: null },
