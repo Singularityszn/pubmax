@@ -6,7 +6,7 @@ import { cheapestPintPoints } from "@/lib/cheapestPintScope";
 import { basePubPint } from "@/lib/loggedPints";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
-import { venueToPricedPoint, WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
+import { venueToPricedPoint, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, pointForNamedBeer, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
@@ -86,7 +86,7 @@ export default function MapNearMe({
 }) {
   // One array per filter change lets the sheet answer again when the filters change and not on every map render.
   const matching = useMemo(() => nearMeMatchingPubs(filters, signals), [filters, signals]);
-  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId);
+  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId, signals);
   const points = useMemo(() => [
     ...matching.map((venue) => pointForNamedBeer(venueToPricedPoint(venue), filters.namedBeer)),
     ...pintsUnderFilters(unheldPubs(around, (id) => filters.loaded.has(id)).map(basePubPoint), matching, filters),

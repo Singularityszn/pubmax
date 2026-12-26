@@ -191,6 +191,15 @@ it.each([
   expect(host.textContent).not.toContain("could not read");
 });
 
+it("can name a nearby unpriced pub without saying the area is missing", async () => {
+  const at = { lat: 51.3727, lng: -0.4929 };
+  boundary.slim.mockResolvedValueOnce(pints);
+  boundary.pubs.mockResolvedValue([{ id: "venue-uk-n2", name: "Local Pub", kind: "pub", ...at, address: "Addlestone" }]);
+  await act(async () => root?.render(createElement(NearMeNow, { initialLocation: at })));
+  expect(host.textContent).toContain("Local Pub");
+  expect(host.textContent).not.toMatch(/reach your area|cover this area|Westminster/);
+});
+
 it("answers in Dublin without reading a London list or asking for location again", async () => {
   const at = { lat: 53.34546, lng: -6.26407 };
   boundary.pubs.mockResolvedValue([{

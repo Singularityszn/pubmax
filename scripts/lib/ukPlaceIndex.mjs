@@ -144,7 +144,9 @@ export function buildUkPlaceIndex(elements, options = {}) {
         lat: point.lat,
         lng: point.lng,
         kind,
-        context: postcodeArea(element.tags["addr:postcode"]),
+        context: options.ireland
+          ? String(element.tags["addr:postcode"] ?? "").trim().toUpperCase().match(/^([A-Z]\d{2}|D6W)\s?[A-Z0-9]{4}$/)?.[1] ?? ""
+          : postcodeArea(element.tags["addr:postcode"]),
       };
       const rows = observationsByName.get(key);
       if (rows) rows.push(observation);

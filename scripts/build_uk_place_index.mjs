@@ -32,10 +32,14 @@ async function main() {
     generatedAt: latestSourceTimestamp || null,
   });
   // Cluster each country separately so two towns across the border cannot become one.
-  const localities = buildUkPlaceIndex(ireland.pubs.map(({ osmId, locality, lat, lng }) => ({
-    id: osmId, lat, lon: lng, tags: { "addr:place": locality },
-  })));
-  index.places.push(...localities.places.map(([name, lat, lng, kind]) => [name, lat, lng, kind, "Ireland"]));
+  const localities = buildUkPlaceIndex(ireland.pubs.map(({ osmId, locality, lat, lng, postcode }) => ({
+    id: osmId, lat, lon: lng, tags: { "addr:place": locality, "addr:postcode": postcode },
+  })), { ireland: true });
+  const byName = Map.groupBy(localities.places, ([name]) => name);
+  for (const [name, lat, lng, kind, district] of localities.places) {
+    const context = district && byName.get(name).length > 1 ? "IE · " + district : "Ireland";
+    index.places.push([name, lat, lng, kind, context]);
+  }
   index.basis = "Locality names and navigation points derived from UK and Irish pub address locality tags";
   index.irelandExportedAt = ireland.exportedAt;
   const body = `${JSON.stringify(index)}\n`;

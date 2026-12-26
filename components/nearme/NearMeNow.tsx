@@ -603,8 +603,7 @@ export default function NearMeNow({
     if (onOtherCity && city && city !== cityId) return onOtherCity(city, { lat, lng });
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    const lookup = !loadPints && !venues && nearMePlace({ lat, lng }) === "uncovered"
-      ? readLocalPints({ lat, lng }, resolveFallbackCityId(cityId)) : loadRanked();
+    const lookup = !loadPints && !venues ? readLocalPints({ lat, lng }, loadRanked) : loadRanked();
     void lookup.then(({ slim, ranked, unread }) => {
       if (!ownsAnswer(generation)) return;
       setPintsUnread(unread);
@@ -614,7 +613,7 @@ export default function NearMeNow({
       const answer = rankNearMe(lat, lng, ranked);
       const closest = nearestListedPub(lat, lng, ranked === slim ? slim : [...slim, ...pubsOnlyIn(ranked, slim)], answerPubIds(answer));
       setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
-      if (answer.scope === "none" && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {
+      if (answer.scope === "none" && !closest && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {
         setCards([]);
         setNearDrinks(null, []);
         setBorough(null);

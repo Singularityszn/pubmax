@@ -70,7 +70,7 @@ async function main() {
   // The Irish map pack keeps its own refs and has no twin merge.
   const irish = pubSearchRows(ireland.pubs);
   if (!irish.length) throw new Error("Irish pub search index is empty");
-  for (const row of irish) hits.push([...row, "ie"]);
+  const count = hits.length + irish.length;
   const body = `${JSON.stringify({
     source: "OpenStreetMap",
     license: "ODbL-1.0",
@@ -79,9 +79,10 @@ async function main() {
     irelandGeneratedFrom: IE_SOURCE,
     fetchedAt: raw.fetchedAt ?? null,
     irelandExportedAt: ireland.exportedAt,
-    count: hits.length,
-    // [osmRef, name, address, lat, lng, "ie"?]
+    count,
+    // Both countries use [osmRef, name, address, lat, lng].
     pubs: hits,
+    irelandPubs: irish,
   })}\n`;
   const bytes = Buffer.byteLength(body);
   if (bytes > OUTPUT_BUDGET_BYTES) {
@@ -95,7 +96,7 @@ async function main() {
   await writeFile(temporaryPath, body);
   await rename(temporaryPath, OUTPUT);
   console.log(
-    `UK pub search → ${hits.length} pubs, ${(bytes / 1024 / 1024).toFixed(2)} MB`,
+    `UK and Ireland pub search → ${count} pubs, ${(bytes / 1024 / 1024).toFixed(2)} MB`,
   );
 }
 

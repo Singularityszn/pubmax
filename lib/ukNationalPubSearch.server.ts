@@ -78,15 +78,12 @@ function matchTier(
   return null;
 }
 
-function parseIndex(raw: unknown): IndexRow[] {
-  if (!raw || typeof raw !== "object") throw new Error("index root missing");
-  const pubs = (raw as { pubs?: unknown }).pubs;
-  if (!Array.isArray(pubs)) throw new Error("index pubs missing");
+function parseCountryPubs(pubs: unknown[], country: "uk" | "ie"): IndexRow[] {
   const parsed: IndexRow[] = [];
   for (const value of pubs) {
-    if (!Array.isArray(value) || value.length < 5) continue;
-    const [osmRef, name, address, lat, lng, country] = value;
-    if (typeof osmRef !== "string" || !osmRef || (country !== undefined && country !== "ie")) continue;
+    if (!Array.isArray(value) || value.length !== 5) continue;
+    const [osmRef, name, address, lat, lng] = value;
+    if (typeof osmRef !== "string" || !osmRef) continue;
     if (typeof name !== "string" || !name.trim()) continue;
     if (typeof lat !== "number" || !Number.isFinite(lat)) continue;
     if (typeof lng !== "number" || !Number.isFinite(lng)) continue;
@@ -94,7 +91,7 @@ function parseIndex(raw: unknown): IndexRow[] {
     const currentName = currentUkPubName(osmRef, mappedName);
     parsed.push({
       osmRef,
-      id: ukBaseIdFor(osmRef, country === "ie" ? "ie" : "uk"),
+      id: ukBaseIdFor(osmRef, country),
       name: currentName,
       search: normaliseUkPlaceQuery(currentName),
       ...(currentName !== mappedName ? { formerSearch: normaliseUkPlaceQuery(mappedName) } : {}),
@@ -105,6 +102,16 @@ function parseIndex(raw: unknown): IndexRow[] {
   }
   if (parsed.length === 0) throw new Error("index has no usable rows");
   return parsed;
+}
+
+function parseIndex(raw: unknown): IndexRow[] {
+  if (!raw || typeof raw !== "object") throw new Error("index root missing");
+  const { pubs, irelandPubs } = raw as { pubs?: unknown; irelandPubs?: unknown };
+  if (!Array.isArray(pubs)) throw new Error("index pubs missing");
+  const uk = parseCountryPubs(pubs, "uk");
+  if (irelandPubs === undefined) return uk;
+  if (!Array.isArray(irelandPubs)) throw new Error("invalid Irish pub index");
+  return uk.concat(parseCountryPubs(irelandPubs, "ie"));
 }
 
 function getRows(): IndexRow[] | null {

@@ -3,6 +3,8 @@ import { act, createElement, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
+import { londonDayKey } from "@/lib/londonHour";
+import type { VenueSignal } from "@/lib/venueSignal";
 import MapNearMe from "@/components/nearme/MapNearMe";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
@@ -21,12 +23,12 @@ it.each([
   ["a pub with no listed price in the western Highlands", { lat: 57.6, lng: -5.3 }, "unpriced"],
   ["no pub in Douglas", { lat: 54.1523, lng: -4.4861 }, "none"],
 ])("names %s, says what the map has there, and tries a failed read again", async (_, near, held) => {
-  const localPub: UkBasePub = { ...(held === "euro" ? { id: "venue-ie-n1", currency: "EUR" } : { id: "venue-uk-n1" }), name: "Local Pub", address: "High Street", curatedVenueId: "", kind: "pub", ...(held === "priced" || held === "euro" ? { listedPint: [500, "2026-12-01"] } : {}), ...near };
+  const localPub: UkBasePub = { ...(held === "euro" ? { id: "venue-ie-n1", currency: "EUR" } : { id: "venue-uk-n1" }), name: "Local Pub", address: "High Street", curatedVenueId: "", kind: "pub", ...(held === "priced" || held === "euro" ? { listedPint: [500, londonDayKey(Date.now())] } : {}), ...near };
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState(null, "", "/map");
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  pubs.mockReset().mockResolvedValueOnce(null).mockResolvedValue(held === "none" ? [] : [localPub]);
+  pubs.mockReset().mockResolvedValueOnce(null).mockResolvedValue(held === "none" ? [{ ...localPub, lng: localPub.lng + 0.14 }] : [localPub]);
   const props = {
     cityId: "london", livePubs: [], signals: new Map(), zoneIndex: null, lensPrices: null, favoriteBeer: undefined, spoonsValue: false,
     filters: { matching: [], loaded: new Map(), experienceLens: "all", noAlcoholPrices: new Map(), priceBand: null, needsLoadedFacts: false, openNow: false, maxPrice: null, savedIds: null, pubsShown: true, read: null },
@@ -50,6 +52,10 @@ it.each([
   if (held === "priced") {
     expect(host.querySelector(".nmnList")?.textContent).toMatch(/Local Pub.*£5\.00/);
     expect(host.textContent).not.toMatch(/We have (no )?pubs near you/);
+    const signal = { latestContributorPrice: 4.25, latestContributorAt: Date.now(), communityCorroborated: true } as VenueSignal;
+    await act(async () => root.render(createElement(MapNearMe, { ...props, signals: new Map([[localPub.id, signal]]) })));
+    await shows("£4.25");
+    expect(host.querySelector(".nmnList")?.textContent).not.toContain("£5.00");
   }
   expect(host.textContent).not.toContain("London Pub");
   act(() => root.unmount());

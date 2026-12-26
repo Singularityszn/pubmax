@@ -46,7 +46,7 @@ const SHOREDITCH_COFFEE_BOX = {
 } as const;
 
 const UK_POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i;
-const LAYER_VENUE_ID = /^venue-(?:uk|osm)-([nwr]\d+)$/;
+const LAYER_VENUE_ID = /^venue-(?:uk|ie|osm)-([nwr]\d+)$/;
 const PLACE_ID = /^[A-Za-z0-9_-]{10,}$/;
 
 export type IdOnlyMatch =
