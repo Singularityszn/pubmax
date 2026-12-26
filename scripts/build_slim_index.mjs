@@ -19,7 +19,7 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { buildClock } from "./lib/buildClock.mjs";
 import { typeRelativePriceBands } from "./lib/typeRelativePriceBands.mjs";
-import { createHash } from "node:crypto";
+import { createHash, hash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
@@ -46,6 +46,8 @@ import { isCurrentVenueRow, isLivePintBundleRow, isLivePriceRow } from "../lib/p
 import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
+import { londonOsmCandidates, londonOsmIdentity } from "../lib/outerLondonOwnership.mjs";
+import { LONDON_VENUE_OSM_FILE } from "../lib/londonVenueOsmFile.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 import { normaliseVenueKeyPart, stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
@@ -994,10 +996,12 @@ async function main() {
   }
   applySlimListingPrices(slim, parseUkPriceBundleRows(bundleRows ?? []), priceNow, nearbyPintNames);
   applySlimLocalEstimates(slim, bundleRows);
-  const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
+  const osmBytes = await readFile(path.join(ROOT, UK_OSM_PUBS_FILE));
+  const ukOsmPubs = JSON.parse(osmBytes.toString("utf8")).pubs;
+  const candidates = londonOsmCandidates(slim, ukOsmPubs);
   const featureHints = buildVenueFeatureHints(
     slim,
-    ukOsmPubs,
+    candidates,
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
@@ -1038,8 +1042,13 @@ async function main() {
   // Nearby and the map use subsets of those same rows.
   await writeFile(DETAIL_ROWS_PATH, detailText);
   await writeFile(DETAIL_INDEX_PATH, detailIndexText);
-  // --details-only writes just the two gitignored detail files, so CI can
-  // validate the committed packs without a rebuild writing over them.
+  const source = hash("sha256", osmBytes);
+  await writeFile(path.join(ROOT, LONDON_VENUE_OSM_FILE), JSON.stringify({
+    source, bytes: osmBytes.length, rows: candidates,
+    digest: hash("sha256", londonOsmIdentity(slim, source, candidates)),
+  }));
+  console.log(`wrote: ${LONDON_VENUE_OSM_FILE}`);
+  // --details-only leaves the committed packs untouched.
   if (process.argv.includes("--details-only")) {
     console.log(`wrote: ${path.relative(ROOT, DETAIL_ROWS_PATH)}`);
     console.log(`wrote: ${path.relative(ROOT, DETAIL_INDEX_PATH)}`);

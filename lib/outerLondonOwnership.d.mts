@@ -19,6 +19,22 @@ export function outerLondonOwnerForPub(
   venueAliases?: Readonly<Record<string, string>>,
 ): string | null;
 
+export type LondonOsmCandidate = [osmId: string, owner: string, nearest?: string | null];
+export function londonOsmCandidates(
+  venues: readonly OuterLondonCuratedVenue[],
+  pubs: readonly unknown[],
+): LondonOsmCandidate[];
+export function londonOsmOwner(
+  candidate: LondonOsmCandidate,
+  aliases: Readonly<Record<string, string>>,
+  hasVenue: (id: string) => boolean,
+): string | null;
+export function londonOsmIdentity(
+  venues: readonly OuterLondonCuratedVenue[],
+  source: string,
+  rows: readonly LondonOsmCandidate[],
+): string;
+
 export const NEAR_NAME_OWNER_RADIUS_M: number;
 
 export function nearNameOwnerIndex(
