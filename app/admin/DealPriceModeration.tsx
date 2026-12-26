@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { DealPrice } from "@/lib/dealPrice";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
 import { discardBody } from "@/lib/responseBody";
 
@@ -42,7 +42,7 @@ export default function DealPriceModeration({ sessionReady }: { sessionReady: bo
     {message ? <p role="status">{message}</p> : null}
     {sessionReady ? <button type="button" disabled={busy} onClick={() => { void load(); }}>Refresh deals</button> : null}
     {rows.map((row) => <article className="admin-list" key={row.id}>
-      <p><a href={`/map?sel=${encodeURIComponent(row.venueId)}`}>{row.venueId}</a> · {formatGbp(row.priceGbp)} · {row.drink} · {drinkMeasureName(row.measure, row.measureLabel)}</p>
+      <p><a href={`/map?sel=${encodeURIComponent(row.venueId)}`}>{row.venueId}</a> · {formatMoney(row.priceGbp, currencyForVenueId(row.venueId))} · {row.drink} · {drinkMeasureName(row.measure, row.measureLabel)}</p>
       <p>{row.schedule.days.map((day) => DAYS[day]).join(", ")} · {row.schedule.start} to {row.schedule.end}{row.schedule.end < row.schedule.start ? " next day" : ""} · {row.conditions || "No conditions given"}</p>
       <p>Reported {row.reportedAt}{row.endDate ? ` · Ends ${row.endDate}` : " · No end date"}</p>
       {row.hidden ? <button type="button" disabled={busy} onClick={() => { void decide(row, "restore"); }}>Restore</button> : <><button type="button" disabled={busy} onClick={() => { void decide(row, "hide"); }}>Hide</button><button type="button" disabled={busy} onClick={() => { void decide(row, "keep"); }}>Keep</button></>}

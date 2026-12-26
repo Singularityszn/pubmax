@@ -25,7 +25,7 @@ import {
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
 import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
+import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import type { Venue } from "@/lib/venues";
@@ -152,11 +152,11 @@ export function submitCategoryLabel(category: DrinkCategory): string {
 }
 
 /** Parse a number from a JSON body or a form field; null when not a number. */
-function readNumber(value: unknown): number | null {
+function readNumber(value: unknown, currency: PriceCurrency): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string") {
-    // Tolerate what a phone keypad produces: "£4.20", " 4.20", "4,20".
-    const cleaned = value.replace(/[£\s]/g, "").replace(",", ".");
+    const text = value.trim().replace(",", ".");
+    const cleaned = text.startsWith(currencySymbol(currency)) ? text.slice(1).trimStart() : text;
     if (cleaned === "") return null;
     const parsed = Number(cleaned);
     return Number.isFinite(parsed) ? parsed : null;
@@ -213,11 +213,14 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
     return { ok: false, error: "Pick what you're drinking." };
   }
 
-  const parsed = readNumber(raw.priceGbp);
+  const currency = currencyForVenueId(venueId);
+  const parsed = readNumber(raw.priceGbp, currency);
   if (parsed === null) {
+    if (typeof raw.priceGbp === "string" && /[€£]/.test(raw.priceGbp)) {
+      return { ok: false, error: "Use this pub’s currency, like " + formatMoney(4.2, currency) + "." };
+    }
     return { ok: false, error: "Type tonight's price, like 4.20." };
   }
-  const currency = currencyForVenueId(venueId);
   if (parsed < COMMUNITY_PRICE_MIN_GBP) {
     // A sub-unit entry is almost always a dropped digit (4.50 typed as 0.45),
     // so offer the ×10 reading back when it lands inside the envelope.

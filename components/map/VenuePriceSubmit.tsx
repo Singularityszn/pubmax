@@ -498,13 +498,14 @@ export default function VenuePriceSubmit({
           missionReceipt,
           outcomeLine: confirmationOutcomeLine(
             result.confirmationOutcome,
-            Number(price.replace(",", ".")),
+            priceValidation.value.priceGbp,
+            currency,
           ),
           ...(measureIsPint(submittedMeasure)
             ? {}
             : {
                 nonPint: {
-                  priceGbp: Number(price.replace(",", ".")),
+                  priceGbp: priceValidation.value.priceGbp,
                   measureName: drinkMeasureName(submittedMeasure, measureLabel),
                 },
               }),
