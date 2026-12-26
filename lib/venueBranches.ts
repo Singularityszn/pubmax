@@ -8,12 +8,15 @@ import { VENUE_BRANCHES_FILE } from "@/lib/venueBranchesFile.mjs";
 import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import { branchDigest, type Branch } from "../scripts/lib/venueBranchIndex";
 
+// The tracing registry includes both files on the routes that read them.
+const branchFile = join(/* turbopackIgnore: true */ process.cwd(), VENUE_BRANCHES_FILE);
+const sourceFile = join(/* turbopackIgnore: true */ process.cwd(), "public", "data", PINT_DATASET_FILE);
+
 async function loadBranches(): Promise<Branch[] | null> {
-  const root = /* turbopackIgnore: true */ process.cwd();
-  const text = await fs.readFile(join(root, VENUE_BRANCHES_FILE), "utf8").catch(() => null);
+  const text = await fs.readFile(/* turbopackIgnore: true */ branchFile, "utf8").catch(() => null);
   if (!text) return null;
   // Check the source bytes without parsing the prices. A source failure must still reach the route.
-  const source = await fs.readFile(join(root, "public", "data", PINT_DATASET_FILE));
+  const source = await fs.readFile(/* turbopackIgnore: true */ sourceFile);
   try {
     const data = JSON.parse(text);
     if (!Array.isArray(data?.branches) || !data.branches.length) return null;
