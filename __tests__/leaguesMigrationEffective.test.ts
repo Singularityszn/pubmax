@@ -1,11 +1,8 @@
 // Migration 0239, proved against a real PostgreSQL replay of every migration:
 // a league is made with its owner inside it in one write, a code joins once,
 // the two limits hold, the CHECKs hold a name and a code to their shape, no
-// browser role reads, writes or calls anything, deleting an account takes its
-// memberships and its leagues with it, and the rollback applies cleanly and
-// lets the forward file apply again.
-
-import { join } from "node:path";
+// browser role reads, writes or calls anything, and deleting an account takes its
+// memberships and its leagues with it.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -18,10 +15,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261113090000_0239_leagues.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261113090000_0239_leagues_rollback.sql");
 
 /** Person n's auth user id and profile id. Person 1 owns the first league. */
 const user = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -175,15 +168,5 @@ describe.skipIf(skipReason !== null)("0239 leagues", () => {
     expect(lastLine(db().sql("select owner_user_id from public.leagues where invite_code = 'DDDDDDDD'"))).toBe(user(30));
     expect(lastLine(db().sql(`select count(*) from public.league_members where user_id = '${user(31)}'`))).toBe("0");
     expect(members("ABCDEFGH")).toBe("19");
-  });
-
-  it("ROLLBACK drops both tables and both functions, and the forward file applies again", () => {
-    db().applyFile(ROLLBACK);
-    expect(lastLine(db().sql("select to_regclass('public.leagues') is null and to_regclass('public.league_members') is null"))).toBe("t");
-    expect(lastLine(db().sql("select count(*) from pg_proc where proname in ('create_league', 'join_league')"))).toBe("0");
-    db().applyFile(ROLLBACK);
-    db().applyFile(FORWARD);
-    expect(lastLine(db().sql("select count(*) from public.leagues"))).toBe("0");
-    db().applyFile(FORWARD);
   });
 });

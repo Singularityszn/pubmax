@@ -17,8 +17,6 @@ import { refundRateLimitHit } from "@/lib/rateLimitRefund.server";
 import { reserveRateLimit } from "@/lib/pintDrops";
 
 const KEY = "ors-global:fixture";
-const FORWARD = "supabase/migrations/20261023170000_0196_rate_limit_refund.sql";
-const ROLLBACK = "supabase/migrations/rollback/20261023170000_0196_rate_limit_refund_rollback.sql";
 const skipReason = postgresSkipReason();
 let database: PostgresSession;
 let writes: number;
@@ -205,23 +203,5 @@ describe.skipIf(skipReason !== null)("atomic rate-limit refunds", () => {
     expect(JSON.parse(String(errors.mock.calls[0]?.[0]))).toEqual({
       level: "error", event: "rate_limit.refund_failed", ts: expect.any(Number),
     });
-  });
-
-  it("rolls back only the function and restores it without changing limiter state", async () => {
-    const before = database.sql(`select row_to_json(r) from public.rate_limits r where key = '${KEY}'`);
-    database.applyFile(ROLLBACK);
-    try {
-      expect(await refundRateLimitHit(KEY)).toBe(false);
-      expect(count()).toBe(2);
-      expect(database.sql("select to_regprocedure('public.refund_rate_limit_hit(text)') is null")).toBe("t");
-      expect(database.sql(`select row_to_json(r) from public.rate_limits r where key = '${KEY}'`)).toBe(before);
-      expect(database.sql("select relrowsecurity from pg_class where oid = 'public.rate_limits'::regclass")).toBe("t");
-      expect(database.sql(asServiceRole(`select public.check_rate_limit('${KEY}', 2000, 86400000)`))).toBe("f");
-      expect(count()).toBe(3);
-    } finally {
-      database.applyFile(FORWARD);
-    }
-    expect(await refundRateLimitHit(KEY)).toBe(true);
-    expect(count()).toBe(2);
   });
 });

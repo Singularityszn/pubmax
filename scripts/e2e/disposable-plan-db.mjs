@@ -1,14 +1,5 @@
 /** Private, disposable price-bearing Plan browser fixture. */
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { startRlsSession } from "../rls/session-harness.mjs";
-
-const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const V1_RELEASE = "20260806035204_0070_v1_release_security.sql";
-const LAST_MIGRATION = "20260930120000_0168_plan_proposal_context_evidence.sql";
 
 // The Belle Vue occurs on the generated Clapham route for both queries. Each
 // observation has an independent, non-null actor for corroboration.
@@ -33,17 +24,6 @@ export async function startDisposablePlanDb() {
   try {
     session = await startRlsSession();
     assertLoopback(session.restBaseUrl);
-
-    const laterMigrations = readdirSync(MIGRATIONS)
-      .filter((name) => name.endsWith(".sql") && name > V1_RELEASE && name <= LAST_MIGRATION)
-      .sort();
-    if (laterMigrations.at(-1) !== LAST_MIGRATION) {
-      throw new Error("Disposable Plan fixture cannot find migration 0168");
-    }
-    for (const migration of laterMigrations) {
-      session.sqlFile(join(MIGRATIONS, migration));
-    }
-    await session.reloadPostgrestSchema();
 
     const reportedAt = new Date(Date.now() - 60_000).toISOString();
     const rows = PLAN_PRICE_FIXTURES.flatMap((fixture) =>

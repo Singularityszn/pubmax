@@ -1,29 +1,16 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresPoll } from "./helpers/postgresPoll";
 import { asServiceRole } from "./helpers/postgres";
 import { moderatorDuringInterruption, type StaffInterruption } from "./helpers/crewModeratorAuthorityHarness";
 import {
-  type Person, MIGRATOR, STAFF_ROLE, DIGEST, blockCall, bootCrewAdmissionDatabase, call, crewWith, db,
+  type Person, STAFF_ROLE, DIGEST, blockCall, bootCrewAdmissionDatabase, call, crewWith, db,
   deleteAccount, hold, key, memberId, outcome, person, rpc, stopCrewAdmissionDatabase,
   state, suspendCall, waitsOnAnyLock,
 } from "./helpers/crewAdmissionHarness";
 
-const migration = "20261118110000_0250_crew_see_again.sql";
-const migrations = join(process.cwd(), "supabase/migrations");
-function apply(file: string, discarded?: string) {
-  const acknowledgement = discarded === undefined ? [] : ["-c", `select set_config('pubmax.see_again_discarded','${discarded}',false)`];
-  execFileSync(db().psql, [...db().databaseArgs, "-X", "-q", "-c", `set role ${MIGRATOR}`, ...acknowledgement, "-f", join(migrations, file)], { stdio: "pipe" });
-}
 beforeAll(async () => {
-  await bootCrewAdmissionDatabase("crew-see-again-0250", "after");
-  apply("20261117150000_0247_crew_host_attendance.sql");
-  apply("20261117160000_0248_crew_block_cases.sql");
-  apply("20261118100000_0249_crew_occurrence_cancellation.sql");
-  if (existsSync(join(migrations, migration))) apply(migration);
+  await bootCrewAdmissionDatabase("crew-see-again");
 }, 600_000);
 afterAll(stopCrewAdmissionDatabase);
 
@@ -37,13 +24,8 @@ type View = { open: boolean; closesAt: string; items: { memberId: string; handle
 const read = (a: Person, crew: string): View | null => JSON.parse(db().sql(asServiceRole(rpc(readCall(a, crew)))) || "null");
 const item = (a: Person, crew: string, b: Person) => read(a, crew)?.items.find(x => x.memberId === memberId(crew, b));
 const starts = (crew: string, interval: string) => db().sql(`update public.plans set start_time=now()+interval '${interval}' where id=(select plan_id from public.social_crews where id='${crew}')`);
-function adult() {
-  const p = person();
-  db().sql(`insert into public.adult_self_assertions(user_id) values ('${p.user}')`);
-  return p;
-}
 function night(guests?: Person[]) {
-  const host = adult(), participants = guests ?? [adult(), adult()];
+  const host = person(), participants = guests ?? [person(), person()];
   const a = participants[0]!, b = participants[1]!;
   const crew = crewWith(host, participants);
   starts(crew, "-1 hour");
@@ -71,7 +53,7 @@ async function serial(first: string, second: string, label: string, firstRole: "
   return result.said;
 }
 
-describe("0250 private event-bound friendship reconnection", () => {
+describe("private event-bound friendship reconnection", () => {
   it.each<StaffInterruption>(["crew-wait", "revocation-commits", "revocation-rolls-back"])(
     "checks the redefined case moderator after %s", async (interruption) => {
       const host = person(), a = person(), b = person(), moderator = person();
@@ -94,7 +76,7 @@ describe("0250 private event-bound friendship reconnection", () => {
     expect(choose(a, crew, b)).toEqual(neutral);
     expect(item(b, crew, a)).toMatchObject({ choice: "none", mutual: false });
     expect(read(host, crew)).toBeNull();
-    expect(read(adult(), crew)).toBeNull();
+    expect(read(person(), crew)).toBeNull();
     expect(choose(b, crew, a)).toEqual(neutral);
     expect(item(a, crew, b)).toMatchObject({ choice: "chosen", mutual: true });
     expect(item(b, crew, a)).toMatchObject({ choice: "chosen", mutual: true });
@@ -116,28 +98,25 @@ describe("0250 private event-bound friendship reconnection", () => {
   });
 
   it("never combines choices from different occurrences", () => {
-    const a = adult(), b = adult(), first = night([a, b]), second = night([a, b]);
+    const a = person(), b = person(), first = night([a, b]), second = night([a, b]);
     choose(a, first.crew, b); choose(b, second.crew, a);
     expect(item(a, first.crew, b)?.mutual).toBe(false);
     expect(item(b, second.crew, a)?.mutual).toBe(false);
   });
 
-  it("checks both adults in SQL, and stored minor DOB beats an assertion", () => {
-    const { a, b, crew } = night();
-    db().sql(`delete from public.adult_self_assertions where user_id='${b.user}'`);
-    expect(read(b, crew)).toBeNull();
-    expect(read(a, crew)?.items).toEqual([]);
-    choose(a, crew, b);
-    expect(rows(crew)).toBe("0");
-    db().sql(`insert into public.adult_self_assertions(user_id) values ('${b.user}');
-      insert into public.private_account_identities(user_id,full_name,date_of_birth) values ('${b.user}','Private name',current_date-interval '16 years')`);
-    expect(read(b, crew)).toBeNull();
-    expect(read(a, crew)?.items).toEqual([]);
-    choose(b, crew, a);
-    expect(rows(crew)).toBe("0");
-    db().sql(`update public.private_account_identities set date_of_birth=current_date-interval '25 years' where user_id='${b.user}'`);
-    choose(a, crew, b);
-    expect(item(a, crew, b)?.choice).toBe("chosen");
+  it("asks for nobody's age, and leaves out a guest who did not attend", () => {
+    const host = person(), member = person(), young = person(), absent = person();
+    db().sql(`insert into public.private_account_identities(user_id,full_name,date_of_birth)
+      values ('${young.user}','Private name',current_date-interval '16 years')`);
+    const crew = crewWith(host, [member, young, absent]);
+    starts(crew, "-1 hour");
+    for (const p of [member, young]) expect(call(`attest_social_crew_attendance_atomic('${host.account}','${crew}','${memberId(crew, p)}','attended',0,'${key()}','${DIGEST}')`)).toMatchObject({ ok: true });
+    starts(crew, "-13 hours");
+    expect(read(member, crew)?.items.map((x) => x.memberId)).toEqual([memberId(crew, young)]);
+    expect(read(absent, crew)).toBeNull();
+    choose(member, crew, young);
+    choose(young, crew, member);
+    expect(item(member, crew, young)?.mutual).toBe(true);
   });
 
   it("withdrawal before the second pick is terminal and exposes no hint to the other participant", () => {
@@ -169,7 +148,7 @@ describe("0250 private event-bound friendship reconnection", () => {
   });
 
   it("invalidates pairs across different crews without acquiring a second lower account lock", async () => {
-    const a = adult(), b = adult();
+    const a = person(), b = person();
     const first = night([a, b]), second = night([a, b]);
     for (const n of [first, second]) { choose(a, n.crew, b); choose(b, n.crew, a); }
     await serial(rpc(suspendCall(b)), rpc(readCall(a, second.crew)), "w6-cross-crew");

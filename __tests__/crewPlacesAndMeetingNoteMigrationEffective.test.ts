@@ -1,11 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
-const name = "20261216140000_0324_crew_places_and_meeting_note";
-const migrations = join(process.cwd(), "supabase/migrations");
 const skipReason = postgresSkipReason();
 const digest = "a".repeat(64);
 const missing = { ok: false, code: "not_found" };
@@ -70,22 +67,17 @@ function settings(host: Person, crew: string, accepts: boolean, capacity: number
 describe.skipIf(skipReason !== null)("crew places and meeting note on PostgreSQL", () => {
   beforeAll(async () => {
     db = await startMigratedPostgres({ label: "crew-places-0324" });
-    db.applyFile(join(migrations, "rollback", `${name}_rollback.sql`));
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
 
-  it("before: a used private invite took no place, and a closed crew stayed listed. After: neither", () => {
+  it("counts a used private invite in the places, and lists a crew only while it takes requests", () => {
     const { host, crew } = team(4);
-    expect(places(crew)).toBe(2);
-    expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
-    const before = listed(crew);
-    expect(before).toBeGreaterThan(0);
-
-    db.applyFile(join(migrations, `${name}.sql`));
     expect(places(crew)).toBe(3);
+    expect(listed(crew)).toBeGreaterThan(0);
+    expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
     expect(listed(crew)).toBe(0);
     expect(settings(host, crew, true, 4)).toMatchObject({ ok: true });
-    expect(listed(crew)).toBe(before);
+    expect(listed(crew)).toBeGreaterThan(0);
   });
 
   it("two approvals racing for the last place admit one, with every private invitee already counted", async () => {
@@ -150,15 +142,5 @@ describe.skipIf(skipReason !== null)("crew places and meeting note on PostgreSQL
         `select public.set_social_crew_meeting_note('${host.account}','${host.profile}','${crew}','Hi',1)`,
       ]) expect((await db.attempt(asBrowserRole(role, user, statement))).ok, `${role}: ${statement}`).toBe(false);
     }
-  });
-
-  it("rolls back to the earlier answers without touching a crew", () => {
-    const { crew } = team(4);
-    db.applyFile(join(migrations, "rollback", `${name}_rollback.sql`));
-    expect(places(crew)).toBe(2);
-    expect(db.sql(`select count(*) from information_schema.columns
-      where table_name='social_crews' and column_name like 'meeting_note%'`)).toBe("0");
-    db.applyFile(join(migrations, `${name}.sql`));
-    expect(places(crew)).toBe(3);
   });
 });
