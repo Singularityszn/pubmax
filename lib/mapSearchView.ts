@@ -59,7 +59,7 @@ function pintLimit(view: MapSearchView): SearchPriceLimit | null {
 export function pintBudgetPence(query: string, maxPrice: number, scope: "selected" | "base" = "selected"): number | null {
   const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
   const view = readMapSearchView(query);
-  if (scope === "base" && (view.beer || view.style || (view.drink && view.drink !== "beer"))) return null;
+  if (scope === "base" && (view.beer || view.style || (view.drink && view.drink !== "beer"))) return chosen;
   return view.style ? chosen : searchBudgetPence(pintLimit(view), chosen);
 }
 

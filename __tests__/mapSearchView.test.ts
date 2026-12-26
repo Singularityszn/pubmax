@@ -47,6 +47,9 @@ describe("readMapSearchView", () => {
     const limit = (query: string) => pintBudgetForControls({ ...initialFilters, query }, "base");
     expect(limit("Guinness under £5")).toBeNull();
     expect(limit("Peroni under £5")).toBeNull();
+    for (const query of ["Guinness under £4", "lager", "ale", "cider"]) {
+      expect(pintBudgetForControls({ ...initialFilters, query, maxPrice: 5 }, "base")).toBe(5);
+    }
     expect(limit("pints under £5")).toBe(4.99);
   });
 
