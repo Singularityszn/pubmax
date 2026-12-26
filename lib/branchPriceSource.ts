@@ -1,9 +1,22 @@
+import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 
 /** A rotating tap board lists individual drinks in these menu categories. */
 export function isTapBoardCategory(category: unknown): boolean {
   return category === "beer" || category === "other" || category === "alcohol-free";
+}
+
+/** A menu can retain an unspecified pour, a package or a fractional serving
+ * without supplying a price for a draught pint or a standard wine measure. */
+export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknown): boolean {
+  if (servingSize === "Not stated") return true;
+  if (category === "wine") return servingSize === "Glass";
+  if (category === "soft-drink") {
+    return servingSize === "Glass" || servingSize === "Large" || servingSize === "330ml";
+  }
+  return isTapBoardCategory(category) && typeof servingSize === "string" && !isPintServingField(servingSize) &&
+    /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
 }
 
 /** Spooners publishes the outlet's complete menu. A later single-brand price

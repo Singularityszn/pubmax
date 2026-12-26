@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isOperatorMenuOnlyServing, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -41,7 +41,6 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
-import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
@@ -533,15 +532,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (row.lane === "site-harvest") {
     if (!isNonEmptyString(row.publisher)) return false;
     if (row.priceColumn !== undefined) return hasValidPriceColumn(row);
-    // A single price may give no size. A can or an unlabelled fraction
-    // can retain its printed size without becoming a draught pint.
-    if (row.servingSize === "Not stated") return true;
-    if (row.category === "wine") return row.servingSize === "Glass";
-    if (row.category === "soft-drink") {
-      return row.servingSize === "Glass" || row.servingSize === "Large" || row.servingSize === "330ml";
-    }
-    return isTapBoardCategory(row.category) && typeof row.servingSize === "string" && !isPintServingField(row.servingSize) &&
-      /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(row.servingSize);
+    return isOperatorMenuOnlyServing(row.category, row.servingSize);
   }
   if (row.lane !== "listing-site") return false;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
