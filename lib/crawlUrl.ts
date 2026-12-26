@@ -1,4 +1,4 @@
-import { planServing, unmatchedPlanServing, type PlanDrink, type PlanServing } from "@/lib/planDrinkServing";
+import { planServing, selectedPlanBeer, unmatchedPlanServing, type PlanDrink, type PlanServing } from "@/lib/planDrinkServing";
 import type { Route } from "next";
 import {
   initialFilters,
@@ -240,10 +240,12 @@ export function buildCrawlMapHref(
   const city = cityIdFromVenueId(first) ?? "london";
   if (ids.some((id) => (cityIdFromVenueId(id) ?? "london") !== city)) return null;
   const lane = context && generatedMapDrinkLane(context);
+  const beer = selectedPlanBeer(context);
   return cityAwareMapPath(city, encodeCrawl({
     mode: "build",
     unpricedPlan: context ? unpricedPlanDrink(context) : false,
-    filters: lane && lane !== "other" && lane !== "beer" ? { ...initialFilters, drinkCategory: lane } : initialFilters,
+    filters: beer ? { ...initialFilters, drinkCategory: "beer", drinkBrand: beer.id }
+      : lane && lane !== "other" && lane !== "beer" ? { ...initialFilters, drinkCategory: lane } : initialFilters,
     builtIds: ids,
     selectedVenueId: "",
   }));

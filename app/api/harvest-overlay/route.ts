@@ -5,22 +5,23 @@
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
+import { applyE2ERateLimitAllowance } from "@/lib/e2eRateLimitAllowance";
 import { mergePublicHarvestOverlays, toPublicOverlay } from "@/lib/harvestFold";
 import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
 import { resolveHarvestOverlayVenue } from "@/lib/harvestOverlayVenue";
-import { isLimited } from "@/lib/pintDrops";
+import { isRateLimited } from "@/lib/pintDrops";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 
 export async function GET(request: Request): Promise<Response> {
-  // Per address only. A read route has no global budget: a shared 1,200 a
-  // minute beside a per-address 120 let about ten addresses lock every other
-  // reader out of a venue sheet. A miss here is a cheap indexed read, so the
-  // per-address budget is the whole brake.
-  const ipHash = hashIp(clientIp(request));
-  if (await isLimited(`harvest-overlay:${ipHash}`, `harvest-overlay:${ipHash}`, 120, undefined, { read: true })) {
+  // Per address and per instance. A request makes one keyed read for each OSM
+  // id of its pub, or none while the overlay table is empty, so a database
+  // limiter would cost about as much as it guards. A read route has no global
+  // budget: a shared 1,200 a minute beside a per-address 120 let about ten
+  // addresses lock every other reader out of a venue sheet.
+  if (isRateLimited(`harvest-overlay:${hashIp(clientIp(request))}`, Date.now(), applyE2ERateLimitAllowance(120), 60_000)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
 

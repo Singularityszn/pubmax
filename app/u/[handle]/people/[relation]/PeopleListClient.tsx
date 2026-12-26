@@ -186,6 +186,7 @@ export default function PeopleListClient({
               <li key={clean} className="peopleDir__card">
                 <Link
                   className="peopleDir__identity"
+                  prefetch={false}
                   href={`/u/${encodeURIComponent(clean)}`}
                 >
                   <span className="peopleDir__avatar" aria-hidden="true">

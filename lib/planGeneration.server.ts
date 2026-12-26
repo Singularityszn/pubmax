@@ -37,23 +37,15 @@ import {
 	canAffectRoute,
 	claimsForEntity,
 } from "@/lib/nightSignalClaims";
-import {
-	PLAN_DRINK_ITEM,
-	PLAN_FOOD_ITEM,
-	PLAN_FOOD_SUBJECT,
-	PLAN_PRICE_AMOUNT,
-	PLAN_UNTYPED_ITEM_WORD,
-	PLAN_VENUE_AMENITY,
-	PLAN_VENUE_ITEM_LIMIT_PREFIX,
-	planPriceAmounts,
-	planPriceLimits,
-	planPriceSubjectText,
-} from "@/lib/planPriceLimits";
+import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { isLimited } from "@/lib/pintDrops";
 import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
+import { venueRequirementsInText } from "@/lib/concierge/requirements";
+import { allowUnpricedPlanBeer, CHOOSE_ONE_BEER, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
-import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
+import { fitsPintCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { planGenerationLimitKey } from "@/lib/planStarterAdmission.server";
 import { normalizePlanStopCount } from "@/lib/planStopCount";
@@ -128,6 +120,7 @@ export async function runAnchoredGeneration<T extends ScoredPlanCandidate & { se
 	coverage: ReturnType<typeof publicNightAreaCoverage>;
 	/** A dry round's listed alcohol-free prices, by pub (lib/dryRound.ts). */
 	dryRoundListed?: ReadonlyMap<string, unknown> | null;
+	beerPriceGap?: string;
 }): Promise<{ done: Response } | { route: AnchoredRouteData<T> }> {
 	const { cityId, anchor, context, intake, requestNow, operationKey, area, coverage } = params;
 	const requestedVenueIds = anchor.venueIds?.map(canonicalBundledVenueId);
@@ -165,6 +158,7 @@ export async function runAnchoredGeneration<T extends ScoredPlanCandidate & { se
 	if (params.dryRoundListed && !params.dryRoundListed.has(anchorVenueId)) {
 		return anchorConflict("DRY_ROUND_ANCHOR_UNLISTED", DRY_ROUND_ANCHOR_UNLISTED_LINE);
 	}
+	if (params.beerPriceGap) return anchorConflict("ANCHOR_ROUTE_CONFLICT", params.beerPriceGap);
 	const excludedAnchor = params.excludedCandidates.find(({ venue }) => venue.id === anchorVenueId);
 	const selection = await selectAnchoredPlanGenerationCandidates(
 		excludedAnchor ? [excludedAnchor, ...candidates] : candidates,
@@ -278,6 +272,7 @@ type PlanGenerationPreparation = {
 	reviewedSignalClaims: ReturnType<typeof planTemporalEvidence>["signalClaims"];
 	naLensPrices: ReturnType<typeof trustedNoAlcoholLensPrices>;
 	drinkPriceCoverageNote: string | null;
+	beerPriceGap?: string;
 	/** The first dietary word named, and the pubs that publish a menu link. */
 	dietaryMenu: { need: string; menuLinkVenueIds: ReadonlySet<string> } | null;
 	/**
@@ -289,106 +284,6 @@ type PlanGenerationPreparation = {
 	excludedCandidates: PlanGenerationCandidate[];
 	anchor: PlanGenerationAnchor | null;
 };
-
-const PLAN_ITEM_LIST_JOIN = String.raw`(?:\s*,\s*|\s*\b(?:and|plus)\b\s*|\s*[+&]\s*)(?:(?:an?|one|two)\s+)?`;
-
-function isGenericFoodAmenity(value: string, item: RegExpExecArray): boolean {
-	if (item[0].toLowerCase() !== "food") return false;
-	const before = value.slice(0, item.index);
-	const after = value.slice(item.index + item[0].length);
-	const pricedOrBundled = new RegExp(String.raw`^[\s,]*(?:priced|cost(?:s|ing)?|for\s*${PLAN_PRICE_AMOUNT}|(?:and|plus|[+&])\s*(?:(?:an?|one|two)\s+)?${PLAN_DRINK_ITEM})\b`, "i");
-	const amenity = new RegExp(String.raw`(?:\b(?:with|serving|serves)\s+|\b(?:serving|serves)\s+(?:(?!${PLAN_PRICE_AMOUNT}|[,;.!?])[\s\S])*(?:\b(?:and|plus)|[+&])\s*)$`, "i");
-	return amenity.test(before) && !pricedOrBundled.test(after);
-}
-
-function pricedDrinkIncludesMeal(beforeDrink: string, explicitFoodIntent: boolean): boolean {
-	const items = [...beforeDrink.matchAll(new RegExp(String.raw`\b(?:${PLAN_FOOD_ITEM}|${PLAN_DRINK_ITEM})\b`, "gi"))].reverse();
-	let nextItemStart = beforeDrink.length;
-	for (const [index, item] of items.entries()) {
-		const join = beforeDrink.slice(item.index + item[0].length, nextItemStart);
-		// A comma before a newly priced drink starts its own price phrase.
-		if (index === 0 && !/\b(?:and|plus)\b|[+&]/i.test(join)) return false;
-		if (/[;.!?]/.test(join)) return false;
-		if (index > 0 && !/^[\s,]*(?:(?:and|plus|[+&])\s*)?(?:(?:an?|one|two|three|four|five|six|\d+)\s*)?$/i.test(join)) return false;
-		if (new RegExp(String.raw`^${PLAN_FOOD_ITEM}$`, "i").test(item[0])) {
-			return !/\b(?:afterwards|later)\b/i.test(join);
-		}
-		nextItemStart = item.index;
-	}
-	return explicitFoodIntent
-		&& new RegExp(String.raw`\b${PLAN_UNTYPED_ITEM_WORD}\s*(?:\b(?:and|plus)|[+&])\s*(?:(?:an?|one|two)\s+)?$`, "i").test(beforeDrink);
-}
-
-function pricedDrinkListIncludesMeal(afterDrink: string, explicitFoodIntent: boolean): boolean {
-	const item = String.raw`(?:${PLAN_FOOD_SUBJECT}|${explicitFoodIntent ? PLAN_UNTYPED_ITEM_WORD : PLAN_DRINK_ITEM})`;
-	const list = new RegExp(String.raw`^(?:${PLAN_ITEM_LIST_JOIN}${item}\b)+`, "i")
-		.exec(afterDrink)?.[0] ?? "";
-	if (!/\b(?:and|plus)\b|[+&]/i.test(list) || /^[\s,]*(?:afterwards|later)\b/i.test(afterDrink.slice(list.length))) return false;
-	return explicitFoodIntent
-		? list.split(/\W+/).some((word) => word && !new RegExp(String.raw`^(?:${PLAN_DRINK_ITEM}|and|plus|an?|one|two)$`, "i").test(word))
-		: new RegExp(String.raw`\b${PLAN_FOOD_ITEM}\b`, "i").test(list);
-}
-
-function hasIndependentRouteBudgetClause(value: string, budgetClause: string, after: string): boolean {
-	return (/^\s*(?:(?:a\s+)?budget(?:\s+of)?|under|below|up to|less than|max(?:imum)?)?\s*$/i.test(budgetClause)
-		|| new RegExp(String.raw`${PLAN_VENUE_ITEM_LIMIT_PREFIX}$`, "i").test(budgetClause))
-		&& (/^\s*(?:per\s+person|each)\b/i.test(after)
-			|| (/\bserves\b/i.test(value) && /^\s*(?:,|$)/.test(after)));
-}
-
-function routeBudgetClause(before: string, prices: ReturnType<typeof planPriceAmounts>, priceIndex: number): string {
-	const drinkClause = prices.filter((other) => other.drink && other.end <= priceIndex).at(-1);
-	const clauses = before.slice(drinkClause ? drinkClause.end + (drinkClause.drink?.afterEnd ?? 0) : 0).split(/,(?!\d)/);
-	return drinkClause && clauses.length === 1
-		? (clauses[0] ?? "").replace(/^\s*(?:\b(?:and|plus)\b|[+&])/i, "")
-		: clauses.at(-1) ?? "";
-}
-
-/** Bind each amount before exempting drink rates or a pub-route budget. */
-function hasMealPriceConstraint(value: string, explicitFoodIntent = false): boolean {
-	return planPriceSubjectText(value).split(/[;!?]|\.(?!\d)/).some((value) => {
-		const foodItems = [...value.matchAll(new RegExp(String.raw`\b${PLAN_FOOD_ITEM}\b`, "gi"))]
-			.filter((item) => !isGenericFoodAmenity(value, item));
-		if (!foodItems.length && !explicitFoodIntent) return false;
-		const foodAfterPrice = new RegExp(String.raw`^\s*(?:for\s+)?(?!\s|[+&]|(?:with|and|plus|per|each|afterwards|later)\b)${PLAN_FOOD_SUBJECT}`, "i");
-		const prices = planPriceAmounts(value);
-		return prices.some((price) => {
-			const before = value.slice(0, price.index);
-			const after = value.slice(price.end);
-			if (price.drink?.perServing) return false;
-			if (price.drink) {
-				const afterDrink = after.slice(price.drink.afterEnd ?? 0);
-				if (foodAfterPrice.test(afterDrink)) return true;
-				if (price.drink.beforeStart !== null
-					&& pricedDrinkIncludesMeal(before.slice(0, price.drink.beforeStart), explicitFoodIntent)) return true;
-				return pricedDrinkListIncludesMeal(afterDrink, explicitFoodIntent);
-			}
-			if (foodAfterPrice.test(after)) return true;
-			const budgetClause = routeBudgetClause(before, prices, price.index);
-			if (/\b(?:pubs?|bars?|stops?|crawl|route)\b/i.test(budgetClause)
-				&& /\b(?:and|with)\s+(?:a\s+)?budget(?:\s+of)?\s*$/i.test(budgetClause)) return false;
-			if (price.routeBudget === "explicit"
-				|| (price.routeBudget === "limit" && new RegExp(String.raw`^\s*(?:for\s+)?${PLAN_VENUE_AMENITY}`, "i").test(after))) return false;
-			if (price.routeBudget === "limit" && hasIndependentRouteBudgetClause(value, budgetClause, after)
-				&& foodItems.every((item) => /\bserves\b[^,;!?]*$/i.test(value.slice(0, item.index)))) return false;
-			if (!foodItems.length && /\b(?:with|serving|serves)\s+food[\s,]*(?:(?:a\s+)?budget(?:\s+of)?|under|below|up to|less than|max(?:imum)?)\s*$/i.test(before)) return false;
-			const foodIsLaterPreference = foodItems.length > 0 && foodItems.every((item) =>
-				/^[\s,]*(?:afterwards|later)\b/i.test(value.slice(item.index + item[0].length)));
-			if (/^\s*(?:per\s+person|each)\b/i.test(after) && foodIsLaterPreference) return false;
-			// An unpriced amenity after a drink rate cannot own a later comma-separated route limit.
-			if (price.routeBudget === "limit"
-				&& foodItems.length > 0 && foodItems.every((item) => prices.some((drinkPrice) =>
-					drinkPrice.drink && drinkPrice.end < item.index && item.index < before.lastIndexOf(",")
-					&& /^\s*(?:with|serving|serves)\b/i.test(value.slice(drinkPrice.end, item.index))
-					&& !/[,;!?£]|\.(?!\d)/.test(value.slice(drinkPrice.end, item.index))))) return false;
-			if (price.routeBudget === "limit"
-				&& foodItems.length > 0 && foodItems.every((item) => item.index > price.index)
-				&& (/\b(?:pubs?|bars?|stops?|crawl|route)\b/i.test(budgetClause)
-					|| /^\s*(?:(?:per\s+person|each)\s*)?(?:with\b|,)/i.test(after) || foodIsLaterPreference)) return false;
-			return true;
-		});
-	});
-}
 
 /**
  * The pub-route generator has no menu-item or nutrition proof, so a meal price
@@ -497,6 +392,14 @@ export async function preparePlanGeneration(
 	if (!context.nightArea) {
 		return { response: publicApiError(missingAreaError.error, missingAreaError.code, 422) };
 	}
+	const requirements = contextPatch?.beerId === null ? [] : venueRequirementsInText(query);
+	if (planUsesPintPrices(context) && mixedPlanBeers(requirements)) {
+		return { response: publicApiError(
+			CHOOSE_ONE_BEER,
+			"DRINK_PRICE_CONSTRAINTS_UNSUPPORTED",
+			422,
+		) };
+	}
 	const priceInputs = [query, ...context.foodNeeds];
 	if (priceInputs.some((value) => planPriceAmounts(value).some(({ drink }) =>
 		drink && (!drink.supported || !planUsesPintPrices(context))))) {
@@ -564,21 +467,42 @@ export async function preparePlanGeneration(
 	const venues = (await loadConciergeVenues(cityId)).filter((venue) =>
 		planGeographyContains(area, focus, venue) && !isNonPublicVenue(venue));
 	const pintCap = priceLimits.pintCeiling;
-	const pintEvidence = planUsesPintPrices(context)
-		? await planPriceEvidenceForVenues(venues, requestNow, { cityId, rows: priceRowsByVenue })
+	const pints = planUsesPintPrices(context);
+	const named = pints ? await planBeerPrices(requirements, cityId, requestNow, selectedPlanBeer(context)) : null;
+	if (named) {
+		context.beerId = named.beer.id;
+		reconciled.fieldSources.beerId = requirements.some((item) => item.kind === "drink") ? "query" : "context";
+	} else {
+		delete context.beerId;
+		delete reconciled.fieldSources.beerId;
+	}
+	const pintEvidence = pints
+		? named?.prices ?? await planPriceEvidenceForVenues(venues, requestNow, { cityId, rows: priceRowsByVenue })
 		: null;
 	// Every plan needs to know which pubs are Wetherspoon branches, so a route
 	// takes one of them rather than three (`oneStopPerOperator`). Only a request
 	// that asks for Spoons also earns the scoring boost.
 	const wetherspoonBranchIds = await matchedWetherspoonsVenueIds(venues);
 	const wetherspoonsMatchedIds = context.wetherspoonsPreferred ? wetherspoonBranchIds : undefined;
+	const allowUnpricedBeer = named && allowUnpricedPlanBeer(cityId, pintCap, context.budgetLimitPence);
 	const cappedVenues = !pintEvidence ? venues : venues.flatMap((venue): typeof venues => {
 		const price = pintEvidence.get(venue.id);
-		if (pintCap !== null && (!price || !priceEvidenceUsableForCeiling(price) || price.pence! > Math.round(pintCap * 100))) return [];
+		if (named && !price && !allowUnpricedBeer) return [];
+		if (!fitsPintCeiling(price, pintCap)) return [];
 		if (!price?.pence || !price.source) return [{ ...venue, cheapestPrice: null }];
 		return [{ ...venue, cheapestPrice: price.pence / 100, priceSource: price.source.label,
 			priceObservedAt: price.source.observedAt ?? undefined, measure: "pint" }];
 	});
+	const keptIds = parsedRequest.value.anchor?.venueIds?.map(canonicalBundledVenueId);
+	const pricedCount = keptIds ? cappedVenues.filter((venue) => keptIds.includes(venue.id)).length : cappedVenues.length;
+	const stopCount = normalizePlanStopCount(context.stopCount);
+	let beerPriceGap: string | undefined;
+	if (named && !allowUnpricedBeer && pricedCount < stopCount) {
+		const scope = keptIds ? "on that route" : `in ${planAreaName(area.name, context.areaFocus)}`;
+		const limit = pintCap === null ? "" : ` at ${formatGbp(pintCap)} or less`;
+		const next = pintCap === null ? "Try another area or beer." : "Raise your limit or try another beer.";
+		beerPriceGap = `We can’t confirm a pint of ${named.beer.label}${limit} at ${stopCount} pubs ${scope}. ${next}`;
+	}
 	const dietaryMenu = dietaryNeeds.length > 0
 		? { need: dietaryNeeds[0]!, menuLinkVenueIds: await menuLinkVenueIds() }
 		: null;
@@ -602,7 +526,9 @@ export async function preparePlanGeneration(
 				dietaryMenu?.menuLinkVenueIds,
 			);
 			return { venue, distance, tonightEvents, signalClaims, ...scored, selectedDrinkPrice: drinkLensPrices?.get(venue.id) ?? null,
-				pintPriceEvidence: pintEvidence?.get(venue.id) ?? null,
+				// An explicit unknown stops the route selector filling a named beer with the pub’s cheapest pint.
+				pintPriceEvidence: pintEvidence?.get(venue.id)
+					?? (named ? { pence: null, source: null, confidenceState: "unknown" as const } : null),
 				operator: wetherspoonBranchIds.has(venue.id) ? "wetherspoon" : null };
 		})
 		.filter((candidate) => {
@@ -631,9 +557,10 @@ export async function preparePlanGeneration(
 		planningWeather,
 		reviewedSignalClaims,
 		naLensPrices,
-		drinkPriceCoverageNote,
+		drinkPriceCoverageNote: named && allowUnpricedBeer ? `We don’t have ${named.beer.label} prices for this route.` : drinkPriceCoverageNote,
 		dietaryMenu,
 		dryRoundListed: dryRoundRoute.listed,
+		beerPriceGap,
 		candidates: dryRoundRoute.candidates,
 		excludedCandidates,
 		anchor: parsedRequest.value.anchor,
