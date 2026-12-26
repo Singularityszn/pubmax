@@ -258,6 +258,29 @@ describe("Plan public HTTP contract", () => {
     expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
   });
 
+  it("keeps the host's note in the replacement route context until the host clears it", async () => {
+    const { body } = await createPlan();
+    const { id, title, startTime } = body.plan.plan;
+    const context = { nightArea: "clapham", daypart: "evening", partyType: "friends", budget: "value" };
+    const patch = async (changes: object) => {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH", headers: { authorization: `Bearer ${body.memberToken}` },
+        body: JSON.stringify(changes),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      return response.json() as Promise<PlanState>;
+    };
+    const note = "Meet by the front door";
+    await patch({ expectedRouteRevision: 1, context: { ...context, stopCount: 2 }, planDetails: { title, startTime, note } });
+    const stops = [...body.plan.stops, { venueId: "venue-3h52h", venueName: "The Elephant Inn" }];
+    const updated = await patch({ expectedRouteRevision: 1, stops, context: { ...context, stopCount: 3, note: "Stale draft" } });
+    // The durable route write replaces the whole context, including the invite note.
+    expect(updated.context).toMatchObject({ stopCount: 3, note });
+    const cleared = await patch({ expectedRouteRevision: 2, context, planDetails: { title, startTime, note: null } });
+    expect(cleared.context).toMatchObject({ note: null });
+    expect(cleared.plan.note).toBeNull();
+  });
+
   it("edits a Plan without NightContext twice without writing partial context", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
