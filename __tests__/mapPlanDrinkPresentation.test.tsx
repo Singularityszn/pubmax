@@ -144,6 +144,30 @@ describe("selected-drink hand-built Plan", () => {
     expect(planDrinkCategoryForAltStyle("food")).toBe("beer");
   });
 
+  it("counts only pints of the named beer at the selected stop", async () => {
+    const retry = vi.fn();
+    const drinkSelection = { drinkCategory: "beer", drinkSubtype: "", drinkBrand: "guinness" } as const;
+    await render({ drinkSelection, drinkPriceStatus: "degraded", onRetryBeerPrices: retry });
+    await act(async () => button("Retry Guinness prices").click());
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".routeList")?.textContent).not.toContain("£6.15");
+
+    const pint = { venueId: duke.id, category: "beer", categoryLabel: "Guinness", drinkLabel: "Guinness",
+      servingSize: "pint", source: "listed-menu", priceGbp: 5.82, beerId: "guinness" } as const;
+    await render({
+      drinkSelection, onRetryBeerPrices: retry,
+      route: [duke, dove], builtIds: [duke.id, dove.id],
+      drinkPrices: new Map<string, MapLensPrice>([
+        [duke.id, pint], [dove.id, { ...pint, venueId: dove.id, beerId: "amstel", drinkLabel: "Amstel", priceGbp: 4 }],
+      ]),
+      drinkPriceStatus: "ready",
+    });
+    expect(container.textContent).not.toContain("Retry Guinness prices");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.82known subtotal · 1 of 2 stops priced");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Guinness £5.82");
+    expect(container.textContent).not.toMatch(/£4\.00|£6\.15/);
+  });
+
   it("uses listed coffee prices for the total and says when a stop has no coffee price", async () => {
     await render({
       altStyle: "coffee",

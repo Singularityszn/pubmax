@@ -48,6 +48,18 @@ it("keeps an unfinished plan's name and time, and asks before it drops a pub", (
   expect(savedStops()).toEqual(["The Lemon Tree"]);
 });
 
+it("keeps a named pint on the map and clears it when the user switches to coffee", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  const picked = [{ id: "venue-11iolkd", name: "The Lemon Tree" }];
+  carryMapPlan(picked, { cityId: "london", drinkCategory: "beer", beerId: "guinness" });
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext).toMatchObject({ drinkCategory: "beer", beerId: "guinness" });
+  carryMapPlan(picked, { cityId: "london", drinkCategory: "coffee" });
+  const coffee = readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext;
+  expect(coffee?.drinkCategory).toBe("coffee");
+  expect(coffee?.beerId).toBeFalsy();
+  expect(coffee?.drinkServing).toBeFalsy();
+});
+
 it("in a new tab, keeps the device's plan answers and never mixes two cities", () => {
   onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
   const intake = createPlanIntakeDraft();

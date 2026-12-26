@@ -1179,21 +1179,6 @@ export function builtStopCountFor(input: {
   return input.mode === "build" && (!input.routeMappedActive || input.builtCount === 1) ? input.builtCount : 0;
 }
 
-/**
- * Which block leads the phone planner sheet. A crawl being built leads, so a
- * pub the reader just picked is named on the sheet's first screen rather than
- * a whole "Describe the outing" form below it (verify-preview-4, J04).
- */
-export function phonePlannerOrder(input: {
-  mobileViewport: boolean;
-  mode: CrawlMode;
-  builtCount: number;
-}): "build-first" | "describe-first" {
-  return input.mobileViewport && input.mode === "build" && input.builtCount > 0
-    ? "build-first"
-    : "describe-first";
-}
-
 const NO_ALCOHOL_PLAN_DRINK_SELECTION: MapPlanDrinkSelection = {
   drinkCategory: "alcohol-free",
   drinkSubtype: "",

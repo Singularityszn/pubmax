@@ -1,3 +1,4 @@
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { findBrand } from "@/lib/drinkBrands";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
@@ -22,6 +23,7 @@ export type MapPlanDrinkPresentation = {
   priceNoun: string;
   stopNoun: string;
   refined: boolean;
+  beerId?: string;
 };
 
 export function planDrinkCategoryForAltStyle(style: AltCrawlStyle): DrinkCategory | null {
@@ -65,9 +67,15 @@ export function mapPlanDrinkPricePence(
   venueId: string,
   prices?: ReadonlyMap<string, MapLensPrice> | null,
 ): number | null {
-  if (presentation.refined || presentation.category === "other") return null;
+  if (presentation.category === "other") return null;
   const price = prices?.get(venueId);
   if (price?.venueId !== venueId || price.category !== presentation.category) return null;
+  if (presentation.refined) {
+    // Only the map's exact pint index carries a beer id. Category reports cannot price a brand.
+    if (!presentation.beerId || price.beerId !== presentation.beerId || price.source !== "listed-menu"
+      || price.servingSize !== "pint" || !Number.isFinite(price.priceGbp) || price.priceGbp <= 0) return null;
+    return Math.round(price.priceGbp * 100);
+  }
   // A community report without a serving belongs on its stop only.
   return listedMenuPricePence(presentation, price);
 }
@@ -114,7 +122,9 @@ export function mapPlanDrinkPresentation(
   const label = selection.topShelfOnly ? `Top shelf ${noun}` : ownBrand ?? common;
   const priceNoun = drinkLensPriceNoun(category);
   const stopNoun = !refined ? priceNoun : selection.topShelfOnly ? `top shelf ${noun}` : noun;
-  return { category, label, priceNoun, stopNoun: `${stopNoun} stop`, refined };
+  const beer = category === "beer" && ownBrand && !selection.drinkSubtype && !selection.topShelfOnly
+    ? planBeerById(selection.drinkBrand) : undefined;
+  return { category, label, priceNoun, stopNoun: `${stopNoun} stop`, refined, ...(beer ? { beerId: beer.id } : {}) };
 }
 
 /** Lower a common noun mid-sentence, but keep acronyms such as IPA. */
@@ -129,8 +139,14 @@ export function mapPlanDrinkPriceDescription(
   status: CategoryPriceIndexStatus = "idle",
 ): string {
   if (presentation.category === "other") return "Drink prices unknown. Ask at the bar.";
-  // Category reports have no brand, subtype, top-shelf or serving identity.
-  if (presentation.refined) return `${presentation.label} price unknown here. Ask at the bar.`;
+  if (presentation.refined) {
+    const pence = mapPlanDrinkPricePence(presentation, venueId, prices);
+    if (pence !== null) return `${presentation.label} ${formatPrice(pence / 100, currencyForVenueId(venueId))} · pint`;
+    if (presentation.beerId && (status === "loading" || status === "degraded")) {
+      return drinkLensUnknownRowLabel(presentation.label, status);
+    }
+    return `${presentation.label} price unknown here. Ask at the bar.`;
+  }
   const price = prices?.get(venueId);
   const evidence = price?.venueId === venueId
     ? selectedDrinkPriceEvidenceForPrice(price, { drinkCategory: presentation.category, zeroProof: false })
@@ -164,10 +180,7 @@ export function mapPlanDrinkDefaultContext(
   const drink = mapPlanDrinkPresentation(selection);
   if (!drink) return {};
   if (drink.category === "other") throw new Error("Choose a drink on the map or name one in your request.");
-  if (drink.category === "beer" && !selection?.drinkSubtype && !selection?.topShelfOnly) {
-    const beer = planBeerById(selection?.drinkBrand);
-    if (beer) return { drinkCategory: "beer", beerId: beer.id };
-  }
+  if (drink.beerId) return { drinkCategory: "beer", beerId: drink.beerId };
   if (drink.refined) {
     const choices = [
       selection?.drinkBrand ? "the brand" : null,

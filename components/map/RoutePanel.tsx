@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { pinPriceStack } from "@/lib/mapPinPrice";
 import { routePriceTotals } from "@/lib/planRouteView";
 import type { VenueSignal } from "@/lib/venueSignal";
@@ -30,6 +31,7 @@ import { cityAwareMapPath, crawlShareMapHref, type CuratedCrawl } from "@/lib/cu
 import { downloadIcs } from "@/lib/routePanelIcs";
 import { mapPlanDrinkPresentation, mapPlanDrinkPricePence, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { drinkLensCoverageNote, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import MapPlanHandoff from "@/components/map/route/MapPlanHandoff";
 import RouteHeader from "@/components/map/route/RouteHeader";
 import RouteMetrics from "@/components/map/route/RouteMetrics";
 import RouteActions from "@/components/map/route/RouteActions";
@@ -61,6 +63,7 @@ type RoutePanelProps = {
   searchQuery?: string;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
+  onRetryBeerPrices?: () => void;
   filteredVenues: Venue[];
   builtIds: string[];
   activeVenueId: string | undefined;
@@ -136,6 +139,7 @@ export default function RoutePanel({
   searchQuery,
   drinkPrices,
   drinkPriceStatus = "idle",
+  onRetryBeerPrices,
   filteredVenues,
   builtIds,
   activeVenueId,
@@ -266,6 +270,10 @@ export default function RoutePanel({
     />
   );
 
+  const priceNote = drinkPresentation?.beerId && drinkPriceStatus === "degraded" && onRetryBeerPrices
+    ? <Button type="button" variant="secondary" onClick={onRetryBeerPrices}>Retry {drinkPresentation.label} prices</Button>
+    : drinkCoverageNote;
+
   const header = (
     <RouteHeader
       mode={mode}
@@ -342,7 +350,7 @@ export default function RoutePanel({
         builtIds={builtIds}
         crawlName={crawlName}
         crawlBlurb={crawlBlurb}
-        priceNote={drinkCoverageNote}
+        priceNote={priceNote}
         stopPrices={stopPrices}
         drinkPresentation={drinkPresentation}
         drinkPrices={drinkPrices}
@@ -362,7 +370,13 @@ export default function RoutePanel({
     <aside className="routePanel">
       {header}
 
-      {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
+      {priceNote ? <p className="description muted" role="status">{priceNote}</p> : null}
+
+      {stopsFirst && builtIds.length && (!drinkPresentation || drinkPresentation.beerId ||
+        (!drinkPresentation.refined && drinkPresentation.category !== "other")) ? (
+        <MapPlanHandoff route={route} builtIds={builtIds} cityId={cityId}
+          drinkCategory={drinkPresentation?.category ?? "beer"} beerId={drinkPresentation?.beerId} />
+      ) : null}
 
       {stopsFirst ? stopsList : null}
 

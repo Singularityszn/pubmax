@@ -1,5 +1,6 @@
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
+import { planBeerById } from "@/lib/planDrinkServing";
 import { planDraftCityId, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
@@ -60,7 +61,9 @@ export type MapPlanCarry =
  */
 export function carryMapPlan(
   stops: readonly PlanDraftStop[],
-  { cityId, drinkCategory, answer }: { cityId: CityId; drinkCategory?: DrinkCategory | null; answer?: "add" | "replace" },
+  { cityId, drinkCategory, beerId, answer }: {
+    cityId: CityId; drinkCategory?: DrinkCategory | null; beerId?: string; answer?: "add" | "replace";
+  },
 ): MapPlanCarry {
   if (readPlanOwnerHold().withheld) return { status: "withheld" };
   const session = safeSessionStorage();
@@ -77,10 +80,14 @@ export function carryMapPlan(
   const canAdd = sameCity && others.length + stops.length <= MAX_PLAN_STOP_COUNT;
   if (others.length && !answer) return { status: "asks", others, canAdd };
   const carried = answer === "add" && canAdd ? [...others, ...stops] : stops;
-  const explicitNightContext = {
-    ...(sameCity ? answers.explicitNightContext : {}),
-    ...(drinkCategory ? { drinkCategory } : {}),
-  };
+  const explicitNightContext = { ...(sameCity ? answers.explicitNightContext : {}) };
+  if (drinkCategory) {
+    const beer = drinkCategory === "beer" ? planBeerById(beerId) : undefined;
+    if (beer || explicitNightContext.drinkCategory !== drinkCategory) delete explicitNightContext.drinkServing;
+    explicitNightContext.drinkCategory = drinkCategory;
+    if (beer) explicitNightContext.beerId = beer.id;
+    else delete explicitNightContext.beerId;
+  }
   const draft = {
     cityId,
     title: held?.title ?? "", creatorName: held?.creatorName ?? "", startTime: held?.startTime ?? "", conciergeQuery: "",
