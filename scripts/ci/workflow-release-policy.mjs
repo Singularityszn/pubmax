@@ -40,20 +40,23 @@ export function releasePolicy(workflows, check) {
       }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
     });
-    check("ci.yml / lint-and-types", "build details before validating committed data, even after a lint failure", () => {
+    check("ci.yml / lint-and-types", "the checks run side by side, one failure hides no other, and a proved main push keeps the cached lint", () => {
       const job = ci["lint-and-types"];
-      const runs = job.steps.map((entry) => entry.run);
-      const validate = job.steps.find((entry) => entry.run === "npm run validate-data");
-      const details = job.steps.find((entry) => entry.run === "npm run build:venue-details");
-      assert.equal(validate?.env?.PUBMAX_VERIFY_COMMITTED_DATA, "1");
-      assert(runs.indexOf("npm run build:venue-details") >= 0);
-      assert(runs.indexOf("npm run build:venue-details") < runs.indexOf("npm run validate-data"));
-      for (const entry of [details, validate]) assert.equal(entry.if, "${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}");
-      // A proved main push runs Lint alone, to save the ESLint cache.
-      assert.equal(job.if, "${{ !cancelled() && github.event_name != 'schedule' }}");
-      for (const name of ["Typecheck", "Typecheck e2e"]) {
-        assert.equal(step(job, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'");
+      const first = job.steps.indexOf(step(job, "Lint"));
+      const wait = job.steps.findIndex((entry) => "wait-all" in entry);
+      assert.deepEqual(job.steps.slice(first, wait).map((entry) => entry.name), ["Lint", "Lint the pages without the cache", "Run the source gates", "Typecheck", "Validate every bundled dataset"]);
+      // The job stays red when a background step fails: nothing may continue past the wait.
+      assert.deepEqual(Object.keys(job.steps[wait]).sort(), ["name", "wait-all"]);
+      for (const entry of job.steps.slice(first, wait)) {
+        assert.equal(entry.background, true, entry.name);
+        assert.equal(entry["continue-on-error"], undefined, entry.name);
+        assert.equal(/needs\.queue-proof\.outputs\.passed != 'true'/.test(entry.if), entry.name !== "Lint", entry.name);
       }
+      assert.equal(job.if, "${{ !cancelled() && github.event_name != 'schedule' }}");
+      assert.deepEqual(step(job, "Typecheck").run.trim().split("\n"), ["npm run typecheck", "npm run typecheck:e2e"]);
+      const data = step(job, "Validate every bundled dataset");
+      assert.equal(data.env?.PUBMAX_VERIFY_COMMITTED_DATA, "1");
+      assert.deepEqual(data.run.trim().split("\n"), ["npm run build:venue-details", "npm run validate-data"]);
     });
     check("ci.yml / lint-and-types", "restore the ESLint cache everywhere, save it only on main, and lint cross-file fences uncached", () => {
       const job = ci["lint-and-types"];
@@ -62,7 +65,7 @@ export function releasePolicy(workflows, check) {
       const lint = step(job, "Lint");
       assert(job.steps.indexOf(step(job, "Install dependencies")) < job.steps.indexOf(restore));
       assert(job.steps.indexOf(restore) < job.steps.indexOf(lint));
-      assert(job.steps.indexOf(save) > job.steps.indexOf(lint));
+      assert(job.steps.indexOf(save) > job.steps.findIndex((entry) => "wait-all" in entry));
       assert.match(restore.uses, /^actions\/cache\/restore@[0-9a-f]{40}$/);
       assert.match(save.uses, /^actions\/cache\/save@[0-9a-f]{40}$/);
       for (const entry of [restore, save]) assert.equal(entry.with?.path, "node_modules/.cache/eslint");
@@ -71,10 +74,9 @@ export function releasePolicy(workflows, check) {
       assert(String(restore.with?.["restore-keys"]).trim().length > 0);
       assert(String(restore.with?.key).startsWith(String(restore.with?.["restore-keys"]).trim()));
       assert.equal(save.if, "steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'");
-      const commands = lint.run.trim().split("\n").map((line) => line.trim());
-      assert(commands.includes("npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/"));
-      assert(commands.some((line) => line.startsWith("git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/'") && line.endsWith("xargs -0 npx eslint --no-cache")));
-      assert(commands.includes("npm run lint:workflows"));
+      assert.match(lint.run, /^npx eslint \. --cache --cache-strategy content --cache-location node_modules\/\.cache\/eslint\/(?: --concurrency \d)?$/);
+      assert.equal(step(job, "Lint the pages without the cache").run, "git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache");
+      assert.deepEqual(step(job, "Run the source gates").run.trim().split("\n"), ["set -euo pipefail", ...["lint:workflows", "deadcode", "gate:e2e-waits", "gate:e2e-skips", "gate:css-hygiene", "gate:unique-migrations"].map((name) => `npm run ${name}`)]);
     });
     check("ci.yml / production-build", "restore the build cache, save only the first main build each day and build nothing once it is saved", () => {
       const job = ci["production-build"];

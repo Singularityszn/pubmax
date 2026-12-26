@@ -589,8 +589,8 @@ then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
 `--without-postgres` excludes are the closed list in
 `scripts/rls/postgresSuites.mjs`.
 
-Data validation runs as the last two steps of `Lint and typecheck`, for every
-change scope and even after a lint failure. It runs `npm run validate-data`,
+Data validation runs in `Lint and typecheck`, for every change scope and even
+when lint fails. It runs `npm run validate-data`,
 the same data gate `npm run verify` starts with, with
 `PUBMAX_VERIFY_COMMITTED_DATA=1`. No builder rewrites a committed pack, so the
 step checks the packs as they ship. It first runs `npm run build:venue-details`,
@@ -610,6 +610,17 @@ to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
 check covers every file the build's own check covers, the CI build skips its
 copy; see [Build cache and type check](#build-cache-and-type-check).
 
+### Checks that run side by side
+
+`Lint and typecheck` starts its five checks at once as background steps: the
+cached lint, the uncached page lint, the source gates, the type checks and data
+validation. None of them reads a file that another one writes. `Wait for every
+check` holds the job until all five end, and the job fails when any of them
+failed. One failure does not stop the others, so a run reports every failure.
+The checks share four cores, so the gain is largest when the ESLint cache is
+cold. Measured on 26 Dec 2026: 317 s to 220 s with a cold cache and 114 s to
+109 s with a warm one. Memory peaked at 8.7 GB of the 16 GB.
+
 ### Build cache and type check
 
 Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A `main` push that the queue proved only asks whether that cache exists, and it skips the install and the build when it does. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
@@ -619,18 +630,18 @@ Only a Vercel build runs `next build`'s own type check (`tsconfig.build.json`, T
 ### ESLint cache
 
 ESLint took about 3 minutes of `Lint and typecheck` on every run. The `Lint`
-step now runs `eslint --cache --cache-strategy content` with its cache in
+step runs `eslint --cache --cache-strategy content` with its cache in
 `node_modules/.cache/eslint`. A pull request restores the newest cache that a
 push to `main` saved. Only a push to `main` saves one, so a pull request never
 writes a cache that `main` reads. A proved `main` push skips the type checks
-and data validation but still runs `Lint`, to save the cache.
+and data validation but still runs the cached `Lint`, to save the cache.
 
 The cache stores one result per file, keyed on the file's content and the
 config. Two fences read other files. The router cache fence follows every
 module a page imports, and the env fence reads `.env.example`. So the cache key
 also hashes the lockfile, `eslint.config.mjs`, `lib/**/*.mjs` and
-`.env.example`, and the step lints the pages under `app/` again without the
-cache. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
+`.env.example`, and `Lint the pages without the cache` lints the pages under
+`app/` again. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
 8 s warm. The uncached page pass adds 20 s. Local `npm run lint` stays uncached.
 
 ### What a pull request runs
