@@ -4,8 +4,8 @@ import "server-only";
 // keep their ids and order, the new route passes the draft's own walking rule,
 // and no model takes part.
 
-import { askIntent, withinPlace } from "@/lib/ask/nearestPicks";
-import { draftPlanArea, draftStops } from "@/lib/ask/palDraftStops.server";
+import { withinPlace } from "@/lib/ask/nearestPicks";
+import { draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
 import { needsReaderPlace, READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import { rankedNote, requirementNote } from "@/lib/ask/tools";
@@ -32,7 +32,7 @@ export async function swapDraftStop(
   const asksNearReader = needsReaderPlace(ctx.query);
   const reader = asksNearReader ? ctx.nearReader : undefined;
   if (asksNearReader && !reader) return { answer: READER_PLACE_UNKNOWN, proposals: [] };
-  const intent = askIntent(ctx.query, Boolean(reader));
+  const intent = palDraftIntent(ctx.query, Boolean(reader));
   const requirements = venueRequirementsInText(ctx.query);
   const context = await requirementContext(requirements, ctx, ctx.query);
   const proofs = new Map<string, RequirementProof[]>();
