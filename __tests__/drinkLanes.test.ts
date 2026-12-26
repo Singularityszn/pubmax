@@ -54,11 +54,23 @@ describe("storedFiltersFromView", () => {
 });
 
 describe("a saved usual on return", () => {
+  it("leaves the chosen pint out of a style search and brings it back on clear", () => {
+    const usual = filtersForPintBrand(initialFilters, "guinness");
+    for (const query of ["cider", "lager", "ipa", "stout", "ale", "bitter"]) {
+      expect(filtersForSearchView({ ...usual, query }, true).drinkBrand).toBe("");
+    }
+    expect(filtersForSearchView(usual, true).drinkBrand).toBe("guinness");
+  });
+
   it("replaces a style with the chosen pint without losing the area or budget", () => {
     const lager = filtersForMapDrinkChip({ ...initialFilters, maxPrice: 6, query: "Soho" }, "lager");
     const guinness = filtersForPintBrand(lager, "guinness");
     expect(guinness).toMatchObject({ drinkBrand: "guinness", drinkSubtype: "", maxPrice: 6, query: "Soho" });
     expect(activeMapDrinkChip(guinness)).toBe("guinness");
+    const inSoho = { ...guinness, query: "Guinness in Soho under £6.50" };
+    const neckOil = filtersForPintBrand(inSoho, "neck-oil");
+    expect(neckOil.query).toBe("Neck Oil in Soho under £6.50");
+    expect(filtersForPintBrand(neckOil, "").query).toBe("pint in Soho under £6.50");
   });
 
   it("restores the usual after comparing beers but keeps a different drink, style, search or budget", () => {

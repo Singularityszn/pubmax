@@ -16,7 +16,7 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/borough/BoroughPassportSlice", () => ({ default: () => null }));
 
 import BoroughIndexPage from "@/app/borough/page";
-import BoroughPage from "@/app/borough/[slug]/page";
+import BoroughPage, { generateMetadata } from "@/app/borough/[slug]/page";
 import { boroughPubRowData } from "@/app/borough/[slug]/boroughPubRows.server";
 import { resetBoroughIndexForTests } from "@/lib/boroughIndex.server";
 import { listBoroughs, pubsInBorough } from "@/lib/boroughs";
@@ -208,7 +208,12 @@ it("prices a round from the selected full pint and links to its pub and nearby s
     price({ app_price_id: "pub-six", pub_name: "The Six", address: "4 Test Street", price_gbp: 5.01 }),
   ]);
   const page = await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) });
-  const section = new JSDOM(renderToStaticMarkup(page)).window.document.querySelector(".boroughRound");
+  const document = new JSDOM(renderToStaticMarkup(page)).window.document;
+  const section = document.querySelector(".boroughRound");
+  const total = "Five pints would cost £15.45";
+  expect(document.querySelector('a[href="#boroughRoundTitle"]')?.textContent).toContain(total);
+  const metadata = await generateMetadata({ params: Promise.resolve({ slug: "westminster" }) });
+  expect(metadata.description).toContain(total);
   expect(section?.textContent).toContain("£15.45");
   expect(section?.textContent).toContain("2 of 3 pubs");
   expect(section?.querySelector('a[href^="/pubs/"]')?.textContent).toBe("The Selected Arms");

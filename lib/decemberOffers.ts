@@ -305,7 +305,7 @@ export const decemberOffers: PubOffer[] = [
     source: "https://www.therisingse1.com/",
     title: "£5 house draught pints",
     terms: "Also two for one on all cocktails, £6.50 for a double spirit and mixer or £6.50 for a medium house red, white or rosé.",
-    windows: [{ days: [0, 1, 2, 3, 4, 5], start: "17:00", end: "19:00" }],
+    windows: [{ pintDeal: true, days: [0, 1, 2, 3, 4, 5], start: "17:00", end: "19:00" }],
     exceptions: holidays,
   },
   {
@@ -320,7 +320,7 @@ export const decemberOffers: PubOffer[] = [
     terms: "All day Monday. No opening times given on the offer page.",
     windows: [
       { days: [0], start: "12:00", end: "18:00", title: "£7.50 Bloody Mary", terms: "Bacon costs £1.50 extra." },
-      { days: [0], start: "18:00", end: "22:00", title: "£5 East London Brewing Co. pints", terms: "Two Tiempo cocktails are also available for £16.50." },
+      { pintDeal: true, days: [0], start: "18:00", end: "22:00", title: "£5 East London Brewing Co. pints", terms: "Two Tiempo cocktails are also available for £16.50." },
     ],
     dayDeals: [{ days: [1] }],
     exceptions: holidays,
@@ -335,7 +335,7 @@ export const decemberOffers: PubOffer[] = [
     source: "https://www.thehatandtun.com/",
     title: "£5 pints",
     terms: "Lagers, pale ales, stouts and ciders all day during public opening. Saturday and Sunday are private hire only.",
-    windows: [{ days: [1, 2, 3, 4, 5], start: "12:00", end: "23:00" }],
+    windows: [{ pintDeal: true, days: [1, 2, 3, 4, 5], start: "12:00", end: "23:00" }],
     exceptions: holidays,
   },
   {
@@ -349,7 +349,7 @@ export const decemberOffers: PubOffer[] = [
     title: "£4 pints until 7pm",
     terms: "Ask which pints qualify. Some basement events need a ticket.",
     windows: [
-      { days: [3, 4, 5, 6, 0], start: "16:00", end: "19:00" },
+      { pintDeal: true, days: [3, 4, 5, 6, 0], start: "16:00", end: "19:00" },
       { days: [3, 4, 5, 6, 0], start: "16:00", end: "21:00", title: "£6 margaritas", terms: "Single spirit and mixer £5 or tequila shot £4. Over 18s only from 20:00. Some basement events need a ticket." },
     ],
     exceptions: holidays,
@@ -557,9 +557,9 @@ export const decemberOffers: PubOffer[] = [
     terms: "Kopparberg pint £4.50, house wine 250ml £5.90 or any two cocktails £13.50. Selected soft drinks £2.70 and alcohol-free beers £2.80 (330ml). Terms apply, subject to availability.",
     windows: [
       // The bar opens at noon on Mondays. The poster gives the earlier start for every day.
-      { days: [1], start: "12:00", end: "14:00" },
-      { days: [0, 2, 3, 4, 5, 6], start: "11:00", end: "14:00" },
-      { days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00" },
+      { pintDeal: true, days: [1], start: "12:00", end: "14:00" },
+      { pintDeal: true, days: [0, 2, 3, 4, 5, 6], start: "11:00", end: "14:00" },
+      { pintDeal: true, days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00" },
     ],
     exceptions: holidays,
   },
@@ -593,7 +593,7 @@ export const decemberOffers: PubOffer[] = [
     title: "Two pints for £10",
     terms: "Two tequila cocktails also cost £16.50. Ask which pints qualify.",
     windows: [
-      { days: [1, 2, 3, 4, 5, 6], start: "17:00", end: "18:00" },
+      { pintDeal: true, days: [1, 2, 3, 4, 5, 6], start: "17:00", end: "18:00" },
       { days: [0], start: "19:00", end: "20:00", title: "Two Tiempo tequila cocktails for £16.50",
         terms: "Sunday happy hour.", source: "https://www.thedukewanstead.com/home/sunday-happy-hour/" },
     ],
@@ -659,7 +659,7 @@ export const decemberOffers: PubOffer[] = [
     title: "£5.50 pints of Amstel, Inch’s or Murphy’s",
     terms: "Also £5.50 for 175ml house wine or a single house spirit and mixer. Two spritzes or margaritas for £15.",
     windows: [
-      { days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00" },
+      { pintDeal: true, days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00" },
       { days: [1, 2, 3, 4, 5], start: "12:00", end: "15:00", title: "£12 lunch with a soft drink",
         terms: "Choose a burger, mac and cheese or classic nachos. Pay £15 total with wine or a pint of Amstel, Inch’s or Murphy’s." },
       { days: [1], start: "12:00", end: "23:00", title: "£7 margaritas",
@@ -683,7 +683,7 @@ export const decemberOffers: PubOffer[] = [
     title: "£4.95 pints of lager, ale or cider",
     terms: "Order at the bar. Table orders do not qualify.",
     windows: [
-      { days: [1, 2, 3, 4], start: "12:00", end: "16:00" },
+      { pintDeal: true, days: [1, 2, 3, 4], start: "12:00", end: "16:00" },
       { days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00",
         title: "Two for one on selected cocktails and mocktails",
         terms: "Choose two of the same drink, served together. No other offers or Brouge vouchers. Check the happy hour list on pages 4 and 5.",

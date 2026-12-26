@@ -1,12 +1,11 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 
-// All map price controls share this owner. A custom dial value must remain
-// visible as a choice, so controls read pintPriceCapsFor rather than presets alone.
+// The map controls use pintBudgetChoices so a custom limit stays visible.
 
 export type PintPriceCap = {
   kind?: "custom";
-  /** The `Filters.maxPrice` this cap writes. `NO_PINT_PRICE_CAP` is "Any". */
+  /** A typed £10 and Any share the stored number. Read the choice with chosenPintBudget. */
   maxPrice: number;
   /** The full label, for a chip with room for it: "Any", "≤ £5.50". */
   label: string;
@@ -33,6 +32,10 @@ function cap(maxPrice: number, tone: PintPriceCap["tone"]): PintPriceCap {
 
 const ANY_CAP = cap(NO_PINT_PRICE_CAP, "any");
 
+export function chosenPintBudget(choice: PintPriceCap): number | null {
+  return choice === ANY_CAP ? null : choice.maxPrice;
+}
+
 /**
  * The five base caps, loosest first. "Any" leads because it is the one OFF value and
  * what a fresh visitor starts on (see NO_PINT_PRICE_CAP).
@@ -54,7 +57,7 @@ export const PINT_PRICE_CAPS_ASCENDING: readonly PintPriceCap[] = [...PINT_PRICE
 export function pintPriceCapIsActive(currentMaxPrice: number, capMaxPrice: number): boolean {
   return !hasPintPriceCap(capMaxPrice)
     ? !hasPintPriceCap(currentMaxPrice)
-    : Math.abs(currentMaxPrice - capMaxPrice) < 0.01;
+    : Math.round(currentMaxPrice * 100) === Math.round(capMaxPrice * 100);
 }
 
 /**
@@ -105,13 +108,22 @@ export function appliedPintPriceCapScript(): string {
   return `(maxPrice) => (${applyCap.toString()})(maxPrice,${JSON.stringify(PINT_PRICE_CAPS_ASCENDING.map((cap) => cap.maxPrice))},${NO_PINT_PRICE_CAP},${exactPintPriceCap.toString()},${nearestCapIndex.toString()})`;
 }
 
-/** A dial value is an exact entry in the shared cap set. */
-export function pintPriceCapsFor(value: number): readonly PintPriceCap[] {
-  if (PINT_PRICE_CAPS.some((entry) => pintPriceCapIsActive(value, entry.maxPrice)) || !exactPintPriceCap(value)) return PINT_PRICE_CAPS;
-  const custom: PintPriceCap = { ...cap(value, nearestPintPriceCap(value).tone), kind: "custom", shortLabel: formatGbp(value) };
-  return [...PINT_PRICE_CAPS, custom].sort((a, b) => b.maxPrice - a.maxPrice);
+/** Only the saved dial uses 10 as its off value. Search can ask for exactly £10. */
+export function pintBudgetChoices(value: number | null, dialOnly = false) {
+  const active = value === null ? ANY_CAP : PINT_PRICE_CAPS.find((entry) =>
+    entry !== ANY_CAP && pintPriceCapIsActive(value, entry.maxPrice));
+  if (active || value === null || (dialOnly && !exactPintPriceCap(value))) {
+    return { options: PINT_PRICE_CAPS, active };
+  }
+  const shortLabel = pintPriceCapFigure(value);
+  const custom: PintPriceCap = {
+    kind: "custom", maxPrice: value, shortLabel, label: `≤ ${shortLabel}`,
+    tone: nearestPintPriceCap(value).tone === "green" ? "green" : "amber",
+  };
+  const prices = [...PINT_PRICE_CAPS.slice(1), custom].sort((a, b) => b.maxPrice - a.maxPrice);
+  return { options: [ANY_CAP, ...prices], active: custom };
 }
 
-export function pintPriceCapsAscendingFor(value: number): readonly PintPriceCap[] {
-  return [...pintPriceCapsFor(value)].sort((a, b) => a.maxPrice - b.maxPrice);
+export function pintPriceCapsFor(value: number): readonly PintPriceCap[] {
+  return pintBudgetChoices(hasPintPriceCap(value) ? value : null, true).options;
 }

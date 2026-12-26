@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { pintBudgetPence, withPintBudget } from "@/lib/mapSearchView";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
 import { filterVenuesByDrinkMax, isDrinkBudgetCapActive } from "@/lib/pourBudgetFilter";
 import { trustedDrinkLensPrices, type CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
-import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { filterVenues as venuesMatching, initialFilters, type Filters, type Venue } from "@/lib/venues";
 import { nonBeerPourLane, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { PourLaneId } from "@/lib/landingPourData";
@@ -50,6 +50,7 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   maxPrice: Filters["maxPrice"];
   /** The one beer the filter names, whose own prices own the map. */
   namedBeer?: NamedBeerLens | null;
+  query?: string;
   experienceLensActive: boolean;
   setDrinkMaxPence: (value: number | null) => void;
   setFilters: (updater: (current: Filters) => Filters) => void;
@@ -68,9 +69,8 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const budgetLane: PourLaneId | null = activeLane === "beer" ? "beer"
     : activeLane === "alcohol-free" ? "af"
       : activeLane === "wine" || activeLane === "cocktail" || activeLane === "coffee" ? activeLane : null;
-  const effectiveBeerMaxPrice = experienceLensActive ? NO_PINT_PRICE_CAP : maxPrice;
   const activeBudgetPence = budgetLane === "beer"
-    ? hasPintPriceCap(effectiveBeerMaxPrice) ? Math.round(effectiveBeerMaxPrice * 100) : null
+    ? experienceLensActive ? null : pintBudgetPence(options.query ?? "", maxPrice)
     : hasBudgetLane ? maxPence : null;
   const filterMaxPence = hasBudgetLane ? maxPence : namedBeer ? activeBudgetPence : null;
   const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) => {
@@ -82,7 +82,7 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const capActive = isDrinkBudgetCapActive(activeBudgetPence);
   const onClear = useCallback(() => {
     if (budgetLane === "beer") {
-      setFilters((current) => ({ ...current, maxPrice: NO_PINT_PRICE_CAP }));
+      setFilters((current) => withPintBudget(current, null));
     } else setDrinkMaxPence(null);
   }, [budgetLane, setDrinkMaxPence, setFilters]);
   const budgetReadStatus = namedServingBudget ? listedStatus : "ready";

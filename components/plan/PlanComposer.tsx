@@ -100,7 +100,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, savedPlanOpensRequest, startPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, timedPlanLink } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -2268,6 +2268,7 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
+  const timedPal = useRef<ReturnType<typeof timedPlanLink>>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
   // chip tap the route status element only mounts with the same commit that
@@ -2779,6 +2780,7 @@ function PlanComposerForm({
     stopCount: PlanStopCount | undefined = matchPlanStopCount(query),
     intakeBase: PlanIntakeDraft = planIntake,
     context?: Partial<NightContext>,
+    firstPint?: string,
   ) {
     // Computed once and threaded through explicitly: setPlanIntake has not
     // re-rendered yet when sortWithConcierge runs below, so reading the
@@ -2797,7 +2799,7 @@ function PlanComposerForm({
     setConciergeQuery(query);
     setExplicitNightContext({ ...(context ?? explicitNightContext), stopCount });
     updatePlanIntake(skippedIntake);
-    sortWithConcierge(query, skippedIntake, context);
+    sortWithConcierge(query, skippedIntake, context, firstPint);
   }
 
   useEffect(() => {
@@ -2814,13 +2816,11 @@ function PlanComposerForm({
     void Promise.resolve().then(() => {
       const handoffAsk = describeAskFromLocation().handoffAsk ?? liveHandoff;
       if (!handoffAsk?.trim()) return;
+      timedPal.current = timedPlanLink(handoffAsk, recoveredDraft?.startTime);
+      const firstPint = timedPal.current?.start;
       markPlanLink(handoffAsk, "sent");
-      submitFromEntry(
-        handoffAsk.trim(),
-        undefined,
-        skipRemainingPlanIntake(createPlanIntakeDraft()),
-        {},
-      );
+      if (firstPint) setStartTime(firstPint);
+      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint);
     });
     // submitFromEntry is intentionally excluded: it is recreated on render,
     // while this effect must run only when the URL handoff changes.
@@ -3216,6 +3216,7 @@ function PlanComposerForm({
     queryOverride?: string,
     intakeOverride?: PlanIntakeDraft,
     context: Partial<NightContext> = requestContext,
+    firstPint?: string,
   ) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal || activityRef.current !== "idle") return;
@@ -3239,7 +3240,7 @@ function PlanComposerForm({
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
-    let submittedStart = startTime;
+    let submittedStart = firstPint ?? startTime;
     if (startHasPassed(submittedStart)) {
       submittedStart = nextEvening();
       setStartTime(submittedStart);
@@ -3342,8 +3343,9 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
-      const nightTitle = nightForm ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
-      if (nightTitle) setTitle(nightTitle);
+      const timedHandoff = timedPal.current ??= resumeTimedPlanLink(recoveredIntent.conciergeQuery);
+      const nightTitle = nightForm || timedHandoff ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
+      if (nightTitle) setTitle(timedHandoff ? timedHandoff.suggest(nightTitle) : nightTitle);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);

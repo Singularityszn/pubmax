@@ -1,14 +1,16 @@
 import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
+import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
+import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
-import type { Venue } from "@/lib/venues";
+import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import type { Filters, Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
-// that drink for as long as it is in the query, and "under £N" narrows to the
-// pubs with a dated price strictly below N. Clearing the query gives the
-// reader's own drink back because nothing was ever written.
+// that drink until the query clears. "Under" excludes the limit and
+// "up to" includes it.
 
 const SEARCH_DRINK_WORDS: ReadonlyMap<string, DrinkCategory> = new Map([
   ["guinness", "beer"],
@@ -34,7 +36,53 @@ const LONDON_AREAS = new Map<string, NightArea | null>(getNightAreasForCity("lon
   [area.name, ...area.aliases].map((label) => [normalizeSearchText(label), area] as const)));
 LONDON_AREAS.set("london", null);
 
-const UNDER_PRICE = /(?:^|\s)(?:under|below)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/;
+const PRICE_LIMIT = /(?:^|\s)(?:(under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)|£?(\d{1,3}(?:\.\d{1,2})?)\s+or less)(?=\s|$)/i;
+
+export type SearchPriceLimit = { kind: "under" | "up to"; gbp: number };
+
+export function matchesSearchLimit(gbp: number, limit: SearchPriceLimit): boolean {
+  return limit.kind === "under" ? gbp < limit.gbp : gbp <= limit.gbp;
+}
+
+/** The picker includes its last penny. "Under £6" stops at £5.99. */
+export function searchBudgetPence(limit: SearchPriceLimit | null, chosen: number | null): number | null {
+  if (!limit) return chosen;
+  const pence = Math.round(limit.gbp * 100) - (limit.kind === "under" ? 1 : 0);
+  return chosen === null ? pence : Math.min(chosen, pence);
+}
+
+function pintLimit(view: MapSearchView): SearchPriceLimit | null {
+  return view.drink && view.drink !== "beer" ? null : view.priceLimit;
+}
+
+export function pintBudgetPence(query: string, maxPrice: number): number | null {
+  const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
+  const view = readMapSearchView(query);
+  return view.style ? chosen : searchBudgetPence(pintLimit(view), chosen);
+}
+
+export function pintBudgetForControls({ query, maxPrice }: Filters): number | null {
+  const pence = pintBudgetPence(query, maxPrice);
+  return pence === null ? null : pence / 100;
+}
+
+/** A new price choice replaces the typed one, keeping the drink and place. */
+export function withPintBudget(current: Filters, maxPrice: number | null): Filters {
+  const view = readMapSearchView(current.query);
+  const limit = pintLimit(view);
+  // A selected £5.99 may represent "under £6". A stored dial value rounds to 10p.
+  if (!view.style && limit && pintBudgetForControls(current) === maxPrice) return current;
+  return { ...current, maxPrice: maxPrice ?? NO_PINT_PRICE_CAP, query: limit ? withoutSearchLimit(current.query) : current.query };
+}
+
+export function withoutSearchLimit(query: string): string {
+  if (!readMapSearchView(query).priceLimit) return query;
+  return trimTypedSearch(query).replace(/\s+/g, " ").replace(PRICE_LIMIT, " ").trim().replace(/\s+/g, " ");
+}
+
+export function searchLimitLabel(limit: SearchPriceLimit): string {
+  return `${limit.kind} ${pintPriceCapFigure(limit.gbp)}`;
+}
 
 export type MapSearchView = {
   /** The query, normalised, without the price phrase. */
@@ -43,28 +91,32 @@ export type MapSearchView = {
   nameText: string;
   /** The drink a drink word borrows, or null. */
   drink: DrinkCategory | null;
-  /** The one beer the query names, alone or before a place ("guinness in soho" needs a price word). */
+  /** The one beer the query names, alone or before a place. */
   beer: Beer | null;
   /** "cheapest pint": a price question that names no drink. */
   anyPint: boolean;
+  /** A style calls for a choice of beers. It has no single price. */
+  style?: string;
   /** The London area a pint question is about. A pub's position puts it there, never its name. */
   area: NightArea | null;
-  /** "under £N": a price must be strictly below this. */
-  underGbp: number | null;
+  priceLimit: SearchPriceLimit | null;
 };
 
-type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
+type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint" | "style">;
 
-function readQuestion(typed: readonly string[]): Question {
+function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Question {
   const asksPrice = typed.some((word) => PINT_WORDS.has(word));
-  const unnamed = asksPrice ? typed.filter((word) => word !== "the") : typed;
+  const unnamed = asksPrice || hasAreaOrLimit ? typed.filter((word) => word !== "the") : typed;
   const beer = beerNamed(unnamed.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
   const drinkWord = typed.find((word) => SEARCH_DRINK_WORDS.has(word));
   const namesNothing = beer !== null || unnamed.every((word) =>
     SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word));
   // "cheapest pint" names no drink, so it asks for the pint every pin prints.
   const anyPint = namesNothing && asksPrice && !beer && !drinkWord;
+  const style = namesNothing && !beer && drinkWord && drinkWord !== "guinness" && SEARCH_DRINK_WORDS.get(drinkWord) === "beer"
+    ? drinkWord : undefined;
   return {
+    ...(style && { style }),
     nameText: namesNothing ? "" : typed.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
     drink: beer || anyPint ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : null,
     beer,
@@ -72,17 +124,18 @@ function readQuestion(typed: readonly string[]): Question {
   };
 }
 
-/** "cheapest guinness in soho" and "cheap pint camden": a pint question, then the London area it is about. */
+/** "guinness in soho", "cheap pint camden": a named beer or pint question, then the London area it is about. */
 function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area">) | null {
   for (let split = 1; split < words.length; split += 1) {
     const place = words.slice(split).join(" ");
     const area = LONDON_AREAS.get(place);
     if (area === undefined) continue;
     const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
-    if (!asked.some((word) => PINT_WORDS.has(word))) return null;
-    const question = readQuestion(asked);
-    // "cider" borrows the pint, and a pint price answers no question about cider.
-    if (question.nameText || !(question.beer || question.anyPint || question.drink === "wine")) return null;
+    if (asked.length === 0) continue;
+    const question = readQuestion(asked, true);
+    const asksForPint = asked.some((word) => PINT_WORDS.has(word));
+    if (question.nameText) continue;
+    if (!question.beer && !question.style && !question.anyPint && !(asksForPint && question.drink === "wine")) continue;
     return { ...question, nameText: area ? place : "", area };
   }
   return null;
@@ -90,42 +143,81 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
 
 export function readMapSearchView(query: string): MapSearchView {
   const normalised = normalizeSearchText(trimTypedSearch(query));
-  const under = UNDER_PRICE.exec(normalised);
-  const cap = under ? Number(under[1]) : null;
-  const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
+  const price = PRICE_LIMIT.exec(normalised);
+  const gbp = Number(price?.[2] ?? price?.[3]);
+  const strict = price?.[1] === "under" || price?.[1] === "below" || price?.[1] === "less than";
+  const text = price && gbp > 0 ? normalizeSearchText(normalised.replace(price[0], " ")) : normalised;
   const words = text ? text.split(" ") : [];
   return {
     text,
     area: null,
-    ...(readAreaQuestion(words) ?? readQuestion(words)),
-    underGbp: cap !== null && cap > 0 ? cap : null,
+    ...(readAreaQuestion(words) ?? readQuestion(words, gbp > 0)),
+    priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
+}
+
+/** A place on its own matches pub names. Keep the pint question to retain the area. */
+export function pintQuestion(view: MapSearchView, label: string): string {
+  const { area, nameText, priceLimit } = view;
+  const place = area && (area.aliases.find((name) => normalizeSearchText(name) === nameText) ?? area.name);
+  return [label, place && `in ${place}`, priceLimit && searchLimitLabel(priceLimit)].filter(Boolean).join(" ");
+}
+
+export function inSearchArea(at: [number, number], area: NightArea): boolean {
+  return haversineKm(at, [area.centre.lng, area.centre.lat]) <= area.radiusKm;
+}
+
+// The map dims other pins. Its comparison must leave those pubs out altogether.
+export function namedBeerList(
+  venues: Venue[],
+  query: string,
+  prices: ReadonlyMap<string, { priceGbp: number }>,
+): Venue[] {
+  const { area, priceLimit } = readMapSearchView(query);
+  if (!area && !priceLimit) return venues;
+  return venues.filter((venue) => {
+    if (area && !inSearchArea([venue.longitude, venue.latitude], area)) return false;
+    if (!priceLimit) return true;
+    const price = prices.get(venue.id);
+    return price !== undefined && matchesSearchLimit(price.priceGbp, priceLimit);
+  });
 }
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */
 export function searchMovesCamera(view: MapSearchView): boolean {
-  return view.nameText !== "" || view.underGbp !== null;
+  return view.nameText !== "" || (!view.style && view.priceLimit !== null);
 }
 
 /** The query with its drink words taken out, so a drink the reader picks wins. */
 export function withoutSearchDrinkWords(query: string): string {
-  const { drink, nameText, text } = readMapSearchView(query);
+  const { drink, nameText, text, area } = readMapSearchView(query);
   if (!drink) return query;
+  const words = query.trim().split(/\s+/);
+  if (area) {
+    // Only the last Camden is the place in "Camden Hells in Camden".
+    const prefix = text.slice(0, -nameText.length).trim().split(" ");
+    return words.filter((word) => {
+      if (normalizeSearchText(word) !== prefix[0]) return true;
+      prefix.shift();
+      return false;
+    }).join(" ");
+  }
   const place = new Set(nameText.split(" "));
   const dropped = new Set(text.split(" ").filter((word) => !place.has(word)));
-  return query.split(/\s+/).filter((word) => word && !dropped.has(normalizeSearchText(trimTypedSearch(word)))).join(" ");
+  return words.filter((word) => !dropped.has(normalizeSearchText(trimTypedSearch(word)))).join(" ");
 }
 
 type EvidenceFor = (venue: Venue) => CheaperNearbyEvidence | null;
 
 export type SearchPriceResult = { venue: Venue; evidence: CheaperNearbyEvidence };
 
-type SearchAnswerMode = "none" | "name" | "drink" | "beer" | number;
+type SearchAnswerMode = "none" | "name" | "drink" | "beer" | SearchPriceLimit;
 
 // The name filter has already run. Typing another letter that keeps the same
 // matches must not give the canvas a new set of ids and rebuild every pin.
 export function searchAnswerMode(view: MapSearchView): SearchAnswerMode {
-  if (view.underGbp !== null) return view.underGbp;
+  if (view.style) return "none";
+  if (view.priceLimit !== null) return view.priceLimit;
   if (!view.text) return "none";
   if (view.beer) return "beer";
   return view.drink !== null && (!view.nameText || view.area) ? "drink" : "name";
@@ -144,14 +236,14 @@ export function mapSearchAnswer(
 } {
   if (mode === "none") return { matches: venues, matchIds: null, priceRows: null };
 
-  const cap = typeof mode === "number" ? mode : null;
+  const cap = typeof mode === "object" ? mode : null;
   const matches: Venue[] = cap === null ? venues : [];
   const matchIds = new Set<string>();
   const rows: SearchPriceResult[] = [];
   for (const venue of venues) {
     const evidence = mode === "name" ? null : evidenceFor(venue);
     if (cap !== null) {
-      if (!evidence || !(evidence.priceGbp < cap)) continue;
+      if (!evidence || !matchesSearchLimit(evidence.priceGbp, cap)) continue;
       matches.push(venue);
     }
     matchIds.add(venue.id);

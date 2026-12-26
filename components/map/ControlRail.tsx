@@ -1,5 +1,8 @@
 "use client";
 
+import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
+import { pintBudgetForControls, withPintBudget } from "@/lib/mapSearchView";
+
 import {
   Accessibility,
   Anchor,
@@ -22,9 +25,9 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
 
 import {
+  chosenPintBudget,
   nearestPintPriceCapIndex,
-  pintPriceCapsAscendingFor,
-  pintPriceCapIsActive,
+  pintBudgetChoices,
   pintPriceCapLabel,
 } from "@/lib/pintPriceCaps";
 import { pubSources, writerProfile } from "@/lib/curation";
@@ -140,10 +143,11 @@ export default function ControlRail({
 }: ControlRailProps) {
   const searchPlaceholder = citySearchPlaceholder(cityId, cityDisplayName);
   const showWriterCard = cityId === "london";
-  const maxPintCaps = pintPriceCapsAscendingFor(filters.maxPrice);
-  const exactIndex = maxPintCaps.findIndex((cap) => pintPriceCapIsActive(filters.maxPrice, cap.maxPrice));
-  const maxPintCapIndex = exactIndex < 0 ? nearestPintPriceCapIndex(filters.maxPrice) : exactIndex;
-  const maxPintCapLabel = pintPriceCapLabel(filters.maxPrice);
+  const maxPrice = pintBudgetForControls(filters);
+  const { options, active } = pintBudgetChoices(maxPrice, hasPintPriceCap(filters.maxPrice) && maxPrice === filters.maxPrice);
+  const maxPintCaps = [...options].reverse();
+  const maxPintCapIndex = active ? maxPintCaps.indexOf(active) : nearestPintPriceCapIndex(filters.maxPrice);
+  const maxPintCapLabel = active?.label ?? pintPriceCapLabel(filters.maxPrice);
   const cheapCount = filteredVenues.filter(
     (venue) => {
       const price = comparableVenuePint(venue);
@@ -322,7 +326,7 @@ export default function ControlRail({
           aria-valuetext={maxPintCapLabel}
           onChange={(event) => {
             const next = maxPintCaps[Number(event.target.value)];
-            if (next) onFiltersChange({ ...filters, maxPrice: next.maxPrice });
+            if (next && next !== active) onFiltersChange(withPintBudget(filters, chosenPintBudget(next)));
           }}
         />
         <PintCapMatchSummary matches={pintCapMatches} />

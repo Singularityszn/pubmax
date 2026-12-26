@@ -9,6 +9,7 @@ import { venueToPricedPoint, WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/n
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, pointForNamedBeer, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
+import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
@@ -133,7 +134,7 @@ export default function MapNearMe({
   const priceForNearest = (id: string, listedGbp?: number) => {
     const counting = twentyBuys || spoonsValue;
     const venue = filters.loaded.get(id);
-    if (venue) return nearestPubPrice(venue, signals, { lensPrices, favoriteBeer, counting, zoneIndex, maxPrice: filters.maxPrice });
+    if (venue) return nearestPubPrice(venue, signals, { lensPrices, favoriteBeer, counting, zoneIndex, maxPrice: filters.maxPrice ?? NO_PINT_PRICE_CAP });
     if (counting || lensPrices || favoriteBeer) return null;
     return unloadedPubPrice(id, listedGbp, around.find((pub) => pub.id === id));
   };

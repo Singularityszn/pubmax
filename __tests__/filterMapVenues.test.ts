@@ -6,7 +6,7 @@ import {
   mapFiltersSuspendUkBasePubs,
   withForcedVenue,
 } from "@/lib/filterMapVenues";
-import { pintCapMatchLines, pintCapMatches, settledPintCapMatches } from "@/lib/pintCapMatches";
+import { pintCapMatchLines, pintCapMatches, settledPintCapMatches, venuesWithinPintCap } from "@/lib/pintCapMatches";
 import { ukBasePubsForDrawableVenues, type UkBasePub } from "@/lib/ukBasePubs";
 import { initialFilters } from "@/components/map/ControlRail";
 import type { Venue } from "@/lib/venues";
@@ -147,6 +147,16 @@ describe("filterMapVenues", () => {
     const bar = slimPin({ id: "bar-anchor", kind: "bar", cheapestPrice: 14 });
     const capped = { ...initialFilters, maxPrice: 6 };
 
+    it("offers only priced pubs in Near me under a limit, including a typed £10", () => {
+      const high = priced("pub-high", 10.01);
+      const atTen = priced("pub-ten", 10);
+      const list = [under, atCap, atTen, high, unknown];
+      const signals = new Map();
+      expect(venuesWithinPintCap(list, 10, signals)).toEqual([under, atCap, atTen]);
+      expect(venuesWithinPintCap(list, 5.99, signals)).toEqual([under]);
+      expect(venuesWithinPintCap(list, null, signals)).toBe(list);
+    });
+
     it("keeps a pub with no recorded price, and counts it apart from the priced matches", () => {
       const shown = filterMapVenues([under, atCap, over, unknown, bar], capped, () => false);
       expect(shown.map((venue) => venue.id).sort()).toEqual(["bar-anchor", "pub-at-cap", "pub-under", "pub-unknown"]);
@@ -163,7 +173,7 @@ describe("filterMapVenues", () => {
       expect(pintCapMatches(shown, 6, signals)).toEqual({ cap: 6, priced: 1, unknown: 1 });
     });
 
-    it.each([[6.5, "£6.50"], [9.5, "£9.50"], [4.5, "£4.50"]] as const)("prints the applied £%s cap rather than a nearby preset", (cap, figure) => {
+    it.each([[6.5, "£6.50"], [9.5, "£9.50"], [10, "£10.00"], [4.5, "£4.50"]] as const)("prints the applied £%s cap rather than a nearby preset", (cap, figure) => {
       const matches = defined(pintCapMatches([under, atCap, over, unknown], cap) ?? undefined);
       expect(pintCapMatchLines(matches).priced).toContainEqual({ figure });
     });

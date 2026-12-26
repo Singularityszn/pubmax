@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { buildOnce } from "./buildOnce";
 
 /**
  * Rebuild the venue detail index from this tree before any worker reads it.
@@ -8,13 +8,13 @@ import { execFileSync } from "node:child_process";
  * validate-data then fails its parity check against the committed pint
  * dataset. Building them only "when missing" kept that stale pair, and a
  * worker that did build them raced the workers reading them. `--details-only`
- * writes just these two files (about a second), never a committed map pack,
- * and it runs after the places enrichment it reads.
+ * writes just these two files, never a committed map pack, and it runs after the
+ * places enrichment it reads. buildOnce keeps the pair only while nothing it came from changed.
  */
 export default function prepareVenueDetailIndex(): void {
-  execFileSync(process.execPath, ["scripts/build_slim_index.mjs", "--details-only"], {
-    cwd: process.cwd(),
-    env: { ...process.env, DEPLOYMENT_VERSION: "local" },
-    stdio: "pipe",
-  });
+  buildOnce(
+    ["scripts/build_slim_index.mjs", "--details-only"],
+    ["data/generated/venue_detail_index.json", "data/generated/venue_details.jsonl"],
+    { DEPLOYMENT_VERSION: "local" },
+  );
 }

@@ -9,7 +9,7 @@ import type { Venue } from "@/lib/venues";
 export function useMapQueryResults({ canvasVenues, filteredVenues, maxPrice, settled, failed, venueSignals = null }: {
   canvasVenues: readonly Venue[];
   filteredVenues: readonly Venue[];
-  maxPrice: number;
+  maxPrice: number | null;
   settled: boolean;
   failed: boolean;
   venueSignals?: PintCapSignals | null;

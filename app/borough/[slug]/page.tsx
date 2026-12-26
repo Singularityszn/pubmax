@@ -1,4 +1,4 @@
-import BoroughRound from "./BoroughRound";
+import BoroughRound, { boroughRounds, roundHeadline } from "./BoroughRound";
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { appPageTitle } from "@/lib/brandNaming";
@@ -36,6 +36,7 @@ import BoroughPubList from "./BoroughPubList";
 import { packBoroughPubRows } from "./boroughPubRowPack";
 import { boroughDirectoryEntry, boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
+import BoroughPintDeals from "./BoroughPintDeals";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
@@ -154,8 +155,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : `Pubs in ${name}`;
   const cardTitle = appPageTitle(title);
   const count = `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} in ${name}`;
+  const round = roundHeadline(boroughRounds(pubs), cheapest?.venueId);
   const description = cheapest
-    ? `${boroughAnswer(name, cheapest).text} Compare ${count} and plan a pub crawl.`
+    ? `${boroughAnswer(name, cheapest).text} ${round ?? `Compare ${count} and plan a pub crawl.`}`
     : `${count} on the map. Plan a crawl through the area on PUBMAXX.`;
 
   return {
@@ -239,10 +241,19 @@ export default async function BoroughPage({ params }: PageProps) {
     boroughSlug,
     freshAreaNews(areaNewsRead.entries),
   ).slice(0, NEW_ROUND_HERE_CAP) : [];
+  const rounds = boroughRounds(pubs);
+  const headline = roundHeadline(rounds, ourCheapestPint?.venueId);
   const faq = faqItems(factStats, {
     monthYear: formatMonthYear(observedAt),
     year: String(observedAt.getFullYear()),
   });
+  if (rounds) {
+    const { first, total } = rounds;
+    faq.push({
+      question: `How much is a round for five in ${name}?`,
+      answer: `Five pints of ${first.drink} at ${first.pub.name} would cost ${total} at the listed price.`,
+    });
+  }
   // Every pub, cheapest first. Each entry uses its canonical venue URL (/pubs/{id}).
   const jsonLdGraph = pricedLandingJsonLd({
     breadcrumb: [
@@ -269,7 +280,7 @@ export default async function BoroughPage({ params }: PageProps) {
       <SiteNav active="borough" />
 
       <BoroughScreen
-        kicker={name}
+        kicker={name === "City of London" ? name : `Borough guide · ${name}`}
         title={answer ? `Cheapest pints in ${name}` : `Pubs in ${name}.`}
         titleId="boroughHeading"
         lede={
@@ -278,6 +289,7 @@ export default async function BoroughPage({ params }: PageProps) {
               {answer && ourCheapestPint && <>
                 <CheapestAnswerText answer={answer} venueHref={venueMapUrl(ourCheapestPint.venueId)} />{" "}
               </>}
+              {headline && <><a href="#boroughRoundTitle">{headline}</a>{" "}</>}
               {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
             </>
           ) : undefined
@@ -319,7 +331,7 @@ export default async function BoroughPage({ params }: PageProps) {
         )}
 
         <BoroughPhoto borough={name} />
-        <BoroughRound pubs={pubs} comparison={comparison} />
+        <BoroughRound rounds={rounds} comparison={comparison} />
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
 
@@ -331,6 +343,8 @@ export default async function BoroughPage({ params }: PageProps) {
             headingId="boroughAreaNewsHeading"
           />
         ) : null}
+
+        <BoroughPintDeals name={name} now={new Date().getTime()} />
 
         {menus.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughMenusHeading">

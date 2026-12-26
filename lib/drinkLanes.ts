@@ -13,7 +13,7 @@ import {
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
 import { TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
-import { readMapSearchView, withoutSearchDrinkWords, type MapSearchView } from "@/lib/mapSearchView";
+import { pintQuestion, readMapSearchView, withoutSearchDrinkWords, type MapSearchView } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
 // A drink LANE is one drink the map can be put under, and this module owns the
@@ -184,9 +184,13 @@ export function applyDrinkLane(
 
 /** A specific pint replaces the previous style and any drink named in search. */
 export function filtersForPintBrand(current: Filters, drinkBrand: string): Filters {
+  const view = readMapSearchView(current.query);
+  const query = view.area && searchChoosesPint(view)
+    ? pintQuestion(view, BEERS.find((beer) => beer.id === drinkBrand)?.label ?? "pint")
+    : withoutSearchDrinkWords(current.query);
   return {
     ...applyDrinkLane(current, DEFAULT_DRINK_LANE, { clearRefinements: true }),
-    query: withoutSearchDrinkWords(current.query),
+    query,
     drinkCategory: DEFAULT_DRINK_LANE,
     drinkBrand,
   };
@@ -215,7 +219,7 @@ export function drinkSelectionChanged(current: Filters, next: Filters): boolean 
 
 /** Both "Neck Oil" and "cheapest pint" choose their own prices over a saved pint. */
 function searchChoosesPint(view: MapSearchView): boolean {
-  return view.beer !== null || view.anyPint;
+  return view.beer !== null || view.anyPint || Boolean(view.style);
 }
 
 /**
