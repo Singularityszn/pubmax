@@ -7,9 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
-import { authedActionFetch } from "@/lib/authedFetch";
-import { readMapFixOutcomes, readMapFixSeenAt, unseenMapFixCount } from "@/lib/mapFixOutcomes";
-import { discardBody } from "@/lib/responseBody";
+import { readMapFixSeenAt, unseenMapFixCount } from "@/lib/mapFixOutcomes";
+import { heldBellAnswer, readBellAnswer, type BellAnswer } from "@/lib/notificationBellRead";
 import { normalizeHandle } from "@/lib/profileHandle";
 import { ACTIVITY_REFRESH_EVENT } from "@/lib/notifications";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -18,6 +17,17 @@ import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 
 const HANDLE_KEY = "pubmax_handle";
 const POLL_MS = 60_000;
+
+type BellCount = { userId: string; handle: string; count: number; invites: number };
+
+function countFor(userId: string, handle: string, answer: BellAnswer): BellCount {
+  return {
+    userId,
+    handle,
+    count: answer.unread + unseenMapFixCount(answer.mapFixes, readMapFixSeenAt(userId)),
+    invites: answer.invites,
+  };
+}
 
 function readHandle(): string {
   return normalizeHandle(safeLocalStorage()?.getItem(HANDLE_KEY) ?? "");
@@ -29,14 +39,9 @@ export default function NotificationBell(): React.JSX.Element | null {
   const userId = user?.id;
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const [handle, setHandle] = useState("");
-  const [unreadResult, setUnreadResult] = useState<{
-    userId: string;
-    handle: string;
-    count: number;
-    invites: number;
-  } | null>(null);
+  const [unreadResult, setUnreadResult] = useState<BellCount | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const lastAnswerRef = useRef<{ userId: string; handle: string; count: number; invites: number } | null>(null);
+  const lastAnswerRef = useRef<BellCount | null>(null);
 
   useEffect(() => {
     if (!socialFriendsLaunchEnabled) return;
@@ -73,22 +78,9 @@ export default function NotificationBell(): React.JSX.Element | null {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const res = await authedActionFetch(`/api/notifications?handle=${encodeURIComponent(h)}`, {
-        signal: controller.signal,
-      }, { requiresIdentity: true });
-      if (!res.ok) {
-        discardBody(res);
-        return;
-      }
-      const body = (await res.json()) as { unread?: number; mapFixes?: unknown; mapFixesComplete?: unknown; crewInvitations?: unknown };
-      if (controller.signal.aborted || abortRef.current !== controller) return;
-      const unreadFixes = unseenMapFixCount(readMapFixOutcomes(body.mapFixes, body.mapFixesComplete).outcomes, readMapFixSeenAt(userId));
-      const answer = {
-        userId,
-        handle: h,
-        count: (typeof body.unread === "number" ? body.unread : 0) + unreadFixes,
-        invites: Array.isArray(body.crewInvitations) ? body.crewInvitations.length : 0,
-      };
+      const read = await readBellAnswer(userId, h, controller.signal);
+      if (!read || controller.signal.aborted || abortRef.current !== controller) return;
+      const answer = countFor(userId, h, read);
       const last = lastAnswerRef.current;
       lastAnswerRef.current = answer;
       setUnreadResult(answer);
@@ -112,7 +104,14 @@ export default function NotificationBell(): React.JSX.Element | null {
       return;
     }
     if (!effectiveHandle) return;
-    return subscribeVisiblePolling(() => void refresh(), POLL_MS, () => abortRef.current?.abort());
+    // A held answer is the baseline, not news, so showing it announces nothing.
+    const held = heldBellAnswer(userId, effectiveHandle);
+    if (held) {
+      const answer = countFor(userId, effectiveHandle, held.answer);
+      lastAnswerRef.current = answer;
+      void Promise.resolve().then(() => setUnreadResult(answer));
+    }
+    return subscribeVisiblePolling(() => void refresh(), POLL_MS, () => abortRef.current?.abort(), held?.ageMs);
   }, [effectiveHandle, refresh, socialFriendsLaunchEnabled, userId]);
 
   // A signed-out visitor has no activity to read, so the bell is not drawn for
