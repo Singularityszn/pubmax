@@ -14,10 +14,10 @@ import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const mode = process.argv[2] ?? "plan";
-// CI splits the two Plan phases over its two Supabase jobs so neither is the
-// long pole: "--plan-production" is the production phase alone and
-// "--reliability-onboarding" adds the next dev onboarding phase to the smoke.
-const modes = new Set(["plan", "--plan-production", "--reliability-onboarding", "--shortlist", "--perf-budget", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
+// CI gives each phase its own Supabase job so none is the long pole:
+// "--plan-production" is the production phase alone and "--plan-onboarding" is
+// the next dev onboarding phase, which needs no production build.
+const modes = new Set(["plan", "--plan-production", "--plan-onboarding", "--shortlist", "--perf-budget", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
 // "--plan-production --shard=1/2" runs one share of the production phase. Each
 // share has its own Supabase and its own build.
 const shard = process.argv[3];
@@ -27,9 +27,9 @@ if (process.argv.length > 4 || !modes.has(mode)
 }
 const shortlistOnly = mode === "--shortlist";
 const planJourneys = mode === "plan" || mode === "--plan-production";
-const onboardingJourneys = mode === "plan" || mode === "--reliability-onboarding";
+const onboardingJourneys = mode === "plan" || mode === "--plan-onboarding";
 // These modes serve next dev or no app at all. Every other mode serves a production build.
-const productionBuild = !["--social-open", "--perf-setup-check"].includes(mode);
+const productionBuild = !["--plan-onboarding", "--social-open", "--perf-setup-check"].includes(mode);
 const dockerHost = process.env.DOCKER_HOST;
 if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !existsSync(dockerHost.slice(7))
   || ["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"].some((key) => process.env[key]?.trim())) {
@@ -165,7 +165,7 @@ async function copyCommittedMigrations(workdir) {
 
 async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
-  const outsideRepo = /^--(?:perf-|cwv-|reliability(?:-onboarding)?$)/.test(mode);
+  const outsideRepo = /^--(?:perf-|cwv-|(?:reliability|plan-onboarding)$)/.test(mode);
   const workdir = mkdtempSync(join(outsideRepo ? tmpdir() : ROOT, ".plan-auth-"));
   const dist = `.next-${projectId}`;
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
@@ -240,7 +240,7 @@ async function runDisposableProject(shortlistProject) {
       "test", ...specs, "--grep", grep,
       "--project=chromium", "--workers=1", planJourneys || onboardingJourneys ? "--trace=retain-on-failure" : "--trace=off",
     ], { env: { ...env, ...overrides } });
-    if (mode === "--reliability" || mode === "--reliability-onboarding") {
+    if (mode === "--reliability") {
       await command(process.execPath, [
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "--config=playwright.reliability.config.ts",
       ], { env });

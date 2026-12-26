@@ -477,11 +477,21 @@ jobs:
           retention-days: 1
 
   reliability-smoke:
-    name: Local Supabase dogfood smoke
+    name: Local Supabase dogfood ${{ matrix.phase }}
     needs: [queue-proof]
     if: *full-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The onboarding journeys run on next dev and need no production build, so
+    # they do not wait for the one the smoke needs.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - phase: smoke
+            mode: --reliability
+          - phase: onboarding
+            mode: --plan-onboarding
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
@@ -536,16 +546,14 @@ jobs:
       - name: Check Chrome
         if: steps.scope.outputs.scope != 'docs'
         run: google-chrome --version
-      # The Plan onboarding journeys on next dev run here, after the smoke,
-      # so this job and Local Supabase Plan journeys finish near each other.
-      - name: Run local production journeys, API contracts and onboarding journeys
+      - name: Run local production journeys and API contracts, or onboarding journeys
         if: steps.scope.outputs.scope != 'docs'
-        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --reliability-onboarding
+        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs ${{ matrix.mode }}
       - name: Upload failure evidence
         if: failure() && steps.scope.outputs.scope != 'docs'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reliability-smoke-${{ github.run_id }}
+          name: reliability-${{ matrix.phase }}-${{ github.run_id }}
           path: |
             test-results/reliability
             test-results/plan-auth/onboarding
