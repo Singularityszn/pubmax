@@ -222,7 +222,13 @@ describe("comparison request lifecycle", () => {
       expect(url.pathname).toBe("/api/venue-search");
       expect(url.searchParams.get("scope")).toBe("pub-comparison");
       expect(url.searchParams.get("q")).toBe("Crown Sutton");
-      await reply(search, { status: "ready", venues: [{ id: "venue-c", name: "The Crown", area: "Sutton" }] });
+      await reply(search, { status: "ready", venues: [
+        { id: "venue-ie-n77", name: "The Crown", area: "Dublin" },
+        { id: "venue-c", name: "The Crown", area: "Sutton" },
+      ] });
+      const results = container.querySelector('ul[aria-label="Pub search results"]')!;
+      expect(results.textContent).toContain("Prices in euros");
+      expect(results.querySelectorAll("button")).toHaveLength(1);
       await click("Add The Crown, Sutton");
       expect(container.querySelector('ul[aria-label="Selected pubs"]')?.textContent).toContain("The Crown, Sutton");
       expect(new URL(latest().url, "https://pubmaxxing.com").searchParams.get("venues"))

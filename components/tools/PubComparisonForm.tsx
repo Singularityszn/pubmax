@@ -229,11 +229,20 @@ function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAd
       {query.trim().length >= 2 ? <div aria-live="polite">
         {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
           : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
-            {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
-              disabled={selected.some((row) => row.id === hit.id)}
-              onClick={() => { onAdd(hit); setQuery(""); }}>
-              Add {hit.name}{hit.area ? `, ${hit.area}` : ""}
-            </Button></li>)}
+            {visibleSearch.hits.map((hit) => {
+              const currency = currencyForVenueId(hit.id);
+              const label = hit.area ? `${hit.name}, ${hit.area}` : hit.name;
+              if (selected[0] && currencyForVenueId(selected[0].id) !== currency) {
+                return <li key={hit.id}>{label}
+                  <p className="pubComparisonMeta">Prices in {currency === "EUR" ? "euros" : "pounds"}. Choose pubs that use the same currency.</p>
+                </li>;
+              }
+              return <li key={hit.id}><Button variant="secondary" type="button"
+                disabled={selected.some((row) => row.id === hit.id)}
+                onClick={() => { onAdd(hit); setQuery(""); }}>
+                Add {label}
+              </Button></li>;
+            })}
           </ul>}
       </div> : null}
     </> : null}
@@ -460,10 +469,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     <form ref={form} className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
       <PubChooser selected={selected} catalogue={currentCatalogue} request={request} prices={prices} noListedDrinks={noListedDrinks}
         onAdd={(hit) => changeInputs(() => {
-          if (selected.length && currencyForVenueId(hit.id) !== currency) {
-            setError("Choose pubs that use the same currency.");
-            return;
-          }
           setInitialMenu(null);
           setSelected((rows) => [...rows, hit]);
         })}
