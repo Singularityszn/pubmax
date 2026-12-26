@@ -575,7 +575,9 @@ for each route. The score answers one question: did this change make the page sl
 - **On a pull request** that changes what a browser downloads, `speed-score.yml` builds
   the branch and its base with the keyless browser-test environment, serves both on one
   runner and takes turns between them. One job scores all four pages, so each side is built
-  once. It measures a slowdown larger than the noise twice before it fails.
+  once, both at the same time. It stops after two runs a side when the third cannot change
+  the answer: the median of three never leaves the range of the first two. It measures a
+  slowdown larger than the noise twice before it fails.
 - **After a production deploy**, `prod-smoke.yml` scores the live site and compares it with
   the last score this repository recorded (the `speed-score-live-*` artifacts, kept
   90 days). It writes a warning for a drop larger than `LIVE_NOISE` and never fails the
