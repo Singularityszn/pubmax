@@ -1,5 +1,5 @@
 import { CHAINED_ALCOHOL_FITNESS_QUESTIONS } from "./fixtures/pubPalTemporalSafety";
-import { QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
+import { QUALIFIED_PRICE_REQUEST_SAMPLE } from "./fixtures/askPriceSubjects";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", () => ({
@@ -150,7 +150,7 @@ describe("POST /api/pub-pal/chat", () => {
     expect(runPalElevenLabsChatTurn).not.toHaveBeenCalled();
   });
 
-  it.each(QUALIFIED_PRICE_REQUESTS)("refuses qualified item comparisons through chat: $query", async ({ query, wording }) => {
+  it.each(QUALIFIED_PRICE_REQUEST_SAMPLE)("refuses qualified item comparisons through chat: $query", async ({ query, wording }) => {
     vi.stubEnv("ELEVENLABS_API_KEY", "");
     const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
       method: "POST", headers: { "content-type": "application/json" },

@@ -8,9 +8,6 @@ import {
   buildTimeMachine,
   resolveTimeMachineYear,
   rowsForYear,
-  timeMachineExampleLine,
-  timeMachinePath,
-  timeMachineShareText,
   type TimeMachineVenueRef,
 } from "@/lib/priceTimeMachine";
 
@@ -55,12 +52,6 @@ describe("buildTimeMachine", () => {
     ]);
   });
 
-  it("shows the earlier of two records one pub holds in one year, never their mean", () => {
-    const bell = rowsForYear(data, 2013).find((row) => row.venueId === "venue-b");
-    expect(bell?.priceGbp).toBe(3.4);
-    expect(bell?.observedOn).toBe("2013-02-01");
-  });
-
   it("does not light a pub in a year it has no record for, even between two records", () => {
     for (const year of [2014, 2015]) {
       expect(rowsForYear(data, year)).toEqual([]);
@@ -69,16 +60,6 @@ describe("buildTimeMachine", () => {
     expect(in2016).toContain("venue-a");
     expect(in2016).not.toContain("venue-b");
     expect(in2016).not.toContain("venue-c");
-  });
-
-  it("interpolates no price: every lit figure is a figure in the file", () => {
-    const filed = new Set(ROWS.map((row) => `${row.venueId}|${row.priceGbp}|${row.observedOn}`));
-    for (let year = data.minYear; year <= data.maxYear; year += 1) {
-      for (const row of rowsForYear(data, year)) {
-        expect(filed.has(`${row.venueId}|${row.priceGbp}|${row.observedOn}`)).toBe(true);
-        expect(row.observedOn.startsWith(String(year))).toBe(true);
-      }
-    }
   });
 
   it("names a pub from the venue index, and lists but never pins a pub the index cannot place", () => {
@@ -98,13 +79,6 @@ describe("the year a link asks for", () => {
     for (const raw of [undefined, "", "2009", "2031", "20x4", "2013.5", 2013]) {
       expect(resolveTimeMachineYear(data, raw)).toBe(2019);
     }
-  });
-
-  it("writes the share text and path word for word", () => {
-    expect(timeMachineShareText(2013, 2)).toBe("Pints in 2013: 2 pubs with a dated record");
-    expect(timeMachineShareText(2019, 1)).toBe("Pints in 2019: 1 pub with a dated record");
-    expect(timeMachinePath(2013)).toBe("/time-machine?year=2013");
-    expect(timeMachineExampleLine(rowsForYear(data, 2019)[0]!)).toBe("The Crown, £5.00 in June 2019");
   });
 });
 

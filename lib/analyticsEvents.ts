@@ -1036,7 +1036,7 @@ export function planAccountProp(signedIn: boolean): "guest" | "signed_in" {
   return signedIn ? "signed_in" : "guest";
 }
 
-export function isKnownEvent(name: string): name is AnalyticsEventName {
+function isKnownEvent(name: string): name is AnalyticsEventName {
   return Object.prototype.hasOwnProperty.call(ANALYTICS_EVENTS, name);
 }
 

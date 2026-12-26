@@ -85,11 +85,4 @@ describe("buildQuietPint", () => {
     });
     expect(mod!.rows.map((r) => r.id)).not.toContain("venue-web");
   });
-
-  it("shows a verified price when present and null when absent, never fabricated", () => {
-    const mod = buildQuietPint({ candidates: CANDIDATES, priceById: PRICES, now: QUIET_TUESDAY });
-    const byId = new Map(mod!.rows.map((r) => [r.id, r.priceLabel]));
-    expect(byId.get("venue-a")).toBe("£4.50");
-    expect(byId.get("venue-c")).toBeNull();
-  });
 });

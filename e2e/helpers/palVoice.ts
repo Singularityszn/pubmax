@@ -72,7 +72,7 @@ export async function openPalForVoiceTest(
   const identityReady = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/identity/handle/current" && response.status() === 200,
   );
-  await page.reload();
+  await page.goto(mapOnly ? "/map" : "/today");
   await identityReady;
   if (mapOnly) {
     await page.evaluate((savedPal) => localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal)), pal);

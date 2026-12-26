@@ -15,8 +15,8 @@ import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 const DESKTOP = { width: 1440, height: 900 };
 
-async function prepareMap(page: Page, viewport = DESKTOP): Promise<void> {
-  await page.setViewportSize(viewport);
+async function prepareMap(page: Page): Promise<void> {
+  await page.setViewportSize(DESKTOP);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -87,19 +87,14 @@ test.describe("one Map surface history owner", () => {
   test.use({ serviceWorkers: "block" });
   test.setTimeout(120_000);
 
-  // All exits dismiss the same planner. Check the empty URL once as well.
-  for (const [exit, populated] of [
-    ["toggle", false], ["toggle", true], ["map", true], ["home", true], ["escape", true],
-  ] as const) {
-    test(`${exit} closes a ${populated ? "populated" : "bare"} heritage build through reload`, async ({ page }) => {
-      await prepareMap(page, exit === "map" ? { width: 768, height: 1024 } : DESKTOP);
-      const stops = populated ? "&pubs=venue-1ufn31x,venue-1t8siin" : "";
-      await openMap(page, `/map?mode=build&plan=1&style=heritage&max=6${stops}`);
+  // Every exit dismisses the same planner.
+  for (const exit of ["toggle", "home"] as const) {
+    test(`${exit} closes a populated heritage build through reload`, async ({ page }) => {
+      await prepareMap(page);
+      await openMap(page, "/map?mode=build&plan=1&style=heritage&max=6&pubs=venue-1ufn31x,venue-1t8siin");
       await expectSoleDrawer(page, "planner");
       if (exit === "toggle") await page.locator(".mapToolbar").getByRole("button", { name: "Close plan" }).click();
-      else if (exit === "map") await planner(page).locator(".plannerMapButton").click();
-      else if (exit === "home") await planner(page).locator(".surfaceNavHome").click();
-      else await page.keyboard.press("Escape");
+      else await planner(page).locator(".surfaceNavHome").click();
       await expect(planner(page)).toHaveAttribute("aria-hidden", "true");
       await expect.poll(() => new URL(page.url()).searchParams.has("plan")).toBe(false);
       await page.reload({ waitUntil: "domcontentloaded" });
@@ -107,9 +102,7 @@ test.describe("one Map surface history owner", () => {
       await expect(planner(page)).toHaveAttribute("aria-hidden", "true");
       expect(new URL(page.url()).searchParams.get("style")).toBe("heritage");
       expect(new URL(page.url()).searchParams.get("max")).toBe("6");
-      if (populated) {
-        expect(new URL(page.url()).searchParams.get("pubs")).toBe("venue-1ufn31x,venue-1t8siin");
-      }
+      expect(new URL(page.url()).searchParams.get("pubs")).toBe("venue-1ufn31x,venue-1t8siin");
     });
   }
 

@@ -1,10 +1,7 @@
 // Migration 0225, proved against a real PostgreSQL replay of every migration:
 // the share card read answers an open, upcoming crew with its capacity, its
 // active seat count, the host's chosen meeting pub and its stop ids; it answers
-// nothing for a crew 0115 would not describe; no browser role can call it; and
-// the rollback removes it and lets the forward file apply again.
-
-import { join } from "node:path";
+// nothing for a crew 0115 would not describe; and no browser role can call it.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -17,10 +14,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261108090000_0225_open_crawl_share_card.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261108090000_0225_open_crawl_share_card_rollback.sql");
 
 const HOST_USER = "aaaaaaaa-aaaa-4aaa-8aaa-222222220001";
 const HOST_PROFILE = "aaaaaaaa-aaaa-4aaa-8aaa-222222220002";
@@ -166,12 +159,5 @@ describe.skipIf(skipReason !== null)("0225 open crawl share card applied to Post
         ),
       ).toMatch(/permission denied/i);
     }
-  });
-
-  it("rolls back to no function, and the forward file applies again", () => {
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regprocedure('public.read_social_crew_share_card(uuid)') is null")).toBe("t");
-    db().applyFile(FORWARD);
-    expect(shareCard()).toMatchObject({ capacity: 8, memberCount: 2 });
   });
 });

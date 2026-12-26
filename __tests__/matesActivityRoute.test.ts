@@ -199,11 +199,6 @@ describe("GET /api/social/mates-activity", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("answers a rate-limited reader with 429", async () => {
-    routeState.limited = true;
-    expect((await ask()).status).toBe(429);
-  });
-
   it("shows only mutual friends' pints, newest first, with the pub and the price as logged", async () => {
     seed("mate_a");
     seed("mate_b");

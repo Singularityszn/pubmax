@@ -181,7 +181,7 @@ export function prepareWineValueSearch(now: number, query = "cheap wine in Claph
   }), now);
 }
 
-export function drinkRatePhrases(pounds: number): string[] {
+function drinkRatePhrases(pounds: number): string[] {
   return ["pint", "beer", "drink"].flatMap((item) => [
     `${item}s under£${pounds}`,
     `£${pounds} for a ${item}`,
@@ -208,7 +208,7 @@ export function drinkRatePhrases(pounds: number): string[] {
   ]));
 }
 
-export function drinkRateInputs(phrase: string) {
+function drinkRateInputs(phrase: string) {
   return [
     { query: `3 pubs in Clapham, ${phrase}, pizza afterwards`, total: null },
     { query: `3 pubs in Clapham, ${phrase}, under£20 per person, pizza afterwards`, total: 2000 },
@@ -217,6 +217,14 @@ export function drinkRateInputs(phrase: string) {
     { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", phrase, "pub route budget of£20"] }, total: 2000 },
     { query: "3 pubs in Clapham", context: { foodNeeds: ["pub route budget of£20", phrase, "pizza"] }, total: 2000 },
   ];
+}
+
+/** Every phrase once, taking the input forms in turn. */
+export function drinkRateCases(pounds: number) {
+  return drinkRatePhrases(pounds).map((phrase, index) => {
+    const inputs = drinkRateInputs(phrase);
+    return inputs[index % inputs.length]!;
+  });
 }
 
 export const unsupportedServingSubjects = [

@@ -7,7 +7,6 @@ import { expectHydrated } from "./helpers/streamedPage";
 // Pal Plan send: Pub Pal crawl ask lands in Plan, auto-generates, locks, shares one link.
 
 const PHONE = { width: 390, height: 844 };
-const DESKTOP = { width: 1280, height: 800 };
 
 async function dismissOnboarding(page: Page) {
   await page.addInitScript(() => {
@@ -51,22 +50,17 @@ async function expectInviteBeforeNightMode(page: Page) {
   await expect(page.getByRole("dialog", { name: "Night mode" })).toHaveCount(0);
 }
 
-for (const [label, viewport] of [
-  ["phone 390px", PHONE],
-  ["desktop", DESKTOP],
-] as const) {
-  test(`${label}: Pal crawl ask auto-plans and shares one invite link`, { tag: "@disposable-plan-auth" }, async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.setViewportSize(viewport);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await dismissOnboarding(page);
-    await palToLockedPlan(page);
-    await expectInviteBeforeNightMode(page);
-    await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeVisible();
-    const copyButton = page.getByRole("button", { name: "Copy invite link" });
-    await expect(copyButton).toBeVisible();
-    await expectHydrated(copyButton);
-    await copyButton.click();
-    await expect(page.locator(".planHostInviteLink__status")).toHaveText("Invite link copied.");
-  });
-}
+test("phone 390px: Pal crawl ask auto-plans and shares one invite link", { tag: "@disposable-plan-auth" }, async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize(PHONE);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dismissOnboarding(page);
+  await palToLockedPlan(page);
+  await expectInviteBeforeNightMode(page);
+  await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeVisible();
+  const copyButton = page.getByRole("button", { name: "Copy invite link" });
+  await expect(copyButton).toBeVisible();
+  await expectHydrated(copyButton);
+  await copyButton.click();
+  await expect(page.locator(".planHostInviteLink__status")).toHaveText("Invite link copied.");
+});

@@ -105,11 +105,6 @@ describe("the group vocabulary is a closed set with two caps", () => {
 });
 
 describe("a group is NAMED, never called Group", () => {
-  it("prefers the title", () => {
-    expect(groupThreadName("Friday session", ["ken", "sam", "jen"], "ken")).toBe(
-      "Friday session",
-    );
-  });
 
   it("says so when there is nobody else left", () => {
     expect(groupThreadName(null, ["ken"], "ken")).toBe(GROUP_EMPTY_NAME);

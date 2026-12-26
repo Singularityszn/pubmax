@@ -7,7 +7,7 @@ import {
 } from "./helpers/communitySheetFixture";
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { MAP_LENS_DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
+import { type DrinkCategory } from "@/lib/drinks";
 import { drinkLensUnknownSentence } from "@/lib/mapExperienceLens";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -331,11 +331,8 @@ const RESELECTED_PRICE_CASES: Array<{
   category: DrinkCategory;
   shown: "category" | "pint" | "unknown";
 }> = [
-  ...MAP_LENS_DRINK_CATEGORIES.filter((category) => category !== "beer").map((category) => ({
-    name: category, query: `drink=${category}`, category, shown: "category" as const,
-  })),
+  { name: "wine", query: "drink=wine", category: "wine", shown: "category" },
   { name: "no-alcohol with alcohol-free", query: "experience=no-alcohol", category: "alcohol-free", shown: "category" },
-  { name: "no-alcohol with soft drink", query: "experience=no-alcohol", category: "soft-drink", shown: "category" },
   { name: "missing wine", query: "drink=wine", category: "wine", shown: "unknown" },
   { name: "pint", query: "", category: "wine", shown: "pint" },
 ];

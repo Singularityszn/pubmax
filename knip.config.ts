@@ -64,8 +64,6 @@ const config: KnipConfig = {
     // tracing what it imports: the judgment leaf it calls is reached from here
     // and nowhere else, and an ignore would report that leaf as dead.
     "scripts/harvest/uk-prices/record-judgment-fixtures.mjs",
-    // Standalone disposable Plan browser proof; traces its database helper too.
-    "scripts/e2e/run-disposable-plan-browser.mjs",
     // run-disposable-plan-auth.mjs --perf-ab spawns this script by path.
     "scripts/perf-ab.mjs",
     // Selected by run-disposable-plan-auth.mjs --reliability.

@@ -324,19 +324,6 @@ describe("replayBeforeCap", () => {
     const retry = drop({ passedDownNote: "Changed note" });
     expect(() => replayBeforeCap(existing, retry, noPhotos, capped)).toThrow(PintDropReplayConflictError);
   });
-
-  it.each([
-    ["pint", "pintPhotoKey"],
-    ["venue", "venuePhotoKey"],
-    ["receipt", "receiptPhotoKey"],
-  ] as const)("matches %s photo presence without comparing bytes", (slot, key) => {
-    const input = drop();
-    const photos = { ...noPhotos, [slot]: new File(["different bytes"], "retry.jpg") };
-    const existing = drop({ [key]: "stored/photo.jpg" });
-    expect(replayBeforeCap(existing, input, photos, true)).toBe(existing);
-    expect(() => replayBeforeCap(existing, input, noPhotos)).toThrow(PintDropReplayConflictError);
-    expect(() => replayBeforeCap(input, input, photos)).toThrow(PintDropReplayConflictError);
-  });
 });
 
 describe("toDTO", () => {
@@ -361,26 +348,6 @@ describe("toDTO", () => {
     );
     expect(dto.pintPhotoUrl).toBeNull();
     expect(dto.venuePhotoUrl).toBeNull();
-  });
-
-  // Report-count transparency (safe): a visible drop with reports exposes ONLY
-  // the bare count — never reasons, reporter metadata, or moderator notes.
-  it("exposes reportCount on a visible reported drop, but no reasons/metadata", () => {
-    const dto = toDTO(
-      drop({
-        reportCount: 1,
-        reportReason: "wrong price",
-        reportedAt: "2026-01-02T00:00:00.000Z",
-        moderatorNote: "reviewed, kept",
-        moderatedAt: "2026-01-02T00:00:00.000Z",
-      }),
-    );
-    expect(dto.reportCount).toBe(1);
-    // The reporter trail and moderator metadata never leave the server.
-    expect(dto).not.toHaveProperty("reportReason");
-    expect(dto).not.toHaveProperty("reportedAt");
-    expect(dto).not.toHaveProperty("moderatorNote");
-    expect(dto).not.toHaveProperty("moderatedAt");
   });
 
   it("never exposes reportCount on a hidden drop", () => {

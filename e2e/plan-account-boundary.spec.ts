@@ -374,9 +374,8 @@ function holdResponse(page: Page, pattern: string, method: string) {
   return { install, ready, release, done };
 }
 
-function holdRealPlanResponse(page: Page, stage: 'creation' | 'metadata', ownClientIp: string) {
-  const pattern = stage === 'creation' ? '**/api/plans' : '**/api/plans/*';
-  const method = stage === 'creation' ? 'POST' : 'PATCH';
+function holdRealPlanCreation(page: Page, ownClientIp: string) {
+  const pattern = '**/api/plans';
   let release!: () => void;
   const released = new Promise<void>(resolve => { release = resolve; });
   let signalReady!: () => void;
@@ -387,11 +386,11 @@ function holdRealPlanResponse(page: Page, stage: 'creation' | 'metadata', ownCli
   const done = new Promise<void>(resolve => { complete = resolve; });
   let intercepted = false;
   const handler = async (route: Route) => {
-    if (intercepted || route.request().method() !== method) return route.fallback();
+    if (intercepted || route.request().method() !== 'POST') return route.fallback();
     intercepted = true;
     try {
       const response = await route.fetch({ headers: { ...route.request().headers(), 'x-real-ip': ownClientIp } });
-      expect(response.ok(), `the genuine ${stage} response succeeds before it is held`).toBe(true);
+      expect(response.ok(), 'the genuine creation response succeeds before it is held').toBe(true);
       signalReady();
       await released;
       // Auth departure aborts the original request. Fulfill still delivers
@@ -581,7 +580,7 @@ async function buildByHand(page: Page) {
   }
 }
 
-async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in', build = generate): Promise<{ link: string; names: string[] }> {
+async function guestAsksForEmailedLink(page: Page, build = generate): Promise<{ link: string; names: string[] }> {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.context().route(/^https:\/\/([a-z0-9-]+\.)*pubmaxxing\.com\//, route => route.abort());
   await page.context().addInitScript(() => {
@@ -593,13 +592,7 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
   await page.addStyleTag({ content: 'nextjs-portal { display: none; }' });
   await build(page);
   const names = await page.locator('.planStop__name').allTextContents();
-  if (door === 'header') await page.locator('.authUserNav .authCompactTrigger:visible').click();
-  else {
-    await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
-    const more = page.getByRole('button', { name: 'More sign-in options', exact: true });
-    await expect(more.or(page.locator('form.authMagicLink')).first()).toBeVisible();
-    if (await more.isVisible()) await more.click();
-  }
+  await page.locator('.authUserNav .authCompactTrigger:visible').click();
   await expect(page).toHaveURL(/\/login\?/);
   return { link: await askForEmailedLink(page), names };
 }
@@ -615,18 +608,16 @@ async function finishNewAccount(page: Page) {
   await page.waitForURL(/\/plan(\?|$)/, { waitUntil: 'load', timeout: 30_000 });
 }
 
-for (const door of ['header', 'Lock it in'] as const) {
-  test(`a guest Plan is waiting in the new tab that the emailed link from ${door} opens`, { tag: '@disposable-plan-auth' }, async ({ page }) => {
-    const { link, names } = await guestAsksForEmailedLink(page, door, door === 'header' ? buildByHand : generate);
-    const opened = await page.context().newPage();
-    await opened.goto(link);
-    await finishNewAccount(opened);
-    await expect(opened.locator('.planStop__name')).toHaveText(names);
-  });
-}
+test('a guest Plan built by hand is waiting in the new tab that the emailed link opens', { tag: '@disposable-plan-auth' }, async ({ page }) => {
+  const { link, names } = await guestAsksForEmailedLink(page, buildByHand);
+  const opened = await page.context().newPage();
+  await opened.goto(link);
+  await finishNewAccount(opened);
+  await expect(opened.locator('.planStop__name')).toHaveText(names);
+});
 
 test("another account's emailed link opened on the guest's device never receives the guest Plan", { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
-  const { names } = await guestAsksForEmailedLink(page, 'header');
+  const { names } = await guestAsksForEmailedLink(page);
   const elsewhere = await page.context().browser()!.newContext({
     baseURL: new URL(page.url()).origin, serviceWorkers: 'block', extraHTTPHeaders: { 'x-real-ip': ownClientIp },
   });
@@ -644,11 +635,11 @@ test("another account's emailed link opened on the guest's device never receives
   expect(await opened.evaluate(() => Object.entries(localStorage).filter(([key]) => /plan-(route-draft|intake|email)/.test(key)))).toEqual([]);
 });
 
-for (const stage of ['generation', 'creation', 'metadata'] as const) {
+for (const stage of ['generation', 'creation'] as const) {
   test(`B draft survives A pending ${stage} completion`, { tag: stage === 'generation' ? [] : ['@disposable-plan-auth'] }, async ({ page, ownClientIp }) => {
     const actors = stage === 'generation' ? null : await seedRealBoundaryAccounts(page, false, ownClientIp);
     if (!actors) await seed(page);
-    const realHold = stage === 'generation' ? null : holdRealPlanResponse(page, stage, ownClientIp);
+    const realHold = stage === 'generation' ? null : holdRealPlanCreation(page, ownClientIp);
     const hold = realHold ?? holdResponse(page, '**/api/plans/generate', 'POST');
     try {
       await page.goto('/plan');

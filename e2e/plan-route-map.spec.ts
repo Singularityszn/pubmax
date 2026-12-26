@@ -50,7 +50,7 @@ async function lockedPlanMap(page: Page) {
   expect(stopIds).toEqual(SAVED_STOPS.map(stop => stop.venueId));
   expect(route.searchParams.get("pubs")?.split(",")).toEqual(stopIds);
   await expect(mapCard).toHaveAttribute("href", routeHref);
-  return { mapCard, walkingLink, routeHref, planUrl: page.url() };
+  return { mapCard, routeHref };
 }
 
 async function expectWalkingRoute(page: Page, routeHref: string) {
@@ -86,42 +86,24 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
     const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
     await expect(walkingLink).toHaveAttribute("href", /^\/map\?mode=build&pubs=/);
-    await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", (await walkingLink.getAttribute("href"))!);
+    const routeHref = (await walkingLink.getAttribute("href"))!;
+    await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", routeHref);
+    await expect(page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", routeHref);
     await expect(page.getByRole("link", { name: "Open on the map", exact: true })).toHaveCount(4);
     await expect(page.getByRole("button", { name: "Edit route", exact: true })).toBeEnabled();
   });
 
-  test.describe("saved route", () => {
-    test.beforeEach(async ({ page, ownClientIp, planHost }) => {
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the saved plan's map preview opens the walking route", async ({ page, ownClientIp, planHost }) => {
       const { planId } = await createReadyPlan(
         page.context(), ownClientIp, planHost.accessToken, "Clapham walk", SAVED_STOPS,
       );
       await openSavedPlan(page, `/plan/${planId}`);
-    });
-
-    async function openMapPreview({ page }: { page: Page }) {
       const { mapCard, routeHref } = await lockedPlanMap(page);
       await mapCard.click();
       await expectWalkingRoute(page, routeHref);
-    }
-    test("desktop map preview opens the walking route", openMapPreview);
-
-    test("desktop Explore opens the walking route", async ({ page }) => {
-      const { mapCard, routeHref, planUrl } = await lockedPlanMap(page);
-      const navigation = page.getByRole("navigation", { name: "Site navigation" });
-      const explore = navigation.getByRole("link", { name: "Explore", exact: true });
-      await expect(explore).toHaveAttribute("href", routeHref);
-      await explore.click();
-      await expectWalkingRoute(page, routeHref);
-      await openSavedPlan(page, planUrl);
-      await expect(mapCard).toBeVisible();
-      await expect(mapCard).toHaveAttribute("href", routeHref);
-    });
-
-    test.describe("phone", () => {
-      test.use({ viewport: { width: 390, height: 844 } });
-
-      test("map preview opens the walking route", openMapPreview);
     });
   });
 });

@@ -62,11 +62,15 @@ describe("historic pub identity markup", () => {
     expect(document).not.toContain('aria-label="Pint price"');
   });
 
-  it("describes only the verified Hammersmith Black Lion", async () => {
-    const { document, schema } = await historicSchema("black-lion");
+  it.each([
+    ["black-lion", "Black_Lion,_Hammersmith", "Black_Lion,_Kilburn"],
+    ["white-lion", "The_White_Lion,_Putney", "White_Lion,_Covent_Garden"],
+    ["the-old-pack-horse", "Old_Pack_Horse", "The_Old_Pack_Horse,_Chiswick"],
+  ])("describes only the verified %s", async (slug, article, namesake) => {
+    const { document, schema } = await historicSchema(slug);
     expect(schema["@type"]).toBe("LandmarksOrHistoricalBuildings");
-    expect(schema.sameAs).toEqual(["https://en.wikipedia.org/wiki/Black_Lion,_Hammersmith"]);
-    expect(document).not.toContain('href="https://en.wikipedia.org/wiki/Black_Lion,_Kilburn"');
-    expect(document).toContain('href="https://en.wikipedia.org/wiki/Black_Lion,_Hammersmith"');
+    expect(schema.sameAs).toEqual([`https://en.wikipedia.org/wiki/${article}`]);
+    expect(document).not.toContain(`href="https://en.wikipedia.org/wiki/${namesake}"`);
+    expect(document).toContain(`href="https://en.wikipedia.org/wiki/${article}"`);
   });
 });

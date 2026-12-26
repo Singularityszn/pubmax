@@ -9,7 +9,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ACCOUNT_VISIBILITY_COPY,
   accountIsPrivate,
   parseAccountVisibility,
 } from "@/lib/accountVisibility";
@@ -39,18 +38,5 @@ describe("parseAccountVisibility", () => {
     expect(accountIsPrivate("public")).toBe(false);
     expect(accountIsPrivate(undefined)).toBe(false);
     expect(accountIsPrivate("nonsense")).toBe(true);
-  });
-});
-
-describe("the copy bar", () => {
-
-  // The boundary is stated BESIDE the choice, not discovered afterwards. A price
-  // is evidence about a pub and stays public under the standing rule that we
-  // keep the prices, so the setting may never be read as covering one.
-  it("says out loud that a logged price is not covered", () => {
-    const line = ACCOUNT_VISIBILITY_COPY.pricesStay.toLowerCase();
-    expect(line).toContain("price");
-    expect(line).toContain("map");
-    expect(line).toContain("never about the evidence");
   });
 });

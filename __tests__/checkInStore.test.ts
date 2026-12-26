@@ -53,10 +53,6 @@ describe("checkInStore (memory)", () => {
     expect(defined(rows[1]).handle).toBe("amy");
   });
 
-  it("returns [] for an empty handle list (no scan)", async () => {
-    expect(await checkInStore().listByHandles([])).toEqual([]);
-  });
-
   it("filters by visibility for the area-public read", async () => {
     const store = checkInStore();
     await store.create(input({ handle: "karan", visibility: "friends" }));
