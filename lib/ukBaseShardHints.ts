@@ -1,7 +1,9 @@
+import "server-only";
+
 import { createHash } from "node:crypto";
 import { crc32 } from "node:zlib";
 
-import { parseUkBaseManifest, parseUkBaseShardForEntry } from "@/lib/ukBasePubs";
+import { parseUkBaseManifest, parseUkBaseShardForEntry, UK_BASE_SHARD_VERSION } from "@/lib/ukBasePubs";
 import type { ShardEntry } from "@/lib/slimShards";
 
 // SHA-256(manifest + payload) | CRC32 per cell | sorted (48-bit ID fingerprint, 16-bit cell).
@@ -17,15 +19,17 @@ function fingerprint(id: string): number {
   return createHash("sha256").update(id).digest().readUIntLE(0, 6);
 }
 
-/** Validate every published row and reject duplicate IDs before switching generations. */
-export function prepareUkBaseShardHints(manifestText: string, cells: string[]) {
+/** Only a complete generation with unique IDs can supply hints. */
+export function encodeUkBaseShardHints(manifestText: string, readCell: (url: string) => string) {
   const manifest = parseUkBaseManifest(JSON.parse(manifestText));
-  if (!manifest || manifest.shards.length !== cells.length) throw new Error("Invalid UK base manifest");
+  if (manifest?.version !== UK_BASE_SHARD_VERSION || !manifest.shards.length) {
+    throw new Error("Invalid UK base manifest");
+  }
   const seen = new Set<string>();
   const entries: Array<[number, number]> = [];
-  const checksums = Buffer.alloc(cells.length * 4);
-  cells.forEach((cell, index) => {
-    const shard = manifest.shards[index]!;
+  const checksums = Buffer.alloc(manifest.shards.length * 4);
+  manifest.shards.forEach((shard, index) => {
+    const cell = readCell(shard.url);
     const pubs = parseUkBaseShardForEntry(JSON.parse(cell), shard, manifest.estimateComputedAt);
     if (!pubs) throw new Error(`Invalid UK base shard ${shard.id}`);
     for (const { id } of pubs) {
@@ -41,7 +45,7 @@ export function prepareUkBaseShardHints(manifestText: string, cells: string[]) {
     table.writeUInt16LE(index, i * ENTRY_BYTES + 6);
   });
   const payload = Buffer.concat([checksums, table]);
-  return (publishedManifest: string) => Buffer.concat([digest(publishedManifest, payload), payload]);
+  return Buffer.concat([digest(manifestText, payload), payload]);
 }
 
 export function decodeUkBaseShardHints(manifest: { text: string; shards: ShardEntry[] }, file: Buffer) {

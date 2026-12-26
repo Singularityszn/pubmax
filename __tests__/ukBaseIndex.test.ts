@@ -4,7 +4,7 @@ import path from "path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUkBaseIdIndex, lookupUkBasePub, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
-import { prepareUkBaseShardHints } from "@/lib/ukBaseShardHints";
+import { encodeUkBaseShardHints } from "@/lib/ukBaseShardHints";
 import { UK_BASE_SHARD_HINTS_FILE } from "@/lib/ukBaseShardHintsFile.mjs";
 import {
   UK_BASE_ID_PREFIX,
@@ -126,9 +126,10 @@ describe("lookupUkBasePub", () => {
     const row = (ref: string) => [ref, "The Bell", "", 50.5, -4.5, ""];
     const first = JSON.stringify({ version: 1, cell: "first", pubs: [row("n1"), row("n2")] });
     const second = JSON.stringify({ version: 1, cell: "second", pubs: [row("n3")] });
-    const bindHints = prepareUkBaseShardHints(manifest, [first, second]);
-    const hints = bindHints(manifest);
-    expect(() => prepareUkBaseShardHints(manifest, [first, second.replace("n3", "n1")])).toThrow("Duplicate");
+    const encode = (other: string) =>
+      encodeUkBaseShardHints(manifest, (url) => url === prefix + "first.json" ? first : other);
+    const hints = encode(second);
+    expect(() => encode(second.replace("n3", "n1"))).toThrow("Duplicate");
     let damaged = true;
     let otherCell: string | null = null;
     const read = fs.readFile.bind(fs);
@@ -151,6 +152,7 @@ describe("lookupUkBasePub", () => {
       expect(await lookupUkBasePub("venue-uk-n4")).toEqual({ status: "unavailable" });
       otherCell = second.replace("n3", "n1");
       expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
+      expect(await lookupUkBasePub("venue-uk-n1")).toEqual({ status: "unavailable" });
       otherCell = second;
       expect(await lookupUkBasePub("venue-uk-n4")).toEqual({ status: "missing" });
       expect(await getUkBaseIdIndex()).toEqual({

@@ -57,6 +57,7 @@ const shardPubCache = new Map<string, Promise<Cell | null>>();
 /** id → shard url, built once every shard has loaded successfully. */
 let idToShardUrl: Map<string, string> | null = null;
 let idToShardPending: Promise<Map<string, string> | null> | null = null;
+let fullIndexRequested = false;
 let hints: { manifest: string; load: Promise<ReturnType<typeof decodeUkBaseShardHints>> } | null = null;
 
 function publicDataPath(publicPath: string): string {
@@ -135,8 +136,8 @@ export async function ukBasePubsInBounds(bounds: MapBounds): Promise<UkBasePub[]
   return pubs;
 }
 
-async function buildIdToShardUrl(): Promise<Map<string, string> | null> {
-  const manifest = await readManifest();
+async function buildIdToShardUrl(knownManifest?: BaseManifest): Promise<Map<string, string> | null> {
+  const manifest = knownManifest ?? await readManifest();
   if (!manifestIsUsable(manifest)) return null;
   const shardBatchSize = 8;
   const index = new Map<string, string>();
@@ -162,9 +163,14 @@ async function buildIdToShardUrl(): Promise<Map<string, string> | null> {
   return idToShardUrl;
 }
 
-async function ensureIdToShardUrl(): Promise<Map<string, string> | null> {
+async function ensureIdToShardUrl(manifest?: BaseManifest): Promise<Map<string, string> | null> {
   if (idToShardUrl) return idToShardUrl;
-  if (!idToShardPending) idToShardPending = buildIdToShardUrl().finally(() => { idToShardPending = null; });
+  if (!idToShardPending) {
+    // A hint must never bypass a known pack failure, including duplicate IDs.
+    fullIndexRequested = true;
+    hints = null;
+    idToShardPending = buildIdToShardUrl(manifest).finally(() => { idToShardPending = null; });
+  }
   return idToShardPending;
 }
 
@@ -187,7 +193,7 @@ export async function currentUkBaseId(id: string): Promise<string | null> {
 }
 
 async function shardHint(manifest: BaseManifest, id: string) {
-  if (idToShardUrl || idToShardPending) return null;
+  if (fullIndexRequested) return null;
   if (hints?.manifest !== manifest.text) {
     const file = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_SHARD_HINTS_FILE);
     const load = fs.readFile(/* turbopackIgnore: true */ file)
@@ -227,6 +233,7 @@ export async function lookupUkBasePub(
   const id = await currentUkBaseId(requestedId);
   if (!id) return { status: "unavailable" };
   if (!isUkBaseId(id) || isVerifiedClosedPub(id, closedOsmRefs)) return { status: "missing" };
+  if (idToShardUrl && !idToShardUrl.has(id)) return { status: "missing" };
   const manifest = await readManifest();
   if (!manifestIsUsable(manifest)) return { status: "unavailable" };
   try {
@@ -236,11 +243,11 @@ export async function lookupUkBasePub(
       const pubs = await readShardPubs(shard, manifest.estimateComputedAt, hint.checksum);
       if (!pubs) return { status: "unavailable" };
       const result = lookupInCell(id, pubs, closedOsmRefs);
-      if (result) return result;
+      if (result && !fullIndexRequested) return result;
     }
     // A missing, stale, unreadable or colliding hint cannot prove absence.
     // Only the complete index can distinguish a miss from a failed read.
-    const map = await ensureIdToShardUrl();
+    const map = await ensureIdToShardUrl(manifest);
     if (!map) return { status: "unavailable" };
     const shardUrl = map.get(id);
     if (!shardUrl) return { status: "missing" };
@@ -292,6 +299,7 @@ export function resetUkBaseIndexForTests(): void {
     shardPubCache.clear();
     idToShardUrl = null;
     idToShardPending = null;
+    fullIndexRequested = false;
     hints = null;
   }
 }
