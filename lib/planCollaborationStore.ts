@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { isPlanId, type PlanMemberRole, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, memoryAccountSeatCollaborates, planAccountMemberToken, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
+import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, memoryAccountSeatCollaborates, planAccountMemberToken, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin, supabaseLegacyPlanExists } from "@/lib/planStore";
 import { cleanText } from "@/lib/textClean";
 import { selectStore } from "@/lib/storeBackend";
 import { hashActor, requireSupabaseAdmin } from "@/lib/supabase";
@@ -866,11 +866,13 @@ const supabaseStore: PlanCollaborationStore = {
 
   async vibeTally(planId) {
     if (!isPlanId(planId)) return { ok: false, error: "invalid" };
-    const boundary = await legacyPlanBoundary(planId);
-    if (boundary) return boundary;
-    const admin = requireSupabaseAdmin();
-    const { data, error } = await admin.from(VIBE_VOTES).select("plan_id,member_id,vibe,created_at").eq("plan_id", planId);
-    if (error) return { ok: false, error: "error" };
+    const [plan, { data, error }] = await Promise.all([
+      supabaseLegacyPlanExists(planId),
+      requireSupabaseAdmin().from(VIBE_VOTES).select("plan_id,member_id,vibe,created_at").eq("plan_id", planId),
+    ]);
+    // The votes were read beside the check, so a refusal must come before they are used.
+    if (plan.ok && !plan.exists) return { ok: false, error: "not_found" };
+    if (!plan.ok || error) return { ok: false, error: "error" };
     const votes = (data ?? []).map((row) => vibeVoteFromRow(row as Record<string, unknown>));
     return { ok: true, tally: votes.length === 0 ? EMPTY_VIBE_TALLY : tallyVibeVotes(votes) };
   },
