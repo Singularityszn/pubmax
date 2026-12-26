@@ -25,6 +25,7 @@ export const DRINK_BRAND_AREA_PUBLICATION_FLOOR =
 export type DrinkBrandAreaLanding = {
   areaSlug: NightAreaSlug;
   areaName: string;
+  radiusKm: number;
   brandSlug: string;
   brandLabel: string;
   /** The oldest read among the rows the page prints; null when any of them records none. */
@@ -79,6 +80,7 @@ function publishedBrandAreaLanding(
   return {
     areaSlug: area.slug,
     areaName: area.name,
+    radiusKm: area.radiusKm,
     brandSlug: brand.id,
     brandLabel: brand.label,
     collectedAt: oldestPintRead(published.rows.map((row) => row.observedAt)),

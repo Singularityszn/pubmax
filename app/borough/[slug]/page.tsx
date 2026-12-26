@@ -36,6 +36,7 @@ import BoroughPubList from "./BoroughPubList";
 import { packBoroughPubRows } from "./boroughPubRowPack";
 import { boroughDirectoryEntry, boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
+import BoroughPintDeals from "./BoroughPintDeals";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
@@ -279,7 +280,7 @@ export default async function BoroughPage({ params }: PageProps) {
       <SiteNav active="borough" />
 
       <BoroughScreen
-        kicker={name}
+        kicker={name === "City of London" ? name : `Borough guide · ${name}`}
         title={answer ? `Cheapest pints in ${name}` : `Pubs in ${name}.`}
         titleId="boroughHeading"
         lede={
@@ -342,6 +343,8 @@ export default async function BoroughPage({ params }: PageProps) {
             headingId="boroughAreaNewsHeading"
           />
         ) : null}
+
+        <BoroughPintDeals name={name} now={new Date().getTime()} />
 
         {menus.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughMenusHeading">
