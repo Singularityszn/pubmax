@@ -254,7 +254,8 @@ export function checkSteps(plan) {
   if (plan.dbTypes) steps.push({ label: "db:types:check", command: "npm", args: ["run", "db:types:check"] });
   if (plan.e2eSkips) {
     steps.push({ label: "gate:e2e-skips", command: "npm", args: ["run", "gate:e2e-skips"] });
-    steps.push({ label: "typecheck:e2e", command: "npm", args: ["run", "typecheck:e2e"] });
+    // next-env.d.ts brings in the route types here too.
+    steps.push({ label: "typecheck:e2e", command: "npm", args: ["run", "typecheck:e2e"], after: "route types" });
   }
   if (plan.e2eWaits) steps.push({ label: "gate:e2e-waits", command: "npm", args: ["run", "gate:e2e-waits"] });
   steps.push({ label: "gate:unique-migrations", command: "npm", args: ["run", "gate:unique-migrations"] });
@@ -449,7 +450,9 @@ async function main() {
   }
   if (failed.length > 0) {
     console.error(`\n[verify:changed] FAILED: ${failed.join(", ")}`);
-    process.exit(1);
+    // Not process.exit: it drops the check output that a pipe has not taken yet.
+    process.exitCode = 1;
+    return;
   }
   console.log("\n[verify:changed] All change-scoped checks passed. The full unit suite and the RLS session tests run in GitHub CI.");
 }
