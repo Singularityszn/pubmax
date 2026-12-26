@@ -448,14 +448,14 @@ export default function UnverifiedPubSheet({
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
   // colour and its own sentence cannot come from two readings.
   const baseBandArea = priceBandAreaForVenue(pub.id, pub);
-  const basePriceBand = lead.kind === "logged" && (lead.report?.drinkCategory ?? "beer") === "beer"
+  const currency: PriceCurrency = pub.currency ?? "GBP";
+  const basePriceBand = currency === "GBP" && lead.kind === "logged" && (lead.report?.drinkCategory ?? "beer") === "beer"
     ? priceBand(lead.priceGbp, baseBandArea) : null;
   const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
   const hasMenu = menuDrinks.length > 0;
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
-  const currency: PriceCurrency = pub.currency ?? "GBP";
   const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} currency={currency} />
     : dropNote ? <small>{loggedPricesSentence(dropNote, undefined, currency)}</small> : null;
   const tag = sheetTag(lead.kind !== "none" || Boolean(loggedNote), hasMenu, readStatus);
@@ -544,7 +544,7 @@ export default function UnverifiedPubSheet({
             <p className="unverifiedPubLead">We could not read every price here just now. You can still add tonight&rsquo;s price below.</p>
           ) : null}
           <div className="contributorPrice">
-            {lead.kind === "estimate" ? <TrustPill decision={priceStandingFor({ estimate: lead.estimate })} area={baseBandArea} />
+            {lead.kind === "estimate" ? <TrustPill decision={priceStandingFor({ estimate: lead.estimate })} area={baseBandArea} currency={currency} />
               : readStatus === "ready" || readStatus === "degraded" ? null : <span role="status">{PRICE_PENDING_LINE}</span>}
             {loggedNote}
           </div>

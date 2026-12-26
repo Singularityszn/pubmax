@@ -12,6 +12,7 @@ import "server-only";
 
 import { randomUUID } from "crypto";
 
+import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
 import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
 import { HANDLE_MAX, normalizeHandle as normalizeHandleCore } from "@/lib/handleNormalize";
 import type { CityId } from "@/lib/cities";
@@ -125,11 +126,8 @@ export function cleanVibeTags(value: unknown): VibeTag[] {
 const MAX_NOTE = PINT_DROP_MAX_NOTE;
 const MAX_DRINK = 60;
 const MAX_ERA = 40;
-const MAX_PRICE = 20; // a £40 "pint" is a typo or abuse, not a data point.
-// Outlier FLOOR (feat/price-drops-v2): a sub-£1 "pint" is a fat-fingered entry
-// (£4.50 typed as £0.45) or deliberate noise, never a real London price — reject
-// it server-side just like the > £20 ceiling. Mirrored by the DB CHECK in
-// migration 0040 (defence in depth) and by the composer's inputMode UI.
+// The database check in migration 0040 applies the same limits in the venue's currency.
+const MAX_PRICE = 20;
 const MIN_PRICE = 1;
 
 /**
@@ -157,7 +155,8 @@ export function validatePintDrop(input: unknown): ValidationResult {
     const parsed = Number(raw.priceGbp);
     if (!Number.isFinite(parsed)) return { ok: false, error: "Price must be a number." };
     if (parsed < MIN_PRICE || parsed > MAX_PRICE) {
-      return { ok: false, error: `Price must be between £${MIN_PRICE} and £${MAX_PRICE}.` };
+      const symbol = currencySymbol(currencyForVenueId(venueId));
+      return { ok: false, error: `Price must be between ${symbol}${MIN_PRICE} and ${symbol}${MAX_PRICE}.` };
     }
     priceGbp = Math.round(parsed * 100) / 100;
   }

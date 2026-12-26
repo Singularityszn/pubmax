@@ -16,7 +16,7 @@ it("updates a deal label at its start, end and freshness boundary", async () => 
   const container = document.createElement("div");
   const root = createRoot(container);
   const show = async (rows: DealPrice[]) => {
-    await act(async () => root.render(createElement(VenueDealPricesView, { result: { status: "ready", venueId: deal.venueId, deals: rows }, experienceLens: "all" })));
+    await act(async () => root.render(createElement(VenueDealPricesView, { result: { status: "ready", venueId: rows[0]?.venueId ?? deal.venueId, deals: rows }, experienceLens: "all" })));
   };
   try {
     await show([deal]);
@@ -32,6 +32,9 @@ it("updates a deal label at its start, end and freshness boundary", async () => 
     await act(async () => { vi.advanceTimersByTime(1); });
     expect(container.textContent).not.toContain("On now");
     expect(container.textContent).toContain("£4.50");
+    await show([{ ...deal, venueId: "venue-ie-w294962764" }]);
+    expect(container.textContent).toContain("€4.50");
+    expect(container.textContent).not.toContain("£");
   } finally {
     await act(async () => root.unmount());
     vi.useRealTimers();
