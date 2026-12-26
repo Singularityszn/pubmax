@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: null }) }));
 
-import { generatedMapDrinkLane } from "@/lib/pubMap";
+import { initialFilters } from "@/lib/venues";
 import { MobilePlanActivation } from "@/components/plan/MobilePlanActivation";
-import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
+import { filtersForGeneratedPlan, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { inferNightContext } from "@/lib/nightPlanning";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -62,7 +62,7 @@ function PhonePlanner({ selection }: { selection: MapPlanDrinkSelection }) {
     currentRoute: { ...route, style: "pint" },
     onGenerated: ({ stops, context }) => setRoute({
       stopIds: stops.map((stop) => stop.venueId),
-      drink: { drinkCategory: generatedMapDrinkLane(context), drinkBrand: "", drinkSubtype: "" },
+      drink: filtersForGeneratedPlan(initialFilters, context),
     }),
   });
 }
@@ -97,6 +97,13 @@ describe("map drink default in the phone planner", () => {
     expect(container.querySelector(".mobilePlannerConfidence")).not.toBeNull();
     expect(container.querySelector(".mobilePlannerConfidence")?.textContent).not.toContain("£6.15");
     expect(container.querySelector(".mobilePlannerConfidence")?.textContent).not.toContain("one recorded pint");
+  });
+
+  it("keeps the selected beer when the request names only a place and a mood", async () => {
+    await render({ drinkCategory: "beer", drinkBrand: "guinness", drinkSubtype: "" }, "Quiet in Soho");
+    await generate();
+    expect(requests[0]!.context).toMatchObject({ drinkCategory: "beer", beerId: "guinness" });
+    expect(container.querySelector(".mobilePlannerConfidence")).not.toBeNull();
   });
 
   it("lets the Alcohol-free chip override the map default", async () => {

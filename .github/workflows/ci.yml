@@ -141,15 +141,31 @@ jobs:
           restore-keys: |
             eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-
 
+      # SIDE BY SIDE (docs/CI_RUNBOOK.md, "Checks that run side by side"). None
+      # of these checks reads what another one writes, so they share the
+      # runner's four cores. One failure does not stop the others, so a run
+      # reports every failure. A proved main push keeps only the cached lint.
+      - name: Lint
+        id: lint
+        if: steps.scope.outputs.scope != 'docs'
+        background: true
+        run: npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ --concurrency 2
+
       # The router cache fence reads every module a page imports, which a
       # per-file cache cannot see, so the pages it covers are linted again
       # without the cache.
-      - name: Lint
-        if: steps.scope.outputs.scope != 'docs'
+      - name: Lint the pages without the cache
+        id: lint-pages
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        background: true
+        run: git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
+
+      - name: Run the source gates
+        id: gates
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        background: true
         run: |
           set -euo pipefail
-          npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
-          git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
           npm run lint:workflows
           npm run deadcode
           npm run gate:e2e-waits
@@ -157,40 +173,40 @@ jobs:
           npm run gate:css-hygiene
           npm run gate:unique-migrations
 
+      - name: Typecheck
+        id: typecheck
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        background: true
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        # Generates the typedRoutes link types before the native tsc pass.
+        run: |
+          npm run typecheck
+          npm run typecheck:e2e
+
+      # The bundled datasets and city packs, held to scripts/validate-data.mjs
+      # on every pull request and every push to main. PUBMAX_VERIFY_COMMITTED_DATA=1
+      # skips the rebuild, so the committed packs are checked as they ship. Only
+      # the gitignored venue detail files are generated.
+      - name: Validate every bundled dataset
+        id: data
+        if: needs.queue-proof.outputs.passed != 'true'
+        background: true
+        env:
+          PUBMAX_VERIFY_COMMITTED_DATA: "1"
+        run: |
+          npm run build:venue-details
+          npm run validate-data
+
+      - name: Wait for every check
+        wait-all: true
+
       - name: Save the ESLint cache
         if: steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/eslint
           key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
-
-      - name: Typecheck
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        # Generates the typedRoutes link types before the native tsc pass.
-        run: npm run typecheck
-
-      - name: Typecheck e2e
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        run: npm run typecheck:e2e
-
-      # The bundled datasets and city packs, held to scripts/validate-data.mjs
-      # on every pull request and every push to main. PUBMAX_VERIFY_COMMITTED_DATA=1
-      # skips the rebuild, so the committed packs are checked as they ship. Only
-      # the gitignored venue detail files are generated. These steps run even
-      # when lint failed, so one run reports both.
-      - name: Generate the gitignored venue detail files
-        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        run: npm run build:venue-details
-
-      - name: Validate every bundled dataset
-        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        env:
-          PUBMAX_VERIFY_COMMITTED_DATA: "1"
-        run: npm run validate-data
 
   # Review the diff and run related tests on one runner. The merge queue
   # runs the bridge compiler and builds the commit that will land.
@@ -277,8 +293,35 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
+      # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
+      # build work in .next/cache, and a hosted runner starts empty, so every
+      # CI build was cold and wrote a cache no run read. A pull request
+      # restores the newest cache a main push saved for the same lockfile.
+      # Only a push to main saves one, and at most one a day (the key ends
+      # in the UTC date), so pull requests never write a cache main reads,
+      # and a cache of about 500 MB per push cannot crowd out the other
+      # caches in the repository's 10 GB, such as the nightly Tavily cursor.
+      # A main push that a green merge queue run proved builds only to save this
+      # cache. When today's cache exists it has nothing to save, so it stops here.
+      - name: Name the build cache for today
+        id: cache-day
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Next.js build cache
+        id: build-cache
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          # A proved push only asks whether today's cache exists.
+          lookup-only: ${{ needs.queue-proof.outputs.passed == 'true' }}
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
+          restore-keys: |
+            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
       - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request'
+        if: (steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request') && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
         run: |
           npm ci
           npm run deps:install-scripts
@@ -288,7 +331,7 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
           PUBMAX_RLS_NO_PG: "1"
-        run: node scripts/verify-changed.mjs --pr-tests
+        run: node scripts/verify-changed.mjs --pr-tests 1/3
 
       # TYPESCRIPT 6 (captain, 2 Nov 2026). It is the bridge compiler Next
       # builds with, over the full tsconfig; `next typegen` writes the route
@@ -305,35 +348,12 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
 
-      # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
-      # build work in .next/cache, and a hosted runner starts empty, so every
-      # CI build was cold and wrote a cache no run read. A pull request
-      # restores the newest cache a main push saved for the same lockfile.
-      # Only a push to main saves one, and at most one a day (the key ends
-      # in the UTC date), so pull requests never write a cache main reads,
-      # and a cache of about 500 MB per push cannot crowd out the other
-      # caches in the repository's 10 GB, such as the nightly Tavily cursor.
-      - name: Name the build cache for today
-        id: cache-day
-        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
-        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore the Next.js build cache
-        id: build-cache
-        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .next/cache
-          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
-          restore-keys: |
-            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
       # The Typecheck (TypeScript 6) step checks tsconfig.json, which covers
       # every file tsconfig.build.json does, with the same compiler. So
       # next.config.mjs checks types only in a Vercel build
       # (docs/CI_RUNBOOK.md, "Build cache and type check").
       - name: Build
-        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run build
@@ -344,6 +364,54 @@ jobs:
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
+
+  # The other two shares of a pull request's related tests. A change that
+  # reaches little test time runs in "Review and related tests" alone, and
+  # these runners stop before they install anything.
+  related-tests:
+    name: Related tests (${{ matrix.shard }}/3)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the changed files below.
+          fetch-depth: 2
+
+      - name: Check whether the tests need this runner
+        id: plan
+        run: node scripts/verify-changed.mjs --pr-tests-split | tee -a "$GITHUB_OUTPUT"
+
+      - name: Restore job-local caches
+        if: steps.plan.outputs.split == 'true'
+        uses: ./.github/actions/pubmax-job-local-caches
+
+      - name: Setup Node
+        if: steps.plan.outputs.split == 'true'
+        timeout-minutes: 5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: steps.plan.outputs.split == 'true'
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Run related tests
+        if: steps.plan.outputs.split == 'true'
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          PUBMAX_RLS_NO_PG: "1"
+        run: node scripts/verify-changed.mjs --pr-tests ${{ matrix.shard }}/3
 
   # The unit shards start at once, beside lint and the production build: they
   # build their own slim data and read nothing those jobs make. Each of the
@@ -477,11 +545,21 @@ jobs:
           retention-days: 1
 
   reliability-smoke:
-    name: Local Supabase dogfood smoke
+    name: Local Supabase dogfood ${{ matrix.phase }}
     needs: [queue-proof]
     if: *full-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The onboarding journeys run on next dev and need no production build, so
+    # they do not wait for the one the smoke needs.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - phase: smoke
+            mode: --reliability
+          - phase: onboarding
+            mode: --plan-onboarding
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
@@ -536,16 +614,14 @@ jobs:
       - name: Check Chrome
         if: steps.scope.outputs.scope != 'docs'
         run: google-chrome --version
-      # The Plan onboarding journeys on next dev run here, after the smoke,
-      # so this job and Local Supabase Plan journeys finish near each other.
-      - name: Run local production journeys, API contracts and onboarding journeys
+      - name: Run local production journeys and API contracts, or onboarding journeys
         if: steps.scope.outputs.scope != 'docs'
-        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --reliability-onboarding
+        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs ${{ matrix.mode }}
       - name: Upload failure evidence
         if: failure() && steps.scope.outputs.scope != 'docs'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reliability-smoke-${{ github.run_id }}
+          name: reliability-${{ matrix.phase }}-${{ github.run_id }}
           path: |
             test-results/reliability
             test-results/plan-auth/onboarding
@@ -1311,7 +1387,7 @@ jobs:
   check:
     name: CI check
     if: *report-active
-    needs: [queue-proof, lint-and-types, production-build, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
+    needs: [queue-proof, lint-and-types, production-build, related-tests, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
@@ -1342,13 +1418,14 @@ jobs:
             { echo "::error::main does not require the merge queue and its four checks, so nothing would run the full suite before a merge. Restore the ruleset, then re-run this job."; exit 1; }
 
       # A skip is valid on a PR. The queue must run every job except the
-      # lookup that checks whether the commit already went through it.
+      # lookup that checks whether the commit already went through it and the
+      # related tests, whose files are all in the unit shards.
       - name: Reject skipped merge checks
         if: ${{ always() && github.event_name == 'merge_group' }}
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          jq -e 'del(."queue-proof") | all(.[]; .result != "skipped")' <<< "$NEEDS" ||
+          jq -e 'del(."queue-proof", ."related-tests") | all(.[]; .result != "skipped")' <<< "$NEEDS" ||
             { echo "::error::The merge queue must run every check."; exit 1; }
 
       - name: Fail when a needed job failed or was cancelled

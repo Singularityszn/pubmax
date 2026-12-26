@@ -164,13 +164,11 @@ export async function GET(
     // cannot say that handle exists. These reads do not depend on the profile
     // row, so they run beside it.
     const viewerEdges: Promise<[boolean, boolean]> = socialEnabled && viewer && viewer !== handle
-      ? withdrawnHandles([viewer]).then((withdrawn) =>
-          withdrawn.has(viewer)
-            ? [false, false]
-            : Promise.all([
-                follows.isFollowing(viewer, handle),
-                follows.isFollowing(handle, viewer),
-              ]))
+      ? withdrawnHandles([viewer]).then(async (withdrawn) => {
+          if (withdrawn.has(viewer)) return [false, false];
+          const edges = await follows.edgesWith(viewer, [handle]);
+          return [edges.following.has(handle), edges.followers.has(handle)];
+        })
       : Promise.resolve([false, false]);
     const [profile, counts, [viewerFollowing, followsViewer]] = await Promise.all([
       profiles.getByHandle(handle),

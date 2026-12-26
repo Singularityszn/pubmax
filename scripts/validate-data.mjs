@@ -3430,7 +3430,7 @@ function validateWeatherSnapshotData() {
   return { ok, count: data.observations.length };
 }
 
-const { validatePintIndexSnapshot: checkPintIndex } = await tsImport("../lib/pintIndex.ts", import.meta.url);
+const { validatePintIndexSnapshot: checkPintIndex, pintIndexLeagueFile } = await tsImport("../lib/pintIndex.ts", import.meta.url);
 
 function validatePintIndexSnapshot() {
   const name = "public/data/pint_index_snapshot.json";
@@ -3445,6 +3445,15 @@ function validatePintIndexSnapshot() {
   const result = checkPintIndex(data);
   if (!result.ok) {
     for (const error of result.errors) errs.add(error);
+  } else {
+    // The venue sheet imports this file, so a stale one shows a wrong average.
+    const league = "data/pint_index_league.json";
+    try {
+      if (!isDeepStrictEqual(JSON.parse(readFileSync(join(ROOT_DIR, league), "utf8")), pintIndexLeagueFile(data)))
+        errs.add(`${league} does not match this snapshot; run npm run build:pint-index-snapshot`);
+    } catch (e) {
+      errs.add(`${league}: could not read/parse (${e.message})`);
+    }
   }
   const ok = errs.count === 0;
   console.log(

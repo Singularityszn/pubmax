@@ -212,7 +212,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
     );
   }
   const [stops, rsvp, cover] = await Promise.all([
-    loadInviteStops(state.stops),
+    loadInviteStops(state.stops, state.context),
     loadReplies(lookup.planId),
     readPlanCover(lookup.planId, { inviteToken: token }),
   ]);

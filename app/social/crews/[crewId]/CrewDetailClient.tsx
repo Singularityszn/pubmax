@@ -16,6 +16,7 @@ import { liveShareCrewStopSeat, subscribeLiveShare } from "@/lib/planLiveLocatio
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { trackCrewArrivedReceipts, trackHostLoopStep } from "@/lib/hostLoopAnalytics";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { clearingBell } from "@/lib/notificationBellRead";
 import { discardBody } from "@/lib/responseBody";
 import { useRefreshAt } from "@/lib/useRefreshAt";
 import { displayHandle } from "@/lib/handleDisplay";
@@ -435,10 +436,10 @@ export default function CrewDetailClient({
   const decideInvitation = (action: "accept" | "decline") =>
     run(async () => {
       if (!invitationId) return;
-      await write(
+      await clearingBell(write(
         `/api/social/crews/${encodeURIComponent(crewId)}/invitations/${encodeURIComponent(invitationId)}`,
         { method: "PATCH", body: JSON.stringify({ action }), prefix: "crew-invite-decide" },
-      );
+      ));
       if (action === "decline") {
         router.replace("/activity");
         return;
@@ -723,6 +724,7 @@ export default function CrewDetailClient({
                     <li key={request.requestId} className="crews__member">
                       <Link
                         className="crews__memberHandle"
+                        prefetch={false}
                         href={`/u/${encodeURIComponent(request.requesterHandle)}`}
                       >
                         {displayHandle(request.requesterHandle)}

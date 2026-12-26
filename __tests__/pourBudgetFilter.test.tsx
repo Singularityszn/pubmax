@@ -27,6 +27,26 @@ afterEach(() => {
 });
 
 describe("pour budget links and filtering", () => {
+  it("only applies a named beer limit to a list of that beer", async () => {
+    function Budget({ query, named }: { query: string; named: boolean }) {
+      const { activeBudgetPence } = usePourBudgetMap(null, new Map(), null, {
+        cityId: named ? "london" : "sheffield", activeLane: "beer", drinkSubtype: "", query,
+        namedBeer: named ? { id: "guinness", label: "Guinness", prices: new Map(), status: "ready", retry: vi.fn() } : null,
+        maxPrice: Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn(),
+      });
+      return createElement("output", {}, String(activeBudgetPence));
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    const show = async (query: string, named = false) => {
+      await act(async () => root?.render(createElement(Budget, { query, named })));
+      return host?.textContent;
+    };
+    expect(await show("cheapest pint under £5")).toBe("499");
+    expect(await show("Guinness under £5")).toBe("null");
+    expect(await show("Guinness under £5", true)).toBe("499");
+  });
+
   it("parses exact ten-pence values and keeps pubs without recorded prices", () => {
     expect(parseDrinkMaxPence("5.50")).toBe(550);
     expect(parseDrinkMaxPence("5.55")).toBeNull();

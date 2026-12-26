@@ -219,6 +219,7 @@ export function FindYourLotBody({
       <li key={match.id} className="findLot__row">
         <Link
           className="findLot__identity"
+          prefetch={false}
           href={`/u/${encodeURIComponent(match.handle)}`}
         >
           <span className="findLot__avatar" aria-hidden="true">

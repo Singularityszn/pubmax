@@ -30,6 +30,7 @@ import {
   type StopOffer,
 } from "@/lib/nightStopChange";
 import type { PlanState } from "@/lib/plan";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { hasPendingPlanMutation } from "@/lib/planMutationOutbox";
 import { routeSaveOutcome } from "@/lib/planRouteEditor";
@@ -160,7 +161,11 @@ function StopChangePanel({ planId, plan, target, busy, onAsk, save }: Props & {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(planSummaryGenerationBody(plan)),
       }, controller.signal);
       if (!response.ok) return refuse(errorMessageFrom(response.body, "No pubs came back that time. Your route is the same. Try again."));
-      const body = response.body as { stops?: unknown; alternatives?: unknown } | null;
+      const body = response.body as { stops?: unknown; alternatives?: unknown; inferredContext?: { beerId?: string } } | null;
+      const beer = selectedPlanBeer(savedPlanDrink(plan));
+      if (beer && body?.inferredContext?.beerId !== beer.id) {
+        return refuse(`We couldn’t check ${beer.label} at another pub. Your route is the same.`);
+      }
       const found = stopOffers(plan, target, routeStopsFromGenerated(body?.stops, body?.alternatives));
       if (found.length === 0) return refuse("No other pub came up near this route. You can pick one yourself in the full plan.");
       const { points } = await venuePoints([target.from, target, target.to].flatMap((side) => side ? [side.stop.venueId] : [])
@@ -237,6 +242,7 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
   const titleId = useId();
   const drink = useMemo(() => savedPlanDrink(plan), [plan]);
   const pints = planUsesPintPrices(drink);
+  const beerId = selectedPlanBeer(drink)?.id;
   const priced = useMemo(() => [
     {
       venueId: target.stop.venueId,
@@ -248,17 +254,17 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
       venueId: offer.venueId,
       hasSelectedDrinkPriceEvidence: Boolean(offer.selectedDrinkPriceEvidence),
       selectedDrinkPriceEvidence: offer.selectedDrinkPriceEvidence,
-      listedPint: offer.priceKind === "listed" && typeof offer.estimatedPintPricePence === "number" ? { pence: offer.estimatedPintPricePence } : null,
+      listedPint: offer.priceKind === "listed" && typeof offer.estimatedPintPricePence === "number" ? { pence: offer.estimatedPintPricePence, beerId } : null,
     },
-  ], [offer, target.stop]);
-  const { estimates, loadingVenueIds } = usePlanRoutePriceEstimates(priced, cityIdFromVenueId(target.stop.venueId) ?? "london", pints);
+  ], [offer, target.stop, beerId]);
+  const { estimates, loadingVenueIds } = usePlanRoutePriceEstimates(priced, cityIdFromVenueId(target.stop.venueId) ?? "london", pints && !beerId);
   const [was, now] = priced.map((stop) => ({
     currency: currencyForVenueId(stop.venueId),
     pence: planStopDrinkPence(stop, drink) ?? estimates.get(stop.venueId) ?? null,
     loading: loadingVenueIds.has(stop.venueId),
     walk: stopWalk(target, stop.venueId, points),
   }));
-  const unit = pints ? "a pint" : `· ${planDrinkName(drink)}`;
+  const unit = pints && !beerId ? "a pint" : `· ${planDrinkName(drink)}`;
   const side = target.from ? `from stop ${target.from.index + 1}` : target.to ? `to stop ${target.to.index + 1}` : "";
   const facts = (row: typeof was) => <small>
     {row?.loading ? "Checking the price…" : typeof row?.pence === "number" ? `${formatMoneyPence(row.pence, row.currency)} ${unit}` : NO_PRICE_YET}

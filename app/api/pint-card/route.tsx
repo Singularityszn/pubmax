@@ -24,6 +24,8 @@ const VENUE_PARAM = "venue";
 // A person can log a new price without a deploy, so the edge keeps a card for
 // two hours at most.
 const CACHE_HEADERS = { "cache-control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=3600" };
+// A failed read still draws a picture, but the next request must read again.
+const FAILED_HEADERS = { "cache-control": "no-store" };
 
 export async function GET(request: Request) {
   const limited = await ogCardRateLimitedResponse(request, "og-pint-card");
@@ -32,7 +34,7 @@ export async function GET(request: Request) {
   const raw = clampOgText(new URL(request.url).searchParams.get(VENUE_PARAM), 96, "", {
     collapseWhitespace: true,
   });
-  const { venue, priceGbp } = raw ? await readPintCard(raw) : { venue: null, priceGbp: null };
+  const { venue, priceGbp, failed } = raw ? await readPintCard(raw) : { venue: null, priceGbp: null, failed: false };
 
   const name = clampOgText(venue?.name, 40, "Find a pub", {
     collapseWhitespace: true,
@@ -56,6 +58,6 @@ export async function GET(request: Request) {
         </div>
       ) : null}
     </div>,
-    CACHE_HEADERS,
+    failed ? FAILED_HEADERS : CACHE_HEADERS,
   );
 }
