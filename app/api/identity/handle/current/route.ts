@@ -2,7 +2,6 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId } from "@/lib/authServer";
 import { accountHasPassword } from "@/lib/handlePasswordSignIn";
-import { identityHandleStore } from "@/lib/identityHandleStore";
 import { profileStore } from "@/lib/profileStore";
 
 export async function GET(request: Request): Promise<Response> {
@@ -10,15 +9,13 @@ export async function GET(request: Request): Promise<Response> {
   if (!ownerId) return publicApiError("Sign in to view your PUBMAXX handle.", "UNAUTHENTICATED", 401);
   // Asked of the CALLER's own id and nowhere else. A handle in the query string
   // would make this an oracle for which accounts carry a password.
-  const hasPassword = await accountHasPassword(ownerId);
-  const profile = await profileStore().getByUserId(ownerId);
+  const [hasPassword, profile] = await Promise.all([
+    accountHasPassword(ownerId),
+    profileStore().getByUserId(ownerId),
+  ]);
   if (!profile) return jsonNoStore({ handle: null, hasPassword });
-  const resolution = await identityHandleStore().resolve(profile.handle);
   return jsonNoStore({
-    handle:
-      resolution?.profileId === profile.id
-        ? resolution.currentHandle
-        : profile.handle,
+    handle: profile.handle,
     // "Who am I here" answers the founding number too, off the row this route
     // already loaded. One reader (components/founding/useFoundingMembership.ts)
     // asks this question for every surface that shows the mark, so the account
