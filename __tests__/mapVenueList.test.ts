@@ -239,6 +239,10 @@ describe("buildUkBasePubListModel", () => {
     ], null);
     expect(basePintSearchRows(rows, null).map((row) => row.priceLabel)).toEqual(["€6.55", "€7.25"]);
     expect(basePintSearchRows(rows, 800)).toEqual([]);
+    const prices = new Map([["venue-ie-n8", 680], ["venue-ie-n10", 695]]);
+    expect(basePintSearchRows(rows, 694, "EUR", prices).map((row) => row.priceLabel)).toEqual(["€6.80"]);
+    expect(basePintSearchRows(rows, 695, "EUR", prices).map((row) => row.priceLabel)).toEqual(["€6.80", "€6.95"]);
+    expect(basePintSearchRows(rows, null, "EUR", new Map())).toEqual([]);
   });
 
   it("uses an estimate only while public price absence is confirmed", () => {

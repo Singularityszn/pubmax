@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
+  localPriceSearch,
   isLocalPintSearch,
   localPintSearchRows,
   mapSearchAnswer,
@@ -41,6 +42,21 @@ describe("readMapSearchView", () => {
     expect(ask("cheapest pint in Cardiff under £5")).toBeNull();
     expect(ask("Guinness in Sheffield under £5")).toBeNull();
     expect(ask("The Pint Shop in Sheffield under £5")).toBeNull();
+  });
+
+  it("matches a named pint to the current town and preserves a euro limit", () => {
+    const here = { pub: { address: "Meath Street, Dublin, D08 A2C7" } };
+    const away = { pub: { address: "Dublin Road, Bray" } };
+    const answer = (q: string) => localPriceSearch(readMapSearchView(q), undefined, [here, away]);
+    expect(answer("Guinness in Dublin under €7")).toMatchObject({
+      rows: [here], beer: { id: "guinness" }, euroLimit: { kind: "under", cents: 700 },
+    });
+    expect(answer("Guinness near me")?.rows).toEqual([here, away]);
+    expect(answer("cheapest pint up to €6.50")).toMatchObject({ beer: null, euroLimit: { kind: "up to", cents: 650 } });
+    expect(answer("Guinness in Bristol under £7")).toBeNull();
+    expect(answer("The Guinness Bar in Dublin")).toBeNull();
+    expect(answer("Guinness in Soho under £7")).toBeNull();
+    expect(pintBudgetForControls({ ...initialFilters, query: "pint under €7" })).toBeNull();
   });
 
   it("keeps a named beer limit off ordinary regional pint pins", () => {

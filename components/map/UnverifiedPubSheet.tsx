@@ -48,6 +48,7 @@ import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold
 import { discardBody } from "@/lib/responseBody";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import type { SelectedBasePub } from "@/lib/mapVenueList";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
@@ -77,7 +78,7 @@ const BaseMenuBasket = lazyPanel(() => import("@/components/food/MenuBasket"), "
 const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
 
 type UnverifiedPubSheetProps = {
-  pub: UkBasePub;
+  pub: SelectedBasePub;
   priceRequested?: boolean;
   onPlan?: () => boolean;
   inPlan?: boolean;
@@ -515,7 +516,12 @@ export default function UnverifiedPubSheet({
       {inviteOpen ? <NationalPubInvite pub={{ ...pub, address: detailVenue.address }} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
-      {lead.kind === "logged" ? (
+      {pub.searchedPint && pintView ? (
+        <div className="contributorPrice">
+          <PriceBadge variant="current" band={null}>{pub.searchedPint.priceLabel}</PriceBadge>
+          <span>{pub.searchedPint.label} · Pint</span>
+        </div>
+      ) : lead.kind === "logged" ? (
         <>
           <p className="unverifiedPubLead">
             We know this {placeNoun} from OpenStreetMap. Here are the prices we hold.

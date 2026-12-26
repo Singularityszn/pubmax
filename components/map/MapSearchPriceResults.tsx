@@ -1,14 +1,17 @@
 "use client";
 
+import { useLocalBeerPrices } from "@/components/map/pubmap/useLocalBeerPrices";
+import type { Beer } from "@/lib/beers";
+import { formatMoneyPence } from "@/lib/formatGbp";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
-import { basePintSearchRows, onlyEuroPubs, type UkBasePubListRow } from "@/lib/mapVenueList";
-import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
+import { basePintSearchRows, onlyEuroPubs, type SelectedBasePub, type UkBasePubListRow } from "@/lib/mapVenueList";
+import type { UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
-import { searchBudgetPence, searchLimitLabel, type SearchPriceLimit, type SearchPriceResult } from "@/lib/mapSearchView";
+import { searchBudgetPence, searchLimitLabel, type EuroLimit, type SearchPriceLimit, type SearchPriceResult } from "@/lib/mapSearchView";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { formatPrice } from "@/lib/venues";
@@ -45,17 +48,24 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
 type LocalPrices = {
   rows: readonly UkBasePubListRow[];
   pints: boolean;
+  beer?: Beer | null;
+  euroLimit?: EuroLimit | null;
+  changeQuery: (query: string) => void;
   status: UkBaseStreamStatus;
-  onSelect: (pub: UkBasePub) => void;
+  onSelect: (pub: SelectedBasePub) => void;
   clearFilters: () => void;
 };
 
 function resultChoices(rows: readonly SearchPriceResult[], banded: boolean, onSelect: (id: string) => void,
-  local: LocalPrices | undefined, maxPence: number | null) {
+  local: LocalPrices | undefined, maxPence: number | null, beerPrices?: ReadonlyMap<string, number> | null) {
   if (local) {
-    if (!local.pints) return [];
-    return basePintSearchRows(local.rows, maxPence).map(({ pub, priceLabel }) => ({
-      id: pub.id, name: pub.name, description: pub.address, priceLabel, band: null, open: () => local.onSelect(pub),
+    if (!local.pints || (local.beer && !beerPrices)) return [];
+    const euro = local.euroLimit;
+    if (euro && maxPence !== null) return [];
+    const max = euro ? euro.cents - (euro.kind === "under" ? 1 : 0) : maxPence;
+    return basePintSearchRows(local.rows, max, euro ? "EUR" : undefined, beerPrices ?? undefined).map(({ pub, priceLabel }) => ({
+      id: pub.id, name: pub.name, description: pub.address, priceLabel, band: null,
+      open: () => local.onSelect(local.beer ? { ...pub, searchedPint: { label: local.beer.label, priceLabel } } : pub),
     }));
   }
   return rows.map(({ venue, evidence }) => ({
@@ -70,7 +80,8 @@ function localPriceMessage(local: LocalPrices | undefined, drink: string, limit:
   if (local?.status === "suspended") return "Your filters hide local pub prices.";
   if (local?.status === "zoom_required") return "Zoom in to see pub prices.";
   if (retry || local?.status === "unavailable") return `We couldn't load ${drink} prices.`;
-  if (limit && local?.pints && onlyEuroPubs(local.rows)) return "Prices here are in euros. Clear the pound limit to compare them.";
+  if (local?.euroLimit && local.rows.length && local.rows.every(({ pub }) => !pub.currency)) return "Prices here are in pounds. Clear the euro limit to compare them.";
+  if (!local?.euroLimit && limit && local?.pints && onlyEuroPubs(local.rows)) return "Prices here are in euros. Clear the pound limit to compare them.";
   return limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
 }
 
@@ -96,21 +107,26 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   /** Puts the searched beer on the map, to compare its prices by distance and budget. */
   onCompare?: () => void;
 }) {
-  const label = beerLabel ?? laneLabel;
-  const drink = beerLabel ?? laneLabel.toLowerCase();
+  const beer = useLocalBeerPrices(local?.status === "ready" ? local.beer?.id : undefined, local?.rows);
+  const euro = local?.euroLimit;
+  const named = local?.pints ? local.beer?.label : beerLabel;
+  const label = named ?? laneLabel;
+  const drink = named ?? laneLabel.toLowerCase();
   const max = pintBudget && pintBudget.maxPence / 100;
   const typedMax = searchBudgetPence(priceLimit, null);
   const useBudget = max !== undefined && (typedMax === null || max < typedMax / 100);
-  const limit = useBudget ? searchLimitLabel({ kind: "up to", gbp: max }) : priceLimit ? searchLimitLabel(priceLimit) : "";
+  const limit = euro ? `${euro.kind} ${formatMoneyPence(euro.cents, "EUR")}` : useBudget ? searchLimitLabel({ kind: "up to", gbp: max }) : priceLimit ? searchLimitLabel(priceLimit) : "";
   const title = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
   const head = local?.pints ? `${title} in this view` : title;
-  const choices = resultChoices(rows, banded, onSelectVenue, local, searchBudgetPence(priceLimit, pintBudget?.maxPence ?? null));
-  const retry = local ? undefined : onRetry;
-  const waiting = local ? local.pints && local.status === "loading" : loading;
+  const choices = resultChoices(rows, banded, onSelectVenue, local, searchBudgetPence(priceLimit, pintBudget?.maxPence ?? null), beer.prices);
+  const retry = local ? beer.retry : onRetry;
+  const waiting = local ? local.pints && (local.status === "loading" || beer.waiting) : loading;
   const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
-  const clearLimit = useBudget || (local?.pints && limit && onlyEuroPubs(local.rows));
-  const recovery = waiting ? undefined : retry ?? showPubs ?? (clearLimit ? pintBudget?.clear : undefined);
-  const noPrices = localPriceMessage(local, drink, limit, Boolean(retry));
+  const clearLimit = euro && !pintBudget ? () => local.changeQuery(euro.without)
+    : useBudget || (local?.pints && limit) ? pintBudget?.clear : undefined;
+  const recovery = waiting ? undefined : retry ?? showPubs ?? clearLimit;
+  const noPrices = euro && pintBudget ? "Clear the pound limit to compare prices in euros."
+    : localPriceMessage(local, drink, limit, Boolean(retry));
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">

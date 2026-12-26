@@ -75,6 +75,22 @@ describe("GET /api/map-search", () => {
     expect(printed).toEqual([prices.get(id)]);
   });
 
+  it("returns only published pints of the named beer in the requested area, in local minor units", async () => {
+    const { GET } = await import("@/app/api/map-search/route");
+    const { readHarvestOverlayPrices } = await import("@/lib/harvestOverlayPrices.server");
+    const request = (cell: string) => GET(new Request(`http://localhost/api/map-search?beer=guinness&pintCell=${cell}`));
+    expect((await request("invalid")).status).toBe(400);
+    const response = await request("213_-26");
+    expect(response.status).toBe(200);
+    const { pints } = await response.json() as { pints: [string, number][] };
+    const id = "venue-ie-n10013398691";
+    const menu = (await readHarvestOverlayPrices(id)).drinkMenu;
+    const pint = menu?.find((drink) => drink.name === "Guinness" && drink.servingSize === "pint");
+    expect(pint).toBeDefined();
+    expect(pints).toContainEqual([id, Math.round(pint!.priceGbp * 100)]);
+    expect(pints.every(([pub]) => pub.startsWith("venue-ie-"))).toBe(true);
+  });
+
   it("returns intent and national pub hits", async () => {
     const { __setUkNationalPubSearchIndexForTests } = await import("@/lib/ukNationalPubSearch.server");
     __setUkNationalPubSearchIndexForTests({
