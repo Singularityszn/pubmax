@@ -106,8 +106,8 @@ describe("private event-bound friendship reconnection", () => {
 
   it("asks for nobody's age, and leaves out a guest who did not attend", () => {
     const host = person(), member = person(), young = person(), absent = person();
-    db().sql(`insert into public.private_account_identities(user_id,full_name,date_of_birth)
-      values ('${young.user}','Private name',current_date-interval '16 years')`);
+    db().sql(`insert into public.private_account_identities(user_id,full_name,date_of_birth) values
+      ('${young.user}','Private name',current_date-interval '16 years'), ('${member.user}','No birth date',null)`);
     const crew = crewWith(host, [member, young, absent]);
     starts(crew, "-1 hour");
     for (const p of [member, young]) expect(call(`attest_social_crew_attendance_atomic('${host.account}','${crew}','${memberId(crew, p)}','attended',0,'${key()}','${DIGEST}')`)).toMatchObject({ ok: true });

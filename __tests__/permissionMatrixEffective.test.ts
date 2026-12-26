@@ -895,15 +895,16 @@ describe("invite capability", () => {
   });
 
   it("crew Pals: a member sees only the OTHER members' Pals their owners showed to the crew, and nobody else sees any", async () => {
-    // Both seated accounts have a Pal. Alice shows hers to the crew; Bob keeps his private.
+    // Both seated accounts have a Pal, saved as the app saves one: with no age attestation.
+    // Alice shows hers to the crew; Bob keeps his private.
     truth(`
-      insert into public.pub_pals (id, owner_id, name, adult_attested_at, appearance, personality, voice, muted, hidden, crew_visible)
+      insert into public.pub_pals (id, owner_id, name, appearance, personality, voice, muted, hidden, crew_visible)
       values
-        ('${ALICE_PAL}', '${ALICE}', 'Ripley', now(),
+        ('${ALICE_PAL}', '${ALICE}', 'Ripley',
          '{"species":"robin","signalAffinity":"beer","material":"hologram","accessory":"none"}',
          '{"playfulness":60,"energy":50,"storytelling":50,"relationship":"sidekick"}',
          '{"id":"ember","pace":50,"warmth":50,"energy":50}', false, false, true),
-        ('${BOB_PAL}', '${BOB}', 'Moss', now(),
+        ('${BOB_PAL}', '${BOB}', 'Moss',
          '{"species":"fox","signalAffinity":"gin","material":"chrome","accessory":"none"}',
          '{"playfulness":60,"energy":50,"storytelling":50,"relationship":"sidekick"}',
          '{"id":"ember","pace":50,"warmth":50,"energy":50}', false, false, false);
