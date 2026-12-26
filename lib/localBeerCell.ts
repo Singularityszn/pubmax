@@ -6,8 +6,10 @@ export function localBeerCell(pub: { lat: number; lng: number }) {
 }
 
 export function localBeerBounds(cell: string) {
-  if (!/^\d{3}_-?\d{1,2}$/.test(cell)) return null;
-  const [south, west] = cell.split("_").map((n) => Number(n) / STEPS);
+  const match = /^(\d{3})_(-?\d{1,2})$/.exec(cell);
+  if (!match) return null;
+  const south = Number(match[1]) / STEPS;
+  const west = Number(match[2]) / STEPS;
   if (south < 49 || south >= 61 || west < -11 || west >= 2 || localBeerCell({ lat: south, lng: west }) !== cell) return null;
   return { south, west, north: south + 1 / STEPS, east: west + 1 / STEPS };
 }
