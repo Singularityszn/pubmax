@@ -160,15 +160,26 @@ export async function GET(request: Request): Promise<Response> {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  let target = initial;
+  const unavailable = (reason: string, status?: number) => {
+    console.warn("[image-proxy]", { host: target.hostname, reason, status });
+    return new Response(reason, { status: 502 });
+  };
   try {
-    let target: URL = initial;
+    let retried = false;
     let upstream: Response | null = null;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      upstream = await fetch(target, {
+      const read = () => fetch(target, {
         redirect: "manual",
         signal: controller.signal,
         headers: { accept: "image/*", "user-agent": "pubmaxxing-image-proxy" },
       });
+      upstream = await read();
+      if (!retried && [502, 503, 504].includes(upstream.status) && !upstream.headers.has("retry-after")) {
+        retried = true;
+        await cancelUpstreamBody(upstream);
+        upstream = await read();
+      }
       if (upstream.status >= 300 && upstream.status < 400) {
         const location = upstream.headers.get("location");
         await cancelUpstreamBody(upstream);
@@ -181,19 +192,19 @@ export async function GET(request: Request): Promise<Response> {
           }
         }
         if (!followed || hop === MAX_REDIRECTS) {
-          return new Response("Image source redirected out of policy.", { status: 502 });
+          return unavailable("Image source redirected out of policy.", upstream.status);
         }
         target = followed;
         continue;
       }
       break;
     }
-    if (!upstream) return new Response("Image source unavailable.", { status: 502 });
+    if (!upstream) return unavailable("Image source unavailable.");
     if (!upstream.ok) {
       await cancelUpstreamBody(upstream);
       return upstream.status === 404 || upstream.status === 410
         ? cacheableImageMiss()
-        : new Response("Image source unavailable.", { status: 502 });
+        : unavailable("Image source unavailable.", upstream.status);
     }
     const header = (upstream.headers.get("content-type") ?? "").toLowerCase();
     if (!header.startsWith("image/")) {
@@ -203,13 +214,13 @@ export async function GET(request: Request): Promise<Response> {
     const type = rasterType(header);
     if (!type) {
       await cancelUpstreamBody(upstream);
-      return new Response("Not an image.", { status: 502 });
+      return unavailable("Not an image.");
     }
     const declared = Number(upstream.headers.get("content-length") ?? "0");
     if (declared > MAX_BYTES) {
       controller.abort();
       await cancelUpstreamBody(upstream);
-      return new Response("Image too large.", { status: 502 });
+      return unavailable("Image too large.");
     }
     // Stream with a hard byte cap (cursor bot, PR #171): a chunked/mislabelled
     // response is aborted the moment it crosses the cap, never fully buffered.
@@ -223,7 +234,7 @@ export async function GET(request: Request): Promise<Response> {
       received += value.byteLength;
       if (received > MAX_BYTES) {
         controller.abort();
-        return new Response("Image too large.", { status: 502 });
+        return unavailable("Image too large.");
       }
       chunks.push(value);
     }
@@ -245,7 +256,7 @@ export async function GET(request: Request): Promise<Response> {
       },
     });
   } catch {
-    return new Response("Image source unavailable.", { status: 502 });
+    return unavailable(controller.signal.aborted ? "Image source timed out." : "Image source unavailable.");
   } finally {
     clearTimeout(timer);
   }
