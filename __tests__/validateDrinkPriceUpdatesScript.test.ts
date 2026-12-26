@@ -750,7 +750,9 @@ describe("validate-data.mjs postcode-coordinate validation", () => {
     expect(stdout).toContain("postcode-coordinate contradiction");
     expect(stdout).toContain("The Lincoln Arms");
     expect(stdout).toContain("EN1");
-    expect(stdout).toContain("12.91 km exceeds 5 km");
+    // The December EN1 survey has five distinct points. Its median is
+    // 51.6531334, -0.0773877. The King's Cross point must still fail.
+    expect(stdout).toContain("13.69 km exceeds 5 km");
   });
 
   it("applies only an exact documented exception", async () => {

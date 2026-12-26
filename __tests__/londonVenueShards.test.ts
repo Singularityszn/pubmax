@@ -57,10 +57,9 @@ describe("the layer stays out of every pub system", () => {
 });
 
 // The layer as a reader actually receives it: every shipped shard, decoded by
-// the real decoder, against the counts artifact the same run wrote. Both files
-// are generated public output of one build, so a rebuild that quietly loses a
-// cell, merges two cells onto one id, or drops a kind shows up here as a census
-// that no longer matches. A 12-shard sample above cannot see any of that.
+// the real decoder, checked against each current source. A refresh of only
+// the drinks layer leaves venue_counts.json at the last all-groups survey.
+// Check identities as well as counts to catch swapped or missing pubs.
 describe("the shipped London layer", () => {
   const publicRoot = path.join(__dirname, "..", "public");
 
@@ -88,17 +87,21 @@ describe("the shipped London layer", () => {
 
     const sourceDir = path.join(__dirname, "..", "data", "osm", "uk");
     const snapshot = JSON.parse(readFileSync(path.join(sourceDir, "london_osm_restaurants.json"), "utf8")) as { venues: { osmId: string }[] };
-    const counts = JSON.parse(readFileSync(path.join(sourceDir, "venue_counts.json"), "utf8")) as { london: { byKind: Record<string, number> } };
-    const expected = { ...counts.london.byKind };
-    const restaurantIds = new Set(snapshot.venues.map(row => row.osmId));
+    const expectedById = new Map<string, string>();
+    const id = (osmId: string) => londonVenueIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1"));
+    for (const row of snapshot.venues) expectedById.set(id(row.osmId), "restaurant");
     for (const group of ["drink", "food", "work"]) {
-      const national = JSON.parse(readFileSync(path.join(sourceDir, `uk_osm_venues_${group}.json`), "utf8")) as { venues: { osmId: string; kind: string; lat: number; lng: number }[] };
+      const national = JSON.parse(readFileSync(path.join(sourceDir, `uk_osm_venues_${group}.json`), "utf8")) as {
+        venues: { osmId: string; kind: string; lat: number; lng: number }[];
+      };
       for (const row of national.venues) {
-        if (row.kind !== "restaurant" && restaurantIds.has(row.osmId) && row.lat >= 51.28 && row.lat <= 51.7 && row.lng >= -0.53 && row.lng <= 0.34) expected[row.kind] = defined(expected[row.kind]) - 1;
+        if (row.kind === "restaurant" || row.lat < 51.28 || row.lat > 51.7 || row.lng < -0.53 || row.lng > 0.34) continue;
+        // The dedicated restaurant survey wins, then drink, food and work in order.
+        const key = id(row.osmId);
+        if (!expectedById.has(key)) expectedById.set(key, row.kind);
       }
     }
-    expected.restaurant = snapshot.venues.length;
-    expect(census).toEqual(expected);
+    expect(new Map(venues.map((venue) => [venue.id, venue.kind]))).toEqual(expectedById);
     const published = JSON.parse(readFileSync(publishedManifestPath, "utf8")) as {
       countsByKind: Record<string, number>; generatedFrom: { count: number };
     };
