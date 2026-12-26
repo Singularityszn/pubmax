@@ -224,7 +224,10 @@ function lookupInCell(
   closedOsmRefs: ReadonlySet<string>,
 ): UkBasePubLookupResult | null {
   const hit = pubs.find((row) => row.id === id);
-  if (!hit) return null;
+  return hit ? reviewedHit(hit, pubs, closedOsmRefs) : null;
+}
+
+function reviewedHit(hit: UkBasePub, pubs: UkBasePub[], closedOsmRefs: ReadonlySet<string>): UkBasePubLookupResult {
   const pub = resolveReviewedPin(hit, pubs, closedOsmRefs);
   return pub ? { status: "ready", pub } : { status: "missing" };
 }
@@ -288,14 +291,14 @@ async function lookupHintedBatch(
 ): Promise<BatchResult | null> {
   const table = await readShardHints(manifest);
   if (!table || fullIndex.status !== "idle") return null;
-  const byCell = new Map<number, string[]>();
+  const byCell = new Map<number, Set<string>>();
   for (const id of new Set(resolved.values())) {
     if (!id) return null;
     const index = table.find(id);
     if (index === null) return null;
     const group = byCell.get(index);
-    if (group) group.push(id);
-    else byCell.set(index, [id]);
+    if (group) group.add(id);
+    else byCell.set(index, new Set([id]));
   }
   const closed = verifiedClosedOsmRefs();
   const hits: BatchResult = new Map();
@@ -303,11 +306,12 @@ async function lookupHintedBatch(
     const cells = await Promise.all(group.map(([index]) =>
       readShardPubs(manifest.shards[index]!, manifest.estimateComputedAt, table.checksum(index))));
     if (cells.includes(null)) return failBatch(resolved.keys());
-    for (const [position, [, ids]] of group.entries()) {
-      for (const id of ids) {
-        const hit = lookupInCell(id, cells[position]!, closed);
-        if (!hit) return null;
-        hits.set(id, isVerifiedClosedPub(id, closed) ? { status: "missing" } : hit);
+    for (const [position, [, remaining]] of group.entries()) {
+      const pubs = cells[position]!;
+      for (const pub of pubs) {
+        if (!remaining.delete(pub.id)) continue;
+        hits.set(pub.id, isVerifiedClosedPub(pub.id, closed) ? { status: "missing" } : reviewedHit(pub, pubs, closed));
+        if (!remaining.size) break;
       }
     }
   }
