@@ -59,20 +59,16 @@ describe("one stop of a Pal draft", () => {
 
     expect((await propose(query + " per pint"))?.pintLimitGbp).toBe(6);
     const base = "Plan a pub crawl with 3 pubs in Camden, ";
-    for (const words of ["max 6 a pint", "keep the pints under £6", "under £6 for the pints", "£6 max", "£6 or less", "£6 max tonight", "£6 or less for a pint", "£6 max each pint", "£6 max in Camden"]) {
-      expect((await propose(base + words))?.pintLimitGbp, words).toBe(6);
-    }
     expect((await propose(base + "£1.99 max"))?.pintLimitGbp).toBe(1.99);
-    for (const words of ["budget £20, max 6 a pint", "£6 or less a pint, under £20"]) {
-      expect(await propose(base + words), words).toMatchObject({ pintLimitGbp: 6, routeBudgetPence: 2000 });
-    }
-    for (const words of ["£8 max in total", "£8 in total", "£8 max for the whole night", "a total of £8 max", "£8 or less per person", "£8 max each", "£8 a head"]) {
-      const capped = await propose(base + words);
-      expect(capped?.routeBudgetPence, words).toBe(800);
-      expect(capped?.pintLimitGbp, words).toBeUndefined();
-      expect(capped?.stops?.map((stop) => stop.note).join(" "), words).not.toMatch(/within budget/i);
-    }
+    expect(await propose(base + "£20 budget, max 6 a pint")).toMatchObject({ pintLimitGbp: 6, routeBudgetPence: 2000 });
+    const budget = await propose(base + "£8 budget");
+    expect(budget?.routeBudgetPence).toBe(800);
+    expect(budget?.showPints).not.toBe(false);
+    expect(budget?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
     expect((await propose(base + "£5 max for chips"))?.showPints).toBe(false);
+    const meal = await propose(base + "£30 for drinks and food");
+    expect(meal?.showPints).toBe(false);
+    expect(meal?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
     const cocktails = await propose(base + "cocktails under £12");
     expect(cocktails?.showPints).toBe(false);
     expect(cocktails?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);

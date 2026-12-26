@@ -19,7 +19,7 @@ import { getNightAreasForCity } from "@/lib/nightAreas";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { planAreaContains } from "@/lib/planAreaHours";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
-import { planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
+import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
@@ -37,7 +37,7 @@ function draftPrices(query: string): Pick<AskDraftProposal, "showPints" | "pintL
   const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
   if (!planUsesPintPrices(inferNightContext(query).context)
     || amounts.some(({ drink }) => drink && !drink.supported)
-    || (amounts.length > 0 && pintCeiling === null && routeBudgetPence === null)) return { showPints: false };
+    || (amounts.length > 0 && ((pintCeiling === null && routeBudgetPence === null) || hasMealPriceConstraint(query)))) return { showPints: false };
   return {
     ...(pintCeiling !== null ? { pintLimitGbp: pintCeiling } : {}),
     ...(routeBudgetPence !== null ? { routeBudgetPence } : {}),
