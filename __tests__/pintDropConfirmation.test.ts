@@ -46,6 +46,19 @@ function candidates(...rows: PintDrop[]): ConfirmableDrop[] {
 }
 
 describe("second independent reporter", () => {
+  it.each(["Guinness 0.0", "Heineken Zero", "Lucky Saint"])("keeps %s out of the pub's main pint price", (drink) => {
+    const pair = candidates(
+      drop({ id: "a", drink, authorityKey: "key-one" }),
+      drop({ id: "b", drink, authorityKey: "key-two" }),
+    );
+    expect(authoritativePriceDrop(pair, NOW)).toBeNull();
+    expect(findSecondReporterConfirmation(pair, NOW)).toBeNull();
+    const confirmed = pair.map((row) => ({
+      ...row, confirmation: { confirmationId: "stored", confirmedAt: new Date(NOW).toISOString(), basis: "moderator" as const },
+    }));
+    expect(confirmedPriceDrop(confirmed, NOW)).toBeNull();
+  });
+
   it("confirms a price when a second authority key reports the same figure inside the window", () => {
     const pair = findSecondReporterConfirmation(
       candidates(

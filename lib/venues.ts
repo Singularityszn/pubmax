@@ -21,7 +21,7 @@ import {
   pintPriceSplitOf,
   type PintPriceSplit,
 } from "@/lib/pintDropAgreement";
-import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
+import type { DrinkMeasure } from "@/lib/drinkMeasure";
 import { isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
 import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
 import { formatMoney, type PriceCurrency } from "@/lib/formatGbp";
@@ -54,7 +54,7 @@ import {
   isLivePriceRow,
   type PriceSuperseded,
 } from "@/lib/priceRowEligibility.mjs";
-import { isCiderLabel } from "@/lib/beerPintServing";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
 import {
   matchesAccessibilityFilters,
@@ -820,27 +820,6 @@ export function formatSourceReadAge(iso: string | null | undefined, now: Date = 
 //   submissions.
 // Returns null when nothing on offer has earned the map. Ties keep the earlier
 // (newest-first) drop, matching the store's ordering.
-// THE ONE QUESTION every lane below asks first, and the whole of what
-// battle-test D04 added to them.
-//
-// A drop whose measure is not `pint`, or whose drink is a cider, is a real,
-// dated, public observation, and the pub's own drop list still prints it.
-// What it is NOT is evidence about what a pint costs here, so it reaches no
-// band, no cheapest bucket, no confirmation and no Index citation. It is held
-// out rather than scaled in, deliberately: a half of lager is not half the
-// price of a pint of it, and doubling a figure would publish a price nobody
-// paid under the word of the drinker who paid the other one.
-function isPintPricedDrop(drop: SummaryDrop): boolean {
-  return (
-    !drop.optimistic &&
-    drop.provenance !== "demo" &&
-    typeof drop.priceGbp === "number" &&
-    Number.isFinite(drop.priceGbp) &&
-    measureIsPint(drop.measure) &&
-    !isCiderLabel(drop.drink)
-  );
-}
-
 export function corroboratedPriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),

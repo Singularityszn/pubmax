@@ -7,8 +7,8 @@
 // The house rule this follows is AGENTS.md's: "A fact several modules need
 // lives in ONE leaf module", the same shape `lib/handleNormalize.ts` has.
 
-import { isCiderLabel } from "@/lib/beerPintServing";
-import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
+import type { DrinkMeasure } from "@/lib/drinkMeasure";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 
 /** How a confirmation came about. Closed: nothing else may mint one. */
@@ -64,24 +64,13 @@ type ConfirmationDrop = {
   confirmation?: PintDropConfirmation | null;
 };
 
-function isPintPriced(drop: ConfirmationDrop): boolean {
-  return (
-    !drop.optimistic &&
-    drop.provenance !== "demo" &&
-    typeof drop.priceGbp === "number" &&
-    Number.isFinite(drop.priceGbp) &&
-    measureIsPint(drop.measure) &&
-    !isCiderLabel(drop.drink)
-  );
-}
-
 export function confirmationPartnerIndex(
   drops: readonly ConfirmationDrop[],
 ): Map<string, ConfirmationDrop[]> {
   const index = new Map<string, ConfirmationDrop[]>();
   for (const drop of drops) {
     const id = drop.confirmation?.confirmationId;
-    if (id === undefined || !isPintPriced(drop)) continue;
+    if (id === undefined || !isPintPricedDrop(drop)) continue;
     const candidates = index.get(id) ?? [];
     if (candidates.length === 0 || (candidates.length === 1 && candidates[0] !== drop && (drop.id === undefined || candidates[0]!.id !== drop.id))) {
       candidates.push(drop);
@@ -118,7 +107,7 @@ export function standingConfirmation(
   let best: PintDropConfirmation | null = null;
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
-    if (!isPintPriced(drop) || !confirmationIsLive(drop.confirmation, now)) continue;
+    if (!isPintPricedDrop(drop) || !confirmationIsLive(drop.confirmation, now)) continue;
     if (!confirmationPairPresent(drop, drops, index)) continue;
     const at = observationOrderOf(drop.createdAt, now);
     if (best && (at < bestAt || (at === bestAt &&
