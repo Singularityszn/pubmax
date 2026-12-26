@@ -33,7 +33,7 @@ export async function planStopResolver(
   const cities = ids.length && ids.length === submitted.length ? [] : cityId ? [cityId] : (Object.keys(CITIES) as CityId[]);
   const [venueLists, national] = await Promise.all([
     Promise.all(cities.map((city) => loadConciergeVenues(city))),
-    readNationalPlanPubs(ids),
+    readNationalPlanPubs(ids, "validate"),
   ]);
   if (!national.available) throw new Error("Pub listings unavailable");
   const venuesById = new Map(venueLists.flat().map((venue) => [venue.id, venue]));

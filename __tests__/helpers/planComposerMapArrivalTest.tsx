@@ -54,12 +54,22 @@ export function registerPlanComposerMapArrivalTests(input: {
     it("opens a national map pub in the manual builder and saves the resolved name", async () => {
       const pub = { id: "venue-ie-w294962764", name: "The Temple Bar", kind: "pub", lat: 53.34546, lng: -6.26407, address: "Temple Bar, Dublin", curatedVenueId: "" };
       expect(acceptMapVenue({ cityId: "london", acceptedVenueId: pub.id }, { storage: sessionStorage }).accepted).toBe(true);
-      input.fetchMock().mockImplementation(async (request) =>
-        requestUrl(request) === '/api/uk-base/' + pub.id ? Response.json({ pub }) : Response.json([]));
+      input.fetchMock().mockImplementation(async (request) => {
+        const url = requestUrl(request);
+        if (url === "/api/uk-base/" + pub.id) return Response.json({ pub: { ...pub, listedPint: [863, "2026-12-01"] } });
+        if (url === "/api/near-price-trust?logged=1") return Response.json({
+          status: "ready", collectedAt: "2026-12-23", results: [
+            { venueId: pub.id, price: 6.20, confirmed: true, publisher: "Pub", observedAt: "2026-12-22" },
+          ],
+        });
+        return Response.json([]);
+      });
       window.history.replaceState({}, "", "/plan?build=1");
       await input.mountComposer();
       await vi.waitFor(() => expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe(pub.name));
       expect(document.body.textContent).toContain(pub.name);
+      expect(document.querySelector(".planStop__surface")?.textContent).toContain("€6.20");
+      expect(document.body.textContent).not.toContain("€8.63");
       expect(document.body.textContent).not.toContain("Soho");
       expect(input.fetchMock().mock.calls.some(([url]) => requestUrl(url) === planComposerVenueIndexPath("london"))).toBe(false);
     });

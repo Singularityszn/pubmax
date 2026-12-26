@@ -9,19 +9,20 @@ export function nationalStopKey(stops: readonly { venueId: string }[]) {
   return stops.map((stop) => stop.venueId).filter(isNationalBaseVenueId).join(",");
 }
 
-export async function loadPlanVenueOptions(cityId: CityId, nationalStops: string, hasCityStops: boolean) {
+export async function loadPlanVenueOptions(cityId: CityId, nationalStops: string, hasCityStops: boolean, signal?: AbortSignal) {
   if (nationalStops) {
     const { nationalPlanVenues } = await import("./nationalPlanVenues");
     const [pubs, city] = await Promise.all([
-      nationalPlanVenues(nationalStops.split(",")), hasCityStops ? cityVenueOptions(cityId) : null,
+      nationalPlanVenues(nationalStops.split(","), signal), hasCityStops ? cityVenueOptions(cityId, signal) : null,
     ]);
     return { venues: city ? [...pubs, ...city.venues] : pubs, zones: city?.zones ?? null };
   }
-  return cityVenueOptions(cityId);
+  return cityVenueOptions(cityId, signal);
 }
 
-async function cityVenueOptions(cityId: CityId) {
-  const response = await fetch(planComposerVenueIndexPath(cityId));
+async function cityVenueOptions(cityId: CityId, signal?: AbortSignal) {
+  const path = planComposerVenueIndexPath(cityId);
+  const response = await (signal ? fetch(path, { signal }) : fetch(path));
   if (!response.ok) throw new Error("Could not read the city's pubs");
   const rows: unknown = await response.json();
   return { venues: planVenueOptions(rows), zones: zonePintIndexFromSlimPayload(rows, new Date().toISOString()) };

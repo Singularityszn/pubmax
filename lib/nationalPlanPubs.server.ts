@@ -1,22 +1,26 @@
 import "server-only";
 
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { nationalPlanPub } from "@/lib/nationalPlanPub";
-import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { loggedPintsForVenues } from "@/lib/loggedPints.server";
+import { nationalPlanPubs } from "@/lib/nationalPlanPub";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import type { UkBasePub } from "@/lib/ukBasePubs";
+import { slimBasePub } from "@/lib/venuePintDisplay.server";
 
-/** Resolve each cell once. Reads can show partial results. A write must wait for all the listings. */
-export async function readNationalPlanPubs(venueIds: readonly string[]) {
+/** A write needs all the listings but never depends on the price service. */
+export async function readNationalPlanPubs(venueIds: readonly string[], mode: "validate" | "display" = "display") {
   const ids = venueIds.filter(isNationalBaseVenueId);
-  const pubs = new Map<string, PlanVenueOption>();
-  if (!ids.length) return { available: true, pubs };
-  const rows = await lookupUkBasePubs(ids);
+  const pubs: UkBasePub[] = [];
   let available = true;
-  for (const [id, read] of rows) {
-    if (read.status === "unavailable") available = false;
-    if (read.status !== "ready" || read.pub.id !== id) continue;
-    const pub = nationalPlanPub(read.pub);
-    if (pub) pubs.set(id, pub);
+  if (ids.length) {
+    const rows = await lookupUkBasePubs(ids);
+    for (const [id, read] of rows) {
+      if (read.status === "unavailable") available = false;
+      if (read.status === "ready" && read.pub.id === id) pubs.push(read.pub);
+    }
   }
-  return { available, pubs };
+  const logged = mode === "display" && pubs.length
+    ? await loggedPintsForVenues(pubs.map(slimBasePub)).catch(() => [])
+    : [];
+  return { available, pubs: nationalPlanPubs(pubs, logged) };
 }

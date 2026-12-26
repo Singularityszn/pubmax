@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanManualStops from "@/components/plan/PlanManualStops";
-import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { loadPlanVenueOptions, nationalStopKey } from "@/components/plan/loadPlanVenueOptions";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { planDraftCityId } from "@/lib/planDraft";
 import type { EditableStop } from "@/lib/planRouteEditor";
 import type { MeasuredLegMinutes } from "@/lib/planRouteView";
 import { planStopsAhead, type PlanNight } from "@/lib/planStopsAhead";
-import { planVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
-import { discardBody } from "@/lib/responseBody";
+import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 const NO_MEASURED_LEGS: MeasuredLegMinutes = new Map();
 
@@ -28,6 +29,8 @@ export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CIT
     if (!keys.has(venueId)) keys.set(venueId, keys.size + 1);
     return { key: keys.get(venueId) ?? 0, venueId, venueName, selectedDrinkPriceEvidence, closure, alternatives: alternatives ?? [] };
   });
+  const nationalStops = nationalStopKey(draftStops);
+  const stopCity = planDraftCityId({ stops: draftStops });
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState<{ pubs: PlanVenueOption[]; status: "reading" | "read" | "failed" }>({ pubs: [], status: "reading" });
   useEffect(() => {
@@ -35,12 +38,7 @@ export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CIT
     const { signal } = controller;
     async function load() {
       try {
-        const response = await fetch(CITIES[cityId].slimVenuesPath, { signal });
-        if (!response.ok) {
-          discardBody(response);
-          throw new Error("Could not read pubs");
-        }
-        const pubs = planVenueOptions(await response.json());
+        const { venues: pubs } = await loadPlanVenueOptions(stopCity ?? cityId, nationalStops, Boolean(stopCity), signal);
         if (!signal.aborted) setIndex({ pubs, status: "read" });
       } catch {
         if (!signal.aborted) setIndex({ pubs: [], status: "failed" });
@@ -48,7 +46,7 @@ export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CIT
     }
     void load();
     return () => controller.abort();
-  }, [attempt, cityId]);
+  }, [attempt, cityId, nationalStops, stopCity]);
 
   return (
     <fieldset className="planOwnCrawl planOwnCrawl__controls" disabled={disabled}>
