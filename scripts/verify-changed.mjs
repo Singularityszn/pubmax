@@ -4,7 +4,7 @@
  * Execution and isolation contract:
  * docs/rules/scripts-ci-gates-and-audits.md#the-no-mistakes-test-step-runs-change-scoped-checks-and-ci-runs-the-full-suite
  */
-import { spawnSync, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -228,9 +228,9 @@ function relatedTests(tests, { prTests = false, candidates = null } = {}) {
 }
 
 /**
- * The quick checks a plan runs, in order. slowSteps run after them.
+ * The quick checks a plan runs. runTogether starts them, and slowSteps run after them.
  * @param {ReturnType<typeof planChecks>} plan
- * @returns {{ label: string, command: string, args: string[], env?: Record<string, string> }[]}
+ * @returns {{ label: string, command: string, args: string[], after?: string, env?: Record<string, string> }[]}
  */
 export function checkSteps(plan) {
   const steps = [];
@@ -246,6 +246,8 @@ export function checkSteps(plan) {
     steps.push({ label: "route types", command: "node_modules/.bin/next", args: ["typegen"] });
     steps.push({
       label: "typecheck (changed files and direct importers)",
+      // It reads the route types that this step writes.
+      after: "route types",
       command: "node",
       args: ["node_modules/@typescript/native/lib/tsc.js", "--noEmit", "-p", `${TSCONFIG_DIR}/tsconfig.json`],
     });
@@ -253,7 +255,8 @@ export function checkSteps(plan) {
   if (plan.dbTypes) steps.push({ label: "db:types:check", command: "npm", args: ["run", "db:types:check"] });
   if (plan.e2eSkips) {
     steps.push({ label: "gate:e2e-skips", command: "npm", args: ["run", "gate:e2e-skips"] });
-    steps.push({ label: "typecheck:e2e", command: "npm", args: ["run", "typecheck:e2e"] });
+    // next-env.d.ts brings in the route types here too.
+    steps.push({ label: "typecheck:e2e", command: "npm", args: ["run", "typecheck:e2e"], after: "route types" });
   }
   if (plan.e2eWaits) steps.push({ label: "gate:e2e-waits", command: "npm", args: ["run", "gate:e2e-waits"] });
   steps.push({ label: "gate:unique-migrations", command: "npm", args: ["run", "gate:unique-migrations"] });
@@ -354,7 +357,56 @@ function run(step) {
   return ok;
 }
 
-function main() {
+// Knip and the typecheck hold the most memory. Three fit beside a second agent's run on one Mac.
+const QUICK_LIMIT = 3;
+
+/** One quick check, its output held back so that the lines of two checks never mix. */
+function runQuietly(step) {
+  return new Promise((resolveStep) => {
+    const started = Date.now();
+    const output = [];
+    const child = spawn(step.command, step.args, {
+      cwd: REPO_ROOT,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, ...step.env },
+    });
+    child.stdout.on("data", (chunk) => output.push(chunk));
+    child.stderr.on("data", (chunk) => output.push(chunk));
+    child.once("error", (error) => output.push(Buffer.from(`${error.message}\n`)));
+    child.once("close", (code) => {
+      const ok = code === 0;
+      console.log(`\n[verify:changed] ▶ ${step.label}: ${shown(step)}`);
+      process.stdout.write(Buffer.concat(output));
+      console.log(`[verify:changed] ${ok ? "✔" : "✘"} ${step.label} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+      resolveStep(ok);
+    });
+  });
+}
+
+/**
+ * Runs every step, QUICK_LIMIT at a time, and returns the labels that failed.
+ * A step with `after` waits for that step to end, and still runs when it failed.
+ */
+async function runTogether(steps) {
+  const waiting = [...steps];
+  const running = new Map();
+  const failed = [];
+  while (waiting.length > 0 || running.size > 0) {
+    for (const step of [...waiting]) {
+      if (running.size >= QUICK_LIMIT) break;
+      if ([...waiting, ...running.keys()].some((other) => other.label === step.after)) continue;
+      waiting.splice(waiting.indexOf(step), 1);
+      running.set(step, runQuietly(step).then((ok) => {
+        running.delete(step);
+        if (!ok) failed.push(step.label);
+      }));
+    }
+    await Promise.race(running.values());
+  }
+  return failed;
+}
+
+async function main() {
   const prTests = process.argv[2] === "--pr-tests";
   const base = prTests ? "HEAD^1" : mergeBase(process.env);
   if (!base) {
@@ -392,16 +444,18 @@ function main() {
   // Every quick check reports before the slow tests start, so one run shows all of their failures.
   const runAll = (steps) => steps.filter((step) => !run(step)).map((step) => step.label);
   const slow = slowSteps(plan, candidates);
-  const failed = runAll(checkSteps(plan));
+  const failed = await runTogether(checkSteps(plan));
   if (failed.length === 0) failed.push(...runAll(slow));
   else if (slow.length > 0) {
     console.error(`\n[verify:changed] Not run: ${slow.map((step) => step.label).join(", ")}. Fix the failed checks first.`);
   }
   if (failed.length > 0) {
     console.error(`\n[verify:changed] FAILED: ${failed.join(", ")}`);
-    process.exit(1);
+    // Not process.exit: it drops the check output that a pipe has not taken yet.
+    process.exitCode = 1;
+    return;
   }
   console.log("\n[verify:changed] All change-scoped checks passed. The full unit suite and the RLS session tests run in GitHub CI.");
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
