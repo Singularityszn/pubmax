@@ -206,18 +206,38 @@ export async function readableProfileHandles(request: Request, handles: readonly
   if (!others.length) return readable;
   const viewerHandle = normalizeHandle(await profiles.getHandleByUserId(viewer).catch(() => null));
   if (!viewerHandle) return readable;
+  await addMutualOwners(viewerHandle, others, readable);
+  return readable;
+}
 
-  // Each direction can return at most one edge per handle. Bound both the
-  // request line and the number of reads, even if every owner is private.
-  const batchSize = 100;
-  for (let at = 0; at < others.length; at += batchSize) {
-    const batch = others.slice(at, at + batchSize);
-    const edges = await followStore().edgesWith(viewerHandle, batch).catch(() => null);
-    if (!edges) continue;
+async function addMutualOwners(viewerHandle: string, owners: string[], readable: Set<string>): Promise<void> {
+  const follows = followStore();
+  async function check(batch: string[]): Promise<boolean> {
+    const edges = await follows.edgesWith(viewerHandle, batch).catch(() => null);
+    if (!edges) return false;
     for (const handle of batch) {
       const relation = followRelation(edges.following.has(handle), edges.followers.has(handle));
       if (profileProjectionKind({ visibility: "private", relation }) === "full") readable.add(handle);
     }
+    return true;
   }
-  return readable;
+
+  // One request can isolate one failing owner in a full batch. If both
+  // halves fail, stop splitting even when more batches are still to come.
+  const batchSize = 100;
+  let splitsLeft = Math.ceil(Math.log2(batchSize));
+  for (let at = 0; at < owners.length; at += batchSize) {
+    let batch = owners.slice(at, at + batchSize);
+    if (await check(batch)) continue;
+    while (batch.length > 1 && splitsLeft > 0) {
+      splitsLeft -= 1;
+      const mid = Math.floor(batch.length / 2);
+      const left = batch.slice(0, mid);
+      const right = batch.slice(mid);
+      const [leftOk, rightOk] = await Promise.all([check(left), check(right)]);
+      if (!leftOk && !rightOk) splitsLeft = 0;
+      if (leftOk === rightOk) break;
+      batch = leftOk ? right : left;
+    }
+  }
 }

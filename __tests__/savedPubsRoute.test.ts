@@ -79,15 +79,17 @@ describe("a private account's lists", () => {
   it("checks each private list owner against the verified viewer in a mixed batch", async () => {
     const profiles = profileStore();
     const follows = followStore();
-    for (const owner of ["outgoing", "incoming", "mutual", "mylist", "openlist"]) {
+    for (const owner of ["outgoing", "incoming", "mutual", "othermate", "mylist", "openlist"]) {
       await profiles.createOwned(owner, `user-${owner}`);
       if (owner !== "openlist") await profiles.update(owner, { visibility: "private" });
       await savedListFollowsStore().followList("mixedreader", owner, "Date Night");
     }
     await follows.follow("mylist", "outgoing");
     await follows.follow("incoming", "mylist");
-    await follows.follow("mylist", "mutual");
-    await follows.follow("mutual", "mylist");
+    for (const mate of ["mutual", "othermate"]) {
+      await follows.follow("mylist", mate);
+      await follows.follow(mate, "mylist");
+    }
     const read = async (user?: string) => {
       const request = new Request(`${URL_BASE}/list-follows?follower=mixedreader&viewer=mylist`, {
         headers: user ? { "x-test-user": user } : {},
@@ -96,10 +98,20 @@ describe("a private account's lists", () => {
       return followedLists.map((list: { ownerHandle: string }) => list.ownerHandle).sort();
     };
     expect(await read()).toEqual(["openlist"]);
-    expect(await read("user-mylist")).toEqual(["mutual", "mylist", "openlist"]);
-    const edges = vi.spyOn(follows, "edgesWith").mockRejectedValueOnce(new Error("down"));
+    const visible = ["mutual", "mylist", "openlist", "othermate"];
+    expect(await read("user-mylist")).toEqual(visible);
+    const readEdges = follows.edgesWith.bind(follows);
+    const edges = vi.spyOn(follows, "edgesWith");
     try {
+      edges.mockRejectedValueOnce(new Error("temporary failure"));
+      expect(await read("user-mylist")).toEqual(visible);
+      edges.mockImplementation((viewer, handles) => handles.includes("mutual")
+        ? Promise.reject(new Error("one owner unavailable"))
+        : readEdges(viewer, handles));
+      expect(await read("user-mylist")).toEqual(["mylist", "openlist", "othermate"]);
+      edges.mockClear().mockRejectedValue(new Error("down"));
       expect(await read("user-mylist")).toEqual(["mylist", "openlist"]);
+      expect(edges.mock.calls.length).toBeLessThanOrEqual(3);
     } finally {
       edges.mockRestore();
     }
