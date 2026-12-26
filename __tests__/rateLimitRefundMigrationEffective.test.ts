@@ -74,6 +74,21 @@ beforeEach(() => {
 });
 
 describe.skipIf(skipReason !== null)("atomic rate-limit refunds", () => {
+  it("serialises a burst for a new key and never charges refusals", async () => {
+    database.sql("delete from public.rate_limits");
+    const check = asServiceRole(`select public.check_rate_limit('${KEY}', 3, 60000)`);
+    const results = await Promise.all(Array.from({ length: 8 }, () => database.sqlAsync(check)));
+    expect(results.sort()).toEqual(["f", "f", "f", "t", "t", "t", "t", "t"]);
+    expect(count()).toBe(3);
+  });
+
+  it("updates an existing budget once per check", () => {
+    expect(database.sql(`begin;
+      do $$ begin perform public.check_rate_limit('${KEY}', 3, 60000); end $$;
+      select n_tup_upd from pg_stat_xact_user_tables where relid = 'public.rate_limits'::regclass;
+      rollback;`)).toBe("1");
+  });
+
   it("refunds 2,000 timestamps with a bounded URL through the real client and PostgreSQL", async () => {
     database.sql(`update public.rate_limits set hits = array(select now() from generate_series(1, 2000)) where key = '${KEY}'`);
     expect(await refundRateLimitHit(KEY)).toBe(true);
