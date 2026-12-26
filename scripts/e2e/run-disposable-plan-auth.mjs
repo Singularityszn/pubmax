@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { PERF_AB_BREACH_FILE, PERF_AB_REPORT_FILE } from "../../lib/performanceAbFiles.mjs";
+import { restoreCommittedBundledData, trackedBundledDataIsClean, untrackedBundledData } from "../lib/committedBundledDataPaths.mjs";
 import { outputTail } from "./command-output.mjs";
 import { performanceBrowserArgs } from "./performance-browser-command.mjs";
 import { reservePorts } from "./reserve-ports.mjs";
@@ -27,6 +28,8 @@ if (process.argv.length > 4 || !modes.has(mode)
 const shortlistOnly = mode === "--shortlist";
 const planJourneys = mode === "plan" || mode === "--plan-production";
 const onboardingJourneys = mode === "plan" || mode === "--reliability-onboarding";
+// These modes serve next dev or no app at all. Every other mode serves a production build.
+const productionBuild = !["--social-open", "--perf-setup-check"].includes(mode);
 const dockerHost = process.env.DOCKER_HOST;
 if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !existsSync(dockerHost.slice(7))
   || ["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"].some((key) => process.env[key]?.trim())) {
@@ -113,6 +116,18 @@ function isolatedPlaywrightEnv() {
   return env;
 }
 
+/**
+ * Builds the data that `next build` bundles, with the environment the browser server is
+ * built with. It reads nothing from Supabase, so it runs while Supabase starts.
+ */
+async function buildInputs() {
+  const env = isolatedPlaywrightEnv();
+  const server = JSON.parse(await command(process.execPath, ["--import", "tsx", "scripts/print-e2e-server-env.ts"], {
+    capture: true, env: { ...env, PUBMAX_E2E_KEYLESS: "1" },
+  }));
+  await command("npm", ["run", "build:inputs"], { env: { ...env, ...server } });
+}
+
 function writeSupabaseConfig(configPath, workdir, projectId, settings) {
   if (existsSync(configPath)) {
     let config = readFileSync(configPath, "utf8").replace(/^project_id = .*$/m, `project_id = "${projectId}"`);
@@ -158,6 +173,10 @@ async function runDisposableProject(shortlistProject) {
   const devDist = `.next-${projectId}-dev`;
   let started = false;
   let reservation;
+  const untrackedBefore = untrackedBundledData(ROOT);
+  if (productionBuild && (!untrackedBefore || !trackedBundledDataIsClean(ROOT))) {
+    throw new Error("public/data has changes, or Git cannot read it. This run rebuilds and restores it.");
+  }
   try {
     await command("docker", ["info"], { capture: true });
     await command("supabase", ["init", "--workdir", workdir], { capture: true });
@@ -188,6 +207,9 @@ async function runDisposableProject(shortlistProject) {
     writeSupabaseConfig(configPath, workdir, projectId, settings);
     await copyCommittedMigrations(workdir);
     await reservation.release();
+    const inputs = productionBuild ? buildInputs() : null;
+    // A failure is thrown at the await below. Supabase may fail first.
+    inputs?.catch(() => {});
     started = true;
     await command("supabase", ["start", "--output-format", "stream-json", "--workdir", workdir, "--exclude", "realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"], { capture: true });
     await command("supabase", ["migration", "up", "--local", "--workdir", workdir], { capture: true });
@@ -196,6 +218,7 @@ async function runDisposableProject(shortlistProject) {
     if (url.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(url.hostname) ||
         !status.ANON_KEY || !status.SERVICE_ROLE_KEY) throw new Error("Disposable Supabase status is incomplete.");
     url.hostname = "127.0.0.1";
+    await inputs;
     const env = isolatedPlaywrightEnv();
     Object.assign(env, {
       NODE_OPTIONS: planJourneys || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
@@ -210,6 +233,7 @@ async function runDisposableProject(shortlistProject) {
       PW_PORT: String(webPort), PW_SKIP_WEBSERVER: "0",
       PW_SKIP_KEYLESS_WEBSERVER: "1", PUBMAX_E2E_LOGIN: "0",
       PW_NEXT_DIST_DIR: dist, PUBMAX_TRACKED_OUTPUTS: "public/data",
+      PUBMAX_BUILD_INPUTS_READY: productionBuild ? "1" : "",
     });
     const playwright = (specs, grep, overrides) => command(process.execPath, [
       join(ROOT, "node_modules/@playwright/test/cli.js"),
@@ -238,7 +262,7 @@ async function runDisposableProject(shortlistProject) {
         // The branch build and its Auth server belong to this project and disappear in finally.
         if (compare && !interrupted && existsSync(join(ROOT, PERF_AB_BREACH_FILE))) {
           try {
-            await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env });
+            await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env: { ...env, PUBMAX_BUILD_INPUTS_READY: "" } });
           } catch (comparisonError) {
             console.error("[perf-ab]", comparisonError.message);
           }
@@ -321,6 +345,10 @@ async function runDisposableProject(shortlistProject) {
     }
     if (groupsStopped) {
       await stopProcessGroups();
+      if (productionBuild && !restoreCommittedBundledData(ROOT, { untrackedBefore, allowNewUntracked: true })) {
+        console.error("Could not restore public/data from HEAD.");
+        process.exitCode = 1;
+      }
       rmSync(join(ROOT, dist), { recursive: true, force: true });
       rmSync(join(ROOT, devDist), { recursive: true, force: true });
       if (backendStopped) rmSync(workdir, { recursive: true, force: true });
