@@ -180,9 +180,9 @@ function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
   if (/^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i.test(name)) return true;
   if (/^(?:canton blend filter|milky|fresh ground|fresh brewed|expresso) coffee$/i.test(name)) return true;
-  if (/^(?:(?:large|regular|gingerbread) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i.test(name)) return true;
+  if (/^(?:(?:large|regular|gingerbread|flavoured) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i.test(name)) return true;
   if (/^(?:(?:hot|iced) dirty chai latte|peppermint mocha|café-latte)$/i.test(name)) return true;
-  if (/^café (?:solo \/ doble|cortado|bombón|con leche)$/i.test(name)) return true;
+  if (/^café (?:solo \/ doble|cortado|bombón|con leche|macchiato)$/i.test(name)) return true;
   if (/^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i.test(name)) return true;
   if (/^(?:expresso|flat whites|flat white coffee|plain latte|white coffee decaff)$/i.test(name)) return true;
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;

@@ -531,7 +531,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
     if (row.servingSize === "Not stated") return true;
     if (row.category === "wine") return row.servingSize === "Glass";
     return isTapBoardCategory(row.category) && typeof row.servingSize === "string" && !isPintServingField(row.servingSize) &&
-      /^(?:[12]\/3|Bottle|Pint can|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(row.servingSize);
+      /^(?:[12]\/3|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(row.servingSize);
   }
   if (row.lane !== "listing-site") return false;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;

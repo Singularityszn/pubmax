@@ -97,7 +97,7 @@ it("keeps a pub's unmeasured prices together after comparable servings in the me
 it("keeps a stated package or an unmeasured price on the menu without inferring a draught pint", () => {
   const operator = { ...first, priceColumn: undefined };
   const beer = { ...operator, category: "beer", drinkLabel: "House Special IPA" };
-  const servings = ["Not stated", "2/3", "Pint can", "568ml bottle or can", "Bottle", "440ml"];
+  const servings = ["Not stated", "2/3", "Pint can", "568ml bottle or can", "Bottle", "440ml", "Bottle or can", "Half pint", "½ pint"];
   const rows = parseUkPriceBundleRows([
     ...servings.map((servingSize) => ({ ...beer, servingSize })),
     { ...operator, category: "other", drinkLabel: "Aspall Cyder", servingSize: "Bottle" },

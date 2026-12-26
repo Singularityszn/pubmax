@@ -31,7 +31,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
   ]);
 });
 
-it.each(["Dirty Chai Latte", "Cream Floater Coffee"])("keeps the printed hot drink %s separate from liqueur coffees", (label) => {
+it.each(["Dirty Chai Latte", "Cream Floater Coffee", "Flavoured Latte", "Café Macchiato"])("keeps the printed hot drink %s separate from liqueur coffees", (label) => {
   expect(venueDisplayMenuUpdates([coffee(label)])).toMatchObject([{ drinkName: label }]);
   expect(venueDisplayMenuUpdates([coffee(label + " with whisky")])).toEqual([]);
 });
