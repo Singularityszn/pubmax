@@ -38,8 +38,10 @@ function withinPlansDeadline<T>(read: Promise<T>): Promise<T> {
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("open plans read timed out")), OPEN_PLANS_DEADLINE_MS);
   });
-  read.catch(() => {});
-  return Promise.race([read, deadline]).finally(() => clearTimeout(timer));
+  const bounded = Promise.race([read, deadline]).finally(() => clearTimeout(timer));
+  // The caller awaits this only after the listings settle.
+  bounded.catch(() => {});
+  return bounded;
 }
 
 async function getHandler(request: Request): Promise<Response> {
@@ -56,12 +58,25 @@ async function getHandler(request: Request): Promise<Response> {
   }
 
   const now = Date.now();
-  const body = await buildOutResponse(query, { now });
-  let status = body.status;
   const socialEnabled = isSocialFriendsLaunchEnabled(
     process.env[SOCIAL_FRIENDS_LAUNCH_ENV],
   );
-  if (!socialEnabled) {
+  const window = outPlansWindow(query.day, now);
+  const plansRead = socialEnabled
+    ? withinPlansDeadline((async () => {
+        const listed = await store.listOpen({
+          from: window.from,
+          until: window.until,
+          city: query.city,
+          limit: OUT_OPEN_PLAN_LIMIT,
+        });
+        const visible = await visibleOpenCrawls(request, listed, store);
+        return attachOpenPlanMeetingPoints(visible);
+      })())
+    : null;
+  const body = await buildOutResponse(query, { now });
+  let status = body.status;
+  if (!plansRead) {
     return Response.json(
       {
         ...body,
@@ -75,18 +90,8 @@ async function getHandler(request: Request): Promise<Response> {
   let openPlans = body.openPlans;
   let openPlansStatus: "ready" | "degraded" = "ready";
 
-  const window = outPlansWindow(query.day, now);
   try {
-    const attached = await withinPlansDeadline((async () => {
-      const listed = await store.listOpen({
-        from: window.from,
-        until: window.until,
-        city: query.city,
-        limit: OUT_OPEN_PLAN_LIMIT,
-      });
-      const visible = await visibleOpenCrawls(request, listed, store);
-      return attachOpenPlanMeetingPoints(visible);
-    })());
+    const attached = await plansRead;
     if (attached.status === "degraded") {
       openPlansStatus = "degraded";
       if (status !== "degraded") status = "degraded";
