@@ -28,7 +28,7 @@ import {
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
-import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
+import { normalizeSiteHarvestLedgerRow, REGION_HARVEST_FILES } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
@@ -76,7 +76,7 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  * own menu page or its operator's menu, and matched to a venue by point and
  * name. They join lane one beside the crawl ledger and are never copied into it.
  */
-const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((file) => path.join(ROOT, "data/uk_prices", file));
+const REGION_HARVEST_PATHS = REGION_HARVEST_FILES.map((file) => path.join(ROOT, "data/uk_prices", file));
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 const DRY_RUN = process.argv.includes("--dry-run");
 const isDirectRun =
@@ -161,7 +161,7 @@ function siteHarvestRows() {
 
 /** Every region scrape pack's rows, in file order. */
 export function regionHarvestRows() {
-  return REGION_HARVEST_FILES.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
+  return REGION_HARVEST_PATHS.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
 }
 
 /**

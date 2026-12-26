@@ -81,22 +81,57 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
     return label === "Late" && row.venueId === "venue-uk-n531918990" &&
       row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
   }
-  // The leading hash is part of the printed wine name at Rumour.
-  const winePunctuation = row.category === "wine" && (
-    /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé")
-  );
   // A reviewed wine table can give a complete name in lowercase, including iVersi.
   const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
     /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl ?? "");
-  // Keep the operator's casing on d’Iatra wines and the anCnoc whisky.
-  const printedName = row.lane === "site-harvest" && (
-    (row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label)) ||
-    (row.category === "whisky" && label === "anCnoc Peated Sherry")
-  );
-  if ((!winePunctuation && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !printedName && /^\p{Ll}/u.test(label)) ||
-      isNonDrinkMenuItem(label)) return false;
-  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return false;
+  const abbreviatedWine = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
+  if (isNonDrinkMenuItem(label)) return false;
+  if (/^[^\p{L}\p{N}]/u.test(label) && !abbreviatedWine && !printedOperatorName(row, label)) return false;
+  if (/^\p{Ll}/u.test(label) && !listedWine && !printedOperatorName(row, label)) return false;
+  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) {
+    const recipe = alcoholFreeMenus.get(label);
+    return row.lane === "site-harvest" && recipe?.venueId === row.venueId && recipe.sourceUrl === row.sourceUrl;
+  }
   return true;
+}
+
+// These menus give alcohol-free ingredients for otherwise ambiguous names.
+const alcoholFreeMenus = new Map([
+  ["Cinderella", {
+    venueId: "venue-uk-n5349615442",
+    sourceUrl: "https://thecrownwoodstock.com/menus/drinks.pdf",
+  }],
+  ["No-RumTing", {
+    venueId: "venue-uk-w360900233",
+    sourceUrl: "https://britishoakalehouse.co.uk/wp-content/uploads/2026/08/BO-Drinks-Menu-26.pdf",
+  }],
+  ["Caleno Light & Zesty Gin", {
+    venueId: "venue-uk-w140155909",
+    sourceUrl: "https://thespiritvaults.co.uk/wp-content/uploads/2026/10/The-Spirit-Vaults-Drinks-Selection-Wine-Menu-2026.pdf",
+  }],
+  ["Gin-gle Bell Fizz", {
+    venueId: "venue-uk-w62235164",
+    sourceUrl: "https://www.inapub.co.uk/uploads/dbfiles/d1852c01de9e4f95a8bb6aa9a052bc5e.pdf",
+  }],
+]);
+
+// Keep printed casing and punctuation on complete drink names. A lowercase
+// description or a heading from an unreviewed page is still not a menu item.
+function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
+  if (row.lane !== "site-harvest") return false;
+  if (row.category === "coffee") return plainCoffeeLabel(label);
+  if (row.category === "other") return /^(?:breakfast decaf|earl grey|english breakfast|green|peppermint) tea$/.test(label);
+  if (row.category === "whisky") return label === "anCnoc Peated Sherry";
+  if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
+  if (row.category !== "wine" || hasFoodWords(label)) return false;
+  if (/^d['’]\p{Lu}\p{Ll}/u.test(label) || label === "#Lou by Peyrassol Rosé") return true;
+  if (label === "pocket watch shiraz- AU" || label === "champagne Nicholas Courtin brut") return true;
+  if (row.venueId === "venue-uk-w544749130" && row.servingSize === "750ml bottle") {
+    return label === "#BIO Organic Prosecco" || label === "“When Life Gives You Oranges” Vin Orange";
+  }
+  if (row.venueId !== "venue-uk-w313124575" && row.venueId !== "venue-uk-w734392870") return false;
+  if (label === "'Pique & Mixe' Piquepoul/Terret, Languedoc-Roussillon, France, 2025") return true;
+  return row.servingSize === "50ml of each wine" && /^(?:reds|whites|rosé & orange) tasting flight\b/.test(label);
 }
 
 function isEligibleNoLowLabel(label: string, servingSize: string | undefined): boolean {
@@ -115,6 +150,10 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:(?:hot|iced) dirty chai latte|peppermint mocha|café-latte)$/i.test(name)) return true;
+  if (/^café (?:solo \/ doble|cortado|bombón|con leche)$/i.test(name)) return true;
+  if (/^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i.test(name)) return true;
+  if (/^(?:expresso|flat whites|flat white coffee|plain latte|white coffee decaff)$/i.test(name)) return true;
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
   if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
@@ -130,7 +169,7 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^iced (?:biscoff latte|vanilla latte - oat drink)$/i.test(name)) return true;
   if (/^(?:(?:decaf|large) )?(?:white|black|oat drink|decaff) americano$/i.test(name)) return true;
   if (/^(?:americano white|decaf cappucino|lavazza decaf coffee|large (?:cafe latte|cappuccino|mocha|espresso))$/i.test(name)) return true;
-  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] latte)$/i.test(name)) return true;
+  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] (?:latte|mocha))$/i.test(name)) return true;
   if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
   if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;

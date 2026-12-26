@@ -379,6 +379,9 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(read(aperitif, own("Orchard View Cider", "Pint"))).toEqual([]);
     expect(read(aperitif, own("Cornish Orchard", "568ml"))).toEqual([]);
     expect(read(aperitif, own("Aspall Cider", "unknown"))).toEqual([]);
+    for (const serving of ["500ml", "Bottle", "Half pint"]) {
+      expect(read(own("Aspall Cider", serving))).toMatchObject([{ drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6.9 }]);
+    }
     expect(run([{ ...listing, servingSize: "Bottle" }], ownReadingDays([aperitif], new Map())).pushed).toEqual([]);
   });
 

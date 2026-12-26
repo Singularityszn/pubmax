@@ -1,5 +1,5 @@
 import { isNamedDirectoryPint, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
-import { isPintServingField } from "../../lib/comparablePint.mjs";
+import { isComparablePintServing, isPintServingField } from "../../lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "../../lib/priceRowEligibility.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
 
@@ -30,9 +30,10 @@ export function ownReadingDays(heldRows, curatedDays) {
     if (row.category === "beer" && !pricesAPin(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     record(ownReadingKey(row.venueId, row.category), day);
-    // Keep the venue's own cider, including brands without the word cider.
-    // A pint or an unnamed reading could also be cider, so keep its priority.
-    if (row.category === "other" && (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim() ||
+    // A listed cider pint can coexist with a newer bottle or half. Preserve
+    // the operator's priority when the new reading gives no measure.
+    if (row.category === "other" && isComparablePintServing({ cheapestPint: row.servingSize }) &&
+        (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim() ||
         isPintServingField(row.servingSize) || isCiderLabel(row.drinkLabel))) {
       record(ownReadingKey(row.venueId, "cider-pint"), day);
     }
