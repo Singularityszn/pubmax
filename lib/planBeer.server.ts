@@ -3,17 +3,23 @@ import "server-only";
 import { BEERS, type Beer } from "@/lib/beers";
 import type { CityId } from "@/lib/cities";
 import type { VenueRequirement } from "@/lib/concierge/requirements";
+import { haystackMatchesSubtypeBrand } from "@/lib/drinkSubtypes";
 import { listedBeerPints } from "@/lib/listedBeerPrices.server";
 import { buildPriceEvidence, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
 
 export type PlanBeer = { beer: Beer; prices: Map<string, PlanPriceEvidence> };
 
+export const CHOOSE_ONE_BEER = "Choose one beer to compare across all the pubs in your plan.";
+
 export function mixedPlanBeers(requirements: readonly VenueRequirement[]): boolean {
   const drinks = requirements.filter((item) => item.kind === "drink" && !item.excluded);
-  return drinks.length > 1 && drinks.some((item) => {
+  return drinks.some((item) => {
     if (item.kind !== "drink" || item.match.by !== "brand") return false;
-    const id = item.match.brand.id;
-    return BEERS.some((beer) => beer.id === id);
+    const { brand, nonAlcoholic } = item.match;
+    if (!BEERS.some((beer) => beer.id === brand.id)) return false;
+    return drinks.length > 1 || requirements.some((other) => other.excluded && other.kind === "drink"
+      && other.match.by === "subtype" && !!other.match.nonAlcoholic === !!nonAlcoholic
+      && haystackMatchesSubtypeBrand(brand.label, other.match.subtype));
   });
 }
 

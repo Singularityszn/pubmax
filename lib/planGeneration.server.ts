@@ -42,7 +42,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
-import { allowUnpricedPlanBeer, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
+import { allowUnpricedPlanBeer, CHOOSE_ONE_BEER, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { fitsPintCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
@@ -395,7 +395,7 @@ export async function preparePlanGeneration(
 	const requirements = contextPatch?.beerId === null ? [] : venueRequirementsInText(query);
 	if (planUsesPintPrices(context) && mixedPlanBeers(requirements)) {
 		return { response: publicApiError(
-			"Choose one beer to compare across all the pubs in your plan.",
+			CHOOSE_ONE_BEER,
 			"DRINK_PRICE_CONSTRAINTS_UNSUPPORTED",
 			422,
 		) };

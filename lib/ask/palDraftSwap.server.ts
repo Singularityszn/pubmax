@@ -5,7 +5,7 @@ import "server-only";
 // and no model takes part.
 
 import { withinPlace } from "@/lib/ask/nearestPicks";
-import { planBeerPrices } from "@/lib/planBeer.server";
+import { CHOOSE_ONE_BEER, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
 import { draftBeerPubs, draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
 import { needsReaderPlace, READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
@@ -35,8 +35,9 @@ export async function swapDraftStop(
   if (asksNearReader && !reader) return { answer: READER_PLACE_UNKNOWN, proposals: [] };
   const intent = palDraftIntent(ctx.query, Boolean(reader));
   const requirements = venueRequirementsInText(ctx.query);
-  const context = await requirementContext(requirements, ctx, ctx.query);
+  if (mixedPlanBeers(requirements)) return { answer: CHOOSE_ONE_BEER, proposals: [] };
   const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
+  const context = await requirementContext(requirements, ctx, ctx.query, named);
   const proofs = new Map<string, RequirementProof[]>();
   const taken = new Set([...stopIds, ...avoidIds]);
   const withStop = (venue: ConciergeVenue) => route.map((stop, index) => (index === stopIndex ? venue : stop));

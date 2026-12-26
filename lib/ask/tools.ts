@@ -13,7 +13,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
 import { draftBeerPubs, palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
-import { planBeerPrices } from "@/lib/planBeer.server";
+import { CHOOSE_ONE_BEER, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
 import { planPriceLimits } from "@/lib/planPriceLimits";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
@@ -836,10 +836,13 @@ async function toolProposePlan(
     const otherCity = otherCityToolResult("propose_plan", intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
-    const context = await requirementContext(requirements, ctx, query);
+    if (mixedPlanBeers(requirements)) return {
+      ok: false, tool: "propose_plan", data: {}, provenance: [], cards: [], proposals: [], answerHint: CHOOSE_ONE_BEER,
+    };
+    const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
+    const context = await requirementContext(requirements, ctx, query, named);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     const evidenceById = new Map<string, RequirementProof[]>();
-    const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
     const matches = loadedVenues
       .filter((venue) => !isNonPublicVenue(venue) && (!reader || withinPlace(reader, venue)))
       .filter((venue) => {
@@ -853,9 +856,6 @@ async function toolProposePlan(
       ? requirementNote(row, requirements, evidenceById.get(row.venue.id) ?? [], context.now)
       : rankedNote(row, fallback);
     const requirementData = { requirements: requirements.map(requirementKey), coverageGaps };
-    // Rank a wider pool than the three stops, then keep only a crawl that
-    // walks under Plan's own rule (lib/palPlanDraft.ts), so "Open in Plan"
-    // hands over pubs Plan can keep rather than three that merely rank well.
     const area = reader ? { intent, areaCircle: undefined } : crawlArea(ctx.cityId, intent, query, venues);
     const pool = rankConciergeVenues(venues, area.intent, {
       limit: 10,

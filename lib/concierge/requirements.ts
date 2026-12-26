@@ -27,6 +27,7 @@ import {
 } from "@/lib/drinkBrands";
 import {
   DRINK_SUBTYPES,
+  drinkSubtypeFromText,
   haystackMatchesSubtype,
   haystackMatchesSubtypeBrand,
   type DrinkSubtype,
@@ -176,9 +177,14 @@ function excludedIf<T extends VenueRequirement>(requirement: T, scope: NegationS
 }
 
 /** Takes the first needle found, so a brand's words cannot also count as a style. */
-function takeNeedle(padded: string, needles: readonly string[]): { rest: string; excluded: NegationScope; nonAlcoholic?: true } | null {
-  const hit = needles.find((needle) => needle && padded.includes(` ${needle} `));
-  if (!hit) return null;
+function takeNeedle(padded: string, needles: readonly string[], brand?: DrinkBrand): { rest: string; excluded: NegationScope; nonAlcoholic?: true } | null {
+  const name = needles.find((needle) => needle && padded.includes(` ${needle} `));
+  if (!name) return null;
+  // “Guinness stout” is one pint. A conjunction, a qualifier or a different style stays separate.
+  const style = brand && BEERS.some((beer) => beer.id === brand.id) ? drinkSubtypeFromText(brand.label, "beer") : null;
+  const word = style && normalizeDrinkHaystack(style.longLabel);
+  const descriptions = word ? [`${name} ${word}`, `${word} ${name}`] : [];
+  const hit = descriptions.find((phrase) => padded.includes(` ${phrase} `)) ?? name;
   const qualified = [`alcoholfree ${hit}`, `${hit} alcoholfree`].find((phrase) => padded.includes(` ${phrase} `));
   const phrase = qualified ?? hit;
   const at = padded.indexOf(` ${phrase} `);
@@ -208,7 +214,7 @@ function drinkRequirements(text: string): { found: VenueRequirement[]; rest: str
     if (seenBrands.has(brand.id)) continue;
     seenBrands.add(brand.id);
     const names = [wordsOnly(brand.label), ...brandMatchNeedles(brand)];
-    const taken = takeNeedle(padded, names.filter((needle) => !places.has(needle)));
+    const taken = takeNeedle(padded, names.filter((needle) => !places.has(needle)), brand);
     if (taken === null) continue;
     padded = taken.rest;
     found.push(excludedIf({ kind: "drink", label: taken.nonAlcoholic ? `${brand.label} (alcohol-free)` : brand.label, match: { by: "brand", brand, nonAlcoholic: taken.nonAlcoholic } }, taken.excluded));

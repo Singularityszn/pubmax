@@ -76,7 +76,7 @@ describe("one stop of a Pal draft", () => {
   });
 
   it("quotes the beer the reader named, including after a swap", async () => {
-    const query = "Plan a pub crawl with 3 pubs in Camden, Guinness at £7 a pint";
+    const query = "Plan a pub crawl with 3 pubs in Camden, Guinness stout at £7 a pint";
     const ctx = { cityId: "london", query, skipModel: true } as const;
     const result = await runAskTool("propose_plan", { query }, ctx);
     const draft = result.proposals.find((option) => option.kind === "draft_plan")!;
@@ -102,6 +102,23 @@ describe("one stop of a Pal draft", () => {
     const impossible = await runAskTool("propose_plan", { query: lower }, { ...ctx, query: lower });
     expect(impossible.proposals).not.toContainEqual(expect.objectContaining({ kind: "draft_plan" }));
     expect(impossible.answerHint).toContain("Guinness at £1.00");
+
+    const mixed = query.replace("Guinness stout", "Guinness and lager");
+    const choice = await runAskTool("propose_plan", { query: mixed }, { ...ctx, query: mixed });
+    expect(choice.proposals).toHaveLength(0);
+    expect(choice.answerHint).toContain("Choose one beer");
+  });
+
+  it("can use the same dated Camden Hells prices as Plan without a second menu entry", async () => {
+    const query = "3 pubs with Camden Hells lager in Soho";
+    const result = await runAskTool("propose_plan", { query }, { cityId: "london", query, skipModel: true });
+    const draft = result.proposals.find((option) => option.kind === "draft_plan");
+    expect(draft?.beerId).toBe("camden-hells");
+    expect(draft?.stops).toHaveLength(3);
+    const listed = new Map(await listedBeerPrices("camden-hells"));
+    for (const stop of draft!.stops!) {
+      expect(stop.priceGbp, stop.name).toBe(listed.get(stop.venueId));
+    }
   });
 
   it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {
