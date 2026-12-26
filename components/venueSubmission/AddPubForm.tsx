@@ -11,7 +11,7 @@
 // says it is a different one before anything is stored.
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
@@ -83,6 +83,17 @@ export default function AddPubForm({
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const composerAuth = accountComposerAuth(user?.id ?? null, session, rejectedContributionAuth);
+
+  // The server renders the form before React can hear a first keystroke or autofill.
+  const keepEarlyEdits = useCallback((form: HTMLFormElement | null) => {
+    if (!form) return;
+    const edits: Partial<AddPubDraft> = {};
+    for (const key of ["name", "address", "postcode", "website", "menuUrl", "openingHours", "note"] as const) {
+      const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-pub-field="' + key + '"]');
+      if (input && input.value !== input.defaultValue) edits[key] = input.value;
+    }
+    if (Object.keys(edits).length) setDraft((current) => ({ ...current, ...edits }));
+  }, []);
 
   function update<K extends keyof AddPubDraft>(key: K, value: AddPubDraft[K]) {
     if (key === "postcode" && !draft.prices.some((price) => price.amount.trim())) setChosenCurrency(null);
@@ -201,6 +212,7 @@ export default function AddPubForm({
 
   return (
     <form
+      ref={keepEarlyEdits}
       className="addPubForm"
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -214,6 +226,7 @@ export default function AddPubForm({
         <label className="addPubField">
           <span>Pub name</span>
           <input
+            data-pub-field="name"
             value={draft.name}
             onChange={(event) => update("name", event.target.value)}
             autoComplete="off"
@@ -224,6 +237,7 @@ export default function AddPubForm({
         <label className="addPubField">
           <span>Street address</span>
           <input
+            data-pub-field="address"
             value={draft.address}
             onChange={(event) => update("address", event.target.value)}
             autoComplete="street-address"
@@ -234,6 +248,7 @@ export default function AddPubForm({
         <label className="addPubField addPubField--short">
           <span>Postcode or Eircode</span>
           <input
+            data-pub-field="postcode"
             value={draft.postcode}
             onChange={(event) => update("postcode", event.target.value)}
             autoComplete="postal-code"
@@ -280,6 +295,7 @@ export default function AddPubForm({
         <label className="addPubField">
           <span>Website</span>
           <input
+            data-pub-field="website"
             value={draft.website}
             onChange={(event) => update("website", event.target.value)}
             inputMode="url"
@@ -290,6 +306,7 @@ export default function AddPubForm({
         <label className="addPubField">
           <span>Link to the menu</span>
           <input
+            data-pub-field="menuUrl"
             value={draft.menuUrl}
             onChange={(event) => update("menuUrl", event.target.value)}
             inputMode="url"
@@ -376,6 +393,7 @@ export default function AddPubForm({
         <label className="addPubField">
           <span>Opening hours</span>
           <input
+            data-pub-field="openingHours"
             value={draft.openingHours}
             onChange={(event) => update("openingHours", event.target.value)}
             maxLength={VENUE_SUBMISSION_HOURS_MAX}
@@ -385,6 +403,7 @@ export default function AddPubForm({
         <label className="addPubField">
           <span>Anything we should know?</span>
           <textarea
+            data-pub-field="note"
             value={draft.note}
             onChange={(event) => update("note", event.target.value)}
             maxLength={VENUE_SUBMISSION_NOTE_MAX}
