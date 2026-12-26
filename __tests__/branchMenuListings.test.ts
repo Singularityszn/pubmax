@@ -111,6 +111,79 @@ describe("reviewed branch menus", () => {
     ]) expect(isValidUkPriceBundleRow({ ...extras[0], ...mutation })).toBe(false);
   });
 
+  it.each([
+    ["beer", "Siren craft Brewery Paloma Gose", "Can", "Siren Paloma Gose", "Can"],
+    ["beer", "Oakham Citra", "Can", "Oakham Citra", "Can"],
+    ["beer", "Kirkstall Judicious", "440ml Can", "Kirkstall Judicious", "Can"],
+    ["other", "Lilley's Mango Cider", "Pint", "Lilleys Cider Mango", "Pint"],
+    ["alcohol-free", "Becks Blue 0.1%", "Bottle", "Beck's Blue - Alcohol free", "Bottle"],
+  ])("replaces only the older branch price for %s %s in the same serving", (category, label, size, prior, priorSize) => {
+    const venueId = branch.venueId;
+    const board: UkPriceBundleRow = {
+      venueId, name: branch.venueName, category, standing: "listed", lane: "site-harvest",
+      drinkLabel: label, servingSize: size, observedAt: "2026-12-22", priceGbp: 3.80,
+      publisher: "realalefinder.com", sourceUrl: "https://www.realalefinder.com/beerboard/?pub-name",
+      basis: null, sampleSize: null,
+    };
+    const [fact] = branchMenuRows(pack, id);
+    const build = (day: string) => {
+      const held = [{ ...board, observedAt: day }];
+      const out: UkPriceBundleRow[] = [];
+      addListingSiteRows([{ listing: { sourceId: id, publisher: pack.source }, rows: [
+        { ...fact!, category, drinkLabel: prior, servingSize: priorSize },
+        { ...fact!, category, drinkLabel: prior, servingSize: "330ml Can" },
+        { ...fact!, category, drinkLabel: prior + " Special", servingSize: priorSize },
+      ] }], {
+        owners: new Map(), servedRefs: new Set(), baselineDays: ownReadingDays(held, new Map()),
+        beerBoards: beerBoardServings(held, new Map()),
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+        push: row => out.push(row),
+      });
+      return out.map(row => [row.drinkLabel, row.servingSize]);
+    };
+    expect(build("2026-12-22")).toEqual([[prior, "330ml Can"], [prior + " Special", priorSize]]);
+    expect(build("2026-11-18")).toHaveLength(3);
+    expect(build("2026-11-19")).toHaveLength(3);
+  });
+
+  it.each([
+    ["other", "Aspall Cyder", "Pint", "Baileys", "Single"],
+    ["alcohol-free", "Guinness 0.0", "Can", "Beck's Blue", "Bottle"],
+  ])("keeps distinct %s servings on the menu when a tap board lists only part of the range", (category, label, size, extra, extraSize) => {
+    const venueId = branch.venueId;
+    const board: UkPriceBundleRow = {
+      venueId, name: branch.venueName, category, standing: "listed", lane: "site-harvest",
+      drinkLabel: label, servingSize: size, observedAt: "2026-12-22", priceGbp: 3.80,
+      publisher: "realalefinder.com", sourceUrl: "https://www.realalefinder.com/beerboard/?pub-name",
+      basis: null, sampleSize: null,
+    };
+    const [fact] = branchMenuRows(pack, id);
+    const build = (held: UkPriceBundleRow[]) => {
+      const out: UkPriceBundleRow[] = [];
+      addListingSiteRows([{ listing: { sourceId: id, publisher: pack.source }, rows: [
+        { ...fact!, category, drinkLabel: label, servingSize: size },
+        { ...fact!, category, drinkLabel: extra, servingSize: extraSize },
+      ] }], {
+        owners: new Map(), servedRefs: new Set(), baselineDays: ownReadingDays(held, new Map()),
+        beerBoards: beerBoardServings(held, new Map()),
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+        push: row => out.push(row),
+      });
+      return out;
+    };
+    const result = build([board]);
+    expect(result.map(row => [row.drinkLabel, row.servingSize, row.menuOnly])).toEqual([[extra, extraSize, true]]);
+    expect(result.every(isValidUkPriceBundleRow)).toBe(true);
+    expect(authoritativeBundleRows(result)).toEqual([]);
+    expect(isValidUkPriceBundleRow({ ...result[0], publisher: "Guinness Index" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...result[0], sourceUrl: "https://example.org/menu" })).toBe(false);
+    const menu = { ...board, sourceUrl: "https://example.org/menu", publisher: "example.org" };
+    expect(build([board, menu])).toEqual([]);
+    expect(build([menu, board])).toEqual([]);
+    expect(build([{ ...board, category: "beer", drinkLabel: "Bitter", servingSize: "Pint" }])
+      .every(row => !row.menuOnly)).toBe(true);
+  });
+
   it("distinguishes earlier Guinness Index snapshots from outlet-specific Spooners read times", () => {
     const later = { ...branch, venueRef: 4, venueId: "venue-second", observedAt: "2026-12-01T12:30:05.895Z" };
     const branches = [branch, later];

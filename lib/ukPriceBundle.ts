@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -528,7 +528,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
   if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
   if (row.publisher === "Spooners") {
-    return row.category === "beer" && isNonEmptyString(row.servingSize) &&
+    return isTapBoardCategory(row.category) && isNonEmptyString(row.servingSize) &&
       typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
   }
   if (row.publisher === "Guinness Index") {

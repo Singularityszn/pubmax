@@ -1,4 +1,4 @@
-import { isNamedDirectoryPint, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isNamedDirectoryPint, isTapBoardCategory, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
 import { isComparablePintServing, isPintServingField } from "../../lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "../../lib/priceRowEligibility.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
@@ -58,57 +58,103 @@ export function pinnedReadingKeys(heldRows, curatedPinned) {
   return keys;
 }
 
-/** Match only a printed beer and its serving. The tap board spells $umo as Sumo. */
-function beerServingKey(row) {
+// Exact spellings on a rotating board and the matching branch menu.
+// Keep the original labels in the evidence and never infer a flavour or size.
+const spoonersNames = new Map([
+  ["Becks Blue 0.1%", "Beck's Blue - Alcohol free"],
+  ["Brewdog Punk AF 0.5%", "BrewDog Punk AF - Low alcohol"],
+  ["Corona Cero", "Corona Cero - Alcohol free"],
+  ["Erdinger Alkoholfrei 0.5%", "Erdinger Alkoholfrei - Low alcohol"],
+  ["Fierce Brewery Iron Brew", "Fierce Iron Brew"],
+  ["Guinness Zero 0.1%", "Guinness 0.0 - Alcohol free"],
+  ["Gwynt y Ddraig Black Dragon Cider", "Gwynt Y Ddraig Black Dragon"],
+  ["Heineken 0.0", "Heineken 0.0 - Alcohol free"],
+  ["Kopparberg Alcohol Free Strawberry & Lime 0.1%", "Kopparberg Strawberry & Lime - Alcohol free"],
+  ["Lilley's Cherries & Berries Cider", "Lilleys Cider Cherries & Berries"],
+  ["Lilley's Mango Cider", "Lilleys Cider Mango"],
+  ["Lilley's Raspberry Lemonade Cider", "Lilleys Cider Raspberry Lemonade"],
+  ["Nethergate Growling Dog Tropical IPA", "Growling Dog Tropical IPA"],
+  ["Siren craft Brewery Paloma Gose", "Siren Paloma Gose"],
+  ["Snails Bank Raspberry Ripple Cider", "Snails Bank Raspberry Ripple"],
+  ["Snails Bank Rhubarb Cider", "Snails Bank Rhubarb"],
+  ["Thatchers Apple & Blackcurrant (keg) Cider", "Thatchers Apple & Blackcurrant"],
+  ["Thatchers Blood Orange (keg) Cider", "Thatchers Blood Orange"],
+  ["Thatchers Cloudy Lemon (keg)", "Thatchers Cloudy Lemon"],
+  ["Thatchers Stan's Cheddar Valley Cider", "Stan's Cheddar Valley"],
+  ["Thistly Cross Whisky Cask Cider", "Whisky Cask"],
+  ["Westons Old Rosie (2019) Cider", "Westons Old Rosie Cloudy Cider"],
+  ["Westons Old Rosie Cider", "Westons Old Rosie Cloudy Cider"],
+]);
+
+function rememberServing(servings, key, day) {
+  if (key && (!servings.has(key) || day > servings.get(key))) servings.set(key, day);
+}
+
+/** Match only a printed drink and its serving. The tap board spells $umo as Sumo. */
+function boardServingKey(row) {
   const label = row.drinkLabel?.normalize("NFKD").toLowerCase()
     .replace(/^mad squirrel \$umo$/, "mad squirrel sumo").replace(/[^a-z0-9]/g, "");
   if (!label || !row.servingSize?.trim()) return null;
   return label + "|" + row.servingSize.trim().toLowerCase();
 }
 
-function partialBeerList(row) {
+function partialBoard(row) {
   if (row.lane !== "site-harvest") return null;
   if (row.publisher === "realalefinder.com" && /^https:\/\/www\.realalefinder\.com\/beerboard\/\?[a-z0-9-]+$/.test(row.sourceUrl)) {
     return "rotating";
   }
   // Belhaven's pub landing page names its featured everyday pints. A drinks
   // menu, a different product line or a missing measure is not that list.
-  if (row.publisher === "belhaven.co.uk" && /^https:\/\/www\.belhaven\.co\.uk\/pubs\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(row.sourceUrl) &&
+  if (row.category === "beer" && row.publisher === "belhaven.co.uk" && /^https:\/\/www\.belhaven\.co\.uk\/pubs\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(row.sourceUrl) &&
       row.servingSize === "Pint" && /^(?:Carling|Belhaven Best|Tennent['’]?s)$/i.test(row.drinkLabel)) return "featured";
   return null;
 }
 
-/** Only a partial list on its own can retain older prices for missing beers. */
+/** An incomplete list can retain distinct menu servings. A full price list
+ * in the same category takes precedence, whichever input comes first. */
 export function beerBoardServings(heldRows, curatedDays) {
   const boards = new Map();
   const other = new Set();
   for (const row of heldRows) {
-    if (row.standing !== "listed" || row.category !== "beer") continue;
-    const id = row.venueId;
-    if (other.has(id) || curatedDays.has(ownReadingKey(id, "beer"))) continue;
-    const key = beerServingKey(row);
-    const kind = partialBeerList(row);
+    if (row.standing !== "listed" || !isTapBoardCategory(row.category)) continue;
+    const id = ownReadingKey(row.venueId, row.category);
+    if (other.has(id) || curatedDays.has(id)) continue;
+    const key = boardServingKey(row);
+    const kind = partialBoard(row);
     const board = boards.get(id);
     if (!key || !kind || (board && board.kind !== kind)) {
       other.add(id);
       boards.delete(id);
       continue;
     }
-    const servings = board?.servings ?? new Set();
-    servings.add(key);
+    const servings = board?.servings ?? new Map();
+    const day = row.observedAt?.slice(0, 10) ?? "";
+    rememberServing(servings, key, day);
+    if (kind === "rotating") {
+      const alias = spoonersNames.get(row.drinkLabel);
+      if (alias) rememberServing(servings, boardServingKey({ ...row, drinkLabel: alias }), day);
+      // The branch identifies the can but omits its volume. A different
+      // explicit volume remains a distinct serving.
+      if (row.drinkLabel === "Kirkstall Judicious" && row.servingSize === "440ml Can") {
+        rememberServing(servings, boardServingKey({ ...row, servingSize: "Can" }), day);
+      }
+    }
     boards.set(id, { kind, servings });
   }
   return boards;
 }
 
 function canSupplement(board, sourceId, row) {
-  if (!board || row.category !== "beer") return false;
-  if (board.kind === "rotating") return sourceId === "spooners-uk" || sourceId === "guinness-index-uk";
-  if (board.kind !== "featured") return false;
+  if (!board) return false;
+  if (board.kind === "rotating") {
+    if (sourceId === "spooners-uk") return row.publisher === "Spooners" && isBranchBeerMenu(row.sourceUrl);
+    return row.category === "beer" && sourceId === "guinness-index-uk";
+  }
+  if (board.kind !== "featured" || row.category !== "beer") return false;
   // Every featured beer is a pint. An unmeasured menu row can fill a
   // missing beer, but the same product must keep the operator's price.
   if (sourceId === "pinpint-uk" && row.menuOnly && isUnmeasuredPinPint(row)) {
-    const pint = beerServingKey({ ...row, servingSize: "Pint" });
+    const pint = boardServingKey({ ...row, servingSize: "Pint" });
     return !!pint && !board.servings.has(pint);
   }
   return isNamedDirectoryPint(row) &&
@@ -119,10 +165,15 @@ function canSupplement(board, sourceId, row) {
 /** Keep only the missing named branch servings. No supplemental amount can price a pin. */
 export function datedListing(row, sourceId, previousSnapshot, baselineDays, beerBoards) {
   const baseline = baselineDays.get(listingReadingKey(row));
-  if (baseline && typeof row.observedAt === "string" && baseline > row.observedAt.slice(0, 10)) {
-    const board = beerBoards.get(row.venueId);
+  const board = beerBoards.get(ownReadingKey(row.venueId, row.category));
+  const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
+  // A cans-only board sets no pint baseline. It can still replace an
+  // earlier price for the very same can, without displacing other drinks.
+  if (day && board?.kind === "rotating" && sourceId === "spooners-uk" &&
+      canSupplement(board, sourceId, row) && board.servings.get(boardServingKey(row)) > day) return null;
+  if (baseline && day && baseline > day) {
     if (!canSupplement(board, sourceId, row)) return null;
-    const serving = beerServingKey(row);
+    const serving = boardServingKey(row);
     if (!serving || board.servings.has(serving)) return null;
     return { ...row, menuOnly: true };
   }

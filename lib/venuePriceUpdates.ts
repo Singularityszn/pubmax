@@ -113,6 +113,34 @@ const alcoholFreeMenus = new Map([
     venueId: "venue-uk-w62235164",
     sourceUrl: "https://www.inapub.co.uk/uploads/dbfiles/d1852c01de9e4f95a8bb6aa9a052bc5e.pdf",
   }],
+  ["Apple-jito", {
+    venueId: "venue-uk-w116932213",
+    sourceUrl: "https://www.idealcollection.co.uk/app/uploads/2019/01/WH-Drinks-List-2.pdf",
+  }],
+  ["COSMOTINI", {
+    venueId: "venue-uk-n6231357280",
+    sourceUrl: "https://granthamarms.co.uk/wp-content/uploads/2025/10/Cocktail-Menu.pdf",
+  }],
+  ["Cos-NO-Politan", {
+    venueId: "venue-bhm-hga1mv",
+    sourceUrl: "https://thebuttonfactorybirmingham.co.uk/wp-content/uploads/Button-Factory-Drinks-Booklet-Birmingham-Core-26.pdf",
+  }],
+  ["FREEDAMM", {
+    venueId: "venue-uk-w251749849",
+    sourceUrl: "https://www.realalefinder.com/beerboard/?the-victoria-inn-derby",
+  }],
+  ["Lyres London Gin Zero", {
+    venueId: "venue-mcr-18ruxxm",
+    sourceUrl: "https://www.veromoderno.co.uk/_files/ugd/163d91_3b85d579f1d74045b5f21dc0c27f8d9d.pdf",
+  }],
+  ["NOJITO", {
+    venueId: "venue-uk-w283441574",
+    sourceUrl: "https://steamin-billy.co.uk/wp-content/uploads/2026/10/Wine-List-2026.pdf",
+  }],
+  ["No-Groni", {
+    venueId: "venue-uk-w1305841113",
+    sourceUrl: "https://s40091.pcdn.co/uk/stevenage/wp-content/uploads/sites/32/2024/08/Stevenage-Drinks-Menu-compressed.pdf",
+  }],
 ]);
 
 // Keep printed casing and punctuation on complete drink names. A lowercase
@@ -121,7 +149,7 @@ function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
   if (row.category === "coffee") return plainCoffeeLabel(label);
   if (row.category === "other") return /^(?:breakfast decaf|earl grey|english breakfast|green|peppermint) tea$/.test(label);
-  if (row.category === "whisky") return label === "anCnoc Peated Sherry";
+  if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
   if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
   if (row.category !== "wine" || hasFoodWords(label)) return false;
   if (/^d['’]\p{Lu}\p{Ll}/u.test(label) || label === "#Lou by Peyrassol Rosé") return true;
@@ -150,6 +178,9 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i.test(name)) return true;
+  if (/^(?:canton blend filter|milky|fresh ground) coffee$/i.test(name)) return true;
+  if (/^(?:(?:large|regular) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i.test(name)) return true;
   if (/^(?:(?:hot|iced) dirty chai latte|peppermint mocha|café-latte)$/i.test(name)) return true;
   if (/^café (?:solo \/ doble|cortado|bombón|con leche)$/i.test(name)) return true;
   if (/^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i.test(name)) return true;

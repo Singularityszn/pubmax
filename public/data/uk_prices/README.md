@@ -120,6 +120,14 @@ The supplement in `data/uk_prices/pubwatch_menu_wines.json` keeps the printed se
 From Cheapest Pint it uses each pint price that the pub page prints with its own age, dated at the oldest day that age can mean. Its pub is matched by point, name and postcode district.
 Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
 It is also dropped when it was read on or before the day a `price_superseded` marker says the pub's operator left.
+
+A rotating board can list only some beers, ciders or alcohol-free drinks.
+A newer board price replaces an older Spooners price for the same drink
+and serving at that branch. A cans-only board cannot replace a pint.
+An older serving from a superseded category stays on the menu with its
+original date if the board omits it. The builder marks it as `menuOnly`
+so it cannot affect comparisons. A full menu overrides this exception.
+
 The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs), [Cheapest Pint](../../../scripts/build_cheapestpint_prices.mjs)) own the collection and cache-only commands.
 The `guinndex-uk`, `pubwatch-uk` and `cheapestpint-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
 

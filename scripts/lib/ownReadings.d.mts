@@ -17,7 +17,7 @@ export declare function pinnedReadingKeys(
 
 export type PartialBeerList = {
   kind: "rotating" | "featured";
-  servings: ReadonlySet<string>;
+  servings: ReadonlyMap<string, string>;
 };
 
 export declare function beerBoardServings(

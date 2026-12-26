@@ -1,6 +1,11 @@
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 
+/** A rotating tap board lists individual drinks in these menu categories. */
+export function isTapBoardCategory(category: unknown): boolean {
+  return category === "beer" || category === "other" || category === "alcohol-free";
+}
+
 /** Spooners publishes the outlet's complete menu. A later single-brand price
  * updates that beer without retiring the other drinks in the same reading. */
 export function isBranchBeerMenu(url: string | null): boolean {

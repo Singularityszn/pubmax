@@ -113,3 +113,25 @@ it("preserves punctuation on the Fountain Inn's two named wine bottles", () => {
   expect(venueDisplayMenuUpdates(rows.map((row) => ({ ...row, venueId: "wrong-branch" })))).toEqual([]);
   expect(venueDisplayMenuUpdates(rows.map((row) => ({ ...row, drinkLabel: "#BIO dinner menu" })))).toEqual([]);
 });
+
+it("keeps the printed coffee sizes and styles separate from alcoholic recipes", () => {
+  const names = [
+    "AMERICANO WITH HOT MILK", "Americano with cold milk", "Regular latte", "Large latte",
+    "REGULAR CAPPUCCINO", "Fresh Ground Coffee", "Canton Blend Filter Coffee", "Milky Coffee",
+    "Cold Brew", "Cold Brew Tonic", "Dbl Espresso", "Long Black", "Short Black", "Spanish Latte", "Piccolo",
+  ];
+  const extras = ["Cold Brew Martini", "Spanish Latte with rum", "Piccolo Prosecco", "Glayva coffee", "Large latte with Baileys"];
+  const menu = venueDisplayMenuUpdates([...names, ...extras].map((name) => coffee(name)));
+  expect(menu.map((row) => row.drinkName)).toEqual(names);
+});
+
+it("keeps the Grantham Arms mocktail on its own menu", () => {
+  const item = {
+    ...coffee("COSMOTINI"), category: "alcohol-free", venueId: "venue-uk-n6231357280",
+    sourceUrl: "https://granthamarms.co.uk/wp-content/uploads/2025/10/Cocktail-Menu.pdf",
+    publisher: "granthamarms.co.uk",
+  };
+  const others = [{ ...item, venueId: "another-pub" }, { ...item, sourceUrl: "https://granthamarms.co.uk/spirits" }];
+  expect(venueDisplayMenuUpdates(others)).toEqual([]);
+  expect(venueDisplayMenuUpdates([item]).map((row) => row.drinkName)).toEqual(["COSMOTINI"]);
+});
