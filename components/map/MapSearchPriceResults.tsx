@@ -51,6 +51,7 @@ type LocalPrices = {
   beer?: Beer | null;
   euroLimit?: EuroLimit | null;
   changeQuery: (query: string) => void;
+  clearPoundLimit: () => void;
   status: UkBaseStreamStatus;
   onSelect: (pub: SelectedBasePub) => void;
   clearFilters: () => void;
@@ -123,7 +124,7 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   const waiting = local ? local.pints && (local.status === "loading" || beer.waiting) : loading;
   const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
   const clearLimit = euro && !pintBudget ? () => local.changeQuery(euro.without)
-    : useBudget || (local?.pints && limit) ? pintBudget?.clear : undefined;
+    : local?.pints && limit ? local.clearPoundLimit : useBudget ? pintBudget?.clear : undefined;
   const recovery = waiting ? undefined : retry ?? showPubs ?? clearLimit;
   const noPrices = euro && pintBudget ? "Clear the pound limit to compare prices in euros."
     : localPriceMessage(local, drink, limit, Boolean(retry));

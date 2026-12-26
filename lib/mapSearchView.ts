@@ -199,18 +199,20 @@ export function localPintSearchRows<T extends { pub: { address: string } }>(
 export type EuroLimit = { kind: "under" | "up to"; cents: number; without: string };
 
 export function localPriceSearch<T extends { pub: { address: string } }>(
-  view: MapSearchView, place: string | undefined, rows: readonly T[],
+  view: MapSearchView, place: string | undefined, rows: readonly T[], query = view.text,
 ) {
   const euro = EURO_LIMIT.exec(view.text);
   const cents = Math.round(Number(euro?.[2] ?? euro?.[3]) * 100);
   if (euro && (view.priceLimit || cents <= 0)) return null;
-  const without = euro ? normalizeSearchText(view.text.replace(euro[0], " ")) : view.text;
+  const without = euro ? trimTypedSearch(query).replace(/\s+/g, " ").replace(EURO_LIMIT, " ").trim().replace(/\s+/g, " ") : view.text;
   const euroLimit: EuroLimit | null = euro ? { kind: limitKind(euro[1]), cents, without } : null;
   const order = euro ? readMapSearchView(without || "pint") : view;
   if (order.priceCity) return null;
   const words = order.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
-  const beer = order.beer ?? (join > 0 ? readQuestion(words.slice(0, join)).beer : null);
+  const town = place && normalizeSearchText(place);
+  const split = join > 0 ? join : town && order.text.endsWith(" " + town) ? words.length - town.split(" ").length : 0;
+  const beer = order.beer ?? (split > 0 ? readQuestion(words.slice(0, split)).beer : null);
   const local = localPintSearchRows(order, place, rows, beer ?? undefined);
   return local ? { rows: local, beer, euroLimit } : null;
 }

@@ -344,7 +344,6 @@ crawlJourneysWanted,
 londonVenueSelection, isRecordlessMapSelection,
 ukBaseRestoreFailureNotice, reviewedLondonOwnerFor, ukBaseSelectionSuccessor,
 mapSelectionFrame,
-mapPlaceContext,
 mapShellClassName,
 mapSurfaceIdFor,
 mapSurfaceTitleFor, priceLegendInput, nightAreaSlugOf,
@@ -1133,19 +1132,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
-  // The place the map is OVER, and whether it is off the curated city.
-  // Base-led chrome: uncovered place, national browse, or pan past cityMaxBounds.
-  const { mapContextName, outsideCuratedBounds, baseLedChrome } = mapPlaceContext({
-    placeArrivalName: arrival.placeName,
-    nationalBrowse: ukNationalBrowse,
-    center: mapViewport.center,
-    city,
-    // mapBounds is null until the canvas publishes its first moveend, which is
-    // the same "a map that has not settled claims no place" rule the area lane
-    // reads. Without it the opening centre answered the question before the
-    // camera had drawn anything.
-    viewportSettled: mapBounds !== null,
-  });
+  const { mapContextName, outsideCuratedBounds, baseLedChrome } = model.filters.placeContext;
   const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, namedBeer, favoriteBeer, signals: venueSignals, zoneIndex, wholeCity: { ready: loaded && loadedCityId === cityId, regional: baseLedChrome, held: venues, add: mergeSlimVenues } });
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
@@ -2500,8 +2487,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const focusArea = useMemo(() => styleArea ? () => moveMapCameraTo({
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
-  const localPints = baseLedChrome && (!activeLensPrices || namedBeer)
-    ? readLocalPrices(searchView.view, arrival.placeName, ukBasePubListModel.rows) : null;
+  const localPints = baseLedChrome && !activeLensPrices
+    ? readLocalPrices(searchView.view, arrival.placeName, ukBasePubListModel.rows, trimmedMapQuery) : null;
   const localPriceSearch = localPints !== null || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
@@ -2700,6 +2687,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       local={localPriceSearch ? {
         ...localPints, rows: localPints?.rows ?? ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints !== null,
         onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters, changeQuery: changeMapSearchQuery,
+        clearPoundLimit: clearBudget,
       } : undefined}
       rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}
       loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit}
