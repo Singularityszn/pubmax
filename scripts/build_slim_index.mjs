@@ -47,6 +47,7 @@ import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
+import { VENUE_BRANCHES_FILE } from "../lib/venueBranchesFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 import { normaliseVenueKeyPart, stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
@@ -1047,7 +1048,7 @@ async function main() {
     generatedAt: builtAt.toISOString(),
   });
   const { buildVenueBranches } = await tsImport("./lib/venueBranchIndex.ts", import.meta.url);
-  await writeFile(path.join(GENERATED_DIR, "venue_branches.json"), buildVenueBranches(rawText, venues));
+  await writeFile(path.join(ROOT, VENUE_BRANCHES_FILE), buildVenueBranches(rawText, venues));
   await writeFile(SLIM_PATH, slimText);
   // Keep names in the separate nearby download, off the map's first paint.
   const nearby = londonNearbyPriceRows(slim, nearbyPintNames);

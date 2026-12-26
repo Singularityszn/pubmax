@@ -4,12 +4,13 @@ import { promises as fs } from "node:fs";
 import { join } from "node:path";
 
 import { PINT_DATASET_FILE } from "@/lib/dataFreshness";
+import { VENUE_BRANCHES_FILE } from "@/lib/venueBranchesFile.mjs";
 import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import { branchDigest, type Branch } from "../scripts/lib/venueBranchIndex";
 
 async function loadBranches(): Promise<Branch[] | null> {
   const root = /* turbopackIgnore: true */ process.cwd();
-  const text = await fs.readFile(join(root, "data", "generated", "venue_branches.json"), "utf8").catch(() => null);
+  const text = await fs.readFile(join(root, VENUE_BRANCHES_FILE), "utf8").catch(() => null);
   if (!text) return null;
   // Check the source bytes without parsing the prices. A source failure must still reach the route.
   const source = await fs.readFile(join(root, "public", "data", PINT_DATASET_FILE));
