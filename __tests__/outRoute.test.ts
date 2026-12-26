@@ -163,6 +163,38 @@ describe("buildOutResponse", () => {
     expect(JSON.stringify(body)).not.toContain("503");
   });
 
+  it("answers with the stored listings within 3 s when Ticketmaster hangs", async () => {
+    process.env.TICKETMASTER_API_KEY = "test-key";
+    createTicketmasterProvider().reset();
+    // Fake timers do not move the native clock behind AbortSignal.timeout.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    vi.mocked(fetch).mockImplementation((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("timed out", "TimeoutError")));
+    }));
+    const answered = vi.fn<(body: OutResponse) => void>();
+    const answer = buildOutResponse(
+      { city: "london", day: "today" },
+      {
+        now: FIXTURE_NOW.getTime(),
+        loadBaseline: () => [eventRow()],
+        loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
+      },
+    ).then(answered);
+    await vi.advanceTimersByTimeAsync(3_000);
+    timeout.mockRestore();
+    expect(answered).toHaveBeenCalledOnce();
+    await answer;
+    const body = defined(answered.mock.calls[0])[0];
+    expect(body.events.map((event) => event.id)).toEqual(["events-tm-1"]);
+    expect(body.providers).toEqual([
+      { name: "ticketmaster", configured: true, rows: 0, status: "degraded" },
+    ]);
+  });
+
   it("serves a map city its own listings and never another city's rows", async () => {
     const bristolRow = eventRow({
       id: "events-tm-bristol",
