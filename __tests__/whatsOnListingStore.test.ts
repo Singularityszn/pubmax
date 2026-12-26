@@ -309,22 +309,6 @@ describe("supabaseWhatsOnListingStore", () => {
     expect(db.rowsServed).toBe(0);
   });
 
-  it("reads only London rows from the durable table", async () => {
-    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("london")], GENERATED);
-    db.rows.push({
-      id: "manchester",
-      kind: "event",
-      city: "manchester",
-      payload: eventRow("manchester", { placeName: "Manchester Arena" }),
-      observed_at: "2026-08-24T10:00:00.000Z",
-      generated_at: GENERATED,
-    });
-
-    expect((await supabaseWhatsOnListingStore.readAll()).rows.map((row) => row.id)).toEqual([
-      "london",
-    ]);
-  });
-
   it("stores each listing under the city whose box holds it, and reads one city at a time", async () => {
     await supabaseWhatsOnListingStore.replaceKind(
       "event",

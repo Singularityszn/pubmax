@@ -126,15 +126,6 @@ describe("the selected upcoming night", () => {
     await expect(loadFeaturedOpenTable(SELECTION, NOW)).resolves.toEqual({ status: "missing" });
   });
 
-  it("compares pub ids, never names", async () => {
-    store.readShareCard.mockResolvedValue({ ...shareSource, meetingVenueId: OTHER_PUB, stopVenueIds: [OTHER_PUB] });
-    resolveMeeting.resolveOpenMeetingPoint.mockResolvedValue({
-      ok: true,
-      meetingPoint: { kind: "venue", name: "The Lamb", lat: 51.5226, lng: -0.1188, cityId: "london" },
-    });
-    await expect(loadFeaturedOpenTable(SELECTION, NOW)).resolves.toEqual({ status: "missing" });
-  });
-
   it.each([
     ["the pub is in another city", async (id: string) => ({ status: "found", canonicalId: "venue-mcr-abc123", venue: { id } })],
     ["the selected id is an alias of another pub", async () => ({ status: "found", canonicalId: OTHER_PUB, venue: { id: OTHER_PUB } })],

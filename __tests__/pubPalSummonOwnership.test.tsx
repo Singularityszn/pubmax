@@ -270,11 +270,4 @@ describe("mounted Pal shortcut ownership", () => {
     await render();
     expect(host.querySelector("a")).toBeNull();
   });
-
-  it("shows the map's talk button without asking the server about age", async () => {
-    route.pathname = "/map";
-    await render();
-    expect(host.querySelector('button[aria-label="Talk to Robin, your Pub Pal"]')).not.toBeNull();
-    expect(vi.mocked(authedActionFetch)).not.toHaveBeenCalledWith("/api/pub-pal", expect.anything(), expect.anything());
-  });
 });

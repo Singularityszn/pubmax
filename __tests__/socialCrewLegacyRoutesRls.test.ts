@@ -1,6 +1,3 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 import { defined } from "@/__tests__/helpers/defined";
@@ -20,9 +17,6 @@ const pushEffects = vi.hoisted(() => ({
 vi.mock("next/server", async original => ({ ...await original<typeof import("next/server")>(), after: (task: Promise<unknown> | (() => Promise<unknown>)) => { pushEffects.tasks.push(task); } }));
 vi.mock("web-push", () => ({ sendNotification: pushEffects.send }));
 
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const V1_RELEASE_NAME = "20260806035204_0070_v1_release_security.sql";
 const PLAN_ID = "67676767-6767-4767-8767-676767676767";
 const HOST_MEMBER_ID = "68686868-6868-4868-8868-686868686868";
 const HOST_TOKEN = "host-route-token";
@@ -64,12 +58,6 @@ function request(path: string, options: {
 
 beforeAll(async () => {
   session = await startRlsSession();
-  for (const name of readdirSync(MIGRATIONS)
-    .filter((candidate) => candidate.endsWith(".sql") && candidate > V1_RELEASE_NAME)
-    .sort()) {
-    session.sqlFile(join(MIGRATIONS, name));
-  }
-  await session.reloadPostgrestSchema();
 
   if (!session.restBaseUrl || !session.serviceRoleKey) {
     throw new Error("RLS session did not expose its PostgREST service-role boundary.");

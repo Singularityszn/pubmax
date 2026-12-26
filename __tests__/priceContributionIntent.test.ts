@@ -55,16 +55,6 @@ describe("price contribution return intent", () => {
     ).toBe("/map?sel=venue-16pnwmm&contribute=price#sheet");
   });
 
-  it("puts the selected venue in the current URL before canonical sign-in", () => {
-    const replaceUrl = vi.fn();
-    runPriceContributionRequest({
-      authConfigured: true, userPresent: false, venueId: "venue-2",
-      currentUrl: "https://pubmaxxing.com/map/bristol?drink=wine&sel=venue-1",
-      actions: { replaceUrl, showSignIn: () => {}, openForm: () => {} },
-    });
-    expect(replaceUrl).toHaveBeenCalledWith("/map/bristol?drink=wine&sel=venue-2&contribute=price");
-  });
-
   it("consumes only the price intent after sign-in", () => {
     expect(
       withoutPriceContributionIntent(

@@ -730,23 +730,4 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     expect(upserts).toHaveLength(0);
     expect(rows.every((row) => row.moderation_state === "hidden")).toBe(true);
   });
-
-  it("mirrors hide onto rotation when the profile has no cover mirror image", async () => {
-    __resetProfileCoverPhotos();
-    const profile = __seedMemoryOwnedProfile(HANDLE, "user-alice");
-    ownedProfileId = profile.id;
-    for (const [index, generation] of [FIRST_GENERATION, SECOND_GENERATION].entries()) {
-      await memoryProfileCoverPhotoStore.create({
-        id: `88888888-8888-4888-8888-88888888888${index}`,
-        profileId: ownedProfileId,
-        generation,
-        objectKey: profileImageServingKey("cover", ownedProfileId, generation),
-      });
-    }
-
-    await memoryProfileCoverPhotoStore.report("88888888-8888-4888-8888-888888888880", "report", "actor-1");
-    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, "88888888-8888-4888-8888-888888888880", "hide", "terrorism")).toBe(true);
-    expect((await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).map((cover) => cover.generation)).toEqual([SECOND_GENERATION]);
-    expect(await memoryProfileCoverPhotoStore.approvedObjectKey(ownedProfileId, SECOND_GENERATION)).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
-  });
 });

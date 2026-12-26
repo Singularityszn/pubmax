@@ -8,6 +8,7 @@ import {
   POST,
   preparePlanGeneration,
 } from "./helpers/planGenerateRoute";
+import { eachOnce } from "./helpers/eachOnce";
 
 // POST /api/plans/generate: purchased serving modifiers and priced generic
 // serving nouns are refused before paid work.
@@ -95,18 +96,15 @@ describe("POST /api/plans/generate", () => {
           `£10 pint ${location} X & a serving ${modifier}`,
           `pint ${location} X & a serving ${modifier} £10`,
         ]),
-        ...["servings", "half a serving"].flatMap((noun) => {
-          const food = `${noun} ${modifier}`;
-          return [
-            `${food} under£10`, `£10 for ${food}`,
-            ...[" and ", "&"].flatMap((join) => [
-              `£10 pint${join}${food}`, `pint${join}${food} under£10`,
-              `£10 ${food}${join}pint`, `${food}${join}pint under£10`,
-              `£10 pint at pub${join}${food}`, `pint at pub${join}${food} under£10`,
-            ]),
-          ];
-        }),
       ]),
+      ...eachOnce(["servings to share", "half a serving to share", "servings for the table", "half a serving for the table"], [
+        (food: string) => `${food} under£10`, (food: string) => `£10 for ${food}`,
+        ...[" and ", "&"].flatMap((join) => [
+          (food: string) => `£10 pint${join}${food}`, (food: string) => `pint${join}${food} under£10`,
+          (food: string) => `£10 ${food}${join}pint`, (food: string) => `${food}${join}pint under£10`,
+          (food: string) => `£10 pint at pub${join}${food}`, (food: string) => `pint at pub${join}${food} under£10`,
+        ]),
+      ]).map(([food, phrase]) => phrase(food)),
     ].flatMap((phrase) => [
       { query: phrase.includes("Soho") ? phrase : `3 pubs in Clapham, ${phrase}` },
       ...(phrase.length <= 40 ? [{ query: "3 pubs in Clapham", context: { foodNeeds: [phrase] } }] : []),

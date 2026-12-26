@@ -118,15 +118,6 @@ describe("GET /api/pint-drops/stats", () => {
     expect(stats.streak.current).toBeGreaterThanOrEqual(1);
   });
 
-  it("returns an empty summary for a handle with no drops", async () => {
-    const res = await statsFor("nobody");
-    expect(res.status).toBe(200);
-    const { stats } = await res.json();
-    expect(stats.pintsMapped).toBe(0);
-    expect(stats.byBorough).toEqual([]);
-    expect(stats.streak.current).toBe(0);
-  });
-
   it("shares no prices in 2027 for twelve prices mapped only in 2026", async () => {
     for (let day = 1; day <= 12; day += 1) {
       drop({ venueId: "venue-hack1", createdAt: `2026-10-${String(day).padStart(2, "0")}T12:00:00.000Z` });

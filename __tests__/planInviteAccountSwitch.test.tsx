@@ -187,6 +187,7 @@ it.each(["going", "maybe", "declined"] as const)("keeps a failed %s reply for a 
   expect(post).toBeDefined();
   await act(async () => post!.resolve(json({}, 500)));
   expect(container!.textContent).toContain("Couldn't send your reply.");
+  expect(namedButton("Send reply").disabled).toBe(false);
   expect(window.location.search).toBe(`?rsvp=${status}`);
   expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe(status);
 });

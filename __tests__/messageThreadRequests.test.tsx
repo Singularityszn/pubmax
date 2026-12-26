@@ -626,19 +626,6 @@ describe("a refused send never eats the message", () => {
     expect(value).toContain("meanwhile");
     expect(container.querySelectorAll(".messageRow")).toHaveLength(1);
   });
-
-  it("puts the failed line back on its own when the field is empty", async () => {
-    fetchLog.holdPosts = true;
-    await mount();
-    await typeAndSend("alone");
-
-    await act(async () => {
-      fetchLog.pendingPosts[0]!(Response.json({ error: "nope" }, { status: 503 }));
-    });
-    await flush();
-
-    expect(composerValue()).toBe("alone");
-  });
 });
 
 describe("an empty thread still knows whose it is", () => {

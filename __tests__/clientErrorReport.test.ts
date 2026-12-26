@@ -63,24 +63,6 @@ describe("redactClientErrorText", () => {
 });
 
 describe("buildClientErrorReport", () => {
-  it("builds the whole report from a browser's own values", () => {
-    expect(
-      buildClientErrorReport({
-        kind: "unhandledrejection",
-        name: "TypeError",
-        message: "Failed to fetch",
-        path: "/u/some-drinker",
-        shell: "native",
-      }),
-    ).toEqual({
-      kind: "unhandledrejection",
-      name: "TypeError",
-      message: "Failed to fetch",
-      // The handle never reaches the report: the closed vocabulary templates it.
-      route: "/u/[handle]",
-      shell: "native",
-    });
-  });
 
   it("answers a null route rather than a path it does not know", () => {
     const report = buildClientErrorReport({

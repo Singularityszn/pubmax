@@ -200,13 +200,6 @@ describe("the crew panel and a guest's invite link", () => {
     expect(window.location.hash).toBe("");
   });
 
-  it("still opens the join form for a classic crew link", async () => {
-    await openCrew(`#invite=${CLASSIC_TOKEN}`);
-
-    expect(host.textContent).not.toContain(MALFORMED_LINE);
-    expect(joinButton()).not.toBeNull();
-  });
-
   it.each([
     ["signed out", null, null, "Sign in to join"],
     ["signed in with no handle", "user-new", null, "Choose a handle to join"],

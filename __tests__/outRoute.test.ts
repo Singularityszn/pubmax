@@ -388,9 +388,11 @@ describe("GET /api/out openPlans", () => {
   });
 
   it("answers with the events when the open-plan read stalls", async () => {
-    vi.useRealTimers();
     store.listOpen.mockReturnValue(new Promise(() => {}));
-    const body = await (await GET(new Request("http://localhost/api/out?city=london&day=today"))).json();
+    const pending = GET(new Request("http://localhost/api/out?city=london&day=today"));
+    await vi.waitFor(() => expect(store.listOpen).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(3_000);
+    const body = await (await pending).json();
     expect(Array.isArray(body.events)).toBe(true);
     expect(body.openPlans).toEqual([]);
     expect(body.openPlansStatus).toBe("degraded");

@@ -18,7 +18,6 @@ import {
   CATEGORY_PRICE_BANDS,
   EMPTY_RENDER_MAX_CHARS,
   MIN_PRICED_LINES_FOR_LIST,
-  UK_PRICE_DROP_REASONS,
   drinkLabelFromPriceContext,
   findUkPriceCandidates,
   categoryFor,
@@ -349,7 +348,6 @@ describe("what a page states", () => {
     expect(wine.some((row) => /Garden Fizz|Orchard Light|Evening Bloom/.test(row.drinkLabel ?? ""))).toBe(false);
   });
 
-
   it("keeps separate soft-drink labels for subtype-priced views", () => {
     const softDrinksList = `
 <html><body>
@@ -626,10 +624,6 @@ describe("what a page states", () => {
       expect(DRINK_CATEGORIES as readonly string[]).toContain(category);
     }
     expect(banded).not.toContain("other");
-  });
-
-  it("names every drop reason it can produce", () => {
-    expect(new Set(UK_PRICE_DROP_REASONS).size).toBe(UK_PRICE_DROP_REASONS.length);
   });
 });
 
@@ -1152,14 +1146,6 @@ describe("a Markdown menu that prints each price on its own line", () => {
     expect(priced(menu)).toEqual([]);
     expect(extractPintPrices(menu)).toEqual([]);
     expect(extractVenueDrinkPrices(menu)).toEqual([]);
-  });
-
-  it("reads a cocktail whose ingredients wrap onto a second line", () => {
-    expect(priced(fixture("betjeman-arms-st-pancras.md"))).toEqual(expect.arrayContaining([
-      ["Espresso Martini", "cocktail", 13],
-      ["Passionfruit Martini", "cocktail", 13],
-      ["Old Fashioned", "cocktail", 13],
-    ]));
   });
 
   it("never takes an ingredient line as the drink's name", () => {

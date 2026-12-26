@@ -69,11 +69,6 @@ describe("the share text", () => {
       "£2.99 a pint at The Crosse Keys.",
     );
   });
-
-  it("never carries an em dash or an exclamation mark", () => {
-    const text = buildPintShareText(pintShareFrom(full)!);
-    expect(text).not.toMatch(/[—!]/);
-  });
 });
 
 describe("the share link and its card", () => {

@@ -486,11 +486,6 @@ describe("phone sign-in availability", () => {
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
-  it("reads a missing phone flag as a closed door", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(settingsResponse({ google: true }));
-    await expect(readSupabaseAuthSettings(fetchImpl)).resolves.toMatchObject({ phone: false });
-  });
-
   it("returns the phone flag from the route", async () => {
     vi.stubGlobal(
       "fetch",

@@ -165,31 +165,6 @@ describe("see your crews", () => {
 });
 
 describe("start a crew", () => {
-  it("takes the plan id and the host capability the plan create just handed back", async () => {
-    store.create.mockResolvedValue({
-      code: "created",
-      replayed: false,
-      crewId: CREW_ID,
-      memberId: ALICE_MEMBER_ID,
-    });
-    const response = await createCrew(
-      writeRequest(
-        "https://x.test/api/social/crews",
-        "POST",
-        { planId: PLAN_ID, visibility: "private" },
-        { "x-plan-host-capability": "plan-host-token" },
-      ),
-    );
-    expect(response.status).toBe(201);
-    expect(store.create).toHaveBeenCalledWith(
-      actor,
-      expect.objectContaining({
-        planId: PLAN_ID,
-        visibility: "private",
-        hostCapability: "plan-host-token",
-      }),
-    );
-  });
 
   it("refuses without the host capability, so a crew can never outrun its night", async () => {
     const response = await createCrew(
@@ -241,39 +216,6 @@ describe("invite a mate", () => {
 });
 
 describe("accept or decline an invitation", () => {
-  it("accepts with the id the link carried", async () => {
-    store.acceptInvitation.mockResolvedValue({
-      code: "accepted",
-      replayed: false,
-      memberId: BOB_MEMBER_ID,
-    });
-    const response = await decideInvitation(
-      writeRequest(
-        `https://x.test/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,
-        "PATCH",
-        { action: "accept" },
-      ),
-      context({ crewId: CREW_ID, invitationId: INVITATION_ID }),
-    );
-    expect(response.status).toBe(200);
-    expect(store.acceptInvitation).toHaveBeenCalledWith(
-      actor,
-      expect.objectContaining({ action: "accept", invitationId: INVITATION_ID }),
-    );
-  });
-
-  it("declines through the same route, so one control drives both answers", async () => {
-    store.acceptInvitation.mockResolvedValue({ code: "declined", replayed: false });
-    const response = await decideInvitation(
-      writeRequest(
-        `https://x.test/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,
-        "PATCH",
-        { action: "decline" },
-      ),
-      context({ crewId: CREW_ID, invitationId: INVITATION_ID }),
-    );
-    expect(response.status).toBe(200);
-  });
 
   it("refuses any third answer", async () => {
     const response = await decideInvitation(

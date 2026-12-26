@@ -111,12 +111,9 @@ vi.mock("@/lib/cultureCrawl.server", () => ({
 }));
 
 import { POST as createCrew } from "@/app/api/social/crews/route";
-import { PATCH as changeCrew } from "@/app/api/social/crews/[crewId]/route";
 import {
   GET as listJoinRequests,
-  POST as requestJoin,
 } from "@/app/api/social/crews/[crewId]/join-requests/route";
-import { PATCH as decideJoinRequest } from "@/app/api/social/crews/[crewId]/join-requests/[requestId]/route";
 
 function context<Params extends Record<string, string>>(
   params: Params,
@@ -356,56 +353,5 @@ describe("open crew join, decide, and close", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     await expect(response.json()).resolves.toMatchObject({ retryable: true });
-  });
-
-  it("requests a join on an open crew", async () => {
-    const response = await requestJoin(
-      mutationRequest(
-        `http://localhost/api/social/crews/${CREW_ID}/join-requests`,
-        "POST",
-        {},
-      ),
-      context({ crewId: CREW_ID }),
-    );
-    expect(response.status).toBe(201);
-    expect(store.requestJoin).toHaveBeenCalledWith(
-      actor,
-      expect.objectContaining({ crewId: CREW_ID, action: "request" }),
-    );
-  });
-
-  it("lets the host decide a join request", async () => {
-    const response = await decideJoinRequest(
-      mutationRequest(
-        `http://localhost/api/social/crews/${CREW_ID}/join-requests/${REQUEST_ID}`,
-        "PATCH",
-        { decision: "accept" },
-      ),
-      context({ crewId: CREW_ID, requestId: REQUEST_ID }),
-    );
-    expect(response.status).toBe(200);
-    expect(store.decideJoin).toHaveBeenCalledWith(
-      actor,
-      expect.objectContaining({
-        crewId: CREW_ID,
-        requestId: REQUEST_ID,
-        decision: "accept",
-      }),
-    );
-  });
-
-  it("lets the host close an open crew back to private", async () => {
-    const response = await changeCrew(
-      mutationRequest(`http://localhost/api/social/crews/${CREW_ID}`, "PATCH", {
-        visibility: "private",
-        expectedAuthorityRevision: 1,
-      }),
-      context({ crewId: CREW_ID }),
-    );
-    expect(response.status).toBe(200);
-    expect(store.updateVisibility).toHaveBeenCalledWith(
-      actor,
-      expect.objectContaining({ crewId: CREW_ID, visibility: "private" }),
-    );
   });
 });

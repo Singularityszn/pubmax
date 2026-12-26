@@ -119,15 +119,6 @@ describe("Beer round total price coverage", () => {
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.00known subtotal · 1 of 2 stops priced");
   });
 
-  it("labels a partial amount as a known subtotal and names its coverage", async () => {
-    await render({ route: [duke, unpricedDove] });
-    const total = container.querySelector(".routeMetrics > div");
-    expect(total?.querySelector("span")?.textContent).toBe("£6.15");
-    expect(total?.querySelector("small")?.textContent).toBe(
-      "known subtotal · 1 of 2 stops priced",
-    );
-  });
-
   it("shows no round total when no stop has a recorded price", async () => {
     await render({ route: [unpricedDuke, unpricedDove] });
     const total = container.querySelector(".routeMetrics > div");

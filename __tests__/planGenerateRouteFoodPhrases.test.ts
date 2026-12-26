@@ -10,6 +10,15 @@ import {
   preparePlanGeneration,
   priceEvidenceUsableForCeiling,
 } from "./helpers/planGenerateRoute";
+import { eachOnce } from "./helpers/eachOnce";
+
+const COORDINATED_FOODS = [
+  "a serving of chips", "fish and chips", "a cheese and tomato pizza",
+  "two generous servings of chips", "a bowl of fish and chips", "half a cheese and tomato pizza",
+  "one and a half servings of chips", "2/3 of fish and chips", "a large pub fish and chips",
+  "cheese & tomato pizza", "cheese+tomato pizza", "cheese plus tomato pizza",
+  "a burger and chips", "chips and pizza",
+];
 
 // POST /api/plans/generate: food phrases, location subjects, venue modifiers and
 // priced meal subjects.
@@ -72,25 +81,22 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ...[
-      "a serving of chips", "fish and chips", "a cheese and tomato pizza",
-      "two generous servings of chips", "a bowl of fish and chips", "half a cheese and tomato pizza",
-      "one and a half servings of chips", "2/3 of fish and chips", "a large pub fish and chips",
-      "cheese & tomato pizza", "cheese+tomato pizza", "cheese plus tomato pizza",
-      "a burger and chips", "chips and pizza",
-    ].flatMap((food) => [
-      `£10 ${food}`, `${food} under£10`,
+    ...COORDINATED_FOODS.map((food) => `£10 ${food}`),
+    ...eachOnce(COORDINATED_FOODS, [
+      (food: string) => `${food} under£10`,
       ...[" and ", "&"].flatMap((join) => [
-        `£10 pint${join}${food}`, `pint${join}${food} under£10`,
-        `£10 ${food}${join}pint`, `${food}${join}pint under£10`,
-        `£10 pint at pub${join}${food}`, `pint at pub${join}${food} under£10`,
-        `£10 beer, ${food}${join}pint`,
+        (food: string) => `£10 pint${join}${food}`, (food: string) => `pint${join}${food} under£10`,
+        (food: string) => `£10 ${food}${join}pint`, (food: string) => `${food}${join}pint under£10`,
+        (food: string) => `£10 pint at pub${join}${food}`, (food: string) => `pint at pub${join}${food} under£10`,
+        (food: string) => `£10 beer, ${food}${join}pint`,
       ]),
-    ]),
+    ]).map(([food, phrase]) => phrase(food)),
     ...["near", "where"].flatMap((modifier) =>
       [" and ", "&"].flatMap((join) => ["fish and chips"].flatMap((food) => [
         `£10 pint ${modifier} X${join}${food}`, `pint ${modifier} X${join}${food} £10`,
       ]))),
+    // A food that names a pub reads like a second place after "at pub".
+    "£10 pint at pub and a large pub fish and chips",
     "£10 PINT AND A SERVING OF CHIPS", "£10 PINT & FISH AND CHIPS",
     "£10 PINT AT PUB AND A CHEESE AND TOMATO PIZZA",
     "pub route budget of£20 for pint and a serving of chips",

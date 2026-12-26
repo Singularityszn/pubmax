@@ -310,18 +310,17 @@ describe("bundle reconciliation without new ledger rows", () => {
       expect(compactAudit).toHaveLength(2);
       expect(compactAudit[1].bundleSha256).toBe(createHash("sha256").update(compactText).digest("hex"));
       writeFileSync(reportPath, recorded);
-      for (const mutation of [
+      const mutations = [
         { basis: "unexpected" }, { sampleSize: 1 },
         { sourceUrl: "https://other.example/menu" }, { venueId: "venue-other" },
         { category: "wine" }, { drinkLabel: "Stout" }, { servingSize: "pint" },
         { drinkSubtype: "beer-stout" }, { lat: 51.5 }, { lng: -0.1 }, { name: "Changed" },
-      ]) {
-        writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify([{ ...published, ...mutation }]));
-        const refused = run();
-        expect(refused.status).toBe(1);
-        expect(refused.stderr).toContain("without a matching ledger identity");
-        expect(readFileSync(reportPath, "utf8")).toBe(recorded);
-      }
+      ];
+      writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify(mutations.map((mutation) => ({ ...published, ...mutation }))));
+      const refused = run();
+      expect(refused.status).toBe(1);
+      expect(refused.stderr).toContain(`${mutations.length} row(s) without a matching ledger identity`);
+      expect(readFileSync(reportPath, "utf8")).toBe(recorded);
       writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify([published, published]));
       expect(run().status).toBe(1);
       expect(readFileSync(reportPath, "utf8")).toBe(recorded);

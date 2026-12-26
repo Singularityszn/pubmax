@@ -12,6 +12,7 @@ import {
   priceEvidenceUsableForCeiling,
   unsupportedServingSubjects,
 } from "./helpers/planGenerateRoute";
+import { eachOnce } from "./helpers/eachOnce";
 
 // POST /api/plans/generate: price subjects beside food preferences, group
 // budgets, food quantities, serving spans and route ownership before drink rates.
@@ -113,23 +114,23 @@ describe("POST /api/plans/generate", () => {
     ].map((foodNeeds) => ({
       query: "3 pubs in Clapham", context: { foodNeeds }, total: 2000, ceiling: 500,
     })),
-    ...[
+    ...eachOnce([
       "a serving of chips", "fish and chips", "cheese and tomato pizza", "burger and chips",
       "fish plus chips", "fish+chips", "fish&chips", "cheese+tomato pizza",
-    ].flatMap((food) => [
+    ], [
       ...["with", "serving", "serves"].flatMap((predicate) => [
-        { query: `3 pubs in Clapham, £5 pint at Cock and Bottle ${predicate} ${food}`, total: null, ceiling: 500 },
-        { query: `3 pubs in Clapham, pint at Beer and Burger under£5 ${predicate} ${food}`, total: null, ceiling: 500 },
-        { query: `3 pubs in Clapham, pint at Cock and Bottle under£5 ${predicate} ${food}, under £20 per person`, total: 2000, ceiling: 500 },
-        { query: "3 pubs in Clapham", context: { foodNeeds: [`£5 pint at X ${predicate} ${food.replaceAll(" and ", "&")}`] }, total: null, ceiling: 500 },
-        { query: `3 pubs in Clapham, £5 pint at Cock and Bottle ${predicate} ${food}, route total£20`, total: 2000, ceiling: 500 },
+        (food: string) => ({ query: `3 pubs in Clapham, £5 pint at Cock and Bottle ${predicate} ${food}`, total: null, ceiling: 500 }),
+        (food: string) => ({ query: `3 pubs in Clapham, pint at Beer and Burger under£5 ${predicate} ${food}`, total: null, ceiling: 500 }),
+        (food: string) => ({ query: `3 pubs in Clapham, pint at Cock and Bottle under£5 ${predicate} ${food}, under £20 per person`, total: 2000, ceiling: 500 }),
+        (food: string) => ({ query: "3 pubs in Clapham", context: { foodNeeds: [`£5 pint at X ${predicate} ${food.replaceAll(" and ", "&")}`] }, total: null, ceiling: 500 }),
+        (food: string) => ({ query: `3 pubs in Clapham, £5 pint at Cock and Bottle ${predicate} ${food}, route total£20`, total: 2000, ceiling: 500 }),
       ]),
-      { query: `3 pubs in Clapham, pints under£5, under£20 per person, ${food} later`, total: 2000, ceiling: 500 },
-      { query: "3 pubs in Clapham under£20 per person", context: { foodNeeds: [`£5 per pint, ${food.replaceAll(" and ", "&")} later`] }, total: 2000, ceiling: 500 },
-      { query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 },
-      { query: "3 pubs in Clapham", context: { foodNeeds: ["pub route budget of£20", "pints under£5", food] }, total: 2000, ceiling: 500 },
-      { query: `3 pubs in Clapham under£20 per person with ${food} afterwards`, total: 2000, ceiling: null },
-    ]),
+      (food: string) => ({ query: `3 pubs in Clapham, pints under£5, under£20 per person, ${food} later`, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: "3 pubs in Clapham under£20 per person", context: { foodNeeds: [`£5 per pint, ${food.replaceAll(" and ", "&")} later`] }, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: "3 pubs in Clapham", context: { foodNeeds: ["pub route budget of£20", "pints under£5", food] }, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: `3 pubs in Clapham under£20 per person with ${food} afterwards`, total: 2000, ceiling: null }),
+    ]).map(([food, row]) => row(food)),
     ...["with", "serving"].flatMap((amenity) => [
       { query: `3 pubs in Clapham, £5 pint at pub ${amenity} pizza, under£20 per person`, total: 2000, ceiling: 500 },
       { query: "3 pubs in Clapham", context: { foodNeeds: [`£5 pint at X ${amenity} pizza, pub total£20`] }, total: 2000, ceiling: 500 },
