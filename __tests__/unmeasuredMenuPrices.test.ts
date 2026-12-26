@@ -199,3 +199,49 @@ it("shows named coffee drinks without counting the liqueur or dessert versions a
   expect(venueDisplayMenuUpdates(rows).map((drink) => drink.drinkName)).toEqual(names);
   expect(namedBundleMenuUpdates(rows)).toEqual([]);
 });
+
+it("keeps named glass sizes and bottled soft drinks on the menu without estimating volumes", () => {
+  const offer = { ...first, priceColumn: undefined };
+  const sizes = ["Small glass", "Medium glass", "Large glass", "Bottle"];
+  const wines = sizes.map((servingSize) => ({ ...offer, servingSize }));
+  const tonic = { ...offer, servingSize: "Bottle", category: "soft-drink", drinkLabel: "Fever Tree Tonic", priceGbp: 1.35 };
+  const rows = parseUkPriceBundleRows([...wines, tonic]);
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.servingSize)).toEqual([...sizes, "Bottle"]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  expect(parseUkPriceBundleRows([{ ...tonic, servingSize: "Large glass" }, { ...offer, servingSize: "Standard glass" }])).toEqual([]);
+});
+
+it("keeps a soft drink mixer, half and pint apart on one menu", () => {
+  const base = { ...first, priceColumn: undefined, category: "soft-drink", drinkLabel: "Pepsi Max" };
+  const sizes = ["Mixer", "Half pint", "Pint"];
+  const prices = parseUkPriceBundleRows(sizes.map((servingSize, i) => ({ ...base, servingSize, priceGbp: [1.7, 2.8, 3.9][i] })));
+  expect(venueDisplayMenuUpdates(prices).map((row) => row.servingSize)).toEqual(sizes);
+  expect(namedBundleMenuUpdates(prices)).toEqual([]);
+  expect(prices.filter(isRecordedPintPrice)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...base, category: "beer", servingSize: "Mixer" }])).toEqual([]);
+});
+
+it("keeps listed cider schooners and large spirit bottles off the pint comparison", () => {
+  const item = { ...first, priceColumn: undefined };
+  const rows = parseUkPriceBundleRows([
+    { ...item, category: "other", drinkLabel: "Kopparberg Crisp Apple", servingSize: "Schooner", priceGbp: 4.7 },
+    { ...item, category: "vodka", drinkLabel: "Grey Goose Magnum", servingSize: "1.5L", priceGbp: 320 },
+    { ...item, category: "vodka", drinkLabel: "Grey Goose Jeroboam", servingSize: "3L", priceGbp: 600 },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.priceGbp)).toEqual([4.7, 320, 600]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...item, servingSize: "3L" }])).toEqual([]);
+});
+
+it("shows the mini keg and cider stein without counting either as a pint", () => {
+  const item = { ...first, priceColumn: undefined };
+  const rows = parseUkPriceBundleRows([
+    { ...item, category: "beer", drinkLabel: "Früh Kölsch", servingSize: "5 litre mini keg", priceGbp: 49.95 },
+    { ...item, category: "other", drinkLabel: "Bierkeller Haus Cider", servingSize: "Stein", priceGbp: 11.90 },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.servingSize)).toEqual(["5 litre mini keg", "Stein"]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.filter(isRecordedPintPrice)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...item, servingSize: "5 litre mini keg" }])).toEqual([]);
+});

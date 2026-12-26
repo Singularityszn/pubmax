@@ -113,6 +113,17 @@ describe("reviewed branch menus", () => {
 
   it.each([
     ["beer", "Siren craft Brewery Paloma Gose", "Can", "Siren Paloma Gose", "Can"],
+    ["alcohol-free", "Brewdog Punk AF - Low Alcohol 0.5%", "Bottle", "BrewDog Punk AF - Low alcohol", "Bottle"],
+    ["beer", "Camden Town Brewery Camden Hells", "Can", "Camden Hells", "Can"],
+    ["beer", "Firece Iron Brew", "Can", "Fierce Iron Brew", "Can"],
+    ["beer", "Indian Brewery Company Juicy Mango", "Can", "Indian Juicy Mango", "Can"],
+    ["beer", "Kirkstall Brewery Kirkstall Judicious", "Can", "Kirkstall Judicious", "Can"],
+    ["beer", "Kirstall Judicious", "Can", "Kirkstall Judicious", "Can"],
+    ["alcohol-free", "Koppaberg Strawberry And Lime (Alcohol Free) 0.5%", "Bottle", "Kopparberg Strawberry & Lime - Alcohol free", "Bottle"],
+    ["beer", "Loch Lomand Zoom Time", "Can", "Loch Lomond Zoom Time", "Can"],
+    ["beer", "Nethergate Brewery Growling Dog Tropical Ipa", "Can", "Growling Dog Tropical IPA", "Can"],
+    ["beer", "Nethergate Growling dog Tropical IPA", "Can", "Growling Dog Tropical IPA", "Can"],
+    ["beer", "Oakham Ales Oakham Citra", "Can", "Oakham Citra", "Can"],
     ["beer", "Oakham Citra", "Can", "Oakham Citra", "Can"],
     ["beer", "Kirkstall Judicious", "440ml Can", "Kirkstall Judicious", "Can"],
     ["beer", "Brewdog Elvis Juice", "440ml Can", "BrewDog Elvis Juice", "Can"],

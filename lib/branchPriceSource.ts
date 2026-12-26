@@ -14,14 +14,20 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
     return category === "wine" || category === "alcohol-free";
   }
-  if (category === "beer" && (servingSize === "Schooner" || servingSize === "Stein")) return true;
+  if (servingSize === "Schooner" || servingSize === "Stein") return category === "beer" || category === "other";
+  if (servingSize === "5 litre mini keg") return category === "beer";
+  if (category === "vodka") return servingSize === "1.5L" || servingSize === "3L";
   if (servingSize === "Prepackaged") return isTapBoardCategory(category);
-  if (category === "wine") return servingSize === "Glass" || servingSize === "Bottle";
+  if (category === "wine") {
+    return servingSize === "Glass" || servingSize === "Bottle" ||
+      servingSize === "Small glass" || servingSize === "Medium glass" || servingSize === "Large glass";
+  }
   if (servingSize === "Can") return category === "soft-drink" || isTapBoardCategory(category);
   // A cider pack may have the same volume as a pint. It stays off the beer map.
   if (servingSize === "568ml") return category === "other";
   if (category === "soft-drink") {
-    return servingSize === "Glass" || servingSize === "Large" ||
+    if (servingSize === "Mixer" || servingSize === "Half pint" || servingSize === "Pint") return true;
+    return servingSize === "Glass" || servingSize === "Large" || servingSize === "Bottle" ||
       (typeof servingSize === "string" && /^(?:(?:25|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize));
   }
   return isTapBoardCategory(category) && typeof servingSize === "string" && !isPintServingField(servingSize) &&

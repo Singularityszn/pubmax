@@ -95,3 +95,29 @@ it("matches the two older Bell on the Green packs to their measured menu entries
     expect(normalizeSiteHarvestLedgerRow(changed).category).toBe("wine");
   }
 });
+
+it.each([
+  "Inches Apple", "Orchard Thieves", "CORNISH ORCHARD BLUSH", "CORNISH ORCHARD GOLDEN",
+  "Gwynt Y Ddraig Black Dragon", "Iford Wild Juice 4.7%", "Weston’s Old Rosie",
+  "Biddenden Vineyard Biddies Berries", "Broome Farm Blossom (Medium Dry)",
+])("keeps %s as cider when the operator omits the word cider", (drinkLabel) => {
+  const receipt = { drinkLabel, category: "beer", servingSize: "Pint", priceGbp: 4.8 };
+  const actual = normalizeSiteHarvestLedgerRow(receipt);
+  expect(actual).toEqual({ ...receipt, category: "other" });
+  expect(isBeerPintBundleRow({ ...glass, ...receipt })).toBe(false);
+  expect(isRecordedPintPrice({ ...glass, ...actual })).toBe(false);
+  expect(venueDisplayMenuUpdates([{ ...glass, ...actual }])).toMatchObject([{ category: "other", drinkName: drinkLabel }]);
+});
+
+it.each(["ERDINGER ALCOHOL FREE (0.5% ABV)", "Adnams 0.5% Ghost ship", "BROOKLYN SPECIAL EFFECTS (0.4% ABV)"])(
+  "keeps the printed strength on the low or no version of %s", (drinkLabel) => {
+    const receipt = { category: "beer", drinkLabel, servingSize: "Bottle" };
+    expect(normalizeSiteHarvestLedgerRow(receipt)).toEqual({ ...receipt, category: "alcohol-free" });
+  },
+);
+
+it.each(["Pomona Is something brilliant happening? 10.5%", "Three Brothers Northern Pale Ale", "Fuggle Bunny - Orchard Gold", "Lucky 0.5% with 4% lager"])(
+  "leaves the beer %s alone", (drinkLabel) => {
+    expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel }).category).toBe("beer");
+  },
+);

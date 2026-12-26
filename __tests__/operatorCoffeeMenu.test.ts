@@ -12,6 +12,23 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
   };
 }
 
+it("keeps named coffees separate from liqueurs and cocktails", () => {
+  const names = ["Dirty chai", "Illy Cappuccino", "Illy Double Espresso", "Illy Espresso", "Illy Flat White", "Illy Latte",
+    "Caramel Nutcracker Latte", "Greek Frappé", "Toffee Nut Crunch Latte", "BICERIN", "CAFFE SHAKERATO",
+    "Chocco-latte", "Choccoccino"];
+  const menu = [...names, "Illy Espresso Martini", "Dirty chai with rum", "BICERIN liqueur", "Greek Frappé cocktail"];
+  expect(venueDisplayMenuUpdates(menu.map((label) => coffee(label))).map((row) => row.drinkName)).toEqual(names);
+});
+
+it("keeps BIANCO only on Bar Termini's coffee menu", () => {
+  const brew = {
+    ...coffee("BIANCO", "Not stated"), venueId: "venue-uk-n4917918321", priceGbp: 4,
+    publisher: "bar-termini-soho.com", sourceUrl: "http://bar-termini-soho.com/menu",
+  };
+  expect(venueDisplayMenuUpdates([brew])).toMatchObject([{ drinkName: "BIANCO", priceGbp: 4 }]);
+  expect(venueDisplayMenuUpdates([{ ...brew, venueId: "other" }, { ...brew, sourceUrl: brew.sourceUrl + "/bar" }])).toEqual([]);
+});
+
 it("keeps Cafeteria only on the Rose and Crown coffee menu that prints it", () => {
   const brew = {
     ...coffee("Cafeteria", "Not stated"), venueId: "venue-uk-n956476073", priceGbp: 3.75,
@@ -102,6 +119,18 @@ it("limits the Highwood's zero-alcohol gin and tonic to its printed festive menu
 
 it("requires the reviewed zero-strength recipes for otherwise ambiguous drink names", () => {
   const drinks = [
+    {
+      ...coffee("Summit", "Not stated"), category: "alcohol-free", venueId: "venue-uk-n12591246001",
+      sourceUrl: "https://static1.squarespace.com/static/60d44fac90b59c70d342d361/t/6b1fc4effaf0f646c9e54045/1797244143746/PDF+Menu+for+Sales.pdf",
+    },
+    {
+      ...coffee("Nojito", "Not stated"), category: "alcohol-free", venueId: "venue-uk-n5621670821",
+      sourceUrl: "https://orielsexeter.co.uk/wp-content/uploads/2026/05/NEW-COCKTAIL-MENUS-May.pdf",
+    },
+    {
+      ...coffee("Greenhouse", "Not stated"), category: "alcohol-free", venueId: "venue-uk-n6432683138",
+      sourceUrl: "https://www.clementineandco.co.uk/full-menu.html",
+    },
     {
       ...coffee("Cinderella", "Not stated"), category: "alcohol-free", venueId: "venue-uk-n5349615442",
       sourceUrl: "https://thecrownwoodstock.com/menus/drinks.pdf",

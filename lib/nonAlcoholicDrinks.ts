@@ -52,6 +52,11 @@ export function contradictsLowNo(label: string): boolean {
   return false;
 }
 
+/** A printed strength must be present. A second, higher strength rules it out. */
+export function hasPrintedLowStrength(label: string): boolean {
+  return /(?<![\d.,])0(?:[.,]\d+)?\s*%/.test(label) && !contradictsLowNo(label);
+}
+
 // Is a single drink name a non-alcoholic / low-no option?
 export function isNonAlcoholicDrink(name: string): boolean {
   const raw = String(name ?? "");

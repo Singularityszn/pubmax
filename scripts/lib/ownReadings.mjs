@@ -110,6 +110,17 @@ const spoonersNames = new Map([
   ["Thistly Cross Whisky Cask Cider", "Whisky Cask"],
   ["Westons Old Rosie (2019) Cider", "Westons Old Rosie Cloudy Cider"],
   ["Westons Old Rosie Cider", "Westons Old Rosie Cloudy Cider"],
+  ["Brewdog Punk AF - Low Alcohol 0.5%", "BrewDog Punk AF - Low alcohol"],
+  ["Camden Town Brewery Camden Hells", "Camden Hells"],
+  ["Firece Iron Brew", "Fierce Iron Brew"],
+  ["Indian Brewery Company Juicy Mango", "Indian Juicy Mango"],
+  ["Kirkstall Brewery Kirkstall Judicious", "Kirkstall Judicious"],
+  ["Kirstall Judicious", "Kirkstall Judicious"],
+  ["Koppaberg Strawberry And Lime (Alcohol Free) 0.5%", "Kopparberg Strawberry & Lime - Alcohol free"],
+  ["Loch Lomand Zoom Time", "Loch Lomond Zoom Time"],
+  ["Nethergate Brewery Growling Dog Tropical Ipa", "Growling Dog Tropical IPA"],
+  ["Nethergate Growling dog Tropical IPA", "Growling Dog Tropical IPA"],
+  ["Oakham Ales Oakham Citra", "Oakham Citra"],
 ]);
 
 function rememberServing(servings, key, day) {

@@ -35,6 +35,15 @@ const CIDER_LABELS = new Set([
   "old mout berries & cherries", "old mout strawberry apple",
   "old mout kiwi & lime", "old mout mango & passion fruit",
   "bulmers", "bulmers original", "magners 568ml", "stowford press",
+  "inches apple", "orchard thieves", "cornish orchard blush", "cornish orchard golden",
+  "guest scrumpy (varies)", "iford (various) 4.0%", "iford wild juice 4.7%",
+  "weston’s vintage 8.2%", "weston’s old rosie", "thatcher’s gold england 5.5%",
+  "gwynt y ddraig black dragon", "gwynt y ddraig black dragon 6.5% abv",
+  "gwynt y ddraig orchard gold", "gwynt y draig orchard gold",
+  "broome farm blossom (medium dry)", "ross-on-wye headless man (medium dry)",
+  "ross-on-wye suzie's catch (medium sweet)", "the newt winston 2018 (568ml bottle)",
+  "biddenden vineyard biddies 5", "biddenden vineyard biddies berries",
+  "biddenden vineyard elderpear", "biddenden vineyard kentish kiss", "biddenden vineyard strawberry mint",
 ]);
 
 // Cider makers whose menus print the maker or the drink, not the word cider.

@@ -76,6 +76,8 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   // Ignore a final (V) only for this check. Keep the printed label on the menu.
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
+    if (label === "BIANCO") return row.venueId === "venue-uk-n4917918321" &&
+      row.sourceUrl === "http://bar-termini-soho.com/menu";
     if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
       row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
     return label === "Late" && row.venueId === "venue-uk-n531918990" &&
@@ -97,6 +99,18 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 
 // These menus give alcohol-free ingredients for otherwise ambiguous names.
 const alcoholFreeMenus = new Map([
+  ["Summit", {
+    venueId: "venue-uk-n12591246001",
+    sourceUrl: "https://static1.squarespace.com/static/60d44fac90b59c70d342d361/t/6b1fc4effaf0f646c9e54045/1797244143746/PDF+Menu+for+Sales.pdf",
+  }],
+  ["Nojito", {
+    venueId: "venue-uk-n5621670821",
+    sourceUrl: "https://orielsexeter.co.uk/wp-content/uploads/2026/05/NEW-COCKTAIL-MENUS-May.pdf",
+  }],
+  ["Greenhouse", {
+    venueId: "venue-uk-n6432683138",
+    sourceUrl: "https://www.clementineandco.co.uk/full-menu.html",
+  }],
   ["Paloma Tequila Free", {
     venueId: "venue-uk-n334369944",
     sourceUrl: "https://starinshoreditch.co.uk/wp-content/uploads/2026/07/SIS-Cocktail-Menu-Spring-2026.pdf",
@@ -179,6 +193,9 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^illy (?:cappuccino|(?:double )?espresso|flat white|latte)$/i.test(name)) return true;
+  if (/^(?:bicerin|caffe shakerato|dirty chai|greek frappé|chocco-latte|choccoccino)$/i.test(name)) return true;
+  if (/^(?:caramel nutcracker|toffee nut crunch) latte$/i.test(name)) return true;
   if (/^(?:regular coffee|iced cappucino|(?:ferrero rocher|(?:iced )?pistachio|turmeric) latte)$/i.test(name)) return true;
   if (/^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i.test(name)) return true;
   if (/^(?:canton blend filter|milky|fresh ground|fresh brewed|expresso) coffee$/i.test(name)) return true;
