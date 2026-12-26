@@ -1,25 +1,25 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-26T07:22:27.000Z",
-  "sourceDateEpoch": 1798269747,
+  "generatedAt": "2026-12-26T08:16:35.000Z",
+  "sourceDateEpoch": 1798272995,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 680898,
-    "venues": 40105,
+    "rows": 685431,
+    "venues": 40151,
     "byStanding": {
-      "listed": 642377,
+      "listed": 646910,
       "estimate": 38521
     },
     "byLane": {
-      "listing-site": 325900,
-      "site-harvest": 315311,
+      "listing-site": 325857,
+      "site-harvest": 319887,
       "estimate": 38521,
       "drink-price-update": 1166
     }
   },
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
-    "site-harvest: 299633 region scrape row(s) read",
+    "site-harvest: 304208 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 476 Pint Prices row(s) considered",
     "listing-site: 296004 Spooners row(s) considered",
@@ -47,6 +47,6 @@
     "listing-site: 1066 Cheapest Pint row(s) considered",
     "listing-site: 38 Pint Prices row(s) considered",
     "estimate: 38531 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1174 evidenced category contradiction(s), 3200 listing(s) older than the price on record, 2 listing(s) from before an operator change, 1170 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1172 evidenced category contradiction(s), 3243 listing(s) older than the price on record, 2 listing(s) from before an operator change, 1170 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }
