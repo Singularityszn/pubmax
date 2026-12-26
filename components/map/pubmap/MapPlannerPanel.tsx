@@ -77,7 +77,7 @@ export default function MapPlannerPanel({
   const plannerDrinkSelection = experienceLens === "all" ? filters : undefined;
   const { crawls, onLoadCrawl, ...form } = phone;
   // Generation moves this form below the route. Preserve the request and its answer.
-  const phoneDescribeForm = mobileViewport && isLondon ? (
+  const phoneDescribeForm = mobileViewport && isLondon && panel.cityDisplayName !== null ? (
     <Fragment key={form.cityId}>
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
@@ -113,7 +113,7 @@ export default function MapPlannerPanel({
             <MapPinned size={16} aria-hidden="true" />
             View {mapDisplayName} map
           </button>
-          <ControlRail {...controls} />
+          {panel.cityDisplayName !== null ? <ControlRail {...controls} /> : null}
         </>
       ) : null}
       {areaPending && panel.mode === "suggest" && panel.route.length === 0 ? (
@@ -128,7 +128,8 @@ export default function MapPlannerPanel({
         crawlId={activeCrawl?.id}
         stopsFirst={builtCrawlLeads}
         column={column && {
-          ...column, crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID,
+          ...column, onShowRoutes: panel.cityDisplayName === null ? undefined : column.onShowRoutes,
+          crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID,
           nearby: { onPlan: controls.onNearbyCrawl, loading: controls.nearbyLoading, error: controls.nearbyError },
         }}
       >

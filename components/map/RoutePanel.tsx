@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
-import { pinPriceStack } from "@/lib/mapPinPrice";
+import { routePintPrice } from "@/components/map/route/nationalRouteVenue";
+import { poundFigureFor } from "@/lib/formatGbp";
+import type { UkBasePubListRow } from "@/lib/mapVenueList";
 import { routePriceTotals } from "@/lib/planRouteView";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { Filters, Venue } from "@/lib/venues";
@@ -62,6 +64,7 @@ type RoutePanelProps = {
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   filteredVenues: Venue[];
+  nationalRows?: readonly UkBasePubListRow[];
   builtIds: string[];
   activeVenueId: string | undefined;
   venueSignals: ReadonlyMap<string, VenueSignal>;
@@ -89,7 +92,7 @@ type RoutePanelProps = {
   onReverseRoute?: () => void;
   children?: React.ReactNode;
   /** City display name for map-route chrome (defaults to London). */
-  cityDisplayName?: string;
+  cityDisplayName?: string | null;
   /** Active map city — drives share / log deep-links off London. */
   cityId?: CityId;
   /** Optional POI path; null skips London POI fetch for non-London cities. */
@@ -110,18 +113,18 @@ function routePricing(
   drinkPriceStatus: CategoryPriceIndexStatus,
 ) {
   const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const pintPrice = (venue: Venue) => pinPriceStack(venue, venueSignals.get(venue.id), null, null).sourcedPrice;
+  const pintPrice = (venue: Venue) => routePintPrice(venue, venueSignals.get(venue.id));
   const stopPrices = route.map((venue) => {
     if (drinkPresentation) return mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices);
     const pint = pintPrice(venue);
     return pint === null ? null : Math.round(pint * 100);
   });
-  const { subtotalPence, pricedStops } = routePriceTotals(stopPrices);
+  const { subtotalPence, pricedStops, currency } = routePriceTotals(stopPrices, route.map(({ id }) => ({ venueId: id })));
   const summaryTotal = subtotalPence === null ? null : subtotalPence / 100;
   const drinkCoverageNote = drinkPresentation && drinkPresentation.category !== "other" && !drinkPresentation.refined
     ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
     : null;
-  return { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, drinkCoverageNote };
+  return { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, currency, drinkCoverageNote };
 }
 
 export default function RoutePanel({
@@ -137,6 +140,7 @@ export default function RoutePanel({
   drinkPrices,
   drinkPriceStatus = "idle",
   filteredVenues,
+  nationalRows,
   builtIds,
   activeVenueId,
   venueSignals,
@@ -165,7 +169,7 @@ export default function RoutePanel({
   journeyTotalMinutes = null,
 }: RoutePanelProps) {
   const incomplete = mode === "build" && builtIds.length > route.length;
-  const { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, drinkCoverageNote } =
+  const { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, currency, drinkCoverageNote } =
     routePricing(route, venueSignals, drinkSelection, drinkPrices, drinkPriceStatus);
   const routeWaterCount = route.filter((venue) => venue.curation.nearWater).length;
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
@@ -320,7 +324,7 @@ export default function RoutePanel({
         <SaveCrawlStory
           stops={route.map((venue, index) => {
             const pence = stopPrices[index];
-            const priceGbp = pence == null ? null : pence / 100;
+            const priceGbp = poundFigureFor(venue.id, pence == null ? null : pence / 100);
             return {
               venueId: venue.id,
               name: venue.name,
@@ -368,6 +372,7 @@ export default function RoutePanel({
 
       <RouteMetrics
         summaryTotal={summaryTotal}
+        currency={currency}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={incomplete ? null : journeyTotalMinutes}
@@ -388,6 +393,7 @@ export default function RoutePanel({
       {mode === "build" ? (
         <VenuePicker
           filteredVenues={filteredVenues}
+          nationalRows={nationalRows}
           pintPrice={pintPrice}
           drinkPresentation={drinkPresentation}
           drinkPrices={drinkPrices}

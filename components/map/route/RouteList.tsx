@@ -2,6 +2,7 @@
 
 import { Footprints, Navigation, TrainFront } from "lucide-react";
 
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { formatLeg, type OnTheWayPoi, type RouteLegsSummary } from "@/lib/routeLegs";
 import { journeyAddsTransit } from "@/lib/formatJourney";
@@ -95,7 +96,7 @@ export default function RouteList({
               <p>
                 {drinkPresentation
                   ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)
-                  : formatPrice(pence == null ? null : pence / 100)}
+                  : formatPrice(pence == null ? null : pence / 100, currencyForVenueId(venue.id))}
               </p>
               <small>{place}</small>
             </div>
