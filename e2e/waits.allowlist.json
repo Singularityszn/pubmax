@@ -144,7 +144,7 @@
     {
       "file": "e2e/map-gl.spec.ts",
       "kind": "testTimeout",
-      "count": 9
+      "count": 8
     },
     {
       "file": "e2e/map-gl.spec.ts",
@@ -419,11 +419,6 @@
     {
       "file": "e2e/plan-capability-recovery.spec.ts",
       "kind": "testTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/plan-capability-recovery.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {

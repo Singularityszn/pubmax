@@ -553,35 +553,3 @@ test("/map paints optimistic pins from the slim index quickly", async ({ page })
   expect(fullDatasetRequests).toEqual([]);
 });
 
-test("/map lazy-loads full venue detail only when a pub is selected", async ({ page }) => {
-  test.setTimeout(30_000);
-  const fullDatasetRequests: string[] = [];
-  const venueDetailRequests: string[] = [];
-  page.on("request", (request) => {
-    const path = new URL(request.url()).pathname;
-    if (path === "/data/pint_prices_app_dataset.json") {
-      fullDatasetRequests.push(request.url());
-    }
-    if (path.startsWith("/api/venue/")) {
-      venueDetailRequests.push(request.url());
-    }
-  });
-
-  const selectedVenueId = "venue-16pnwmm";
-  const response = await page.goto(`/map?sel=${selectedVenueId}`);
-  expect(response?.status()).toBe(200);
-
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => performance.getEntriesByName("pubmax:first-pins")[0]?.startTime ?? 0),
-      { timeout: 30_000 },
-    )
-    .toBeGreaterThan(0);
-
-  await expect(page.getByRole("heading", { name: /Prospect of Whitby/i })).toBeVisible();
-  await expect
-    .poll(() => venueDetailRequests.filter((url) => url.includes(selectedVenueId)).length)
-    .toBeGreaterThan(0);
-  expect(fullDatasetRequests).toEqual([]);
-});

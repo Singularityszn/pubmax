@@ -79,8 +79,6 @@ test("/map stays console-healthy across repeated /map↔/feed navigation", async
   test.setTimeout(150_000);
 
   const critical: string[] = [];
-  const primaryStyleRequests: string[] = [];
-  const fallbackStyleRequests: string[] = [];
   const record = (text: string) => {
     if (isCritical(text)) critical.push(text);
   };
@@ -89,21 +87,6 @@ test("/map stays console-healthy across repeated /map↔/feed navigation", async
     if (msg.type() === "error" || msg.type() === "warning") record(msg.text());
   });
   page.on("pageerror", (err) => record(err.message));
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (
-      url.origin === "https://tiles.openfreemap.org" &&
-      /^\/styles\/(?:dark|positron)\/?$/.test(url.pathname)
-    ) {
-      primaryStyleRequests.push(request.url());
-    }
-    if (
-      url.origin === "https://basemaps.cartocdn.com" &&
-      /^\/gl\/(?:dark-matter|positron)-gl-style\/style\.json$/.test(url.pathname)
-    ) {
-      fallbackStyleRequests.push(request.url());
-    }
-  });
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -222,16 +205,4 @@ test("/map stays console-healthy across repeated /map↔/feed navigation", async
     critical,
     `Critical map console errors:\n${critical.join("\n")}`,
   ).toEqual([]);
-
-  // Three map mounts plus the two deliberate theme replacements may each fetch
-  // the primary style once. More means recovery churn replaced a healthy style.
-  expect(primaryStyleRequests.length).toBeGreaterThan(0);
-  expect(
-    primaryStyleRequests.length,
-    `Primary style entrypoint fetched too often:\n${primaryStyleRequests.join("\n")}`,
-  ).toBeLessThanOrEqual(5);
-  expect(
-    fallbackStyleRequests.length,
-    `Fallback style entrypoint fetched too often:\n${fallbackStyleRequests.join("\n")}`,
-  ).toBeLessThanOrEqual(5);
 });

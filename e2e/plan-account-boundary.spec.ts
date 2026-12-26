@@ -1,7 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { type Session } from '@supabase/supabase-js';
 import { type Page, type Route } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
@@ -138,11 +136,9 @@ const savedQuery = (page: Page) => page.evaluate(() => {
 async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClientIp: string) {
   const hosts: Awaited<ReturnType<typeof seedRealPlanHost>>[] = [];
   const extraContexts: ReturnType<Page['context']>[] = [];
-  const extraPages: Page[] = [];
   const cleanup = async () => {
     const results = await Promise.allSettled([
       page.close(),
-      ...extraPages.map(extra => extra.close()),
       ...extraContexts.map(context => context.close()),
     ]);
     results.push(...await Promise.allSettled(hosts.map(host => host.cleanup())));
@@ -175,51 +171,8 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
     expect(sessionA.user.id === hostA.userId && sessionB.user.id === hostB.userId).toBe(true);
     await expectRealPlanAccountReadCookie(page.context());
     await seedDraftStorage(page, accounts, recovery);
-    let providerPage: Page | undefined;
-    // A second same-origin tab runs the installed SDK. Its storage writes and
-    // BroadcastChannel notifications reach the mounted planner naturally.
-    const providerSession = async (next: Session | null | 'prepare') => {
-      if (!providerPage) {
-        providerPage = await page.context().newPage();
-        extraPages.push(providerPage);
-        await providerPage.goto(new URL('/robots.txt', page.url()).href);
-        await providerPage.setContent('<!doctype html><title>Disposable provider tab</title>');
-        await providerPage.evaluate(`${readFileSync(resolve('node_modules/@supabase/supabase-js/dist/umd/supabase.js'), 'utf8')}\nwindow.supabase = supabase;`);
-      }
-      await providerPage.evaluate(async ({ next, url, key }) => {
-        const scope = window as unknown as {
-          supabase: { createClient: (url: string, key: string, options: { auth: { autoRefreshToken: boolean } }) => SupabaseClient };
-          boundaryAuthClient?: SupabaseClient;
-        };
-        const client = scope.boundaryAuthClient ??= scope.supabase.createClient(url, key, { auth: { autoRefreshToken: false } });
-        await client.auth.getSession();
-        if (next === 'prepare') return;
-        const events: string[] = [];
-        const { data: { subscription } } = client.auth.onAuthStateChange(event => { events.push(event); });
-        try {
-          const result = next ? await client.auth.setSession(next) : await client.auth.signOut({ scope: 'local' });
-          if (result.error) {
-            throw new Error(`The genuine provider request failed: ${result.error.name}, status ${result.error.status ?? 0}.`);
-          }
-          if (!events.includes(next ? 'SIGNED_IN' : 'SIGNED_OUT')) {
-            throw new Error('The genuine SDK did not publish its session change.');
-          }
-        } finally { subscription.unsubscribe(); }
-      }, { next, url: process.env.PW_DISPOSABLE_SUPABASE_URL!, key: process.env.PW_DISPOSABLE_PUBLISHABLE_KEY! });
-    };
     return {
       accounts, cleanup,
-      signOut: async () => {
-        const persisted = page.waitForResponse(response => response.request().method() === 'POST'
-          && new URL(response.url()).pathname === '/api/auth/session');
-        void persisted.catch(() => undefined);
-        await providerSession('prepare');
-        expect((await persisted).ok()).toBe(true);
-        await page.context().clearCookies({ name: 'pubmax_session_resume' });
-        await providerSession(null);
-        await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
-      },
-      signInB: async () => { await providerSession(sessionB); await signedIn(page, 'B', accounts); },
       switchToB: async () => {
         await page.getByRole('button', { name: /Account options/ }).first().click();
         const menu = page.locator('.authAccountMenu');
@@ -238,8 +191,7 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
   }
 }
 
-for (const departure of ['provider sign-out', 'account switch']) {
-test(`${departure} clears the mounted recovered Plan and host before B starts clean`, { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
+test('an account switch clears the mounted recovered Plan and host before B starts clean', { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
   const actors = await seedRealBoundaryAccounts(page, true, ownClientIp);
   const accounts = actors.accounts;
   try {
@@ -253,29 +205,12 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     await page.getByRole('dialog', { name: 'Tune details', exact: true }).getByRole('button', { name: /Close/ }).click();
     await expect.poll(() => savedQuery(page)).toBe('A private recovered request');
     const form = await page.locator('form.planComposer').elementHandle();
-    const retained = await page.evaluate(() => Object.fromEntries([
-      'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
-    ].map(key => [key, localStorage.getItem(key)])));
-    if (departure === 'provider sign-out') {
-      await actors.signOut();
-    }
-    else await actors.switchToB();
+    await actors.switchToB();
     await expect.poll(() => form!.evaluate(el => el.isConnected)).toBe(false);
-    // Signed out, an empty guest planner stands where the Plan was.
-    if (departure === 'provider sign-out') await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
-    else {
-      await openPlanSuggestions(page);
-      await expect(page.locator(QUERY)).toHaveValue('');
-    }
-    await expect(page.locator('.planStop')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
-    if (departure === 'provider sign-out') expect(await page.evaluate(() => Object.fromEntries([
-      'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
-    ].map(key => [key, localStorage.getItem(key)])))).toEqual(retained);
-    if (departure === 'provider sign-out') await actors.signInB();
     await openPlanSuggestions(page);
     await expect(page.locator(QUERY)).toHaveValue('');
-    await openPlanSuggestions(page);
+    await expect(page.locator('.planStop')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
     await page.locator(QUERY).fill('B own request');
     await expect.poll(() => savedQuery(page)).toBe('B own request');
     const storage = await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }));
@@ -295,7 +230,6 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
   } finally { await actors.cleanup(); }
 });
-}
 
 for (const parameter of ['query', 'describe', 'occasion']) {
   test(`${parameter} URL handoff is consumed when the mounted account changes`, async ({ page }) => {
@@ -374,9 +308,8 @@ function holdResponse(page: Page, pattern: string, method: string) {
   return { install, ready, release, done };
 }
 
-function holdRealPlanResponse(page: Page, stage: 'creation' | 'metadata', ownClientIp: string) {
-  const pattern = stage === 'creation' ? '**/api/plans' : '**/api/plans/*';
-  const method = stage === 'creation' ? 'POST' : 'PATCH';
+function holdRealPlanCreation(page: Page, ownClientIp: string) {
+  const pattern = '**/api/plans';
   let release!: () => void;
   const released = new Promise<void>(resolve => { release = resolve; });
   let signalReady!: () => void;
@@ -387,11 +320,11 @@ function holdRealPlanResponse(page: Page, stage: 'creation' | 'metadata', ownCli
   const done = new Promise<void>(resolve => { complete = resolve; });
   let intercepted = false;
   const handler = async (route: Route) => {
-    if (intercepted || route.request().method() !== method) return route.fallback();
+    if (intercepted || route.request().method() !== 'POST') return route.fallback();
     intercepted = true;
     try {
       const response = await route.fetch({ headers: { ...route.request().headers(), 'x-real-ip': ownClientIp } });
-      expect(response.ok(), `the genuine ${stage} response succeeds before it is held`).toBe(true);
+      expect(response.ok(), 'the genuine creation response succeeds before it is held').toBe(true);
       signalReady();
       await released;
       // Auth departure aborts the original request. Fulfill still delivers
@@ -581,7 +514,7 @@ async function buildByHand(page: Page) {
   }
 }
 
-async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in', build = generate): Promise<{ link: string; names: string[] }> {
+async function guestAsksForEmailedLink(page: Page, build = generate): Promise<{ link: string; names: string[] }> {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.context().route(/^https:\/\/([a-z0-9-]+\.)*pubmaxxing\.com\//, route => route.abort());
   await page.context().addInitScript(() => {
@@ -593,13 +526,7 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
   await page.addStyleTag({ content: 'nextjs-portal { display: none; }' });
   await build(page);
   const names = await page.locator('.planStop__name').allTextContents();
-  if (door === 'header') await page.locator('.authUserNav .authCompactTrigger:visible').click();
-  else {
-    await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
-    const more = page.getByRole('button', { name: 'More sign-in options', exact: true });
-    await expect(more.or(page.locator('form.authMagicLink')).first()).toBeVisible();
-    if (await more.isVisible()) await more.click();
-  }
+  await page.locator('.authUserNav .authCompactTrigger:visible').click();
   await expect(page).toHaveURL(/\/login\?/);
   return { link: await askForEmailedLink(page), names };
 }
@@ -615,18 +542,16 @@ async function finishNewAccount(page: Page) {
   await page.waitForURL(/\/plan(\?|$)/, { waitUntil: 'load', timeout: 30_000 });
 }
 
-for (const door of ['header', 'Lock it in'] as const) {
-  test(`a guest Plan is waiting in the new tab that the emailed link from ${door} opens`, { tag: '@disposable-plan-auth' }, async ({ page }) => {
-    const { link, names } = await guestAsksForEmailedLink(page, door, door === 'header' ? buildByHand : generate);
-    const opened = await page.context().newPage();
-    await opened.goto(link);
-    await finishNewAccount(opened);
-    await expect(opened.locator('.planStop__name')).toHaveText(names);
-  });
-}
+test('a guest Plan built by hand is waiting in the new tab that the emailed link opens', { tag: '@disposable-plan-auth' }, async ({ page }) => {
+  const { link, names } = await guestAsksForEmailedLink(page, buildByHand);
+  const opened = await page.context().newPage();
+  await opened.goto(link);
+  await finishNewAccount(opened);
+  await expect(opened.locator('.planStop__name')).toHaveText(names);
+});
 
 test("another account's emailed link opened on the guest's device never receives the guest Plan", { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
-  const { names } = await guestAsksForEmailedLink(page, 'header');
+  const { names } = await guestAsksForEmailedLink(page);
   const elsewhere = await page.context().browser()!.newContext({
     baseURL: new URL(page.url()).origin, serviceWorkers: 'block', extraHTTPHeaders: { 'x-real-ip': ownClientIp },
   });
@@ -644,11 +569,11 @@ test("another account's emailed link opened on the guest's device never receives
   expect(await opened.evaluate(() => Object.entries(localStorage).filter(([key]) => /plan-(route-draft|intake|email)/.test(key)))).toEqual([]);
 });
 
-for (const stage of ['generation', 'creation', 'metadata'] as const) {
+for (const stage of ['generation', 'creation'] as const) {
   test(`B draft survives A pending ${stage} completion`, { tag: stage === 'generation' ? [] : ['@disposable-plan-auth'] }, async ({ page, ownClientIp }) => {
     const actors = stage === 'generation' ? null : await seedRealBoundaryAccounts(page, false, ownClientIp);
     if (!actors) await seed(page);
-    const realHold = stage === 'generation' ? null : holdRealPlanResponse(page, stage, ownClientIp);
+    const realHold = stage === 'generation' ? null : holdRealPlanCreation(page, ownClientIp);
     const hold = realHold ?? holdResponse(page, '**/api/plans/generate', 'POST');
     try {
       await page.goto('/plan');

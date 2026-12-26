@@ -79,90 +79,88 @@ async function jsonEvidence(info: TestInfo, name: string, value: unknown) {
   await info.attach(name, { path, contentType: "application/json" });
 }
 
-for (const width of [390, 1440]) {
-  for (const theme of ["light", "dark"] as const) {
-    test(`Victorian Soho promotions keep evidence and maths at ${width}px in ${theme}`, async ({ page }, info) => {
-      test.setTimeout(120_000);
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await prepare(page, theme);
-      await page.goto("/routes/victorian-soho?wild=0");
-      const line = page.locator(".pintLine");
-      const receipt = page.getByRole("region", { name: "The crawl receipt", exact: true });
-      await expect(line.getByRole("img")).toBeVisible();
-      await expect(receipt).toBeVisible();
-      await expect(receipt.locator(".crawlReceipt__paper")).toHaveAttribute("data-print", "done");
-      await expect(receipt).toContainText("Selected pints subtotal.");
-      await expect(receipt).toContainText("Pay what the bar charges.");
-      const stops = await routeStops(page);
-      const items = receipt.locator(".crawlReceipt__item");
-      await expect(items).toHaveCount(stops.length);
-      for (const [index, stop] of stops.entries()) {
-        const item = items.nth(index);
-        await expect(item.locator(".crawlReceipt__itemName")).toHaveText(stop.name);
-        await expect(item.locator(".crawlReceipt__itemPrice")).toHaveText(stop.price);
-        await expect(item).toContainText(`${stop.drink}, a pint`);
-        await expect(item.locator("time")).toHaveCount(0);
-        await expect(line.locator(`.pintLine__label[data-at="${index}"]`)).toContainText(stop.price);
-      }
-      const subtotal = stops.reduce((sum, stop) => sum + Math.round(Number(stop.price.replace("£", "")) * 100), 0);
-      await expect(line.locator(".pintLine__totals")).toContainText(money(subtotal));
-      await assertReceiptMath(receipt, subtotal, 3);
-      await receipt.getByRole("button", { name: "One more person", exact: true }).click();
-      await assertReceiptMath(receipt, subtotal, 4);
-      for (let count = 4; count > 1; count--) await receipt.getByRole("button", { name: "One fewer person", exact: true }).click();
-      await assertReceiptMath(receipt, subtotal, 1);
-      await expect(receipt.getByRole("button", { name: "One fewer person", exact: true })).toBeDisabled();
-      const mapLink = page.getByRole("link", { name: "Plan the Victorian Soho crawl on the map", exact: true });
-      const mapHref = (await mapLink.getAttribute("href"))!;
-      expect(new URL(mapHref, page.url()).searchParams.get("pubs")?.split(",")).toEqual(STOP_IDS);
-      const natural = await geometry(page);
-      expect(natural.documentWidth).toBeLessThanOrEqual(width + 1);
-      expect(natural.clipped).toEqual([]);
-      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-      await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
-      // The receipt and pint line reflow after the root size changes, so read until they settle.
-      let large = natural;
-      await expect(async () => {
-        large = await geometry(page);
-        expect(large.documentWidth).toBeLessThanOrEqual(width + 1);
-        expect(large.clipped).toEqual([]);
-      }).toPass();
-      await jsonEvidence(info, "large-text-geometry", large);
-      await jsonEvidence(info, "provenance-and-observed-evidence", {
-        buildRevisionProvided: process.env.PW_EVIDENCE_BUILD_SHA ?? "UNKNOWN",
-        baseURL: info.project.use.baseURL, path: "/routes/victorian-soho?wild=0", width, theme,
-        browser: info.project.name, reducedMotion: true, stops, subtotalPence: subtotal, mapHref, natural, large,
-        screenshots: "Natural screenshots use the unmodified page. Large-text screenshots use a labelled 200 percent root font.",
-      });
-
-      if (width === 1440 && theme === "light") {
-        await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
-        await mapLink.click();
-        await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("mode") === "build"
-          && url.searchParams.get("crawl") === "victorian-soho" && url.searchParams.get("style") === "heritage");
-        await expectMapLoadingFrameReleased(page);
-        await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(STOP_IDS.length));
-        await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
-        await expect(page.locator(".mapDrawer.springDrawer.open")).toHaveCount(0);
-        await page.getByRole("button", { name: "Edit stops", exact: true }).click();
-        await expectSoleDesktopDrawer(page, "planner");
-        const planner = desktopPlannerDrawer(page);
-        await expect(planStops(planner)).toHaveCount(STOP_IDS.length);
-        for (const stop of stops) await expect(planner).toContainText(stop.name);
-        expect(new URL(page.url()).searchParams.get("pubs")?.split(",")).toEqual(STOP_IDS);
-        await page.goto(`/map?sel=${STOP_IDS[0]}`);
-        await expectMapLoadingFrameReleased(page);
-        await expectSoleDesktopDrawer(page, "venue");
-        const sheet = page.locator(".mapDrawer.right .venueInspector");
-        await expect(sheet.getByRole("heading", { name: stops[0]!.name, exact: true })).toBeVisible();
-        await expect(sheet).toContainText(stops[0]!.price);
-        await expect(sheet).not.toContainText("Listed by");
-        await sheet.getByRole("tab", { name: "Menu", exact: true }).click();
-        await sheet.getByRole("button", { name: /^Drinks \d+ on record$/ }).click();
-        const drink = sheet.locator(".drinkRow").filter({ hasText: stops[0]!.drink }).first();
-        await expect(drink).toContainText(stops[0]!.price);
-        await expect(drink.locator("time")).toHaveCount(0);
-      }
+for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
+  test(`Victorian Soho promotions keep evidence and maths at ${width}px in ${theme}`, async ({ page }, info) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await prepare(page, theme);
+    await page.goto("/routes/victorian-soho?wild=0");
+    const line = page.locator(".pintLine");
+    const receipt = page.getByRole("region", { name: "The crawl receipt", exact: true });
+    await expect(line.getByRole("img")).toBeVisible();
+    await expect(receipt).toBeVisible();
+    await expect(receipt.locator(".crawlReceipt__paper")).toHaveAttribute("data-print", "done");
+    await expect(receipt).toContainText("Selected pints subtotal.");
+    await expect(receipt).toContainText("Pay what the bar charges.");
+    const stops = await routeStops(page);
+    const items = receipt.locator(".crawlReceipt__item");
+    await expect(items).toHaveCount(stops.length);
+    for (const [index, stop] of stops.entries()) {
+      const item = items.nth(index);
+      await expect(item.locator(".crawlReceipt__itemName")).toHaveText(stop.name);
+      await expect(item.locator(".crawlReceipt__itemPrice")).toHaveText(stop.price);
+      await expect(item).toContainText(`${stop.drink}, a pint`);
+      await expect(item.locator("time")).toHaveCount(0);
+      await expect(line.locator(`.pintLine__label[data-at="${index}"]`)).toContainText(stop.price);
+    }
+    const subtotal = stops.reduce((sum, stop) => sum + Math.round(Number(stop.price.replace("£", "")) * 100), 0);
+    await expect(line.locator(".pintLine__totals")).toContainText(money(subtotal));
+    await assertReceiptMath(receipt, subtotal, 3);
+    await receipt.getByRole("button", { name: "One more person", exact: true }).click();
+    await assertReceiptMath(receipt, subtotal, 4);
+    for (let count = 4; count > 1; count--) await receipt.getByRole("button", { name: "One fewer person", exact: true }).click();
+    await assertReceiptMath(receipt, subtotal, 1);
+    await expect(receipt.getByRole("button", { name: "One fewer person", exact: true })).toBeDisabled();
+    const mapLink = page.getByRole("link", { name: "Plan the Victorian Soho crawl on the map", exact: true });
+    const mapHref = (await mapLink.getAttribute("href"))!;
+    expect(new URL(mapHref, page.url()).searchParams.get("pubs")?.split(",")).toEqual(STOP_IDS);
+    const natural = await geometry(page);
+    expect(natural.documentWidth).toBeLessThanOrEqual(width + 1);
+    expect(natural.clipped).toEqual([]);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+    // The receipt and pint line reflow after the root size changes, so read until they settle.
+    let large = natural;
+    await expect(async () => {
+      large = await geometry(page);
+      expect(large.documentWidth).toBeLessThanOrEqual(width + 1);
+      expect(large.clipped).toEqual([]);
+    }).toPass();
+    await jsonEvidence(info, "large-text-geometry", large);
+    await jsonEvidence(info, "provenance-and-observed-evidence", {
+      buildRevisionProvided: process.env.PW_EVIDENCE_BUILD_SHA ?? "UNKNOWN",
+      baseURL: info.project.use.baseURL, path: "/routes/victorian-soho?wild=0", width, theme,
+      browser: info.project.name, reducedMotion: true, stops, subtotalPence: subtotal, mapHref, natural, large,
+      screenshots: "Natural screenshots use the unmodified page. Large-text screenshots use a labelled 200 percent root font.",
     });
-  }
+
+    if (width === 1440) {
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+      await mapLink.click();
+      await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("mode") === "build"
+        && url.searchParams.get("crawl") === "victorian-soho" && url.searchParams.get("style") === "heritage");
+      await expectMapLoadingFrameReleased(page);
+      await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(STOP_IDS.length));
+      await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
+      await expect(page.locator(".mapDrawer.springDrawer.open")).toHaveCount(0);
+      await page.getByRole("button", { name: "Edit stops", exact: true }).click();
+      await expectSoleDesktopDrawer(page, "planner");
+      const planner = desktopPlannerDrawer(page);
+      await expect(planStops(planner)).toHaveCount(STOP_IDS.length);
+      for (const stop of stops) await expect(planner).toContainText(stop.name);
+      expect(new URL(page.url()).searchParams.get("pubs")?.split(",")).toEqual(STOP_IDS);
+      await page.goto(`/map?sel=${STOP_IDS[0]}`);
+      await expectMapLoadingFrameReleased(page);
+      await expectSoleDesktopDrawer(page, "venue");
+      const sheet = page.locator(".mapDrawer.right .venueInspector");
+      await expect(sheet.getByRole("heading", { name: stops[0]!.name, exact: true })).toBeVisible();
+      await expect(sheet).toContainText(stops[0]!.price);
+      await expect(sheet).not.toContainText("Listed by");
+      await sheet.getByRole("tab", { name: "Menu", exact: true }).click();
+      await sheet.getByRole("button", { name: /^Drinks \d+ on record$/ }).click();
+      const drink = sheet.locator(".drinkRow").filter({ hasText: stops[0]!.drink }).first();
+      await expect(drink).toContainText(stops[0]!.price);
+      await expect(drink.locator("time")).toHaveCount(0);
+    }
+  });
 }

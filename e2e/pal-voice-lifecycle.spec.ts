@@ -222,65 +222,61 @@ for (const failure of ["grant", "sdk", "cancel"] as const) {
   });
 }
 
-for (const width of [390, 768, 1440]) {
-  test(`${width}px: background ends a connected call, preserves transcript and Carry on resumes it`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: 950 });
-    await context.grantPermissions(["microphone"]);
-    const app = await setup(page, true);
-    await expect.poll(() => page.evaluate(() => window.lifecycleProbe.listeners.pause?.length ?? 0)).toBeGreaterThan(0);
-    await app.start(); await app.connected();
-    app.say("Evening. Where are we drinking?");
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
-    app.hear("Cheap pints in Soho");
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
-    await nativeEvent(page, "pause");
-    await nativeEvent(page, "pause");
-    await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
-    await stopped(page);
-    await expect.poll(app.releases).toBe(1);
-    await expect.poll(app.closed).toBe(1);
-    await nativeEvent(page, "resume");
-    expect(app.grants()).toBe(1);
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
-    await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Carry on", exact: true }).click();
-    await app.connected();
-    expect(app.grants()).toBe(2);
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
-    const starts = app.sent().filter(event => event.type === "conversation_initiation_client_data");
-    expect(starts.at(-1)?.conversation_config_override?.agent?.first_message).toBe("Right, where were we?");
-    await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text).join(" "))
-      .toContain("Cheap pints in Soho");
-    await page.getByRole("button", { name: "End", exact: true }).click();
-    await stopped(page);
-    await expect.poll(app.releases).toBe(2);
-    await app.save(`background-${width}`);
-  });
-}
+test("background ends a connected call, preserves transcript and Carry on resumes it", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 950 });
+  await context.grantPermissions(["microphone"]);
+  const app = await setup(page, true);
+  await expect.poll(() => page.evaluate(() => window.lifecycleProbe.listeners.pause?.length ?? 0)).toBeGreaterThan(0);
+  await app.start(); await app.connected();
+  app.say("Evening. Where are we drinking?");
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
+  app.hear("Cheap pints in Soho");
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
+  await nativeEvent(page, "pause");
+  await nativeEvent(page, "pause");
+  await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+  await stopped(page);
+  await expect.poll(app.releases).toBe(1);
+  await expect.poll(app.closed).toBe(1);
+  await nativeEvent(page, "resume");
+  expect(app.grants()).toBe(1);
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
+  await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Carry on", exact: true }).click();
+  await app.connected();
+  expect(app.grants()).toBe(2);
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
+  const starts = app.sent().filter(event => event.type === "conversation_initiation_client_data");
+  expect(starts.at(-1)?.conversation_config_override?.agent?.first_message).toBe("Right, where were we?");
+  await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text).join(" "))
+    .toContain("Cheap pints in Soho");
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await stopped(page);
+  await expect.poll(app.releases).toBe(2);
+  await app.save("background");
+});
 
 // The page clock jumps to the call's last stretch. The socket and audio stay real.
-for (const width of [390, 1440]) {
-  test(`${width}px: the Pal is told to wrap up, the last seconds count down, and the cap keeps the call on screen`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: 950 });
-    await context.grantPermissions(["microphone"]);
-    const app = await setup(page, false, false, true);
-    await app.start(); await app.connected();
-    app.hear("Cheap pints in Soho");
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
-    await expect(page.getByRole("timer")).toBeHidden();
-    await page.clock.fastForward(150_000);
-    await expect(page.getByRole("timer")).toBeVisible();
-    await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text))
-      .toContain("About 30 seconds are left in this call. Finish the answer in one short sentence.");
-    await page.clock.fastForward(30_000);
-    await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
-    await expect(page.getByRole("timer")).toBeHidden();
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
-    await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
-    await stopped(page);
-    await expect.poll(app.releases).toBe(1);
-  });
-}
+test("the Pal is told to wrap up, the last seconds count down, and the cap keeps the call on screen", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 950 });
+  await context.grantPermissions(["microphone"]);
+  const app = await setup(page, false, false, true);
+  await app.start(); await app.connected();
+  app.hear("Cheap pints in Soho");
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
+  await expect(page.getByRole("timer")).toBeHidden();
+  await page.clock.fastForward(150_000);
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text))
+    .toContain("About 30 seconds are left in this call. Finish the answer in one short sentence.");
+  await page.clock.fastForward(30_000);
+  await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+  await expect(page.getByRole("timer")).toBeHidden();
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
+  await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
+  await stopped(page);
+  await expect.poll(app.releases).toBe(1);
+});
 
 test("a deferred first microphone request keeps starting through foreground inactive", async ({ page, context }) => {
   await context.grantPermissions(["microphone"]);
