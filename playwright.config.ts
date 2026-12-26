@@ -326,7 +326,7 @@ export default defineConfig({
         // build. playwright.prod-smoke.config.ts owns it.
         "**/prod-smoke/**",
         "**/reliability/**",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
         // Keyless-shape composer submit: runs only against the keyless build,
         // where the typed demo handle exists (chromium-keyless below).
         "**/spill-composer-keyless.spec.ts",
