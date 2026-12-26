@@ -1,5 +1,6 @@
 {
   "pubwatch-uk": {
+    "bar-cahoots": "venue-uk-n4870230621",
     "bar-callooh-callay": "venue-uk-w163827695",
     "bar-cocktail-trading-company": "venue-uk-w638542138",
     "bar-scarfes": "venue-uk-n12279739003",
@@ -683,6 +684,7 @@
       "venue-uk-n454200832",
       "venue-uk-n459269359",
       "venue-uk-n475933772",
+      "venue-uk-n4870230621",
       "venue-uk-n49314952",
       "venue-uk-n505769332",
       "venue-uk-n529875654",
@@ -1436,5 +1438,39 @@
     "venue-y1miuj": "/pub/dockers-inn,-wapping-lane,-london,-e1w-2rw,-uk",
     "venue-y2l17": "/pub/the-mossy-well,-258-muswell-hill-broadway,-muswell-hill,-n10-3sh,-uk",
     "venue-z6pfs0": "/pub/lord-john-russell,-marchmont-street,-london,-wc1n-1al,-uk"
+  },
+  "pintindex-uk": {
+    "/pubs/129d8f9b-c2a3-4e12-8b8f-8f926f1c0589": {
+      "venueId": "venue-mcr-trsz1v",
+      "osmId": "way/165386100",
+      "venueName": "The Britons Protection",
+      "street": "Great Bridgewater Street",
+      "city": "Manchester",
+      "receiptSha256": "889ca6d011e221546d2009e4cefb3f63347ac60df089cce6671868b79c3b82e8"
+    },
+    "/pubs/23b30b5b-debd-43e1-828b-264c8fda2a3e": {
+      "venueId": "venue-mcr-1rcu4en",
+      "osmId": "node/1359479838",
+      "venueName": "The Castle Hotel",
+      "street": "Oldham Street",
+      "city": "Manchester",
+      "receiptSha256": "50712fae7b0470d25d42406dd11292ef75776bce544274dc26b4865850ee022e"
+    },
+    "/pubs/292b5c08-aecf-404f-a7a5-07d68c4358cf": {
+      "venueId": "venue-uk-n3050416964",
+      "osmId": "node/3050416964",
+      "venueName": "The Freemount",
+      "street": "Oldham Street",
+      "city": "Manchester",
+      "receiptSha256": "ff24048db84cec80a0c34e883faaa07ad01d9177d7edd5455d8f50c0d00ab53c"
+    },
+    "/pubs/93865b32-8302-46fc-bf00-95336d047e55": {
+      "venueId": "venue-uk-n9608416949",
+      "osmId": "node/9608416949",
+      "venueName": "Black Cat Club",
+      "street": "Brown Street",
+      "city": "Manchester",
+      "receiptSha256": "e844b6f4996df2aec26056510b5dbc188834b15b8b92da318a17001ff6c5c4aa"
+    }
   }
 }
