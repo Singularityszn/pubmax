@@ -132,9 +132,47 @@ async function provisionSocialAccount(
   }
 }
 
+// Null sends the caller to provisioning, which answers every case but a complete match.
+// A failed read throws, so an outage never reads as "no account".
+async function readExistingAccess(
+  supabaseUserId: string,
+): Promise<FriendsLaunchAccessRecord | null> {
+  const { data, error } = await requireSupabaseAdmin()
+    .from("private_social_accounts")
+    .select(
+      "id,clerk_user_id,supabase_user_id,ownership_state,profile:profiles!private_social_accounts_profile_id_fkey(id,handle,user_id)",
+    )
+    .eq("supabase_user_id", supabaseUserId)
+    .limit(1)
+    // A retried GET would hold the 503 back for seven seconds.
+    .retry(false);
+  if (error) throw new Error(error.message);
+  const account = asRecord((data ?? [])[0]);
+  const profile = asRecord(account?.profile);
+  if (
+    typeof account?.id !== "string" ||
+    typeof account.clerk_user_id !== "string" ||
+    account.supabase_user_id !== supabaseUserId ||
+    (account.ownership_state !== "active" && account.ownership_state !== "suspended") ||
+    typeof profile?.id !== "string" ||
+    profile.user_id !== supabaseUserId ||
+    typeof profile.handle !== "string" ||
+    !profile.handle.trim()
+  ) {
+    return null;
+  }
+  return {
+    account: { id: account.id, ownershipState: account.ownership_state },
+    profile: { id: profile.id, handle: profile.handle.trim() },
+  };
+}
+
 async function readFriendsLaunchAccess(
   supabaseUserId: string,
 ): Promise<FriendsLaunchAccessRecord> {
+  const existing = await readExistingAccess(supabaseUserId);
+  if (existing) return existing;
+
   const provision = await provisionSocialAccount(supabaseUserId);
   if (!provision.ok) {
     if (provision.reason === "profile_not_claimed") {

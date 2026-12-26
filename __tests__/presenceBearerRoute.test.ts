@@ -9,19 +9,21 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
         ? { data: { user: { id: "user-me" } }, error: null }
         : { data: { user: null }, error: { status: 401 } },
     },
-    rpc: async () => ({ data: [{ ok: true, product_account_id: "account-me", provisioned: false }], error: null }),
     from: (table: string) => ({
       select: () => ({
         eq: () => ({
-          limit: async () => {
-            const rows: Record<string, unknown[]> = {
-              private_social_accounts: [{ id: "account-me", clerk_user_id: "fixture-account", profile_id: "profile-me", ownership_state: "active" }],
-              profiles: [{ id: "profile-me", handle: "presence_me_p0", user_id: "user-me" }],
-              private_account_identities: [{ date_of_birth: "1990-01-01" }],
-            };
-            if (!(table in rows)) throw new Error(`Unexpected table ${table}`);
-            return { data: rows[table], error: null };
-          },
+          limit: () => ({
+            retry: async () => {
+              if (table !== "private_social_accounts") throw new Error(`Unexpected table ${table}`);
+              return {
+                data: [{
+                  id: "account-me", clerk_user_id: "fixture-account", supabase_user_id: "user-me", ownership_state: "active",
+                  profile: { id: "profile-me", handle: "presence_me_p0", user_id: "user-me" },
+                }],
+                error: null,
+              };
+            },
+          }),
         }),
       }),
     }),
