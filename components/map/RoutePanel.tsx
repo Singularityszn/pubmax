@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { pinPriceStack } from "@/lib/mapPinPrice";
 import { routePriceTotals } from "@/lib/planRouteView";
 import type { VenueSignal } from "@/lib/venueSignal";
@@ -61,6 +62,7 @@ type RoutePanelProps = {
   searchQuery?: string;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
+  onRetryBeerPrices?: () => void;
   filteredVenues: Venue[];
   builtIds: string[];
   activeVenueId: string | undefined;
@@ -136,6 +138,7 @@ export default function RoutePanel({
   searchQuery,
   drinkPrices,
   drinkPriceStatus = "idle",
+  onRetryBeerPrices,
   filteredVenues,
   builtIds,
   activeVenueId,
@@ -266,6 +269,10 @@ export default function RoutePanel({
     />
   );
 
+  const priceNote = drinkPresentation?.beerId && drinkPriceStatus === "degraded" && onRetryBeerPrices
+    ? <Button type="button" variant="secondary" onClick={onRetryBeerPrices}>Retry {drinkPresentation.label} prices</Button>
+    : drinkCoverageNote;
+
   const header = (
     <RouteHeader
       mode={mode}
@@ -342,7 +349,7 @@ export default function RoutePanel({
         builtIds={builtIds}
         crawlName={crawlName}
         crawlBlurb={crawlBlurb}
-        priceNote={drinkCoverageNote}
+        priceNote={priceNote}
         stopPrices={stopPrices}
         drinkPresentation={drinkPresentation}
         drinkPrices={drinkPrices}
@@ -362,7 +369,7 @@ export default function RoutePanel({
     <aside className="routePanel">
       {header}
 
-      {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
+      {priceNote ? <p className="description muted" role="status">{priceNote}</p> : null}
 
       {stopsFirst ? stopsList : null}
 

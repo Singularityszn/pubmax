@@ -3362,7 +3362,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         drinkSelection: routeDrink, explicitBeer: explicitBeerForStops(searchParams, builtIds),
         heldDrinkSelection: experienceLensHeldDrink,
         drinkPrices: namedBeer?.prices ?? routeDrinkPrices,
-        drinkPriceStatus: namedBeer?.status ?? routeDrinkPriceStatus,
+        drinkPriceStatus: namedBeer?.status ?? routeDrinkPriceStatus, onRetryBeerPrices: namedBeer?.retry,
         filteredVenues: filteredPubVenues,
         builtIds,
         venueSignals,

@@ -142,6 +142,9 @@ export function mapPlanDrinkPriceDescription(
   if (presentation.refined) {
     const pence = mapPlanDrinkPricePence(presentation, venueId, prices);
     if (pence !== null) return `${presentation.label} ${formatPrice(pence / 100, currencyForVenueId(venueId))} · pint`;
+    if (presentation.beerId && (status === "loading" || status === "degraded")) {
+      return drinkLensUnknownRowLabel(presentation.label, status);
+    }
     return `${presentation.label} price unknown here. Ask at the bar.`;
   }
   const price = prices?.get(venueId);

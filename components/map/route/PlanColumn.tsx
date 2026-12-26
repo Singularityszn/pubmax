@@ -43,7 +43,7 @@ type PlanColumnProps = {
   builtIds: string[];
   crawlName?: string;
   crawlBlurb?: string;
-  priceNote: string | null;
+  priceNote: ReactNode;
   stopPrices: readonly (number | null)[];
   drinkPresentation: MapPlanDrinkPresentation | null;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
