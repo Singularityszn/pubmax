@@ -9,6 +9,7 @@ import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDra
 import { clearComparisonSeed, readComparisonSeed } from "@/lib/pubComparisonSeed";
 import { trackEvent } from "@/lib/analytics";
 import { categoryLabel } from "@/lib/drinks";
+import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   acceptsSecondChoice, comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
@@ -78,9 +79,9 @@ function NearbyResults({ result, budget, busy, compare }: {
     {result.venues.length ? <ul className="pubComparisonResultList">{result.venues.map((venue) => <li className="pubComparisonResult" key={venue.id}>
       <h3>{venue.name}</h3>
       {venue.address ? <p>{venue.address}</p> : null}
-      <p className="pubComparisonTotal">{comparisonMoney(venue.totalPence!)}
+      <p className="pubComparisonTotal">{comparisonMoney(venue.totalPence!, venue.id)}
         {result.origin.totalPence !== null ? result.origin.totalPence === venue.totalPence ? " (same total)"
-          : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!))} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
+          : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!), venue.id)} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
         {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
       {venue.items.filter((item) => item.substituted).map(({ requested, evidence }) => (
         <p key={comparisonDrinkKey(requested)}>Second choice: {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
@@ -215,7 +216,7 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
 
   return <fieldset disabled={sending}>
     <legend>Choose two or three pubs</legend>
-    <p>Search UK pubs by name. Add a town to find the right branch.</p>
+    <p>Search by pub name. Add a town to find the right branch.</p>
     <label htmlFor="comparison-pub-search">Pub name</label>
     <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
       onChange={(event) => setQuery(event.target.value)} />
@@ -267,6 +268,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const [nearby, setNearby] = useState<{ key: string; value: NearbyPubComparisonResult } | null>(null);
   const [nearbyBusy, setNearbyBusy] = useState(false);
   const [budget, setBudget] = useState("");
+  const currency = selected.length ? currencyForVenueId(selected[0]!.id) : "GBP";
   const [alternative, setAlternative] = useState<{ key: string; value: PubComparisonResponse } | null>(null);
   const submitRef = useRef<AbortController | null>(null);
   const nearbyRef = useRef<AbortController | null>(null);
@@ -368,7 +370,8 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     if (!order.length || nearbyBusy || nearbyRef.current) return;
     const amount = budgetInPence(budget);
     if (amount === null) {
-      setError("Enter a budget in pounds and pence."); return;
+      setError(currency === "EUR" ? "Enter a budget in euros and cents." : "Enter a budget in pounds and pence.");
+      return;
     }
     const controller = new AbortController();
     submitRef.current?.abort();
@@ -437,8 +440,19 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     <ComparisonStartStatus starting={starting} startFailure={startFailure} onRetry={setRetrySeed} />
     <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
       <PubChooser selected={selected} catalogue={currentCatalogue} request={request} noListedDrinks={noListedDrinks}
-        onAdd={(hit) => changeInputs(() => { setInitialMenu(null); setSelected((rows) => [...rows, hit]); })}
-        onRemove={(id) => changeInputs(() => { setInitialMenu(null); setSelected((rows) => rows.filter((row) => row.id !== id)); })} />
+        onAdd={(hit) => changeInputs(() => {
+          if (selected.length && currencyForVenueId(hit.id) !== currency) {
+            setError("Choose pubs that use the same currency.");
+            return;
+          }
+          setInitialMenu(null);
+          setSelected((rows) => [...rows, hit]);
+        })}
+        onRemove={(id) => changeInputs(() => {
+          if (selected.length === 1) setBudget("");
+          setInitialMenu(null);
+          setSelected((rows) => rows.filter((row) => row.id !== id));
+        })} />
 
       {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
       {selected.length > 0 && !noListedDrinks ? <fieldset disabled={sending}>
@@ -457,7 +471,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
               onClick={() => changeInputs(() => setOrder((lines) => lines.filter((row) => comparisonDrinkKey(row) !== comparisonDrinkKey(line))))}>Remove</Button>
           </li>)}
         </ul>
-        <label htmlFor="comparison-budget">Maximum order total per pub, optional (£)</label>
+        <label htmlFor="comparison-budget">Maximum order total per pub, optional ({currencySymbol(currency)})</label>
         <input id="comparison-budget" type="number" min="0.01" max="10000" step="0.01" value={budget}
           onChange={(event) => changeInputs(() => setBudget(event.target.value))} />
         <p><Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}

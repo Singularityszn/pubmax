@@ -6,6 +6,8 @@ import {
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
 import { isDrinkCategory, legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
+import { currencyForVenueId } from "@/lib/formatGbp";
+import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { landmarks } from "@/lib/landmarks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
@@ -42,10 +44,14 @@ function sourceDate(value: string | null | undefined): string | null {
 
 function distinctPubs(lookups: readonly ComparisonLookup[]) {
   const canonicalIds = new Set<string>();
+  const currency = lookups.length ? currencyForVenueId(lookups[0]!.canonicalId) : null;
   return lookups.map((lookup) => {
     if (lookup.status === "unavailable") throw new PubComparisonReadError(503, "Pub records could not be read.");
     if (!isComparisonPub(lookup)) {
       throw new PubComparisonReadError(404, "A selected pub is not available for comparison.");
+    }
+    if (currencyForVenueId(lookup.canonicalId) !== currency) {
+      throw new PubComparisonReadError(400, "Choose pubs that use the same currency.");
     }
     if (canonicalIds.has(lookup.canonicalId)) throw new PubComparisonReadError(400, "Select different pubs for comparison.");
     canonicalIds.add(lookup.canonicalId);
@@ -76,13 +82,19 @@ export async function loadThirdPub(ids: readonly string[]) {
   } };
 }
 
+async function comparisonPrices(venueId: string) {
+  if (currencyForVenueId(venueId) === "EUR") return iePriceBundleReader();
+  const { status, byVenue } = await ukPriceBundleRowsByVenue();
+  return { status, rowsFor: (id: string) => byVenue.get(id) ?? [] };
+}
+
 async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly ComparisonLookup[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
   const lookups = distinctPubs(suppliedLookups ?? await comparisonPubs(ids));
   const [priced, bundle, branches] = await Promise.all([
     lookups.some((row) => usesLondonPriceIndex(row.canonicalId))
       ? loadPintPriceLandingVenuesOrThrow() : [],
-    ukPriceBundleRowsByVenue(),
+    comparisonPrices(lookups[0]!.canonicalId),
     loadComparisonAddresses(),
   ]);
   const pricedById = new Map(priced.map((venue) => [venue.id, venue]));
@@ -101,7 +113,7 @@ async function readComparisonVenues(ids: readonly string[], suppliedLookups?: re
         sourceUrl: sourceUrl(publisher?.url), publisher: publisher?.label ?? null,
         date: sourceDate(legacyPintPriceObservedAt(price)), dateMeaning: "source-read", eligible: false });
     }
-    for (const row of authoritativeBundleRows(bundle.byVenue.get(lookup.canonicalId) ?? [])) {
+    for (const row of authoritativeBundleRows(bundle.rowsFor(lookup.canonicalId))) {
       if (!isDrinkCategory(row.category) || !row.drinkLabel?.trim() || row.lane === "estimate") continue;
       evidence.push({ category: row.category, drinkLabel: row.drinkLabel.trim(), serving: row.servingSize?.trim() || null,
         pricePence: Math.round(row.priceGbp * 100), sourceClass: "listed", sourceKind: row.lane,
