@@ -15,9 +15,13 @@ import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { haversineKm } from "@/lib/haversine";
-import { getNightAreasForCity } from "@/lib/nightAreas";
+import { getNightArea, getNightAreasForCity } from "@/lib/nightAreas";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { planAreaContains } from "@/lib/planAreaHours";
+import { venueRequirementsInText } from "@/lib/concierge/requirements";
+import { allowUnpricedPlanBeer, mixedPlanBeers, type PlanBeer } from "@/lib/planBeer.server";
+import { planGeographyContains } from "@/lib/planGeography.server";
+import { fitsPintCeiling } from "@/lib/planRouteEvidence";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
@@ -35,7 +39,7 @@ const NO_PINT: StopPint = { priceGbp: null, priceKind: null, drink: null };
 function draftPrices(query: string): Pick<AskDraftProposal, "showPints" | "pintLimitGbp" | "routeBudgetPence"> {
   const amounts = planPriceAmounts(query);
   const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
-  if (!planUsesPintPrices(inferNightContext(query).context)
+  if (!planUsesPintPrices(inferNightContext(query).context) || mixedPlanBeers(venueRequirementsInText(query))
     || amounts.some(({ drink }) => drink && !drink.supported)
     || (amounts.length > 0 && ((pintCeiling === null && routeBudgetPence === null) || hasMealPriceConstraint(query)))) return { showPints: false };
   return {
@@ -51,6 +55,29 @@ export function palDraftIntent(query: string, nearReader: boolean) {
     return { ...intent, maxPintPrice: prices.pintLimitGbp };
   }
   return intent;
+}
+
+/** Only offer named beers at stops the planner can keep in the requested area. */
+export function draftBeerPubs(venues: ConciergeVenue[], named: PlanBeer | null, query: string, cityId: CityId): ConciergeVenue[] {
+  if (!named) return venues;
+  const { nightArea, areaFocus } = inferNightContext(query).context;
+  const area = nightArea ? getNightArea(nightArea) : null;
+  const { pintCeiling, routeBudgetPence } = planPriceLimits(query);
+  const allowUnpriced = allowUnpricedPlanBeer(cityId, pintCeiling, routeBudgetPence);
+  return venues.flatMap((venue): ConciergeVenue[] => {
+    if (area && !planGeographyContains(area, areaFocus, venue)) return [];
+    const price = named.prices.get(venue.id);
+    if ((!price && !allowUnpriced) || !fitsPintCeiling(price, pintCeiling)) return [];
+    return [{
+      ...venue,
+      cheapestPint: named.beer.label,
+      cheapestPrice: price?.pence ? price.pence / 100 : null,
+      measure: "pint",
+      priceSource: price?.source?.label,
+      priceObservedAt: price?.source?.observedAt ?? undefined,
+      fairPint: undefined,
+    }];
+  });
 }
 
 async function stopPint(venue: ConciergeVenue, presence: PublicPricePresence, ctx: DraftContext): Promise<StopPint> {
@@ -77,16 +104,21 @@ async function stopPint(venue: ConciergeVenue, presence: PublicPricePresence, ct
 export async function draftStops(
   route: readonly { venue: ConciergeVenue; note: string }[],
   ctx: DraftContext,
+  named: PlanBeer | null = null,
 ): Promise<AskDraftStop[]> {
-  const presence = await readPublicPricePresence(route.map(({ venue }) => venue.id));
+  const presence = named ? null : await readPublicPricePresence(route.map(({ venue }) => venue.id));
   return Promise.all(route.map(async ({ venue, note }, index) => {
     const from = route[index - 1]?.venue;
+    const pence = named?.prices.get(venue.id)?.pence;
+    const pint: StopPint = named
+      ? pence ? { priceGbp: pence / 100, priceKind: "recorded", drink: named.beer.label } : NO_PINT
+      : await stopPint(venue, presence?.[venue.id] ?? "unknown", ctx);
     return {
       venueId: venue.id,
       name: venue.name,
       area: venue.area,
       note,
-      ...await stopPint(venue, presence[venue.id] ?? "unknown", ctx),
+      ...pint,
       walkMinutes: from
         ? walkMinutesFromKm(pubStreetWalkKm(from.id, venue.id) ?? haversineKm([from.lng, from.lat], [venue.lng, venue.lat]))
         : null,
@@ -98,8 +130,10 @@ export async function draftStops(
  * The Plan area that holds every stop, when the ask names none that Plan knows
  * ("Covent Garden"). Without it Plan would ask for an area and drop the draft.
  */
-export function draftPlanArea(query: string, cityId: CityId, stops: readonly ConciergeVenue[]): { planArea?: string } {
-  if (inferNightContext(query).context.nightArea || !stops[0]) return {};
+export function draftPlanArea(query: string, cityId: CityId, stops: readonly ConciergeVenue[], named: PlanBeer | null): { planArea?: string } {
+  const requested = inferNightContext(query).context.nightArea;
+  if (requested) return named ? { planArea: requested } : {};
+  if (!stops[0]) return {};
   const [{ lat, lng }] = stops as [ConciergeVenue];
   const [area] = getNightAreasForCity(cityId)
     .filter((candidate) => stops.every((stop) => planAreaContains(candidate, stop)))
@@ -108,7 +142,7 @@ export function draftPlanArea(query: string, cityId: CityId, stops: readonly Con
 }
 
 /** Adds the stop facts to a drafted crawl. Without them the draft still opens in Plan. */
-export async function withDraftStops(result: AskToolResult, ctx: AskToolContext): Promise<AskToolResult> {
+export async function withDraftStops(result: AskToolResult, ctx: AskToolContext, named: PlanBeer | null): Promise<AskToolResult> {
   const draft = result.proposals.find((proposal): proposal is AskDraftProposal => proposal.kind === "draft_plan");
   if (!draft) return result;
   try {
@@ -122,8 +156,9 @@ export async function withDraftStops(result: AskToolResult, ctx: AskToolContext)
     const full: AskDraftProposal = {
       ...draft,
       ...draftPrices(draft.query),
-      stops: await draftStops(route, ctx),
-      ...draftPlanArea(draft.query, ctx.cityId, route.map(({ venue }) => venue)),
+      stops: await draftStops(route, ctx, named),
+      ...draftPlanArea(draft.query, ctx.cityId, route.map(({ venue }) => venue), named),
+      ...(named ? { beerId: named.beer.id } : {}),
     };
     return { ...result, proposals: result.proposals.map((proposal) => (proposal === draft ? full : proposal)) };
   } catch {

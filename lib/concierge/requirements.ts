@@ -15,6 +15,7 @@
 import placeNames from "@/lib/ask/placeNames.generated.json";
 import { wordsOnly } from "@/lib/ask/placePhrases";
 import { BEERS } from "@/lib/beers";
+import { planBeerPhrases } from "@/lib/planPriceLimits";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import {
@@ -176,9 +177,10 @@ function excludedIf<T extends VenueRequirement>(requirement: T, scope: NegationS
 }
 
 /** Takes the first needle found, so a brand's words cannot also count as a style. */
-function takeNeedle(padded: string, needles: readonly string[]): { rest: string; excluded: NegationScope; nonAlcoholic?: true } | null {
-  const hit = needles.find((needle) => needle && padded.includes(` ${needle} `));
-  if (!hit) return null;
+function takeNeedle(padded: string, needles: readonly string[], brand?: DrinkBrand): { rest: string; excluded: NegationScope; nonAlcoholic?: true } | null {
+  const name = needles.find((needle) => needle && padded.includes(` ${needle} `));
+  if (!name) return null;
+  const hit = brand ? planBeerPhrases(brand.id, name).find((phrase) => padded.includes(` ${phrase} `)) ?? name : name;
   const qualified = [`alcoholfree ${hit}`, `${hit} alcoholfree`].find((phrase) => padded.includes(` ${phrase} `));
   const phrase = qualified ?? hit;
   const at = padded.indexOf(` ${phrase} `);
@@ -207,7 +209,8 @@ function drinkRequirements(text: string): { found: VenueRequirement[]; rest: str
   for (const brand of brands) {
     if (seenBrands.has(brand.id)) continue;
     seenBrands.add(brand.id);
-    const taken = takeNeedle(padded, brandMatchNeedles(brand).filter((needle) => !places.has(needle)));
+    const names = [wordsOnly(brand.label), ...brandMatchNeedles(brand)];
+    const taken = takeNeedle(padded, names.filter((needle) => !places.has(needle)), brand);
     if (taken === null) continue;
     padded = taken.rest;
     found.push(excludedIf({ kind: "drink", label: taken.nonAlcoholic ? `${brand.label} (alcohol-free)` : brand.label, match: { by: "brand", brand, nonAlcoholic: taken.nonAlcoholic } }, taken.excluded));
@@ -451,7 +454,7 @@ export function requirementProofLine(
     case "quiz":
       return `Quiz listed${dated}`;
     case "drink":
-      return `${requirement.label} on its listed drinks${dated}`;
+      return requirement.label;
     case "wetherspoon":
       return "Wetherspoon ownership not checked";
   }

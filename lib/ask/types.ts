@@ -100,6 +100,7 @@ export type AskDraftProposal = AskDraftRoute & {
   pintLimitGbp?: number;
   routeBudgetPence?: number;
   showPints?: false;
+  beerId?: string;
   /** Browser only: earlier versions of this draft, oldest first, for Undo. */
   history?: AskDraftRoute[];
   /** Browser only: pubs this draft has already shown, so a swap offers a new one. */

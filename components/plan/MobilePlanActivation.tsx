@@ -17,6 +17,7 @@ import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
 import { activeDrinkLane } from "@/lib/drinkLanes";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { getNightAreasForCity, type NightAreaSlug } from "@/lib/nightAreas";
@@ -73,7 +74,7 @@ function generatedRouteKey(stopIds: string[], context: NightContext) {
   return routeKey({
     stopIds,
     style: "pint",
-    drink: { drinkCategory: activeDrinkLane(lane), drinkBrand: "", drinkSubtype: "", unpricedPlan: unpricedPlanDrink(context) },
+    drink: { drinkCategory: activeDrinkLane(lane), drinkBrand: selectedPlanBeer(context)?.id ?? "", drinkSubtype: "", unpricedPlan: unpricedPlanDrink(context) },
   });
 }
 

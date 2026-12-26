@@ -12,7 +12,9 @@ import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
-import { palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
+import { draftBeerPubs, palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
+import { CHOOSE_ONE_BEER, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
+import { planPriceLimits } from "@/lib/planPriceLimits";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -834,26 +836,26 @@ async function toolProposePlan(
     const otherCity = otherCityToolResult("propose_plan", intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
-    const context = await requirementContext(requirements, ctx, query);
+    if (mixedPlanBeers(requirements)) return {
+      ok: false, tool: "propose_plan", data: {}, provenance: [], cards: [], proposals: [], answerHint: CHOOSE_ONE_BEER,
+    };
+    const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
+    const context = await requirementContext(requirements, ctx, query, named);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     const evidenceById = new Map<string, RequirementProof[]>();
-    // A draft crawl may be sent to people who have never met, so it never
-    // holds a members', students' or staff bar (lib/venueKindFilters.ts).
-    const venues = loadedVenues
+    const matches = loadedVenues
       .filter((venue) => !isNonPublicVenue(venue) && (!reader || withinPlace(reader, venue)))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);
         if (evidence) evidenceById.set(venue.id, evidence);
         return evidence !== null;
       });
+    const venues = draftBeerPubs(matches, named, query, ctx.cityId);
     const stopCount = Math.min(PAL_DRAFT_STOP_MAX, Math.max(2, requestedVenueCount(query) ?? 3));
     const stopNote = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }, fallback = "") => requirements.length
       ? requirementNote(row, requirements, evidenceById.get(row.venue.id) ?? [], context.now)
       : rankedNote(row, fallback);
     const requirementData = { requirements: requirements.map(requirementKey), coverageGaps };
-    // Rank a wider pool than the three stops, then keep only a crawl that
-    // walks under Plan's own rule (lib/palPlanDraft.ts), so "Open in Plan"
-    // hands over pubs Plan can keep rather than three that merely rank well.
     const area = reader ? { intent, areaCircle: undefined } : crawlArea(ctx.cityId, intent, query, venues);
     const pool = rankConciergeVenues(venues, area.intent, {
       limit: 10,
@@ -873,6 +875,7 @@ async function toolProposePlan(
         { limit: 10, now: ctx.now },
       ).map(asCandidate), stopCount);
     if (!ranked) {
+      const cap = named && planPriceLimits(query).pintCeiling;
       return {
         ok: false,
         tool: "propose_plan",
@@ -882,8 +885,9 @@ async function toolProposePlan(
           venueCard(row.venue, stopNote(row), undefined),
         ),
         proposals: [],
-        answerHint: requirements.length && (pool.length < stopCount || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
+        answerHint: named && cap !== null && pool.length < stopCount && !coverageGaps.length
+          ? `I can’t confirm ${stopCount} pubs with ${named.beer.label} at ${formatGbp(cap)} a pint or less. Try a higher limit or another beer.`
+          : requirements.length && (pool.length < stopCount || coverageGaps.length) ? requirementScarcityLine({ requirements, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
           : pool.length < stopCount
             ? `No ${stopCount}-stop route meets that ask with the information available.`
             : "These pubs are too far apart to walk as one crawl. Pick one to start, or name a smaller area.",
@@ -908,7 +912,7 @@ async function toolProposePlan(
       label: `Open ${c.title}`,
       venueId: c.venueId,
     }));
-    return {
+    return withDraftStops({
       ok: true,
       tool: "propose_plan",
       data: {
@@ -927,7 +931,7 @@ async function toolProposePlan(
       cards,
       proposals: [proposal, ...openProposals],
       answerHint: `Proposed draft: ${stopNames.join(" → ")}. Open in Plan to check the route. You decide when to save it.`,
-    };
+    }, ctx, named);
   } catch {
     return {
       ok: false,
@@ -1040,7 +1044,7 @@ const HANDLERS: Record<
   city_status: toolCityStatus,
   journey: toolJourney,
   area_buzz: toolAreaBuzz,
-  propose_plan: async (args, ctx) => withDraftStops(await toolProposePlan(args, ctx), ctx),
+  propose_plan: toolProposePlan,
   propose_map_action: toolProposeMapAction,
   // Pub Pal V0.1 concierge wave (R-015). Handlers live beside their policy in
   // lib/ask/conciergeTools*, the same delegation shape as socialCrewActor.

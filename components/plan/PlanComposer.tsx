@@ -60,7 +60,7 @@ import { planNightPlace } from "@/components/plan/planNightPlace";
 import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, isUneditedRoute, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
-import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
+import { stopZoneEstimate, usePlanDrinkPrices, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -121,11 +121,11 @@ import {
   type PlanVenueOption,
 } from "@/lib/planVenueOptions";
 import { cleanNightContext, cleanNightContextPatch, inferNightContext, type NightContext } from "@/lib/nightPlanning";
-import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
-import { categoryLabel, DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
+import PlanDrinkSelect from "@/components/plan/PlanDrinkSelect";
+import { planBeerNamesChanged } from "@/lib/planPriceLimits";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import {
   cleanPlanPintPrice, type PlanPintPriceFields, type PlanPintPriceOrigin, type RawPlanPintPriceFields,
@@ -642,6 +642,7 @@ export function nightContextChanged(before: NightContext | null, after: NightCon
     || before.zeroProof !== after.zeroProof
     || before.drinkCategory !== after.drinkCategory
     || before.drinkServing !== after.drinkServing
+    || (before.beerId ?? null) !== (after.beerId ?? null)
     || before.wetherspoonsPreferred !== after.wetherspoonsPreferred
     || normalizePlanStopCount(before.stopCount) !== normalizePlanStopCount(after.stopCount)
     || !sameList(before.atmosphere, after.atmosphere)
@@ -2302,8 +2303,7 @@ function PlanComposerForm({
     stopCount: normalizePlanStopCount(requestedStopCount),
   } : null);
   const editableContext = editableBase ? { ...editableBase, ...explicitNightContext, ...(areaMismatch ? { nightArea: null } : {}) } : null;
-  const selectedDrink = editableContext?.zeroProof && editableContext.drinkCategory !== "soft-drink"
-    ? "zero-proof" : editableContext?.drinkCategory ?? "any";
+
   const [routeRevision, setRouteRevision] = useState<RouteRevision | null>(routeDraftFields.routeRevision);
   const [routeNight, setRouteNight] = useState<RouteNight | null>(routeDraftFields.routeNight);
   const requestContext = {
@@ -2379,10 +2379,8 @@ function PlanComposerForm({
   const described = useMemo(() => hasDrink && night.description.trim() ? inferNightContext(night.description).context : null, [hasDrink, night.description]);
   const newOrder = described?.drinkCategory || described?.drinkServing || described?.zeroProof ? described : null;
   const planContext = nightContext ?? (ownCrawl && hasDrink ? newOrder ?? editableContext : null);
-  const allowPintPrices = !planContext || planUsesPintPrices(planContext);
-  const drinkLabel = allowPintPrices ? null : planDrinkName(planContext);
-  const displayZoneIndex = allowPintPrices ? zoneIndex : null;
-  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
+  const { pricedVenues, allowPintPrices, drinkLabel, displayZoneIndex } = usePlanDrinkPrices(venues, planContext, zoneIndex);
+  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, pricedVenues, displayZoneIndex, routeRevealTick);
   const conciergeIntake = useMemo(
     () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery, acceptedCityId),
     [acceptedCityId, conciergeQuery, planIntake],
@@ -2763,6 +2761,14 @@ function PlanComposerForm({
     if (stopCount === undefined) return;
     const intent = resolvePlanStopCountIntent(conciergeQuery, planIntake.answers.stopCount, planIntake.answers.stopCountSource);
     updatePlanIntake(applyPlanStopCount(planIntake, null, stopCount, intent.stopCountSource).draft);
+  }
+
+  function editDescription(query: string) {
+    pendingDraftSave.current = true;
+    setConciergeQuery(query);
+    if (planBeerNamesChanged(conciergeQuery, query)) {
+      setExplicitNightContext((current) => current && { ...current, beerId: undefined });
+    }
   }
 
   function adoptDescribePrefillQuery(value: string) {
@@ -3640,7 +3646,7 @@ function PlanComposerForm({
       {inSheet ? null : <h2 id="plan-concierge-title">Describe your outing</h2>}
       <div className="planComposer__conciergeInput">
         <label className="planComposer__srOnly" htmlFor="plan-concierge-query">{PLAN_FIELD_LABEL}</label>
-        <input id="plan-concierge-query" type="text" aria-describedby="plan-concierge-status" value={conciergeQuery} onChange={(event) => { pendingDraftSave.current = true; setConciergeQuery(event.target.value); }} onKeyDown={inSheet ? (event) => { if (event.key === "Enter") { event.preventDefault(); if (!sorting && canSortWithCurrentGenerator) sortWithConcierge(); } } : undefined} placeholder="Add a mood, occasion or anything we missed" maxLength={500} />
+        <input id="plan-concierge-query" type="text" aria-describedby="plan-concierge-status" value={conciergeQuery} onChange={(event) => editDescription(event.target.value)} onKeyDown={inSheet ? (event) => { if (event.key === "Enter") { event.preventDefault(); if (!sorting && canSortWithCurrentGenerator) sortWithConcierge(); } } : undefined} placeholder="Add a mood, occasion or anything we missed" maxLength={500} />
         {/* ONE PAINTED PRIMARY PER SCREEN. Once a route is on the page,
             `Lock it in` is the thing to do next, and two coral fills on one
             screen is the reader choosing between them. This control keeps
@@ -3681,19 +3687,7 @@ function PlanComposerForm({
             <option value="value">Value</option><option value="standard">Standard</option><option value="treat">Treat</option>
           </select></label>
           <label htmlFor="plan-context-budget-limit">Max per person<input id="plan-context-budget-limit" aria-describedby="plan-route-status" type="number" inputMode="decimal" min="5" max="500" step="1" value={editableContext.budgetLimitPence === null ? "" : editableContext.budgetLimitPence / 100} onChange={(event) => updateNightContext({ budgetLimitPence: event.target.value ? Math.round(Number(event.target.value) * 100) : null })} /></label>
-          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={selectedDrink} onChange={(event) => {
-            const choice = event.target.value;
-            updateNightContext({
-              zeroProof: choice === "zero-proof",
-              drinkServing: null,
-              drinkCategory: choice === "any" || choice === "zero-proof" ? null : choice as DrinkCategory,
-            });
-          }}>
-            <option value="any">Any drinks</option><option value="zero-proof">Alcohol-free</option>
-            {DRINK_CATEGORIES.filter((category) =>
-              category === selectedDrink || !["alcohol-free", "soft-drink", "coffee", "other"].includes(category)
-            ).map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
-          </select></label>
+          <PlanDrinkSelect drink={editableContext} onChange={updateNightContext} />
         </fieldset>
       ) : null}
     </section>
@@ -3744,7 +3738,7 @@ function PlanComposerForm({
             ),
           });
           setTitle(merged.title);
-          setConciergeQuery(merged.conciergeQuery);
+          editDescription(merged.conciergeQuery);
           setConciergeNote(merged.conciergeNote);
         }}
       />
@@ -3885,7 +3879,7 @@ function PlanComposerForm({
         heldVenueId={heldVenueId}
         allowHeldStopEdits={manualMapArrival}
         measured={measured}
-        venues={venues}
+        venues={pricedVenues}
         zoneIndex={displayZoneIndex}
         allowPintPrices={allowPintPrices}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
@@ -3998,7 +3992,7 @@ function PlanComposerForm({
     setNight(next);
     pendingDraftSave.current = true;
     setPlanIntake(planNightIntake(next));
-    setConciergeQuery(next.description);
+    editDescription(next.description);
     setExplicitNightContext((current) => ({ ...current, nightArea: next.area }));
   }
 
@@ -4014,11 +4008,10 @@ function PlanComposerForm({
       setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
       return;
     }
-    const query = night.description.trim();
-    const { drinkCategory, drinkServing, zeroProof } = newOrder ?? explicitNightContext ?? {};
-    submitFromEntry(query, undefined, planNightIntake(night), {
+    const { drinkCategory, drinkServing, zeroProof, beerId } = newOrder ?? explicitNightContext ?? {};
+    submitFromEntry(night.description.trim(), undefined, planNightIntake(night), {
       nightArea,
-      ...(hasDrink ? { drinkCategory, drinkServing, zeroProof } : {}),
+      ...(hasDrink ? { drinkCategory, drinkServing, zeroProof, beerId } : {}),
     });
   }
 
@@ -4058,7 +4051,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={venues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
+          venues={pricedVenues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {
@@ -4129,7 +4122,7 @@ function PlanComposerForm({
           initialStopCountSource={planIntake.answers.stopCountSource}
           onStopCountChange={(count) => { pendingDraftSave.current = true; setPlanIntake((current) => applyPlanStopCount(current, null, count, "picker").draft); }}
           onSubmit={submitFromEntry}
-          onQueryChange={(query) => { pendingDraftSave.current = true; setConciergeQuery(query); }}
+          onQueryChange={editDescription}
           onPrefillQueryChange={adoptDescribePrefillQuery}
           onGuideMeInstead={openGuide}
           onMakeOwnCrawl={(suggestionsOpened || earlyChoice) && !askDraftQuery && !conciergeQuery && !stops.length ? openOwnCrawl : undefined}
