@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { trackEvent } from "@/lib/analytics";
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -22,20 +23,22 @@ export default function MapPlanAction({ linkedId, onPlan, pin, inPlan }: Props) 
   const [failed, setFailed] = useState(false);
   const seen = useRef(false);
 
+  // A national pin is already checked by linkedPlanPubId. Only a city link has a second listing.
+  const cityVenueId = linkedId && !isNationalBaseVenueId(linkedId) ? linkedId : null;
   const enabled = Boolean(onPlan);
   // The UK map and the city listing can disagree about public access and venue kind.
   useEffect(() => {
-    if (!linkedId || !enabled) return;
+    if (!cityVenueId || !enabled) return;
     let active = true;
-    void warmVenueDetail(linkedId).then((detail) => {
-      if (active && detail.status === "found" && detail.venue.id === linkedId && isPublicRankablePub(detail.venue)) {
-        setConfirmedId(linkedId);
+    void warmVenueDetail(cityVenueId).then((detail) => {
+      if (active && detail.status === "found" && detail.venue.id === cityVenueId && isPublicRankablePub(detail.venue)) {
+        setConfirmedId(cityVenueId);
       }
     });
     return () => { active = false; };
-  }, [linkedId, enabled]);
+  }, [cityVenueId, enabled]);
 
-  const ready = !linkedId || confirmedId === linkedId;
+  const ready = !cityVenueId || confirmedId === cityVenueId;
   useEffect(() => {
     if (!enabled || !pin || !ready || seen.current) return;
     seen.current = true;

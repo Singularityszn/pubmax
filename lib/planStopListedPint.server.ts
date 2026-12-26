@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { readNationalPlanPubs } from "@/lib/nationalPlanPubs.server";
 import type { PlanState } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
@@ -23,8 +25,9 @@ export async function listedStopPint(venueId: string): Promise<PlanStopListedPin
  */
 export async function withListedStopPints(state: PlanState): Promise<PlanState> {
   if (state.context && !planUsesPintPrices(state.context)) return state;
+  const { pubs } = await readNationalPlanPubs(state.stops.map((stop) => stop.venueId));
   const stops = await Promise.all(state.stops.map(async (stop) => {
-    const listedPint = await listedStopPint(stop.venueId);
+    const listedPint = isNationalBaseVenueId(stop.venueId) ? pubs.get(stop.venueId)?.listedPint : await listedStopPint(stop.venueId);
     return listedPint ? { ...stop, listedPint } : stop;
   }));
   return { ...state, stops };

@@ -1,5 +1,7 @@
 import { CITIES, type CityId } from "@/lib/cities";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { readNationalPlanPubs } from "@/lib/nationalPlanPubs.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { cultureWaypointPois } from "@/lib/cultureCrawl.server";
 import { classifyOpenMeetingPoint, OPEN_PLAN_PLACE_PREFIX } from "@/lib/openSocialCrew";
@@ -13,21 +15,27 @@ export type PlanStopTarget = { venueId: string; venueName: string };
 
 /**
  * The ONE answer to "may a Plan hold this Stop id, and what is it called".
- * Two id shapes resolve, both against server-owned data: a listed venue from
- * the Venue Dataset, and a `place:<poi id>` meeting point from the ambient POI
- * layer. Free text resolves to nothing, so it can never be stored.
+ * Stops resolve against a city listing, a public national pub, or a meeting point
+ * in the local POI layer. A free-text name cannot become a stop.
  * Public eligibility uses the resolved venue name, so a caller cannot bypass
  * the check with a different label for the same venue ID.
  *
- * Creation is city-scoped and route replacement is not (a Plan persists no
- * city), so the caller says which cities may answer; the rule itself is the
- * same either way.
+ * Creation scopes the city listings and meeting points. An unlinked national
+ * pub has no city pack. Only the submitted stops can add their own records.
  */
 export async function planStopResolver(
   cityId?: CityId,
+  submitted: readonly unknown[] = [],
 ): Promise<(raw: unknown) => PlanStopTarget | null> {
-  const cities = cityId ? [cityId] : (Object.keys(CITIES) as CityId[]);
-  const venueLists = await Promise.all(cities.map((city) => loadConciergeVenues(city)));
+  const ids = isPlanStopCount(submitted.length)
+    ? submitted.map(submittedVenueId).filter((id): id is string => typeof id === "string" && isNationalBaseVenueId(id))
+    : [];
+  const cities = ids.length && ids.length === submitted.length ? [] : cityId ? [cityId] : (Object.keys(CITIES) as CityId[]);
+  const [venueLists, national] = await Promise.all([
+    Promise.all(cities.map((city) => loadConciergeVenues(city))),
+    readNationalPlanPubs(ids),
+  ]);
+  if (!national.available) throw new Error("Pub listings unavailable");
   const venuesById = new Map(venueLists.flat().map((venue) => [venue.id, venue]));
   const placesById = new Map(
     cities.flatMap((city) =>
@@ -35,9 +43,7 @@ export async function planStopResolver(
     ),
   );
   return (raw: unknown): PlanStopTarget | null => {
-    const value = raw && typeof raw === "object"
-      ? (raw as Record<string, unknown>).venueId
-      : raw;
+    const value = submittedVenueId(raw);
     if (typeof value !== "string") return null;
     const classified = classifyOpenMeetingPoint(value);
     if (classified.kind === "refused") return null;
@@ -46,6 +52,10 @@ export async function planStopResolver(
       return poi
         ? { venueId: `${OPEN_PLAN_PLACE_PREFIX}${poi.id}`, venueName: poi.name }
         : null;
+    }
+    if (isNationalBaseVenueId(classified.venueId)) {
+      const pub = national.pubs.get(classified.venueId);
+      return pub ? { venueId: pub.id, venueName: pub.name } : null;
     }
     const venue = venuesById.get(canonicalBundledVenueId(classified.venueId));
     return venue && !isNonPublicVenue(venue)
@@ -62,7 +72,7 @@ export async function planStopResolver(
  */
 export async function canonicalPlanRoute(raw: unknown, past: readonly PlanStopTarget[] = []): Promise<PlanStopDTO[] | null> {
   if (!Array.isArray(raw) || !isPlanStopCount(raw.length)) return null;
-  const resolve = await planStopResolver();
+  const resolve = await planStopResolver(undefined, raw);
   const stops = raw.map((value, position) => {
     const id = submittedVenueId(value);
     const target = resolve(value) ?? past.find((stop) => stop.venueId === id);

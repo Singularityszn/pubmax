@@ -51,6 +51,19 @@ export function registerPlanComposerMapArrivalTests(input: {
   }
 
   describe("map arrival in the Plan builder", () => {
+    it("opens a national map pub in the manual builder and saves the resolved name", async () => {
+      const pub = { id: "venue-ie-w294962764", name: "The Temple Bar", kind: "pub", lat: 53.34546, lng: -6.26407, address: "Temple Bar, Dublin", curatedVenueId: "" };
+      expect(acceptMapVenue({ cityId: "london", acceptedVenueId: pub.id }, { storage: sessionStorage }).accepted).toBe(true);
+      input.fetchMock().mockImplementation(async (request) =>
+        requestUrl(request) === '/api/uk-base/' + pub.id ? Response.json({ pub }) : Response.json([]));
+      window.history.replaceState({}, "", "/plan?build=1");
+      await input.mountComposer();
+      await vi.waitFor(() => expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe(pub.name));
+      expect(document.body.textContent).toContain(pub.name);
+      expect(document.body.textContent).not.toContain("Soho");
+      expect(input.fetchMock().mock.calls.some(([url]) => requestUrl(url) === planComposerVenueIndexPath("london"))).toBe(false);
+    });
+
     it.each([
       ["coffee", { drinkCategory: "coffee", zeroProof: false }],
       ["alcohol-free", { drinkCategory: null, zeroProof: true }],

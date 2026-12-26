@@ -18,6 +18,8 @@ import {
   type PlanCrawlRouteStop,
   type ResolvedPlanCrawlRoute,
 } from "@/lib/planCrawlRouteMap";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { fetchUkBasePubById } from "@/lib/ukBasePubById";
 import { discardBody } from "@/lib/responseBody";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
@@ -49,6 +51,11 @@ async function fetchStopCoords(
         };
       }
       try {
+        if (isNationalBaseVenueId(stop.venueId)) {
+          const { pub } = await fetchUkBasePubById(stop.venueId, signal);
+          if (!pub || pub.id !== stop.venueId) return null;
+          return { coord: [pub.lng, pub.lat] as LngLat, name: stop.venueName, venueId: pub.id, area: "" };
+        }
         const res = await fetch(`/api/venue/${encodeURIComponent(stop.venueId)}`, {
           signal,
           headers: { accept: "application/json" },

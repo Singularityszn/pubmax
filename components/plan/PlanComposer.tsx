@@ -26,7 +26,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
-import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
+import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
 import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit, type RouteNightLink } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
@@ -117,13 +117,12 @@ import {
 import { cleanDryRoundPrices, dryRoundFromSearch, type DryRoundStopPrices } from "@/lib/dryRound";
 import {
   offeredPlanPubs,
-  planVenueOptions,
   type PlanVenueOption,
 } from "@/lib/planVenueOptions";
 import { cleanNightContext, cleanNightContextPatch, inferNightContext, type NightContext } from "@/lib/nightPlanning";
 import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
-import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
+import { loadPlanVenueOptions, nationalStopKey } from "@/components/plan/loadPlanVenueOptions";
 import type { ZonePintIndex } from "@/lib/zones";
 import { categoryLabel, DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -2475,21 +2474,17 @@ function PlanComposerForm({
   // submit(), which names what is missing and moves focus to it. Only a request
   // in flight really disables it.
   const lockBusy = submitting || sorting;
-  const nightForm = building && !pickingOwn && stops.length <= 1 && planCityHasAreas(acceptedCityId);
+  const nationalStops = nationalStopKey(stops);
+  const nightForm = !nationalStops && building && !pickingOwn && stops.length <= 1 && planCityHasAreas(acceptedCityId);
   const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
     if (!venueIndexVisible) return;
     let active = true;
-    fetch(planComposerVenueIndexPath(acceptedCityId))
-      .then((response) => {
-        if (!response.ok) throw new Error(`Venue index read failed with ${response.status}`);
-        return response.json();
-      })
-      .then((rows: unknown) => {
+    loadPlanVenueOptions(acceptedCityId, nationalStops)
+      .then(({ venues: nextVenues, zones }) => {
         if (!active) return;
-        const nextVenues = planVenueOptions(rows);
         setVenues(nextVenues);
-        setZoneIndex(zonePintIndexFromSlimPayload(rows, new Date().toISOString()));
+        setZoneIndex(zones);
         setVenueIndexStatus("read");
         const allowedVenueId = liveHeldVenueId.current;
         setStops((current) => {
@@ -2510,7 +2505,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
@@ -4056,7 +4051,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={venues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
+          venues={venues} areaCityId={nationalStops ? undefined : acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {

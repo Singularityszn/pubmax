@@ -7,29 +7,31 @@ import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
 import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { readNationalPlanPubs } from "@/lib/nationalPlanPubs.server";
 import { listedStopPint } from "@/lib/planStopListedPint.server";
 import { directVenueImageUrl } from "@/lib/venueImages";
 
 export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<InviteStop[]> => {
   const ordered = [...stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX);
-  const details = await Promise.all(
-    ordered.map(async (stop) => {
-      const [detail, listedPint] = await Promise.all([lookupVenueDetail(stop.venueId), listedStopPint(stop.venueId)]);
-      return { stop, detail, listedPint };
-    }),
-  );
-  return details.map(({ stop, detail, listedPint }) => {
+  const { pubs } = await readNationalPlanPubs(ordered.map((stop) => stop.venueId));
+  return Promise.all(ordered.map(async (stop) => {
+    const identity = { venueId: stop.venueId, venueName: stop.venueName, position: stop.position };
+    if (isNationalBaseVenueId(stop.venueId)) {
+      const pub = pubs.get(stop.venueId);
+      return { ...identity, listedPint: pub?.listedPint ?? null, imageUrl: null, address: pub?.address || null,
+        coordinates: pub?.lng !== undefined && pub.lat !== undefined ? [pub.lng, pub.lat] as [number, number] : null };
+    }
+    const [detail, listedPint] = await Promise.all([lookupVenueDetail(stop.venueId), listedStopPint(stop.venueId)]);
     const venue = detail.status === "found" ? detail.venue : null;
     return {
-      venueId: stop.venueId,
-      venueName: stop.venueName,
-      position: stop.position,
+      ...identity,
       listedPint: listedPint ?? null,
       coordinates: venue ? ([venue.longitude, venue.latitude] as [number, number]) : null,
       address: venue?.address.trim() || null,
       imageUrl: venue ? directVenueImageUrl(venue.imageUrl) || null : null,
     };
-  });
+  }));
 });
 
 // Call only after the invite token resolves. Metadata and the share image use
