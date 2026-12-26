@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import type { Route } from "next";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -90,6 +90,12 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   const alive = useRef(true);
   const working = useRef(false);
   const edited = useRef(false);
+  const noteInput = useRef<HTMLTextAreaElement>(null);
+  const pausedEdit = useRef<{
+    arrivalId: string | null;
+    routeRevision: number;
+    range: [number, number, "forward" | "backward" | "none"];
+  } | null>(null);
   const generation = useRef(0);
   const inputId = useId();
   const endpoint = `/api/plans/${encodeURIComponent(planId)}/beacon`;
@@ -100,18 +106,43 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   const view = clock < staleAt ? snapshot : null;
   const beacon = view?.beacon && clock < expiresAt ? view.beacon : null;
 
+  // A stale response removes the private form. Resume only the same edit on the next reply.
+  useLayoutEffect(() => {
+    const saved = pausedEdit.current;
+    pausedEdit.current = null;
+    const field = noteInput.current;
+    if (!saved || !field || !snapshot || snapshot.arrivalId !== saved.arrivalId ||
+        snapshot.routeRevision !== saved.routeRevision || document.visibilityState === "hidden" ||
+        document.activeElement !== document.body) return;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(...saved.range);
+  }, [snapshot]);
+
   useEffect(() => {
     if (!snapshot) return;
-    const wakeAt = (deadline: number) => window.setTimeout(
-      () => setClock(Math.max(deadline, Date.now())),
-      Math.max(0, deadline - Date.now()),
-    );
+    const cancelResume = () => { pausedEdit.current = null; };
+    const wakeAt = (deadline: number) => window.setTimeout(() => {
+      const now = Math.max(deadline, Date.now());
+      const field = noteInput.current;
+      if (now >= staleAt && field && document.activeElement === field) {
+        pausedEdit.current = {
+          arrivalId: snapshot.arrivalId,
+          routeRevision: snapshot.routeRevision,
+          range: [field.selectionStart, field.selectionEnd, field.selectionDirection],
+        };
+        document.addEventListener("pointerdown", cancelResume, true);
+        document.addEventListener("focusin", cancelResume, true);
+      }
+      setClock(now);
+    }, Math.max(0, deadline - Date.now()));
     // A background tab can cross both deadlines before React commits again.
     const staleTimer = wakeAt(staleAt);
     const signTimer = expiresAt > receivedAt && expiresAt < staleAt ? wakeAt(expiresAt) : undefined;
     return () => {
       window.clearTimeout(staleTimer);
       window.clearTimeout(signTimer);
+      document.removeEventListener("pointerdown", cancelResume, true);
+      document.removeEventListener("focusin", cancelResume, true);
     };
   }, [snapshot, receivedAt, staleAt, expiresAt]);
 
@@ -258,7 +289,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
                 {PLAN_BEACON_SYMBOLS.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}
               </select>
               <label htmlFor={`${inputId}-note`}>Where to find you</label>
-              <textarea id={`${inputId}-note`} value={note} maxLength={PLAN_BEACON_NOTE_MAX} onChange={(event) => { edited.current = true; setNote(event.target.value); }} disabled={busy} placeholder="Upstairs, by the window" />
+              <textarea ref={noteInput} id={`${inputId}-note`} value={note} maxLength={PLAN_BEACON_NOTE_MAX} onChange={(event) => { edited.current = true; setNote(event.target.value); }} disabled={busy} placeholder="Upstairs, by the window" />
               <p className="tableBeacon__privacy">Keep it to the table. Leave out phone numbers and private details.</p>
               <div className="tableBeacon__actions">
                 <Button variant="secondary" type="submit" disabled={busy}>{busy ? "Saving table sign" : "Set table sign"}</Button>
