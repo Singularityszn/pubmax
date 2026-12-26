@@ -715,8 +715,8 @@ async function readBundleRows() {
     const bundle = JSON.parse(
       await readFile(path.join(DATA_DIR, "uk_prices", "rows.json"), "utf8"),
     );
-    if (bundle?.version === undefined && Array.isArray(bundle?.rows)) return bundle.rows;
-    return expandUkPriceBundleRows(bundle);
+    const rows = bundle?.version === undefined && Array.isArray(bundle?.rows) ? bundle.rows : expandUkPriceBundleRows(bundle);
+    return parseUkPriceBundleRows(rows);
   } catch (error) {
     if (error.code === "ENOENT") return null;
     throw error;
@@ -728,11 +728,11 @@ async function readBundleRows() {
 // them the map's soft-drink lens finds none of the pubs that page names, because
 // a Coke Zero on a menu never reaches pint_name or drinkText. A missing or
 // unreadable bundle hints nothing, so the lens is no wider than its evidence.
-export function bundleSlimHints(bundle) {
+export function parsedBundleSlimHints(bundle) {
   const softDrinkSubtypes = new Map();
   if (!Array.isArray(bundle)) return { softDrinkSubtypes, recordedPintVenueIds: null };
   const recordedPintVenueIds = new Set();
-  for (const row of parseUkPriceBundleRows(bundle)) {
+  for (const row of bundle) {
     if (row.standing !== "estimate" && isLivePintBundleRow(row)) {
       recordedPintVenueIds.add(row.venueId);
     }
@@ -749,10 +749,10 @@ export function bundleSlimHints(bundle) {
 
 // An unpriced pub carries the median of recorded prices around it when the
 // bundle has one, so its pin shows a local figure ahead of the zone median.
-export function applySlimLocalEstimates(slim, bundle) {
+function applySlimLocalEstimates(slim, bundle) {
   if (!Array.isArray(bundle)) return;
   const local = new Map();
-  for (const row of parseUkPriceBundleRows(bundle)) {
+  for (const row of bundle) {
     if (row.standing === "estimate" && row.category === "beer" && row.basis?.startsWith("nearby:")) local.set(row.venueId, row);
   }
   for (const venue of slim) {
@@ -869,7 +869,7 @@ async function main() {
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
   const bundleRows = await readBundleRows();
-  const { softDrinkSubtypes, recordedPintVenueIds } = bundleSlimHints(bundleRows);
+  const { softDrinkSubtypes, recordedPintVenueIds } = parsedBundleSlimHints(bundleRows);
 
   const { grouped, droppedOob } = groupLondonRows(rows);
   if (droppedOob > 0) {
@@ -992,7 +992,7 @@ async function main() {
       1,
     );
   }
-  applySlimListingPrices(slim, parseUkPriceBundleRows(bundleRows ?? []), priceNow, nearbyPintNames);
+  applySlimListingPrices(slim, bundleRows ?? [], priceNow, nearbyPintNames);
   applySlimLocalEstimates(slim, bundleRows);
   const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
   const featureHints = buildVenueFeatureHints(
@@ -1022,16 +1022,6 @@ async function main() {
   const priceDatasetDigest = priceDatasetDigestFor(slim, detailText, selectionSources);
   detailIndex.priceDatasetDigest = priceDatasetDigest;
 
-  const bundlePriceCoverage = slimBundlePriceCoverage(slim, recordedPintVenueIds);
-
-  // Compact JSON (no whitespace) — the map never reads this file by hand.
-  const slimText = JSON.stringify({
-    ...buildShardPayload(slim),
-    ...bundlePriceCoverage,
-    chainPintVenueIds: slimChainPintVenueIds(slim, ukOsmPubs),
-    d: priceDatasetDigest,
-    generatedAt: builtAt.toISOString(),
-  });
   const detailIndexText = JSON.stringify(detailIndex);
   await mkdir(GENERATED_DIR, { recursive: true });
   // The full index serves name resolution, the OG image and by-id consumers.
@@ -1045,6 +1035,16 @@ async function main() {
     console.log(`wrote: ${path.relative(ROOT, DETAIL_INDEX_PATH)}`);
     return;
   }
+  const bundlePriceCoverage = slimBundlePriceCoverage(slim, recordedPintVenueIds);
+
+  // Compact JSON (no whitespace) — the map never reads this file by hand.
+  const slimText = JSON.stringify({
+    ...buildShardPayload(slim),
+    ...bundlePriceCoverage,
+    chainPintVenueIds: slimChainPintVenueIds(slim, ukOsmPubs),
+    d: priceDatasetDigest,
+    generatedAt: builtAt.toISOString(),
+  });
   await writeFile(SLIM_PATH, slimText);
   // Keep names in the separate nearby download, off the map's first paint.
   const nearby = londonNearbyPriceRows(slim, nearbyPintNames);
