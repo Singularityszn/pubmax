@@ -618,7 +618,7 @@ check` holds the job until all five end, and the job fails when any of them
 failed. One failure does not stop the others, so a run reports every failure.
 The checks share four cores, so the gain is largest when the ESLint cache is
 cold. Measured on 26 Dec 2026: 317 s to 220 s with a cold cache and 114 s to
-109 s with a warm one, with a peak of 5.3 GB of memory.
+109 s with a warm one. Memory peaked at 8.7 GB of the 16 GB.
 
 ### Build cache and type check
 
