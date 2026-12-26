@@ -100,6 +100,17 @@ const LEXINGTON_PACKAGED = new Set([
 ]);
 
 function withPublishedPackaging(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
+  // This page grouped the two packs under Beer and Ciders. Its September read
+  // folded both measures into the names and classified London Pride as wine.
+  if (row.venueId === "venue-uk-n6374297856" && row.sourceUrl === "https://thebellonthegreen.com/drinks/" &&
+      row.observedAt === "2026-09-21T18:25:47.604Z" && row.servingSize === undefined) {
+    if (row.category === "wine" && row.drinkLabel === "London Pride 500ml") {
+      return { ...row, category: "beer", drinkLabel: "London Pride", servingSize: "500ml", menuOnly: true };
+    }
+    if (row.category === "beer" && row.drinkLabel === "Magners 568ml") {
+      return { ...row, category: "other", drinkLabel: "Magners", servingSize: "568ml", menuOnly: true };
+    }
+  }
   if (row.venueId !== "venue-uk-w119476480" || row.observedAt !== "2026-11-22T18:50:55.569Z" ||
       row.sourceUrl !== "https://thelexington.co.uk/pdfs/Lexington-Drinks-Menu-JAN-26.pdf" ||
       row.servingSize !== "unknown" ||

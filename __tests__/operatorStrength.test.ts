@@ -74,3 +74,24 @@ it("keeps the Star's tequila-free grapefruit drink separate from an ordinary Pal
   expect(venueDisplayMenuUpdates([{ ...drink, sourceUrl: glass.sourceUrl }])).toEqual([]);
   expect(venueDisplayMenuUpdates([{ ...drink, drinkLabel: "Paloma Tequila" }])).toEqual([]);
 });
+
+it("matches the two older Bell on the Green packs to their measured menu entries", () => {
+  const read = {
+    venueId: "venue-uk-n6374297856", sourceUrl: "https://thebellonthegreen.com/drinks/",
+    observedAt: "2026-09-21T18:25:47.604Z",
+  };
+  const pride = { ...read, category: "wine", drinkLabel: "London Pride 500ml", priceGbp: 4 };
+  const magners = { ...read, category: "beer", drinkLabel: "Magners 568ml", priceGbp: 4.25 };
+  expect(normalizeSiteHarvestLedgerRow(pride)).toMatchObject({
+    category: "beer", drinkLabel: "London Pride", servingSize: "500ml", menuOnly: true,
+  });
+  expect(normalizeSiteHarvestLedgerRow(magners)).toMatchObject({
+    category: "other", drinkLabel: "Magners", servingSize: "568ml", menuOnly: true,
+  });
+  for (const changed of [
+    { ...pride, venueId: "another" }, { ...pride, observedAt: "2026-11-01" },
+    { ...pride, sourceUrl: "https://another.example.org" }, { ...pride, drinkLabel: "London Pride Reserve 500ml" },
+  ]) {
+    expect(normalizeSiteHarvestLedgerRow(changed).category).toBe("wine");
+  }
+});
