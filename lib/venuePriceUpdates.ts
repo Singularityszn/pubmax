@@ -97,6 +97,10 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 
 // These menus give alcohol-free ingredients for otherwise ambiguous names.
 const alcoholFreeMenus = new Map([
+  ["Paloma Tequila Free", {
+    venueId: "venue-uk-n334369944",
+    sourceUrl: "https://starinshoreditch.co.uk/wp-content/uploads/2026/07/SIS-Cocktail-Menu-Spring-2026.pdf",
+  }],
   ["Cinderella", {
     venueId: "venue-uk-n5349615442",
     sourceUrl: "https://thecrownwoodstock.com/menus/drinks.pdf",

@@ -62,3 +62,15 @@ it.each(["Birra Moretti", "Corona", "Oakham - Below Zero", "Birra Moretti Zero w
     expect(namesZeroBeer(drinkLabel)).toBe(false);
   },
 );
+
+it("keeps the Star's tequila-free grapefruit drink separate from an ordinary Paloma", () => {
+  const drink: UkPriceBundleRow = {
+    ...glass, venueId: "venue-uk-n334369944", name: "Star in Shoreditch", publisher: "starinshoreditch.co.uk",
+    sourceUrl: "https://starinshoreditch.co.uk/wp-content/uploads/2026/07/SIS-Cocktail-Menu-Spring-2026.pdf",
+    category: "alcohol-free", drinkLabel: "Paloma Tequila Free", servingSize: "Not stated", priceGbp: 6,
+  };
+  expect(venueDisplayMenuUpdates([drink])).toHaveLength(1);
+  expect(venueDisplayMenuUpdates([{ ...drink, venueId: glass.venueId }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...drink, sourceUrl: glass.sourceUrl }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...drink, drinkLabel: "Paloma Tequila" }])).toEqual([]);
+});
