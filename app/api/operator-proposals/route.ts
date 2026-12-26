@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
         return publicApiError("Proposal not found.", "NOT_FOUND", 404);
       }
       const decided = result.outcome === "accepted" ? result.proposal : await operatorProposalsStore().find(id);
-      const pricedVenueId = decided?.type === "correction" && correctionPrice(decided.payload) !== null ? decided.venueId : null;
+      const pricedVenueId = decided?.type === "correction" && correctionPrice(decided.payload, decided.venueId) !== null ? decided.venueId : null;
       // The same decision again finishes a price that did not save the first time.
       if (result.outcome === "conflict" && (!pricedVenueId || decided?.status !== status)) {
         return publicApiError("This proposal was already decided.", "CONFLICT", 409);
@@ -150,6 +150,10 @@ export async function POST(request: Request): Promise<Response> {
     const input = fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
     const result = validateOperatorProposal(input, identity.id);
     if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
+    if (result.fields.type === "correction" && /^[£€]\s*[\d.]+$/.test(result.fields.payload.body ?? "")
+      && correctionPrice(result.fields.payload, venueId) === null) {
+      return publicApiError("Use the pub’s currency for this price.", "INVALID_PROPOSAL", 400);
+    }
     if (fixture) result.fields.payload.screening = fixture.key;
     const proposal = await operatorProposalsStore().create(result.fields);
     return jsonNoStore({ proposal }, { status: 201 });

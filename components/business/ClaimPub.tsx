@@ -30,7 +30,7 @@ function usePubSearch(wanted: string) {
     const timer = window.setTimeout(async () => {
       let pubs: FoundPub[] | null = null;
       try {
-        const response = await fetch(`/api/venue-search?q=${encodeURIComponent(wanted)}`, { signal: controller.signal });
+        const response = await fetch(`/api/venue-search?scope=business&q=${encodeURIComponent(wanted)}`, { signal: controller.signal });
         if (response.ok) pubs = (await response.json() as { venues: FoundPub[] }).venues;
       } catch {
         // A failed search says so below. It never reads as "no such pub".
@@ -60,7 +60,7 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
       {refused.length > 0 ? (
         <p>We could not confirm {refused.map((row) => row.name).join(" and ")}. Choose it again to send us something else to check.</p>
       ) : null}
-      <SearchField label="Pub name" placeholder="Pub name" value={query} onChange={setQuery} autoComplete="off" autoFocus />
+      <SearchField label="Find your pub" placeholder="Name, postcode or Eircode" value={query} onChange={setQuery} autoComplete="off" autoFocus />
       {search?.pubs?.length ? (
         <RowList label="Pubs">
           {search.pubs.map((row) => (
@@ -113,6 +113,7 @@ function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; o
   return (
     <form className="businessClaim" onSubmit={(event) => void send(event)}>
       <h1>How can we check you run {pub.name}?</h1>
+      {pub.area ? <p>{pub.area}</p> : null}
       <fieldset className="businessChoices">
         <legend className="sr-only">How we check</legend>
         {(Object.keys(PROOF) as OperatorEvidenceKind[]).map((key) => (
