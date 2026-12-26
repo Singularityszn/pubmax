@@ -52,7 +52,7 @@ import {
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
 import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
-import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
 
@@ -139,7 +139,7 @@ describe("POST /api/crawls stop prices ask the price door's question", () => {
     authState.userId = "user-store-down";
     await claim("user-store-down", "store_down_drinker");
     const read = vi
-      .spyOn(memoryIdentityHandleStore, "resolve")
+      .spyOn(memoryProfileStore, "getByUserId")
       .mockRejectedValueOnce(new Error("store down"));
     try {
       const refused = await post(PRICED);
