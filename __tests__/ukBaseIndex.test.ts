@@ -4,6 +4,8 @@ import path from "path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUkBaseIdIndex, lookupUkBasePub, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
+import { prepareUkBaseShardHints } from "@/lib/ukBaseShardHints";
+import { UK_BASE_SHARD_HINTS_FILE } from "@/lib/ukBaseShardHintsFile.mjs";
 import {
   UK_BASE_ID_PREFIX,
   parseUkBaseManifest,
@@ -112,6 +114,53 @@ describe("getUkBaseIdIndex", () => {
 });
 
 describe("lookupUkBasePub", () => {
+  it("retries a damaged cell and never treats a single pub as proof of full membership", async () => {
+    const prefix = "/data/uk_base/packs/1234567890abcdef/";
+    const manifest = JSON.stringify({
+      version: 1, urlPrefix: prefix,
+      shards: [
+        { id: "first", count: 2, bbox: [-5, 50, -4, 51] },
+        { id: "second", count: 1, bbox: [-4, 50, -3, 51] },
+      ],
+    });
+    const row = (ref: string) => [ref, "The Bell", "", 50.5, -4.5, ""];
+    const first = JSON.stringify({ version: 1, cell: "first", pubs: [row("n1"), row("n2")] });
+    const second = JSON.stringify({ version: 1, cell: "second", pubs: [row("n3")] });
+    const bindHints = prepareUkBaseShardHints(manifest, [first, second]);
+    const hints = bindHints(manifest);
+    expect(() => prepareUkBaseShardHints(manifest, [first, second.replace("n3", "n1")])).toThrow("Duplicate");
+    let damaged = true;
+    let otherCell: string | null = null;
+    const read = fs.readFile.bind(fs);
+    const spy = vi.spyOn(fs, "readFile").mockImplementation(async (...args: Parameters<typeof fs.readFile>) => {
+      const file = String(args[0]);
+      if (file.endsWith(UK_BASE_SHARD_HINTS_FILE)) return hints;
+      if (file.endsWith("/data/uk_base/manifest.json")) return manifest;
+      if (file.endsWith(prefix + "first.json")) return damaged ? first.replace("n2", "n1") : first;
+      if (file.endsWith(prefix + "second.json")) {
+        if (!otherCell) throw new Error("unavailable");
+        return otherCell;
+      }
+      return read(...args);
+    });
+    try {
+      expect(await lookupUkBasePub("venue-uk-n1")).toEqual({ status: "unavailable" });
+      damaged = false;
+      expect(await lookupUkBasePub("venue-uk-n1")).toMatchObject({ status: "ready", pub: { id: "venue-uk-n1" } });
+      expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
+      expect(await lookupUkBasePub("venue-uk-n4")).toEqual({ status: "unavailable" });
+      otherCell = second.replace("n3", "n1");
+      expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
+      otherCell = second;
+      expect(await lookupUkBasePub("venue-uk-n4")).toEqual({ status: "missing" });
+      expect(await getUkBaseIdIndex()).toEqual({
+        status: "ready", ids: new Set(["venue-uk-n1", "venue-uk-n2", "venue-uk-n3"]),
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("treats a pub verified permanently closed as missing", async () => {
     const osmRef = await firstCommittedOsmRef();
     expect(await lookupUkBasePub(ukBaseIdFor(osmRef), new Set([osmRef]))).toEqual({

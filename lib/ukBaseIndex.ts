@@ -1,9 +1,12 @@
 import "server-only";
 
 import { promises as fs } from "fs";
+import { crc32 } from "node:zlib";
 import path from "path";
 
 import { bboxIntersects, type MapBounds, type ShardEntry } from "@/lib/slimShards";
+import { decodeUkBaseShardHints } from "@/lib/ukBaseShardHints";
+import { UK_BASE_SHARD_HINTS_FILE } from "@/lib/ukBaseShardHintsFile.mjs";
 import {
   UK_BASE_MANIFEST_PATH,
   UK_BASE_SHARD_VERSION,
@@ -49,11 +52,12 @@ export type UkBasePubLookupResult =
   | { status: "unavailable" };
 
 let cached: UkBaseIdIndexResult | null = null;
-const shardIdCache = new Map<string, string[]>();
-const shardPubCache = new Map<string, UkBasePub[]>();
+type Cell = { pubs: UkBasePub[]; checksum: number };
+const shardPubCache = new Map<string, Promise<Cell | null>>();
 /** id → shard url, built once every shard has loaded successfully. */
 let idToShardUrl: Map<string, string> | null = null;
 let idToShardPending: Promise<Map<string, string> | null> | null = null;
+let hints: { manifest: string; load: Promise<ReturnType<typeof decodeUkBaseShardHints>> } | null = null;
 
 function publicDataPath(publicPath: string): string {
   return path.join(/* turbopackIgnore: true */ process.cwd(), "public", publicPath.replace(/^\//, ""));
@@ -61,22 +65,20 @@ function publicDataPath(publicPath: string): string {
 
 async function readManifest() {
   try {
-    return parseUkBaseManifest(
-      JSON.parse(
-        await fs.readFile(
-          /* turbopackIgnore: true */ publicDataPath(UK_BASE_MANIFEST_PATH),
-          "utf8",
-        ),
-      ),
+    const text = await fs.readFile(
+      /* turbopackIgnore: true */ publicDataPath(UK_BASE_MANIFEST_PATH),
+      "utf8",
     );
+    const manifest = parseUkBaseManifest(JSON.parse(text));
+    return manifest && { ...manifest, text };
   } catch {
     return null;
   }
 }
 
-function manifestIsUsable(
-  manifest: ReturnType<typeof parseUkBaseManifest>,
-): manifest is NonNullable<ReturnType<typeof parseUkBaseManifest>> {
+type BaseManifest = NonNullable<Awaited<ReturnType<typeof readManifest>>>;
+
+function manifestIsUsable(manifest: BaseManifest | null): manifest is BaseManifest {
   return Boolean(
     manifest &&
       manifest.version === UK_BASE_SHARD_VERSION &&
@@ -91,23 +93,28 @@ function manifestIsUsable(
   );
 }
 
-async function readShardPubs(shard: ShardEntry, estimateComputedAt: string | undefined): Promise<UkBasePub[] | null> {
-  const cachedPubs = shardPubCache.get(shard.url);
-  if (cachedPubs) return cachedPubs;
-  const body: unknown = JSON.parse(
-    await fs.readFile(
-      /* turbopackIgnore: true */ publicDataPath(shard.url),
-      "utf8",
-    ),
-  );
-  const pubs = parseUkBaseShardForEntry(body, shard, estimateComputedAt);
-  if (!pubs) return null;
-  shardPubCache.set(shard.url, pubs);
-  shardIdCache.set(
-    shard.url,
-    pubs.map((pub) => pub.id),
-  );
-  return pubs;
+async function readShardPubs(
+  shard: ShardEntry,
+  estimateComputedAt: string | undefined,
+  expectedChecksum?: number,
+): Promise<UkBasePub[] | null> {
+  let read = shardPubCache.get(shard.url);
+  if (!read) {
+    read = fs.readFile(/* turbopackIgnore: true */ publicDataPath(shard.url), "utf8")
+      .then((text) => {
+        const pubs = parseUkBaseShardForEntry(JSON.parse(text), shard, estimateComputedAt);
+        return pubs && { pubs, checksum: crc32(text) };
+      })
+      .catch(() => null);
+    shardPubCache.set(shard.url, read);
+  }
+  const cell = await read;
+  if (!cell || cell.pubs.length !== shard.count ||
+      (expectedChecksum !== undefined && cell.checksum !== expectedChecksum)) {
+    if (shardPubCache.get(shard.url) === read) shardPubCache.delete(shard.url);
+    return null;
+  }
+  return cell.pubs;
 }
 
 /** Read just the cells that intersect the area, without building the national ID index. */
@@ -128,29 +135,27 @@ export async function ukBasePubsInBounds(bounds: MapBounds): Promise<UkBasePub[]
   return pubs;
 }
 
-async function readShardIds(shard: ShardEntry, estimateComputedAt: string | undefined): Promise<string[] | null> {
-  const cachedIds = shardIdCache.get(shard.url);
-  if (cachedIds) return cachedIds;
-  const pubs = await readShardPubs(shard, estimateComputedAt);
-  return pubs ? pubs.map((pub) => pub.id) : null;
-}
-
 async function buildIdToShardUrl(): Promise<Map<string, string> | null> {
   const manifest = await readManifest();
   if (!manifestIsUsable(manifest)) return null;
-  const uncached = manifest.shards.filter((shard) => !shardIdCache.has(shard.url));
   const shardBatchSize = 8;
-  // Bound the reads. A failed shard stays uncached so the next request can retry it.
-  for (let offset = 0; offset < uncached.length; offset += shardBatchSize) {
-    await Promise.allSettled(uncached.slice(offset, offset + shardBatchSize).map((shard) => readShardIds(shard, manifest.estimateComputedAt)));
-  }
   const index = new Map<string, string>();
   let expectedCount = 0;
-  for (const shard of manifest.shards) {
-    const ids = shardIdCache.get(shard.url);
-    if (!ids) return null;
-    expectedCount += shard.count;
-    for (const id of ids) index.set(id, shard.url);
+  for (let offset = 0; offset < manifest.shards.length; offset += shardBatchSize) {
+    const batch = manifest.shards.slice(offset, offset + shardBatchSize);
+    const cells = await Promise.all(batch.map((shard) => readShardPubs(shard, manifest.estimateComputedAt)));
+    for (const [position, shard] of batch.entries()) {
+      expectedCount += shard.count;
+      for (const { id } of cells[position] ?? []) {
+        const previous = index.get(id);
+        if (previous) {
+          // Either copy could be corrupt. Retry both on the next request.
+          shardPubCache.delete(previous);
+          shardPubCache.delete(shard.url);
+        }
+        index.set(id, shard.url);
+      }
+    }
   }
   if (index.size !== expectedCount) return null;
   idToShardUrl = index;
@@ -181,6 +186,32 @@ export async function currentUkBaseId(id: string): Promise<string | null> {
   return lookup.status === "resolved" ? lookup.venueId : null;
 }
 
+async function shardHint(manifest: BaseManifest, id: string) {
+  if (idToShardUrl || idToShardPending) return null;
+  if (hints?.manifest !== manifest.text) {
+    const file = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_SHARD_HINTS_FILE);
+    const load = fs.readFile(/* turbopackIgnore: true */ file)
+      .then((bytes) => decodeUkBaseShardHints(manifest, bytes))
+      .catch(() => null);
+    hints = { manifest: manifest.text, load };
+  }
+  const pending = hints;
+  const find = await pending.load;
+  if (!find && hints === pending) hints = null;
+  return find?.(id) ?? null;
+}
+
+function lookupInCell(
+  id: string,
+  pubs: UkBasePub[],
+  closedOsmRefs: ReadonlySet<string>,
+): UkBasePubLookupResult | null {
+  const hit = pubs.find((row) => row.id === id);
+  if (!hit) return null;
+  const pub = resolveReviewedPin(hit, pubs, closedOsmRefs);
+  return pub ? { status: "ready", pub } : { status: "missing" };
+}
+
 /**
  * Resolve one `venue-uk-*` id to its shard record for cold deep-link restore.
  * An id a refresh re-mapped answers with the same pub under its current id.
@@ -196,20 +227,28 @@ export async function lookupUkBasePub(
   const id = await currentUkBaseId(requestedId);
   if (!id) return { status: "unavailable" };
   if (!isUkBaseId(id) || isVerifiedClosedPub(id, closedOsmRefs)) return { status: "missing" };
-  const map = await ensureIdToShardUrl();
-  if (!map) return { status: "unavailable" };
-  const shardUrl = map.get(id);
-  if (!shardUrl) return { status: "missing" };
   const manifest = await readManifest();
   if (!manifestIsUsable(manifest)) return { status: "unavailable" };
-  const shard = manifest.shards.find((entry) => entry.url === shardUrl);
-  if (!shard) return { status: "unavailable" };
   try {
+    const hint = await shardHint(manifest, id);
+    if (hint) {
+      const shard = manifest.shards[hint.index]!;
+      const pubs = await readShardPubs(shard, manifest.estimateComputedAt, hint.checksum);
+      if (!pubs) return { status: "unavailable" };
+      const result = lookupInCell(id, pubs, closedOsmRefs);
+      if (result) return result;
+    }
+    // A missing, stale, unreadable or colliding hint cannot prove absence.
+    // Only the complete index can distinguish a miss from a failed read.
+    const map = await ensureIdToShardUrl();
+    if (!map) return { status: "unavailable" };
+    const shardUrl = map.get(id);
+    if (!shardUrl) return { status: "missing" };
+    const shard = manifest.shards.find((entry) => entry.url === shardUrl);
+    if (!shard) return { status: "unavailable" };
     const pubs = await readShardPubs(shard, manifest.estimateComputedAt);
     if (!pubs) return { status: "unavailable" };
-    const hit = pubs.find((row) => row.id === id);
-    const pub = hit && resolveReviewedPin(hit, pubs, closedOsmRefs);
-    return pub ? { status: "ready", pub } : { status: "missing" };
+    return lookupInCell(id, pubs, closedOsmRefs) ?? { status: "missing" };
   } catch {
     return { status: "unavailable" };
   }
@@ -238,9 +277,7 @@ export async function lookupUkBasePubs(ids: readonly string[]): Promise<Map<stri
     if (!id || !url || isVerifiedClosedPub(id, closedRefs)) { result.set(requestedId, { status: "missing" }); return; }
     const pubs = bodies.get(url);
     if (!pubs) { result.set(requestedId, { status: "unavailable" }); return; }
-    const hit = pubs.find((row) => row.id === id);
-    const pub = hit && resolveReviewedPin(hit, pubs, closedRefs);
-    result.set(requestedId, pub ? { status: "ready", pub } : { status: "missing" });
+    result.set(requestedId, lookupInCell(id, pubs, closedRefs) ?? { status: "missing" });
   });
   return result;
 }
@@ -252,9 +289,9 @@ export function resetUkBaseIndexForTests(): void {
     Boolean(process.env.VITEST_WORKER_ID)
   ) {
     cached = null;
-    shardIdCache.clear();
     shardPubCache.clear();
     idToShardUrl = null;
     idToShardPending = null;
+    hints = null;
   }
 }

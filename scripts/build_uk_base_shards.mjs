@@ -59,7 +59,7 @@
 //
 // Run: node scripts/build_uk_base_shards.mjs   (wired into `npm run build`)
 
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
@@ -85,6 +85,7 @@ import { planUkBaseJoinedIds } from "./lib/ukBaseJoinedIds.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
+import { UK_BASE_SHARD_HINTS_FILE } from "../lib/ukBaseShardHintsFile.mjs";
 import { encodeUkBaseListedPint, packUkBaseListedPints } from "../lib/ukBaseListedPrice.mjs";
 import { priceRowReadDay } from "../lib/priceReadDay.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
@@ -94,6 +95,7 @@ import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
+const { prepareUkBaseShardHints } = await tsImport("../lib/ukBaseShardHints.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -662,6 +664,7 @@ async function main() {
     });
     await writeFile(path.join(stagedDir, "manifest.json"), manifestBody);
 
+    const bindHints = prepareUkBaseShardHints(manifestBody, emitted.map(({ body }) => body));
     const publication = await publishUkBaseWithAliases({
       root: ROOT,
       doc: aliasPlan.doc,
@@ -675,6 +678,16 @@ async function main() {
           totalBudgetBytes: TOTAL_BUDGET_BYTES,
         }),
     });
+
+    // Publication gives the manifest its immutable generation prefix.
+    const published = await readFile(path.join(OUT_DIR, "manifest.json"), "utf8");
+    if (JSON.parse(published).urlPrefix !== `/data/${SHARD_DIR_NAME}/packs/${publication.generation}/`) {
+      throw new Error("UK base generation changed during publication");
+    }
+    const target = path.join(ROOT, UK_BASE_SHARD_HINTS_FILE);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(`${target}.tmp`, bindHints(published));
+    await rename(`${target}.tmp`, target);
 
     console.log(
       [
