@@ -97,7 +97,7 @@ it("keeps a pub's unmeasured prices together after comparable servings in the me
 it("keeps a stated package or an unmeasured price on the menu without inferring a draught pint", () => {
   const operator = { ...first, priceColumn: undefined };
   const beer = { ...operator, category: "beer", drinkLabel: "House Special IPA" };
-  const servings = ["Not stated", "2/3", "Pint can", "568ml bottle or can", "Bottle", "440ml", "Bottle or can", "Half pint", "½ pint"];
+  const servings = ["Not stated", "2/3", "Pint can", "568ml bottle or can", "Bottle", "440ml", "Bottle or can", "Half pint", "½ pint", "1/3 pint", "2/3 pint"];
   const rows = parseUkPriceBundleRows([
     ...servings.map((servingSize) => ({ ...beer, servingSize })),
     { ...operator, category: "other", drinkLabel: "Aspall Cyder", servingSize: "Bottle" },
@@ -111,6 +111,16 @@ it("keeps a stated package or an unmeasured price on the menu without inferring 
   expect(runtimeBundlePricesForCategory(rows, "beer").listed).toBeNull();
   expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
   expect(ownReadingDays(rows, new Map()).size).toBe(0);
+});
+
+it("keeps printed soft drink sizes on the menu without inventing a comparable serving", () => {
+  const juice = { ...first, category: "soft-drink", drinkLabel: "Apple Juice", priceColumn: undefined };
+  const sizes = ["Glass", "Large", "330ml"];
+  const rows = parseUkPriceBundleRows(sizes.map((servingSize) => ({ ...juice, servingSize })));
+  expect(venueDisplayMenuUpdates(rows).map((item) => item.servingSize)).toEqual(sizes);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "soft-drink").listed).toBeNull();
+  expect(parseUkPriceBundleRows([{ ...juice, servingSize: "Free refill" }])).toEqual([]);
 });
 
 it("rejects unsupported menu restrictions on a measured pint or undocumented single price", () => {
