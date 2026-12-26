@@ -59,3 +59,37 @@ it("updates the two-bottle price in Gateshead without changing the terms of the 
     url: "https://www.craftunionpubs.com/pubs/new-travellers-rest-leeds/offers/bottled-cider-offer",
   }]);
 });
+
+const visit = Date.parse("2026-12-26T08:00:00Z");
+
+it("starts Rumba's Monday offer when doors open and keeps admission separate", () => {
+  const rumba = offer("venue-uk-n7777211385");
+  const monday = offerSlots(rumba, "2027-01-04", visit);
+  expect(monday).toMatchObject([{ start: "19:30", end: "22:30", title: "Selected drinks for £2.50" }]);
+  expect(monday[0]?.terms).toContain("£5 entry");
+  expect(offerSlots(rumba, "2027-01-05", visit)).toMatchObject([{ start: "18:00", end: "22:30" }]);
+  expect(offerSlots(rumba, "2027-01-04", Date.parse("2027-01-04T22:30:00Z"))).toEqual([]);
+});
+
+it("applies the discounted pint only on Wednesday at The Holly Bush", () => {
+  const pub = offer("venue-oxf-vwj9sm");
+  const pints = (day: string) => offerSlots(pub, day, visit).filter((slot) => slot.pintDeal);
+  expect(pints("2027-01-06")).toMatchObject([{ start: "16:00", end: "19:00", title: "Brewpoint pints for £4" }]);
+  expect(pints("2027-01-05")).toEqual([]);
+  expect(dayDealsForVisit(pub, "2027-01-06", visit).map((row) => row.title)).toContain("Cocktail Club drinks for £6");
+});
+
+it("retains both the weekday coffee deal and the timed cocktail at The Gallimaufry", () => {
+  const pub = offer("venue-bri-1o203s4");
+  expect(dayDealsForVisit(pub, "2027-01-05", visit)).toMatchObject([{ title: "Hot drinks for £2" }]);
+  expect(dayDealsForVisit(pub, "2027-01-09", visit)).toEqual([]);
+  expect(offerSlots(pub, "2027-01-05", visit)).toMatchObject([{ title: "£8 cocktails", start: "16:00", end: "20:00" }]);
+});
+
+it("skips the closed Monday at The Gin Vault and keeps an untimed Eastcheap bundle whole", () => {
+  const pub = offer("venue-bhm-j7ue7h");
+  expect(offerSlots(pub, "2027-01-04", visit)).toEqual([]);
+  expect(offerSlots(pub, "2027-01-05", visit)).toMatchObject([{ title: "Two identical cocktails for £12.95" }]);
+  const eastcheap = untimedBranchOffers("venue-uk-n10203027526");
+  expect(eastcheap?.deals.map((d) => d.title)).toContain("House Wine Bundle · 2 bottles of house wine for £50");
+});

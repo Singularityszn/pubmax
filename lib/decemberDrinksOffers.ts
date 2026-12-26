@@ -131,9 +131,16 @@ export const decemberDrinksOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/east-of-england/venue/rural-leighton-buzzard--the-clay-pipe--w104301449",
     title: "Fish and chips with a drink for £12",
     terms: "Friday. Choose from the draught, packaged, wine or soft drinks on the offer list.",
-    windows: [],
+    windows: [
+      { days: [4, 5, 6], start: "17:00", end: "20:00", dealId: "l-evento-prosecco-for-19", title: "L’Evento prosecco for £19", terms: "Bottle of L’Evento Prosecco or Prosecco Rosé. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.theclaypipepub.com/offers", checkedAt: "2026-12-26T05:48:17.369Z" },
+    ],
     dayDeals: [
       {days: [5]},
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £10.90", terms: "Menu cocktails only. Excludes Venom. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.theclaypipepub.com/offers", checkedAt: "2026-12-26T05:48:17.369Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two pitchers for £13.50", terms: "Menu pitchers only. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.theclaypipepub.com/offers", checkedAt: "2026-12-26T05:48:17.369Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two bombs for £7.35", terms: "Any two bombs from the menu. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.theclaypipepub.com/offers", checkedAt: "2026-12-26T05:48:17.369Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected premium spirits for £2.50 extra", terms: "Upgrade from 25ml to 50ml. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.theclaypipepub.com/offers", checkedAt: "2026-12-26T05:48:17.369Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected spirits for £2 extra", terms: "Upgrade from 25ml to 50ml. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.theclaypipepub.com/offers", checkedAt: "2026-12-26T05:48:17.369Z" },
     ],
     exceptions: holidays,
   },

@@ -746,18 +746,18 @@ export const decemberOffers: PubOffer[] = [
     ],
   },
   {
-    venueId: "venue-bri-1o203s4",
-    name: "The Gallimaufry",
-    area: "Bristol",
+    venueId: "venue-bri-1o203s4", name: "The Gallimaufry", area: "Bristol",
     town: "Bristol",
     address: "26-28 Gloucester Road, Bristol BS7 8AL",
-    lat: 51.4716714,
-    lng: -2.5926632,
+    lat: 51.4716714, lng: -2.5926632,
     checkedAt: "2026-12-17T15:03:25.193Z",
     source: "https://www.thegallimaufry.co.uk/food-drink/",
     title: "£8 cocktails",
     terms: "Choose any cocktail from the drinks list.",
     windows: [{ days: [1, 2, 3, 4], start: "16:00", end: "20:00" }],
+    dayDeals: [
+      { days: [1, 2, 3, 4, 5], title: "Hot drinks for £2", terms: "Excludes chai, mocha and hot chocolate.", checkedAt: "2026-12-26T06:16:12.726Z" },
+    ],
     exceptions: holidays,
   },
   {

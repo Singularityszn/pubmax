@@ -257,6 +257,13 @@ export const winterTimedOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected premium spirits for £2.50 extra", terms: "Upgrade from 25ml to 50ml. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected spirits for £2 extra", terms: "Upgrade from 25ml to 50ml. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £9.90", terms: "Menu cocktails only. Excludes Venom. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two pitchers for £12.50", terms: "Menu pitchers only. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two bombs for £6.85", terms: "Any two bombs from the menu. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+    ],
     exceptions: holidays,
   },
   {

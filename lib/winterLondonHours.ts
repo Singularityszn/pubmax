@@ -323,13 +323,11 @@ export const winterLondonHours: PubOffer[] = [
     area: "Westminster", town: "London",
     address: "36, Shaftesbury Avenue, London, W1D 7EP",
     lat: 51.51112, lng: -0.13338,
-    checkedAt: "2026-12-19T19:17:36.724Z",
-    source: "https://pubwatchuk.co.uk/london/venue/london--rumba--n7777211385",
+    checkedAt: "2026-12-26T06:28:34.207Z",
+    source: "https://rumbalondon.com/happy-hour/",
     title: "Selected drinks for £2.50",
-    terms: "Beer, house spirit with mixer or shot. Double house spirit and mixer £5. Cocktail jug or bottle of wine £10. Prosecco bottle £20.",
-    windows: [
-      { days: [0, 1, 2, 3, 4, 5, 6], start: "18:00", end: "22:30" },
-    ],
+    terms: "Beer, house spirit with mixer or shot. Double house spirit and mixer £5. Cocktail jug or bottle of wine £10. Prosecco bottle £20. Admission costs extra. A free guestlist ticket gives £5 entry. Walk-ins permitted.",
+    windows: [{ days: [0, 2, 3, 4, 5, 6], start: "18:00", end: "22:30" }, { days: [1], start: "19:30", end: "22:30" }],
     exceptions: holidays,
   },
   {
