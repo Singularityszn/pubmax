@@ -158,6 +158,19 @@ function slower(was, now) {
   return added > TBT_NOISE.floorMs && added > was.tbtMs * TBT_NOISE.share ? `blocking time rose from ${was.tbtMs} to ${now.tbtMs} ms` : "";
 }
 
+/**
+ * Whether the third run can no longer make this page slower than the noise. The median of
+ * three never leaves the range of the first two, so the worst case still to come is the
+ * best base sample against the worst head sample.
+ */
+function settled({ base, head }) {
+  const worst = (samples, key, pick) => pick(...samples.map((sample) => sample[key]));
+  return !slower(
+    { score: worst(base, "score", Math.max), tbtMs: worst(base, "tbtMs", Math.min) },
+    { score: worst(head, "score", Math.min), tbtMs: worst(head, "tbtMs", Math.max) },
+  );
+}
+
 async function compare(base, head, paths, rounds) {
   const env = serverEnv();
   const servers = [];
@@ -172,6 +185,8 @@ async function compare(base, head, paths, rounds) {
       const measure = () => {
         for (let run = 0; run < RUNS; run += 1) {
           for (const side of run % 2 ? ["head", "base"] : ["base", "head"]) samples[side].push(lighthouse(origins[side] + page, form));
+          // A noise measurement (more than one round) keeps every run.
+          if (rounds === 1 && run === RUNS - 2 && settled(samples)) break;
         }
         return slower(middle(samples.base), middle(samples.head));
       };

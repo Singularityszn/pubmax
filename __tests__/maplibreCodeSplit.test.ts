@@ -71,7 +71,8 @@ describe("maplibre cold-open code split", () => {
     expect(packageJson.scripts.dev).toBe(
       "node scripts/check_node_modules_fresh.mjs && npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --webpack",
     );
-    expect(packageJson.scripts.build).toMatch(/^npm run prepare:maplibre-worker && /);
+    expect(packageJson.scripts.build).toMatch(/^npm run build:inputs && /);
+    expect(packageJson.scripts["build:inputs"]).toMatch(/^npm run prepare:maplibre-worker && /);
   });
 
   it("copies the engine and both worker modules unchanged to the installed-version public URL", () => {

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { planBeerEvidence } from "@/lib/planBeer.server";
+import { selectedPlanBeer, type PlanDrink } from "@/lib/planDrinkServing";
 import type { PlanState } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
@@ -7,7 +9,7 @@ import { listedPintFromRow } from "@/lib/planVenueOptions";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
 /** The listed pint the map prints for one stop's pub. A failed lookup leaves the stop unpriced. */
-export async function listedStopPint(venueId: string): Promise<PlanStopListedPint | undefined> {
+async function listedStopPint(venueId: string): Promise<PlanStopListedPint | undefined> {
   try {
     const found = await lookupCanonicalVenue(venueId);
     return found.status === "found" ? listedPintFromRow(found.slimVenue as Record<string, unknown>) : undefined;
@@ -16,16 +18,28 @@ export async function listedStopPint(venueId: string): Promise<PlanStopListedPin
   }
 }
 
-/**
- * A member's read of a pint plan carries each stop's listed pint, so the made
- * plan, the guest view and the receipt price the stops the builder priced. A
- * plan in any other drink gets none.
- */
+/** Read the selected beer once per route. A missing quote must stay missing. */
+export function planPintReader(drink?: PlanDrink | null) {
+  const beer = selectedPlanBeer(drink);
+  if (!beer) return listedStopPint;
+  const prices = planBeerEvidence(beer, "london").catch(() => null);
+  return async (venueId: string): Promise<PlanStopListedPint | undefined> => {
+    const quote = (await prices)?.get(venueId);
+    return quote?.pence && quote.source ? {
+      beerId: beer.id,
+      pence: quote.pence,
+      sourceLabel: quote.source.label,
+      sourceUrl: quote.source.url,
+      observedAt: quote.source.observedAt,
+    } : undefined;
+  };
+}
+
 export async function withListedStopPints(state: PlanState): Promise<PlanState> {
   if (state.context && !planUsesPintPrices(state.context)) return state;
-  const stops = await Promise.all(state.stops.map(async (stop) => {
-    const listedPint = await listedStopPint(stop.venueId);
-    return listedPint ? { ...stop, listedPint } : stop;
-  }));
+  const readPint = planPintReader(state.context);
+  const stops = await Promise.all(state.stops.map(async (stop) => ({
+    ...stop, listedPint: await readPint(stop.venueId),
+  })));
   return { ...state, stops };
 }

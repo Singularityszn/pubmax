@@ -11,6 +11,7 @@ import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
+import { clearingBell } from "@/lib/notificationBellRead";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
@@ -53,9 +54,9 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
     try {
       const url = night.crewId && night.invitationId ? `/api/social/crews/${night.crewId}/invitations/${night.invitationId}`
         : `/api/invite/${encodeURIComponent(night.inviteToken ?? "")}/rsvp`;
-      const response = await authedActionFetch(url, { method: night.crewId ? "PATCH" : "POST", headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+      const response = await clearingBell(authedActionFetch(url, { method: night.crewId ? "PATCH" : "POST", headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
         body: JSON.stringify(night.crewId ? { action: status === "going" ? "accept" : "decline" } : { status }),
-      }, { requiresIdentity: true });
+      }, { requiresIdentity: true }));
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) { setMessage(errorMessageFrom(body, "Couldn’t save your reply. Try again.")); return; }
       onChange();

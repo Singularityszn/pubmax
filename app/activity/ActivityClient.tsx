@@ -28,6 +28,7 @@ import {
   readMapFixSeenAt,
   type MapFixOutcomeRead,
 } from "@/lib/mapFixOutcomes";
+import { clearingBell } from "@/lib/notificationBellRead";
 import { ACTIVITY_REFRESH_EVENT, type NotificationDTO, type NotificationKind } from "@/lib/notifications";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
@@ -418,12 +419,12 @@ export default function ActivityClient(): React.JSX.Element {
       setCrewInvitations(Array.isArray(body.crewInvitations) ? body.crewInvitations : []);
       const read = readMapFixOutcomes(body.mapFixes, body.mapFixesComplete);
       setMapFixes({ ...read, seenBefore: userId ? readMapFixSeenAt(userId) : null });
-      void authedActionFetch("/api/notifications", {
+      void clearingBell(authedActionFetch("/api/notifications", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ handle: h }),
         signal: controller.signal,
-      }, { requiresIdentity: true }).catch(() => {});
+      }, { requiresIdentity: true })).catch(() => {});
     } catch {
       if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       setFailed(true);

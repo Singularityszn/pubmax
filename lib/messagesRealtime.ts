@@ -34,11 +34,13 @@
 // socket error used to downgrade a thread to polling for the life of the mount,
 // which on a phone waking from sleep is the ordinary case rather than a rare
 // one. The attempts are capped, so a genuinely unreachable Realtime settles on
-// the poll lane instead of retrying for ever. A channel that IS live still gets
-// a slow safety poll, because a socket can stay connected through a missed
-// frame. A HIDDEN tab polls not at all and refetches once the
-// moment it is shown again, because a phone in a pocket is the common case and
-// each poll is a server round trip with several reads behind it.
+// the poll lane instead of retrying for ever. The channel has no replay, so a
+// signal sent while it was down is gone: the join that follows a drop reads
+// once (see `catchUp`). A channel that IS live still gets a slow safety poll,
+// because a socket can stay connected through a missed frame. A HIDDEN tab
+// polls not at all and refetches once the moment it is shown again, because a
+// phone in a pocket is the common case and each poll is a server round trip
+// with several reads behind it.
 //
 // supabase-js loads lazily. The old helper read the client synchronously and
 // polled for ever when the chunk had not landed yet; this one AWAITS the client
@@ -163,7 +165,35 @@ function subscribeBroadcast(
   const onStatus = options?.onStatus;
   let disposed = false;
   let status: MessagesLiveStatus | null = null;
-  const timer = pollTimer(poll);
+  let signalsLost = false;
+  // The page reads as it subscribes, so that read counts as the first one.
+  let lastReadAt = Date.now();
+  let catchUpTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const read = poll && ((): void => {
+    lastReadAt = Date.now();
+    // Only a read on a LIVE channel settles the gap. Before the join lands,
+    // another signal can still be lost behind this read.
+    if (status === "live") signalsLost = false;
+    poll();
+  });
+  const timer = pollTimer(read);
+
+  /**
+   * Read what was sent while no channel was listening. A socket that flaps
+   * joins every second or two, so this waits until the fallback interval has
+   * passed since the last read. It waits rather than skips, or a second drop
+   * inside that interval would lose its message to the slow safety poll. A
+   * hidden tab is left alone: `pollTimer` reads the moment it is shown.
+   */
+  function catchUp(): void {
+    if (catchUpTimer) clearTimeout(catchUpTimer);
+    catchUpTimer = null;
+    if (disposed || !read || !signalsLost || status !== "live" || documentHidden()) return;
+    const waitMs = lastReadAt + cadence.fallbackMs - Date.now();
+    if (waitMs > 0) catchUpTimer = setTimeout(catchUp, waitMs);
+    else read();
+  }
 
   function setStatus(next: MessagesLiveStatus): void {
     if (disposed || status === next) return;
@@ -210,13 +240,15 @@ function subscribeBroadcast(
   }
 
   /**
-   * The channel is gone. Poll NOW, so the reader is never left waiting on a
-   * lane that has stopped answering, and ask for it back once under a bounded
-   * backoff. A retry already in flight is never doubled: the synchronous
-   * "CLOSED" that `dropChannel` provokes lands here too.
+   * The channel is gone. Start the fallback cadence, whose first poll is one
+   * interval away, remember that signals may be lost until a join lands, and
+   * ask for the channel back once under a bounded backoff. A retry already in
+   * flight is never doubled: the synchronous "CLOSED" that `dropChannel`
+   * provokes lands here too.
    */
   function fallBackToPolling(): void {
     if (disposed) return;
+    signalsLost = true;
     dropChannel();
     setStatus("polling");
     if (retryTimer !== null) return;
@@ -257,6 +289,7 @@ function subscribeBroadcast(
           // an hour is re-asked each time rather than spending its four.
           attempts = 0;
           setStatus("live");
+          catchUp();
         } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT" || state === "CLOSED") {
           fallBackToPolling();
         }
@@ -272,6 +305,7 @@ function subscribeBroadcast(
   } else {
     // The chunk is still loading. Poll meanwhile, and upgrade when it lands
     // rather than polling for the life of the page.
+    signalsLost = true;
     timer.setCadence(cadence.fallbackMs);
     void ensureSupabaseBrowserForSession()
       .then((loaded) => {
@@ -287,6 +321,10 @@ function subscribeBroadcast(
     if (retryTimer) {
       clearTimeout(retryTimer);
       retryTimer = null;
+    }
+    if (catchUpTimer) {
+      clearTimeout(catchUpTimer);
+      catchUpTimer = null;
     }
     timer.dispose();
     dropChannel();

@@ -1,3 +1,4 @@
+import { withoutPlanBeerNames } from "@/lib/planPriceLimits";
 import { inferNightContext, type NightContext } from "@/lib/nightPlanning";
 import { getNightArea, NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
@@ -37,7 +38,7 @@ export function nightAreaFromPlanQuery(query: string, cityId: CityId = DEFAULT_C
     return patchId ? { kind: "supported", slug, patchId } : { kind: "unmapped", slug };
   }
   if (cityId !== DEFAULT_CITY_ID) return { kind: "none" };
-  const lower = query.toLocaleLowerCase();
+  const lower = withoutPlanBeerNames(query).toLocaleLowerCase();
   const patch = NIGHT_PATCHES.find(({ label }) => lower.includes(label.toLocaleLowerCase()));
   return patch ? { kind: "unsupported-patch", patchId: patch.id } : { kind: "none" };
 }
@@ -137,6 +138,7 @@ export function reconcileGeneratedNightContext(
   return {
     ...merged,
     areaFocus: inferred.areaFocus,
+    beerId: inferred.beerId,
     stopCount: explicit.stopCount ?? normalizePlanStopCount(generatedStopCount),
   };
 }

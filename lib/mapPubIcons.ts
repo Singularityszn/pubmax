@@ -522,7 +522,8 @@ export function rasterize(
   const c = document.createElement("canvas");
   c.width = spec.size * pixelRatio;
   c.height = (spec.height ?? spec.size) * pixelRatio;
-  const ctx = c.getContext("2d");
+  // Every pin is read back immediately. A GPU-backed canvas stalls the map for each read.
+  const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx)
     throw new Error("mapIcons.rasterize: 2D canvas context unavailable");
   ctx.scale(pixelRatio, pixelRatio);
