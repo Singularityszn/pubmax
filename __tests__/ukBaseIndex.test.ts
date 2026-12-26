@@ -3,9 +3,8 @@ import path from "path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getUkBaseIdIndex, lookupUkBasePub, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
+import { getUkBaseIdIndex, lookupUkBasePub, lookupUkBasePubs, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
 import { encodeUkBaseShardHints } from "@/lib/ukBaseShardHints";
-import { UK_BASE_SHARD_HINTS_FILE } from "@/lib/ukBaseShardHintsFile.mjs";
 import {
   UK_BASE_ID_PREFIX,
   parseUkBaseManifest,
@@ -130,14 +129,13 @@ describe("lookupUkBasePub", () => {
       encodeUkBaseShardHints(manifest, (url) => url === prefix + "first.json" ? first : other);
     const hints = encode(second);
     expect(() => encode(second.replace("n3", "n1"))).toThrow("Duplicate");
-    let damaged = true;
-    let otherCell: string | null = null;
+    let firstCell = first.replace("n2", "n4");
+    let otherCell: string | null = second;
     const read = fs.readFile.bind(fs);
     const spy = vi.spyOn(fs, "readFile").mockImplementation(async (...args: Parameters<typeof fs.readFile>) => {
       const file = String(args[0]);
-      if (file.endsWith(UK_BASE_SHARD_HINTS_FILE)) return hints;
       if (file.endsWith("/data/uk_base/manifest.json")) return manifest;
-      if (file.endsWith(prefix + "first.json")) return damaged ? first.replace("n2", "n1") : first;
+      if (file.endsWith(prefix + "first.json")) return firstCell;
       if (file.endsWith(prefix + "second.json")) {
         if (!otherCell) throw new Error("unavailable");
         return otherCell;
@@ -145,11 +143,20 @@ describe("lookupUkBasePub", () => {
       return read(...args);
     });
     try {
+      resetUkBaseIndexForTests(hints);
       expect(await lookupUkBasePub("venue-uk-n1")).toEqual({ status: "unavailable" });
-      damaged = false;
+      expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
+      expect((await lookupUkBasePubs(["venue-uk-n4"])).get("venue-uk-n4")).toEqual({ status: "unavailable" });
+      firstCell = first;
+      expect(await lookupUkBasePub("venue-uk-n4")).toEqual({ status: "missing" });
+
+      resetUkBaseIndexForTests(hints);
+      otherCell = null;
       expect(await lookupUkBasePub("venue-uk-n1")).toMatchObject({ status: "ready", pub: { id: "venue-uk-n1" } });
       expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
       expect(await lookupUkBasePub("venue-uk-n4")).toEqual({ status: "unavailable" });
+
+      resetUkBaseIndexForTests(Buffer.from("corrupt"));
       otherCell = second.replace("n3", "n1");
       expect(await getUkBaseIdIndex()).toEqual({ status: "unavailable" });
       expect(await lookupUkBasePub("venue-uk-n1")).toEqual({ status: "unavailable" });

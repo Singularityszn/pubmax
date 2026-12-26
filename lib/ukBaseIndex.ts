@@ -51,13 +51,16 @@ export type UkBasePubLookupResult =
   | { status: "missing" }
   | { status: "unavailable" };
 
-let cached: UkBaseIdIndexResult | null = null;
 type Cell = { pubs: UkBasePub[]; checksum: number };
 const shardPubCache = new Map<string, Promise<Cell | null>>();
-/** id → shard url, built once every shard has loaded successfully. */
-let idToShardUrl: Map<string, string> | null = null;
-let idToShardPending: Promise<Map<string, string> | null> | null = null;
-let fullIndexRequested = false;
+type ReadyIndex = { status: "ready"; urls: Map<string, string>; membership?: UkBaseIdIndexResult };
+type FullIndex =
+  | { status: "idle" }
+  | { status: "pending"; load: Promise<ReadyIndex | null> }
+  | { status: "failed" }
+  | ReadyIndex;
+let fullIndex: FullIndex = { status: "idle" };
+let testHints: Buffer | null = null;
 let hints: { manifest: string; load: Promise<ReturnType<typeof decodeUkBaseShardHints>> } | null = null;
 
 function publicDataPath(publicPath: string): string {
@@ -122,11 +125,12 @@ async function readShardPubs(
 export async function ukBasePubsInBounds(bounds: MapBounds): Promise<UkBasePub[]> {
   const manifest = await readManifest();
   if (!manifestIsUsable(manifest)) throw new Error("UK pub index unavailable");
+  const knownHints = hints?.manifest === manifest.text ? await hints.load : null;
   const closed = verifiedClosedOsmRefs();
   const pubs: UkBasePub[] = [];
-  for (const shard of manifest.shards) {
+  for (const [index, shard] of manifest.shards.entries()) {
     if (!bboxIntersects(shard.bbox, bounds)) continue;
-    const rows = await readShardPubs(shard, manifest.estimateComputedAt);
+    const rows = await readShardPubs(shard, manifest.estimateComputedAt, knownHints?.checksum(index));
     if (!rows) throw new Error("UK pub data unavailable");
     for (const pub of withoutReviewedDuplicates(rows)) {
       if (pub.lat >= bounds.south && pub.lat <= bounds.north && pub.lng >= bounds.west &&
@@ -136,15 +140,18 @@ export async function ukBasePubsInBounds(bounds: MapBounds): Promise<UkBasePub[]
   return pubs;
 }
 
-async function buildIdToShardUrl(knownManifest?: BaseManifest): Promise<Map<string, string> | null> {
+async function buildFullIndex(knownManifest?: BaseManifest): Promise<ReadyIndex | null> {
   const manifest = knownManifest ?? await readManifest();
   if (!manifestIsUsable(manifest)) return null;
+  const table = await readShardHints(manifest);
+  if (!table && hints?.manifest === manifest.text) hints = null;
   const shardBatchSize = 8;
   const index = new Map<string, string>();
   let expectedCount = 0;
   for (let offset = 0; offset < manifest.shards.length; offset += shardBatchSize) {
     const batch = manifest.shards.slice(offset, offset + shardBatchSize);
-    const cells = await Promise.all(batch.map((shard) => readShardPubs(shard, manifest.estimateComputedAt)));
+    const cells = await Promise.all(batch.map((shard, i) =>
+      readShardPubs(shard, manifest.estimateComputedAt, table?.checksum(offset + i))));
     for (const [position, shard] of batch.entries()) {
       expectedCount += shard.count;
       for (const { id } of cells[position] ?? []) {
@@ -158,28 +165,28 @@ async function buildIdToShardUrl(knownManifest?: BaseManifest): Promise<Map<stri
       }
     }
   }
-  if (index.size !== expectedCount) return null;
-  idToShardUrl = index;
-  return idToShardUrl;
+  return index.size === expectedCount ? { status: "ready", urls: index } : null;
 }
 
-async function ensureIdToShardUrl(manifest?: BaseManifest): Promise<Map<string, string> | null> {
-  if (idToShardUrl) return idToShardUrl;
-  if (!idToShardPending) {
+async function ensureFullIndex(manifest?: BaseManifest): Promise<ReadyIndex | null> {
+  if (fullIndex.status === "ready") return fullIndex;
+  if (fullIndex.status === "pending") return fullIndex.load;
+  const pending = { status: "pending", load: buildFullIndex(manifest).catch(() => null) } as const;
+  fullIndex = pending;
+  const ready = await pending.load;
+  if (fullIndex === pending) {
     // A hint must never bypass a known pack failure, including duplicate IDs.
-    fullIndexRequested = true;
-    hints = null;
-    idToShardPending = buildIdToShardUrl(manifest).finally(() => { idToShardPending = null; });
+    fullIndex = ready ?? { status: "failed" };
+    if (ready) hints = null;
   }
-  return idToShardPending;
+  return ready;
 }
 
 export async function getUkBaseIdIndex(): Promise<UkBaseIdIndexResult> {
-  if (cached) return cached;
-  const map = await ensureIdToShardUrl();
-  if (!map) return { status: "unavailable" };
-  cached = { status: "ready", ids: new Set(map.keys()) };
-  return cached;
+  const index = await ensureFullIndex();
+  if (!index) return { status: "unavailable" };
+  index.membership ??= { status: "ready", ids: new Set(index.urls.keys()) };
+  return index.membership;
 }
 
 /**
@@ -192,19 +199,22 @@ export async function currentUkBaseId(id: string): Promise<string | null> {
   return lookup.status === "resolved" ? lookup.venueId : null;
 }
 
-async function shardHint(manifest: BaseManifest, id: string) {
-  if (fullIndexRequested) return null;
-  if (hints?.manifest !== manifest.text) {
+async function loadShardHints(manifest: BaseManifest) {
+  try {
+    // Unit workers use only explicit fixtures, never a previous local build.
     const file = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_SHARD_HINTS_FILE);
-    const load = fs.readFile(/* turbopackIgnore: true */ file)
-      .then((bytes) => decodeUkBaseShardHints(manifest, bytes))
-      .catch(() => null);
-    hints = { manifest: manifest.text, load };
+    const bytes = process.env.VITEST ? testHints : await fs.readFile(/* turbopackIgnore: true */ file);
+    return bytes && decodeUkBaseShardHints(manifest, bytes);
+  } catch {
+    return null;
   }
-  const pending = hints;
-  const find = await pending.load;
-  if (!find && hints === pending) hints = null;
-  return find?.(id) ?? null;
+}
+
+function readShardHints(manifest: BaseManifest) {
+  if (hints?.manifest !== manifest.text) {
+    hints = { manifest: manifest.text, load: loadShardHints(manifest) };
+  }
+  return hints.load;
 }
 
 function lookupInCell(
@@ -233,23 +243,24 @@ export async function lookupUkBasePub(
   const id = await currentUkBaseId(requestedId);
   if (!id) return { status: "unavailable" };
   if (!isUkBaseId(id) || isVerifiedClosedPub(id, closedOsmRefs)) return { status: "missing" };
-  if (idToShardUrl && !idToShardUrl.has(id)) return { status: "missing" };
+  if (fullIndex.status === "ready" && !fullIndex.urls.has(id)) return { status: "missing" };
   const manifest = await readManifest();
   if (!manifestIsUsable(manifest)) return { status: "unavailable" };
   try {
-    const hint = await shardHint(manifest, id);
-    if (hint) {
-      const shard = manifest.shards[hint.index]!;
-      const pubs = await readShardPubs(shard, manifest.estimateComputedAt, hint.checksum);
+    const table = fullIndex.status === "idle" ? await readShardHints(manifest) : null;
+    const index = table?.find(id);
+    if (table && index != null) {
+      const shard = manifest.shards[index]!;
+      const pubs = await readShardPubs(shard, manifest.estimateComputedAt, table.checksum(index));
       if (!pubs) return { status: "unavailable" };
       const result = lookupInCell(id, pubs, closedOsmRefs);
-      if (result && !fullIndexRequested) return result;
+      if (result && fullIndex.status === "idle") return result;
     }
     // A missing, stale, unreadable or colliding hint cannot prove absence.
     // Only the complete index can distinguish a miss from a failed read.
-    const map = await ensureIdToShardUrl(manifest);
-    if (!map) return { status: "unavailable" };
-    const shardUrl = map.get(id);
+    const complete = await ensureFullIndex(manifest);
+    if (!complete) return { status: "unavailable" };
+    const shardUrl = complete.urls.get(id);
     if (!shardUrl) return { status: "missing" };
     const shard = manifest.shards.find((entry) => entry.url === shardUrl);
     if (!shard) return { status: "unavailable" };
@@ -263,13 +274,14 @@ export async function lookupUkBasePub(
 
 export async function lookupUkBasePubs(ids: readonly string[]): Promise<Map<string, UkBasePubLookupResult>> {
   const result = new Map<string, UkBasePubLookupResult>();
-  const [index, manifest, resolved] = await Promise.all([
-    ensureIdToShardUrl(), readManifest(), Promise.all(ids.map((id) => isUkBaseId(id) ? currentUkBaseId(id) : Promise.resolve(""))),
+  const [complete, manifest, resolved] = await Promise.all([
+    ensureFullIndex(), readManifest(), Promise.all(ids.map((id) => isUkBaseId(id) ? currentUkBaseId(id) : Promise.resolve(""))),
   ]);
-  if (!index || !manifestIsUsable(manifest)) {
+  if (!complete || !manifestIsUsable(manifest)) {
     for (const id of ids) result.set(id, { status: "unavailable" });
     return result;
   }
+  const index = complete.urls;
   const shards = new Map(manifest.shards.map((shard) => [shard.url, shard]));
   const needed = new Set(resolved.flatMap((id) => id && index.has(id) ? [index.get(id)!] : []));
   const bodies = new Map(await Promise.all([...needed].map(async (url) => {
@@ -289,17 +301,15 @@ export async function lookupUkBasePubs(ids: readonly string[]): Promise<Map<stri
   return result;
 }
 
-export function resetUkBaseIndexForTests(): void {
+export function resetUkBaseIndexForTests(fixture: Buffer | null = null): void {
   if (
     process.env.NODE_ENV === "test" ||
     Boolean(process.env.VITEST) ||
     Boolean(process.env.VITEST_WORKER_ID)
   ) {
-    cached = null;
     shardPubCache.clear();
-    idToShardUrl = null;
-    idToShardPending = null;
-    fullIndexRequested = false;
+    fullIndex = { status: "idle" };
+    testHints = fixture;
     hints = null;
   }
 }

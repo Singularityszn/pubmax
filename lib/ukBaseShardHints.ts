@@ -55,7 +55,7 @@ export function decodeUkBaseShardHints(manifest: { text: string; shards: ShardEn
   const cells = manifest.shards.length;
   const start = cells * 4;
   if (payload.length !== start + count * ENTRY_BYTES) return null;
-  return (id: string) => {
+  function find(id: string) {
     const key = fingerprint(id);
     let left = 0;
     let right = count - 1;
@@ -67,10 +67,10 @@ export function decodeUkBaseShardHints(manifest: { text: string; shards: ShardEn
       else if (candidate > key) right = middle - 1;
       else {
         const index = payload.readUInt16LE(offset + 6);
-        if (index >= cells) return null;
-        return { index, checksum: payload.readUInt32LE(index * 4) };
+        return index < cells ? index : null;
       }
     }
     return null;
-  };
+  }
+  return { find, checksum: (index: number) => payload.readUInt32LE(index * 4) };
 }
