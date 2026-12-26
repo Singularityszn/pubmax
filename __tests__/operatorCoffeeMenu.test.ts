@@ -31,6 +31,11 @@ it("keeps the Anchor's two Americano measures distinct", () => {
   ]);
 });
 
+it.each(["Dirty Chai Latte", "Cream Floater Coffee"])("keeps the printed hot drink %s separate from liqueur coffees", (label) => {
+  expect(venueDisplayMenuUpdates([coffee(label)])).toMatchObject([{ drinkName: label }]);
+  expect(venueDisplayMenuUpdates([coffee(label + " with whisky")])).toEqual([]);
+});
+
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
   "Iced Oat Vanilla Latte with rum", "Tiramisu Iced Coffee Liqueur", "Iced Biscoff® Latte Martini",
   "Jimmy's Iced Coffee Original 275ml with vodka",

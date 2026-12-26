@@ -93,3 +93,33 @@ it("keeps a pub's unmeasured prices together after comparable servings in the me
   const map = renderToStaticMarkup(createElement(DrinkMenu, { venueId, venueKind: "pub", venueName: "The Bull", drinks }));
   expect(map.match(/£\d+\.\d\d/g)).toEqual(["£8.00", "£4.00", "£19.00", "£6.00", "£20.00"]);
 });
+
+it("keeps a stated package or an unmeasured price on the menu without inferring a draught pint", () => {
+  const operator = { ...first, priceColumn: undefined };
+  const beer = { ...operator, category: "beer", drinkLabel: "House Special IPA" };
+  const servings = ["Not stated", "2/3", "Pint can", "568ml bottle or can", "Bottle", "440ml"];
+  const rows = parseUkPriceBundleRows([
+    ...servings.map((servingSize) => ({ ...beer, servingSize })),
+    { ...operator, category: "other", drinkLabel: "Aspall Cyder", servingSize: "Bottle" },
+    { ...operator, category: "alcohol-free", drinkLabel: "Guinness 0.0%", servingSize: "440ml Can" },
+    { ...operator, servingSize: "Glass" },
+    { ...operator, servingSize: "Not stated" },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((r) => r.servingSize)).toEqual([...servings, "Bottle", "440ml Can", "Glass", "Not stated"]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.some((row) => isRecordedPintPrice(row) || isBeerPintBundleRow(row))).toBe(false);
+  expect(runtimeBundlePricesForCategory(rows, "beer").listed).toBeNull();
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+});
+
+it("rejects unsupported menu restrictions on a measured pint or undocumented single price", () => {
+  const beer = { ...first, category: "beer", drinkLabel: "House Special IPA", priceColumn: undefined };
+  const unmeasured = { ...beer, servingSize: "Not stated" };
+  expect(parseUkPriceBundleRows([
+    ...["Pint", "568ml", "1pt", "unknown", "", "Draught"].map((servingSize) => ({ ...beer, servingSize })),
+    { ...unmeasured, priceColumn: 1 }, { ...unmeasured, publisher: "" }, { ...unmeasured, sourceUrl: null },
+    { ...unmeasured, lane: "drink-price-update" }, { ...unmeasured, observedAt: "unknown" },
+    { ...unmeasured, lane: "listing-site" },
+  ])).toEqual([]);
+});

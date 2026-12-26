@@ -41,6 +41,7 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
+import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
@@ -522,8 +523,16 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
   // A reviewed menu can print several prices without naming their sizes.
   // Preserve their positions, but never use them as measured pours.
-  if (row.lane === "site-harvest") return isNonEmptyString(row.publisher) &&
-    row.priceColumn !== undefined && hasValidPriceColumn(row);
+  if (row.lane === "site-harvest") {
+    if (!isNonEmptyString(row.publisher)) return false;
+    if (row.priceColumn !== undefined) return hasValidPriceColumn(row);
+    // A single price may give no size. A can or an unlabelled fraction
+    // can retain its printed size without becoming a draught pint.
+    if (row.servingSize === "Not stated") return true;
+    if (row.category === "wine") return row.servingSize === "Glass";
+    return isTapBoardCategory(row.category) && typeof row.servingSize === "string" && !isPintServingField(row.servingSize) &&
+      /^(?:[12]\/3|Bottle|Pint can|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(row.servingSize);
+  }
   if (row.lane !== "listing-site") return false;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
   if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
