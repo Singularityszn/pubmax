@@ -72,6 +72,31 @@ describe("Find our table at its rendered boundary", () => {
     expect(container.textContent).toContain("No table sign is set here.");
   });
 
+  it("expires the full-screen sign, then hides the private stop while a slow poll catches up", async () => {
+    vi.useFakeTimers();
+    const first = answer();
+    first.beacon.expiresAt = new Date(Date.now() + 1_250).toISOString();
+    const poll = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(first)).mockReturnValueOnce(poll.promise));
+    await render();
+    await click("Show table sign full screen");
+
+    await act(() => vi.advanceTimersByTimeAsync(1_249));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(first.beacon.note);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.textContent).not.toContain(first.beacon.note);
+    expect(container.textContent).toContain("No table sign is set here.");
+
+    await act(() => vi.advanceTimersByTimeAsync(35_000 - 1_250));
+    expect(container.textContent).toContain(first.current.venueName);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(container.textContent).not.toContain(first.current.venueName);
+    expect(container.textContent).not.toContain(first.next.venueName);
+    await act(async () => poll.resolve(Response.json(answer())));
+    expect(container.textContent).toContain(first.beacon.note);
+  });
+
   it("clears a sign after an unsuccessful refresh and shows a retry", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(Response.json(answer())).mockResolvedValueOnce(Response.json({ error: "The table sign could not be read." }, { status: 503 }));
     vi.stubGlobal("fetch", fetcher);

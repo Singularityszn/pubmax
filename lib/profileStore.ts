@@ -387,11 +387,17 @@ function cleanPatch(patch: ProfilePatch): ProfilePatch {
   return out;
 }
 
+type ProfileAccess = Pick<ProfileRecord, "handle" | "visibility" | "userId" | "tombstonedAt">;
+
 export type ProfileStore = {
   /** Read a profile by handle, or null when none exists yet. */
   getByHandle(handle: string): Promise<ProfileRecord | null>;
+  /** Internal rows for discovery. Check visibility, withdrawal and blocks before showing a card. */
+  getDiscoveryProfilesByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileRecord>>;
   /** Read a profile by stable id, or null when none exists. */
   getById(id: string): Promise<ProfileRecord | null>;
+  /** Server-only visibility inputs for a list of owners. Never include user ids in a public card. */
+  getAccessByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileAccess>>;
   /**
    * One query: approved owned avatars for linked handles only. Keys are
    * normalised handles; values are public serve paths.
@@ -875,6 +881,16 @@ export const supabaseProfileStore: ProfileStore = {
     return row ? fromRow(row as Record<string, unknown>) : null;
   },
 
+  async getDiscoveryProfilesByHandles(handles) {
+    return readHandleBatches<ProfileRecord>(
+      handles,
+      (keys) => admin().from(TABLE)
+        .select(`${CARD_BATCH_COLUMNS}, visibility, created_at, updated_at`)
+        .in("handle", keys),
+      (profile, into) => into.set(profile.handle, profile),
+    );
+  },
+
   async getById(id) {
     const key = typeof id === "string" ? id.trim() : "";
     if (!key) return null;
@@ -882,6 +898,15 @@ export const supabaseProfileStore: ProfileStore = {
     if (error) throw new Error(error.message);
     const row = (data ?? [])[0];
     return row ? fromRow(row as Record<string, unknown>) : null;
+  },
+
+  async getAccessByHandles(handles) {
+    return readHandleBatches<ProfileAccess>(
+      handles,
+      (keys) => admin().from(TABLE).select("handle, user_id, visibility, tombstoned_at").in("handle", keys),
+      ({ handle, userId, visibility, tombstonedAt }, into) =>
+        into.set(handle, { handle, userId, visibility, tombstonedAt }),
+    );
   },
 
   async getApprovedAvatarUrlsByHandles(handles) {
@@ -1317,6 +1342,15 @@ export const memoryProfileStore: ProfileStore = {
     return memoryProfiles.get(normalizeHandle(handle)) ?? null;
   },
 
+  async getDiscoveryProfilesByHandles(handles) {
+    const out = new Map<string, ProfileRecord>();
+    for (const handle of handles) {
+      const profile = memoryProfiles.get(normalizeHandle(handle));
+      if (profile) out.set(profile.handle, profile);
+    }
+    return out;
+  },
+
   async getById(id) {
     const key = typeof id === "string" ? id.trim() : "";
     if (!key) return null;
@@ -1324,6 +1358,17 @@ export const memoryProfileStore: ProfileStore = {
       if (profile.id === key) return profile;
     }
     return null;
+  },
+
+  async getAccessByHandles(handles) {
+    const out = new Map<string, ProfileAccess>();
+    for (const raw of handles) {
+      const handle = normalizeHandle(raw);
+      // The keyless saved-list store also accepts handles without a profile.
+      const { userId, visibility, tombstonedAt } = (await this.getByHandle(handle)) ?? {};
+      out.set(handle, { handle, userId, visibility, tombstonedAt });
+    }
+    return out;
   },
 
   async getApprovedAvatarUrlsByHandles(handles) {

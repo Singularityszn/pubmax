@@ -391,15 +391,18 @@ export function compareDiaryEntries(a: DiaryEntry, b: DiaryEntry): number {
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
 }
 
+let visitedOnFormatter: Intl.DateTimeFormat | null = null;
+
 /** "Sun, 4 Oct 2026" for a London day key, read as the calendar day it names. */
 export function diaryVisitedOnLabel(visitedOn: string): string {
   const parsed = Date.parse(`${visitedOn}T12:00:00Z`);
   if (!Number.isFinite(parsed)) return visitedOn;
-  return new Intl.DateTimeFormat("en-GB", {
+  visitedOnFormatter ??= new Intl.DateTimeFormat("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(parsed));
+  });
+  return visitedOnFormatter.format(parsed);
 }
