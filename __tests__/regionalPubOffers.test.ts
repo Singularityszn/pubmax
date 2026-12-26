@@ -45,3 +45,17 @@ it("preserves the branch source and any individual link on an unscheduled offer"
   const dessert = untimedBranchOffers("venue-uk-w103463311")?.deals.find((row) => row.title.includes("mini dessert"));
   expect(dessert?.url).toBe("https://www.threebishops.co.uk/food/");
 });
+
+it("updates the two-bottle price in Gateshead without changing the terms of the Leeds offer", () => {
+  const cider = (id: string) => untimedBranchOffers(id)?.deals.filter((d) => d.url?.endsWith("/bottled-cider-offer"));
+  expect(cider("venue-uk-w443962829")).toEqual([{
+    title: "Two bottled ciders for £6.50",
+    terms: "Mix and match. Non-alcoholic options available.",
+    url: "https://www.craftunionpubs.com/pubs/dun-cow-hotel-gateshead/offers/bottled-cider-offer",
+  }]);
+  expect(cider("venue-lds-1japdeo")).toEqual([{
+    title: "Two bottled ciders for £7",
+    terms: "Mix and match.",
+    url: "https://www.craftunionpubs.com/pubs/new-travellers-rest-leeds/offers/bottled-cider-offer",
+  }]);
+});
