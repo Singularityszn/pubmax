@@ -157,8 +157,11 @@ export async function loadPubComparisonCatalogue(ids: readonly string[]): Promis
   return catalogueFor(await readComparisonVenues(ids));
 }
 
-function catalogueFor(venues: readonly PubComparisonVenueInput[]): PubComparisonCatalogue {
-  return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
+function catalogueFor(venues: readonly LocatedVenue[]): PubComparisonCatalogue {
+  const point = venues[0]?.point;
+  return { status: "ready",
+    ...(point && point.every(Number.isFinite) ? { origin: { lat: point[1], lng: point[0] } } : {}),
+    venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
     drinks: comparisonCatalogueDrinks(venues), meetingPoints: venues.every(({ id }) => usesLondonPriceIndex(id))
       ? landmarks.map(({ id, name }) => ({ id, name })) : [],
     coverage: venues.some((venue) => venue.readUnavailable) ? "partial" : "ready" };

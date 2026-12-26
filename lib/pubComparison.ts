@@ -93,6 +93,7 @@ export type NearbyPubComparisonResult = {
 };
 export type PubComparisonCatalogue = {
   status: "ready";
+  origin?: { lat: number; lng: number };
   venues: PubComparisonVenue[];
   drinks: PubComparisonDrink[];
   meetingPoints: { id: string; name: string }[];

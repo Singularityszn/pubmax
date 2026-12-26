@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useComparisonMap } from "@/components/plan/planComparisonMap";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
@@ -284,6 +285,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     venueKey && !initialMenu ? venueKey : null,
   );
   const currentCatalogue = initialMenu ?? catalogue;
+  const form = useComparisonMap(currentCatalogue?.origin);
   const noListedDrinks = currentCatalogue?.drinks.length === 0 && order.length === 0;
   const meetingAvailable = currentCatalogue?.meetingPoints.some((point) => point.id === meetingPointId);
   const request = useMemo<PubComparisonRequest>(() => ({
@@ -441,7 +443,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   return <>
     <ComparisonStartStatus starting={starting} startFailure={startFailure} onRetry={setRetrySeed} />
-    <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
+    <form ref={form} className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
       <PubChooser selected={selected} catalogue={currentCatalogue} request={request} noListedDrinks={noListedDrinks}
         onAdd={(hit) => changeInputs(() => {
           if (selected.length && currencyForVenueId(hit.id) !== currency) {
