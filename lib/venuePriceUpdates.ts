@@ -208,6 +208,6 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
-  if (/^(?:(?:black|white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
+  if (/^(?:(?:black|white|black \/white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }

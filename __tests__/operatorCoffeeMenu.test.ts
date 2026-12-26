@@ -31,6 +31,17 @@ it("keeps the Anchor's two Americano measures distinct", () => {
   ]);
 });
 
+it("keeps both sizes of a combined black and white Americano without treating them as two drinks", () => {
+  const name = "Black /White Americano";
+  const regular = { ...coffee(name, "Regular"), priceGbp: 3 };
+  const large = coffee(name, "Large");
+  const mixed = coffee(name + " with whisky", "Large");
+  expect(venueDisplayMenuUpdates([regular, large, mixed])).toMatchObject([
+    { drinkName: name, servingSize: "Regular", priceGbp: 3 },
+    { drinkName: name, servingSize: "Large", priceGbp: 3.5 },
+  ]);
+});
+
 it.each([
   "Dirty Chai Latte", "Cream Floater Coffee", "Flavoured Latte", "Café Macchiato",
   "Gingerbread cappuccino", "Pumpkin spiced latte", "GINGER & CINNAMON LATTE", "STICKY TOFFEE LATTE",
