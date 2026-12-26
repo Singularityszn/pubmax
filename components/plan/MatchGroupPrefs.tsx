@@ -4,14 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   GROUP_PREF_ATMOSPHERE_CHIPS,
-  GROUP_PREF_BUDGET_BANDS,
+  groupBudgetBands,
+  overlapGroupPrefs,
   type GroupPrefAtmosphereChip,
   type GroupPrefBudgetBand,
-  type GroupPrefsOverlap,
   type MatePreference,
 } from "@/lib/groupPrefs";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import type { PlanStopDTO } from "@/lib/plan";
+import { planCurrency } from "@/lib/planRouteView";
 import { discardBody } from "@/lib/responseBody";
 import FairMeetingOrigins from "@/components/plan/FairMeetingOrigins";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -37,28 +38,13 @@ function operationKey(): string {
   return typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-const EMPTY_OVERLAP: GroupPrefsOverlap = {
-  mateCount: 0,
-  hardConstraints: {
-    budgetBand: null,
-    budgetLabel: null,
-    zeroProofRequired: false,
-    accessibilityRequired: false,
-    weatherShelterRequired: false,
-    sharedAtmosphereChips: [],
-  },
-  softScore: 0,
-  scoreLabel: "No picks yet",
-  summaryLabels: ["waiting on mate picks"],
-  mustHaveLabels: [],
-};
-
 const NO_STOPS: readonly PlanStopDTO[] = [];
 
 export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost, candidateStops = NO_STOPS }: Props) {
   const [draft, setDraft] = useState<DraftPref>({});
   const [prefs, setPrefs] = useState<MatePreference[]>([]);
-  const [overlap, setOverlap] = useState<GroupPrefsOverlap>(EMPTY_OVERLAP);
+  const currency = planCurrency(candidateStops);
+  const overlap = overlapGroupPrefs(prefs, currency);
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const [shared, setShared] = useState(false);
@@ -91,10 +77,9 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
         discardBody(response);
         return;
       }
-      const body = await response.json() as { prefs?: MatePreference[]; overlap?: GroupPrefsOverlap };
+      const body = await response.json() as { prefs?: MatePreference[] };
       if (controller.signal.aborted || refreshRequestRef.current?.generation !== generation) return;
       setPrefs(Array.isArray(body.prefs) ? body.prefs : []);
-      setOverlap(body.overlap && typeof body.overlap === "object" ? body.overlap : EMPTY_OVERLAP);
       const mine = Array.isArray(body.prefs) ? body.prefs.find((pref) => pref.mateId === memberId) : null;
       setShared(Boolean(mine));
     } catch {
@@ -160,14 +145,12 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       });
       const body = await response.json().catch(() => ({})) as {
         pref?: MatePreference;
-        overlap?: GroupPrefsOverlap;
         error?: unknown;
       };
       if (!response.ok) {
         setStatus(errorMessageFrom(body, "Could not share these picks yet."));
         return;
       }
-      if (body.overlap) setOverlap(body.overlap);
       const saved = body.pref;
       if (saved) setPrefs((current) => [...current.filter((pref) => pref.mateId !== saved.mateId), saved]);
       setShared(true);
@@ -193,12 +176,11 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
         method: "DELETE",
         headers: { authorization: `Bearer ${memberToken}` },
       });
-      const body = await response.json().catch(() => ({})) as { overlap?: GroupPrefsOverlap; error?: unknown };
+      const body = await response.json().catch(() => ({})) as { error?: unknown };
       if (!response.ok) {
         setStatus(errorMessageFrom(body, "Could not clear shared picks."));
         return;
       }
-      if (body.overlap) setOverlap(body.overlap);
       setPrefs((current) => current.filter((pref) => pref.mateId !== memberId));
       setShared(false);
       setDraft({});
@@ -236,7 +218,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       <div className="matchGroupPrefs__field">
         <strong>Budget</strong>
         <div className="matchGroupPrefs__chips" role="group" aria-label="Budget preference">
-          {GROUP_PREF_BUDGET_BANDS.map((band) => (
+          {groupBudgetBands(currency).map((band) => (
             <button
               key={band.id}
               type="button"

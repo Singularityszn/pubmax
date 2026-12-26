@@ -12,6 +12,8 @@ import { readNationalPlanPubs } from "@/lib/nationalPlanPubs.server";
 import { listedStopPint } from "@/lib/planStopListedPint.server";
 import { directVenueImageUrl } from "@/lib/venueImages";
 
+export const CANCELLED_INVITE_TITLE = "This plan was cancelled";
+
 export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<InviteStop[]> => {
   const ordered = [...stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX);
   const { pubs } = await readNationalPlanPubs(ordered.map((stop) => stop.venueId));

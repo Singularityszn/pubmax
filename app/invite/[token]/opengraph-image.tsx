@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
-import { buildPlanInviteLinkPreview } from "@/lib/planInvitePreview.server";
+import { buildPlanInviteLinkPreview, CANCELLED_INVITE_TITLE } from "@/lib/planInvitePreview.server";
 import { readPlanCoverBytes } from "@/lib/planCoverStore";
 import { proxiedVenueImageUrlAtWidth } from "@/lib/venueImages";
 import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
@@ -75,9 +75,12 @@ async function loadCard(token: string) {
   try {
     const lookup = await resolvePlanIdByInviteToken(token);
     if (!lookup.ok || !lookup.planId) return genericCard;
-    if ((await readPlanShortlist(lookup.planId)).status !== "missing") return genericCard;
     const result = await planStateResult(lookup.planId);
     if (!result.ok || !result.plan) return genericCard;
+    if (result.plan.plan.status === "abandoned") {
+      return { ...genericCard, preview: { metadataTitle: CANCELLED_INVITE_TITLE, details: null } };
+    }
+    if ((await readPlanShortlist(lookup.planId)).status !== "missing") return genericCard;
     const [preview, cover] = await Promise.all([
       buildPlanInviteLinkPreview(result.plan),
       readPlanCoverBytes(lookup.planId, { inviteToken: token }).catch(() => null),

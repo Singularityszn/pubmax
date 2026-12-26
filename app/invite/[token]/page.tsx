@@ -16,6 +16,7 @@ import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCr
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
+  CANCELLED_INVITE_TITLE,
   loadInviteStops,
 } from "@/lib/planInvitePreview.server";
 
@@ -104,6 +105,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  if (state.plan.status === "abandoned") {
+    return { title: CANCELLED_INVITE_TITLE, description: "There’s no need to reply.", robots: INVITE_ROBOTS };
+  }
   const shortlist = await readInviteShortlist(planId);
   if (shortlist.status !== "missing") {
     const available = shortlist.status === "found" && shortlist.inviteToken === token.toLowerCase()
@@ -140,14 +144,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // ── Empty states ─────────────────────────────────────────────────────────────
-function InviteNotFound({ expired = false }: { expired?: boolean }) {
+function ClosedInvite({ title = "This invite link isn’t valid", message = "Ask the person who sent it for a fresh link." }: {
+  title?: string;
+  message?: string;
+}) {
   return (
     <>
     <SiteNav />
     <main id="main" className="invite invite--empty">
       <div className="invite__emptyCard">
-        <h1 className="invite__emptyTitle">{expired ? "This invite link has expired" : "This invite link isn’t valid"}</h1>
-        <p className="invite__emptyBody">{expired ? "Ask the organiser for a new shortlist." : "Ask the person who sent it for a fresh link."}</p>
+        <h1 className="invite__emptyTitle">{title}</h1>
+        <p className="invite__emptyBody">{message}</p>
         <Link className="invite__primary" href="/map" prefetch={false}>
           Open the map
         </Link>
@@ -176,20 +183,23 @@ export default async function PlanInvitePage({ params }: PageProps) {
 
   const lookup = await readInviteToken(token);
   if (!lookup.ok) return <InviteUnavailable />;
-  if (!lookup.planId) return <InviteNotFound />;
+  if (!lookup.planId) return <ClosedInvite />;
 
   const stateResult = await readInvitePlan(lookup.planId);
   if (!stateResult.ok) return <InviteUnavailable />;
   if (!stateResult.plan) {
-    return (await followCrawl(lookup.planId, token)) === "unavailable" ? <InviteUnavailable /> : <InviteNotFound />;
+    return (await followCrawl(lookup.planId, token)) === "unavailable" ? <InviteUnavailable /> : <ClosedInvite />;
   }
 
   const state = stateResult.plan;
+  if (state.plan.status === "abandoned") {
+    return <ClosedInvite title={CANCELLED_INVITE_TITLE} message="There’s no need to reply." />;
+  }
   const shortlist = await readInviteShortlist(lookup.planId);
   if (shortlist.status === "unavailable") return <InviteUnavailable />;
   if (shortlist.status === "found") {
-    if (shortlist.inviteToken !== token.toLowerCase()) return <InviteNotFound />;
-    if (shortlist.expired) return <InviteNotFound expired />;
+    if (shortlist.inviteToken !== token.toLowerCase()) return <ClosedInvite />;
+    if (shortlist.expired) return <ClosedInvite title="This invite link has expired" message="Ask the organiser for a new shortlist." />;
     return (
       <>
         <SiteNav />
