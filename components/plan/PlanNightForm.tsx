@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { ComparisonMap } from "@/components/plan/planComparisonMap";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import type { PlanNightPlace } from "@/components/map/PlanNightMap";
 import { PLAN_EARLY_PEOPLE_CLASS, PLAN_EARLY_PEOPLE_SCRIPT, PLAN_EARLY_ROW_SCRIPT, takePlanEarlyPeople, takePlanEarlyRow } from "@/components/plan/planEarlyChoice";
@@ -158,6 +159,9 @@ export default function PlanNightForm({
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState<Row | null>(null);
+  const [comparison, setComparison] = useState<PlanNightPlace | null>();
+  const comparing = !editing && comparison !== undefined;
+  const mapPlace = comparing ? comparison : place;
   const [peopleDraft, setPeopleDraft] = useState<number | null>(null);
   const returnTo = useRef<Row | null>(null);
   const focusAfter = useRef<string | null>(null);
@@ -222,9 +226,9 @@ export default function PlanNightForm({
     <div ref={root} className="planNight" suppressHydrationWarning onKeyDown={(event) => {
       if (editing && event.key === "Escape") { event.stopPropagation(); close(); }
     }}>
-      <div className="planNight__map" data-streets={live && londonStreets ? "" : undefined}>
-        {place ? <PlanNightMap place={place} /> : null}
-        {londonStreets && !place ? <a className="planNight__credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> : null}
+      <div className="planNight__map" data-streets={live && londonStreets && !comparing ? "" : undefined}>
+        {mapPlace ? <PlanNightMap place={mapPlace} /> : null}
+        {londonStreets && !comparing && !place ? <a className="planNight__credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> : null}
       </div>
       <IconButton type="button" className="planNight__close" aria-label="Close and go back" onClick={goBack}><X size={20} aria-hidden="true" /></IconButton>
       <section className="planNight__sheet" aria-labelledby="plan-night-title" data-editing={editing ?? undefined}>
@@ -259,7 +263,7 @@ export default function PlanNightForm({
             ))}
           </div>
           <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_ROW_SCRIPT }} />
-          {more}
+          <ComparisonMap value={setComparison}>{more}</ComparisonMap>
         </div>
         <div className="planNight__actions" hidden={editing !== null}>
           {message}

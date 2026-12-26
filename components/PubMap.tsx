@@ -2209,7 +2209,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setSheetSnap("full");
     setSheetDragY(null);
   }, [setSheetDragY, setSheetSnap]);
-
+  const expandBasePub = useCallback(() => setSheetSnap("full"), [setSheetSnap]);
   useLogIntent({
     hasLogIntent: hasReactiveLogIntent,
     hasCategoryPriceIntent,
@@ -2222,7 +2222,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectVenue,
     openComposerForLog,
     basePubOpen,
-    expandBasePrice: () => setSheetSnap("full"),
+    expandBasePrice: expandBasePub,
     setFallbackVisible: setLogIntentFallbackVisible,
   });
 
@@ -3460,8 +3460,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           pub={selectedBasePub} priceRequested={hasCategoryPriceIntent} onPlan={linkedId && desktopSplitListVisible ? () => { toggleBuiltStop(linkedId); return true; } : linkedPlan(linkedId)} inPlan={desktopSplitListVisible ? builtIds.includes(linkedId ?? "") : undefined}
           dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
-          experienceLens={experienceLens}
-          drinkLensCategory={mapDrinkLensCategory}
+          experienceLens={experienceLens} drinkLensCategory={mapDrinkLensCategory}
+          onExpand={expandBasePub}
         />
       );
     }

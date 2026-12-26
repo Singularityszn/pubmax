@@ -8,6 +8,7 @@ import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { haversineKm } from "@/lib/haversine";
 import { readMapSearchIndex } from "@/lib/mapOpeningSearch.server";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
@@ -125,6 +126,7 @@ export async function nearbyComparisonPubs(origin: { id?: string; point: LngLat 
   return [...candidates, ...national].flatMap((lookup) => {
     if (!isComparisonPub(lookup)) return [];
     const { venue } = lookup;
+    if (origin.id && currencyForVenueId(venue.id) !== currencyForVenueId(origin.id)) return [];
     if (excluded.has(venue.id) || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return [];
     const distance = haversineKm(origin.point, [venue.lng, venue.lat]);
     if (distance > RADIUS_KM) return [];

@@ -1,3 +1,4 @@
+.planNight:has(.planMore[open] .pubToolsPage[open]) .planNight__actions { position: static; }
 .pubToolsPage {
   max-width: var(--content-max);
   margin: var(--space-4) auto;
@@ -56,8 +57,11 @@
 .pubComparisonChoices button { white-space: normal; text-align: start; height: auto; }
 .pubComparisonSelected li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--hairline); }
 .pubComparisonSelected span { min-width: 0; overflow-wrap: anywhere; }
+.pubComparisonAmount { margin-inline-start: auto; font-family: var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pubComparisonResult { border-top: 1px solid var(--hairline-strong); padding-block: var(--space-6); }
-.pubComparisonResult h3 { overflow-wrap: anywhere; }
+.pubComparisonResult h3 { margin-block: 0; overflow-wrap: anywhere; }
+.pubComparisonMeta { color: var(--ink-soft); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; }
+.pubComparisonTotal .pubComparisonMeta { display: inline-block; margin-inline-start: var(--space-2); }
 .pubComparisonStartingLabel { margin-block: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 650; }
 .pubComparisonTotal { font-family: var(--font-data); font-size: var(--text-lg); font-weight: 650; }
 .pubComparisonPriceDifference { font-weight: 600; }

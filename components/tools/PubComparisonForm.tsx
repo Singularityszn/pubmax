@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useComparisonMap } from "@/components/plan/planComparisonMap";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
 import { clearComparisonSeed, readComparisonSeed } from "@/lib/pubComparisonSeed";
 import { trackEvent } from "@/lib/analytics";
 import { categoryLabel } from "@/lib/drinks";
+import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   acceptsSecondChoice, comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
@@ -77,11 +79,13 @@ function NearbyResults({ result, budget, busy, compare }: {
     ))}
     {result.venues.length ? <ul className="pubComparisonResultList">{result.venues.map((venue) => <li className="pubComparisonResult" key={venue.id}>
       <h3>{venue.name}</h3>
-      {venue.address ? <p>{venue.address}</p> : null}
-      <p className="pubComparisonTotal">{comparisonMoney(venue.totalPence!)}
-        {result.origin.totalPence !== null ? result.origin.totalPence === venue.totalPence ? " (same total)"
-          : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!))} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
-        {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
+      <p className="pubComparisonMeta">{(venue.distanceKm * 1000).toFixed(0)}&nbsp;m away{venue.address ? ` · ${venue.address}` : ""}</p>
+      <p className="pubComparisonTotal">{comparisonMoney(venue.totalPence!, venue.id)}
+        {result.origin.totalPence !== null ? <span className="pubComparisonMeta">
+          {result.origin.totalPence === venue.totalPence ? "Same total"
+            : `${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!), venue.id)} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"}`}
+        </span> : null}
+      </p>
       {venue.items.filter((item) => item.substituted).map(({ requested, evidence }) => (
         <p key={comparisonDrinkKey(requested)}>Second choice: {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
       ))}
@@ -169,7 +173,8 @@ function ComparisonStartStatus({ starting, startFailure, onRetry }: {
   </>;
 }
 
-function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRemove }: {
+function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAdd, onRemove }: {
+  prices?: PubComparisonSeedResult["prices"];
   selected: SearchHit[];
   catalogue?: PubComparisonCatalogue;
   request: PubComparisonRequest;
@@ -213,26 +218,41 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query, searchCache]);
 
+  const drink = prices && request.order[0];
   return <fieldset disabled={sending}>
-    <legend>Choose two or three pubs</legend>
-    <p>Search UK pubs by name. Add a town to find the right branch.</p>
-    <label htmlFor="comparison-pub-search">Pub name</label>
-    <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
-      onChange={(event) => setQuery(event.target.value)} />
-    {query.trim().length >= 2 ? <div aria-live="polite">
-      {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
-        : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
-          {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
-            disabled={selected.length >= PUB_COMPARISON_MAX_VENUES || selected.some((row) => row.id === hit.id)}
-            onClick={() => { onAdd(hit); setQuery(""); }}>
-            Add {hit.name}{hit.area ? `, ${hit.area}` : ""}
-          </Button></li>)}
-        </ul>}
-    </div> : null}
+    <legend>{drink ? `${drink.drinkLabel} · ${drink.serving}` : "Choose two or three pubs"}</legend>
+    {selected.length < PUB_COMPARISON_MAX_VENUES ? <>
+      {!drink && <p>Search by pub name. Add a town to find the right branch.</p>}
+      <label htmlFor="comparison-pub-search">Pub name</label>
+      <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
+        onChange={(event) => setQuery(event.target.value)} />
+      {query.trim().length >= 2 ? <div aria-live="polite">
+        {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
+          : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
+            {visibleSearch.hits.map((hit) => {
+              const currency = currencyForVenueId(hit.id);
+              const label = hit.area ? `${hit.name}, ${hit.area}` : hit.name;
+              if (selected[0] && currencyForVenueId(selected[0].id) !== currency) {
+                return <li key={hit.id}>{label}
+                  <p className="pubComparisonMeta">Prices in {currency === "EUR" ? "euros" : "pounds"}. Choose pubs that use the same currency.</p>
+                </li>;
+              }
+              return <li key={hit.id}><Button variant="secondary" type="button"
+                disabled={selected.some((row) => row.id === hit.id)}
+                onClick={() => { onAdd(hit); setQuery(""); }}>
+                Add {label}
+              </Button></li>;
+            })}
+          </ul>}
+      </div> : null}
+    </> : null}
     <ul className="pubComparisonSelected" aria-label="Selected pubs">
       {selected.map((hit) => {
         const venue = catalogue?.venues.find((row) => row.id === hit.id);
-        return <li key={hit.id}><span>{venue?.name ?? hit.name}{venue?.address ? `, ${venue.address}` : hit.area ? `, ${hit.area}` : ""}</span>
+        const address = venue?.address || hit.area;
+        const price = prices?.[hit.id];
+        return <li key={hit.id}><span><strong>{venue?.name ?? hit.name}</strong>{address ? <span className="pubComparisonMeta">, {address}</span> : null}</span>
+          {price != null && <strong className="pubComparisonAmount">{comparisonMoney(price, hit.id)}</strong>}
           <Button variant="ghost" type="button" aria-label={`Remove ${venue?.name ?? hit.name}${venue?.address ? `, ${venue.address}` : ""}`}
             onClick={() => onRemove(hit.id)}>Remove</Button>
         </li>;
@@ -263,10 +283,11 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<StartFailure | null>(null);
   const [retrySeed, setRetrySeed] = useState<PubComparisonSeed | null>(null);
-  const [initialMenu, setInitialMenu] = useState<PubComparisonCatalogue | null>(null);
+  const [initialMenu, setInitialMenu] = useState<PubComparisonSeedResult | null>(null);
   const [nearby, setNearby] = useState<{ key: string; value: NearbyPubComparisonResult } | null>(null);
   const [nearbyBusy, setNearbyBusy] = useState(false);
   const [budget, setBudget] = useState("");
+  const currency = selected.length ? currencyForVenueId(selected[0]!.id) : "GBP";
   const [alternative, setAlternative] = useState<{ key: string; value: PubComparisonResponse } | null>(null);
   const submitRef = useRef<AbortController | null>(null);
   const nearbyRef = useRef<AbortController | null>(null);
@@ -279,6 +300,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     venueKey && !initialMenu ? venueKey : null,
   );
   const currentCatalogue = initialMenu ?? catalogue;
+  const form = useComparisonMap(currentCatalogue?.origin);
   const noListedDrinks = currentCatalogue?.drinks.length === 0 && order.length === 0;
   const meetingAvailable = currentCatalogue?.meetingPoints.some((point) => point.id === meetingPointId);
   const request = useMemo<PubComparisonRequest>(() => ({
@@ -287,8 +309,16 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }), [selected, order, meetingPointId, meetingAvailable]);
   const requestKey = JSON.stringify(request);
   const visibleResult = result?.key === requestKey ? result.value : null;
+  const prices = initialMenu?.request.order === order ? initialMenu.prices : undefined;
   const nearbyKey = JSON.stringify({ requestKey, budget });
   const visibleNearby = nearby?.key === nearbyKey ? nearby.value : null;
+
+  useEffect(() => {
+    if (inputsChangedRef.current || window.location.hash !== "#compare-pubs") return;
+    const panel = form.current?.closest("#compare-pubs[open]");
+    // The link opens before the form and the selected menus give the panel its height.
+    if (panel && !panel.closest("details:not([open])")) panel.scrollIntoView({ block: "start" });
+  }, [form, initialMenu]);
 
   useEffect(() => {
     if (!viewedRef.current) { viewedRef.current = true; trackEvent("pub_comparison_viewed"); }
@@ -368,7 +398,8 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     if (!order.length || nearbyBusy || nearbyRef.current) return;
     const amount = budgetInPence(budget);
     if (amount === null) {
-      setError("Enter a budget in pounds and pence."); return;
+      setError(currency === "EUR" ? "Enter a budget in euros and cents." : "Enter a budget in pounds and pence.");
+      return;
     }
     const controller = new AbortController();
     submitRef.current?.abort();
@@ -435,10 +466,17 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   return <>
     <ComparisonStartStatus starting={starting} startFailure={startFailure} onRetry={setRetrySeed} />
-    <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
-      <PubChooser selected={selected} catalogue={currentCatalogue} request={request} noListedDrinks={noListedDrinks}
-        onAdd={(hit) => changeInputs(() => { setInitialMenu(null); setSelected((rows) => [...rows, hit]); })}
-        onRemove={(id) => changeInputs(() => { setInitialMenu(null); setSelected((rows) => rows.filter((row) => row.id !== id)); })} />
+    <form ref={form} className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
+      <PubChooser selected={selected} catalogue={currentCatalogue} request={request} prices={prices} noListedDrinks={noListedDrinks}
+        onAdd={(hit) => changeInputs(() => {
+          setInitialMenu(null);
+          setSelected((rows) => [...rows, hit]);
+        })}
+        onRemove={(id) => changeInputs(() => {
+          if (selected.length === 1) setBudget("");
+          setInitialMenu(null);
+          setSelected((rows) => rows.filter((row) => row.id !== id));
+        })} />
 
       {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
       {selected.length > 0 && !noListedDrinks ? <fieldset disabled={sending}>
@@ -457,7 +495,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
               onClick={() => changeInputs(() => setOrder((lines) => lines.filter((row) => comparisonDrinkKey(row) !== comparisonDrinkKey(line))))}>Remove</Button>
           </li>)}
         </ul>
-        <label htmlFor="comparison-budget">Maximum order total per pub, optional (£)</label>
+        <label htmlFor="comparison-budget">Maximum order total per pub, optional ({currencySymbol(currency)})</label>
         <input id="comparison-budget" type="number" min="0.01" max="10000" step="0.01" value={budget}
           onChange={(event) => changeInputs(() => setBudget(event.target.value))} />
         <p><Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}
