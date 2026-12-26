@@ -87,17 +87,18 @@ export async function comparisonPubs(ids: readonly string[]): Promise<Comparison
   }));
 }
 
-export async function searchComparisonPubs(query: string, limit: number) {
+export async function searchComparisonPubs(query: string, limit: number, scope: "pub-comparison" | "business" = "pub-comparison") {
   const [hits, branches] = await Promise.all([
-    searchCuratedVenues(query, limit * 3, "pub-comparison"), loadComparisonAddresses(),
+    searchCuratedVenues(query, limit * 3, scope === "business" ? "all" : scope), loadComparisonAddresses(),
   ]);
   const curated = hits
     .filter(({ id }) => isCurrentPubId(id))
     .map((hit) => ({ ...hit, area: branches.get(hit.id) || hit.area }));
   const national = searchUkNationalPubs(query, limit * 3, undefined, true);
-  if (national.status !== "ready" && !curated.length) throw new Error("UK pub search unavailable");
+  if (national.status !== "ready" && (scope === "business" || !curated.length)) throw new Error("UK pub search unavailable");
   const seen = new Set(curated.map((hit) => hit.id));
   const lookups = await comparisonPubs(national.hits.map((hit) => hit.id));
+  if (scope === "business" && lookups.some((row) => row.status === "unavailable")) throw new Error("Pub search unavailable");
   const extra = lookups.flatMap((lookup) => {
     if (!isComparisonPub(lookup) || seen.has(lookup.canonicalId)) return [];
     seen.add(lookup.canonicalId);

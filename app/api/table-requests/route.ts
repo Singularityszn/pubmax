@@ -39,6 +39,8 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -88,12 +90,13 @@ function gateRefusal(refusal: Refusal): Response {
     : publicApiErrorFromStatus(body.error, httpStatus, options);
 }
 
-/** The pub the request is for: a curated pub, by its canonical id, with its name. */
+/** Keep the same pub identity for the request, the verified operator and the reply. */
 async function requestedPub(
   venueId: string,
 ): Promise<{ ok: true; venueId: string; name: string } | { ok: false; response: Response }> {
-  const lookup = await lookupCanonicalVenue(venueId);
-  if (lookup.status === "unavailable") {
+  const national = isNationalBaseVenueId(venueId);
+  const lookup = national ? (await comparisonPubs([venueId]))[0] : await lookupCanonicalVenue(venueId);
+  if (!lookup || lookup.status === "unavailable") {
     return {
       ok: false,
       response: publicApiError("The pub list is unavailable right now. Try again shortly.", "STORE_UNAVAILABLE", 503, {
@@ -101,7 +104,8 @@ async function requestedPub(
       }),
     };
   }
-  if (lookup.status !== "found" || lookup.venue.retired || !isPubVenueKind(lookup.venue.kind)) {
+  if (lookup.status !== "found" || lookup.venue.retired || !isPubVenueKind(lookup.venue.kind)
+    || (national && !isComparisonPub(lookup))) {
     return {
       ok: false,
       response: publicApiError("Pick a pub from the map.", "INVALID_TABLE_REQUEST", 400, {
