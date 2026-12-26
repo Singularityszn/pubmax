@@ -244,8 +244,8 @@ if (PREBUILT && (DISPOSABLE_PLAN_DB || E2E_LOGIN || PUBLIC_EVIDENCE_PHASE)) {
 // The build script spawns this argv without a shell, and the webServer command
 // joins it with spaces, so each token stays free of shell syntax.
 // The disposable Supabase runner has already run build:inputs while Supabase started.
-const BUILD_ARGV: readonly [string, ...string[]] = ["node", "scripts/run-with-restored-next-env.mjs",
-  ...(process.env.PUBMAX_BUILD_INPUTS_READY === "1" ? ["sh", "scripts/next-build.sh"] : ["npm", "run", "build"])];
+const BUILD_ARGV = ["node", "scripts/run-with-restored-next-env.mjs", "npm", "run",
+  process.env.PUBMAX_BUILD_INPUTS_READY === "1" ? "build:next" : "build"] as const;
 // Playwright pools API connections across UI steps. Next closes an idle one after
 // five seconds, and a request sent at that moment fails with ECONNRESET. Ten
 // minutes is longer than any journey leaves a connection idle.
