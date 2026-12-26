@@ -31,12 +31,11 @@ function walkingDifferenceCopy(start: PubComparisonResultVenue, difference: numb
   return `This walk takes ${minutes} ${minutes === 1 ? "minute" : "minutes"} ${difference > 0 ? "longer" : "less"} than the walk to ${comparisonPubLabel(start)}.`;
 }
 
-function completePriceCopy(venue: PubComparisonResultVenue, bestTotal: number, bestLabels: string[]): string {
-  if (venue.totalPence === bestTotal) return bestLabels.length > 1
+function completePriceCopy(venue: PubComparisonResultVenue, bestTotal: number, tied: boolean): string {
+  if (venue.totalPence === bestTotal) return tied
     ? "Tied for the lowest complete total."
     : "Lowest complete total.";
-  return `${comparisonMoney(venue.totalPence! - bestTotal, venue.id)} more than the lowest complete total ${bestLabels.length > 1
-    ? `shared by ${joinPubLabels(bestLabels)}` : `at ${joinPubLabels(bestLabels)}`}.`;
+  return `${comparisonMoney(venue.totalPence! - bestTotal, venue.id)} above the lowest complete total.`;
 }
 
 function startingPubCopy(start: PubComparisonResultVenue, bestVenues: PubComparisonResultVenue[], bestTotal: number): string {
@@ -93,7 +92,8 @@ export default function PubComparisonResults({ result }: { result: PubComparison
         <p className="pubComparisonBestTotal">{comparisonMoney(bestTotal, bestVenues[0]!.id)}</p>
         {bestVenues.length > 1
           ? <p>The lowest total is tied at {comparisonMoney(bestTotal, bestVenues[0]!.id)} between {joinPubLabels(bestLabels)}.</p>
-          : <p>At {joinPubLabels(bestLabels)}.</p>}
+          : first?.totalPence == null || first.totalPence === bestTotal
+            ? <p>At {joinPubLabels(bestLabels)}.</p> : null}
         {completeVenues.length > 1 && first ? <p className="pubComparisonPriceDifference">
           {startingPubCopy(first, bestVenues, bestTotal)}
         </p> : completeVenues.length === 1
@@ -112,7 +112,7 @@ export default function PubComparisonResults({ result }: { result: PubComparison
             ? hasKnownPrice ? `Known subtotal ${comparisonMoney(venue.knownSubtotalPence, venue.id)}. Order incomplete.` : "No complete total for this order. Order incomplete."
             : `Order total ${comparisonMoney(venue.totalPence, venue.id)}`}</p>
           {completeVenues.length > 1 && venue.totalPence !== null
-            ? <p className="pubComparisonPriceDifference">{completePriceCopy(venue, bestTotal!, bestLabels)}</p> : null}
+            ? <p className="pubComparisonPriceDifference">{completePriceCopy(venue, bestTotal!, bestVenues.length > 1)}</p> : null}
           <ul className="pubComparisonEvidence">
             {venue.items.map((item, itemIndex) => <li key={itemIndex}>
               <p>{item.requested.quantity} × {item.substituted ? item.evidence?.drinkLabel : item.requested.drinkLabel}, {item.requested.serving}

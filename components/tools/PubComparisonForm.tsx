@@ -78,11 +78,13 @@ function NearbyResults({ result, budget, busy, compare }: {
     ))}
     {result.venues.length ? <ul className="pubComparisonResultList">{result.venues.map((venue) => <li className="pubComparisonResult" key={venue.id}>
       <h3>{venue.name}</h3>
-      {venue.address ? <p>{venue.address}</p> : null}
+      <p className="pubComparisonMeta">{(venue.distanceKm * 1000).toFixed(0)}&nbsp;m away{venue.address ? ` · ${venue.address}` : ""}</p>
       <p className="pubComparisonTotal">{comparisonMoney(venue.totalPence!, venue.id)}
-        {result.origin.totalPence !== null ? result.origin.totalPence === venue.totalPence ? " (same total)"
-          : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!), venue.id)} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
-        {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
+        {result.origin.totalPence !== null ? <span className="pubComparisonMeta">
+          {result.origin.totalPence === venue.totalPence ? "Same total"
+            : `${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!), venue.id)} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"}`}
+        </span> : null}
+      </p>
       {venue.items.filter((item) => item.substituted).map(({ requested, evidence }) => (
         <p key={comparisonDrinkKey(requested)}>Second choice: {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
       ))}
@@ -233,7 +235,8 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
     <ul className="pubComparisonSelected" aria-label="Selected pubs">
       {selected.map((hit) => {
         const venue = catalogue?.venues.find((row) => row.id === hit.id);
-        return <li key={hit.id}><span>{venue?.name ?? hit.name}{venue?.address ? `, ${venue.address}` : hit.area ? `, ${hit.area}` : ""}</span>
+        const address = venue?.address || hit.area;
+        return <li key={hit.id}><span><strong>{venue?.name ?? hit.name}</strong>{address ? <span className="pubComparisonMeta">, {address}</span> : null}</span>
           <Button variant="ghost" type="button" aria-label={`Remove ${venue?.name ?? hit.name}${venue?.address ? `, ${venue.address}` : ""}`}
             onClick={() => onRemove(hit.id)}>Remove</Button>
         </li>;
