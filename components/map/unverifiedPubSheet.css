@@ -108,6 +108,10 @@
   display: none;
 }
 
+.mobileSharedSheet:has(.unverifiedPub) > .mobileSharedSheetHeader {
+  padding-top: var(--space-5);
+}
+
 .mobileSharedSheet .unverifiedPubWithInvite {
   padding: 0 0 var(--space-4);
 }

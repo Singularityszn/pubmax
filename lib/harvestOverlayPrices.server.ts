@@ -11,11 +11,6 @@ import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
 import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
 
-export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) {
-  const updates = venueDisplayMenuUpdates(rows);
-  return newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
-}
-
 export async function readHarvestOverlayPrices(venueId: string) {
   const isBase = isUkBaseId(venueId);
   const isIreland = isIrelandBaseId(venueId);
@@ -38,4 +33,9 @@ export async function readHarvestOverlayPrices(venueId: string) {
     ...(listedPrice ? { listedPrice } : {}),
     ...(drinkMenu.length ? { drinkMenu } : {}),
   };
+}
+
+export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) {
+  const updates = venueDisplayMenuUpdates(rows);
+  return newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
 }
