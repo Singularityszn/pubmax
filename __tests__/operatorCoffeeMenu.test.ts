@@ -135,3 +135,10 @@ it("keeps the Grantham Arms mocktail on its own menu", () => {
   expect(venueDisplayMenuUpdates(others)).toEqual([]);
   expect(venueDisplayMenuUpdates([item]).map((row) => row.drinkName)).toEqual(["COSMOTINI"]);
 });
+
+it("recognises the Pig and Fiddle and Hanging Gate coffee labels without admitting cocktails", () => {
+  const plain = ["Gingerbread Latte", "EXPRESSO COFFEE", "FRESH BREWED COFFEE"];
+  const mixed = ["Gingerbread Latte with rum", "EXPRESSO COFFEE MARTINI", "Whisky and fresh brewed coffee"];
+  const shown = venueDisplayMenuUpdates([...plain, ...mixed].map((name) => coffee(name)));
+  expect(shown.map((row) => row.drinkName)).toEqual(plain);
+});
