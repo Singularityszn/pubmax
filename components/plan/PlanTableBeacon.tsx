@@ -90,11 +90,11 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   const alive = useRef(true);
   const working = useRef(false);
   const edited = useRef(false);
-  const noteInput = useRef<HTMLTextAreaElement>(null);
-  const pausedEdit = useRef<{
+  const pausedFocus = useRef<{
+    id: string;
     arrivalId: string | null;
     routeRevision: number;
-    range: [number, number, "forward" | "backward" | "none"];
+    range?: [number, number, "forward" | "backward" | "none"];
   } | null>(null);
   const generation = useRef(0);
   const inputId = useId();
@@ -106,29 +106,32 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   const view = clock < staleAt ? snapshot : null;
   const beacon = view?.beacon && clock < expiresAt ? view.beacon : null;
 
-  // A stale response removes the private form. Resume only the same edit on the next reply.
+  // Hiding stale private details removes the focused control. Only resume at the same stop.
   useLayoutEffect(() => {
-    const saved = pausedEdit.current;
-    pausedEdit.current = null;
-    const field = noteInput.current;
-    if (!saved || !field || !snapshot || snapshot.arrivalId !== saved.arrivalId ||
+    const saved = pausedFocus.current;
+    pausedFocus.current = null;
+    if (!saved || !snapshot || snapshot.arrivalId !== saved.arrivalId ||
         snapshot.routeRevision !== saved.routeRevision || document.visibilityState === "hidden" ||
         document.activeElement !== document.body) return;
-    field.focus({ preventScroll: true });
-    field.setSelectionRange(...saved.range);
+    const field = document.getElementById(saved.id);
+    field?.focus({ preventScroll: true });
+    if (saved.range && field instanceof HTMLTextAreaElement) field.setSelectionRange(...saved.range);
   }, [snapshot]);
 
   useEffect(() => {
     if (!snapshot) return;
-    const cancelResume = () => { pausedEdit.current = null; };
+    const cancelResume = () => { pausedFocus.current = null; };
     const wakeAt = (deadline: number) => window.setTimeout(() => {
       const now = Math.max(deadline, Date.now());
-      const field = noteInput.current;
-      if (now >= staleAt && field && document.activeElement === field) {
-        pausedEdit.current = {
+      const field = document.activeElement;
+      if (now >= staleAt && field?.id.startsWith(`${inputId}-`)) {
+        pausedFocus.current = {
+          id: field.id,
           arrivalId: snapshot.arrivalId,
           routeRevision: snapshot.routeRevision,
-          range: [field.selectionStart, field.selectionEnd, field.selectionDirection],
+          range: field instanceof HTMLTextAreaElement
+            ? [field.selectionStart, field.selectionEnd, field.selectionDirection]
+            : undefined,
         };
         document.addEventListener("pointerdown", cancelResume, true);
         document.addEventListener("focusin", cancelResume, true);
@@ -144,7 +147,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       document.removeEventListener("pointerdown", cancelResume, true);
       document.removeEventListener("focusin", cancelResume, true);
     };
-  }, [snapshot, receivedAt, staleAt, expiresAt]);
+  }, [snapshot, receivedAt, staleAt, expiresAt, inputId]);
 
   const read = useCallback(async () => {
     if (working.current) return;
@@ -279,7 +282,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
               <span className="tableBeacon__symbol" aria-hidden="true">{chosen.glyph}</span>
               <strong>{chosen.label}</strong>
               {beacon.note ? <p>{beacon.note}</p> : null}
-              <Button variant="secondary" onClick={() => setFullscreen(true)} ref={opener}>Show table sign full screen</Button>
+              <Button id={`${inputId}-open`} variant="secondary" onClick={() => setFullscreen(true)} ref={opener}>Show table sign full screen</Button>
             </div>
           ) : <p>No table sign is set here.</p>}
           {view.canEdit ? (
@@ -289,20 +292,20 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
                 {PLAN_BEACON_SYMBOLS.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}
               </select>
               <label htmlFor={`${inputId}-note`}>Where to find you</label>
-              <textarea ref={noteInput} id={`${inputId}-note`} value={note} maxLength={PLAN_BEACON_NOTE_MAX} onChange={(event) => { edited.current = true; setNote(event.target.value); }} disabled={busy} placeholder="Upstairs, by the window" />
+              <textarea id={`${inputId}-note`} value={note} maxLength={PLAN_BEACON_NOTE_MAX} onChange={(event) => { edited.current = true; setNote(event.target.value); }} disabled={busy} placeholder="Upstairs, by the window" />
               <p className="tableBeacon__privacy">Keep it to the table. Leave out phone numbers and private details.</p>
               <div className="tableBeacon__actions">
-                <Button variant="secondary" type="submit" disabled={busy}>{busy ? "Saving table sign" : "Set table sign"}</Button>
-                {beacon ? <Button variant="ghost" type="button" onClick={() => void mutate("DELETE")} disabled={busy}>Remove table sign</Button> : null}
+                <Button id={`${inputId}-save`} variant="secondary" type="submit" disabled={busy}>{busy ? "Saving table sign" : "Set table sign"}</Button>
+                {beacon ? <Button id={`${inputId}-remove`} variant="ghost" type="button" onClick={() => void mutate("DELETE")} disabled={busy}>Remove table sign</Button> : null}
               </div>
             </form>
           ) : null}
           <div className="tableBeacon__links">
             {isVerifiedClosedVenue(view.current.venueId) ? null : <>
-              <Link<string> href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
-              <Link<string> href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
+              <Link<string> id={`${inputId}-current`} href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
+              <Link<string> id={`${inputId}-price`} href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
             </>}
-            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
+            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> id={`${inputId}-next`} href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}
         </>
