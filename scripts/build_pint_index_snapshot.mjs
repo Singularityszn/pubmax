@@ -9,7 +9,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { boroughNameForPoint, LONDON_BOROUGH_CLASSIFIER_VERSION } from "../lib/londonBoroughPoint.mjs";
-import { LONDON_BOROUGH_NAMES, validatePintIndexSnapshot } from "../lib/pintIndex.ts";
+import { LONDON_BOROUGH_NAMES, pintIndexLeagueFile, validatePintIndexSnapshot } from "../lib/pintIndex.ts";
 import { buildPintIndexSnapshot } from "../lib/pintIndexBuilder.ts";
 import { publicPricedDropsByVenue } from "../lib/publicPintDropPrices.server.ts";
 import { isSupabaseConfigured } from "../lib/supabase.ts";
@@ -25,6 +25,7 @@ import { isVerifiedClosedVenue } from "../lib/verifiedClosedPubs.ts";
 
 const ROOT = process.cwd();
 const SNAPSHOT_PATH = path.join(ROOT, "public/data/pint_index_snapshot.json");
+const LEAGUE_PATH = path.join(ROOT, "data/pint_index_league.json");
 const SLIM_PATH = path.join(ROOT, "public/data/venues_slim.json");
 const BOUNDARIES_PATH = path.join(ROOT, "data/london_boroughs_simplified.json");
 
@@ -131,7 +132,8 @@ async function main() {
     return;
   }
   await writeFile(SNAPSHOT_PATH, `${JSON.stringify(built.snapshot)}\n`, "utf8");
-  console.log(`wrote ${path.relative(ROOT, SNAPSHOT_PATH)}`);
+  await writeFile(LEAGUE_PATH, `${JSON.stringify(pintIndexLeagueFile(built.snapshot))}\n`, "utf8");
+  console.log(`wrote ${path.relative(ROOT, SNAPSHOT_PATH)} and ${path.relative(ROOT, LEAGUE_PATH)}`);
 }
 
 main().catch((error) => {
