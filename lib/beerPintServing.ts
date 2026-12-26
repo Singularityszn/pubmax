@@ -1,4 +1,4 @@
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isBoardBeerPint, isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
@@ -82,7 +82,9 @@ export function beerPintServing(category: unknown, serving: unknown, label: unkn
   const unnamed = label == null || (typeof label === "string" && !label.trim());
   const unrecorded = serving == null || (typeof serving === "string" && (!serving.trim() || serving.trim().toLowerCase() === "unknown"));
   if (unnamed && unrecorded) return allowLegacyUnlabelled && serving == null && category === "beer";
-  if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })) return false;
+  if (category !== "beer") return false;
+  if (isBoardBeerPint(label, serving)) return true;
+  if (!isComparablePintServing({ cheapestPint: label })) return false;
   if (typeof label === "string" && !beerLabel(label)) return false;
   if (serving == null) return true;
   if (typeof serving !== "string") return false;
