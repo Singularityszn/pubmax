@@ -167,12 +167,17 @@ describe("comparison request lifecycle", () => {
     saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
     session.accountRevision++;
     await render();
-    await reply(latest("POST"), { ...catalogue("Guinness"), request: { venueIds: pubs.map(pub => pub.id), order } });
+    await reply(latest("POST"), { ...catalogue("Guinness"), prices: { "venue-a": 605, "venue-b": 700 },
+      request: { venueIds: pubs.map(pub => pub.id), order } });
 
     expect(pending).toHaveLength(1);
     expect(container.querySelector("#comparison-drink")?.textContent).toContain("Guinness");
     expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
+    const selection = container.querySelector('ul[aria-label="Selected pubs"]')!;
+    expect(selection.textContent).toContain("£6.05");
+    expect(selection.textContent).toContain("£7.00");
     await click("Remove");
+    expect(selection.textContent).not.toContain("£");
     expect(latest().url).toContain("venues=venue-b");
     expect(container.querySelector("#comparison-drink")).toBeNull();
   });

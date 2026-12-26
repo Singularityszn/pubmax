@@ -188,7 +188,9 @@ export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<Pu
       if (result.venues[0]?.items[0]?.status === "matched") selected.push(venue);
     }
   }
-  return { ...catalogueFor(selected), request: { venueIds: selected.map((venue) => venue.id), order } };
+  const request = { venueIds: selected.map((venue) => venue.id), order };
+  const prices = chosen ? Object.fromEntries(comparePubOrders(request, selected).venues.map((pub) => [pub.id, pub.totalPence])) : undefined;
+  return { ...catalogueFor(selected), request, prices };
 }
 
 const WALK_UNAVAILABLE: PubComparisonWalk = { status: "unavailable", minutes: null, method: null, timing: null };

@@ -186,6 +186,7 @@ describe("comparison service", () => {
     }] });
     const seed = await loadPubComparisonSeed({ venueId: id!, category: "beer", drinkLabel: "Guinness", serving: "pint" });
     expect(seed.request).toMatchObject({ venueIds: [id, second], order: request.order });
+    expect(seed.prices).toEqual({ [id!]: 880, [second!]: 690 });
     const result = await loadPubComparison(seed.request);
     expect(result.venues.map((venue) => venue.totalPence)).toEqual([880, 690]);
     expect(data.bundle).not.toHaveBeenCalled();
