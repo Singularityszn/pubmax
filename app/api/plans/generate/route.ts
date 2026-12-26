@@ -161,11 +161,10 @@ export async function POST(request: Request): Promise<Response> {
 	} else {
 		const generatedSelection = await selectPlanGenerationCandidates(candidates, context, intake, requestNow);
 		if (!generatedSelection.ok) {
-			// Name the words that refused it, so the reader knows what to drop,
-			// or, under a budget, the cheapest route found and its total.
+			// The area alone cannot explain a shortfall in priced pints.
 			const { mustHaves, cheapestRoute, shorterRoute } = generatedSelection;
 			return publicApiError(
-				planGenerationRefusalMessage(context, planAreaName(area.name, context.areaFocus), mustHaves, cheapestRoute, shorterRoute),
+				beerPriceGap ?? planGenerationRefusalMessage(context, planAreaName(area.name, context.areaFocus), mustHaves, cheapestRoute, shorterRoute),
 				"GROUNDED_CONSTRAINTS_UNSATISFIED",
 				422,
 				{ details: { nightArea: area.slug, availableVenueCount: candidates.length, mustHaves, cheapestRoute, shorterRoute, ...generatedSelection.selection } },
