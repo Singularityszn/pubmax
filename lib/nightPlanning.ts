@@ -1,5 +1,5 @@
 import { planBeerById, planServing, type PlanDrink } from "@/lib/planDrinkServing";
-import { planPriceLimits } from "@/lib/planPriceLimits";
+import { planPriceLimits, withoutPlanBeerNames } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { londonHour } from "@/lib/londonHour";
@@ -172,7 +172,8 @@ function requestedDrinkCategory(category: DrinkCategory | null, zeroProof: boole
   return category;
 }
 
-function inferNightArea(query: string, lower: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
+function inferNightArea(query: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
+  const lower = query.toLocaleLowerCase();
   const areaMatch = AREA_LABELS.find(({ label }) => lower.includes(label.toLocaleLowerCase())) ?? areaFromNamedFocus(query);
   if (areaMatch) reasons.push({ field: "nightArea", evidence: areaMatch.label, explanation: "Matched the requested area." });
   const areaFocus = nightAreaFocusFromQuery(areaMatch?.slug ?? null, query);
@@ -186,7 +187,7 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   const query = cleanText(rawQuery, 500);
   const lower = query.toLocaleLowerCase();
   const reasons: ContextReason[] = [];
-  const area = inferNightArea(query, lower, reasons);
+  const area = inferNightArea(withoutPlanBeerNames(query), reasons);
 
   let daypart = defaultDaypart(now);
   // Explicit clock words win over occasion language. Coffee / catch-up / Spoons

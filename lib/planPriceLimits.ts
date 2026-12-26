@@ -25,6 +25,13 @@ const BEER_NAME = "(?:" + BEERS.flatMap(({ label, aliases }) => [label, ...(alia
   .sort((left, right) => right.length - left.length)
   .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll(" ", "\\s+").replaceAll("'", "['’]"))
   .join("|") + ")";
+const PLAN_BEER = new RegExp(String.raw`\b${BEER_NAME}\b`, "gi");
+
+/** "Camden Hells in Camden" names the area only once. */
+export function withoutPlanBeerNames(text: string): string {
+  return text.replace(PLAN_BEER, " ");
+}
+
 const PRICED_DRINK = String.raw`(?:${DRINK_SUBJECT}|(?:${SERVING_PREFIX})*${BEER_NAME})`;
 const PLAN_DRINK_BEFORE_PRICE = new RegExp(String.raw`\b(${PRICED_DRINK})(?![\p{L}\p{N}_])\s+(?:(?:priced|cost(?:s|ing)?)\s+)?(?:(?:for|at)\s+)?(?:${LIMIT}\s*)?$`, "iu");
 const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:or less|max(?:imum)?|budget)\s+)?(?:(?:for|per|each)\s+)?(${PRICED_DRINK})(?![\p{L}\p{N}_])`, "iu");
