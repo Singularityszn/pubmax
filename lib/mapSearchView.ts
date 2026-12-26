@@ -6,6 +6,7 @@ import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import type { Filters, Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
@@ -55,14 +56,15 @@ function pintLimit(view: MapSearchView): SearchPriceLimit | null {
   return view.drink && view.drink !== "beer" ? null : view.priceLimit;
 }
 
-export function pintBudgetPence(query: string, maxPrice: number): number | null {
+export function pintBudgetPence(query: string, maxPrice: number, scope: "selected" | "base" = "selected"): number | null {
   const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
   const view = readMapSearchView(query);
+  if (scope === "base" && (view.beer || view.style || (view.drink && view.drink !== "beer"))) return chosen;
   return view.style ? chosen : searchBudgetPence(pintLimit(view), chosen);
 }
 
-export function pintBudgetForControls({ query, maxPrice }: Filters): number | null {
-  const pence = pintBudgetPence(query, maxPrice);
+export function pintBudgetForControls({ query, maxPrice }: Filters, scope: "selected" | "base" = "selected"): number | null {
+  const pence = pintBudgetPence(query, maxPrice, scope);
   return pence === null ? null : pence / 100;
 }
 
@@ -99,6 +101,8 @@ export type MapSearchView = {
   style?: string;
   /** The London area a pint question is about. A pub's position puts it there, never its name. */
   area: NightArea | null;
+  /** A London-wide question has no area but still asks for London prices. */
+  priceCity?: "london";
   priceLimit: SearchPriceLimit | null;
 };
 
@@ -125,18 +129,18 @@ function readQuestion(typed: readonly string[], hasAreaOrLimit = false): Questio
 }
 
 /** "guinness in soho", "cheap pint camden": a named beer or pint question, then the London area it is about. */
-function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area">) | null {
+function readAreaQuestion(words: readonly string[], hasLimit: boolean): (Question & Pick<MapSearchView, "area" | "priceCity">) | null {
   for (let split = 1; split < words.length; split += 1) {
     const place = words.slice(split).join(" ");
     const area = LONDON_AREAS.get(place);
     if (area === undefined) continue;
     const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
-    if (asked.length === 0) continue;
-    const question = readQuestion(asked, true);
+    if (!asked.length && !hasLimit) continue;
+    const question = readQuestion(asked.length ? asked : ["pint"], true);
     const asksForPint = asked.some((word) => PINT_WORDS.has(word));
     if (question.nameText) continue;
     if (!question.beer && !question.style && !question.anyPint && !(asksForPint && question.drink === "wine")) continue;
-    return { ...question, nameText: area ? place : "", area };
+    return { ...question, nameText: area ? place : "", area, priceCity: "london" };
   }
   return null;
 }
@@ -151,9 +155,37 @@ export function readMapSearchView(query: string): MapSearchView {
   return {
     text,
     area: null,
-    ...(readAreaQuestion(words) ?? readQuestion(words, gbp > 0)),
+    ...(readAreaQuestion(words, gbp > 0) ?? readQuestion(words, gbp > 0)),
     priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
   };
+}
+
+/** A nearby pint or a pint in the current place can use the map's local prices. */
+export function isLocalPintSearch(view: MapSearchView, place: string | undefined): boolean {
+  if (view.priceCity || view.beer || view.style || (view.drink && view.drink !== "beer")) return false;
+  const name = place && normalizeSearchText(place);
+  const words = view.text ? view.text.split(" ") : [];
+  if (view.text === "near me" || view.text.endsWith(" near me")) {
+    words.splice(-2);
+  } else if (name && (view.text === name || view.text.endsWith(" " + name))) {
+    words.splice(-name.split(" ").length);
+    if (PLACE_JOINS.has(words.at(-1) ?? "")) words.pop();
+  }
+  return words.length ? readQuestion(words).anyPint : view.priceLimit !== null;
+}
+
+/** After a pan the arrival name may be absent. A whole address part can confirm the town. */
+export function localPintSearchRows<T extends { pub: { address: string } }>(
+  view: MapSearchView, place: string | undefined, rows: readonly T[],
+): readonly T[] | null {
+  if (isLocalPintSearch(view, place)) return rows;
+  const words = view.text.split(" ");
+  const join = words.findIndex((word) => PLACE_JOINS.has(word));
+  if (join < 0 || join === words.length - 1) return null;
+  const town = words.slice(join + 1).join(" ");
+  if (!isLocalPintSearch(view, town)) return null;
+  const local = rows.filter(({ pub }) => pub.address.split(",").some((part) => normalizeSearchText(part) === town));
+  return local.length ? local : null;
 }
 
 /** A place on its own matches pub names. Keep the pint question to retain the area. */
@@ -241,6 +273,7 @@ export function mapSearchAnswer(
   const matchIds = new Set<string>();
   const rows: SearchPriceResult[] = [];
   for (const venue of venues) {
+    if (mode !== "name" && isNonPublicVenue(venue)) continue;
     const evidence = mode === "name" ? null : evidenceFor(venue);
     if (cap !== null) {
       if (!evidence || !matchesSearchLimit(evidence.priceGbp, cap)) continue;

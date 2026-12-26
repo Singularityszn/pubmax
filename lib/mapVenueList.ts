@@ -24,7 +24,7 @@ import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import { CITY_PUBS_REACH_KM } from "@/lib/mapPriceAreas";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
@@ -101,6 +101,22 @@ export type UkBasePubListRow = {
   distanceKm?: number;
   pub: UkBasePub;
 };
+
+export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
+  return rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
+}
+
+/** Compare in one currency. A pound limit never qualifies a euro price. */
+export function basePintSearchRows(rows: readonly UkBasePubListRow[], maxPence: number | null) {
+  const euros = onlyEuroPubs(rows);
+  if (euros && maxPence !== null) return [];
+  return rows.flatMap((row) => {
+    if (!euros && row.rankGbp == null) return [];
+    const amount = basePubPint(row.pub)?.[0];
+    if (amount == null || !isPublicRankablePub(row.pub) || (maxPence !== null && amount > maxPence)) return [];
+    return [{ row, amount }];
+  }).sort((a, b) => a.amount - b.amount).slice(0, 6).map(({ row }) => row);
+}
 
 export type UkBasePubListModel = {
   rows: UkBasePubListRow[];
