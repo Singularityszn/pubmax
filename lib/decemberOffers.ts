@@ -1,3 +1,4 @@
+import * as regional from "@/lib/regionalOfferTerms";
 import * as menu from "@/lib/winterMenuTerms";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -237,7 +238,7 @@ export const decemberOffers: PubOffer[] = [
       { days: [4], start: "16:00", end: "23:00" },
       { days: [5], start: "13:00", end: "19:00", title: "Friday beers and frozen cocktails for £5", terms: "Beers and frozen cocktails cost £5 each. Check the selection and measures at the bar.", source: "https://www.thebarrelproject.co.uk/", checkedAt: "2026-12-19T09:10:25.643Z" },
     ],
-    dayDeals: [{ days: [4], title: "Thursday frozen cocktails for £5", terms: "Available all evening. Flavours change regularly. Ask the bar when the offer starts.", source: "https://www.thebarrelproject.co.uk/", checkedAt: "2026-12-19T09:10:25.643Z" }],
+    dayDeals: regional.barrelProjectDays,
     exceptions: holidays,
   },
   {
@@ -598,10 +599,7 @@ export const decemberOffers: PubOffer[] = [
       { days: [0], start: "19:00", end: "20:00", title: "Two Tiempo tequila cocktails for £16.50",
         terms: "Sunday happy hour.", source: "https://www.thedukewanstead.com/home/sunday-happy-hour/" },
     ],
-    dayDeals: [
-      { days: [1], title: "£5 pints", terms: "Monday Club. Craft and cask ales all day.",
-        source: "https://www.thedukewanstead.com/home/monday-club/" },
-    ],
+    dayDeals: regional.dukeWansteadDays,
     exceptions: holidays,
   },
   {

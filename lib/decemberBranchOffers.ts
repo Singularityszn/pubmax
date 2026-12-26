@@ -1,3 +1,4 @@
+import * as regional from "@/lib/regionalOfferTerms";
 import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
@@ -209,7 +210,10 @@ export const decemberBranchOffers: PubOffer[] = [
     source: "https://www.boldprivateer.co.uk/offers",
     title: menu.prosecco17.title, terms: menu.prosecco17.terms,
     windows: [menu.prosecco17, menu.finishWineBottle],
-    dayDeals: [menu.twoCocktails990, menu.twoPitchers1250, menu.twoBombs685, menu.doublePremium250, menu.doubleSpirit200],
+    dayDeals: [
+      menu.twoCocktails990, menu.twoPitchers1250, menu.twoBombs685, menu.doublePremium250, menu.doubleSpirit200,
+      { ...regional.cheapestShotFree, checkedAt: "2026-12-26T02:09:57.448Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -258,18 +262,16 @@ export const decemberBranchOffers: PubOffer[] = [
     dayDeals: [{days: [1, 2, 3, 4, 5, 6, 0], title: "Two cocktails for £10.90 or two pitchers for £13.50", terms: "Venom excluded. During regular service, subject to availability."}, {days: [1, 2, 3, 4, 5, 6, 0], title: "Free hot drink refill", terms: "One refill per day with a Pub Perks card."}],
   },
   {
-    venueId: "venue-uk-w405909904",
-    name: "The Ash",
-    area: "Burton End",
-    town: "Stansted",
-    address: "Bury Lodge Lane, Burton End, Stansted CM24 8UQ",
-    lat: 51.8906618,
-    lng: 0.225477,
-    checkedAt: "2026-12-17T08:34:00.330Z",
-    source: "https://theashpub.com/happy-hour/",
-    title: "20% off everything",
-    terms: "Order and pay during happy hour. One promotion per transaction. Membership discounts do not apply.",
-    windows: [{days: [2, 3, 4], start: "11:00", end: "16:00"}],
+    venueId: "venue-uk-w405909904", name: "The Ash",
+    area: "Stansted", town: "Stansted",
+    address: "Bury Lodge Lane, Burton End, Stansted, Essex, CM24 8UQ",
+    lat: 51.89066, lng: 0.22548,
+    checkedAt: "2026-12-26T04:10:00.535Z",
+    source: "https://theashpub.com/menu/",
+    title: "Full English with tea or coffee for £13.95",
+    terms: "Tea or coffee included.",
+    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "11:00", end: "18:00", dealId: "full-english-with-tea-or-coffee-for-13-95" }],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-n1123948335",
@@ -462,19 +464,20 @@ export const decemberBranchOffers: PubOffer[] = [
     dayDeals: [{days: [0]}],
   },
   {
-    venueId: "venue-uk-w415712940",
-    name: "The Blue Boar Inn",
-    area: "Mancetter",
-    town: "Atherstone",
+    venueId: "venue-uk-w415712940", name: "The Blue Boar Inn",
+    area: "Witherley", town: "Witherley",
     address: "Watling St, Mancetter, Atherstone CV9 1NE",
-    lat: 52.57194,
-    lng: -1.52929,
-    checkedAt: "2026-12-15T20:39:33.100Z",
-    source: "https://blueboarmancetter.co.uk/wp-content/uploads/2026/03/92267-The-Blue-Boar-A3-Main-Menu-april-2026.pdf",
-    title: "Pie and a pint for £13",
-    terms: "Thursdays from 17:30. Ask which drinks qualify and when the offer ends.",
+    lat: 52.57194, lng: -1.52929,
+    checkedAt: "2026-12-26T03:37:34.460Z",
+    source: "https://blueboarmancetter.co.uk/cask-ale-wednesday/",
+    title: "Cask ale pint for £3",
+    terms: "Wednesday evening only. Check start and finish times.",
     windows: [],
-    dayDeals: [{days: [4]}],
+    dayDeals: [
+      { days: [3] },
+      { days: [4], title: "Steak, mushroom and ale pie with a pint for £13", terms: "Choose a pint of beer, 175ml wine or a soft drink.", source: "https://blueboarmancetter.co.uk/thursday-deal-pie-and-a-pint-13/", checkedAt: "2026-12-26T03:37:35.850Z" },
+    ],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-n1687846193",
@@ -718,6 +721,10 @@ export const decemberBranchOffers: PubOffer[] = [
     terms: "Choose Carling, Coors, house wine or a soft drink. The pub does not state the drink size.",
     windows: [
       { days: [1, 2, 3, 4, 5], start: "12:00", end: "15:00" },
+    ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two classic cocktails for £12.50", terms: "Two classic cocktails. Price is for the pair.", source: "https://theblacklionmanchester.co.uk/drinks/", checkedAt: "2026-12-26T02:02:25.961Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two signature cocktails for £15", terms: "Two signature cocktails. Price is for the pair.", source: "https://theblacklionmanchester.co.uk/drinks/", checkedAt: "2026-12-26T02:02:25.961Z" },
     ],
     exceptions: holidays,
   },

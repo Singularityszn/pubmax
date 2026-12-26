@@ -105,6 +105,7 @@ export const winterOperatorDeals: PubOffer[] = [
     dayDeals: [
       { days: [4, 5] },
       { days: [2], title: "The rest of the wine bottle free", terms: "Buy two large glasses of wine on Tuesday and get the rest of the bottle free." },
+      { days: [3], title: "Cruzcampo for £6", terms: "No size specified.", checkedAt: "2026-12-26T01:37:59.981Z" },
     ],
     exceptions: holidays,
   },
@@ -169,7 +170,11 @@ export const winterOperatorDeals: PubOffer[] = [
     checkedAt: "2026-12-19T10:24:56.842Z",
     title: "£5 HITW Lager pints on jam night",
     terms: "During Tuesday’s live band jam from 20:00. Beavertown cans are three for £10 and rum punch is two for one.",
-    windows: [], dayDeals: [{ days: [2] }],
+    windows: [], dayDeals: [
+      { days: [2] },
+      { days: [2], title: "Beavertown · 3 cans for £10", terms: "Tuesday jam night only, from 8pm. No end time supplied.", checkedAt: "2026-12-26T02:07:41.714Z" },
+      { days: [2], title: "Two for one on rum punch", terms: "Tuesday jam night only, from 8pm. No end time supplied.", checkedAt: "2026-12-26T02:07:41.714Z" },
+    ],
     exceptions: holidays,
   },
   {

@@ -1,3 +1,4 @@
+import * as regional from "@/lib/regionalOfferTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 import * as menu from "@/lib/winterMenuTerms";
@@ -245,7 +246,10 @@ export const winterSouthPubMenus: PubOffer[] = [
     source: "https://www.thechequersbarkingside.co.uk/offers",
     title: menu.prosecco17.title, terms: menu.prosecco17.terms,
     windows: [menu.prosecco17, menu.finishWineBottle],
-    dayDeals: [menu.twoCocktails1010, menu.twoPitchers1290, menu.twoBombs735, menu.doublePremium250, menu.doubleSpirit200],
+    dayDeals: [
+      menu.twoCocktails1010, menu.twoPitchers1290, menu.twoBombs735, menu.doublePremium250, menu.doubleSpirit200,
+      { ...regional.cheapestShotFree, checkedAt: "2026-12-26T02:02:01.219Z" },
+    ],
     exceptions: holidays,
   },
   {

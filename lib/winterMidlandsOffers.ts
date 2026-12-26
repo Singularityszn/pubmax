@@ -1,3 +1,4 @@
+import * as regional from "@/lib/regionalOfferTerms";
 import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
@@ -102,6 +103,14 @@ export const winterMidlandsOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...regional.cocktails990, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.pitchers1250, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.bombs685, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.premiumDouble250, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.doubleUp2, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.cheapestShotFree, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
     ],
     exceptions: holidays,
   },
@@ -615,9 +624,18 @@ export const winterMidlandsOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--mount-pleasant--w698235306",
     title: "Fish and chips with a drink for £10.50",
     terms: "Standard portion with a qualifying draught or packaged drink, wine or soft drink.",
-    windows: [],
+    windows: [
+      { days: [4, 5, 6], start: "17:00", end: "20:00", dealId: "l-evento-prosecco-bottle-for-17", title: "L’Evento Prosecco bottle for £17", terms: "Choose regular or rosé.", source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.finishTheBottle, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+    ],
     dayDeals: [
       { days: [5] },
+      { ...regional.cocktails990, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.pitchers1250, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.bombs685, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.premiumDouble250, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.doubleUp2, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.cheapestShotFree, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
     ],
     exceptions: holidays,
   },

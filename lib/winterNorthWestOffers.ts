@@ -466,7 +466,9 @@ export const winterNorthWestOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/north-west/venue/rural-buxton--the-vault--w117991136",
     title: "Pie and a pint for £19.95",
     terms: "Check eligible choices with the venue.",
-    windows: [],
+    windows: [
+      { days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "21:00", dealId: "two-matching-cocktails-for-15", title: "Two matching cocktails for £15", terms: "Excludes Venom.", source: "https://thevaultbuxton.co.uk/wp-content/uploads/2026/04/The-Vault-Drinks-Menu-2026.pdf", checkedAt: "2026-12-26T02:55:37.358Z" },
+    ],
     dayDeals: [
       { days: [3] },
       { days: [5], title: "Burger and a pint for £16.95", terms: "Check eligible choices with the venue." },
