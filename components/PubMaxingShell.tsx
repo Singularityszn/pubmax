@@ -1,7 +1,7 @@
 "use client";
 
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { afterBasemapDrawn, afterPinsVisible } from "@/lib/performanceMarks";
 import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
@@ -13,6 +13,7 @@ import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { readOfferVenueIds } from "@/lib/offerVenueIds";
+import { hasNationalMapTarget } from "@/lib/ukNationalBrowse";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -96,6 +97,8 @@ function persistOnboardingDismissal(): void {
   }
 }
 
+const subscribeNever = () => () => {};
+
 type PubMaxingShellProps = {
   cityId?: CityId;
   boroughBounds?: readonly BoroughBounds[];
@@ -107,6 +110,7 @@ type PubMaxingShellProps = {
   placeArrival?: UkPlaceMapArrival | null;
   /** Explicit UK-wide browse (`/map?uk=1`). Passed to PubMap as nationalBrowse. */
   ukNationalBrowse?: boolean;
+  nationalWalk?: boolean;
   /** The published fare-zone medians (`loadZonePintIndex`), so every surface prints one figure per zone. */
   zonePintIndex?: ZonePintIndex | null;
   /** The London zone comparison for the search guides. */
@@ -121,6 +125,7 @@ export default function PubMaxingShell({
   fairPintPrelude,
   placeArrival = null,
   ukNationalBrowse = false,
+  nationalWalk = false,
   zonePintIndex = null,
   pricesReadLine = null,
   priceTotals = null,
@@ -161,15 +166,17 @@ export default function PubMaxingShell({
 
   // Same name PubMap prints once it mounts, so the held frame and the live map
   // never call the same map two things.
+  // A selection-only link receives the cached document, so its query is available here on the client.
+  const nationalTarget = useSyncExternalStore(subscribeNever, () => hasNationalMapTarget(window.location.search), () => nationalWalk);
   const mapDisplayName = resolveMapDisplayName({
     placeName: placeArrival?.name,
-    ukNationalBrowse,
+    ukNationalBrowse: ukNationalBrowse || nationalTarget,
     cityDisplayName: getCity(cityId).displayName,
   });
 
   return (
     <MapSkeletonCityContext.Provider value={mapDisplayName}>
-      <MapPricesReadContext.Provider value={pricesReadLine}>
+      <MapPricesReadContext.Provider value={nationalTarget ? null : pricesReadLine}>
         <h1 className="sr-only">{mapDisplayName} pub map</h1>
         {fairPintPrelude}
         <BoroughBoundsContext.Provider value={boroughBounds}>

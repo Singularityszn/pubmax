@@ -18,6 +18,7 @@ import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import {
   UK_NATIONAL_BROWSE_COPY,
   UK_NATIONAL_MAP_HREF,
+  hasNationalWalk,
   isUkNationalBrowse,
 } from "@/lib/ukNationalBrowse";
 import { ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
@@ -67,7 +68,17 @@ export async function generateMetadata({
 }: MapArrivalPageProps): Promise<Metadata> {
   const sp = searchParams ? await searchParams : undefined;
   const placeArrival = placeArrivalFor(sp);
-  if (!placeArrival && isUkNationalBrowse(arrivalParams(sp))) {
+  const params = arrivalParams(sp);
+  if (!placeArrival && hasNationalWalk(params)) {
+    const title = "Your pub walk";
+    const description = "Open the stops in order on the UK and Ireland pub map.";
+    return {
+      title, description, alternates: { canonical: "/map" }, robots: { index: false, follow: true },
+      openGraph: { title, description, type: "website" },
+      twitter: { card: "summary", title, description },
+    };
+  }
+  if (!placeArrival && isUkNationalBrowse(params)) {
     const title = UK_NATIONAL_BROWSE_COPY.title;
     const description = UK_NATIONAL_BROWSE_COPY.body;
     return {
@@ -141,10 +152,11 @@ export default async function MapArrivalPage({
   const placeArrival = placeArrivalFor(sp);
   const params = arrivalParams(sp);
   const ukNationalBrowse = !placeArrival && isUkNationalBrowse(params);
-  const sharedWalk = placeArrival || ukNationalBrowse || isDrinkShapeArrival(`?${params}`)
+  const nationalWalk = !placeArrival && hasNationalWalk(params);
+  const sharedWalk = nationalWalk || placeArrival || ukNationalBrowse || isDrinkShapeArrival(`?${params}`)
     ? undefined
     : curatedCrawls.find((crawl) => crawl.walk && crawl.id === params.get("crawl"));
-  if (!sharedWalk?.walk) return MapArrivalShell({ placeArrival, ukNationalBrowse });
+  if (!sharedWalk?.walk) return MapArrivalShell({ placeArrival, ukNationalBrowse, nationalWalk });
   return (
     <>
       <CuratedWalkOpening name={sharedWalk.name} walk={sharedWalk.walk} />
@@ -155,7 +167,8 @@ export default async function MapArrivalPage({
   );
 }
 
-async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
+async function MapArrivalShell({ placeArrival, ukNationalBrowse, nationalWalk = false }: {
+  nationalWalk?: boolean;
   placeArrival: ReturnType<typeof placeArrivalFor>;
   ukNationalBrowse: boolean;
 }) {
@@ -163,7 +176,7 @@ async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
   // London's bundled prices date the London map only: a UK-wide browse or an
   // uncovered place arrival opens somewhere those prices do not describe.
   const pricesReadLine =
-    placeArrival || ukNationalBrowse
+    placeArrival || ukNationalBrowse || nationalWalk
       ? null
       : mapPricesReadLineFor("london", zonePintIndex);
   return (
@@ -172,6 +185,7 @@ async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
         cityId="london"
         placeArrival={placeArrival}
         ukNationalBrowse={ukNationalBrowse}
+        nationalWalk={nationalWalk}
         zonePintIndex={zonePintIndex}
         pricesReadLine={pricesReadLine}
         priceTotals={readUkPriceTotals()}

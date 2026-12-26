@@ -2,6 +2,8 @@
 // Below UK_BASE_MIN_ZOOM the map shows count bubbles, not pubs (payload
 // contract); the banner must say pubs load on zoom, never that the country has none.
 
+import { isNationalPubLinkId } from "@/lib/cityVenueIds";
+
 const UK_NATIONAL_PARAM = "uk";
 const UK_NATIONAL_PARAM_VALUE = "1";
 
@@ -43,10 +45,21 @@ export function hiddenOverviewCopy(hidden: readonly string[]) {
     : { title: "Bars are hidden", body: "Zoom in to see pubs.", action: "Show bars" };
 }
 
+export function hasNationalWalk(params: URLSearchParams): boolean {
+  return params.get("mode") === "build"
+    && (params.get("pubs") ?? "").split(",").some((id) => isNationalPubLinkId(id.trim()));
+}
+
+export function hasNationalMapTarget(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return isNationalPubLinkId(params.get("sel") ?? "") || hasNationalWalk(params);
+}
+
 export function isUkNationalBrowse(search: string | URLSearchParams): boolean {
   const params =
     typeof search === "string"
       ? new URLSearchParams(search.startsWith("?") ? search.slice(1) : search)
       : search;
-  return params.get(UK_NATIONAL_PARAM) === UK_NATIONAL_PARAM_VALUE;
+  // A shared walk needs its own camera fit, even if the sender was browsing the national map.
+  return params.get(UK_NATIONAL_PARAM) === UK_NATIONAL_PARAM_VALUE && !hasNationalWalk(params);
 }
