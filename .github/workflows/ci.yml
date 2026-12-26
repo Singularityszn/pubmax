@@ -331,7 +331,7 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
           PUBMAX_RLS_NO_PG: "1"
-        run: node scripts/verify-changed.mjs --pr-tests
+        run: node scripts/verify-changed.mjs --pr-tests 1/3
 
       # TYPESCRIPT 6 (captain, 2 Nov 2026). It is the bridge compiler Next
       # builds with, over the full tsconfig; `next typegen` writes the route
@@ -364,6 +364,54 @@ jobs:
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
+
+  # The other two shares of a pull request's related tests. A change that
+  # reaches little test time runs in "Review and related tests" alone, and
+  # these runners stop before they install anything.
+  related-tests:
+    name: Related tests (${{ matrix.shard }}/3)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the changed files below.
+          fetch-depth: 2
+
+      - name: Check whether the tests need this runner
+        id: plan
+        run: node scripts/verify-changed.mjs --pr-tests-split | tee -a "$GITHUB_OUTPUT"
+
+      - name: Restore job-local caches
+        if: steps.plan.outputs.split == 'true'
+        uses: ./.github/actions/pubmax-job-local-caches
+
+      - name: Setup Node
+        if: steps.plan.outputs.split == 'true'
+        timeout-minutes: 5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: steps.plan.outputs.split == 'true'
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Run related tests
+        if: steps.plan.outputs.split == 'true'
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          PUBMAX_RLS_NO_PG: "1"
+        run: node scripts/verify-changed.mjs --pr-tests ${{ matrix.shard }}/3
 
   # The unit shards start at once, beside lint and the production build: they
   # build their own slim data and read nothing those jobs make. Each of the
@@ -1339,7 +1387,7 @@ jobs:
   check:
     name: CI check
     if: *report-active
-    needs: [queue-proof, lint-and-types, production-build, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
+    needs: [queue-proof, lint-and-types, production-build, related-tests, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
@@ -1370,13 +1418,14 @@ jobs:
             { echo "::error::main does not require the merge queue and its four checks, so nothing would run the full suite before a merge. Restore the ruleset, then re-run this job."; exit 1; }
 
       # A skip is valid on a PR. The queue must run every job except the
-      # lookup that checks whether the commit already went through it.
+      # lookup that checks whether the commit already went through it and the
+      # related tests, whose files are all in the unit shards.
       - name: Reject skipped merge checks
         if: ${{ always() && github.event_name == 'merge_group' }}
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          jq -e 'del(."queue-proof") | all(.[]; .result != "skipped")' <<< "$NEEDS" ||
+          jq -e 'del(."queue-proof", ."related-tests") | all(.[]; .result != "skipped")' <<< "$NEEDS" ||
             { echo "::error::The merge queue must run every check."; exit 1; }
 
       - name: Fail when a needed job failed or was cancelled

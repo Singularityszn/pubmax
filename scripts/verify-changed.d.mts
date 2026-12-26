@@ -24,7 +24,6 @@ export declare function importGraphs(
   files: readonly string[],
   readText: (path: string) => string,
   resolverCandidates?: readonly string[],
-  includeRuntime?: boolean,
 ): { importers: Map<string, Set<string>>; runtimeImporters: Map<string, Set<string>> };
 
 export declare function testCandidates(
