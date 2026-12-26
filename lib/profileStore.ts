@@ -390,6 +390,8 @@ function cleanPatch(patch: ProfilePatch): ProfilePatch {
 export type ProfileStore = {
   /** Read a profile by handle, or null when none exists yet. */
   getByHandle(handle: string): Promise<ProfileRecord | null>;
+  /** Internal rows for discovery. Check visibility, withdrawal and blocks before showing a card. */
+  getDiscoveryProfilesByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileRecord>>;
   /** Read a profile by stable id, or null when none exists. */
   getById(id: string): Promise<ProfileRecord | null>;
   /**
@@ -875,6 +877,16 @@ export const supabaseProfileStore: ProfileStore = {
     return row ? fromRow(row as Record<string, unknown>) : null;
   },
 
+  async getDiscoveryProfilesByHandles(handles) {
+    return readHandleBatches<ProfileRecord>(
+      handles,
+      (keys) => admin().from(TABLE)
+        .select(`${CARD_BATCH_COLUMNS}, visibility, created_at, updated_at`)
+        .in("handle", keys),
+      (profile, into) => into.set(profile.handle, profile),
+    );
+  },
+
   async getById(id) {
     const key = typeof id === "string" ? id.trim() : "";
     if (!key) return null;
@@ -1315,6 +1327,15 @@ export function renameMemoryOwnedProfile(profileId: string, userId: string, hand
 export const memoryProfileStore: ProfileStore = {
   async getByHandle(handle) {
     return memoryProfiles.get(normalizeHandle(handle)) ?? null;
+  },
+
+  async getDiscoveryProfilesByHandles(handles) {
+    const out = new Map<string, ProfileRecord>();
+    for (const handle of handles) {
+      const profile = memoryProfiles.get(normalizeHandle(handle));
+      if (profile) out.set(profile.handle, profile);
+    }
+    return out;
   },
 
   async getById(id) {
