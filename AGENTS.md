@@ -74,6 +74,9 @@ of these applied:
 - Before you push, run `npm run verify:no-mistakes:changed`: the lint, typecheck and tests that your change reaches.
 - Do not run `npm run verify` or the full suite locally unless asked. CI owns it, and a merge needs CI green on
   the latest commit.
+- Run a command that takes over a minute in the background and do other work. The harness tells you when it ends.
+  Do not poll its log with `sleep`: a crashed command never prints the line you wait for. Do not `sleep` for CI
+  either. Use the pull request watch when the harness has one.
 - A red check is fixed at its source. Rerunning a red job does not fix a flaky test. Fix a flaky test without
   test-runner retries or skips. If the fix is outside your task, file it with the evidence and tell Firstmate.
 
