@@ -12,16 +12,14 @@
 // ANSWER, and the row renders nothing. Only a read we could not run degrades.
 
 import { publicApiError } from "@/lib/apiError";
-import { isLimited } from "@/lib/pintDrops";
+import { isRateLimited } from "@/lib/pintDrops";
 import { spoonsValueRowFor } from "@/lib/spoonsValue.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 export async function GET(request: Request): Promise<Response> {
-  const ipHash = hashIp(clientIp(request));
-  if (
-    (await isLimited(`spoons-value:${ipHash}`, `spoons-value:${ipHash}`, 120, undefined, { read: true })) ||
-    (await isLimited("spoons-value:global", "spoons-value:global", 1200, undefined, { read: true }))
-  ) {
+  // Per instance on purpose: this answer is bundled data, so a database limiter
+  // would cost more than the read it guards.
+  if (isRateLimited(`spoons-value:${hashIp(clientIp(request))}`, Date.now(), 120, 60_000)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
     });
