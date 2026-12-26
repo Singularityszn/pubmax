@@ -33,11 +33,15 @@ export async function loadTodayWhatsOnAnswer(
 }
 
 /** Out events for tonight, or for a coming day, fail-soft like the /api/out route. */
-export async function loadTodayOutAnswer(now: number, day: OutDay = "today"): Promise<TonightOutAnswer> {
+export async function loadTodayOutAnswer(
+  now: number,
+  day: OutDay = "today",
+  options: { liveDeadlineMs?: number } = {},
+): Promise<TonightOutAnswer> {
   try {
     const body = await buildOutResponse(
       { city: "london", day, audience: "vibes" },
-      { now },
+      { now, ...options },
     );
     return { body, failed: false, pending: false };
   } catch (err) {

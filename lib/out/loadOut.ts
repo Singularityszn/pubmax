@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
 import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.mjs";
@@ -7,6 +8,7 @@ import type { EventsProvider } from "@/lib/events/provider";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
 import { compareListingStartState } from "@/lib/listingTiming";
+import { isTonightCheckedRow } from "@/lib/tonightOutListings";
 import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
 import { outSourceAttribution } from "@/lib/out/attribution";
@@ -57,6 +59,11 @@ export type BuildOutResponseOpts = {
    * turns a listings answer into a platform error.
    */
   loadVenueMatchIndex?: (city: OutCity) => Promise<OutVenueMatchIndex | null>;
+  /**
+   * How long the live lanes may hold up an answer the stored listings can give
+   * alone. Absent means the answer waits for every lane.
+   */
+  liveDeadlineMs?: number;
 };
 
 // The cron refreshes every map city into the durable store, and each city
@@ -281,6 +288,25 @@ function unmatchedNoticeMetadata(rows: readonly WhatsOnRow[]): {
   return { places, placeCount: placeKeys.size, sources };
 }
 
+/** The live answer, or null when the deadline passed first. A lapsed read runs on. */
+async function withinLiveDeadline<T>(live: Promise<T>, remainingMs: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lapse = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, Math.max(0, remainingMs), null);
+  });
+  const answer = await Promise.race([live, lapse]).finally(() => clearTimeout(timer));
+  if (answer === null) {
+    try {
+      // The platform can freeze the function once the page is sent. The read
+      // must finish to fill the provider's memo for the next reader.
+      after(live);
+    } catch {
+      /* No request scope to hang it on; the read above still runs. */
+    }
+  }
+  return answer;
+}
+
 export async function buildOutResponse(
   query: OutQuery,
   opts: BuildOutResponseOpts = {},
@@ -302,15 +328,21 @@ export async function buildOutResponse(
   };
 
   const window = outDayWindow(query.day, now);
+  const servable = (rows: WhatsOnRow[]) =>
+    filterNotPast(rows, now).filter((row) =>
+      rowOverlapsWindow(row, window, query.day) &&
+      (query.audience !== "vibes" || isVibesListingForTonight(row)),
+    );
 
   // The stored listings and every live lane are asked AT ONCE. Each lane
   // carries its own request timeout, so a sequential walk spends them one after
   // another: two slow upstreams cost more than the function's whole budget and
   // the reader gets a platform error instead of the honest degraded body this
   // status design exists to produce.
-  const [served, ...settled] = await Promise.all([
-    readBaseline(),
-    ...liveProviders.map(
+  const startedAt = Date.now();
+  const stored = readBaseline();
+  const live = Promise.all(
+    liveProviders.map(
       async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[] }> => {
         if (!provider.isConfigured()) {
           return {
@@ -343,7 +375,20 @@ export async function buildOutResponse(
         }
       },
     ),
-  ]);
+  );
+
+  const served = await stored;
+  // The stored rows can answer alone only when the read ran and holds a listing
+  // for this window that the page will still show.
+  const deadlineMs = opts.liveDeadlineMs;
+  const answered =
+    deadlineMs !== undefined &&
+    served.readStatus === "ready" &&
+    servable(served.rows).some((row) => isTonightCheckedRow(row, now))
+      ? await withinLiveDeadline(live, startedAt + deadlineMs - Date.now())
+      : await live;
+  // A lane nobody waited for has not failed, so it is not reported at all.
+  const settled = answered ?? [];
 
   const baseline = served.rows;
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
@@ -357,10 +402,7 @@ export async function buildOutResponse(
 
   const liveRowKeys = new Set(liveRows.map(dedupeKey));
   const folded = dedupeRows(foldBySourceId([...baseline, ...liveRows]));
-  const inWindow = filterNotPast(folded, now).filter((row) =>
-    rowOverlapsWindow(row, window, query.day) &&
-    (query.audience !== "vibes" || isVibesListingForTonight(row)),
-  );
+  const inWindow = servable(folded);
 
   // Match after the window filter and before the cap. An unlocated pub needs
   // the city index before we can admit its listing.
@@ -425,7 +467,9 @@ export async function buildOutResponse(
     day: query.day,
     baselineRows: baseline.length,
     liveRows: liveRows.length,
-    providers: reports.map((report) => `${report.name}:${report.status}:${report.rows}`),
+    providers: answered
+      ? reports.map((report) => `${report.name}:${report.status}:${report.rows}`)
+      : liveProviders.map((provider) => `${provider.name}:not-waited:0`),
     folded: folded.length,
     inWindow: inWindow.length,
     geographyExcluded: matchedRowCount - matchedRows.length,
