@@ -14,7 +14,7 @@ type RouteActionsProps = {
   pace: RoutePace;
   setPace: (pace: RoutePace) => void;
   routeMapped: boolean;
-  cityDisplayName: string;
+  cityDisplayName: string | null;
   originDistanceKm?: number | null;
   onMapRoute: () => void;
   onHideRoute: () => void;
@@ -96,7 +96,7 @@ export default function RouteActions({
       {route.length >= 2 ? (
         <div className={routeMapped ? "routeMapPrompt active" : "routeMapPrompt"}>
           <div>
-            <strong>{routeMapped ? `Mapped on ${cityDisplayName}` : "Map this plan?"}</strong>
+            <strong>{!routeMapped ? "Map this plan?" : cityDisplayName ? `Mapped on ${cityDisplayName}` : "Route on the map"}</strong>
             <span>
               {legSummary.totalMinutes} min {pace === "run" ? "run" : "walk"}, {legSummary.totalKm.toFixed(1)} km{" "}
               {routeTotalBasisLabel(legSummary)}.

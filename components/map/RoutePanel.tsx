@@ -92,7 +92,7 @@ type RoutePanelProps = {
   onReverseRoute?: () => void;
   children?: React.ReactNode;
   /** City display name for map-route chrome (defaults to London). */
-  cityDisplayName?: string;
+  cityDisplayName?: string | null;
   /** Active map city — drives share / log deep-links off London. */
   cityId?: CityId;
   /** Optional POI path; null skips London POI fetch for non-London cities. */
