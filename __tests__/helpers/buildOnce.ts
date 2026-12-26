@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { fileState } from "@/scripts/lib/fileState.mjs";
@@ -21,6 +21,21 @@ function outputStates(outputs: string[]): States {
       const child = path.join(file, name);
       return [child, fileState(child)];
     });
+  });
+}
+
+/** Another run in this checkout is building: its late write could land on the output that this run records. */
+function anotherBuild(directory: string, record: string): boolean {
+  return readdirSync(directory).some((name) => {
+    const [, pid] = name.startsWith(`${record}.`) ? (/\.(\d+)\.inputs$/.exec(name) ?? []) : [];
+    if (!pid || Number(pid) === process.pid) return false;
+    try {
+      process.kill(Number(pid), 0);
+      return true;
+    } catch {
+      rmSync(path.join(directory, name), { force: true });
+      return false;
+    }
   });
 }
 
@@ -52,12 +67,15 @@ export function buildOnce(args: string[], outputs: string[], env: { [name: strin
 
   mkdirSync(directory, { recursive: true });
   const report = `${file}.${process.pid}.inputs`;
+  writeFileSync(report, "[]");
   try {
+    const shared = anotherBuild(directory, path.basename(file));
     execFileSync(process.execPath, ["--import", "./scripts/lib/traceInputs.mjs", ...args], {
       cwd: root,
       env: { ...childEnv, PUBMAX_TRACE_INPUTS: report },
       stdio: "pipe",
     });
+    if (shared) return;
     const written = outputs.map((output) => path.resolve(output));
     const inputs = (JSON.parse(readFileSync(report, "utf8")) as States)
       .filter(([input]) => !written.some((output) => input === output || input.startsWith(output + path.sep)));
