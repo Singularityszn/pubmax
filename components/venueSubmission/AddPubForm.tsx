@@ -18,6 +18,8 @@ import { useContributionGate } from "@/components/identity/ContributionGateDialo
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import { Button } from "@/components/ui/button";
 import { sameAccountAuth, accountComposerAuth, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
+import { currencySymbol, type PriceCurrency } from "@/lib/formatGbp";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
 import { categoryLabel } from "@/lib/drinks";
 import { DEFAULT_DRINK_MEASURE, DRINK_MEASURES, DRINK_MEASURE_LABEL } from "@/lib/drinkMeasure";
 import { PHOTO_PICK_MAX_BYTES, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
@@ -41,6 +43,7 @@ import {
 import {
   listMyAddedPubs,
   postAddPub,
+  submissionInput,
   uploadMenuFile,
   type AddPubDraft,
 } from "./addPubClient";
@@ -56,7 +59,7 @@ type Sent = {
 };
 
 // The measure starts at the vocabulary's own default, and the row's chooser asks for it.
-const EMPTY_PRICE: PriceRow = { drinkCategory: "beer", drinkName: "", priceGbp: "", measure: DEFAULT_DRINK_MEASURE };
+const EMPTY_PRICE: PriceRow = { drinkCategory: "beer", drinkName: "", amount: "", measure: DEFAULT_DRINK_MEASURE };
 
 function emptyDraft(name: string): AddPubDraft {
   return { name, address: "", postcode: "", website: "", menuUrl: "", openingHours: "", note: "", prices: [] };
@@ -72,6 +75,8 @@ export default function AddPubForm({
   const { user, session, rejectedContributionAuth } = useAuth();
   const { requestContribution, contributionGateDialog } = useContributionGate();
   const [draft, setDraft] = useState<AddPubDraft>(() => emptyDraft(initialName));
+  const [chosenCurrency, setChosenCurrency] = useState<PriceCurrency | null>(null);
+  const currency = chosenCurrency ?? (pubPostalCode(draft.postcode)?.country === "ie" ? "EUR" : "GBP");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [matches, setMatches] = useState<ExistingVenueMatch[] | null>(null);
@@ -80,11 +85,14 @@ export default function AddPubForm({
   const composerAuth = accountComposerAuth(user?.id ?? null, session, rejectedContributionAuth);
 
   function update<K extends keyof AddPubDraft>(key: K, value: AddPubDraft[K]) {
+    if (key === "postcode" && !draft.prices.some((price) => price.amount.trim())) setChosenCurrency(null);
     setDraft((current) => ({ ...current, [key]: value }));
     if (matches) setMatches(null);
   }
 
   function updatePrice(index: number, patch: Partial<PriceRow>) {
+    // A later address edit must not relabel a price the person has already typed.
+    if (patch.amount?.trim()) setChosenCurrency(currency);
     setDraft((current) => ({
       ...current,
       prices: current.prices.map((row, i) => (i === index ? { ...row, ...patch } : row)),
@@ -115,7 +123,7 @@ export default function AddPubForm({
   async function send(auth: AccountAuthSnapshot, confirmNew: boolean) {
     setSending(true);
     try {
-      const result = await postAddPub(draft, auth, confirmNew);
+      const result = await postAddPub(submissionInput(draft, currency), auth, confirmNew);
       if (!result.ok) {
         if (result.kind === "matches") {
           setMatches(result.matches);
@@ -134,6 +142,7 @@ export default function AddPubForm({
       const added = await listMyAddedPubs(auth);
       setSent({ submission: result.submission, fileErrors, added });
       setDraft(emptyDraft(""));
+      setChosenCurrency(null);
       setFiles([]);
       setMatches(null);
     } finally {
@@ -144,7 +153,7 @@ export default function AddPubForm({
   async function submit(confirmNew: boolean) {
     setError(null);
     // The same validator the route runs, for an answer before the network.
-    const checked = validateVenueSubmission(composerAuth?.userId ?? "", draft);
+    const checked = validateVenueSubmission(composerAuth?.userId ?? "", submissionInput(draft, currency));
     if (!checked.ok) {
       setError(checked.error);
       return;
@@ -223,7 +232,7 @@ export default function AddPubForm({
           />
         </label>
         <label className="addPubField addPubField--short">
-          <span>Postcode</span>
+          <span>Postcode or Eircode</span>
           <input
             value={draft.postcode}
             onChange={(event) => update("postcode", event.target.value)}
@@ -293,6 +302,18 @@ export default function AddPubForm({
       <fieldset className="addPubFieldset" disabled={sending}>
         <legend className="addPubSectionTitle">Prices you saw</legend>
         <p className="addPubHint">Only figures you saw yourself. We check each one before it shows anywhere.</p>
+        {draft.prices.length > 0 ? (
+          <label className="addPubField addPubField--short">
+            <span>Currency</span>
+            <select value={currency} onChange={(event) => {
+              setChosenCurrency(event.target.value === "EUR" ? "EUR" : "GBP");
+              setError(null);
+            }}>
+              <option value="GBP">Pounds (£)</option>
+              <option value="EUR">Euros (€)</option>
+            </select>
+          </label>
+        ) : null}
         {draft.prices.map((row, index) => (
           <div key={index} className="addPubPriceRow" data-testid="add-pub-price-row">
             <label className="addPubField">
@@ -313,10 +334,10 @@ export default function AddPubForm({
               />
             </label>
             <label className="addPubField addPubField--short">
-              <span>Price (£)</span>
+              <span>Price ({currencySymbol(currency)})</span>
               <input
-                value={row.priceGbp}
-                onChange={(event) => updatePrice(index, { priceGbp: event.target.value })}
+                value={row.amount}
+                onChange={(event) => updatePrice(index, { amount: event.target.value })}
                 inputMode="decimal"
                 placeholder="5.20"
               />

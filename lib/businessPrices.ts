@@ -20,7 +20,7 @@ export function drinkField(name: string, serving: string | null | undefined): st
 
 /** A bare number uses the pub's currency. An explicit symbol has to match. */
 export function readTypedPrice(value: string, currency: PriceCurrency): number | null {
-  const text = value.trim();
+  const text = value.trim().replace(",", ".");
   const typed = text.startsWith(currencySymbol(currency)) ? text.slice(1).trimStart() : text;
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(typed)) return null;
   const price = Number(typed);

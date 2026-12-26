@@ -150,10 +150,6 @@ export async function POST(request: Request): Promise<Response> {
     const input = fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
     const result = validateOperatorProposal(input, identity.id);
     if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
-    if (result.fields.type === "correction" && /^[£€]\s*[\d.]+$/.test(result.fields.payload.body ?? "")
-      && correctionPrice(result.fields.payload, venueId) === null) {
-      return publicApiError("Use the pub’s currency for this price.", "INVALID_PROPOSAL", 400);
-    }
     if (fixture) result.fields.payload.screening = fixture.key;
     const proposal = await operatorProposalsStore().create(result.fields);
     return jsonNoStore({ proposal }, { status: 201 });

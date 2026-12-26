@@ -9,6 +9,7 @@ import {
   readContributionGateStatus,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import type { ExistingVenueMatch, VenueSubmissionOwnerDTO } from "@/lib/venueSubmissions";
 
 export type AddPubDraft = {
@@ -19,8 +20,18 @@ export type AddPubDraft = {
   menuUrl: string;
   openingHours: string;
   note: string;
-  prices: { drinkCategory: string; drinkName: string; priceGbp: string; measure: string }[];
+  prices: { drinkCategory: string; drinkName: string; amount: string; measure: string }[];
 };
+
+export function submissionInput({ prices, ...pub }: AddPubDraft, currency: PriceCurrency) {
+  return {
+    ...pub,
+    prices: prices.map(({ amount, ...drink }) => ({
+      ...drink,
+      ...(currency === "EUR" ? { priceEur: amount } : { priceGbp: amount }),
+    })),
+  };
+}
 
 export type AddPubResult =
   | { ok: true; submission: VenueSubmissionOwnerDTO }
@@ -49,7 +60,7 @@ function readMatches(value: unknown): ExistingVenueMatch[] {
 }
 
 export async function postAddPub(
-  draft: AddPubDraft,
+  draft: ReturnType<typeof submissionInput>,
   auth: AccountAuthSnapshot,
   confirmNew: boolean,
 ): Promise<AddPubResult> {

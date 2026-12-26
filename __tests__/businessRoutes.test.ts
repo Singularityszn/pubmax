@@ -220,6 +220,7 @@ describe("Prices a pub sends", () => {
     state.caller = "alice";
     expect((await prices()).drinks).toContainEqual({ field, price: 8.63 });
     expect(readTypedPrice("€6.20", "EUR")).toBe(6.2);
+    expect(readTypedPrice("€6,20", "EUR")).toBe(6.2);
     expect(readTypedPrice("£6.20", "EUR")).toBeNull();
     expect(readTypedPrice("€6.20", "GBP")).toBeNull();
     expect((await send("£6.20")).status).toBe(400);
