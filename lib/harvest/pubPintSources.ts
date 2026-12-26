@@ -99,4 +99,20 @@ export const pubPintSources: readonly HarvestSource[] = [
     },
     notes: "Keep the age of each named drink separate from a single-report pint headline. Exclude aggregates and prices in other currencies.",
   },
+  {
+    id: "out-in-chester",
+    label: "Out In Chester",
+    url: "https://outinchester.com/prices",
+    publicListingPath: /^\/(?:prices|venues\/[a-z0-9]+(?:-[a-z0-9]+)*)$/,
+    kind: "price-listing",
+    firstParty: false,
+    crawlDelaySeconds: 4,
+    nonFirstPartyException: "The owner approved automated collection and commercial reuse of public UK price listings. Only the public price index and individual venue prices are in scope. Exclude accounts, profiles, photographs, comments and reviews.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-26",
+      evidence: "Owner authorisation for public UK pub prices. The live robots file permitted /prices. Check each venue route separately and stop on any denial.",
+    },
+    notes: "Retain the read date for undated menu photos. Only fill gaps. Exclude offers and require an explicit pint for beer comparisons.",
+  },
 ];

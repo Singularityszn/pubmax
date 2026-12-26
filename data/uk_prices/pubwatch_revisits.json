@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T19:21:30.787Z",
+  "readAt": "2026-12-26T00:36:33.463Z",
   "counts": {
-    "pagesRead": 527,
-    "pricedPages": 527,
+    "pagesRead": 538,
+    "pricedPages": 531,
     "droppedUnnamed": 0,
-    "rows": 1278
+    "rows": 1322
   },
   "rows": [
     {
@@ -12395,6 +12395,410 @@
         "priceGbp": 9,
         "observedAt": "2026-11-02"
       }
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w148723643",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cumberland-arms--w148723643",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w148723643",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cumberland-arms--w148723643",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w148723643",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cumberland-arms--w148723643",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w148723643",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cumberland-arms--w148723643",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w174444748",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rising-sun--w174444748",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w174444748",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rising-sun--w174444748",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 8.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w174444748",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rising-sun--w174444748",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w174444748",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rising-sun--w174444748",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w205143238",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-crown-and-anchor--w205143238",
+      "category": "wine",
+      "drinkLabel": "Blanc, Les Boules (Southern French blend)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w205143238",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-crown-and-anchor--w205143238",
+      "category": "wine",
+      "drinkLabel": "Rosso d'Italia, Sollazzo (light-bodied red blend)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w237999207",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-scolt-head--w237999207",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w237999207",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-scolt-head--w237999207",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w237999207",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-scolt-head--w237999207",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w436849635",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lock-and-lantern--w436849635",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w436849635",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lock-and-lantern--w436849635",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w436849635",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lock-and-lantern--w436849635",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w490082508",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--malt-and-hops--w490082508",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w490082508",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--malt-and-hops--w490082508",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w490082508",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--malt-and-hops--w490082508",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w490082508",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--malt-and-hops--w490082508",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n10853538417",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--herringbone--n10853538417",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n10853538417",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--herringbone--n10853538417",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n10853538417",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--herringbone--n10853538417",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n10853538417",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--herringbone--n10853538417",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n1388996043",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-croft-bar-restaurant--n1388996043",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1388996043",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-croft-bar-restaurant--n1388996043",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1388996043",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-croft-bar-restaurant--n1388996043",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1388996043",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-croft-bar-restaurant--n1388996043",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n602491143",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--strip-joint--n602491143",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n602491143",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--strip-joint--n602491143",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n602491143",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--strip-joint--n602491143",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n602491143",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--strip-joint--n602491143",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n602491143",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--strip-joint--n602491143",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n602491143",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--strip-joint--n602491143",
+      "category": "wine",
+      "drinkLabel": "Sangiovese, Arche, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-25",
+      "replaces": {
+        "drinkLabel": "Sangiovese, Arche, Italy",
+        "observedAt": "2026-10-19",
+        "priceGbp": 6
+      }
+    },
+    {
+      "venueId": "venue-uk-n634866813",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--footlights-bar-grill--n634866813",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n634866813",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--footlights-bar-grill--n634866813",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n634866813",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--footlights-bar-grill--n634866813",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n634866813",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--footlights-bar-grill--n634866813",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n634866813",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--footlights-bar-grill--n634866813",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-25"
     }
   ]
 }

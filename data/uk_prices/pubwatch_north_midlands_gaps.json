@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T10:48:30.315Z",
+  "readAt": "2026-12-26T01:00:34.565Z",
   "counts": {
-    "pagesRead": 2108,
-    "pricedPages": 264,
+    "pagesRead": 2110,
+    "pricedPages": 266,
     "droppedUnnamed": 0,
-    "rows": 808
+    "rows": 818
   },
   "rows": [
     {
@@ -7743,6 +7743,98 @@
       "category": "other",
       "drinkLabel": "Cider",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Primi Soli",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "wine",
+      "drinkLabel": "Malbec, Equino",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-25"
     }
   ]
 }

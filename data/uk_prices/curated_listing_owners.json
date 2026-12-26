@@ -4,6 +4,7 @@
     "bar-callooh-callay": "venue-uk-w163827695",
     "bar-cocktail-trading-company": "venue-uk-w638542138",
     "bar-scarfes": "venue-uk-n12279739003",
+    "bar-seed-library": "venue-uk-n3639031393",
     "bar-trailer-happiness": "venue-uk-n7176852708",
     "venue-10cqs52": "venue-uk-n593553106",
     "venue-10vcsnf": "venue-uk-w121101785",
@@ -5951,6 +5952,179 @@
         53.114693,
         -4.267674
       ]
+    }
+  },
+  "out-in-chester": {
+    "https://outinchester.com/venues/architect-bar": {
+      "venueId": "venue-uk-w278400324",
+      "venueName": "The Architect",
+      "osmId": "way/278400324",
+      "receiptSha256": "140ff34b768a356029f5e8789a4165cea09a3d7c033498360fd5aeb565d60d46",
+      "publishedName": "The Architect",
+      "address": "54 Nicholas Street , CH1 2NX",
+      "readAt": "2026-12-26T03:09:35.492Z"
+    },
+    "https://outinchester.com/venues/city-tavern": {
+      "venueId": "venue-uk-n339391740",
+      "venueName": "The City Tavern",
+      "osmId": "node/339391740",
+      "receiptSha256": "efd5f79859ec024cc9b18d1b2feeaf6cc6c6188bd840f4078abefa63fbef3795",
+      "publishedName": "City Tavern",
+      "address": "32 Frodsham Street , CH1 3JL",
+      "readAt": "2026-12-26T03:09:11.593Z"
+    },
+    "https://outinchester.com/venues/off-the-wall": {
+      "venueId": "venue-uk-w1063397197",
+      "venueName": "Off The Wall",
+      "osmId": "way/1063397197",
+      "receiptSha256": "16d31652e3af6f8249b64818ad53e97227b03b2fcb7ba9fb03157ea49bb1ac31",
+      "publishedName": "Off The Wall",
+      "address": "12 St John Street , CH1 1DA",
+      "readAt": "2026-12-26T03:09:59.440Z"
+    },
+    "https://outinchester.com/venues/popcorn-bar": {
+      "venueId": "venue-uk-n347323590",
+      "venueName": "Popcorn",
+      "osmId": "node/347323590",
+      "receiptSha256": "c40d6c548f23ddb018f359004d92f712a1ac1114cb3d33755f26a277d7acb117",
+      "publishedName": "Popcorn Bar",
+      "address": "4 The Exchange, St John Street , CH1 1DA",
+      "readAt": "2026-12-26T03:10:07.540Z"
+    },
+    "https://outinchester.com/venues/stanley-arms": {
+      "venueId": "venue-uk-n393372292",
+      "venueName": "Stanley Arms",
+      "osmId": "node/393372292",
+      "receiptSha256": "053ea3dfa33af3b970292b8270b6584a20dd274bc832f219c0526d912e68ee47",
+      "publishedName": "Stanley Arms",
+      "address": "37 Brook St , CH1 3DZ",
+      "readAt": "2026-12-26T03:09:03.578Z"
+    },
+    "https://outinchester.com/venues/the-brewery-tap": {
+      "venueId": "venue-uk-w583579343",
+      "venueName": "The Brewery Tap",
+      "osmId": "way/583579343",
+      "receiptSha256": "e60cc2b2ca291775139e536ffd16d183c93ddde6695d524a16690db5f2f090d4",
+      "publishedName": "The Brewery Tap",
+      "address": "52-54 Lower Bridge Street , CH1 1RU",
+      "readAt": "2026-12-26T03:09:19.451Z"
+    },
+    "https://outinchester.com/venues/the-coach-house": {
+      "venueId": "venue-uk-n392690198",
+      "venueName": "Coach House",
+      "osmId": "node/392690198",
+      "receiptSha256": "9bb79e61fd794409a66abdd2a56346851feeda60e5849cb8c1e68fed78b34d04",
+      "publishedName": "The Coach House",
+      "address": "39 Northgate Street , CH1 2HQ",
+      "readAt": "2026-12-26T03:08:26.528Z"
+    },
+    "https://outinchester.com/venues/the-dublin-packet": {
+      "venueId": "venue-uk-w583359798",
+      "venueName": "Dublin Packet Inn",
+      "osmId": "way/583359798",
+      "receiptSha256": "5d03e5bf50f2ac40c2d1b036cba3d5234c24629ecc80c037f203ab07e7d712e2",
+      "publishedName": "The Dublin Packet",
+      "address": "27 Northgate Street , CH1 2HA",
+      "readAt": "2026-12-26T03:08:30.370Z"
+    },
+    "https://outinchester.com/venues/the-mill-at-upton": {
+      "venueId": "venue-uk-w316082587",
+      "venueName": "The Mill @ Upton",
+      "osmId": "way/316082587",
+      "receiptSha256": "8438abe510c2acd85d41fe58f82b2ab57e6d2119b90d2e26b664d8870a7e0739",
+      "publishedName": "The Mill at Upton",
+      "address": "76 Liverpool Road, Upton , CH2 1AU",
+      "readAt": "2026-12-26T03:10:47.571Z"
+    },
+    "https://outinchester.com/venues/the-mount-inn": {
+      "venueId": "venue-uk-n8267222351",
+      "venueName": "The Mount Inn",
+      "osmId": "node/8267222351",
+      "receiptSha256": "58f1611d6cb309b5ebb0740d7557abb8ff7baff9a1fca2d44dddd104441e13c5",
+      "publishedName": "The Mount Inn",
+      "address": "11 The Mount, Boughton , CH3 5UD",
+      "readAt": "2026-12-26T03:09:31.499Z"
+    },
+    "https://outinchester.com/venues/the-oak-tree": {
+      "venueId": "venue-uk-w1023610034",
+      "venueName": "The Oak Tree",
+      "osmId": "way/1023610034",
+      "receiptSha256": "56d11c295cc9044ced06d1910fa641f467ca5d395f7091878d58ac9335ba5d4f",
+      "publishedName": "The Oak Tree",
+      "address": "Upton Grange, Liverpool Road , CH2 1BL",
+      "readAt": "2026-12-26T03:09:15.447Z"
+    },
+    "https://outinchester.com/venues/the-oddfellows-arms": {
+      "venueId": "venue-uk-n339391736",
+      "venueName": "Oddfellows Arms",
+      "osmId": "node/339391736",
+      "receiptSha256": "082351b9fe2aca43eeb3340e9505c6531150f92a5d9aea7529e6ca1fde380f6d",
+      "publishedName": "The Oddfellows Arms",
+      "address": "64 Frodsham Street , CH1 3JL",
+      "readAt": "2026-12-26T03:09:51.427Z"
+    },
+    "https://outinchester.com/venues/the-old-harkers-arms": {
+      "venueId": "venue-uk-n344430488",
+      "venueName": "The Old Harkers Arms",
+      "osmId": "node/344430488",
+      "receiptSha256": "f900dba4c5a2dcf9f4258bc73c11229ad64bc5194d265c335a775d0bfcc5f630",
+      "publishedName": "The Old Harkers Arms",
+      "address": "1 Russell Street , CH3 5AL",
+      "readAt": "2026-12-26T03:09:27.457Z"
+    },
+    "https://outinchester.com/venues/the-pied-bull": {
+      "venueId": "venue-uk-w302711902",
+      "venueName": "The Pied Bull",
+      "osmId": "way/302711902",
+      "receiptSha256": "4e89e007efddf99d3e802e70b9e62c050c18ec74e168e255230578fb3b19c60b",
+      "publishedName": "The Pied Bull",
+      "address": "57 Northgate Street , CH1 2HQ",
+      "readAt": "2026-12-26T03:09:07.493Z"
+    },
+    "https://outinchester.com/venues/the-red-lion": {
+      "venueId": "venue-uk-n392690180",
+      "venueName": "Red Lion",
+      "osmId": "node/392690180",
+      "receiptSha256": "5f5046d3976b03bea32870a877af55cf460820a7d5c1694fc9ee415fc73ac6f4",
+      "publishedName": "The Red Lion",
+      "address": "59 Northgate Street , CH1 2HQ",
+      "readAt": "2026-12-26T03:10:43.433Z"
+    },
+    "https://outinchester.com/venues/the-saddle-inn": {
+      "venueId": "venue-uk-w1063397145",
+      "venueName": "The Saddle Inn",
+      "osmId": "way/1063397145",
+      "receiptSha256": "3f1513b264b049dbebaa2f400a25f68982fba1b54fe876cebac70067d72afc3e",
+      "publishedName": "The Saddle Inn",
+      "address": "21 Grosvenor Street , CH1 2DD",
+      "readAt": "2026-12-26T03:08:59.549Z"
+    },
+    "https://outinchester.com/venues/the-shropshire-arms": {
+      "venueId": "venue-uk-n1782385386",
+      "venueName": "Shropshire Arms",
+      "osmId": "node/1782385386",
+      "receiptSha256": "df5003c41de59cc76bc8805e15c718deed163e01576dabe7c4edf9f303e8c069",
+      "publishedName": "The Shropshire Arms",
+      "address": "45 Northgate Street , CH1 2HQ",
+      "readAt": "2026-12-26T03:08:34.431Z"
+    },
+    "https://outinchester.com/venues/town-crier": {
+      "venueId": "venue-uk-w294874055",
+      "venueName": "Town Crier",
+      "osmId": "way/294874055",
+      "receiptSha256": "ee0a4592d59a58f5755648b2dde475e5faaa00f9f41e161a2f3cbf0e4f97745c",
+      "publishedName": "Town Crier",
+      "address": "City Road , CH1 3AE",
+      "readAt": "2026-12-26T03:08:55.564Z"
+    },
+    "https://outinchester.com/venues/wonky-tusk": {
+      "venueId": "venue-uk-n14191649282",
+      "venueName": "Wonky Tusk",
+      "osmId": "node/14191649282",
+      "receiptSha256": "0365e6e4a8a09031f298a4ebd4462aece02b391e49d23d6043bfc5bad948a22f",
+      "publishedName": "Wonky Tusk",
+      "address": "64 Northgate St , CH1 2HT",
+      "readAt": "2026-12-26T03:10:23.457Z"
     }
   }
 }

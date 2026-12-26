@@ -1,7 +1,7 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T18:36:46.085Z",
+  "readAt": "2026-12-26T02:48:20.158Z",
   "rows": [
     {
       "venueId": "venue-uk-n1007027190",
@@ -5329,6 +5329,57 @@
       "drinkSubtype": "wine-white",
       "observedAt": "2026-12-15",
       "priceGbp": 9.0,
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n3639031393",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--seed-library--n3639031393",
+      "category": "wine",
+      "drinkLabel": "Falerio DOP Oris Bianco, Ciu Ciu",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 12,
+      "observedAt": "2026-12-15",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n3639031393",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--seed-library--n3639031393",
+      "category": "wine",
+      "drinkLabel": "Salice Salentino Riserva, Marchese di Borgosole",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 12,
+      "observedAt": "2026-12-15",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n3598403423",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-anchor-pub--n3598403423",
+      "category": "wine",
+      "drinkLabel": "I Heart Merlot",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 5.5,
+      "observedAt": "2026-11-02",
+      "servingSize": "187ml",
+      "printedMeasure": "187ml"
+    },
+    {
+      "venueId": "venue-uk-n2542270112",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--lucky-liquor-co--n2542270112",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n2542270112",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--lucky-liquor-co--n2542270112",
+      "category": "wine",
+      "drinkLabel": "Tempranillo",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15",
       "printedMeasure": "unknown"
     }
   ]
