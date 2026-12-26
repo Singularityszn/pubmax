@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buildVenueBranches } from "@/lib/venueBranches";
 import type { VenueRef } from "@/lib/venueIndex";
+import { buildVenueBranches } from "@/scripts/lib/venueBranchIndex";
 
 const fixtures = vi.hoisted(() => {
   const branches = ["Camden", "Islington", "Hackney", "Westminster", "Brent", "Ealing", "Hounslow", "Croydon", "Sutton", "Greenwich", "Lewisham"];

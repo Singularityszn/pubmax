@@ -1046,7 +1046,7 @@ async function main() {
     d: priceDatasetDigest,
     generatedAt: builtAt.toISOString(),
   });
-  const { buildVenueBranches } = await tsImport("../lib/venueBranches.ts", import.meta.url);
+  const { buildVenueBranches } = await tsImport("./lib/venueBranchIndex.ts", import.meta.url);
   await writeFile(path.join(GENERATED_DIR, "venue_branches.json"), buildVenueBranches(rawText, venues));
   await writeFile(SLIM_PATH, slimText);
   // Keep names in the separate nearby download, off the map's first paint.
