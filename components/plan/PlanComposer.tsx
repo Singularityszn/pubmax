@@ -38,7 +38,7 @@ import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/l
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
-import { totalPlanPricePence } from "@/lib/planPerHead";
+import { planCostPerHead } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
@@ -67,7 +67,6 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import type { PlanAreaPricedCounts } from "@/lib/planAreaPubs";
@@ -75,7 +74,7 @@ import { moveItem } from "@/lib/planStopReorder";
 import { nearestNeighbourOrder, routeWalkMinutes } from "@/lib/planAddMorePubs";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
 import {
-  measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeStopPricePence, routeSummaryLine, type MeasuredLegMinutes,
+  measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeSummaryLine, type MeasuredLegMinutes,
 } from "@/lib/planRouteView";
 import { ROUTED_WALK_TRANSPORT_BASIS } from "@/lib/routeLegs";
 import type { WalkLegDistance } from "@/lib/walkRoute";
@@ -4030,7 +4029,7 @@ function PlanComposerForm({
     </PlanMoreDoor>
   );
   const nightMessage = error ? <PlanComposerErrorNotice message={error} /> : conciergeNote || areaMismatch ? <p id="plan-route-status" className="planNight__error" role="status">{areaMismatch?.message ?? conciergeNote}</p> : null;
-  const perHead = summaryStops.length && summaryStops.every((stop) => routeStopPricePence(stop) !== null) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null;
+  const perHead = planCostPerHead(summaryStops);
   const sheet = (
     <PlanCreateSheet
       meetName={stops[0]?.venueName ?? null}

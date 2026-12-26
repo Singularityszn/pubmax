@@ -6,7 +6,7 @@
 // for a different neighbour stays hidden until the map measures the new leg.
 
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 import { matchingPlanPintPriceEvidence, type PlanPintPriceFields } from "@/lib/planPintPrice";
 import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -97,24 +97,34 @@ function stopCountLabel(count: number): string {
   return count === 1 ? "1 stop" : `${count} stops`;
 }
 
-export function routePriceTotals(amounts: readonly (number | null | undefined)[]) {
+type PricedStop = { venueId?: string };
+
+/** A mixed route keeps each local price, without converting or adding different currencies. */
+export function planCurrency(stops: readonly PricedStop[]): PriceCurrency | null {
+  const first = currencyForVenueId(stops[0]?.venueId ?? "");
+  return stops.every((stop) => currencyForVenueId(stop.venueId ?? "") === first) ? first : null;
+}
+
+export function routePriceTotals(amounts: readonly (number | null | undefined)[], stops: readonly PricedStop[] = []) {
+  const currency = planCurrency(stops);
   let sum = 0;
   let pricedStops = 0;
   for (const pence of amounts) {
     if (typeof pence !== "number" || !Number.isSafeInteger(pence) || pence <= 0) continue;
-    sum += pence;
+    if (currency) sum += pence;
     pricedStops += 1;
   }
-  const subtotalPence = pricedStops > 0 ? sum : null;
+  const subtotalPence = currency && pricedStops > 0 ? sum : null;
   const pricePence = pricedStops === amounts.length ? subtotalPence : null;
-  return { pricePence, subtotalPence, pricedStops };
+  return { pricePence, subtotalPence, pricedStops, currency };
 }
 
 /** The plan's one cost line: a full total, or what the priced stops add up to. */
 export function routePriceLabel(totals: ReturnType<typeof routePriceTotals>): string | null {
-  if (totals.pricePence !== null) return `${formatPence(totals.pricePence)} a head`;
+  if (!totals.currency) return totals.pricedStops ? "Prices in pounds and euros" : null;
+  if (totals.pricePence !== null) return `${formatMoneyPence(totals.pricePence, totals.currency)} a head`;
   if (totals.subtotalPence === null) return null;
-  return `${formatPence(totals.subtotalPence)} for ${totals.pricedStops} priced ${totals.pricedStops === 1 ? "stop" : "stops"}`;
+  return `${formatMoneyPence(totals.subtotalPence, totals.currency)} for ${totals.pricedStops} priced ${totals.pricedStops === 1 ? "stop" : "stops"}`;
 }
 
 /** An unmeasured report belongs on its stop, never in a subtotal or budget. */
@@ -127,7 +137,7 @@ export function routeTotals(
   stops: readonly RouteViewStop[],
   measured?: MeasuredLegMinutes,
 ): ReturnType<typeof routePriceTotals> & { walkMinutes: number | null } {
-  const prices = routePriceTotals(stops.map((stop) => routeStopPricePence(stop)));
+  const prices = routePriceTotals(stops.map((stop) => routeStopPricePence(stop)), stops);
   let walkMinutes = 0;
   for (let index = 1; index < stops.length; index += 1) {
     const leg = walkMinutesBetween(stops[index - 1]!, stops[index]!, measured);

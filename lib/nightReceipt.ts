@@ -9,11 +9,13 @@
 // - What was paid. A Plan holds no purchase record, and a price on record is
 //   not a purchase, so spend stays unknown and no total is summed.
 
+import { currencyForVenueId, type PriceCurrency } from "@/lib/formatGbp";
 import { categoryLabel } from "@/lib/drinks";
 import type { CrawlEnding, PlanMemberRole, PlanState } from "@/lib/plan";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 type NightReceiptPrice = {
+  currency?: PriceCurrency;
   drink: string;
   pence: number;
   source: "community";
@@ -39,10 +41,11 @@ export type NightReceiptProjection = { kind: "none" } | { kind: "receipt"; recei
 const NONE: NightReceiptProjection = { kind: "none" };
 const ENDINGS: readonly CrawlEnding[] = ["food", "get_home", "keep_going"];
 
-function receiptPrice(value: unknown): NightReceiptPrice | null {
+function receiptPrice(value: unknown, venueId: string): NightReceiptPrice | null {
   const evidence = cleanSelectedDrinkPriceEvidence(value);
   if (!evidence) return null;
   return {
+    ...(currencyForVenueId(venueId) === "EUR" ? { currency: "EUR" as const } : {}),
     drink: categoryLabel(evidence.category),
     pence: evidence.pence,
     source: evidence.source,
@@ -63,7 +66,8 @@ function receiptStop(value: unknown): value is NightReceiptStop {
   if (stop.price === null) return true;
   if (!stop.price || typeof stop.price !== "object" || Array.isArray(stop.price)) return false;
   const price = stop.price as Record<string, unknown>;
-  return typeof price.drink === "string" && price.drink.trim().length > 0
+  return (price.currency === undefined || price.currency === "EUR" || price.currency === "GBP")
+    && typeof price.drink === "string" && price.drink.trim().length > 0
     && Number.isSafeInteger(price.pence) && (price.pence as number) > 0
     && price.source === "community" && typeof price.reportedAt === "string"
     && isoOrNull(price.reportedAt) === price.reportedAt;
@@ -99,7 +103,7 @@ export function projectNightReceipt(input: {
     .map((stop, position) => ({
       position,
       venueName: stop.venueName.trim(),
-      price: receiptPrice(stop.selectedDrinkPriceEvidence),
+      price: receiptPrice(stop.selectedDrinkPriceEvidence, stop.venueId),
     }));
   return {
     kind: "receipt",

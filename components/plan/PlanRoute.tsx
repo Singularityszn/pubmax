@@ -27,7 +27,7 @@ import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import type { CityId } from "@/lib/cities";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkReportDate, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -202,7 +202,7 @@ export default function PlanRoute({
                   ) : (
                     <>
                       <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
-                        {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
+                        {drinkName} · {pence !== null ? <b>{formatMoneyPence(pence, currencyForVenueId(stop.venueId))}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
                         {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                       </small>
                       <StopEventBadge event={events.get(stop.venueId)} />
@@ -219,7 +219,7 @@ export default function PlanRoute({
         </ol>
         {planned(stops).length > 0 ? (
           <p className="planRoute__total" data-testid="plan-route-total">
-            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(planned(comparablePrices))) ?? (hasReports ? "Total unavailable" : NO_PRICES_YET)}
+            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(planned(comparablePrices), planned(stops))) ?? (hasReports ? "Total unavailable" : NO_PRICES_YET)}
           </p>
         ) : null}
         {receiptTitle && planned(stops).length > 0 && !priceCheckPending ? (

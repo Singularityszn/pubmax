@@ -284,7 +284,7 @@ export default function PlanStopList({
     return planWalkLeg(previous, stop, measured, ownCrawl ? venueById : undefined);
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
-  const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])))) : null;
+  const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])), stops)) : null;
 
   return (
     <div className="planStops">

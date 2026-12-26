@@ -1,4 +1,5 @@
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoneyPence } from "@/lib/formatGbp";
+import { planCurrency } from "@/lib/planRouteView";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { PLAN_STOP_MAX, type PlanState } from "@/lib/plan";
 import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
@@ -19,21 +20,22 @@ export type InviteStop = {
 };
 
 /** One pint at every open pub ahead, or null when any of them has no price. */
-function inviteCostPence(state: PlanState, stops: readonly InviteStop[]): number | null {
+function inviteCost(state: PlanState, stops: readonly InviteStop[]) {
   if (!planUsesPintPrices(savedPlanDrink(state)) || !stops.length) return null;
   const priced = planStopsAhead(state, stops).filter((stop) => !stop.closure);
-  if (!priced.length) return null;
+  const currency = planCurrency(priced);
+  if (!priced.length || !currency) return null;
   let pence = 0;
   for (const stop of priced) {
     if (!stop.listedPint) return null;
     pence += stop.listedPint.pence;
   }
-  return pence;
+  return { pence, currency };
 }
 
 export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
-  const pence = inviteCostPence(state, stops);
-  return pence === null ? null : `${formatGbp(pence / 100)} a head`;
+  const cost = inviteCost(state, stops);
+  return cost === null ? null : `${formatMoneyPence(cost.pence, cost.currency)} a head`;
 }
 
 // Only the public card crosses the server boundary. Keep crew, member credentials and private actions out.
@@ -51,7 +53,7 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
     return {
       venueId: stop.venueId, venueName: stop.venueName, position: stop.position, closure, shut,
       listedPint: usesPints && pint && !closure ? { pence: pint.pence, observedAt: pint.observedAt } : null,
-      drinkReport: report && !closure && report.category === reportCategory ? selectedDrinkPriceDescription(report) : null,
+      drinkReport: report && !closure && report.category === reportCategory ? selectedDrinkPriceDescription(report, stop.venueId) : null,
       coordinates: venue?.coordinates ?? null,
       address: venue?.address ?? null,
     };
@@ -60,7 +62,7 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
     id, title, startTime, note, anchorVenueId, stops,
     meetingPosition: planMeetingStop(state, state.stops)?.position ?? null,
     drink,
-    costPence: inviteCostPence(state, stops),
+    costPence: inviteCost(state, stops)?.pence ?? null,
     alcoholOptionalLine: planAlcoholOptionalInviteLine({ title, context: state.context }),
     canAddToCalendar: !isPlanTerminal(status) && Date.parse(startTime) > Date.now(),
   };

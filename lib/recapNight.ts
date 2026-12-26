@@ -6,6 +6,7 @@ import { crewPresence } from "@/lib/crew";
 import { formatDistance } from "@/lib/formatDistance";
 import { haversineKm } from "@/lib/haversine";
 import type { PlanCompletionDTO, PlanState } from "@/lib/plan";
+import { planCurrency } from "@/lib/planRouteView";
 import type { InviteStop } from "@/lib/planInviteDetails";
 import { planDrinkName, planStopDrinkPence, savedPlanDrink } from "@/lib/planStopDrinkPrice";
 
@@ -85,7 +86,7 @@ export function recapNight(state: PlanState, completion: PlanCompletionDTO, venu
       .filter((mate) => mate.name),
     drink: planDrinkName(drink),
     stops,
-    picksPence: been.length > 0 && been.every((stop) => stop.pickPence !== null)
+    picksPence: been.length > 0 && planCurrency(been) && been.every((stop) => stop.pickPence !== null)
       ? been.reduce((sum, stop) => sum + (stop.pickPence ?? 0), 0)
       : null,
     distance: km > 0

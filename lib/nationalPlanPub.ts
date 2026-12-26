@@ -7,7 +7,7 @@ export function nationalPlanPub(pub: UkBasePub): PlanVenueOption | null {
   if (linkedPlanPubId(pub) !== pub.id) return null;
   const { id, name, address, lat, lng, listedPint } = pub;
   return { id, name, address, lat, lng,
-    ...(listedPint && pub.currency !== "EUR" ? {
+    ...(listedPint ? {
       listedPint: { pence: listedPint[0], observedAt: listedPint[1], sourceLabel: null, sourceUrl: null },
     } : {}),
   };
