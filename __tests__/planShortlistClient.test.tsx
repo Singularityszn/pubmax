@@ -339,13 +339,12 @@ describe("superseded organiser reads", () => {
 });
 
 describe("shortlisted drink prices", () => {
-  it("keeps an unknown pub out of the lowest price before and after confirmation", async () => {
-    const options = [option, { ...option, venueId: "pub-b", venueName: "Fixture B" }, { ...option, venueId: "pub-c", venueName: "Fixture C" }];
+  async function chooseHalf(options: ShortlistOption[], prices: (number | null)[], preview = false) {
     const shortlist = { ...view, options };
     const drink = { key: "fixture", category: "beer", drinkLabel: "Fixture Moon Ale", serving: "half" };
-    const prices = [345, null, 456];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const path = String(input);
+      if (path.startsWith("/api/plans/shortlist?")) return json({ options });
       if (path.endsWith("/session")) return session();
       if (path.startsWith("/api/pub-comparison?")) return json({ drinks: [drink], coverage: "ready" });
       if (path === "/api/pub-comparison") return json({ venues: options.map(({ venueId, venueName }, index) => ({
@@ -358,7 +357,9 @@ describe("shortlisted drink prices", () => {
         ? json({ shortlist: { ...shortlist, confirmed: { venueId: "pub-a", startTime: "2099-01-01T19:00:00Z" } } })
         : json({ ...host(), shortlist });
     });
-    await mountHost();
+    if (preview) {
+      await act(async () => root.render(<ComparisonShortlist comparison={options.map((pub) => pub.venueId).join(",")} />));
+    } else await mountHost();
     const disclosure = container.querySelector("details")!;
     await act(async () => {
       disclosure.open = true;
@@ -366,6 +367,26 @@ describe("shortlisted drink prices", () => {
     });
     const picker = disclosure.querySelector("select")!;
     await act(async () => { picker.value = drink.key; picker.dispatchEvent(new Event("change", { bubbles: true })); });
+    return disclosure;
+  }
+
+  it.each(["preview", "saved"])("keeps Irish prices, totals and savings in euros in a %s vote", async (mode) => {
+    const options = [
+      { ...option, venueId: "venue-ie-n1" },
+      { ...option, venueId: "venue-ie-n2", venueName: "Fixture B" },
+    ];
+    const disclosure = await chooseHalf(options, [345, 456], mode === "preview");
+    const quantity = disclosure.querySelector<HTMLSelectElement>(".shortlistComparison__round select")!;
+    await act(async () => { quantity.value = "3"; quantity.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(container.textContent).toContain("€10.35 vs €13.68");
+    expect(container.textContent).toContain("€3.33 less");
+    expect(container.textContent).toContain("€3.45");
+    expect(container.textContent).toContain("€4.56");
+  });
+
+  it("keeps an unknown pub out of the lowest price before and after confirmation", async () => {
+    const options = [option, { ...option, venueId: "pub-b", venueName: "Fixture B" }, { ...option, venueId: "pub-c", venueName: "Fixture C" }];
+    const disclosure = await chooseHalf(options, [345, null, 456]);
     function checkPrices() {
       const rows = [...disclosure.querySelectorAll("tbody tr")];
       expect(rows.map((row) => row.querySelector("td strong")?.textContent ?? null)).toEqual(["£3.45", null, "£4.56"]);
@@ -395,18 +416,24 @@ it("shows both the agreed Plan time and the changed fixture time", async () => {
   expect(container.querySelector("a[href*='maps']")).not.toBeNull();
 });
 
-it.each([1, 60])("shows a shortlist report for age %s without its date or reporter", async (age) => {
-  const now = Date.parse("2026-10-20T12:00:00Z");
-  vi.spyOn(Date, "now").mockReturnValue(now);
-  const createdAt = new Date(now - age * 86_400_000).toISOString();
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ drops: [{
-    id: "price-report", venueId: "pub-a", drink: "Guinness", priceGbp: 4.7, measure: "pint",
-    status: "visible", provenance: "contributor", visibility: "public", createdAt, handle: "Evidence reporter",
-  }] }));
-  await act(async () => root.render(createElement(PlanShortlistPrice, { option })));
-  const badge = container.querySelector(".priceBadge");
-  expect(badge?.textContent).toContain("£4.70");
-  expect(badge?.textContent?.includes("may have changed")).toBe(false);
-  expect(container.textContent).not.toMatch(/Evidence reporter|2026-10/);
-  expect(container.querySelector('a[href*="log=1"]')).not.toBeNull();
-});
+it.each([
+  [1, "pub-a", "£4.70"],
+  [60, "pub-a", "£4.70"],
+  [1, "venue-ie-n1", "€4.70"],
+] as const)(
+  "shows a %s-day report at %s in local currency without its date or reporter", async (age, venueId, amount) => {
+    const now = Date.parse("2026-10-20T12:00:00Z");
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const createdAt = new Date(now - age * 86_400_000).toISOString();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ drops: [{
+      id: "price-report", venueId, drink: "Guinness", priceGbp: 4.7, measure: "pint",
+      status: "visible", provenance: "contributor", visibility: "public", createdAt, handle: "Evidence reporter",
+    }] }));
+    await act(async () => root.render(createElement(PlanShortlistPrice, { option: { ...option, venueId } })));
+    const badge = container.querySelector(".priceBadge");
+    expect(badge?.textContent).toContain(amount);
+    expect(badge?.textContent?.includes("may have changed")).toBe(false);
+    expect(container.textContent).not.toMatch(/Evidence reporter|2026-10/);
+    expect(container.querySelector('a[href*="log=1"]')).not.toBeNull();
+  },
+);
