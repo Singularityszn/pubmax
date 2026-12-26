@@ -36,6 +36,15 @@ export function reviewedOsmTwins(byRef) {
     if (![pin.lat, pin.lng, building.lat, building.lng].every(Number.isFinite)) continue;
     if (haversineMeters(pin.lat, pin.lng, building.lat, building.lng) <= 25) twins.set(wayRef, nodeRef);
   }
+  // Two pins 2 m apart share the pub's own website at 3 Brewery Place.
+  // Only this pair of nodes can collapse. Leave other adjacent bars intact.
+  const pub = byRef.get("n14315970253");
+  const other = byRef.get("n14344888201");
+  if (pub?.name === "Brewery Wharf Tavern" && other?.name === pub.name &&
+      [pub.lat, pub.lng, other.lat, other.lng].every(Number.isFinite) &&
+      haversineMeters(pub.lat, pub.lng, other.lat, other.lng) < 3) {
+    twins.set("n14344888201", "n14315970253");
+  }
   return twins;
 }
 
@@ -65,9 +74,11 @@ export function mergeOsmTwins(rows) {
   for (const row of rows) {
     const ref = String(row[0]);
     const name = normalizeVenueIdentityName(row[1]);
-    if (!name || isNodeRef(ref)) continue;
     const reviewedNode = byRef.get(reviewed.get(ref))?.row;
-    const candidates = reviewedNode ? [reviewedNode] : nodesByName.get(name) ?? [];
+    if (!name || (isNodeRef(ref) && !reviewedNode)) continue;
+    const candidates = reviewedNode ? [reviewedNode] : (nodesByName.get(name) ?? []).filter(
+      (candidate) => !reviewed.has(String(candidate[0])),
+    );
     let node = null;
     let nearest = Number.POSITIVE_INFINITY;
     for (const candidate of candidates) {

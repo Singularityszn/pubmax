@@ -13,6 +13,7 @@ import {
   createUkBaseLoader,
 } from "@/lib/ukBasePubs";
 import type { UkBasePub } from "@/lib/ukBasePubs";
+import { publishedOsmName } from "../scripts/lib/reviewedOsmNames.mjs";
 import { normalizeElements, normalizeUnnamedElements } from "../scripts/lib/ukOsmSeed.mjs";
 
 vi.mock("@/components/auth/AuthProvider", () => ({
@@ -149,5 +150,45 @@ describe("the nameless OSM pubs, from the raw elements", () => {
     ];
     expect(normalizeElements(elements).map((pub) => pub.osmId)).toEqual(["node/1"]);
     expect(normalizeUnnamedElements(elements).map((pub) => pub.osmId)).toEqual(["node/2", "node/3"]);
+  });
+});
+
+describe("current evidence on an otherwise unnamed UK pub", () => {
+  const hall = {
+    type: "node", id: 14372547775, lat: 51.5110272, lon: -0.1334668,
+    tags: {
+      amenity: "pub", "addr:housenumber": "30", "addr:street": "Shaftesbury Avenue", "addr:postcode": "W1D 7EP",
+      brand: "Wetherspoon", start_date: "2026-11-17",
+      website: "https://www.jdwetherspoon.com/pubs/the-piccadilly-hall-london/",
+    },
+  };
+  const gate = {
+    type: "way", id: 1571562710, center: { lat: 53.513888, lon: -2.4512778 },
+    tags: {
+      amenity: "pub", "addr:housename": "The Gatehouse", "addr:street": "Cherington Drive",
+      "addr:city": "Tyldesley", "addr:postcode": "M29 8WE",
+    },
+  };
+  const display = (element: unknown) => publishedOsmName(normalizeUnnamedElements([element])[0]);
+
+  it("keeps the raw split and uses only the exact operator branch or reviewed building for display", () => {
+    expect(normalizeElements([hall, gate])).toEqual([]);
+    expect(normalizeUnnamedElements([hall, gate]).every((pub) => !("name" in pub))).toBe(true);
+    expect(display(hall)).toBe("Piccadilly Hall");
+    expect(display(gate)).toBe("The Gatehouse");
+  });
+
+  it("drops the exception on a move, a changed address, a different operator or an absent source", () => {
+    expect(display({ ...hall, lat: 51.52 })).toBe("");
+    expect(display({ ...gate, id: 1 })).toBe("");
+    for (const change of [
+      { brand: "Another" }, { "addr:housenumber": "31" }, { website: undefined },
+      { website: hall.tags.website + "other" }, { start_date: "2026-12-01" },
+    ]) expect(display({ ...hall, tags: { ...hall.tags, ...change } })).toBe("");
+    for (const change of [{ "addr:housename": "" }, { "addr:postcode": "M29 8AB" }, { "addr:street": "Next Road" }]) {
+      expect(display({ ...gate, tags: { ...gate.tags, ...change } })).toBe("");
+    }
+    const changed = { ...hall, tags: { ...hall.tags, name: "A new name" } };
+    expect(publishedOsmName(normalizeElements([changed])[0])).toBe("A new name");
   });
 });

@@ -1,0 +1,1587 @@
+{
+  "source": "OpenStreetMap Overpass",
+  "license": "ODbL",
+  "attribution": "© OpenStreetMap contributors",
+  "generatedAt": "2026-12-26T00:30:32.985Z",
+  "completedAt": "2026-12-26T00:33:05.284Z",
+  "scope": "drink",
+  "bbox": [
+    49.8,
+    -8.7,
+    61,
+    1.9
+  ],
+  "latStep": 1,
+  "lonStep": 1,
+  "areaFilter": "OSM relation 62149 (United Kingdom)",
+  "taxonomy": [
+    {
+      "key": "pub",
+      "kind": "pub",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"pub\"]"
+      ],
+      "note": "amenity=pub - the layer the pub pack already carries"
+    },
+    {
+      "key": "bar",
+      "kind": "bar",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"bar\"]"
+      ],
+      "note": "amenity=bar"
+    },
+    {
+      "key": "biergarten",
+      "kind": "bar",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"biergarten\"]"
+      ],
+      "note": "amenity=biergarten"
+    },
+    {
+      "key": "nightclub",
+      "kind": "club",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"nightclub\"]"
+      ],
+      "note": "amenity=nightclub"
+    },
+    {
+      "key": "music_venue",
+      "kind": "club",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"music_venue\"]"
+      ],
+      "note": "amenity=music_venue"
+    },
+    {
+      "key": "restaurant_bar",
+      "kind": "restaurant",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"restaurant\"][\"bar\"=\"yes\"]",
+        "[\"amenity\"=\"restaurant\"][\"microbrewery\"=\"yes\"]",
+        "[\"amenity\"=\"restaurant\"][\"real_ale\"~\"^(yes|only|sometimes)$\"]",
+        "[\"amenity\"=\"restaurant\"][\"alcohol\"~\"^(yes|served)$\"]",
+        "[\"amenity\"=\"restaurant\"][\"drink\"~\"^(aperol_spritz|beer|cider|cocktail|cognac|craft_beer|gin|liqueur|liquor|long_drink|pastis|rum|sake|sangria|shochu|sparkling_wine|tequila|viez|vodka|whisky|wine)$\"]",
+        "[\"amenity\"=\"restaurant\"][~\"^(drink:aperol_spritz|drink:beer|drink:cider|drink:cocktail|drink:cognac|drink:craft_beer|drink:gin|drink:liqueur|drink:liquor|drink:long_drink|drink:pastis|drink:rum|drink:sake|drink:sangria|drink:shochu|drink:sparkling_wine|drink:tequila|drink:viez|drink:vodka|drink:whisky|drink:wine)$\"~\"^([^;]*;)* *(yes|served|draught|bottled) *(;.*)?$\"]"
+      ],
+      "note": "amenity=restaurant only where OSM states a bar, a microbrewery, real ale, alcohol=yes|served, drink=<alcoholic name>, or an alcoholic drink:* key as yes, served, draught or bottled, including when that value is one token in a semicolon-separated list"
+    },
+    {
+      "key": "hotel_bar",
+      "kind": "hotel_lounge",
+      "group": "drink",
+      "selectors": [
+        "[\"tourism\"=\"hotel\"][\"bar\"=\"yes\"]"
+      ],
+      "note": "tourism=hotel only where OSM states a bar; a hotel with no stated bar is not a lounge"
+    },
+    {
+      "key": "social_club",
+      "kind": "club",
+      "group": "drink",
+      "selectors": [
+        "[\"club\"][\"bar\"=\"yes\"]",
+        "[\"club\"][\"microbrewery\"=\"yes\"]",
+        "[\"club\"][\"real_ale\"~\"^(yes|only|sometimes)$\"]",
+        "[\"club\"][\"alcohol\"~\"^(yes|served)$\"]",
+        "[\"club\"][\"drink\"~\"^(aperol_spritz|beer|cider|cocktail|cognac|craft_beer|gin|liqueur|liquor|long_drink|pastis|rum|sake|sangria|shochu|sparkling_wine|tequila|viez|vodka|whisky|wine)$\"]",
+        "[\"club\"][~\"^(drink:aperol_spritz|drink:beer|drink:cider|drink:cocktail|drink:cognac|drink:craft_beer|drink:gin|drink:liqueur|drink:liquor|drink:long_drink|drink:pastis|drink:rum|drink:sake|drink:sangria|drink:shochu|drink:sparkling_wine|drink:tequila|drink:viez|drink:vodka|drink:whisky|drink:wine)$\"~\"^([^;]*;)* *(yes|served|draught|bottled) *(;.*)?$\"]"
+      ],
+      "note": "club=* (a social, members' or sports club) only where OSM states a bar, a microbrewery, real ale, alcohol=yes|served, drink=<alcoholic name>, or an alcoholic drink:* key as yes, served, draught or bottled, including when that value is one token in a semicolon-separated list"
+    },
+    {
+      "key": "casino_bar",
+      "kind": "other",
+      "group": "drink",
+      "selectors": [
+        "[\"amenity\"=\"casino\"][\"bar\"=\"yes\"]",
+        "[\"amenity\"=\"casino\"][\"microbrewery\"=\"yes\"]",
+        "[\"amenity\"=\"casino\"][\"real_ale\"~\"^(yes|only|sometimes)$\"]",
+        "[\"amenity\"=\"casino\"][\"alcohol\"~\"^(yes|served)$\"]",
+        "[\"amenity\"=\"casino\"][\"drink\"~\"^(aperol_spritz|beer|cider|cocktail|cognac|craft_beer|gin|liqueur|liquor|long_drink|pastis|rum|sake|sangria|shochu|sparkling_wine|tequila|viez|vodka|whisky|wine)$\"]",
+        "[\"amenity\"=\"casino\"][~\"^(drink:aperol_spritz|drink:beer|drink:cider|drink:cocktail|drink:cognac|drink:craft_beer|drink:gin|drink:liqueur|drink:liquor|drink:long_drink|drink:pastis|drink:rum|drink:sake|drink:sangria|drink:shochu|drink:sparkling_wine|drink:tequila|drink:viez|drink:vodka|drink:whisky|drink:wine)$\"~\"^([^;]*;)* *(yes|served|draught|bottled) *(;.*)?$\"]"
+      ],
+      "note": "amenity=casino only where OSM states a bar, a microbrewery, real ale, alcohol=yes|served, drink=<alcoholic name>, or an alcoholic drink:* key as yes, served, draught or bottled, including when that value is one token in a semicolon-separated list"
+    },
+    {
+      "key": "off_licence",
+      "kind": "other",
+      "group": "drink",
+      "selectors": [
+        "[\"shop\"=\"alcohol\"]",
+        "[\"shop\"=\"off_licence\"]"
+      ],
+      "note": "shop=alcohol / shop=off_licence"
+    }
+  ],
+  "chunks": 132,
+  "chunksRead": 132,
+  "chunksWithData": 66,
+  "elements": 50811,
+  "unclassifiedElements": 0,
+  "unnamedElements": 777,
+  "missingChunks": [],
+  "failures": [],
+  "chunkStats": [
+    {
+      "id": "lat49.80_lon-8.70",
+      "bbox": [
+        49.8,
+        -8.7,
+        50.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:36:49Z"
+    },
+    {
+      "id": "lat49.80_lon-7.70",
+      "bbox": [
+        49.8,
+        -7.7,
+        50.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:36:49Z"
+    },
+    {
+      "id": "lat49.80_lon-6.70",
+      "bbox": [
+        49.8,
+        -6.7,
+        50.8,
+        -5.7
+      ],
+      "elements": 11,
+      "timestamp": "2026-12-25T22:36:49Z"
+    },
+    {
+      "id": "lat49.80_lon-5.70",
+      "bbox": [
+        49.8,
+        -5.7,
+        50.8,
+        -4.7
+      ],
+      "elements": 479,
+      "timestamp": "2026-12-25T22:36:49Z"
+    },
+    {
+      "id": "lat49.80_lon-4.70",
+      "bbox": [
+        49.8,
+        -4.7,
+        50.8,
+        -3.7
+      ],
+      "elements": 503,
+      "timestamp": "2026-12-25T22:36:49Z"
+    },
+    {
+      "id": "lat49.80_lon-3.70",
+      "bbox": [
+        49.8,
+        -3.7,
+        50.8,
+        -2.7
+      ],
+      "elements": 585,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat49.80_lon-2.70",
+      "bbox": [
+        49.8,
+        -2.7,
+        50.8,
+        -1.7
+      ],
+      "elements": 432,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat49.80_lon-1.70",
+      "bbox": [
+        49.8,
+        -1.7,
+        50.8,
+        -0.7
+      ],
+      "elements": 383,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat49.80_lon-0.70",
+      "bbox": [
+        49.8,
+        -0.7,
+        50.8,
+        0.3
+      ],
+      "elements": 114,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat49.80_lon0.30",
+      "bbox": [
+        49.8,
+        0.3,
+        50.8,
+        1.3
+      ],
+      "elements": 3,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat49.80_lon1.30",
+      "bbox": [
+        49.8,
+        1.3,
+        50.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat50.80_lon-8.70",
+      "bbox": [
+        50.8,
+        -8.7,
+        51.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:37:51Z"
+    },
+    {
+      "id": "lat50.80_lon-7.70",
+      "bbox": [
+        50.8,
+        -7.7,
+        51.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:38:51Z"
+    },
+    {
+      "id": "lat50.80_lon-6.70",
+      "bbox": [
+        50.8,
+        -6.7,
+        51.8,
+        -5.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:38:51Z"
+    },
+    {
+      "id": "lat50.80_lon-5.70",
+      "bbox": [
+        50.8,
+        -5.7,
+        51.8,
+        -4.7
+      ],
+      "elements": 84,
+      "timestamp": "2026-12-25T22:38:51Z"
+    },
+    {
+      "id": "lat50.80_lon-4.70",
+      "bbox": [
+        50.8,
+        -4.7,
+        51.8,
+        -3.7
+      ],
+      "elements": 643,
+      "timestamp": "2026-12-25T22:38:51Z"
+    },
+    {
+      "id": "lat50.80_lon-3.70",
+      "bbox": [
+        50.8,
+        -3.7,
+        51.8,
+        -2.7
+      ],
+      "elements": 1627,
+      "timestamp": "2026-12-25T22:38:51Z"
+    },
+    {
+      "id": "lat50.80_lon-2.70",
+      "bbox": [
+        50.8,
+        -2.7,
+        51.8,
+        -1.7
+      ],
+      "elements": 1975,
+      "timestamp": "2026-12-25T22:38:51Z"
+    },
+    {
+      "id": "lat50.80_lon-1.70",
+      "bbox": [
+        50.8,
+        -1.7,
+        51.8,
+        -0.7
+      ],
+      "elements": 2277,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat50.80_lon-0.70",
+      "bbox": [
+        50.8,
+        -0.7,
+        51.8,
+        0.3
+      ],
+      "elements": 7833,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat50.80_lon0.30",
+      "bbox": [
+        50.8,
+        0.3,
+        51.8,
+        1.3
+      ],
+      "elements": 1647,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat50.80_lon1.30",
+      "bbox": [
+        50.8,
+        1.3,
+        51.8,
+        1.9
+      ],
+      "elements": 236,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat51.80_lon-8.70",
+      "bbox": [
+        51.8,
+        -8.7,
+        52.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat51.80_lon-7.70",
+      "bbox": [
+        51.8,
+        -7.7,
+        52.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat51.80_lon-6.70",
+      "bbox": [
+        51.8,
+        -6.7,
+        52.8,
+        -5.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat51.80_lon-5.70",
+      "bbox": [
+        51.8,
+        -5.7,
+        52.8,
+        -4.7
+      ],
+      "elements": 66,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat51.80_lon-4.70",
+      "bbox": [
+        51.8,
+        -4.7,
+        52.8,
+        -3.7
+      ],
+      "elements": 277,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat51.80_lon-3.70",
+      "bbox": [
+        51.8,
+        -3.7,
+        52.8,
+        -2.7
+      ],
+      "elements": 608,
+      "timestamp": "2026-12-25T22:39:50Z"
+    },
+    {
+      "id": "lat51.80_lon-2.70",
+      "bbox": [
+        51.8,
+        -2.7,
+        52.8,
+        -1.7
+      ],
+      "elements": 3194,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat51.80_lon-1.70",
+      "bbox": [
+        51.8,
+        -1.7,
+        52.8,
+        -0.7
+      ],
+      "elements": 2360,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat51.80_lon-0.70",
+      "bbox": [
+        51.8,
+        -0.7,
+        52.8,
+        0.3
+      ],
+      "elements": 1715,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat51.80_lon0.30",
+      "bbox": [
+        51.8,
+        0.3,
+        52.8,
+        1.3
+      ],
+      "elements": 1154,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat51.80_lon1.30",
+      "bbox": [
+        51.8,
+        1.3,
+        52.8,
+        1.9
+      ],
+      "elements": 480,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat52.80_lon-8.70",
+      "bbox": [
+        52.8,
+        -8.7,
+        53.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat52.80_lon-7.70",
+      "bbox": [
+        52.8,
+        -7.7,
+        53.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:40:46Z"
+    },
+    {
+      "id": "lat52.80_lon-6.70",
+      "bbox": [
+        52.8,
+        -6.7,
+        53.8,
+        -5.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon-5.70",
+      "bbox": [
+        52.8,
+        -5.7,
+        53.8,
+        -4.7
+      ],
+      "elements": 2,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon-4.70",
+      "bbox": [
+        52.8,
+        -4.7,
+        53.8,
+        -3.7
+      ],
+      "elements": 336,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon-3.70",
+      "bbox": [
+        52.8,
+        -3.7,
+        53.8,
+        -2.7
+      ],
+      "elements": 2159,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon-2.70",
+      "bbox": [
+        52.8,
+        -2.7,
+        53.8,
+        -1.7
+      ],
+      "elements": 4494,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon-1.70",
+      "bbox": [
+        52.8,
+        -1.7,
+        53.8,
+        -0.7
+      ],
+      "elements": 3957,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon-0.70",
+      "bbox": [
+        52.8,
+        -0.7,
+        53.8,
+        0.3
+      ],
+      "elements": 1111,
+      "timestamp": "2026-12-25T22:41:50Z"
+    },
+    {
+      "id": "lat52.80_lon0.30",
+      "bbox": [
+        52.8,
+        0.3,
+        53.8,
+        1.3
+      ],
+      "elements": 215,
+      "timestamp": "2026-12-25T22:44:51Z"
+    },
+    {
+      "id": "lat52.80_lon1.30",
+      "bbox": [
+        52.8,
+        1.3,
+        53.8,
+        1.9
+      ],
+      "elements": 24,
+      "timestamp": "2026-12-25T22:46:50Z"
+    },
+    {
+      "id": "lat53.80_lon-8.70",
+      "bbox": [
+        53.8,
+        -8.7,
+        54.8,
+        -7.7
+      ],
+      "elements": 9,
+      "timestamp": "2026-12-25T22:46:50Z"
+    },
+    {
+      "id": "lat53.80_lon-7.70",
+      "bbox": [
+        53.8,
+        -7.7,
+        54.8,
+        -6.7
+      ],
+      "elements": 102,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-6.70",
+      "bbox": [
+        53.8,
+        -6.7,
+        54.8,
+        -5.7
+      ],
+      "elements": 516,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-5.70",
+      "bbox": [
+        53.8,
+        -5.7,
+        54.8,
+        -4.7
+      ],
+      "elements": 57,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-4.70",
+      "bbox": [
+        53.8,
+        -4.7,
+        54.8,
+        -3.7
+      ],
+      "elements": 2,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-3.70",
+      "bbox": [
+        53.8,
+        -3.7,
+        54.8,
+        -2.7
+      ],
+      "elements": 947,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-2.70",
+      "bbox": [
+        53.8,
+        -2.7,
+        54.8,
+        -1.7
+      ],
+      "elements": 750,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-1.70",
+      "bbox": [
+        53.8,
+        -1.7,
+        54.8,
+        -0.7
+      ],
+      "elements": 1748,
+      "timestamp": "2026-12-25T22:47:50Z"
+    },
+    {
+      "id": "lat53.80_lon-0.70",
+      "bbox": [
+        53.8,
+        -0.7,
+        54.8,
+        0.3
+      ],
+      "elements": 379,
+      "timestamp": "2026-12-25T22:48:49Z"
+    },
+    {
+      "id": "lat53.80_lon0.30",
+      "bbox": [
+        53.8,
+        0.3,
+        54.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:48:49Z"
+    },
+    {
+      "id": "lat53.80_lon1.30",
+      "bbox": [
+        53.8,
+        1.3,
+        54.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:48:49Z"
+    },
+    {
+      "id": "lat54.80_lon-8.70",
+      "bbox": [
+        54.8,
+        -8.7,
+        55.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:48:49Z"
+    },
+    {
+      "id": "lat54.80_lon-7.70",
+      "bbox": [
+        54.8,
+        -7.7,
+        55.8,
+        -6.7
+      ],
+      "elements": 114,
+      "timestamp": "2026-12-25T22:48:49Z"
+    },
+    {
+      "id": "lat54.80_lon-6.70",
+      "bbox": [
+        54.8,
+        -6.7,
+        55.8,
+        -5.7
+      ],
+      "elements": 149,
+      "timestamp": "2026-12-25T22:48:49Z"
+    },
+    {
+      "id": "lat54.80_lon-5.70",
+      "bbox": [
+        54.8,
+        -5.7,
+        55.8,
+        -4.7
+      ],
+      "elements": 81,
+      "timestamp": "2026-12-25T22:50:58Z"
+    },
+    {
+      "id": "lat54.80_lon-4.70",
+      "bbox": [
+        54.8,
+        -4.7,
+        55.8,
+        -3.7
+      ],
+      "elements": 260,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat54.80_lon-3.70",
+      "bbox": [
+        54.8,
+        -3.7,
+        55.8,
+        -2.7
+      ],
+      "elements": 235,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat54.80_lon-2.70",
+      "bbox": [
+        54.8,
+        -2.7,
+        55.8,
+        -1.7
+      ],
+      "elements": 370,
+      "timestamp": "2026-12-25T22:55:06Z"
+    },
+    {
+      "id": "lat54.80_lon-1.70",
+      "bbox": [
+        54.8,
+        -1.7,
+        55.8,
+        -0.7
+      ],
+      "elements": 1102,
+      "timestamp": "2026-12-26T00:17:17Z"
+    },
+    {
+      "id": "lat54.80_lon-0.70",
+      "bbox": [
+        54.8,
+        -0.7,
+        55.8,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T22:58:06Z"
+    },
+    {
+      "id": "lat54.80_lon0.30",
+      "bbox": [
+        54.8,
+        0.3,
+        55.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:00:04Z"
+    },
+    {
+      "id": "lat54.80_lon1.30",
+      "bbox": [
+        54.8,
+        1.3,
+        55.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat55.80_lon-8.70",
+      "bbox": [
+        55.8,
+        -8.7,
+        56.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat55.80_lon-7.70",
+      "bbox": [
+        55.8,
+        -7.7,
+        56.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:06:11Z"
+    },
+    {
+      "id": "lat55.80_lon-6.70",
+      "bbox": [
+        55.8,
+        -6.7,
+        56.8,
+        -5.7
+      ],
+      "elements": 12,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat55.80_lon-5.70",
+      "bbox": [
+        55.8,
+        -5.7,
+        56.8,
+        -4.7
+      ],
+      "elements": 97,
+      "timestamp": "2026-12-26T00:18:18Z"
+    },
+    {
+      "id": "lat55.80_lon-4.70",
+      "bbox": [
+        55.8,
+        -4.7,
+        56.8,
+        -3.7
+      ],
+      "elements": 976,
+      "timestamp": "2026-12-26T00:30:21Z"
+    },
+    {
+      "id": "lat55.80_lon-3.70",
+      "bbox": [
+        55.8,
+        -3.7,
+        56.8,
+        -2.7
+      ],
+      "elements": 1224,
+      "timestamp": "2026-12-25T23:11:14Z"
+    },
+    {
+      "id": "lat55.80_lon-2.70",
+      "bbox": [
+        55.8,
+        -2.7,
+        56.8,
+        -1.7
+      ],
+      "elements": 69,
+      "timestamp": "2026-12-25T23:13:18Z"
+    },
+    {
+      "id": "lat55.80_lon-1.70",
+      "bbox": [
+        55.8,
+        -1.7,
+        56.8,
+        -0.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:14:20Z"
+    },
+    {
+      "id": "lat55.80_lon-0.70",
+      "bbox": [
+        55.8,
+        -0.7,
+        56.8,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:19:17Z"
+    },
+    {
+      "id": "lat55.80_lon0.30",
+      "bbox": [
+        55.8,
+        0.3,
+        56.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:17:21Z"
+    },
+    {
+      "id": "lat55.80_lon1.30",
+      "bbox": [
+        55.8,
+        1.3,
+        56.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:20:21Z"
+    },
+    {
+      "id": "lat56.80_lon-8.70",
+      "bbox": [
+        56.8,
+        -8.7,
+        57.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:20:19Z"
+    },
+    {
+      "id": "lat56.80_lon-7.70",
+      "bbox": [
+        56.8,
+        -7.7,
+        57.8,
+        -6.7
+      ],
+      "elements": 9,
+      "timestamp": "2026-12-26T00:22:20Z"
+    },
+    {
+      "id": "lat56.80_lon-6.70",
+      "bbox": [
+        56.8,
+        -6.7,
+        57.8,
+        -5.7
+      ],
+      "elements": 39,
+      "timestamp": "2026-12-25T23:22:21Z"
+    },
+    {
+      "id": "lat56.80_lon-5.70",
+      "bbox": [
+        56.8,
+        -5.7,
+        57.8,
+        -4.7
+      ],
+      "elements": 35,
+      "timestamp": "2026-12-26T00:21:20Z"
+    },
+    {
+      "id": "lat56.80_lon-4.70",
+      "bbox": [
+        56.8,
+        -4.7,
+        57.8,
+        -3.7
+      ],
+      "elements": 110,
+      "timestamp": "2026-12-25T23:26:25Z"
+    },
+    {
+      "id": "lat56.80_lon-3.70",
+      "bbox": [
+        56.8,
+        -3.7,
+        57.8,
+        -2.7
+      ],
+      "elements": 77,
+      "timestamp": "2026-12-26T00:21:20Z"
+    },
+    {
+      "id": "lat56.80_lon-2.70",
+      "bbox": [
+        56.8,
+        -2.7,
+        57.8,
+        -1.7
+      ],
+      "elements": 257,
+      "timestamp": "2026-12-26T00:21:20Z"
+    },
+    {
+      "id": "lat56.80_lon-1.70",
+      "bbox": [
+        56.8,
+        -1.7,
+        57.8,
+        -0.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:30:32Z"
+    },
+    {
+      "id": "lat56.80_lon-0.70",
+      "bbox": [
+        56.8,
+        -0.7,
+        57.8,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:22:20Z"
+    },
+    {
+      "id": "lat56.80_lon0.30",
+      "bbox": [
+        56.8,
+        0.3,
+        57.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:33:36Z"
+    },
+    {
+      "id": "lat56.80_lon1.30",
+      "bbox": [
+        56.8,
+        1.3,
+        57.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:34:34Z"
+    },
+    {
+      "id": "lat57.80_lon-8.70",
+      "bbox": [
+        57.8,
+        -8.7,
+        58.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:22:20Z"
+    },
+    {
+      "id": "lat57.80_lon-7.70",
+      "bbox": [
+        57.8,
+        -7.7,
+        58.8,
+        -6.7
+      ],
+      "elements": 2,
+      "timestamp": "2026-12-25T23:37:33Z"
+    },
+    {
+      "id": "lat57.80_lon-6.70",
+      "bbox": [
+        57.8,
+        -6.7,
+        58.8,
+        -5.7
+      ],
+      "elements": 9,
+      "timestamp": "2026-12-25T23:38:33Z"
+    },
+    {
+      "id": "lat57.80_lon-5.70",
+      "bbox": [
+        57.8,
+        -5.7,
+        58.8,
+        -4.7
+      ],
+      "elements": 10,
+      "timestamp": "2026-12-26T00:22:20Z"
+    },
+    {
+      "id": "lat57.80_lon-4.70",
+      "bbox": [
+        57.8,
+        -4.7,
+        58.8,
+        -3.7
+      ],
+      "elements": 21,
+      "timestamp": "2026-12-26T00:22:20Z"
+    },
+    {
+      "id": "lat57.80_lon-3.70",
+      "bbox": [
+        57.8,
+        -3.7,
+        58.8,
+        -2.7
+      ],
+      "elements": 22,
+      "timestamp": "2026-12-25T23:44:36Z"
+    },
+    {
+      "id": "lat57.80_lon-2.70",
+      "bbox": [
+        57.8,
+        -2.7,
+        58.8,
+        -1.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:24:20Z"
+    },
+    {
+      "id": "lat57.80_lon-1.70",
+      "bbox": [
+        57.8,
+        -1.7,
+        58.8,
+        -0.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:24:20Z"
+    },
+    {
+      "id": "lat57.80_lon-0.70",
+      "bbox": [
+        57.8,
+        -0.7,
+        58.8,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:48:48Z"
+    },
+    {
+      "id": "lat57.80_lon0.30",
+      "bbox": [
+        57.8,
+        0.3,
+        58.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:49:51Z"
+    },
+    {
+      "id": "lat57.80_lon1.30",
+      "bbox": [
+        57.8,
+        1.3,
+        58.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:24:20Z"
+    },
+    {
+      "id": "lat58.80_lon-8.70",
+      "bbox": [
+        58.8,
+        -8.7,
+        59.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:52:50Z"
+    },
+    {
+      "id": "lat58.80_lon-7.70",
+      "bbox": [
+        58.8,
+        -7.7,
+        59.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:54:58Z"
+    },
+    {
+      "id": "lat58.80_lon-6.70",
+      "bbox": [
+        58.8,
+        -6.7,
+        59.8,
+        -5.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-25T23:55:54Z"
+    },
+    {
+      "id": "lat58.80_lon-5.70",
+      "bbox": [
+        58.8,
+        -5.7,
+        59.8,
+        -4.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:24:20Z"
+    },
+    {
+      "id": "lat58.80_lon-4.70",
+      "bbox": [
+        58.8,
+        -4.7,
+        59.8,
+        -3.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:31:24Z"
+    },
+    {
+      "id": "lat58.80_lon-3.70",
+      "bbox": [
+        58.8,
+        -3.7,
+        59.8,
+        -2.7
+      ],
+      "elements": 19,
+      "timestamp": "2026-12-26T00:27:21Z"
+    },
+    {
+      "id": "lat58.80_lon-2.70",
+      "bbox": [
+        58.8,
+        -2.7,
+        59.8,
+        -1.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:03:05Z"
+    },
+    {
+      "id": "lat58.80_lon-1.70",
+      "bbox": [
+        58.8,
+        -1.7,
+        59.8,
+        -0.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:04:04Z"
+    },
+    {
+      "id": "lat58.80_lon-0.70",
+      "bbox": [
+        58.8,
+        -0.7,
+        59.8,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:26:21Z"
+    },
+    {
+      "id": "lat58.80_lon0.30",
+      "bbox": [
+        58.8,
+        0.3,
+        59.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:27:21Z"
+    },
+    {
+      "id": "lat58.80_lon1.30",
+      "bbox": [
+        58.8,
+        1.3,
+        59.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:28:20Z"
+    },
+    {
+      "id": "lat59.80_lon-8.70",
+      "bbox": [
+        59.8,
+        -8.7,
+        60.8,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:29:21Z"
+    },
+    {
+      "id": "lat59.80_lon-7.70",
+      "bbox": [
+        59.8,
+        -7.7,
+        60.8,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-6.70",
+      "bbox": [
+        59.8,
+        -6.7,
+        60.8,
+        -5.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-5.70",
+      "bbox": [
+        59.8,
+        -5.7,
+        60.8,
+        -4.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-4.70",
+      "bbox": [
+        59.8,
+        -4.7,
+        60.8,
+        -3.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-3.70",
+      "bbox": [
+        59.8,
+        -3.7,
+        60.8,
+        -2.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-2.70",
+      "bbox": [
+        59.8,
+        -2.7,
+        60.8,
+        -1.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-1.70",
+      "bbox": [
+        59.8,
+        -1.7,
+        60.8,
+        -0.7
+      ],
+      "elements": 18,
+      "timestamp": "2026-12-26T00:12:10Z"
+    },
+    {
+      "id": "lat59.80_lon-0.70",
+      "bbox": [
+        59.8,
+        -0.7,
+        60.8,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:13:14Z"
+    },
+    {
+      "id": "lat59.80_lon0.30",
+      "bbox": [
+        59.8,
+        0.3,
+        60.8,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:13:14Z"
+    },
+    {
+      "id": "lat59.80_lon1.30",
+      "bbox": [
+        59.8,
+        1.3,
+        60.8,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:13:14Z"
+    },
+    {
+      "id": "lat60.80_lon-8.70",
+      "bbox": [
+        60.8,
+        -8.7,
+        61,
+        -7.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:13:14Z"
+    },
+    {
+      "id": "lat60.80_lon-7.70",
+      "bbox": [
+        60.8,
+        -7.7,
+        61,
+        -6.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:13:14Z"
+    },
+    {
+      "id": "lat60.80_lon-6.70",
+      "bbox": [
+        60.8,
+        -6.7,
+        61,
+        -5.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:13:14Z"
+    },
+    {
+      "id": "lat60.80_lon-5.70",
+      "bbox": [
+        60.8,
+        -5.7,
+        61,
+        -4.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:14:17Z"
+    },
+    {
+      "id": "lat60.80_lon-4.70",
+      "bbox": [
+        60.8,
+        -4.7,
+        61,
+        -3.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:15:18Z"
+    },
+    {
+      "id": "lat60.80_lon-3.70",
+      "bbox": [
+        60.8,
+        -3.7,
+        61,
+        -2.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat60.80_lon-2.70",
+      "bbox": [
+        60.8,
+        -2.7,
+        61,
+        -1.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat60.80_lon-1.70",
+      "bbox": [
+        60.8,
+        -1.7,
+        61,
+        -0.7
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat60.80_lon-0.70",
+      "bbox": [
+        60.8,
+        -0.7,
+        61,
+        0.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat60.80_lon0.30",
+      "bbox": [
+        60.8,
+        0.3,
+        61,
+        1.3
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:16:19Z"
+    },
+    {
+      "id": "lat60.80_lon1.30",
+      "bbox": [
+        60.8,
+        1.3,
+        61,
+        1.9
+      ],
+      "elements": 0,
+      "timestamp": "2026-12-26T00:17:17Z"
+    }
+  ]
+}

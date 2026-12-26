@@ -1,3 +1,4 @@
+import { venueFeatureInstant } from "../../lib/venueFeatureEvidence.ts";
 import { withReviewedOwners } from "../../lib/reviewedSeparatePubs.mjs";
 import { addRedrawnPubKeys } from "../../lib/osmPubFactsFile.mjs";
 import { canonicalOsmId } from "../../lib/harvestFold.ts";
@@ -5,7 +6,9 @@ import { outerLondonOwnerForPub } from "../../lib/outerLondonOwnership.mjs";
 import { flattenVenueAliasChains } from "../../lib/venueAliasesFile.mjs";
 
 const positiveOutdoor = new Set(["yes", "garden", "sidewalk", "pavement", "terrace"]);
-const validDate = (value) => typeof value === "string" && Number.isFinite(Date.parse(value)) && Date.parse(value) <= Date.now();
+// A month-only OSM check_date is not a day. Prefer the actual snapshot
+// date when the filter reader cannot use the check date.
+const validDate = (value) => typeof value === "string" && venueFeatureInstant(value) <= Date.now();
 
 /** Mirrors the existing detail identity join. Ambiguous identities state no feature. */
 export function buildVenueFeatureHints(venues, pubs, facts, places, siteFacts = [], venueAliases = {}) {

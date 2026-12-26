@@ -15,6 +15,8 @@ import {
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import { addReviewedTwinOwners, baseRefForPrice, redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
+import { addReviewedListingIdentities, addReviewedRedrawOwners } from "./lib/reviewedUkRedraws.mjs";
+import { UK_BASE_VENUE_ALIASES_FILE } from "../lib/venueAliasesFile.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
@@ -104,7 +106,7 @@ export function basePubs() {
     for (const pub of read(file).pubs ?? []) {
       // An unnamed pub (name "") has no name to model or match a price on.
       if (pub[1] === "") continue;
-      pubs.push({ ref: pub[0], name: pub[1], lat: pub[3], lng: pub[4], curatedVenueId: pub[5] });
+      pubs.push({ ref: pub[0], name: pub[1], address: pub[2], lat: pub[3], lng: pub[4], curatedVenueId: pub[5] });
     }
   }
   return pubs;
@@ -147,6 +149,8 @@ export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs) {
   const pubIdentities = osmPubIdentities(snapshotPubs);
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
   addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
+  const aliases = path.join(ROOT, UK_BASE_VENUE_ALIASES_FILE);
+  addReviewedRedrawOwners(pubs, owners, pubIdentities, existsSync(aliases) ? read(aliases).aliases ?? {} : {});
   return { owners: siteHarvestOwners(harvestRows, pubs, owners, servedRefs), servedRefs, pubIdentities };
 }
 
@@ -219,8 +223,11 @@ export async function collectRows(report, computedAt) {
   const laneOneRows = [...harvest.rows, ...regionRows];
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
+  const unnamed = read(OSM_UNNAMED_PUBS).pubs ?? [];
+  const reviewed = unnamed.filter((pub) => publishedOsmName(pub))
+    .map((pub) => ({ ...pub, name: publishedOsmName(pub) }));
   const snapshotPubs = osmSnapshotPubs();
-  const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs);
+  const context = siteHarvestContext(laneOneRows, pubs, owners, [...snapshotPubs, ...reviewed]);
   const { servedRefs } = context;
   addSiteHarvestRows(laneOneRows, {
     ...context,
@@ -246,6 +253,8 @@ export async function collectRows(report, computedAt) {
   // --- lane 3: third parties' price listings, each under its own exception --
   const listingPacks = readListingPacks();
   const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
+  const cityRows = Object.values(CITIES).filter((city) => city.enabled)
+    .flatMap((city) => read(path.join(ROOT, "public/data/cities", city.id, "venues_slim.json")).rows);
   listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs, drinkVenues) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
@@ -257,7 +266,7 @@ export async function collectRows(report, computedAt) {
     beerBoards: beerBoardServings(held.values(), curated.days),
     pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
     leftDays,
-    pubIdentities: osmPubIdentities(drinkVenues),
+    pubIdentities: osmPubIdentities([...reviewed, ...drinkVenues], owners, cityRows),
     push,
     report,
   });
@@ -267,16 +276,12 @@ export async function collectRows(report, computedAt) {
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
   const model = await loadUkEstimateModel(ROOT, { bundleRows: [...held.values()].filter((row) => !row.menuOnly), computedAt });
-  const unnamed = read(OSM_UNNAMED_PUBS).pubs ?? [];
   let pubCount = addEstimateRows([...snapshotPubs, ...unnamed], owners, push, report, model);
   const estimatedVenues = new Set(
     [...held.values()].filter((row) => row.standing === "estimate" && row.category === "beer").map((row) => row.venueId),
   );
-  const cityPubs = Object.values(CITIES).filter((city) => city.enabled).flatMap((city) => {
-    const pack = read(path.join(ROOT, "public/data/cities", city.id, "venues_slim.json"));
-    return pack.rows.filter((pub) => (!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null && !estimatedVenues.has(pub.id))
-      .map((pub) => ({ ...pub, locality: pub.borough }));
-  });
+  const cityPubs = cityRows.filter((pub) => (!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null && !estimatedVenues.has(pub.id))
+    .map((pub) => ({ ...pub, locality: pub.borough }));
   pubCount += addEstimateRows(cityPubs, owners, push, report, model);
   notes.push(
     `estimate: ${pubCount} UK pub(s) offered to the engine, ${report.pubsWithNoBasis} with no basis`,
@@ -314,7 +319,7 @@ function osmSnapshotPubs() {
  * What each snapshot pub states about itself that a branch URL could name it
  * by, keyed by OSM id. Location also guards reviewed PubWatch redraws.
  */
-export function osmPubIdentities(snapshotPubs) {
+export function osmPubIdentities(snapshotPubs, reviewedOwners, cityRows = []) {
   const identities = new Map();
   for (const pub of snapshotPubs) {
     if (typeof pub?.osmId !== "string") continue;
@@ -328,6 +333,7 @@ export function osmPubIdentities(snapshotPubs) {
       website: pub.website ?? null,
     });
   }
+  if (reviewedOwners) addReviewedListingIdentities(identities, reviewedOwners, cityRows);
   return identities;
 }
 

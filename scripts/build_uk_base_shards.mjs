@@ -4,7 +4,8 @@
 // see data/osm/uk/VENUES.md for what earns a row in each).
 //
 // An UNNAMED pub (an `amenity=pub` OSM maps with a position and no name tag,
-// data/osm/uk/uk_osm_unnamed_pubs.json) is a six-element row whose name is "".
+// data/osm/uk/uk_osm_unnamed_pubs.json) has an empty display name unless
+// the specific address and operator or building evidence have been reviewed.
 // The client draws it as a bare "Pub" pin at street zoom only and keeps it out
 // of search, lists and plans (lib/ukBasePubs.ts). Its id is still
 // `venue-uk-<osm ref>`, so a save or a price attaches to it like to any other
@@ -602,7 +603,9 @@ async function main() {
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
-        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        // An empty tuple keeps each estimate aligned without sending four
+        // bytes for every missing price. Existing readers ignore empty tuples.
+        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates.map((entry) => entry ?? []) } : {}),
         ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
         pubs: cell.rows,
       });

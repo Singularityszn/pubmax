@@ -1,3 +1,4 @@
+import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -56,6 +57,10 @@ describe("a base pub whose curated twin spells its name another way", () => {
   });
 
   it.each([
+    ["way/108251970", "The Greene Man", "383, Euston Road, London, NW1 3AU", "venue-s68ndf", "Green Man"],
+    ["way/299039550", "The Only Running Footman", "5, Charles Street, London, W1J 5DF", "venue-1b9434y", "The Footman"],
+    ["way/420644092", "Ye Olde Mitre", "1, Ely Court, London, EC1N 6SJ", "venue-68ns7y", "Ye Old Mitre"],
+    ["way/436523538", "Grapes", "39, Fairfield Street, London, SW18 1DX", "venue-1xmac", "The Grapes SW18"],
     ["way/274708128", "The Counting House", "50, Cornhill, London, EC3V 3PD", "venue-25y8c7", "The Counting House, EC3"],
     ["way/142680573", "The Ship", "3, Hart Street, London, EC3R 7NB", "venue-uor2nt", "The Ship EC3"],
     ["way/251032188", "The Beehive", "197, Saint John's Hill, London, SW11 1TH", "venue-1mk5cdp", "The Beehive, Wandsworth"],
@@ -105,9 +110,21 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(owner("Rose and Crown", venues)).toBe("venue-near");
   });
 
+  it("keeps the Whitehall price record when correcting the spelling of The Old Shades", () => {
+    expect(cleanVenueName("The Old Spades", "venue-698bu3")).toBe("The Old Shades");
+    expect(cleanVenueName("The Old Spades", "another-pub")).toBe("The Old Spades");
+    expect(cleanVenueName("Another operator", "venue-698bu3")).toBe("Another operator");
+  });
+
   it("gives the committed shards one pin for each reviewed pair", () => {
     // Group B of Singularityszn/pubmax#2218: OSM ref -> the curated venue it is.
     const pairs: Record<string, string> = {
+      // These five previous joins survive a fresh London slim index without its old spellings.
+      w108251970: "venue-s68ndf",
+      w299039550: "venue-1b9434y",
+      w420644092: "venue-68ns7y",
+      w436523538: "venue-1xmac",
+      w547522399: "venue-698bu3",
       n27245287: "venue-i4w5zs",
       w223966958: "venue-z09pc0",
       w279088481: "venue-1tftr0s",
@@ -190,7 +207,7 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     expect([...twins]).toEqual([["w2", "n1"]]);
   });
 
-  it("keeps the reviewed pub nodes and redirects their named buildings", () => {
+  it("keeps one price owner when both shapes exist or only the reviewed building remains", () => {
     const pairs = [
       ["n4713198200", "The Commercial", "w334252380", "The Commerical", 53.417, -2.76589],
       ["n2999937288", "The Bell", "w1411163287", "The Bell Inn", 51.0727, 1.0919],
@@ -207,9 +224,18 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
       expect(mergeOsmTwins([pin, ["w42", ...shape.slice(1)]]).twins.size).toBe(0);
       expect(mergeOsmTwins([pin, [way, "Other pub", "", lat, lng, ""]]).twins.size).toBe(0);
       expect(mergeOsmTwins([pin, [way, building, "", lat + 30 * METRE, lng, ""]]).twins.size).toBe(0);
-      expect(aliases["venue-uk-" + way]).toBe("venue-uk-" + node);
-      expect(listed.some(r => r.venueId === "venue-uk-" + node && r.standing === "listed" && r.category === "beer")).toBe(true);
-      expect(listed.some(r => r.venueId === "venue-uk-" + way)).toBe(false);
+      // At Rowberrow the December survey now has only the building. The
+      // former node must redirect to it, including the previous menu.
+      const [active, removed] = node === "n412832664" ? [way, node] : [node, way];
+      const owner = "venue-uk-" + active;
+      const retired = "venue-uk-" + removed;
+      expect(aliases[retired]).toBe(owner);
+      expect(aliases[owner]).toBeUndefined();
+      expect(listed.some(r => r.venueId === owner && r.standing === "listed" && r.category === "beer")).toBe(true);
+      expect(listed.some(r => r.venueId === retired)).toBe(false);
+      if (node === "n412832664") {
+        expect(listed.filter(r => r.venueId === owner && r.standing === "listed" && r.category === "wine")).toHaveLength(2);
+      }
     }
   });
 
