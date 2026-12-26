@@ -3,6 +3,22 @@
  * reuses the existing .routePanel token vars from the global stylesheet, so
  * these only add the two new controls without redefining the panel shell. */
 
+.mapPlanHandoff,
+.mapPlanQuestion {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mapPlanHandoff > p,
+.mapPlanQuestion > p {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.routePanel > .mapPlanHandoff {
+  margin-bottom: var(--space-3);
+}
+
 .altStylePicker {
   display: flex;
   gap: 6px;

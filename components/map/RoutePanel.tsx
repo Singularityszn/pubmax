@@ -31,6 +31,7 @@ import { cityAwareMapPath, crawlShareMapHref, type CuratedCrawl } from "@/lib/cu
 import { downloadIcs } from "@/lib/routePanelIcs";
 import { mapPlanDrinkPresentation, mapPlanDrinkPricePence, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { drinkLensCoverageNote, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import MapPlanHandoff from "@/components/map/route/MapPlanHandoff";
 import RouteHeader from "@/components/map/route/RouteHeader";
 import RouteMetrics from "@/components/map/route/RouteMetrics";
 import RouteActions from "@/components/map/route/RouteActions";
@@ -370,6 +371,12 @@ export default function RoutePanel({
       {header}
 
       {priceNote ? <p className="description muted" role="status">{priceNote}</p> : null}
+
+      {stopsFirst && builtIds.length && (!drinkPresentation || drinkPresentation.beerId ||
+        (!drinkPresentation.refined && drinkPresentation.category !== "other")) ? (
+        <MapPlanHandoff route={route} builtIds={builtIds} cityId={cityId}
+          drinkCategory={drinkPresentation?.category ?? "beer"} beerId={drinkPresentation?.beerId} />
+      ) : null}
 
       {stopsFirst ? stopsList : null}
 

@@ -169,17 +169,9 @@ button.planColumnPub {
   font-size: var(--text-sm);
 }
 
-.planColumnEmpty,
-.planColumnActions,
-.planColumnQuestion {
+.planColumnEmpty {
   display: grid;
   gap: var(--space-3);
-}
-
-.planColumnActions > p,
-.planColumnQuestion > p {
-  font-size: var(--text-sm);
-  line-height: 1.45;
 }
 
 .planColumnMore {
