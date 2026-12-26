@@ -30,7 +30,7 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
   if (draft.showPints === false) return (
     <div className="palDraftSummary">
       {walkMinutes !== null ? <p>{walkMinutes} min walking in total</p> : null}
-      <p>We can’t compare prices for that drink on this route.</p>
+      <p>We can’t check those prices on this route.</p>
     </div>
   );
   const routeBudgetPence = draft.routeBudgetPence ?? null;
