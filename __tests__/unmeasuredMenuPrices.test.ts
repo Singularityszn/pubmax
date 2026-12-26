@@ -103,9 +103,10 @@ it("keeps a stated package or an unmeasured price on the menu without inferring 
     { ...operator, category: "other", drinkLabel: "Aspall Cyder", servingSize: "Bottle" },
     { ...operator, category: "alcohol-free", drinkLabel: "Guinness 0.0%", servingSize: "440ml Can" },
     { ...operator, servingSize: "Glass" },
+    { ...operator, servingSize: "Bottle" },
     { ...operator, servingSize: "Not stated" },
   ]);
-  expect(venueDisplayMenuUpdates(rows).map((r) => r.servingSize)).toEqual([...servings, "Bottle", "440ml Can", "Glass", "Not stated"]);
+  expect(venueDisplayMenuUpdates(rows).map((r) => r.servingSize)).toEqual([...servings, "Bottle", "440ml Can", "Glass", "Bottle", "Not stated"]);
   expect(namedBundleMenuUpdates(rows)).toEqual([]);
   expect(rows.some((row) => isRecordedPintPrice(row) || isBeerPintBundleRow(row))).toBe(false);
   expect(runtimeBundlePricesForCategory(rows, "beer").listed).toBeNull();
@@ -115,7 +116,7 @@ it("keeps a stated package or an unmeasured price on the menu without inferring 
 
 it("keeps printed soft drink sizes on the menu without inventing a comparable serving", () => {
   const juice = { ...first, category: "soft-drink", drinkLabel: "Apple Juice", priceColumn: undefined };
-  const sizes = ["Glass", "Large", "330ml"];
+  const sizes = ["Glass", "Large", "330ml", "Can"];
   const rows = parseUkPriceBundleRows(sizes.map((servingSize) => ({ ...juice, servingSize })));
   expect(venueDisplayMenuUpdates(rows).map((item) => item.servingSize)).toEqual(sizes);
   expect(namedBundleMenuUpdates(rows)).toEqual([]);

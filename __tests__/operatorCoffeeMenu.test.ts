@@ -34,7 +34,9 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 it.each([
   "Dirty Chai Latte", "Cream Floater Coffee", "Flavoured Latte", "Café Macchiato",
   "Gingerbread cappuccino", "Pumpkin spiced latte", "GINGER & CINNAMON LATTE", "STICKY TOFFEE LATTE",
-])("keeps the printed hot drink %s separate from liqueur coffees", (label) => {
+  "Classic Iced Latte", "Matcha Iced Latte", "Pistachio Iced Latte", "Tiramisu Iced Latte",
+  "Toffee Iced Latte", "Ube Vanilla Iced Latte", "Pot of Filter Coffee", "Iced Coffee / Latte", "Mocha (milk or dark)",
+])("keeps the printed drink %s separate from liqueur coffees", (label) => {
   expect(venueDisplayMenuUpdates([coffee(label)])).toMatchObject([{ drinkName: label }]);
   expect(venueDisplayMenuUpdates([coffee(label + " with whisky")])).toEqual([]);
 });

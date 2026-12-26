@@ -195,6 +195,8 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:black\/americano coffee|americano (?:w\/|with )milk)$/i.test(name)) return true;
   if (/^(?:dirty chai latte|(?:americano|(?:cream )?floater) coffee)$/i.test(name)) return true;
   if (/^(?:(?:pumpkin spiced?|ginger & cinnamon|sticky toffee) latte|gingerbread cappuccino)$/i.test(name)) return true;
+  if (/^(?:classic|matcha|pistachio|tiramisu|toffee|ube vanilla) iced latte$/i.test(name)) return true;
+  if (/^(?:pot of filter coffee|iced coffee \/ latte|mocha \(milk or dark\))$/i.test(name)) return true;
   if (/^(?:iced )?caramel macchiato$/i.test(name)) return true;
   if (/^(?:decaf )?iced (?:black|white|milky|oat drink) coffee$/i.test(name)) return true;
   if (/^iced (?:biscoff latte|vanilla latte - oat drink)$/i.test(name)) return true;
