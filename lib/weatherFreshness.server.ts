@@ -130,7 +130,7 @@ async function withinDeadline(
 }
 
 // Single-flight: while one live top-up is in progress, concurrent stale reads on
-// the same instance share it rather than each firing 20 provider calls. Cleared
+// the same instance share it rather than each calling the provider. Cleared
 // when the fetch settles (and by __resetWeatherReadThrough for hermetic tests).
 let inFlightTopUp: Promise<WeatherSnapshot | null> | null = null;
 const FAILED_REFRESH_PAUSE_MS = 60_000;
@@ -191,7 +191,7 @@ export async function loadFreshWeatherSnapshot(
 
   const cached = await readFreshest(deps.loadDeps);
   if (isWeatherFresh(cached, nowMs, maxAgeMs)) return cached;
-  // Keep reading the store during an outage, but don't start 20 calls per page.
+  // Keep reading the store during an outage, but don't start a new batch per page.
   if (Date.now() < retryAfterMs) return cached;
 
   // Stale or missing: attempt one shared live top-up.
