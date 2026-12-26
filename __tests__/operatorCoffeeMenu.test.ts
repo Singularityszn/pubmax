@@ -47,6 +47,7 @@ it.each([
   "Gingerbread cappuccino", "Pumpkin spiced latte", "GINGER & CINNAMON LATTE", "STICKY TOFFEE LATTE",
   "Americano (black)", "Americano (milk)", "White Chocolate Mocha",
   "DIRTY MACHA (COFFEE)", "DOUBLE MACHIATO", "ICED SPANISH LATTE", "MACHIATO",
+  "Lavender Latte",
   "Classic Iced Latte", "Matcha Iced Latte", "Pistachio Iced Latte", "Tiramisu Iced Latte",
   "Toffee Iced Latte", "Ube Vanilla Iced Latte", "Pot of Filter Coffee", "Iced Coffee / Latte", "Mocha (milk or dark)",
 ])("keeps the printed drink %s separate from liqueur coffees", (label) => {

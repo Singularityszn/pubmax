@@ -14,9 +14,12 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
     return category === "wine" || category === "alcohol-free";
   }
+  if (category === "beer" && (servingSize === "Schooner" || servingSize === "Stein")) return true;
+  if (servingSize === "Prepackaged") return isTapBoardCategory(category);
   if (category === "wine") return servingSize === "Glass" || servingSize === "Bottle";
   if (category === "soft-drink") {
-    return servingSize === "Glass" || servingSize === "Large" || servingSize === "330ml" || servingSize === "Can";
+    return servingSize === "Glass" || servingSize === "Large" || servingSize === "25ml" ||
+      servingSize === "330ml" || servingSize === "Can";
   }
   return isTapBoardCategory(category) && typeof servingSize === "string" && !isPintServingField(servingSize) &&
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);

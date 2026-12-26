@@ -147,3 +147,29 @@ it("keeps printed wine columns that omit their units outside the glass compariso
   expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
   expect(parseUkPriceBundleRows([{ ...row, category: "beer" }, { ...row, servingSize: "125ml" }])).toEqual([]);
 });
+
+it("keeps a schooner, pint and stein on the same draught menu and compares only its pint", () => {
+  const beer = { ...first, category: "beer", drinkLabel: "Wainwrights", priceColumn: undefined };
+  const rows = parseUkPriceBundleRows([
+    { ...beer, servingSize: "Schooner", priceGbp: 3.7 },
+    { ...beer, servingSize: "Pint", priceGbp: 5, menuOnly: undefined },
+    { ...beer, servingSize: "Stein", priceGbp: 9.5 },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((item) => [item.servingSize, item.priceGbp]))
+    .toEqual([["Schooner", 3.7], ["Pint", 5], ["Stein", 9.5]]);
+  expect(rows.filter(isRecordedPintPrice).map((item) => item.priceGbp)).toEqual([5]);
+  expect(namedBundleMenuUpdates(rows).map((item) => item.servingSize)).toEqual(["Pint"]);
+  expect(parseUkPriceBundleRows([{ ...beer, category: "wine", servingSize: "Stein" }])).toEqual([]);
+});
+
+it("keeps prepackaged drinks and 25ml cordials on menus without treating them as standard pours", () => {
+  const item = { ...first, priceColumn: undefined };
+  const beer = { ...item, category: "beer", drinkLabel: "Pacifico Clara", servingSize: "Prepackaged", priceGbp: 5 };
+  const cider = { ...beer, category: "other", drinkLabel: "Rekorderlig Pear", priceGbp: 6.2 };
+  const cordial = { ...item, category: "soft-drink", drinkLabel: "Lime Cordial", servingSize: "25ml", priceGbp: 1 };
+  const rows = parseUkPriceBundleRows([beer, cider, cordial]);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.servingSize)).toEqual(["Prepackaged", "Prepackaged", "25ml"]);
+  expect(rows.filter(isRecordedPintPrice)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...beer, category: "wine" }, { ...cordial, category: "wine" }])).toEqual([]);
+});
