@@ -11,6 +11,9 @@ export function isTapBoardCategory(category: unknown): boolean {
  * without supplying a price for a draught pint or a standard wine measure. */
 export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknown): boolean {
   if (servingSize === "Not stated") return true;
+  if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
+    return category === "wine" || category === "alcohol-free";
+  }
   if (category === "wine") return servingSize === "Glass" || servingSize === "Bottle";
   if (category === "soft-drink") {
     return servingSize === "Glass" || servingSize === "Large" || servingSize === "330ml" || servingSize === "Can";

@@ -134,3 +134,16 @@ it("rejects unsupported menu restrictions on a measured pint or undocumented sin
     { ...unmeasured, lane: "listing-site" },
   ])).toEqual([]);
 });
+
+it("keeps printed wine columns that omit their units outside the glass comparison", () => {
+  const row = { ...first, priceColumn: undefined, servingSize: "125 (unit not stated)" };
+  const larger = { ...row, servingSize: "175 (unit not stated)", priceGbp: 11 };
+  const sparkling = { ...row, category: "alcohol-free", drinkLabel: "Bolle Blanc de Blancs 0%" };
+  const rows = parseUkPriceBundleRows([row, larger, sparkling]);
+  expect(venueDisplayMenuUpdates(rows).map((item) => item.servingSize))
+    .toEqual([row.servingSize, larger.servingSize, sparkling.servingSize]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  expect(parseUkPriceBundleRows([{ ...row, category: "beer" }, { ...row, servingSize: "125ml" }])).toEqual([]);
+});
