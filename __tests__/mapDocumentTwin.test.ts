@@ -58,7 +58,7 @@ describe("the proxy rewrite", () => {
 
 describe("the arrival document metadata", () => {
   it.each([
-    ["national browse", { uk: "1" }, "Pubs across the UK"],
+    ["national browse", { uk: "1" }, "Pubs across the UK and Ireland"],
     ["place arrival", { place: "Sheffield", lat: "53.3800941", lng: "-1.4789213" }, "Sheffield pub map"],
     ["pint share", { sel: "venue-xjf3n0", card: "pint" }, "A pint on the PUBMAXX map"],
     ["curated crawl", { crawl: "victorian-soho", pubs: "venue-a,venue-b" }, "Victorian Soho · London"],

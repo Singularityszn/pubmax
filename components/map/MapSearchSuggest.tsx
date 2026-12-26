@@ -321,7 +321,7 @@ export default function MapSearchSuggest({
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
     indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
-    pubGroupLabel: national.rows.length ? "UK pub results" : UK_BASE_SEARCH_GROUP_LABEL,
+    pubGroupLabel: national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
     indexedVenueCount: indexedVenues.length,
   });
   const { indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
@@ -409,7 +409,7 @@ export default function MapSearchSuggest({
         // unverified sheet opens; fall back to id-only select when unwired.
         if ("href" in entry.item) {
           const { href } = new URL(entry.item.href, window.location.origin);
-          if (leaveMap) leaveMap("UK", () => window.location.assign(href)); else window.location.assign(href);
+          if (leaveMap) leaveMap("UK and Ireland", () => window.location.assign(href)); else window.location.assign(href);
         } else if (onSelectUkBasePub) onSelectUkBasePub(entry.item.pub);
         else onSelectVenue(entry.item.id);
         closeToolbarPanel();

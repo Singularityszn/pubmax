@@ -339,11 +339,9 @@ export function mapArrivalFrame(input: {
   return {
     needsOpeningResolution: !search && !hasPlaceArrival && !nationalBrowse,
     isLondon: cityId === "london" && !hasPlaceArrival && !nationalBrowse,
-    searchPlaceholder: hasPlaceArrival
-      ? "Search priced pub names"
-      : nationalBrowse
-        ? "Search pubs or UK places"
-        : `Search ${cityDisplayName} venues or areas`,
+    searchPlaceholder: hasPlaceArrival || nationalBrowse
+      ? "Search pubs or towns"
+      : `Search ${cityDisplayName} venues or areas`,
     placeName: placeArrival ? placeArrival.name : undefined,
     limitedCoverage: hasPlaceArrival || nationalBrowse,
   };
@@ -405,7 +403,7 @@ export function mapPlaceContext(input: {
   );
   const mapContextName =
     placeArrivalName ??
-    (nationalBrowse ? "UK" : !settledCentre || insideCity ? city.displayName : "UK");
+    (!nationalBrowse && (!settledCentre || insideCity) ? city.displayName : "UK and Ireland");
   const outsideCuratedBounds =
     !placeArrivalName && !nationalBrowse && Boolean(settledCentre && !insideCity);
   return {

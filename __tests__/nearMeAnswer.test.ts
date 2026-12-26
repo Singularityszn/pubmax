@@ -57,6 +57,16 @@ describe("Near Me branch identity", () => {
   });
 });
 
+it("does not rank or subtract a cheaper pound figure against a nearby euro pint", () => {
+  const nearest = at("venue-ie-n1", 0, 0, 6);
+  const next = at("venue-ie-n2", 0.001, 0, 4);
+  const across = at("venue-uk-n3", 0.002, 0, 2);
+  const third = at("venue-ie-n4", 0.003, 0, 7);
+  const answer = rankNearMe(here.lat, here.lng, [across, next, third, nearest]);
+  expect(answer.cards.map((card) => card.id)).toEqual([next.id, nearest.id, third.id]);
+  expect(nearSavingLine(answer.cards, answer.nearest)).toContain("€2.00");
+});
+
 describe("nearestListedPub", () => {
   it("keeps a nearer unpriced pub eligible without inventing a pint price", () => {
     const venues = [at("cheap", 0.004, 0, 3.2), at("unpriced", 0.0001, 0, null)];

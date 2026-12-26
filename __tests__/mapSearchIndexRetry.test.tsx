@@ -149,6 +149,9 @@ it("recovers an off-screen UK pub only when the map has no match and discards a 
     expect(rows[0]?.getAttribute("data-venue-id")).toBe("venue-uk-n429269516");
     expect(rows[0]?.textContent).toContain("Market Place");
     expect(container.querySelector('[data-testid="map-search-no-results"]')).toBeNull();
+    request.mockResolvedValueOnce(reply("venue-ie-w294962764", "The Temple Bar"));
+    await show("Temple Bar Dublin");
+    expect(container.querySelector('[data-venue-id="venue-ie-w294962764"]')).not.toBeNull();
     request.mockResolvedValueOnce(Response.json({ nationalStatus: "ready", nationalPubs: [] }));
     await show("Another pub");
     expect(container.querySelector('[data-venue-id="venue-uk-n429269516"]')).toBeNull();

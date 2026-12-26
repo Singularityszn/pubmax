@@ -145,7 +145,7 @@ export default function ChooseAreaSheet({
           <li>
             <Link<string> className="chooseAreaRow" prefetch={false} href={UK_TOWN_SEARCH_HREF}>
               <span className="chooseAreaRowName">
-                <Search size={16} aria-hidden="true" /> Search a UK town
+                <Search size={16} aria-hidden="true" /> Search a town
               </span>
             </Link>
           </li>

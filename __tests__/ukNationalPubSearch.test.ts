@@ -41,6 +41,16 @@ describe("searchUkNationalPubs", () => {
     expect(find("New Inn Stoke")).toEqual([]);
   });
 
+  it("separates the Dublin and Glasgow Brazen Heads and keeps their map IDs", () => {
+    const result = searchUkNationalPubs("Brazen Head", 8, undefined, true);
+    expect(result.hits).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "venue-ie-n10013398691", address: expect.stringContaining("Dublin") }),
+      expect.objectContaining({ id: "venue-uk-w161598268", address: expect.stringContaining("Glasgow") }),
+    ]));
+    expect(searchUkNationalPubs("Brazen Head Dublin", 8, undefined, true).hits.map((pub) => pub.id))
+      .toEqual(["venue-ie-n10013398691"]);
+  });
+
   it("ranks an exact name ahead of a substring", () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [

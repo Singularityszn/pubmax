@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Build the server-only national UK pub name-search index from the committed
-// OSM UK pub pack. Not published under public/ — phones never download the
-// country-wide set; GET /api/map-search opens this file once per instance.
+// Build a compact index from the same pub snapshots as the map.
+// Only the server reads this file. A phone receives its matches.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -13,10 +12,11 @@ import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const SOURCE = path.join(ROOT, "data", "osm", "uk", "uk_osm_pubs.json");
+const UK_SOURCE = "data/osm/uk/uk_osm_pubs.json";
+const IE_SOURCE = "data/osm/ie/ie_osm_pubs.json";
 const BIRMINGHAM_SOURCE = path.join(ROOT, "data", "cities", "birmingham", "osm_pubs.json");
 const OUTPUT = path.join(ROOT, "data", "generated", "uk_pub_search.json");
-/** ~2.5 MB ceiling: named tuples for ~38k pubs. Fail loud if the pack balloons. */
+/** Keep the compact server index within the existing function budget. */
 const OUTPUT_BUDGET_BYTES = 3.25 * 1024 * 1024;
 
 function osmRefToShort(osmId) {
@@ -28,16 +28,9 @@ function osmRefToShort(osmId) {
   return osmId.replace(/\//g, "");
 }
 
-async function main() {
-  const [raw, birmingham] = await Promise.all([
-    readFile(SOURCE, "utf8").then(JSON.parse),
-    readFile(BIRMINGHAM_SOURCE, "utf8").then(JSON.parse),
-  ]);
-  const excludedOsmIds = birminghamMemberClubOsmIds(birmingham.pubs);
-  const pubs = Array.isArray(raw?.pubs) ? raw.pubs : [];
+function pubSearchRows(pubs) {
   const rows = [];
   for (const pub of pubs) {
-    if (excludedOsmIds.has(pub.osmId)) continue;
     const name = publishedOsmName(pub);
     if (!name) continue;
     const lat = pub.lat;
@@ -55,6 +48,17 @@ async function main() {
       Math.round(lng * 1e5) / 1e5,
     ]);
   }
+  return rows;
+}
+
+async function main() {
+  const [raw, birmingham, ireland] = await Promise.all([
+    readFile(path.join(ROOT, UK_SOURCE), "utf8").then(JSON.parse),
+    readFile(BIRMINGHAM_SOURCE, "utf8").then(JSON.parse),
+    readFile(path.join(ROOT, IE_SOURCE), "utf8").then(JSON.parse),
+  ]);
+  const excludedOsmIds = birminghamMemberClubOsmIds(birmingham.pubs);
+  const rows = pubSearchRows(raw.pubs.filter((pub) => !excludedOsmIds.has(pub.osmId)));
   // A pub OSM maps twice is one hit under the node the map draws.
   const { rows: mergedRows } = mergeOsmTwins(rows);
   const hits = mergedRows.map((row) => row.slice(0, 5));
@@ -63,14 +67,20 @@ async function main() {
       `UK pub search index only found ${hits.length} named pubs (expected ~38k)`,
     );
   }
+  // The Irish map pack keeps its own refs and has no twin merge.
+  const irish = pubSearchRows(ireland.pubs);
+  if (!irish.length) throw new Error("Irish pub search index is empty");
+  for (const row of irish) hits.push([...row, "ie"]);
   const body = `${JSON.stringify({
     source: "OpenStreetMap",
     license: "ODbL-1.0",
     attribution: "https://www.openstreetmap.org/copyright",
-    generatedFrom: "data/osm/uk/uk_osm_pubs.json",
+    generatedFrom: UK_SOURCE,
+    irelandGeneratedFrom: IE_SOURCE,
     fetchedAt: raw.fetchedAt ?? null,
+    irelandExportedAt: ireland.exportedAt,
     count: hits.length,
-    // [osmRef, name, address, lat, lng]
+    // [osmRef, name, address, lat, lng, "ie"?]
     pubs: hits,
   })}\n`;
   const bytes = Buffer.byteLength(body);

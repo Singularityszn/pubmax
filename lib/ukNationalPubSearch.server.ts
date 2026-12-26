@@ -1,6 +1,6 @@
 import "server-only";
 
-// Server-side national UK pub name search over the generated compact index.
+// Server-side UK and Irish pub name search over the generated compact index.
 // Phones never download the country-wide pack; this module opens the file once
 // per instance and answers GET /api/map-search.
 
@@ -30,6 +30,7 @@ export type UkNationalPubHit = {
 };
 
 type IndexRow = {
+  id: string;
   osmRef: string;
   name: string;
   search: string;
@@ -84,8 +85,8 @@ function parseIndex(raw: unknown): IndexRow[] {
   const parsed: IndexRow[] = [];
   for (const value of pubs) {
     if (!Array.isArray(value) || value.length < 5) continue;
-    const [osmRef, name, address, lat, lng] = value;
-    if (typeof osmRef !== "string" || !osmRef) continue;
+    const [osmRef, name, address, lat, lng, country] = value;
+    if (typeof osmRef !== "string" || !osmRef || (country !== undefined && country !== "ie")) continue;
     if (typeof name !== "string" || !name.trim()) continue;
     if (typeof lat !== "number" || !Number.isFinite(lat)) continue;
     if (typeof lng !== "number" || !Number.isFinite(lng)) continue;
@@ -93,6 +94,7 @@ function parseIndex(raw: unknown): IndexRow[] {
     const currentName = currentUkPubName(osmRef, mappedName);
     parsed.push({
       osmRef,
+      id: ukBaseIdFor(osmRef, country === "ie" ? "ie" : "uk"),
       name: currentName,
       search: normaliseUkPlaceQuery(currentName),
       ...(currentName !== mappedName ? { formerSearch: normaliseUkPlaceQuery(mappedName) } : {}),
@@ -137,7 +139,7 @@ export function getUkNationalPubCatalog(): {
   return {
     status: "ready",
     pubs: index.map((row) => ({
-      id: ukBaseIdFor(row.osmRef),
+      id: row.id,
       name: displayVenueName(row.name),
       address: row.address,
       lat: row.lat,
@@ -162,7 +164,7 @@ export function ukNationalPubsNear(origin: [number, number], radiusKm: number): 
   const closed = verifiedClosedOsmRefs();
   return index.flatMap((row) => {
     if (Math.abs(row.lat - origin[1]) * 110 > radiusKm || closed.has(row.osmRef)) return [];
-    return haversineKm(origin, [row.lng, row.lat]) <= radiusKm ? [ukBaseIdFor(row.osmRef)] : [];
+    return haversineKm(origin, [row.lng, row.lat]) <= radiusKm ? [row.id] : [];
   });
 }
 
@@ -198,7 +200,7 @@ export function searchUkNationalPubs(
   });
 
   const hits = scored.slice(0, limit).map(({ row }) => ({
-    id: ukBaseIdFor(row.osmRef),
+    id: row.id,
     name: displayVenueName(row.name),
     address: row.address,
     lat: row.lat,

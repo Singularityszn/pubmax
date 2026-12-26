@@ -15,12 +15,13 @@ vi.mock("@/lib/useCheapestPintPack", () => ({ readCheapestPintPack: async () => 
 vi.mock("@/lib/ukBasePubsNear", async (original) => ({ ...await original<object>(), readBasePubsNear: pubs }));
 
 it.each([
+  ["a listed pint in Dublin", { lat: 53.3455, lng: -6.2641 }, "euro"],
   ["the local pub in Inverness", { lat: 57.4778, lng: -4.2247 }, "priced"],
   ["the local pub in Addlestone, inside the London box and far from its pubs", { lat: 51.3727, lng: -0.4929 }, "priced"],
   ["a pub with no listed price in the western Highlands", { lat: 57.6, lng: -5.3 }, "unpriced"],
   ["no pub in Douglas", { lat: 54.1523, lng: -4.4861 }, "none"],
 ])("names %s, says what the map has there, and tries a failed read again", async (_, near, held) => {
-  const localPub: UkBasePub = { id: "venue-uk-n1", name: "Local Pub", address: "High Street", curatedVenueId: "", kind: "pub", ...(held === "priced" ? { listedPint: [500, "2026-12-01"] } : {}), ...near };
+  const localPub: UkBasePub = { ...(held === "euro" ? { id: "venue-ie-n1", currency: "EUR" } : { id: "venue-uk-n1" }), name: "Local Pub", address: "High Street", curatedVenueId: "", kind: "pub", ...(held === "priced" || held === "euro" ? { listedPint: [500, "2026-12-01"] } : {}), ...near };
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState(null, "", "/map");
   const host = document.body.appendChild(document.createElement("div"));
@@ -38,10 +39,14 @@ it.each([
   expect(props.onListed).not.toHaveBeenCalled();
   const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Try again");
   await act(async () => retry?.click());
-  await shows({ priced: "£5.00", unpriced: "We have pubs near you, but none lists a pint price yet", none: "We have no pubs near you on the map yet" }[held] ?? "");
+  await shows({ euro: "€5.00", priced: "£5.00", unpriced: "We have pubs near you, but none lists a pint price yet", none: "We have no pubs near you on the map yet" }[held] ?? "");
   expect(host.textContent).not.toMatch(/cover this area/);
   // The map's Near me button counts the pubs that the sheet names.
   expect(new Set(props.onListed.mock.lastCall?.[0])).toEqual(new Set(held === "none" ? [] : [localPub.id]));
+  if (held === "euro") {
+    expect(host.querySelector(".nmnList")?.textContent).toContain("€5.00");
+    expect(host.textContent).not.toContain("£");
+  }
   if (held === "priced") {
     expect(host.querySelector(".nmnList")?.textContent).toMatch(/Local Pub.*£5\.00/);
     expect(host.textContent).not.toMatch(/We have (no )?pubs near you/);

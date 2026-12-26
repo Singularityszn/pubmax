@@ -4,10 +4,9 @@ import { ReadyButton } from "@/components/ui/ready-button";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import PriceBadge from "@/components/PriceBadge";
+import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
 import { replaceAnswerUrl } from "@/lib/pendingNavigation";
-import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
 
@@ -15,9 +14,8 @@ import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
-import { nearMePlace, OUTSIDE_UK_COPY, type NearMePlace } from "@/lib/nearMePlace";
+import { nearMePlace, OUTSIDE_MAP_COPY, type NearMePlace } from "@/lib/nearMePlace";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
-import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { loadNearVenues } from "./loadNearVenues";
@@ -989,7 +987,7 @@ function NearMeFallbackStatus() {
 
 const UNCOVERED_NOTE: Partial<Record<NearMePlace, string>> = {
   uncovered: "Tap Near me on the map to look for pubs around you.",
-  "outside-uk": OUTSIDE_UK_COPY,
+  "outside-map": OUTSIDE_MAP_COPY,
 };
 
 function NearMeOutsideCoverage({
@@ -1358,15 +1356,7 @@ function NearMeCardBody({
 
       </span>
       <span className="nmnCardPrice">
-        {/* The figure is a plaque wearing its price BAND (lib/priceBand.ts):
-            red expensive, yellow average, green cheap. It used to be green
-            text on every row, which told a reader every pint here was cheap. */}
-        <PriceBadge
-          className="nmnCardPriceValue"
-          band={priceBand(card.cheapestPrice, priceBandAreaForVenue(card.id, card))}
-        >
-          {formatPrice(card.cheapestPrice)}
-        </PriceBadge>
+        <PintPriceBadge className="nmnCardPriceValue" priceGbp={card.cheapestPrice} venueId={card.id} place={card} />
         {/* The cue names the row's tap. Keep remains a separate control. */}
         <span className="nmnCardView">
           {NEAR_ME_VIEW_LABEL}

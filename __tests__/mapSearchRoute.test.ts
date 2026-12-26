@@ -35,6 +35,7 @@ describe("GET /api/map-search", () => {
     }
     expect((await ask("camden h")).results[0].name).toBe("Camden Hells");
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
+    expect((await ask("Dublin")).results[0]?.href).toMatch(/^\/map\?place=Dublin&lat=53\.3/);
     // Preston, Lancashire, not the Kent village the index lists first.
     expect((await ask("Preston")).results.at(-2).href).toMatch(/lat=53\.76/);
     expect((await ask("best guinness in london")).heading).toBe("Cheapest Guinness in London");

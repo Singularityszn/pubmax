@@ -2,7 +2,10 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { cheapestPintPoints, listedPintEvidence, type CheapestPintPack } from "@/lib/cheapestPintScope";
+import { cheapestPintPoints } from "@/lib/cheapestPintScope";
+import { basePubPint } from "@/lib/loggedPints";
+import { londonDayKey } from "@/lib/londonHour";
+import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint, WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
@@ -13,7 +16,6 @@ import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
-import { basePubPintRow } from "@/lib/ukBasePubsNear";
 import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
 import { useLondonDay } from "@/lib/useLondonDay";
 import type { Venue } from "@/lib/venues";
@@ -28,24 +30,18 @@ function unheldPubs(pubs: readonly UkBasePub[], holds: (id: string) => boolean):
   return pubs.filter((pub) => !holds(pub.id) && !(pub.curatedVenueId && holds(pub.curatedVenueId)));
 }
 
-function withPubsAround(pack: CheapestPintPack, pubs: readonly UkBasePub[]): CheapestPintPack {
-  if (pubs.length === 0) return pack;
-  const listed = new Set(pack.rows.map((row) => row.id));
-  return { ...pack, rows: [...pack.rows, ...unheldPubs(pubs, (id) => listed.has(id)).flatMap((pub) => basePubPintRow(pub) ?? [])] };
-}
-
 function basePubPoint(pub: UkBasePub): PricedPoint {
-  const row = basePubPintRow(pub);
+  const pint = basePubPint(pub);
   return {
     id: pub.id, name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng, borough: pub.address, kind: pub.kind,
-    ...(row ? listedPintEvidence(row) : { cheapestPrice: null }),
+    ...(pint ? { cheapestPrice: pint[0] / 100, priceSource: "Cheapest pint list", priceObservedAt: pint[1] } : { cheapestPrice: null }),
   };
 }
 
 /** Outside our cities the map can hold prices further out, pubs with no listed price, or no pub at all. */
 function uncoveredEmptyLine(pubs: readonly UkBasePub[]): string {
   if (pubs.length === 0) return "We have no pubs near you on the map yet";
-  return pubs.some(basePubPintRow)
+  return pubs.some(basePubPint)
     ? `No recent pint prices within ${WIDENED_RADIUS_KM} km of you`
     : "We have pubs near you, but none lists a pint price yet";
 }
@@ -111,9 +107,21 @@ export default function MapNearMe({
   // The city's list holds each pub's cheapest pint. Only the pubs on the map carry one beer's own price.
   const beerPoints = filters.namedBeer ? points : null;
   const loadPints = useCallback(
-    () => beerPoints ? Promise.resolve(beerPoints) : Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, local]) => (pack && local
-      ? pintsUnderFilters(cheapestPintPoints(withPubsAround(pack, local.pubs), day, live ? JSON.parse(live) : null), matching, filters)
-      : null)),
+    async () => {
+      if (beerPoints) return beerPoints;
+      const local = await readAround();
+      if (!local) return null;
+      // Outside the city packs, a local answer must not need a download of London prices.
+      if (local.uncovered) {
+        const recent = recentCheapestPintPrice(day ?? londonDayKey(Date.now()));
+        const pints = local.pubs.filter((pub) => recent(basePubPint(pub)?.[1])).map(basePubPoint);
+        return pintsUnderFilters(pints, matching, filters);
+      }
+      const pack = await readCheapestPintPack(cityId, "all");
+      if (!pack) return null;
+      const ranked = cheapestPintPoints(pack, day, live ? JSON.parse(live) : null);
+      return pintsUnderFilters(ranked, matching, filters);
+    },
     [beerPoints, cityId, day, filters, live, matching, readAround],
   );
   const select = useCallback(

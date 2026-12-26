@@ -1,3 +1,4 @@
+import { isNationalPubLinkId } from "@/lib/cityVenueIds";
 import { useCallback, useEffect, useState } from "react";
 
 import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
@@ -11,7 +12,7 @@ function suggestions(data: unknown): NationalSuggestion[] | null {
   if (!data || typeof data !== "object" || !("nationalPubs" in data) || !Array.isArray(data.nationalPubs)) return null;
   if ("nationalStatus" in data && data.nationalStatus === "degraded") return null;
   return data.nationalPubs.slice(0, 8).flatMap((row: UkNationalPubHit | null) => {
-    if (!row || typeof row.id !== "string" || !/^venue-uk-[nwr]\d+$/.test(row.id) ||
+    if (!row || typeof row.id !== "string" || !isNationalPubLinkId(row.id) ||
         typeof row.name !== "string" || !row.name.trim() || typeof row.address !== "string" ||
         !Number.isFinite(row.lat) || !Number.isFinite(row.lng) ||
         Math.abs(row.lat) > 90 || Math.abs(row.lng) > 180) return [];
