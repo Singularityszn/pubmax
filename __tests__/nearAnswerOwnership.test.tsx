@@ -206,8 +206,9 @@ it("answers in Dublin without reading a London list or asking for location again
     id: "venue-ie-w294962764", name: "The Temple Bar", kind: "pub", ...at,
     address: "Temple Bar, Dublin", currency: "EUR", listedPint: [863, londonDayKey(Date.now())],
   }]);
-  await act(async () => root?.render(createElement(NearMeNow, { initialLocation: at })));
+  await act(async () => root?.render(createElement(NearMeNow, { initialLocation: at, drinkLanes: {} })));
   expect(host.querySelector(".nmnList")?.textContent).toContain("€8.63");
+  expect(host.textContent).not.toContain("£");
   expect(boundary.slim).not.toHaveBeenCalled();
   expect(geolocate).not.toHaveBeenCalled();
 });

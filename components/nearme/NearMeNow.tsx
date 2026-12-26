@@ -13,6 +13,7 @@ import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "luci
 import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from "@/lib/cities";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { mapHrefForCity } from "@/lib/cityPreference";
 import { nearMePlace, OUTSIDE_MAP_COPY, type NearMePlace } from "@/lib/nearMePlace";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
@@ -404,9 +405,7 @@ export default function NearMeNow({
         : null,
     [guinnessPrices],
   );
-  // The centre the Cheapest anything chips rank from, and the index they read.
-  // Null exactly when the Guinness line is: a fallback centre or a borough is
-  // not a place the reader can walk 15 minutes from.
+  // Walk times need the reader's own position or a patch they picked.
   const [drinkCentre, setDrinkCentre] = useState<{ lat: number; lng: number } | null>(null);
   const [drinkVenues, setDrinkVenues] = useState<readonly NearDrinkPoint[]>([]);
   const setNearDrinks = useCallback(
@@ -626,7 +625,8 @@ export default function NearMeNow({
         return;
       }
       setCards(answer.cards);
-      setNearDrinks({ lat, lng }, slim);
+      // The extra drink lanes and their budget filters come from the city pack.
+      setNearDrinks(answer.cards.some((card) => isNationalBaseVenueId(card.id)) ? null : { lat, lng }, slim);
       setScope(answer.scope);
       setNearest(answer.nearest);
       setState("ready");
