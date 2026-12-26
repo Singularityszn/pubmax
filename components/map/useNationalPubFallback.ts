@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isNationalPubLinkId } from "@/lib/cityVenueIds";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { venueShareMapUrl } from "@/lib/venueMapUrl";
-import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
+import { isMapPostcodeDistrict } from "@/lib/mapSearchRecovery";
 import type { UkNationalPubHit } from "@/lib/ukNationalPubSearch.server";
 
 export type NationalSuggestion = Pick<UkNationalPubHit, "id" | "name" | "address"> & { href: string };
@@ -26,7 +26,7 @@ function suggestions(data: unknown): NationalSuggestion[] | null {
 
 /** Only search outside the viewport after the local search has settled with no results. */
 export function useNationalPubFallback(miss: string) {
-  const query = miss.length >= 3 && !isMapPostcodeQuery(miss) ? miss : "";
+  const query = miss.length >= 3 && !isMapPostcodeDistrict(miss) ? miss : "";
   const [answer, setAnswer] = useState<{ query: string; rows: NationalSuggestion[] | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {

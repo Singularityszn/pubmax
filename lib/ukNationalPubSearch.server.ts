@@ -13,6 +13,7 @@ import { currentUkPubAddress } from "@/lib/ukPubAddress";
 import { currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
 import { displayVenueName } from "@/lib/venueDisplay";
 import { normaliseMapSearchText } from "@/lib/mapSearchNameMatch";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
 
@@ -189,10 +190,18 @@ export function searchUkNationalPubs(
   if (!index) return { status: "degraded", hits: [] };
 
   const wordPrefix = query.includes(" ") ? null : ` ${query}`;
-  const branch = includeAddress ? branchQuery(query) : null;
+  const postal = includeAddress ? pubPostalCode(query) : null;
+  const addressCode = postal && new RegExp("\\b" + postal.code.replace(" ", "\\s*") + "\\b", "i");
+  const branch = includeAddress && !postal ? branchQuery(query) : null;
   const scored: { tier: number; row: IndexRow }[] = [];
   for (const row of index) {
     if (closedOsmRefs.has(row.osmRef)) continue;
+    if (postal && addressCode) {
+      if (row.id.startsWith("venue-" + postal.country + "-") && addressCode.test(row.address)) {
+        scored.push({ tier: 0, row });
+      }
+      continue;
+    }
     let tier = matchTier(row.search, query, wordPrefix, branch, row.address);
     if (tier === null && row.formerSearch) {
       tier = matchTier(row.formerSearch, query, wordPrefix, branch, row.address);

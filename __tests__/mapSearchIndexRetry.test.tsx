@@ -136,7 +136,7 @@ it("recovers an off-screen UK pub only when the map has no match and discards a 
   try {
     vi.useFakeTimers();
     await show("Blackfriar");
-    await show("SE1 9AA");
+    await show("SE1");
     expect(request).not.toHaveBeenCalled();
     await show("Dark Horse Croydon");
     expect(request).toHaveBeenCalledOnce();
@@ -151,6 +151,13 @@ it("recovers an off-screen UK pub only when the map has no match and discards a 
     expect(container.querySelector('[data-testid="map-search-no-results"]')).toBeNull();
     request.mockResolvedValueOnce(reply("venue-ie-w294962764", "The Temple Bar"));
     await show("Temple Bar Dublin");
+    expect(container.querySelector('[data-venue-id="venue-ie-w294962764"]')).not.toBeNull();
+    request.mockResolvedValueOnce(reply("venue-uk-w480852126", "The Belfast Empire Music Hall"));
+    await show("BT7 1JQ");
+    expect(container.querySelector('[data-venue-id="venue-uk-w480852126"]')).not.toBeNull();
+    expect(container.querySelector(".mapSearchSuggestEmptyHint")).toBeNull();
+    request.mockResolvedValueOnce(reply("venue-ie-w294962764", "The Temple Bar"));
+    await show("D02 N725");
     expect(container.querySelector('[data-venue-id="venue-ie-w294962764"]')).not.toBeNull();
     request.mockResolvedValueOnce(Response.json({ nationalStatus: "ready", nationalPubs: [] }));
     await show("Another pub");
