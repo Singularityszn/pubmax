@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { __resetBillChecks, memoryBillCheckStore } from "@/lib/billCheckStore";
 import type { BillCheckRun } from "@/lib/billCheck.server";
 import { memoryPintDropStore, supabasePintDropStore, type PersistableDrop } from "@/lib/pintDropsStore";
@@ -1307,6 +1307,11 @@ describe("POST /api/price-submit UK base pubs", () => {
 });
 
 describe("GET /api/price-submit", () => {
+  const fullBaseRead = Array.from(
+    { length: MAX_BASE_VENUE_IDS_PER_REQUEST },
+    (_, index) => `venueId=venue-uk-n${index}`,
+  ).join("&");
+
   it("tells the map when it can check an estimate again without increasing the read budget", async () => {
     const query = "?scope=base-price-presence&venueId=venue-uk-n25";
     for (let i = 0; i < 60; i++) expect((await GET(get(query))).status).toBe(200);
@@ -1334,8 +1339,8 @@ describe("GET /api/price-submit", () => {
     const result = await getUkBaseIdIndex();
     expect(result.status).toBe("ready");
     if (result.status !== "ready") throw new Error("base index unavailable");
-    // The store answers at most one 64-id group per call. The last id of a
-    // full read must still come back, or its mark vanishes as "no mark".
+    // The last id of a full read must still come back, or its mark vanishes
+    // as "no mark".
     const ids = [...result.ids].slice(0, MAX_BASE_VENUE_IDS_PER_REQUEST);
     expect(ids).toHaveLength(MAX_BASE_VENUE_IDS_PER_REQUEST);
     const first = defined(ids[0]);
@@ -1356,25 +1361,34 @@ describe("GET /api/price-submit", () => {
     expect(JSON.stringify(body)).not.toContain("priceGbp");
   });
 
-  it("budgets the provisional base read like the paths that write (429)", async () => {
-    // The one unauthenticated read here that pages the store per request, and
-    // answers no-store so nothing is shared between callers. It gets the same
-    // per-actor plumbing every mutating branch on this route uses.
-    // A full read carries four store-sized groups and spends four units, so
-    // the budget admits the same ids a minute as 64-id reads did.
-    const query = Array.from(
-      { length: MAX_BASE_VENUE_IDS_PER_REQUEST },
-      (_, index) => `venueId=venue-uk-n${index}`,
-    ).join("&");
+  it("answers every provisional base read from one held scan, and never holds a failed one", async () => {
+    const scan = vi.spyOn(memoryCommunityPriceStore, "latestForCategories");
+    onTestFinished(() => scan.mockRestore());
+    const read = async () => {
+      const response = await GET(get(`?scope=provisional-base&${fullBaseRead}`));
+      return { status: response.status, body: await response.json() };
+    };
+    scan.mockResolvedValueOnce({ prices: [], truncated: false, degraded: true });
+    expect(await read()).toEqual({ status: 200, body: { venueIds: [], degraded: true } });
+    // Nothing budgets this branch, so the held scan is all that shields the store.
+    for (let index = 0; index < 60; index += 1) {
+      expect(await read(), `read ${index + 1}`).toEqual({ status: 200, body: { venueIds: [] } });
+    }
+    expect(scan).toHaveBeenCalledTimes(2);
+  });
+
+  it("spends one unit of the price-presence budget on each store-sized group (429)", async () => {
+    // A full read carries three store-sized groups and spends three units, so
+    // the budget admits the same ids a minute as one-group reads do.
     let limited: Response | null = null;
     let admitted = 0;
     for (let index = 0; index < 200 && limited === null; index += 1) {
-      const response = await GET(get(`?scope=provisional-base&${query}`));
+      const response = await GET(get(`?scope=base-price-presence&${fullBaseRead}`));
       if (response.status === 429) limited = response;
       else expect(response.status, `read ${index + 1}`).toBe(200);
       if (response.status === 200) admitted += 1;
     }
-    expect(admitted).toBe(30);
+    expect(admitted).toBe(20);
     expect(limited).not.toBeNull();
     if (!limited) throw new Error("budget never refused a read");
     // And it NAMES the window. The durable limiter records a hit even when it
