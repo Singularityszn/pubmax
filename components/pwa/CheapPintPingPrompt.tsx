@@ -21,6 +21,7 @@ import "@/components/native/nativePushPrompt.css";
 
 export default function CheapPintPingPrompt(): React.JSX.Element | null {
   const { user } = useAuth();
+  const userId = user?.id;
   const [pending, setPending] = useState(false);
   const [slowSubscription, setSlowSubscription] = useState(false);
   const [error, setError] = useState("");
@@ -41,7 +42,7 @@ export default function CheapPintPingPrompt(): React.JSX.Element | null {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const controller = new AbortController();
     void authedActionFetch("/api/cheap-pint-ping", { signal: controller.signal }, { requiresIdentity: true })
       .then(async (response) => {
@@ -59,7 +60,7 @@ export default function CheapPintPingPrompt(): React.JSX.Element | null {
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [user]);
+  }, [userId]);
 
   if (!canShow) return null;
 

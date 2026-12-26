@@ -26,6 +26,7 @@ function readHandle(): string {
 export default function NotificationBell(): React.JSX.Element | null {
   const router = useRouter();
   const { user, handle: authHandle } = useAuth();
+  const userId = user?.id;
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const [handle, setHandle] = useState("");
   const [unreadResult, setUnreadResult] = useState<{
@@ -51,7 +52,7 @@ export default function NotificationBell(): React.JSX.Element | null {
   }, [authHandle, socialFriendsLaunchEnabled]);
 
   const effectiveHandle = normalizeHandle(authHandle ?? "") || handle.trim();
-  const ownUnread = unreadResult?.userId === user?.id && unreadResult?.handle === effectiveHandle
+  const ownUnread = unreadResult?.userId === userId && unreadResult?.handle === effectiveHandle
     ? unreadResult
     : null;
   const unread = ownUnread?.count ?? 0;
@@ -62,7 +63,7 @@ export default function NotificationBell(): React.JSX.Element | null {
     if (document.visibilityState === "hidden") return;
     if (abortRef.current && !abortRef.current.signal.aborted) return;
     if (!socialFriendsLaunchEnabled) return;
-    if (!user) {
+    if (!userId) {
       setUnreadResult(null);
       return;
     }
@@ -81,9 +82,9 @@ export default function NotificationBell(): React.JSX.Element | null {
       }
       const body = (await res.json()) as { unread?: number; mapFixes?: unknown; mapFixesComplete?: unknown; crewInvitations?: unknown };
       if (controller.signal.aborted || abortRef.current !== controller) return;
-      const unreadFixes = unseenMapFixCount(readMapFixOutcomes(body.mapFixes, body.mapFixesComplete).outcomes, readMapFixSeenAt(user.id));
+      const unreadFixes = unseenMapFixCount(readMapFixOutcomes(body.mapFixes, body.mapFixesComplete).outcomes, readMapFixSeenAt(userId));
       const answer = {
-        userId: user.id,
+        userId,
         handle: h,
         count: (typeof body.unread === "number" ? body.unread : 0) + unreadFixes,
         invites: Array.isArray(body.crewInvitations) ? body.crewInvitations.length : 0,
@@ -101,18 +102,18 @@ export default function NotificationBell(): React.JSX.Element | null {
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
     }
-  }, [effectiveHandle, socialFriendsLaunchEnabled, user]);
+  }, [effectiveHandle, socialFriendsLaunchEnabled, userId]);
 
   useEffect(() => {
     if (!socialFriendsLaunchEnabled) return;
     // A signed-out visitor has nothing to poll: the inbox refuses them.
-    if (!user) {
+    if (!userId) {
       void Promise.resolve().then(() => setUnreadResult(null));
       return;
     }
     if (!effectiveHandle) return;
     return subscribeVisiblePolling(() => void refresh(), POLL_MS, () => abortRef.current?.abort());
-  }, [effectiveHandle, refresh, socialFriendsLaunchEnabled, user]);
+  }, [effectiveHandle, refresh, socialFriendsLaunchEnabled, userId]);
 
   // A signed-out visitor has no activity to read, so the bell is not drawn for
   // them at all (Oct 2026 UX audit): an icon with nothing behind it is noise in
