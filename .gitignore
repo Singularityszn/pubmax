@@ -47,6 +47,7 @@ e2e/screenshots/
 # under these directories may be committed.
 public/vendor/maplibre/
 public/vendor/elevenlabs/
+data/generated/london_venue_osm.json
 data/generated/search_pub_pages.json
 data/generated/venue_detail_index.json
 data/generated/venue_details.jsonl
