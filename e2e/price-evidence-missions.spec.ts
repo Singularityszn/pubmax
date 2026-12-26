@@ -156,7 +156,7 @@ test("the map sheet locks the mission's own drink, not the lane's", async ({ pag
   await submit.getByRole("textbox").fill("6.80");
   await attachBill(submit);
   await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.getByRole("status")).toBeVisible();
+  await expect(submit.locator(".vpsubStamp")).toContainText("Price saved.");
   expect(boundary.submitted).toHaveLength(1);
   expect(boundary.submitted[0]?.drinkCategory).toBe("wine");
 });
