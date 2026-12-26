@@ -100,7 +100,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, savedPlanOpensRequest, startPlanLink, timedPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, timedPlanLink } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -3343,7 +3343,7 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
-      const timedHandoff = timedPal.current;
+      const timedHandoff = timedPal.current ??= resumeTimedPlanLink(recoveredIntent.conciergeQuery);
       const nightTitle = nightForm || timedHandoff ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
       if (nightTitle) setTitle(timedHandoff ? timedHandoff.suggest(nightTitle) : nightTitle);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));

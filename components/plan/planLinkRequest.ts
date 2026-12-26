@@ -84,9 +84,17 @@ export function timedPlanLink(ask: string, recoveredStart?: string | null) {
   const resume = recoveredStart && held?.answer === "sent";
   const requested = palPlanStartInput(ask);
   if (!requested && !(resume && held?.suggestedTitle)) return null;
-  let prior = resume && held?.suggestedTitle || DEFAULT_PLAN_COMPOSER_TITLE;
+  return timedLink(ask, resume ? undefined : requested ?? undefined, resume && held?.suggestedTitle || DEFAULT_PLAN_COMPOSER_TITLE);
+}
+
+export function resumeTimedPlanLink(ask: string) {
+  const held = readAnswer(ask);
+  return held?.answer === "sent" && held.suggestedTitle ? timedLink(ask, undefined, held.suggestedTitle) : null;
+}
+
+function timedLink(ask: string, start: string | undefined, prior: string) {
   return {
-    start: resume ? undefined : requested ?? undefined,
+    start,
     suggest(title: string) {
       const previous = prior;
       prior = title;
