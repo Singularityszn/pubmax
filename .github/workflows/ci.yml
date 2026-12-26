@@ -141,15 +141,31 @@ jobs:
           restore-keys: |
             eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-
 
+      # SIDE BY SIDE (docs/CI_RUNBOOK.md, "Checks that run side by side"). None
+      # of these checks reads what another one writes, so they share the
+      # runner's four cores. One failure does not stop the others, so a run
+      # reports every failure. A proved main push keeps only the cached lint.
+      - name: Lint
+        id: lint
+        if: steps.scope.outputs.scope != 'docs'
+        background: true
+        run: npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ --concurrency 2
+
       # The router cache fence reads every module a page imports, which a
       # per-file cache cannot see, so the pages it covers are linted again
       # without the cache.
-      - name: Lint
-        if: steps.scope.outputs.scope != 'docs'
+      - name: Lint the pages without the cache
+        id: lint-pages
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        background: true
+        run: git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
+
+      - name: Run the source gates
+        id: gates
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        background: true
         run: |
           set -euo pipefail
-          npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
-          git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
           npm run lint:workflows
           npm run deadcode
           npm run gate:e2e-waits
@@ -157,40 +173,40 @@ jobs:
           npm run gate:css-hygiene
           npm run gate:unique-migrations
 
+      - name: Typecheck
+        id: typecheck
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        background: true
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        # Generates the typedRoutes link types before the native tsc pass.
+        run: |
+          npm run typecheck
+          npm run typecheck:e2e
+
+      # The bundled datasets and city packs, held to scripts/validate-data.mjs
+      # on every pull request and every push to main. PUBMAX_VERIFY_COMMITTED_DATA=1
+      # skips the rebuild, so the committed packs are checked as they ship. Only
+      # the gitignored venue detail files are generated.
+      - name: Validate every bundled dataset
+        id: data
+        if: needs.queue-proof.outputs.passed != 'true'
+        background: true
+        env:
+          PUBMAX_VERIFY_COMMITTED_DATA: "1"
+        run: |
+          npm run build:venue-details
+          npm run validate-data
+
+      - name: Wait for every check
+        wait-all: true
+
       - name: Save the ESLint cache
         if: steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/eslint
           key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
-
-      - name: Typecheck
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        # Generates the typedRoutes link types before the native tsc pass.
-        run: npm run typecheck
-
-      - name: Typecheck e2e
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        run: npm run typecheck:e2e
-
-      # The bundled datasets and city packs, held to scripts/validate-data.mjs
-      # on every pull request and every push to main. PUBMAX_VERIFY_COMMITTED_DATA=1
-      # skips the rebuild, so the committed packs are checked as they ship. Only
-      # the gitignored venue detail files are generated. These steps run even
-      # when lint failed, so one run reports both.
-      - name: Generate the gitignored venue detail files
-        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        run: npm run build:venue-details
-
-      - name: Validate every bundled dataset
-        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        env:
-          PUBMAX_VERIFY_COMMITTED_DATA: "1"
-        run: npm run validate-data
 
   # Review the diff and run related tests on one runner. The merge queue
   # runs the bridge compiler and builds the commit that will land.

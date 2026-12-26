@@ -72,7 +72,7 @@ export function scopePolicy(workflows, check) {
           else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
           // Every scope installs to validate data; lint and both type checks read code and data packs.
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
-          else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
+          else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Lint the pages without the cache", "Run the source gates", "Typecheck"].includes(entry.name) ? types : true;
           else if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where)) expected = types;
           else if (where === "ci.yml / production-build" && ["Run related tests", "Report test growth"].includes(entry.name)) expected = false;
           else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope"].includes(entry.name)) expected = true;
@@ -92,11 +92,11 @@ export function scopePolicy(workflows, check) {
     const named = (job, names) => job.steps.filter((entry) => names.includes(entry.name));
     for (const scope of ["code", "data", "docs"]) {
       const steps = [
-        ...named(ci["lint-and-types"], ["Generate the gitignored venue detail files", "Validate every bundled dataset"]),
+        ...named(ci["lint-and-types"], ["Validate every bundled dataset"]),
         ...named(ci["production-build"], ["Fetch the full history for the review scope", "Check changed-file scope"]),
         ...ci.security.steps,
       ];
-      assert.equal(steps.length, 4 + ci.security.steps.length);
+      assert.equal(steps.length, 3 + ci.security.steps.length);
       for (const job of [ci["lint-and-types"], ci["production-build"], ci.security]) assert.equal(scopeCondition(job.if, scope), true);
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
