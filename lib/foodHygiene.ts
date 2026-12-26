@@ -61,7 +61,7 @@ type FhrsEstablishment = {
 const POSTCODE_RE = /([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})/i;
 
 /** Pull a normalised "OUTWARD INWARD" UK postcode out of a free-text address. */
-function extractPostcode(value: string | null | undefined): string | null {
+export function extractPostcode(value: string | null | undefined): string | null {
   if (!value) return null;
   const match = value.toUpperCase().match(POSTCODE_RE);
   if (!match) return null;

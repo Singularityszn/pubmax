@@ -1,10 +1,10 @@
 // Runtime loader for the price-archaeology file.
 //
-// Mirrors lib/pintIndexLeagueLoader.ts: the file is already a public asset, so the
-// browser fetches it as data once per session (module-level promise cache,
-// shared by every venue sheet open) instead of it being bundled into the map's
-// client JS. Fails soft to an empty map — a missing file renders the sheet
-// exactly as it did before this layer existed, never an error.
+// The file is already a public asset, so the browser fetches it as data once
+// per session (module-level promise cache, shared by every venue sheet open)
+// instead of it being bundled into the map's client JS. Fails soft to an empty
+// map: a missing file renders the sheet exactly as it did before this layer
+// existed, never an error.
 //
 // The venue sheet uses this browser loader. The pub page reads its own rows
 // on the server. Both follow the rule at the top of lib/priceHistory.ts.

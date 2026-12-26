@@ -1,6 +1,6 @@
 "use client";
 
-import type { PlanDrink } from "@/lib/planDrinkServing";
+import { selectedPlanBeer, type PlanDrink } from "@/lib/planDrinkServing";
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -152,7 +152,7 @@ export default function PlanRoute({
     venueId: stop.venueId,
     hasSelectedDrinkPriceEvidence: Boolean(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
-  })), cityId, usesPints);
+  })), cityId, usesPints && !selectedPlanBeer(drink));
   const prices = stops.map((stop) => planStopDrinkPence({
     selectedDrinkPriceEvidence: cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),

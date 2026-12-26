@@ -17,6 +17,11 @@ const STORE_TAG = "harvest-overlay";
 const UPSERT_BATCH = 500;
 // The pub page waits for this read, which only adds links and lore. The whole live page takes about 0.2 s.
 const READ_TIMEOUT_MS = 500;
+const ANY_ROW_HELD_MS = 10 * 60_000;
+
+type HeldAnyRow = { at: number; anyRow: Promise<boolean> };
+// On the process, because a build gives each page and route its own copy of this module.
+const shared = globalThis as typeof globalThis & { __pubmaxHeldOverlayAnyRow?: HeldAnyRow | null };
 
 type HarvestOverlayWriteOutcome = {
   written: number;
@@ -41,6 +46,7 @@ function remember(row: HarvestOverlayRow): void {
 
 export function __resetHarvestOverlayStore(): void {
   memoryRows.clear();
+  shared.__pubmaxHeldOverlayAnyRow = null;
 }
 
 const memoryHarvestOverlayStore: HarvestOverlayStore = {
@@ -103,6 +109,30 @@ function fromSql(row: OverlaySqlRow): HarvestOverlayRow | null {
   }
 }
 
+async function readAnyRow(): Promise<boolean> {
+  const { data, error } = await admin()
+    .from(TABLE)
+    .select("osm_id")
+    .limit(1)
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS))
+    .retry(false)
+    .maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+/** Whether the table holds any row, up to ten minutes old. A failed read is not held. */
+function heldAnyRow(): Promise<boolean> {
+  const held = shared.__pubmaxHeldOverlayAnyRow;
+  if (held && Date.now() - held.at < ANY_ROW_HELD_MS) return held.anyRow;
+  const mine = { at: Date.now(), anyRow: readAnyRow() };
+  shared.__pubmaxHeldOverlayAnyRow = mine;
+  mine.anyRow.catch(() => {
+    if (shared.__pubmaxHeldOverlayAnyRow === mine) shared.__pubmaxHeldOverlayAnyRow = null;
+  });
+  return mine.anyRow;
+}
+
 const supabaseHarvestOverlayStore: HarvestOverlayStore = {
   async upsertMany(rows) {
     if (rows.length === 0) return { written: 0 };
@@ -123,6 +153,9 @@ const supabaseHarvestOverlayStore: HarvestOverlayStore = {
         failed: true,
         failure: error instanceof Error ? error.message : String(error),
       };
+    } finally {
+      // Also after a failure: earlier batches may already be stored.
+      shared.__pubmaxHeldOverlayAnyRow = null;
     }
   },
   async getByVenueId(venueId) {
@@ -131,6 +164,7 @@ const supabaseHarvestOverlayStore: HarvestOverlayStore = {
     return guard({
       context: "read",
       run: async () => {
+        if (!(await heldAnyRow())) return { status: "ready" as const, overlay: null };
         const { data, error } = await admin()
           .from(TABLE)
           .select("osm_id, osm_ref, website, menu_url, lore_text, lore_citations, sources, lore_match_name, lore_match_town")

@@ -93,6 +93,7 @@ import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
+const { iePriceRow } = await tsImport("../lib/iePriceRow.ts", import.meta.url);
 const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -203,25 +204,10 @@ async function readIrelandPriceRows() {
     const text = await readFile(path.join(IE_BATCH_DIR, name), "utf8");
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
-      const row = JSON.parse(line);
-      const price = typeof row?.priceEur === "number" ? row.priceEur : row?.priceGbp;
-      if (typeof row?.venueId !== "string" || typeof price !== "number") continue;
+      const row = iePriceRow(JSON.parse(line));
+      if (!row) continue;
       const rows = byVenue.get(row.venueId) ?? [];
-      rows.push({
-        venueId: row.venueId,
-        name: row.name ?? null,
-        category: row.category,
-        priceGbp: price,
-        lane: "site-harvest",
-        standing: "listed",
-        sourceUrl: row.sourceUrl,
-        publisher: row.host ?? null,
-        observedAt: row.observedAt,
-        basis: null,
-        sampleSize: null,
-        ...(row.drinkLabel ? { drinkLabel: row.drinkLabel } : {}),
-        ...(row.servingSize ? { servingSize: row.servingSize } : {}),
-      });
+      rows.push(row);
       byVenue.set(row.venueId, rows);
     }
   }

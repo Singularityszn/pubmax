@@ -1,3 +1,4 @@
+import { hash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,7 @@ import { staticAssetHeaderSources } from "./lib/staticAssetPrefixes.mjs";
 import { withdrawnHistoricRedirects } from "./lib/historicWithdrawnRedirects.mjs";
 import { runtimeDataPackRouteIncludes } from "./lib/venueIndexTracing.mjs";
 import { UK_PRICE_BUNDLE_FILE } from "./lib/ukPriceIndexFile.mjs";
+import { UK_OSM_PUBS_FILE } from "./lib/ukOsmPubsFile.mjs";
 import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFile.mjs";
 import { HTML_LIMITED_BOTS } from "./lib/htmlLimitedBots.mjs";
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
@@ -631,6 +633,11 @@ export default function configure(phase) {
       ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeDistTsconfig(projectRoot, distDir, "tsconfig.build.json") } }
       : {}),
     ...(phase === PHASE_PRODUCTION_BUILD ? {
+      // Bind the small London lookup to the raw pack this build actually ships.
+      env: {
+        ...nextConfig.env,
+        PUBMAX_UK_OSM_DIGEST: hash("sha256", readFileSync(path.join(projectRoot, UK_OSM_PUBS_FILE))),
+      },
       outputFileTracingIncludes: buildTracingIncludes(),
       // Functions open the price index instead. Some routes trace all of public/data.
       outputFileTracingExcludes: { "/*": [`./${UK_PRICE_BUNDLE_FILE}`] },

@@ -429,6 +429,71 @@ describe("re-attaching after a dropped channel", () => {
     unsubscribe();
   });
 
+  it.each([
+    ["a thread", subscribeToMessages, MESSAGES_POLL_FALLBACK_MS],
+    ["the inbox", subscribeToInbox, INBOX_POLL_FALLBACK_MS],
+  ] as const)("reads %s once when a join lands after a drop, and never on a clean first join", (_name, subscribe, fallbackMs) => {
+    const { fail, join } = erroringFixture();
+    const poll = vi.fn();
+    const unsubscribe = subscribe("reader-1", vi.fn(), { poll });
+    join();
+    vi.advanceTimersByTime(fallbackMs);
+    expect(poll).not.toHaveBeenCalled();
+
+    fail();
+    vi.advanceTimersByTime(messagesReattachDelayMs(1));
+    expect(poll).not.toHaveBeenCalled();
+    join();
+    expect(poll).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(MESSAGES_POLL_LIVE_MS - 1);
+    expect(poll).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("reads a flapping thread no faster than the fallback cadence, and still reads the last gap", () => {
+    const { fail, join } = erroringFixture();
+    const reads: number[] = [];
+    const unsubscribe = subscribeToMessages("conversation-1", vi.fn(), { poll: () => reads.push(Date.now()) });
+    join();
+    const flapFrom = Date.now();
+    for (let flap = 0; flap < 30; flap += 1) {
+      fail();
+      vi.advanceTimersByTime(messagesReattachDelayMs(1));
+      join();
+      vi.advanceTimersByTime(2_000 - messagesReattachDelayMs(1));
+    }
+    const lastJoinAt = Date.now() - (2_000 - messagesReattachDelayMs(1));
+    vi.advanceTimersByTime(MESSAGES_POLL_FALLBACK_MS);
+
+    const starts = [flapFrom, ...reads];
+    for (const [index, at] of reads.entries()) {
+      expect(at - defined(starts[index])).toBeGreaterThanOrEqual(MESSAGES_POLL_FALLBACK_MS);
+    }
+    expect(defined(reads.at(-1))).toBeGreaterThanOrEqual(lastJoinAt);
+    unsubscribe();
+  });
+
+  it("does not read for a drop while the tab is hidden, and reads once when it is shown", () => {
+    const { fail, join } = erroringFixture();
+    const poll = vi.fn();
+    const unsubscribe = subscribeToMessages("conversation-1", vi.fn(), { poll });
+    join();
+    vi.advanceTimersByTime(MESSAGES_POLL_FALLBACK_MS);
+
+    hide();
+    fail();
+    vi.advanceTimersByTime(messagesReattachDelayMs(1));
+    join();
+    vi.advanceTimersByTime(MESSAGES_POLL_LIVE_MS);
+    expect(poll).not.toHaveBeenCalled();
+
+    show();
+    expect(poll).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(MESSAGES_POLL_LIVE_MS - 1);
+    expect(poll).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
   it("cancels a pending re-ask when the caller unsubscribes", () => {
     const { fixture, fail } = erroringFixture();
 

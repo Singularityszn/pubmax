@@ -21,6 +21,11 @@ export type MatesBoardAnswer = {
   crewTitle?: string;
 };
 
+/** The board's people without their points, for a screen that shows only who is out. */
+export const MATE_NAMES_PATH = "/api/social/mates-board?view=names";
+
+export type MateNamesAnswer = { rows: Pick<MatesBoardRow, "handle" | "self">[] };
+
 /**
  * The rows in board order: most points first, then by handle.
  * Equal points share a place, and the next place skips, so 1, 1, 3.
@@ -72,6 +77,18 @@ export function parseMatesBoard(value: unknown): MatesBoardAnswer | null {
     rows: rows as MatesBoardRow[],
     ...(typeof answer.crewTitle === "string" && answer.crewTitle ? { crewTitle: answer.crewTitle } : {}),
   };
+}
+
+/** The names answer, or null when it is not one. */
+export function parseMateNames(value: unknown): MateNamesAnswer | null {
+  const rows = (value as { rows?: unknown } | null | undefined)?.rows;
+  if (!Array.isArray(rows)) return null;
+  const names: MateNamesAnswer["rows"] = [];
+  for (const row of rows as (Record<string, unknown> | null)[]) {
+    if (typeof row?.handle !== "string" || !row.handle || typeof row.self !== "boolean") return null;
+    names.push({ handle: row.handle, self: row.self });
+  }
+  return { rows: names };
 }
 
 export const MATES_BOARD_COPY = {

@@ -98,6 +98,9 @@ export type AskDraftProposal = AskDraftRoute & {
   query: string;
   /** The most the ask said it would pay for one pint. */
   pintLimitGbp?: number;
+  routeBudgetPence?: number;
+  showPints?: false;
+  beerId?: string;
   /** Browser only: earlier versions of this draft, oldest first, for Undo. */
   history?: AskDraftRoute[];
   /** Browser only: pubs this draft has already shown, so a swap offers a new one. */

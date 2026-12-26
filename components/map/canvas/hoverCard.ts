@@ -1,7 +1,7 @@
 import { COMMUNITY_PROVISIONAL_SHORT_NOTE } from "@/lib/communityPrice";
 import { priceBand, priceBandAreaForVenue, priceBandClass, type PriceBand } from "@/lib/priceBand";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
-import { proxiedVenueImageUrl } from "@/lib/venueImages";
+import { proxiedVenueImageUrlAtWidth } from "@/lib/venueImages";
 import {
   drinkLensUnknownSentence,
   type CategoryPriceIndexStatus,
@@ -43,7 +43,8 @@ export function hoverImageUrlFor(
   failedImage: FailedHoverImage | null,
   hoveredVenueId: string | null,
 ): string {
-  const src = proxiedVenueImageUrl(hoverDetail?.imageUrl ?? "");
+  // The photo box is 72px square, so the narrowest width is already sharp at 2x.
+  const src = proxiedVenueImageUrlAtWidth(hoverDetail?.imageUrl ?? "", 384);
   if (failedImage?.venueId === hoveredVenueId && failedImage.url === src) return "";
   return src;
 }

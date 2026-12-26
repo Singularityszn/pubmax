@@ -11,7 +11,7 @@ import PubRankCompareModal from "@/components/social/PubRankCompareModal";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { londonDayKey } from "@/lib/londonHour";
-import { parseMatesBoard } from "@/lib/matesBoard";
+import { MATE_NAMES_PATH, parseMateNames } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
 import { discardBody } from "@/lib/responseBody";
 import { crewPath } from "@/lib/socialCrewsUi";
@@ -47,11 +47,11 @@ function useTonightWithMates(enabled: boolean): { tonight: Tonight; retry: () =>
     }
     const controller = new AbortController();
     void Promise.all([
-      readJson("/api/social/mates-board", controller.signal),
+      readJson(MATE_NAMES_PATH, controller.signal),
       readJson("/api/open-crawls", controller.signal),
     ]).then(([boardBody, crawlBody]) => {
       if (controller.signal.aborted) return;
-      const board = parseMatesBoard(boardBody);
+      const board = parseMateNames(boardBody);
       const answer = crawlBody as { status?: unknown; crawls?: unknown } | null;
       // "preview" means open crawls are not launched here, so there are none. "degraded" is a failed read.
       if (!board || (answer?.status !== "ready" && answer?.status !== "preview") || !Array.isArray(answer.crawls)) {

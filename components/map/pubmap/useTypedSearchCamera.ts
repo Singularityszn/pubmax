@@ -40,7 +40,11 @@ export function useTypedSearchCamera({
   });
   const didMountRef = useRef(false);
   useEffect(() => {
-    if (disabled) return;
+    if (disabled) {
+      // Returning to the city map must not replay a search from a different place.
+      if (query) ownedQueryRef.current = query;
+      return;
+    }
     if (!didMountRef.current) {
       didMountRef.current = true;
       return;
@@ -49,5 +53,5 @@ export function useTypedSearchCamera({
     const requestToken = nextCameraRequestToken();
     const handle = window.setTimeout(() => moveSearch(query, requestToken), 320);
     return () => window.clearTimeout(handle);
-  }, [disabled, query, searchFieldFocused, searchOverlayOpen]);
+  }, [disabled, query, searchFieldFocused, searchOverlayOpen, ownedQueryRef]);
 }
