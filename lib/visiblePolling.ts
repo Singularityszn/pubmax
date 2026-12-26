@@ -51,16 +51,20 @@ export function visibleInterval(tick: () => void, intervalMs: number): StopVisib
 /**
  * Poll visible pages only and refresh once when a hidden page returns. A window
  * focus refreshes too, unless the last refresh was under a quarter interval ago.
+ *
+ * A caller that starts with an answer still good for `goodForMs` skips the first
+ * refresh. It runs when that time is over, and the interval counts from there.
  */
 export function subscribeVisiblePolling(
   refresh: () => void,
   intervalMs: number,
   onHidden: () => void,
+  goodForMs = 0,
 ): () => void {
-  let timer: ReturnType<typeof setInterval> | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
   let lastRefreshAt = Number.NEGATIVE_INFINITY;
   const stop = () => {
-    if (timer !== null) clearInterval(timer);
+    if (timer !== null) clearTimeout(timer);
     timer = null;
   };
   const run = () => {
@@ -69,6 +73,12 @@ export function subscribeVisiblePolling(
   };
   const tick = () => {
     if (document.visibilityState !== "hidden") run();
+  };
+  const schedule = (delayMs: number) => {
+    timer = setTimeout(() => {
+      schedule(intervalMs);
+      tick();
+    }, delayMs);
   };
   const focus = () => {
     if (Date.now() - lastRefreshAt >= intervalMs / 4) tick();
@@ -80,11 +90,12 @@ export function subscribeVisiblePolling(
       return;
     }
     run();
-    timer = setInterval(tick, intervalMs);
+    schedule(intervalMs);
   };
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("focus", focus);
-  visibility();
+  if (goodForMs > 0 && document.visibilityState !== "hidden") schedule(goodForMs);
+  else visibility();
   return () => {
     stop();
     document.removeEventListener("visibilitychange", visibility);
