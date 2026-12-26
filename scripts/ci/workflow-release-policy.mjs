@@ -76,12 +76,18 @@ export function releasePolicy(workflows, check) {
       assert(commands.some((line) => line.startsWith("git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/'") && line.endsWith("xargs -0 npx eslint --no-cache")));
       assert(commands.includes("npm run lint:workflows"));
     });
-    check("ci.yml / production-build", "restore the build cache and save only the first main build each day", () => {
+    check("ci.yml / production-build", "restore the build cache, save only the first main build each day and build nothing once it is saved", () => {
       const job = ci["production-build"];
       const restore = step(job, "Restore the Next.js build cache");
       const save = step(job, "Save the Next.js build cache");
-      assert(job.steps.indexOf(restore) < job.steps.indexOf(step(job, "Build")));
+      assert(job.steps.indexOf(restore) < job.steps.indexOf(step(job, "Install dependencies")));
       assert(job.steps.indexOf(save) > job.steps.indexOf(step(job, "Build")));
+      // A proved main push installs and builds only while today's cache is missing. Nothing else may skip the build.
+      const cacheMissing = "(needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')";
+      assert.equal(restore.id, "build-cache");
+      assert.equal(restore.with?.["lookup-only"], "${{ needs.queue-proof.outputs.passed == 'true' }}");
+      assert.equal(step(job, "Install dependencies").if, `(steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request') && ${cacheMissing}`);
+      assert.equal(step(job, "Build").if, `steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && ${cacheMissing}`);
       assert(job.steps.indexOf(step(job, "Name the build cache for today")) < job.steps.indexOf(restore));
       assert.match(restore.uses, /^actions\/cache\/restore@[0-9a-f]{40}$/);
       assert.match(save.uses, /^actions\/cache\/save@[0-9a-f]{40}$/);

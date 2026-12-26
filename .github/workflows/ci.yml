@@ -277,8 +277,35 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
+      # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
+      # build work in .next/cache, and a hosted runner starts empty, so every
+      # CI build was cold and wrote a cache no run read. A pull request
+      # restores the newest cache a main push saved for the same lockfile.
+      # Only a push to main saves one, and at most one a day (the key ends
+      # in the UTC date), so pull requests never write a cache main reads,
+      # and a cache of about 500 MB per push cannot crowd out the other
+      # caches in the repository's 10 GB, such as the nightly Tavily cursor.
+      # A main push that a green merge queue run proved builds only to save this
+      # cache. When today's cache exists it has nothing to save, so it stops here.
+      - name: Name the build cache for today
+        id: cache-day
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Next.js build cache
+        id: build-cache
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          # A proved push only asks whether today's cache exists.
+          lookup-only: ${{ needs.queue-proof.outputs.passed == 'true' }}
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
+          restore-keys: |
+            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
       - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request'
+        if: (steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request') && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
         run: |
           npm ci
           npm run deps:install-scripts
@@ -305,35 +332,12 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
 
-      # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
-      # build work in .next/cache, and a hosted runner starts empty, so every
-      # CI build was cold and wrote a cache no run read. A pull request
-      # restores the newest cache a main push saved for the same lockfile.
-      # Only a push to main saves one, and at most one a day (the key ends
-      # in the UTC date), so pull requests never write a cache main reads,
-      # and a cache of about 500 MB per push cannot crowd out the other
-      # caches in the repository's 10 GB, such as the nightly Tavily cursor.
-      - name: Name the build cache for today
-        id: cache-day
-        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
-        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore the Next.js build cache
-        id: build-cache
-        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .next/cache
-          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
-          restore-keys: |
-            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
       # The Typecheck (TypeScript 6) step checks tsconfig.json, which covers
       # every file tsconfig.build.json does, with the same compiler. So
       # next.config.mjs checks types only in a Vercel build
       # (docs/CI_RUNBOOK.md, "Build cache and type check").
       - name: Build
-        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run build
