@@ -2700,6 +2700,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       local={localPriceSearch ? {
         rows: localPints ?? ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints !== null,
         onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters,
+        clearLimit: () => setFilters((current) => withPintBudget(current, null)),
       } : undefined}
       rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}
       loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit}
