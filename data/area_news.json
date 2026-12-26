@@ -1,9 +1,19 @@
 {
-  "$comment": "Sourced, dated London pub news from Keenable search_web_pages and fetch_page_content. Every entry carries a real https sourceUrl and observedAt. confidence:'social' marks self-reported price sightings, news-layer texture only, never a Pint Index input. venueMatch is written by scripts/build_area_news_matches.mjs. latestObservedAt is the newest entry observedAt, which the freshness registry dates this lane by. Refresh: npm run refresh:area-news. See lib/areaNews.ts and data/freshness_registry.json.",
+  "$comment": "Sourced, dated London pub news from reviewed publisher reports and earlier Keenable searches. Every entry carries a real https sourceUrl and observedAt. confidence:'social' marks self-reported price sightings, news-layer texture only, never a Pint Index input. venueMatch is written by scripts/build_area_news_matches.mjs. latestObservedAt is the newest entry observedAt, which the freshness registry dates this lane by. Refresh: npm run refresh:area-news. See lib/areaNews.ts and data/freshness_registry.json.",
   "version": 1,
-  "generatedAt": "2026-11-24T20:05:12.443Z",
-  "latestObservedAt": "2026-11-12",
+  "generatedAt": "2026-12-26T23:54:49.272Z",
+  "latestObservedAt": "2026-12-10",
   "entries": [
+    {
+      "id": "islington-be-at-one-brand-sale-20261208",
+      "area": "islington",
+      "kind": "buzz",
+      "title": "Be At One changes hands",
+      "detail": "EPIC Hospitality Group bought the Be At One brand from Stonegate on 8 December 2026. The Islington bar is at 12 Upper Street.",
+      "sourceUrl": "https://catererlicensee.com/stonegate-sells-be-at-one-to-epic-hospitality-group/",
+      "sourceName": "CLH News",
+      "observedAt": "2026-12-10"
+    },
     {
       "id": "area-news-2715f6f086ae2e16",
       "area": "notting-hill",
