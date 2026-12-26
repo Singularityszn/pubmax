@@ -243,7 +243,9 @@ if (PREBUILT && (DISPOSABLE_PLAN_DB || E2E_LOGIN || PUBLIC_EVIDENCE_PHASE)) {
 }
 // The build script spawns this argv without a shell, and the webServer command
 // joins it with spaces, so each token stays free of shell syntax.
-const BUILD_ARGV = ["node", "scripts/run-with-restored-next-env.mjs", "npm", "run", "build"] as const;
+// The disposable Supabase runner has already run build:inputs while Supabase started.
+const BUILD_ARGV = ["node", "scripts/run-with-restored-next-env.mjs", "npm", "run",
+  process.env.PUBMAX_BUILD_INPUTS_READY === "1" ? "build:next" : "build"] as const;
 // Playwright pools API connections across UI steps. Next closes an idle one after
 // five seconds, and a request sent at that moment fails with ECONNRESET. Ten
 // minutes is longer than any journey leaves a connection idle.
@@ -326,7 +328,7 @@ export default defineConfig({
         // build. playwright.prod-smoke.config.ts owns it.
         "**/prod-smoke/**",
         "**/reliability/**",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
         // Keyless-shape composer submit: runs only against the keyless build,
         // where the typed demo handle exists (chromium-keyless below).
         "**/spill-composer-keyless.spec.ts",

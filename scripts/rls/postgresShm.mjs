@@ -151,6 +151,13 @@ export function stopHarnessCluster(dataDir) {
   }
 }
 
+/** Checkpoints and stops a cluster but keeps its files. Exit teardown still removes them. */
+export function freezeHarnessCluster(dataDir) {
+  execFileSync(findPostgresBinary("pg_ctl"), ["stop", "-D", dataDir, "-m", "fast", "-w", "-t", "60"], {
+    stdio: "pipe",
+  });
+}
+
 function parseIpcsSegments() {
   let text;
   try {

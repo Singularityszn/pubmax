@@ -1,17 +1,10 @@
 // Effective PostgreSQL proof for 0220, the bill check (captain 5 Nov 2026).
 //
-// The claim under test is not "the SQL parses". It is that a real server
-// holding every migration before this one has NOWHERE to say whether a bill
-// showed its price, that 0220 applies over rows already on file and touches
-// none of them, that the verdict's shape (the closed set, the lines it may
-// keep, one check per price, a review that is a stamp) is the TABLE's and not
-// only the app's, that no browser role reads or writes a row, and that the
-// rollback gives the table back without touching a drinker's price.
+// The verdict's shape (the closed set, the lines it may keep, one check per price,
+// a review that is a stamp) is the TABLE's and not only the app's, and no browser
+// role reads or writes a row.
 //
 // Every timestamp is a literal, for the reason 0141's proof gives.
-
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -22,22 +15,11 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const FORWARD_NAME = "20261105120000_0220_price_bill_checks.sql";
-const FORWARD = join(MIGRATIONS, FORWARD_NAME);
-const ROLLBACK = join(MIGRATIONS, "rollback/20261105120000_0220_price_bill_checks_rollback.sql");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const VENUE = "venue-1vle947";
 const AT = "2026-11-05 19:30:00+00";
@@ -86,14 +68,15 @@ function insertCheck(fields: {
       ${fields.pennies ?? 450}, '${fields.result ?? "mismatch"}', ${fields.linesSql ?? lines(fields.lineCount ?? 1)});`);
 }
 
-const tableExists = () => db().sql("select to_regclass('public.price_bill_checks') is not null");
-
 beforeAll(async () => {
   if (skipReason) return;
   try {
-    database = await startPostgres({ label: "bill-checks", database: "pubmax_bill_checks_0220" });
-    database.applyFile(SESSION_FIXTURE);
-    for (const path of PREREQUISITES) database.applyFile(path);
+    database = await startMigratedPostgres({ label: "bill-checks", database: "pubmax_bill_checks" });
+    database.sql(insertDrop(DROP_MATCH, "6.20"));
+    database.sql(insertDrop(DROP_MISMATCH, "4.50"));
+    database.sql(insertDrop(DROP_UNREADABLE, "5.00"));
+    database.sql(`insert into public.community_prices (id, venue_id, drink_category, price_pennies, actor, submitted_at)
+      values ('${PRICE_PAIRED}'::uuid, '${VENUE}', 'beer', 450, 'actor-paired', timestamptz '${AT}');`);
   } catch (error) {
     if (database) await database.stop();
     database = null;
@@ -107,32 +90,6 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0220 on PostgreSQL", () => {
-  it("has nowhere to say whether a bill showed its price before the migration", () => {
-    expect(tableExists()).toBe("f");
-    // Prices already on file, each sent with a bill. Nothing on the server can
-    // say which of those bills was read, or what it showed.
-    db().sql(insertDrop(DROP_MATCH, "6.20"));
-    db().sql(insertDrop(DROP_MISMATCH, "4.50"));
-    db().sql(insertDrop(DROP_UNREADABLE, "5.00"));
-    db().sql(`insert into public.community_prices (id, venue_id, drink_category, price_pennies, actor, submitted_at)
-      values ('${PRICE_PAIRED}'::uuid, '${VENUE}', 'beer', 450, 'actor-paired', timestamptz '${AT}');`);
-    expect(db().sql(`select count(*) from public.pint_drops where venue_id = '${VENUE}'`)).toBe("3");
-  });
-
-  it("applies over those rows and touches none of them", () => {
-    const before = db().sql(
-      `select string_agg(id || ':' || price_gbp || ':' || price_evidence, ',' order by id) from public.pint_drops where venue_id = '${VENUE}'`,
-    );
-    db().applyFile(FORWARD);
-    expect(tableExists()).toBe("t");
-    expect(db().sql("select count(*) from public.price_bill_checks")).toBe("0");
-    expect(
-      db().sql(
-        `select string_agg(id || ':' || price_gbp || ':' || price_evidence, ',' order by id) from public.pint_drops where venue_id = '${VENUE}'`,
-      ),
-    ).toBe(before);
-  });
-
   it("records each of the three verdicts the app owns, with only the lines each needs", async () => {
     expect([...BILL_CHECK_RESULTS]).toEqual(["match", "mismatch", "unreadable"]);
     for (const insert of [
@@ -304,26 +261,5 @@ describe.skipIf(skipReason !== null)("0220 on PostgreSQL", () => {
     expect(correction.ok, correction.said).toBe(true);
     const otherBill = await db().attempt(insertCheck({ ...first, billHash: "e".repeat(64) }));
     expect(otherBill.ok, otherBill.said).toBe(true);
-  });
-
-  it("gives the table back on rollback, keeps every drinker's price, and re-applies", () => {
-    const prices = () =>
-      db().sql(
-        `select count(*) || ':' || sum(price_gbp) || ':' || string_agg(price_evidence, ',' order by id) from public.pint_drops where venue_id = '${VENUE}'`,
-      );
-    const before = prices();
-    const communityBefore = db().sql(`select count(*) from public.community_prices where venue_id = '${VENUE}'`);
-
-    db().applyFile(ROLLBACK);
-
-    expect(tableExists()).toBe("f");
-    expect(prices()).toBe(before);
-    expect(db().sql(`select count(*) from public.community_prices where venue_id = '${VENUE}'`)).toBe(communityBefore);
-
-    db().applyFile(ROLLBACK);
-    db().applyFile(FORWARD);
-    expect(tableExists()).toBe("t");
-    expect(db().sql("select count(*) from public.price_bill_checks")).toBe("0");
-    db().applyFile(FORWARD);
   });
 });

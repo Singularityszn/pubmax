@@ -78,6 +78,7 @@ describe("build scripts", () => {
     writeFileSync(path.join(root, "package.json"), JSON.stringify({
       scripts: {
         build: packageJson.scripts?.build,
+        "build:inputs": packageJson.scripts?.["build:inputs"],
         "build:data": packageJson.scripts?.["build:data"],
         ...Object.fromEntries(steps.map((step) => [
           step, `printf '%s\\n' '${step}' >> build-order.log`,

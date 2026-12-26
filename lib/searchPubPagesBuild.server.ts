@@ -3,7 +3,7 @@ import "server-only";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { listEnabledCities } from "@/lib/cities";
 import { isComparisonPub } from "@/lib/comparisonPubs.server";
-import { postcodesMatch } from "@/lib/foodHygiene";
+import { extractPostcode } from "@/lib/foodHygiene";
 import { haversineKm } from "@/lib/haversine";
 import { londonDayKey } from "@/lib/londonHour";
 import { londonBoroughAt } from "@/lib/londonBasePubs.server";
@@ -38,16 +38,24 @@ const metresBetween = (a: Point, b: Point) => haversineKm([a.lng, a.lat], [b.lng
 const nearby = (a: Point, b: Point) =>
   Math.abs(a.lat - b.lat) < 0.001 && metresBetween(a, b) <= NEAR_NAME_OWNER_RADIUS_M;
 
+function premises<T extends Building>(building: T) {
+  return {
+    building,
+    postcode: extractPostcode(building.address),
+    name: normalizeVenueIdentityName(building.name),
+    boroughOnly: !!building.address && !/\d/.test(building.address),
+  };
+}
+
 /**
  * Two records of one pub can stand far apart on the map. The name and postcode join them, or the name and
  * borough where the other record holds no street address.
  */
-function samePremises(pub: Building, other: Building): boolean {
-  if (nearby(pub, other)) return true;
-  if (!other.address) return false;
-  const joined = postcodesMatch(pub.address ?? null, other.address)
-    || (!/\d/.test(other.address) && Boolean(pub.borough) && pub.borough === other.borough);
-  return joined && namesLikelySamePub(normalizeVenueIdentityName(pub.name), normalizeVenueIdentityName(other.name));
+function samePremises(pub: ReturnType<typeof premises>, other: ReturnType<typeof premises>): boolean {
+  if (nearby(pub.building, other.building)) return true;
+  const joined = (pub.postcode !== null && pub.postcode === other.postcode)
+    || (other.boroughOnly && Boolean(pub.building.borough) && pub.building.borough === other.building.borough);
+  return joined && namesLikelySamePub(pub.name, other.name);
 }
 
 /** The town the address names before its postcode, or null where that part is a street or is unknown. */
@@ -120,8 +128,12 @@ async function pintPubs(now: number): Promise<SearchablePub[]> {
     if (!pub.listedPint || joined.canonical(pub.id) !== pub.id || aliases.retired(pub.id)) return [];
     return searchablePintPub(pub, bundle.rowsFor(pub.id), now) ?? [];
   });
-  return found.filter((pub) =>
-    !curated.some((other) => samePremises(pub, other)) && !found.some((other) => other !== pub && samePremises(pub, other)));
+  const known = curated.map(premises);
+  const candidates = found.map(premises);
+  return candidates.filter((pub) =>
+    !known.some((other) => samePremises(pub, other))
+    && !candidates.some((other) => other.building !== pub.building && samePremises(pub, other)),
+  ).map(({ building }) => building);
 }
 
 /** Each pub's nearest pages, and every page that has this pub as its nearest, so no page is without a link. */

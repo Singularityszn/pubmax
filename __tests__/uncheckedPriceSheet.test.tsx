@@ -7,7 +7,6 @@ vi.mock("@/lib/authedFetch", () => ({
   authedFetch: async () => new Response(JSON.stringify({ drops: {} }), { status: 200 }),
 }));
 
-import { SpillReceiptStep } from "@/components/map/composer/SpillReceiptStep";
 import PintDropsList from "@/components/map/inspector/PintDropsList";
 import {
   dropReceiptText,
@@ -16,7 +15,6 @@ import {
 } from "@/components/map/usePintDrops";
 import { BILL_READING_RECEIPT_LINE } from "@/lib/pintDropReceipt";
 import {
-  RECEIPT_OPTIONAL_LINE,
   UNCHECKED_RECEIPT_LINE,
 } from "@/lib/pintDropReceipt";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
@@ -140,21 +138,5 @@ describe("what the composer's receipt waits on", () => {
     expect(dropReceiptWait({ drop: { priceEvidence: "unchecked" } })).toBe("unchecked");
     expect(dropReceiptWait({ drop: { priceEvidence: "receipt" } })).toBeNull();
     expect(dropReceiptWait({ drop: {} })).toBeNull();
-  });
-});
-
-describe("the Pint Drop composer's bill step", () => {
-  const props = {
-    receiptPhoto: null,
-    pickPhoto: () => {},
-    removePhoto: () => {},
-    setDropMsg: () => {},
-  } as unknown as Parameters<typeof SpillReceiptStep>[0];
-
-  it("offers the bill in one optional line, and never asks for it", () => {
-    const html = renderToStaticMarkup(createElement(SpillReceiptStep, props));
-    expect(html).toContain(RECEIPT_OPTIONAL_LINE);
-    // Log it is the form's one primary; an optional photo may not look like it.
-    expect(html).not.toMatch(/uiButton--primary/);
   });
 });

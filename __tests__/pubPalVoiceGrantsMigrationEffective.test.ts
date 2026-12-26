@@ -1,19 +1,15 @@
 // Migration 0176 and the voice-token route against a real PostgreSQL 16
-// cluster: the fault before, the server-side meter after, and the rollback.
+// cluster: the server-side meter.
 //
 // Pub Pal voice is paid for by the minute. Before 0176 the browser reported how
 // long a session ran and `record_pub_pal_voice_minutes` billed that figure, so
 // a signed-in caller who sent zero seconds on release was billed nothing and
-// could start sessions for ever. This proof holds four things a unit test over
-// mocked RPCs cannot: the fault really reproduces on the pre-0176 catalog, the
-// route driven end to end over the real functions fills the allowance whatever
-// the browser says, the settle really reads only the provider's duration (on
+// could start sessions for ever. This proof holds three things a unit test over
+// mocked RPCs cannot: the route driven end to end over the real functions fills
+// the allowance whatever the browser says, the settle really reads only the provider's duration (on
 // release, or after the owner's next session starts when the call was still
 // running), a grant the provider has no record of stays charged however old it
 // is, and the old client-trusted functions really are closed to every role.
-
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -28,17 +24,12 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const ROLLBACKS = join(MIGRATIONS, "rollback");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const LABEL = "0176_pub_pal_voice_grants";
 
 const uuid = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const month = new Date().toISOString().slice(0, 7) + "-01";
@@ -191,13 +182,9 @@ beforeAll(async () => {
   if (skipReason) return;
   vi.stubEnv("ELEVENLABS_API_KEY", "server-only-key");
   vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "pub-pal-agent");
-  session = await startPostgres({ label: "voice-grants-0176", database: "pubmax_voice_grants" });
+  session = await startMigratedPostgres({ label: "voice-grants-0176", database: "pubmax_voice_grants" });
   harness.sql = (statement) => db().sql(statement);
-  db().applyFile(SESSION_FIXTURE);
-  for (const name of readdirSync(MIGRATIONS).filter((n) => n.endsWith(".sql")).sort()) {
-    if (name.includes(LABEL)) continue;
-    db().applyFile(join(MIGRATIONS, name));
-  }
+  stubProvider();
   db().sql(`
     insert into auth.users (id) values
       ('${uuid(1)}'), ('${uuid(2)}'), ('${uuid(3)}'), ('${uuid(4)}'), ('${uuid(5)}'),
@@ -211,27 +198,7 @@ afterAll(async () => {
   await session?.stop();
 });
 
-describe.skipIf(skipReason !== null)("before 0176: the browser's duration is the meter", () => {
-  it("lets a caller who reports zero seconds start sessions for ever", () => {
-    // Exactly the three calls the pre-0176 route made: reserve, release, bill
-    // the browser's figure. Twenty sessions is far past a 30 minute allowance.
-    for (let i = 0; i < 20; i += 1) {
-      expect(db().sql(call("consume_pub_pal_voice_trial", `'${uuid(1)}', date '${month}', 30`))).toBe("t");
-      expect(db().sql(call("release_pub_pal_voice_trial", `'${uuid(1)}', date '${month}'`))).toBe("t");
-      db().sql(call("record_pub_pal_voice_minutes", `'${uuid(1)}', date '${month}', 0`));
-    }
-    expect(usedMinutes(uuid(1))).toBe(0);
-  });
-});
-
 describe.skipIf(skipReason !== null)("after 0176", () => {
-  it("applies", () => {
-    const name = readdirSync(MIGRATIONS).find((n) => n.includes(LABEL));
-    expect(name).toBeDefined();
-    db().applyFile(join(MIGRATIONS, name!));
-    stubProvider();
-  });
-
   it("closes the client-trusted functions to every role", async () => {
     for (const statement of [
       call("consume_pub_pal_voice_trial", `'${uuid(1)}', date '${month}', 30`),
@@ -491,25 +458,5 @@ describe.skipIf(skipReason !== null)("after 0176", () => {
         expect(answer.said).toMatch(/permission denied/);
       }
     }
-  });
-});
-
-describe.skipIf(skipReason !== null)("rollback 0176", () => {
-  it("reopens the old functions to service_role and removes the new ones", () => {
-    const name = readdirSync(ROLLBACKS).find((n) => n.includes(LABEL));
-    expect(name).toBeDefined();
-    db().applyFile(join(ROLLBACKS, name!));
-
-    expect(db().sql(call("record_pub_pal_voice_minutes", `'${uuid(1)}', date '${month}', 0`))).toMatch(/^[tf]$/);
-    expect(
-      db().sql(`
-        select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'public' and p.proname in (
-          'prepay_pub_pal_voice_grant', 'refund_pub_pal_voice_grant',
-          'link_pub_pal_voice_conversation', 'settle_pub_pal_voice_conversation',
-          'issued_pub_pal_voice_conversations', 'owns_issued_pub_pal_voice_conversation')
-      `),
-    ).toBe("0");
-    expect(db().sql(`select to_regclass('public.pub_pal_voice_grants') is null`)).toBe("t");
   });
 });

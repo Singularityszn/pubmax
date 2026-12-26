@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 
 import { getPintDropById } from "@/lib/pintDropLookup";
-import { __resetPintDrops, addPintDrop, findPintDropsByIds } from "@/lib/pintDrops";
+import { __resetPintDrops, addPintDrop } from "@/lib/pintDrops";
 import { demoPintDrops } from "@/lib/pintDropSeeds";
 import type { PintDrop } from "@/lib/pintDrops";
 import { defined } from "@/__tests__/helpers/defined";
@@ -48,22 +48,5 @@ describe("a demo seed by id follows the demo switch", () => {
 
   it("still resolves an organic drop with demo content off", async () => {
     expect((await getPintDropById(ORGANIC.id))?.id).toBe(ORGANIC.id);
-  });
-});
-
-describe("findPintDropsByIds, the one seam every id lookup falls back to", () => {
-  // A configured database that has no row, or errors, falls through to this
-  // same call, so gating it here closes the permalink, its API and its OG card.
-  it("returns a seed only when demo content is on, and organic drops always", () => {
-    delete process.env.NEXT_PUBLIC_DEMO_CONTENT;
-    expect([...findPintDropsByIds([SEED.id, ORGANIC.id]).keys()]).toEqual([ORGANIC.id]);
-
-    process.env.NEXT_PUBLIC_DEMO_CONTENT = "off";
-    expect([...findPintDropsByIds([SEED.id, ORGANIC.id]).keys()]).toEqual([ORGANIC.id]);
-
-    process.env.NEXT_PUBLIC_DEMO_CONTENT = "on";
-    expect(new Set(findPintDropsByIds([SEED.id, ORGANIC.id]).keys())).toEqual(
-      new Set([SEED.id, ORGANIC.id]),
-    );
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { comparisonVoteOptions } from "@/components/plan/comparisonVoteOptions";
 import { Button } from "@/components/ui/button";
 import { PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
@@ -17,35 +17,119 @@ function nameOf(pub: PassportVenue) {
   return pub.venueName?.trim().toLowerCase();
 }
 
-function VoteChoice({ venue, duplicate, picked, disabled, toggle }: {
-  venue: PassportVenue; duplicate: boolean; picked: boolean; disabled: boolean; toggle: () => void;
+function voteChoices(venues: readonly PassportVenue[]) {
+  const firstIdByName = new Map<string, string>();
+  const duplicates = new Set<string>();
+  for (const venue of venues) {
+    const name = nameOf(venue);
+    if (!firstIdByName.has(name)) firstIdByName.set(name, venue.venueId);
+    else if (firstIdByName.get(name) !== venue.venueId) duplicates.add(name);
+  }
+  return venues.map((venue) => ({ venue, duplicate: duplicates.has(nameOf(venue)) }));
+}
+
+const EAGER_VOTE_ROWS = 20;
+
+function watchAddresses() {
+  const pending = new Map<Element, () => void>();
+  let observer: IntersectionObserver | undefined;
+  return (row: Element, request: () => void) => {
+    observer ??= new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) pending.get(target)?.();
+      }
+    }, { rootMargin: "200px 0px" });
+    pending.set(row, request);
+    observer.observe(row);
+    return () => {
+      pending.delete(row);
+      observer?.unobserve(row);
+      if (!pending.size) observer?.disconnect();
+    };
+  };
+}
+
+const VoteChoice = memo(function VoteChoice({ venue, duplicate, picked, disabled, onToggle, observe }: {
+  observe?: ReturnType<typeof watchAddresses>;
+  venue: PassportVenue;
+  duplicate: boolean;
+  picked: boolean;
+  disabled: boolean;
+  onToggle: (venueId: string) => void;
 }) {
+  const row = useRef<HTMLLIElement>(null);
+  // Keep a pending checkbox focusable so keyboard users can request and hear its address.
+  const [request, setRequest] = useState<"started" | "focused">();
   const [address, setAddress] = useState<string | null>();
+  const [retry, setRetry] = useState<"offered" | "used">();
+  const retried = retry === "used";
+  const { venueId } = venue;
+  const name = duplicate ? nameOf(venue) : undefined;
+  const available = canChoose(venue);
+  const needsAddress = duplicate && !address;
+  const deferred = observe !== undefined && !request;
   useEffect(() => {
-    if (!duplicate || !canChoose(venue)) return;
+    if (!duplicate || !available) return;
+    if (deferred && row.current) return observe(row.current, () => setRequest(current => current ?? "started"));
     const controller = new AbortController();
-    const timer = window.setTimeout(() => { controller.abort(); setAddress(null); }, 8_000);
-    void fetch(`/api/venue/${encodeURIComponent(venue.venueId)}`, {
+    const interrupted = () => {
+      setAddress(null);
+      if (observe && !retried) setRetry("offered");
+    };
+    const timer = window.setTimeout(() => { controller.abort(); interrupted(); }, 8_000);
+    void fetch(`/api/venue/${encodeURIComponent(venueId)}`, {
       signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
     }).then(async response => {
-      const { venue: detail }: { venue?: Venue } = await response.json();
+      const body: { venue?: Venue } | null = response.ok ? await response.json() : null;
       if (controller.signal.aborted) return;
-      const same = response.ok && detail?.id === venue.venueId && detail.name.trim().toLowerCase() === nameOf(venue);
-      setAddress(same ? detail.address?.trim() || null : null);
-    }).catch(() => {
-      if (!controller.signal.aborted) setAddress(null);
+      const detail = body?.venue;
+      const same = detail?.id === venueId && typeof detail.name === "string" && detail.name.trim().toLowerCase() === name;
+      setAddress(same && typeof detail.address === "string" ? detail.address.trim() || null : null);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (error instanceof SyntaxError) setAddress(null);
+      else interrupted();
     }).finally(() => window.clearTimeout(timer));
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [duplicate, venue]);
+  }, [available, deferred, duplicate, name, observe, retried, venueId]);
 
-  const available = canChoose(venue);
-  return <label className="passportVoteChoice">
-    <input type="checkbox" checked={picked} disabled={disabled || !available || (duplicate && !address)} onChange={toggle} />
-    <span>{venue.venueName || "Unnamed pub"}{!available && " (unavailable)"}
-      {available && duplicate && <small>{address === undefined ? "Checking address…" : address || "Address unavailable"}</small>}
-    </span>
-  </label>;
-}
+  function retryAddress() {
+    setRetry("used");
+    setAddress(undefined);
+    row.current?.querySelector("input")?.focus({ preventScroll: true });
+  }
+
+  const addressText = deferred ? "Focus to check address"
+    : address === undefined ? "Checking address…" : address || "Address unavailable";
+  return (
+    <li ref={observe ? row : undefined} className={retry === "offered" ? "passportVoteRetry" : undefined}>
+      <label className="passportVoteChoice">
+        <input
+          type="checkbox"
+          checked={picked}
+          disabled={disabled || !available || (needsAddress && !observe)}
+          aria-disabled={needsAddress && observe ? true : undefined}
+          tabIndex={address === null ? -1 : undefined}
+          onFocus={observe && needsAddress ? () => setRequest("focused") : undefined}
+          onBlur={request === "focused" ? () => setRequest("started") : undefined}
+          onChange={() => {
+            if (deferred) setRequest("started");
+            if (!needsAddress) onToggle(venue.venueId);
+          }}
+        />
+        <span>{venue.venueName || "Unnamed pub"}{!available && " (unavailable)"}
+          {available && duplicate && <small aria-live={request === "focused" ? "polite" : undefined}>{addressText}</small>}
+        </span>
+      </label>
+      {retry === "offered" && (
+        <Button type="button" variant="ghost" disabled={disabled} onClick={retryAddress}
+          aria-label={`Try again to check the address for ${venue.venueName}`}>
+          Try again
+        </Button>
+      )}
+    </li>
+  );
+});
 
 export default function PassportMutualVote({ venues, children }: { venues: readonly PassportVenue[]; children: ReactNode }) {
   const router = useRouter();
@@ -54,7 +138,17 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
   const [message, setMessage] = useState("");
   const [checking, setChecking] = useState(false);
   const check = useRef<AbortController | null>(null);
+  const canVote = useMemo(() => venues.filter(canChoose).length >= 2, [venues]);
+  const choices = useMemo(() => (open ? voteChoices(venues) : []), [open, venues]);
+  const longList = choices.length > EAGER_VOTE_ROWS;
+  const observe = useMemo(() => longList && typeof IntersectionObserver === "function"
+    ? watchAddresses() : undefined, [longList]);
   useLayoutEffect(() => () => check.current?.abort(), []);
+
+  const toggleChoice = useCallback((venueId: string) => {
+    setMessage("");
+    setSelected((ids) => ids.includes(venueId) ? ids.filter((id) => id !== venueId) : [...ids, venueId]);
+  }, []);
 
   function toggle() {
     check.current?.abort();
@@ -100,7 +194,7 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
     }
   }
 
-  if (venues.filter(canChoose).length < 2) return children;
+  if (!canVote) return children;
 
   return <>
     <Button type="button" variant="secondary" aria-expanded={open} onClick={toggle}>
@@ -109,17 +203,19 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
     {!open ? children : <>
       <p className="passportQuiet">Pick two or three pubs. You decide when to share the vote.</p>
       <ul className="passportList">
-        {venues.map((venue) => {
-          const { venueId } = venue;
-          const picked = selected.includes(venueId);
-          return <li key={venueId}>
-            <VoteChoice venue={venue} picked={picked} disabled={checking || (!picked && selected.length === PLAN_SHORTLIST_MAX)}
-              duplicate={venues.some(other => other.venueId !== venueId && nameOf(other) === nameOf(venue))}
-              toggle={() => {
-                setMessage("");
-                setSelected(picked ? selected.filter((id) => id !== venueId) : [...selected, venueId]);
-              }} />
-          </li>;
+        {choices.map(({ venue, duplicate }) => {
+          const picked = selected.includes(venue.venueId);
+          return (
+            <VoteChoice
+              key={venue.venueId}
+              venue={venue}
+              picked={picked}
+              disabled={checking || (!picked && selected.length === PLAN_SHORTLIST_MAX)}
+              duplicate={duplicate}
+              observe={duplicate ? observe : undefined}
+              onToggle={toggleChoice}
+            />
+          );
         })}
       </ul>
       <p className="passportQuiet" role="status">{checking ? "Checking pubs…" : message || `${selected.length} selected`}</p>

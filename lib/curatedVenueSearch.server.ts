@@ -14,7 +14,8 @@ import "server-only";
 
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { getVenueIndex } from "@/lib/venueIndex";
-import { loadPintPriceLandingVenues, loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { readVenueBranches } from "@/lib/venueBranches";
+import { getPricedVenues, peekPricedVenues } from "@/lib/venuePriceIndex";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import { DEFAULT_CITY_ID, getCity, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -30,6 +31,11 @@ export type CuratedVenueHit = {
   /** The pub's own borough. Empty when the index does not record one. */
   area: string;
 };
+
+async function getVenueBranches() {
+  if (process.env.NODE_ENV !== "production") return getPricedVenues();
+  return peekPricedVenues() ?? await readVenueBranches() ?? getPricedVenues();
+}
 
 /**
  * Three tiers, best first: an exact name, a name (or one of its words) that
@@ -54,9 +60,8 @@ export async function searchCuratedVenues(
 ): Promise<CuratedVenueHit[]> {
   const query = normaliseUkPlaceQuery(rawQuery);
   if (query.length < CURATED_VENUE_SEARCH_MIN_QUERY || limit <= 0) return [];
-  const [index, venues] = await Promise.all([
-    getVenueIndex(), scope === "pub-comparison" ? loadPintPriceLandingVenues() : loadPintPriceLandingVenuesOrThrow(),
-  ]);
+  const [index, venues] = await Promise.all([getVenueIndex(), getVenueBranches().catch(() => [])]);
+  if (!venues.length && scope !== "pub-comparison") throw new Error("Curated venue details are unavailable");
   const details = new Map(venues.map((venue) => [venue.id, venue]));
   const words = query.split(" ").filter(Boolean);
   const scored: { tier: number; hit: CuratedVenueHit }[] = [];

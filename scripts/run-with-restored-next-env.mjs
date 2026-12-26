@@ -55,10 +55,12 @@ function trackedDiff() {
   return git.status === 0 ? git.stdout : null;
 }
 
+// The caller built public/data from a clean checkout just before this command.
+const inputsReady = process.env.PUBMAX_BUILD_INPUTS_READY === "1";
 const trackedBefore = trackedDiff();
 const untrackedBefore = untrackedBundledData();
 if (shouldRestoreBundledDataAfterTrackedOutputs(trackedOutputs) &&
-    (!untrackedBefore || !trackedBundledDataIsClean())) {
+    (!untrackedBefore || (!inputsReady && !trackedBundledDataIsClean()))) {
   console.error("Refusing build wrapper: tracked bundled data has changes or cannot be checked.");
   process.exit(1);
 }

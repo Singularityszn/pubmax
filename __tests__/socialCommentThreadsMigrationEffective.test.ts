@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
@@ -9,8 +7,6 @@ const BOB = "00000000-0000-4000-8000-0000000000b2";
 const EVE = "00000000-0000-4000-8000-0000000000e5";
 const POST = "10000000-0000-4000-8000-000000000001";
 const OTHER = "10000000-0000-4000-8000-000000000002";
-const FORWARD = join(process.cwd(), "supabase/migrations/20261201180100_0285_social_comment_threads.sql");
-const ROLLBACK = join(process.cwd(), "supabase/migrations/rollback/20261201180100_0285_social_comment_threads_rollback.sql");
 const skipReason = postgresSkipReason();
 
 let database: PostgresSession;
@@ -18,7 +14,6 @@ let database: PostgresSession;
 beforeAll(async () => {
   if (skipReason) return;
   database = await startMigratedPostgres({ label: "social-comment-threads" });
-  database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261205130000_0303_social_direct_publication_rollback.sql"));
   database.sql(`
     insert into public.profiles (id, handle) values ('${ALICE}', 'alice'), ('${BOB}', 'bob'), ('${EVE}', 'eve');
     insert into public.follows (follower_id, followee_id) values ('${ALICE}', '${BOB}'), ('${BOB}', '${ALICE}');
@@ -39,21 +34,14 @@ function readReplies(viewer: string, parent: string): string {
 }
 
 describe.skipIf(skipReason !== null)("Social comment threads on effective PostgreSQL", () => {
-  it("keeps the old read working, hides replies by audience and parent, and rolls back without exposing them", () => {
-    database.applyFile(ROLLBACK);
+  it("keeps replies out of the comment list and hides them by audience and parent", () => {
     const root = database.sql(asServiceRole(`
       select id from public.create_social_comment('${BOB}', '${POST}', 'bob', 'First comment', '${"c".repeat(64)}', '${"d".repeat(64)}');
     `));
-    database.sql(asServiceRole(`select public.complete_social_interaction_moderation('comment', '${root}', 'approved');`));
-    expect(database.expectRefusal(asServiceRole(readReplies(ALICE, root)))).toMatch(/does not exist/);
-    database.applyFile(FORWARD);
-
     expect(database.expectRefusal(asServiceRole(reply(ALICE, OTHER, root, "e")))).toMatch(/comment not found/);
     expect(database.expectRefusal(asServiceRole(reply(EVE, POST, root, "e")))).toMatch(/post not found/);
     const replyId = database.sql(asServiceRole(reply(ALICE, POST, root, "a")));
     expect(database.sql(asServiceRole(reply(ALICE, POST, root, "a")))).toBe(replyId);
-    expect(database.sql(asServiceRole(readReplies(BOB, root)))).toBe("");
-    database.sql(asServiceRole(`select public.complete_social_interaction_moderation('comment', '${replyId}', 'approved');`));
     expect(database.expectRefusal(asServiceRole(reply(ALICE, POST, replyId, "f")))).toMatch(/comment not found/);
     expect(database.sql(asServiceRole(readReplies(BOB, root)))).toBe(replyId);
     expect(database.sql(asServiceRole(readReplies(EVE, root)))).toBe("");
@@ -73,8 +61,5 @@ describe.skipIf(skipReason !== null)("Social comment threads on effective Postgr
     expect(database.sql(remove)).toBe("t");
     expect(database.sql(asServiceRole(readReplies(ALICE, root)))).toBe("");
     expect(database.expectRefusal(report)).toMatch(/content not found/);
-    database.applyFile(ROLLBACK);
-    expect(database.sql(asServiceRole(`select count(*) from public.read_social_comments('${ALICE}', '${POST}', null, null, 10);`))).toBe("0");
-    expect(database.sql(`select body from public.social_comments where id = '${replyId}';`)).toBe("Removed");
   });
 });

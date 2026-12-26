@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const rows = vi.hoisted(() => ({
   profile_handle_aliases: [] as Record<string, unknown>[],
@@ -22,10 +22,16 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import { supabaseIdentityHandleStore } from "@/lib/identityHandleStore";
+import * as supabase from "@/lib/supabase";
 
 beforeEach(() => {
   rows.profile_handle_aliases = [];
   rows.profiles = [];
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("Supabase handle availability", () => {
@@ -91,5 +97,42 @@ describe("Supabase worn handles", () => {
 
   it("answers null for a handle with no alias history", async () => {
     await expect(supabaseIdentityHandleStore.wornHandles("never_claimed")).resolves.toBeNull();
+  });
+
+  it("shares one read between callers that ask together, and hands each its own copy", async () => {
+    rows.profile_handle_aliases = [{ profile_id: "profile-1", handle: "old_name", is_current: true }];
+    const admin = vi.spyOn(supabase, "requireSupabaseAdmin");
+    const ask = () => supabaseIdentityHandleStore.wornHandles("old_name");
+
+    const [first, second] = await Promise.all([ask(), ask()]);
+    expect(admin).toHaveBeenCalledTimes(1);
+    first!.handles.push("changed");
+    expect(second!.handles).toEqual(["old_name"]);
+
+    rows.profile_handle_aliases = [
+      { profile_id: "profile-1", handle: "old_name", is_current: false },
+      { profile_id: "profile-1", handle: "new_name", is_current: true },
+    ];
+    await expect(ask()).resolves.toEqual({ currentHandle: "new_name", handles: ["new_name", "old_name"] });
+  });
+
+  it.each([
+    ["fails", async () => ({ data: null, error: { message: "aliases unavailable" } }), "aliases unavailable"],
+    ["never answers", () => new Promise(() => {}), "Worn handle read timed out"],
+  ])("refuses every caller when the shared read %s, then reads again", async (_, limit, message) => {
+    vi.useFakeTimers();
+    rows.profile_handle_aliases = [{ profile_id: "profile-1", handle: "old_name", is_current: true }];
+    vi.spyOn(supabase, "requireSupabaseAdmin").mockReturnValueOnce({
+      from: () => ({ select: () => ({ eq: () => ({ limit }) }) }),
+    } as never);
+    const ask = () => supabaseIdentityHandleStore.wornHandles("old_name");
+
+    const together = Promise.allSettled([ask(), ask()]);
+    await vi.runAllTimersAsync();
+    expect(await together).toEqual([
+      { status: "rejected", reason: new Error(message) },
+      { status: "rejected", reason: new Error(message) },
+    ]);
+    await expect(ask()).resolves.toEqual({ currentHandle: "old_name", handles: ["old_name"] });
   });
 });

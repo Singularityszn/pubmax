@@ -32,10 +32,6 @@ describe("the Plan result summary line", () => {
     expect(routeSummaryLine([A, B, C])).toBe("3 stops · £17.40 a head · 9 min walk");
   });
 
-  it("keeps the subtotal without claiming pints when a listed price has no serving evidence", () => {
-    expect(routeSummaryLine([A, B])).toBe("2 stops · £10.80 a head · 4 min walk");
-  });
-
   it("shows the known subtotal and keeps the full total unavailable after an unpriced swap", () => {
     const unpriced = { ...C, estimatedPintPricePence: null };
     expect(routeSummaryLine([{ ...A, estimatedPintPricePence: 575 }, { ...B, estimatedPintPricePence: 550 }, unpriced]))

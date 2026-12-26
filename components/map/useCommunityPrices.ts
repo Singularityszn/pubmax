@@ -435,10 +435,10 @@ type ProvisionalVenueIdsLoad =
   | { status: "invalid"; venueIds: [] };
 
 /**
- * How long to stand down after the provisional-base budget refuses a read.
- * Matches the server window (app/api/price-submit/route.ts), because the
- * durable limiter RECORDS a hit even when it refuses one: a client that retries
- * inside the window keeps its own bucket saturated and never gets back in.
+ * How long to stand down when an older server refuses a provisional-base read.
+ * Matches that server's window, because its durable limiter RECORDS a hit even
+ * when it refuses one: a client that retries inside the window keeps its own
+ * bucket saturated and never gets back in.
  */
 export const PROVISIONAL_BASE_BACKOFF_MS = 60_000;
 const PROVISIONAL_BASE_BACKOFF_MAX_MS = 300_000;

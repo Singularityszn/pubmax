@@ -10,7 +10,9 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import type { AskDraftProposal, AskDraftStop } from "@/lib/ask/types";
+import { BEERS } from "@/lib/beers";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { tryGetNightArea } from "@/lib/nightAreas";
 import { writeAskPlanDraft } from "@/lib/conciergeAskClient";
 import { formatGbp } from "@/lib/formatGbp";
 import type { PalCard } from "@/lib/palChat";
@@ -27,17 +29,37 @@ type Notice = { tone: "status" | "alert"; message: string; needsSignIn?: boolean
 
 function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonly AskDraftStop[] }) {
   const { pintsGbp, unpriced, walkMinutes, overLimit } = palDraftSummary(stops, draft.pintLimitGbp);
+  if (draft.showPints === false) return (
+    <div className="palDraftSummary">
+      {walkMinutes !== null ? <p>{walkMinutes} min walking in total</p> : null}
+      <p>We can’t check those prices on this route.</p>
+    </div>
+  );
+  const beer = BEERS.find(({ id }) => id === draft.beerId);
+  const area = beer ? tryGetNightArea(draft.planArea) : null;
+  const limit = draft.pintLimitGbp === undefined ? "" : ` up to ${formatGbp(draft.pintLimitGbp)}`;
+  const comparison = beer ? `${beer.label}${area ? ` in ${area.name}` : ""}${limit}` : null;
+  const routeBudgetPence = draft.routeBudgetPence ?? null;
+  const overBudget = routeBudgetPence !== null && pintsGbp !== null && Math.round(pintsGbp * 100) > routeBudgetPence;
   return (
     <div className="palDraftSummary">
       {pintsGbp !== null || walkMinutes !== null ? (
         <p>
-          {pintsGbp !== null ? <span><b>{formatGbp(pintsGbp)}</b> for one pint at each stop</span> : null}
+          {pintsGbp !== null ? <span><b>{formatGbp(pintsGbp)}</b> for one {beer?.label ?? "pint"} at each stop</span> : null}
           {walkMinutes !== null ? <span><b>{walkMinutes} min</b> walking in total</span> : null}
         </p>
+      ) : null}
+      {routeBudgetPence !== null ? (
+        <p>{overBudget ? "This draft is over your" : "Plan will check your"} {formatGbp(routeBudgetPence / 100)} budget for the whole route.</p>
       ) : null}
       {unpriced > 0 ? <p>{unpriced === 1 ? "1 stop has" : `${unpriced} stops have`} no price yet.</p> : null}
       {draft.pintLimitGbp !== undefined && overLimit > 0 ? (
         <p>{overLimit === 1 ? "1 stop is" : `${overLimit} stops are`} over your {formatGbp(draft.pintLimitGbp)} a pint.</p>
+      ) : null}
+      {comparison ? (
+        <Link<string> prefetch={false} className="palDraftTable" href={`/map?q=${encodeURIComponent(comparison)}`}>
+          Compare {comparison}{!area && !limit ? " on the map" : ""}
+        </Link>
       ) : null}
     </div>
   );
@@ -111,12 +133,12 @@ export default function PalDraft({
               >
                 {stop.name}
               </Link>
-              <p className="palDraftPint">
+              {draft.showPints !== false && <p className="palDraftPint">
                 {stop.priceGbp !== null ? <PintPriceBadge priceGbp={stop.priceGbp} venueId={stop.venueId} /> : <span>No price yet</span>}
                 {stop.drink ? <span>{stop.drink}</span> : null}
-              </p>
+              </p>}
               {stop.walkMinutes !== null ? <p>{stop.walkMinutes} min walk from stop {index}</p> : null}
-              {stop.note ? <p>{stop.note}</p> : null}
+              {stop.note && stop.note !== stop.drink ? <p>{stop.note}</p> : null}
               {tablePartySize !== null && tableVenueIds?.has(stop.venueId) ? (
                 <Link<string>
                   prefetch={false}

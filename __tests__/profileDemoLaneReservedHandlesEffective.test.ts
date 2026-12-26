@@ -4,35 +4,17 @@
 //
 // THE FAULT. The anonymous demo lane opened for any handle whose profiles row
 // had no owner, or had no row at all. Two RESERVED identifiers pass that test:
-// a deleted account's profile (the tombstone trigger keeps the row and the FK
-// clears its owner) and a retired alias (a renamed live account's previous
-// handle, which exists only in profile_handle_aliases). So an anonymous caller
+// a deleted account's handle (kept only in retired_handles) and a retired alias
+// (a renamed live account's previous handle, kept only in profile_handle_aliases). So an anonymous caller
 // could rewrite a departed account's profile, check in under its handle, and
 // save a public crawl story under a retired or departed name, while the claim
 // and rename doors refuse exactly those handles. And profileStore.ensure()
 // could mint a fresh profiles row under a retired alias.
-//
-// THE PROOF. The route and store checks run with every migration before 0200,
-// so they prove the application gate on its own. Then the database half: a
-// bare insert takes a retired alias before 0200, is refused after it, and is
-// accepted again after the rollback.
-
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
 import { postgresSkipReason } from "./helpers/postgres";
-
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const FORWARD_NAME = "20261028120000_0200_profile_handle_alias_reservation.sql";
-const FORWARD = join(MIGRATIONS, FORWARD_NAME);
-const ROLLBACK = join(
-  MIGRATIONS,
-  "rollback/20261028120000_0200_profile_handle_alias_reservation_rollback.sql",
-);
 
 const RENAMED_USER = "c1970000-0000-4000-8000-000000000001";
 const DEPARTED_USER = "c1970000-0000-4000-8000-000000000002";
@@ -82,24 +64,16 @@ function anonymous(url: string, method: string, body?: unknown): Request {
 
 const handleParams = (handle: string) => ({ params: Promise.resolve({ handle }) });
 
+/** What is left of the deleted account: no profile, and its handle held back. */
 function departedRow(): string {
-  return sql(`select coalesce(display_name, '') || '|' || coalesce(bio, '') || '|' ||
-    (user_id is null) || '|' || (tombstoned_at is not null)
-    from public.profiles where handle = '${DEPARTED}';`);
+  return sql(`select (select count(*) from public.profiles where handle = '${DEPARTED}') || '|' ||
+    (select count(*) from public.retired_handles where handle = '${DEPARTED}');`);
 }
 
 beforeAll(async () => {
   if (skipReason) return;
   session = await startRlsSession();
   try {
-    for (const name of readdirSync(MIGRATIONS)
-      .filter((name) => name.endsWith(".sql")
-        && name > "20260806035204_0070_v1_release_security.sql"
-        && name < FORWARD_NAME)
-      .sort()) {
-      session.sqlFile(join(MIGRATIONS, name));
-    }
-    await session.reloadPostgrestSchema();
     vi.stubEnv("SUPABASE_URL", session.restBaseUrl);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", session.serviceRoleKey);
     vi.stubEnv("VERCEL_ENV", "preview");
@@ -127,7 +101,7 @@ beforeAll(async () => {
     profiles = store.supabaseProfileStore;
 
     // A live account that renamed: its previous handle is now a retired alias
-    // with no profiles row. A departed account: its row is a tombstone.
+    // with no profiles row. A departed account: its row is gone and its handle is held.
     sql(`insert into auth.users(id) values ('${RENAMED_USER}'), ('${DEPARTED_USER}'), ('${FRESH_USER}');`);
     expect(sql(`select (public.claim_pubmaxx_handle('${RENAMED_USER}', '${RETIRED_ALIAS}'))->>'ok';`)).toBe("true");
     expect(sql(`select (public.rename_pubmaxx_handle('${RENAMED_USER}', '${CURRENT_HANDLE}'))->>'ok';`)).toBe("true");
@@ -137,7 +111,7 @@ beforeAll(async () => {
       delete from auth.users where id = '${DEPARTED_USER}';`);
     expect(sql(`select count(*) from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe("0");
     expect(sql(`select count(*) from public.profile_handle_aliases where handle = '${RETIRED_ALIAS}';`)).toBe("1");
-    expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
+    expect(departedRow()).toBe("0|1");
   } catch (error) {
     await session.stop();
     session = null;
@@ -163,7 +137,7 @@ describe.skipIf(skipReason !== null)("the anonymous demo lane on a reserved hand
       handleParams(DEPARTED),
     );
     expect(response.status).toBe(404);
-    expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
+    expect(departedRow()).toBe("0|1");
   });
 
   it("answers 404 to a DELETE of a deleted account's profile and changes nothing", async () => {
@@ -172,7 +146,7 @@ describe.skipIf(skipReason !== null)("the anonymous demo lane on a reserved hand
       handleParams(DEPARTED),
     );
     expect(response.status).toBe(404);
-    expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
+    expect(departedRow()).toBe("0|1");
   });
 
   it("answers 404 to a check-in under a deleted account's handle", async () => {
@@ -202,39 +176,13 @@ describe.skipIf(skipReason !== null)("the anonymous demo lane on a reserved hand
   it("refuses the store writes a gate could be bypassed into", async () => {
     expect(await profiles.update(DEPARTED, { displayName: "Squatter Name" })).toBeNull();
     expect(await profiles.softDeleteForCaller(DEPARTED, null)).toEqual({ status: "not-found" });
-    expect(departedRow()).toBe("Departed|Left PUBMAXX|true|true");
+    expect(departedRow()).toBe("0|1");
     await expect(profiles.ensure(RETIRED_ALIAS)).rejects.toThrow(/not available/);
     expect(sql(`select count(*) from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe("0");
   });
 });
 
 describe.skipIf(skipReason !== null)("0200 reserves an alias against every other profile row", () => {
-  it("refuses writes while a pre-migration alias collision still exists", async () => {
-    sql(`insert into public.profiles(handle) values ('${RETIRED_ALIAS}');`);
-    db().sqlFile(FORWARD);
-    const beforeName = sql(`select coalesce(display_name, '') from public.profiles where handle = '${RETIRED_ALIAS}';`);
-    const before = sql("select count(*) from public.crawl_stories;");
-    const responses = [
-      await routes.PATCH(
-        anonymous(`http://localhost/api/profiles/${RETIRED_ALIAS}`, "PATCH", { displayName: "Squatter" }),
-        handleParams(RETIRED_ALIAS),
-      ),
-      await routes.DELETE(
-        anonymous(`http://localhost/api/profiles/${RETIRED_ALIAS}`, "DELETE"),
-        handleParams(RETIRED_ALIAS),
-      ),
-      await routes.CRAWL(anonymous("http://localhost/api/crawls", "POST", {
-        title: "A reserved name", stops: [{ venueId: PUB }], authorHandle: RETIRED_ALIAS,
-      })),
-    ];
-    expect(responses.map((response) => response.status)).toEqual([409, 409, 409]);
-    await expect(profiles.ensure(RETIRED_ALIAS)).rejects.toThrow(/not available/);
-    expect(sql(`select count(*) from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe("1");
-    expect(sql(`select coalesce(display_name, '') from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe(beforeName);
-    expect(sql("select count(*) from public.crawl_stories;")).toBe(before);
-    sql(`delete from public.profiles where handle = '${RETIRED_ALIAS}';`);
-  });
-
   it("refuses an insert or a handle change onto another profile's alias", () => {
     expect(refusal(`insert into public.profiles(handle) values ('${RETIRED_ALIAS}');`))
       .toMatch(/held by another profile/);
@@ -251,12 +199,7 @@ describe.skipIf(skipReason !== null)("0200 reserves an alias against every other
     expect(sql(`select (public.rename_pubmaxx_handle('${FRESH_USER}', 'fresh_renamed_0200'))->>'ok';`)).toBe("true");
     expect(sql("select handle from public.profiles where handle like 'fresh_%';")).toBe("fresh_renamed_0200");
     sql(`delete from auth.users where id = '${FRESH_USER}';`);
-    expect(sql("select tombstoned_at is not null from public.profiles where handle = 'fresh_renamed_0200';")).toBe("true");
-  });
-
-  it("rolls back to the old behaviour", () => {
-    db().sqlFile(ROLLBACK);
-    sql(`insert into public.profiles(handle) values ('${RETIRED_ALIAS}');`);
-    sql(`delete from public.profiles where handle = '${RETIRED_ALIAS}';`);
+    expect(sql("select string_agg(handle, ',' order by handle) from public.retired_handles where handle like 'fresh_%';"))
+      .toBe("fresh_after_0200,fresh_renamed_0200");
   });
 });

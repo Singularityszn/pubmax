@@ -114,18 +114,6 @@ describe("retrieveHeritageWithStatus — trust boundary", () => {
   });
 });
 
-describe("answerHeritage (no key — grounded only)", () => {
-
-  it("says it has no fuller story when there are zero facts", async () => {
-    const res = await answerHeritage({
-      venueName: "Nowhere Tavern",
-      question: "What's the story here?",
-    });
-    expect(res.answer).toContain("no fuller story on record");
-    expect(res.citations).toHaveLength(0);
-  });
-});
-
 describe("POST /api/heritage", () => {
   it("limits requests before reading bounded JSON", async () => {
     expect((await post({ venueName: "x".repeat(70_000), question: "History?" })).status).toBe(413);

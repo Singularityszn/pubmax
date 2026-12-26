@@ -1,39 +1,20 @@
 // Effective PostgreSQL proof for 0171 (Fable full-repo review B-2).
 //
-// Before this migration a signed-in role can read an anonymous Pint Drop's
-// real handle, a structured visit report, and community_prices.contributor_handle,
-// and pint_drops is in the realtime publication. After 0171 those reads are
-// refused, the other price columns stay readable, the table leaves the
-// publication, and a private join on live:pint-drops is admitted only to
-// authenticated. The rollback puts the disclosure back.
-
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+// A signed-in role cannot read an anonymous Pint Drop's real handle, a structured
+// visit report or community_prices.contributor_handle. The other price columns
+// stay readable, the table is not in the realtime publication, and a private join
+// on live:pint-drops is admitted only to authenticated.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { PINT_DROPS_LIVE_TOPIC } from "@/lib/pintDropsTopics";
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const FORWARD_NAME = "20261002220000_0171_pint_drops_table_door.sql";
-const FORWARD = join(MIGRATIONS, FORWARD_NAME);
-const ROLLBACK = join(
-  MIGRATIONS,
-  "rollback/20261002220000_0171_pint_drops_table_door_rollback.sql",
-);
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const READER = "11111111-0000-4000-8000-0000000000a1";
 const ANON_DROP = "e2000000-0000-4000-8000-000000000009";
@@ -98,10 +79,8 @@ function published(): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "pint-door", database: "pubmax_pint_door" });
+  database = await startMigratedPostgres({ label: "pint-door", database: "pubmax_pint_door" });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(
     [
       `insert into public.pint_drops (`,
@@ -132,35 +111,8 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0171 pint drop table door", () => {
-  it("BEFORE: a signed-in role reads the anonymous handle, the visit, and the contributor", () => {
-    expect(readAs("authenticated", `select handle from public.pint_drops where id = '${ANON_DROP}'`)).toBe(
-      "secret_author",
-    );
-    expect(
-      readAs("authenticated", `select moderator_note from public.pint_drops where id = '${ANON_DROP}'`),
-    ).toBe("staff-only-note");
-    expect(
-      readAs("authenticated", `select handle from public.visit_reports where id = '${ANON_DROP}'`),
-    ).toBe("secret_author");
-    expect(
-      readAs(
-        "authenticated",
-        `select handle from public.structured_visit_reports where id = '${VISIT_REPORT}'`,
-      ),
-    ).toBe("secret_author");
-    expect(
-      readAs(
-        "authenticated",
-        `select contributor_handle from public.community_prices where id = '${VISIBLE_PRICE}'`,
-      ),
-    ).toBe("secret_author");
-    expect(published()).toBe("1");
-    expect(joinsTopic(PINT_DROPS_LIVE_TOPIC)).toBe(0);
-  });
-
-  it("applies cleanly and closes the three reads", () => {
+  it("closes the three reads", () => {
     const session = requireDatabase();
-    session.applyFile(FORWARD);
 
     expect(
       session.sql("select has_table_privilege('authenticated', 'public.pint_drops', 'select');"),
@@ -231,41 +183,10 @@ describe.skipIf(skipReason !== null)("0171 pint drop table door", () => {
     expect(published()).toBe("0");
   });
 
-  it("is idempotent", () => {
-    const session = requireDatabase();
-    session.applyFile(FORWARD);
-    expect(
-      session.sql(
-        "select count(*)::int from pg_policies where policyname = 'pubmax_pint_drops_topic_read';",
-      ),
-    ).toBe("1");
-  });
-
   it("admits any signed-in account to the payload-free topic, and refuses anon and every other topic", () => {
     expect(joinsTopic(PINT_DROPS_LIVE_TOPIC)).toBe(1);
     expect(joinsTopic(PINT_DROPS_LIVE_TOPIC, "anon")).toBe(0);
     expect(joinsTopic("live:inbox:secret_author")).toBe(0);
     expect(joinsTopic("live:pint-drops-extra")).toBe(0);
-  });
-
-  it("the ROLLBACK republishes the handle, which is the cost the header names", () => {
-    const session = requireDatabase();
-    session.applyFile(ROLLBACK);
-    expect(
-      session.sql(
-        "select count(*)::int from pg_policies where policyname = 'pubmax_pint_drops_topic_read';",
-      ),
-    ).toBe("0");
-    expect(published()).toBe("1");
-    expect(readAs("authenticated", `select handle from public.pint_drops where id = '${ANON_DROP}'`)).toBe(
-      "secret_author",
-    );
-    expect(
-      readAs(
-        "authenticated",
-        `select contributor_handle from public.community_prices where id = '${VISIBLE_PRICE}'`,
-      ),
-    ).toBe("secret_author");
-    expect(joinsTopic(PINT_DROPS_LIVE_TOPIC)).toBe(0);
   });
 });

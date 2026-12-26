@@ -9,6 +9,7 @@ import { accountBoundFetch } from "@/lib/accountBoundFetch";
 import { readContributionGateStatus } from "@/lib/contributionGateStatus";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
 import { readDeviceAccountSessionRevision, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
+import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
 import { validateDealPrice } from "@/lib/dealPrice";
 import { DRINK_MEASURES, DRINK_MEASURE_LABEL } from "@/lib/drinkMeasure";
 import { DRINK_CATEGORIES, CATEGORY_META } from "@/lib/drinks";
@@ -95,7 +96,7 @@ function AccountDealPriceComposer({ venueId, visible = true, onClose }: Props) {
       <label>Drink type<select value={category} onChange={(e) => setCategory(e.target.value)}>{DRINK_CATEGORIES.map((item) => <option key={item} value={item}>{CATEGORY_META[item].label}</option>)}</select></label>
       <label>Serving<select value={measure} onChange={(e) => setMeasure(e.target.value)}>{DRINK_MEASURES.map((item) => <option key={item} value={item}>{DRINK_MEASURE_LABEL[item]}</option>)}</select></label>
       {measure === "other" ? <label>Serving size<input required maxLength={24} value={measureLabel} onChange={(e) => setMeasureLabel(e.target.value)} /></label> : null}
-      <label>Deal price (£)<input required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+      <label>{"Deal price (" + currencySymbol(currencyForVenueId(venueId)) + ")"}<input required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
       <fieldset><legend>Days</legend><div className="dealDays">{DAYS.map((day, index) => <label key={day}><input type="checkbox" checked={days.includes(index)} onChange={(e) => { const checked = e.target.checked; setDays((current) => checked ? [...current, index] : current.filter((value) => value !== index)); }} />{day}</label>)}</div></fieldset>
       <div className="dealTimes"><label>From<input type="time" required value={start} onChange={(e) => setStart(e.target.value)} /></label><label>Until<input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} /></label></div>
       <label>Offer end date (optional)<input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>

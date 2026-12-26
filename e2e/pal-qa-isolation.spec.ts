@@ -52,7 +52,7 @@ async function openPlanDescribe(page: Page) {
 }
 // An in-app Pal link opens Pal as a sheet over the screen (#3935). Its own link loads the full Pal page.
 async function openPalPage(page: Page) {
-  await page.locator('a[href="/pal"]').first().click();
+  await page.locator('a[href="/pal"]').filter({ visible: true }).first().click();
   const sheet = page.getByRole('dialog', {name:'Pub Pal', exact:true});
   await sheet.getByRole('link', {name:"Your Pal's look and memory", exact:true}).click();
   await expect(page).toHaveURL(/\/pal$/);

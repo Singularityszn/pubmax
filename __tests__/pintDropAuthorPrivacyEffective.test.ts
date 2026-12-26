@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
@@ -40,13 +38,6 @@ beforeAll(async () => {
   if (skipReason) return;
   session = await startRlsSession();
   try {
-    const migrations = join(process.cwd(), "supabase/migrations");
-    for (const name of readdirSync(migrations)
-      .filter((name) => name.endsWith(".sql") && name > "20260806035204_0070_v1_release_security.sql")
-      .sort()) {
-      session.sqlFile(join(migrations, name));
-    }
-    await session.reloadPostgrestSchema();
     vi.stubEnv("SUPABASE_URL", session.restBaseUrl);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", session.serviceRoleKey);
     vi.stubEnv("SUPABASE_STORAGE_BUCKET", "pint-drops");

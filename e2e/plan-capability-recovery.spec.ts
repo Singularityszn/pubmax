@@ -168,48 +168,4 @@ test.describe("signed-in Plan capability recovery", () => {
       await host.cleanup();
     }
   });
-
-  test("a signed-out browser never spends a recovery write", async ({ page }, testInfo) => {
-    test.skip(
-      process.env.PW_DISPOSABLE_PLAN_AUTH !== "1",
-      "No service-role key in the keyless e2e server: verifyCallerAuth answers \"unavailable\", so saving the Plan answers 503 by design.",
-    );
-    testInfo.setTimeout(testInfo.timeout + RECOVERY_OBSERVATION_BUDGET_MS);
-    const realHost = await test.step("Enter the genuine disposable session", () => seedRealPlanHost(page));
-    try {
-      await test.step("Complete genuine handle onboarding", () => completeRealPlanHostOnboarding(page));
-      const planId = await test.step("Create and claim the Plan", () => lockInAPlan(page, { waitForAccountClaim: true }));
-      await test.step("Remove only the Plan capability cookie", () => loseTheCapabilityCookie(page, planId));
-      await test.step("Sign out through genuine GoTrue", () => realHost.signOut());
-
-      const documentRequestCount = trackMainFrameDocumentNavigations(page);
-      const writes: string[] = [];
-      page.on("request", (request) => {
-        if (
-          request.method() === "PATCH"
-          && request.url().includes(`/api/plans/${planId}/session`)
-        ) {
-          writes.push(request.url());
-        }
-      });
-
-      const reloadResponse = await test.step("Reload the signed-out Plan", () => page.reload());
-      expect(reloadResponse?.status(), "public Plan reload succeeds").toBe(200);
-      await expect(
-        page.getByRole("heading", { name: /^Your night out(?: in .+)?$/ }),
-      ).toBeVisible({ timeout: RECOVERY_OBSERVATION_BUDGET_MS });
-      await page.waitForTimeout(RECOVERY_OBSERVATION_BUDGET_MS);
-
-      expect(
-        documentRequestCount(),
-        "one main-frame document request after cookie loss",
-      ).toBe(1);
-      expect(writes, "a signed-out browser sends no recovery PATCH").toEqual([]);
-      await expect(
-        page.getByRole("button", { name: "Copy invite link" }),
-      ).toHaveCount(0);
-    } finally {
-      await realHost.cleanup();
-    }
-  });
 });

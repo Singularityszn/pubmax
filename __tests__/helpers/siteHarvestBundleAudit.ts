@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import { isValidUkPriceBundleRow, ukPriceBundleStorageRow } from "../../lib/ukPriceBundle";
-import { collectRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
+import { ownSiteLaneRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
 type Ledger = { sha256: string; rowCount: number; rowIdentitySetSha256: string };
@@ -43,10 +43,10 @@ export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[
   return rows.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
 }
 
-export async function expectRegionHarvestRows(rows: readonly BundleRow[]): Promise<void> {
+export function expectRegionHarvestRows(rows: readonly BundleRow[]): void {
   const fromRegionPack = regionHarvestBundleRowTest();
   const report = { droppedInvalidRow: 0 };
-  const selected = await collectRows(report, new Date().toISOString());
+  const selected = ownSiteLaneRows(report, new Date().toISOString());
   expect(report.droppedInvalidRow).toBe(0);
   const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
     .map((row) => {
@@ -55,5 +55,5 @@ export async function expectRegionHarvestRows(rows: readonly BundleRow[]): Promi
       return JSON.stringify(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))));
     })
     .sort();
-  expect(identities(rows)).toEqual(identities(selected.rows));
+  expect(identities(rows)).toEqual(identities(selected));
 }

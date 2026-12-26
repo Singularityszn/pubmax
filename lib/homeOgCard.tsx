@@ -43,8 +43,8 @@ function homeCardCoverage(figures: HomeCardFigures | null): string[] {
 // The card keeps the landing page's h1 and uses the metadata's description.
 // No jokes beside the coverage figures (docs/VOICE.md, "Where the jokes live").
 const HOME_CARD_EYEBROW = "Real prices · One map · Nobody pays to rank";
-export const HOME_CARD_HERO_LEAD = "What a pint";
-export const HOME_CARD_HERO_TAIL = "costs,";
+const HOME_CARD_HERO_LEAD = "What a pint";
+const HOME_CARD_HERO_TAIL = "costs,";
 export const HOME_CARD_HERO_ACCENT = "pub by pub.";
 export const HOME_CARD_SUPPORT = homeProductDescription(HISTORIC_PUB_COUNT);
 
@@ -58,7 +58,7 @@ const HOME_PALETTE = {
   coral: OG.coral,
 } as const;
 
-export function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
+function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
   const coverageBits = homeCardCoverage(figures);
 
   return (

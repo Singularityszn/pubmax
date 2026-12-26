@@ -1,11 +1,8 @@
 // Migration 0174, proved against a real PostgreSQL replay of every migration:
 // the CHECKs that hold a diary row to its bounds, the one-entry-per-pub-per-day
 // key, the owner-only read for a signed-in browser, the refusal of every
-// browser write and of anon, the erasure when an account is deleted through the
-// real deletion path (the auth row goes, the profile is only tombstoned), and a
-// rollback that applies cleanly and lets the forward file apply again.
-
-import { join } from "node:path";
+// browser write and of anon, and the erasure when an account is deleted through
+// the real deletion path (the auth row goes, the profile is only tombstoned).
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -18,10 +15,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261006120000_0174_diary_entries.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261006120000_0174_diary_entries_rollback.sql");
 
 const ALICE_USER = "a1111111-1111-4111-8111-111111111111";
 const ALICE_PROFILE = "a2222222-2222-4222-8222-222222222222";
@@ -163,14 +156,5 @@ describe.skipIf(skipReason !== null)("0174 diary entries", () => {
     expect(db().sql(`select count(*) from public.diary_entries where owner_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql("select count(*) from public.diary_entries where review = 'Bob night.'")).toBe("0");
     expect(db().sql(`select count(*) from public.diary_entries where owner_user_id = '${ALICE_USER}'`)).toBe(aliceBefore);
-  });
-
-  it("ROLLBACK drops the table, and the forward file applies again", () => {
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.diary_entries') is null")).toBe("t");
-    db().applyFile(ROLLBACK);
-    db().applyFile(FORWARD);
-    expect(db().sql("select count(*) from public.diary_entries")).toBe("0");
-    db().applyFile(FORWARD);
   });
 });

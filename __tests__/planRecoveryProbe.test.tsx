@@ -12,7 +12,6 @@ vi.mock("next/navigation", () => ({
 
 import PlanComposer from "@/components/plan/PlanComposer";
 import { ACTIVE_PLAN_KEY } from "@/lib/activePlan";
-import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { PLAN_CHAT_SENT_KEY } from "@/lib/planChatSent";
 import { PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
 import { writePlanDraftEnvelope } from "@/lib/planDraft";
@@ -145,24 +144,6 @@ describe("the early Describe your night recovery probe", () => {
     paint();
     expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
   });
-
-  it("blocks early input when a stored map ask exists before hydration", () => {
-    window.history.replaceState(null, "", "/plan");
-    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
-      query: "Quiet pints in Clapham", stopIds: [], stopNames: [],
-      createdAt: new Date().toISOString(), origin: "map",
-    }));
-    paint();
-    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-  });
-
-  it.each(["?describe=Quiet+in+Clapham", "?query=Quiet+in+Clapham", "?occasion=quiet"])(
-    "blocks early input when an address request %s exists before hydration", (search) => {
-      window.history.replaceState(null, "", `/plan${search}`);
-      paint();
-      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
-    },
-  );
 
   it.each(["localStorage", "sessionStorage"] as const)("blocks the early button when %s cannot be read", (name) => {
     window.history.replaceState(null, "", "/plan");

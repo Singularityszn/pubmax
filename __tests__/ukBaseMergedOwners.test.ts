@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
+import { londonOsmCandidates, londonOsmOwner, outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "@/scripts/lib/venueCanonicalization.mjs";
 
 const ROOT = process.cwd();
@@ -18,6 +18,16 @@ describe("a base pub whose curated record was merged away", () => {
     const kept = { id: "venue-kept", name: "McGlynn’s Bar", lat: 51.5434, lng: -0.1948 };
     expect(outerLondonOwnerForPub(pub, [kept])).toBeNull();
     expect(outerLondonOwnerForPub(pub, [kept], { [ownId]: "venue-kept" })).toBe("venue-kept");
+
+    const namesake = { ...kept, id: "venue-nearby", name: pub.name };
+    const venues = [kept, namesake];
+    const [candidate] = londonOsmCandidates(venues, [
+      { ...pub, osmId: "node/1", curatedRef: { source: "outer-london-osm-seed" } },
+    ]);
+    if (!candidate) throw new Error("missing outer London pub");
+    const hasVenue = (id: string) => venues.some((venue) => venue.id === id);
+    expect(londonOsmOwner(candidate, {}, hasVenue)).toBe(namesake.id);
+    expect(londonOsmOwner(candidate, { [ownId]: kept.id }, hasVenue)).toBe(kept.id);
   });
 
   it("is never left on a merged-away id in the committed packs", () => {

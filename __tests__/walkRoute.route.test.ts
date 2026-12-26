@@ -113,6 +113,12 @@ describe("GET /api/walk-route", () => {
 
   it.each([false, true])("ends a hung retry six seconds after the request starts (caller cancels: %s)", async (cancel) => {
     vi.useFakeTimers();
+    // The native deadline ignores fake timers, so rebuild it on the faked clock.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(), ms);
+      return deadline.signal;
+    });
     orsApiKey.mockReturnValue("ork_secret");
     const provider = await vi.importActual<typeof import("@/lib/walkRouteProvider")>("@/lib/walkRouteProvider");
     requestWalkLeg.mockImplementation(provider.requestWalkLeg);

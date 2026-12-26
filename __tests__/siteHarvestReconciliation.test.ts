@@ -297,7 +297,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     }
   });
 
-  it("accounts for each later publication without replacing the historical ledger", async () => {
+  it("accounts for each later publication without replacing the historical ledger", () => {
     const lines = ledgerText.trimEnd().split("\n");
     // One row per line, so the rows parsed from a prefix of lines are that prefix of `rows`.
     expect(lines).toHaveLength(rows.length);
@@ -335,7 +335,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     const withdrawal = reconciliation.bundleWithdrawals?.at(-1);
     const priorBundle = withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
       ? withdrawal.currentBundle : latest?.currentBundle;
-    await expectRegionHarvestRows(bundleRows);
+    expectRegionHarvestRows(bundleRows);
     const latestBundle = latestAuditedBundle(reconciliation.bundleReconciliations, reconciliation.laterPublications.length,
       reconciliation.bundleWithdrawals?.length ?? 0, latest?.currentLedger, priorBundle, bundleText);
     // Only the site-harvest count is this audit's to hold. The modelled

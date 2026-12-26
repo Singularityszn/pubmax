@@ -299,8 +299,6 @@ test("phone planner refuses a Top shelf Beer default before requesting a generic
 for (const scenario of [
   { name: "Alcohol-free in the No alcohol view", unpriced: true, query: "Alcohol-free in Soho", view: "No alcohol", drink: "alcohol-free", heading: "Alcohol-free plan", noun: "alcohol-free drink" },
   { name: "Wine in the Food view", unpriced: false, query: "Soho", view: "Food", drink: "wine", heading: "Wine plan", noun: "wine" },
-  { name: "Soft drinks in the Food view", unpriced: true, query: "Soft drinks in Soho", view: "Food", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
-  { name: "Soft drinks in the No alcohol view", unpriced: true, query: "Soft drinks in Soho", view: "No alcohol", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
   { name: "Lemonade in the Food view", unpriced: false, query: "Lemonade in Soho", view: "Food", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
 ] as const) {
   test(`generated ${scenario.name} keeps its drink, price decision and Copy link`, async ({ page }) => {

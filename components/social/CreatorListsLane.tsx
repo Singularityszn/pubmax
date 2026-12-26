@@ -164,7 +164,7 @@ function CreatorListsContent({
                 className="creatorListCard"
                 key={`${list.ownerHandle}:${list.listType}`}
               >
-                <Link className="creatorListOwner" href={`/u/${encodeURIComponent(list.ownerHandle)}`}>
+                <Link className="creatorListOwner" prefetch={false} href={`/u/${encodeURIComponent(list.ownerHandle)}`}>
                   <HandleAvatar
                     className="creatorListAvatar"
                     imageClassName="creatorListAvatar"

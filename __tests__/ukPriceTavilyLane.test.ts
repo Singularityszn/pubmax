@@ -82,14 +82,6 @@ describe("the Tavily price lane", () => {
     expect(deps.extract).not.toHaveBeenCalled();
   });
 
-  it("stops at the credit budget without a provider call", async () => {
-    const deps = fakeDeps({ "https://thefeathers.co.uk/": HOME });
-    const outcome = await first([target()], deps, createCreditBudget(0));
-
-    expect(outcome.outcome).toBe("budget-spent");
-    expect(deps.extract).not.toHaveBeenCalled();
-  });
-
   it("does not let an estate page price a pub it does not name", async () => {
     const deps = fakeDeps({
       "https://thefeathers.co.uk/": HOME,

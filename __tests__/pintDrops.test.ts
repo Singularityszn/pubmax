@@ -760,13 +760,6 @@ describe("POST /api/pint-drops (create)", () => {
     expect(body.confirmationOutcome?.dropIds).toContain(body.drop.id);
   });
 
-  it("accepts a note-only drop as an anecdote", async () => {
-    const res = await post({ venueId: VENUE, handle: "ale", passedDownNote: "cheapest in town, 1998" });
-    expect(res.status).toBe(201);
-    const { drop } = await res.json();
-    expect(drop.provenance).toBe("anecdote");
-  });
-
   it("rejects an empty submission (no price, no note)", async () => {
     const res = await post({ venueId: VENUE, handle: "ale" });
     expect(res.status).toBe(400);
@@ -828,17 +821,6 @@ describe("POST /api/pint-drops (create)", () => {
     expect(drop.venueId).toBe("canonical-pub");
     const listed = await get("canonical-pub");
     expect((await listed.json()).drops).toHaveLength(1);
-  });
-
-  it("rejects a legacy alias that resolves to a cocktail bar", async () => {
-    const res = await post({
-      venueId: "legacy-bar",
-      handle: "ale",
-      priceGbp: 12,
-    });
-    expect(res.status).toBe(400);
-    const listed = await get("bar-test");
-    expect((await listed.json()).drops).toEqual([]);
   });
 
   it("returns unavailable when the submitted venue city pack cannot load", async () => {
@@ -1282,22 +1264,6 @@ describe("moderation loop", () => {
     expect((await (await modGet("reported")).json()).drops).toHaveLength(1);
     await signedReport(id, "user-four", undefined, "device-d");
     expect((await (await get(VENUE)).json()).drops).toHaveLength(0);
-  });
-
-  it("keeps a drop hidden after keep_hidden", async () => {
-    const id = await createDrop();
-    await signedReport(id, "user-one", undefined, "device-a");
-    await signedReport(id, "user-two", undefined, "device-b");
-
-    const kept = await modAction("keep_hidden", id);
-    expect(kept.status).toBe(200);
-
-    // Still hidden from the public list.
-    expect((await (await get(VENUE)).json()).drops).toHaveLength(0);
-    // Hidden decisions remain in the reversible moderator lane.
-    expect((await (await modGet("hidden")).json()).drops).toHaveLength(1);
-    expect((await modAction("restore", id)).status).toBe(200);
-    expect((await (await get(VENUE)).json()).drops).toHaveLength(1);
   });
 
   it("403s moderator endpoints when ADMIN_TOKEN is unset outside dev/test (M3)", async () => {

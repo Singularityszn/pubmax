@@ -21,10 +21,11 @@ import "server-only";
 // SERVER-side) so the profile never renders a raw "venue-…" id.
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { followedListCounts } from "@/lib/followedListCounts.server";
 import { normalizeHandle } from "@/lib/profiles";
 import { isBuiltInListType } from "@/lib/savedListPolicy";
 import type { FollowedSavedListDTO, SavedPub, SavedPubDTO } from "@/lib/savedPubs";
-import { isProfileTombstoned, memoryProfileStore, profileStore, supabaseProfileStore, type ProfileStore } from "@/lib/profileStore";
+import { isProfileTombstoned, memoryProfileStore, profileStore, supabaseProfileStore, type ProfileRecord, type ProfileStore } from "@/lib/profileStore";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { cleanText } from "@/lib/textClean";
 import { requireVenueAliasResolver, storedVenueIds, type VenueAliasResolver } from "@/lib/venueAliases";
@@ -132,7 +133,7 @@ async function enrichRows(
 ): Promise<SavedPubDTO[]> {
   const ids = rows.map((row) => aliases.canonical(row.venueId)).filter(isNationalBaseVenueId);
   const national = ids.length ? await lookupUkBasePubs([...new Set(ids)]) : null;
-  return rows.map((row) => {
+  const newestFirst = rows.map((row) => {
     const venueId = aliases.canonical(row.venueId);
     const venue = storedVenueRef(index, aliases, venueId);
     const lookup = national?.get(venueId);
@@ -145,10 +146,20 @@ async function enrichRows(
       ...(row.note ? { note: row.note } : {}),
       savedAt: row.savedAt,
     };
-  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-    // A pub saved under two of its ids is one save. Unsaving it removes both rows.
-    .filter((row, index, all) =>
-      all.findIndex((other) => other.venueId === row.venueId && other.listType === row.listType) === index);
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+
+  // A pub saved under two of its ids is one save per list. Keep the newest row.
+  const seenByList = new Map<ListType, Set<string>>();
+  return newestFirst.filter(({ venueId, listType }) => {
+    let seen = seenByList.get(listType);
+    if (!seen) {
+      seen = new Set();
+      seenByList.set(listType, seen);
+    }
+    if (seen.has(venueId)) return false;
+    seen.add(venueId);
+    return true;
+  });
 }
 
 async function enrich(rows: SavedPub[]): Promise<SavedPubDTO[]> {
@@ -505,10 +516,11 @@ function withoutWithdrawnSaves(store: SavedPubsStore, ownHandle?: string): Saved
 }
 
 /** A deleted handle is always hidden. Other withdrawn handles are hidden from non-owners. Throws when a read fails. */
-async function isWithdrawnHandle(handle: string, ownHandle?: string): Promise<boolean> {
-  const key = normalizeHandle(handle);
+async function isWithdrawnHandle(subject: string | ProfileRecord, ownHandle?: string): Promise<boolean> {
+  const key = normalizeHandle(typeof subject === "string" ? subject : subject.handle);
   if (!key) return false;
-  if (isProfileTombstoned(await profileStore().getByHandle(key))) return true;
+  const profile = typeof subject === "string" ? await profileStore().getByHandle(key) : subject;
+  if (isProfileTombstoned(profile)) return true;
   if (key === ownHandle) return false;
   return (await withdrawnHandles([key])).has(key);
 }
@@ -645,7 +657,7 @@ export type SavedListFollowsStore = {
   /** Public aggregate counts for one authored list. Reads are fail-soft. */
   counts(ownerHandle: string, listType: ListType): Promise<SavedListFollowCounts>;
   /** Lists followed by a handle, with author attribution and counts. Reads are fail-soft. */
-  listFollowedBy(followerHandle: string): Promise<FollowedSavedListDTO[]>;
+  listFollowedBy(follower: string | ProfileRecord): Promise<FollowedSavedListDTO[]>;
 };
 
 function listFollowKey(followerHandle: string, ownerHandle: string, listType: string): string {
@@ -771,9 +783,11 @@ export const supabaseSavedListFollowsStore: SavedListFollowsStore = {
     }
   },
 
-  async listFollowedBy(followerHandle) {
+  async listFollowedBy(follower) {
     try {
-      const followerId = await profileIdForHandle(supabaseProfileStore, followerHandle);
+      const followerId = typeof follower === "string"
+        ? await profileIdForHandle(supabaseProfileStore, follower)
+        : follower.id;
       if (!followerId) return [];
       const { data, error } = await admin()
         .from(LIST_FOLLOWS_TABLE)
@@ -784,7 +798,7 @@ export const supabaseSavedListFollowsStore: SavedListFollowsStore = {
         .order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
 
-      const summaries: FollowedSavedListDTO[] = [];
+      const lists = [];
       for (const row of (data ?? []) as {
         list_owner_profile_id?: unknown;
         list_name?: unknown;
@@ -796,21 +810,14 @@ export const supabaseSavedListFollowsStore: SavedListFollowsStore = {
         const owner = normalizeHandle(String(row.owner?.handle ?? ""));
         const listType = cleanListType(row.list_name);
         if (!ownerId || !owner || !listType) continue;
-        const [followerCount, savedCount] = await Promise.all([
-          supabaseFollowerCount(ownerId, listType),
-          supabaseSavedCount(ownerId, listType),
-        ]);
-        summaries.push(
-          listSummary(
-            owner,
-            listType,
-            savedCount,
-            followerCount,
-            typeof row.created_at === "string" ? row.created_at : new Date(0).toISOString(),
-          ),
-        );
+        const followedAt = typeof row.created_at === "string" ? row.created_at : new Date(0).toISOString();
+        lists.push({ ownerId, owner, listType, followedAt });
       }
-      return summaries;
+      const counts = await followedListCounts(lists);
+      return lists.map(({ owner, listType, followedAt }, index) => {
+        const { savedCount, followerCount } = counts[index]!;
+        return listSummary(owner, listType, savedCount, followerCount, followedAt);
+      });
     } catch {
       return [];
     }
@@ -890,8 +897,8 @@ const memorySavedListFollowsStore: SavedListFollowsStore = {
     };
   },
 
-  async listFollowedBy(followerHandle) {
-    const follower = normalizeHandle(followerHandle);
+  async listFollowedBy(subject) {
+    const follower = normalizeHandle(typeof subject === "string" ? subject : subject.handle);
     if (!follower) return [];
     const rows = [...memoryListFollows.values()].filter((row) => row.followerHandle === follower);
     const owners = new Set(rows.map((row) => row.ownerHandle));
