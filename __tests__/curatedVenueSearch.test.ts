@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as addressRules from "@/lib/curatedVenueName.mjs";
 import type { VenueRef } from "@/lib/venueIndex";
 import { buildVenueBranches } from "@/scripts/lib/venueBranchIndex";
 
@@ -62,16 +63,21 @@ describe("branch search before the eight-result limit", () => {
     expect(await searchCuratedVenues("Crown Atlantis", 8)).toEqual([]);
   });
 
-  it("rejects a stale address that would select the wrong namesake and retries the prepared index", async () => {
+  it("rejects stale source rows and stale address corrections before picking a namesake", async () => {
     const older = buildVenueBranches("older", [{ id: "venue-crown-9", address: "15 Carshalton Road" }]);
+    const corrections = vi.spyOn(addressRules, "reviewedVenueAddressInputs").mockReturnValueOnce("[]");
+    const uncorrected = buildVenueBranches("current", [{ id: "venue-crown-9", address: "15 Carshalton Road" }]);
+    corrections.mockRestore();
     const current = buildVenueBranches("current", [{ id: "venue-crown-8", address: "15 Carshalton Road, SM1" }]);
     const read = vi.spyOn(fs, "readFile")
       .mockResolvedValueOnce(older).mockResolvedValueOnce(Buffer.from("current"))
+      .mockResolvedValueOnce(uncorrected).mockResolvedValueOnce(Buffer.from("current"))
       .mockResolvedValueOnce(current).mockResolvedValueOnce(Buffer.from("current"));
     vi.stubEnv("NODE_ENV", "production");
     try {
       const sutton = [{ id: "venue-crown-8", name: "The Crown", area: "Sutton" }];
       expect(await searchCuratedVenues("Crown Carshalton Road", 8)).toEqual(sutton);
+      expect(await searchCuratedVenues("Crown Carshalton", 8)).toEqual(sutton);
       expect(await searchCuratedVenues("Crown SM1", 8)).toEqual(sutton);
     } finally {
       read.mockRestore();
