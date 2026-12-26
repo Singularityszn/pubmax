@@ -865,7 +865,8 @@ async function main() {
   const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
-  const canonical = new Map(groupVenuePrices(rows, priceNow).map((venue) =>
+  const venues = groupVenuePrices(rows, priceNow);
+  const canonical = new Map(venues.map((venue) =>
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
   const bundleRows = await readBundleRows();
@@ -1045,6 +1046,8 @@ async function main() {
     d: priceDatasetDigest,
     generatedAt: builtAt.toISOString(),
   });
+  const { buildVenueBranches } = await tsImport("../lib/venueBranches.ts", import.meta.url);
+  await writeFile(path.join(GENERATED_DIR, "venue_branches.json"), buildVenueBranches(rawText, venues));
   await writeFile(SLIM_PATH, slimText);
   // Keep names in the separate nearby download, off the map's first paint.
   const nearby = londonNearbyPriceRows(slim, nearbyPintNames);

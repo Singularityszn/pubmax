@@ -1,4 +1,6 @@
+import { promises as fs } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildVenueBranches } from "@/lib/venueBranches";
 import type { VenueRef } from "@/lib/venueIndex";
 
 const fixtures = vi.hoisted(() => {
@@ -16,7 +18,7 @@ const fixtures = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/venueIndex", () => ({ getVenueIndex: async () => fixtures.index }));
-vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => fixtures.details }));
+vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => fixtures.details, peekPricedVenues: () => null }));
 vi.mock("@/lib/ukNationalPubSearch.server", () => ({ searchUkNationalPubs: () => ({ status: "ready", hits: [] }) }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: vi.fn(async () => false) }));
 vi.mock("@/lib/supabase", () => ({ clientIp: () => "127.0.0.1", hashIp: () => "test-hash" }));
@@ -58,5 +60,22 @@ describe("branch search before the eight-result limit", () => {
   it("requires every branch query word and keeps unknown branches absent", async () => {
     expect(await searchCuratedVenues("Crown Sutton Greenwich", 8)).toEqual([]);
     expect(await searchCuratedVenues("Crown Atlantis", 8)).toEqual([]);
+  });
+
+  it("rejects a stale address that would select the wrong namesake and retries the prepared index", async () => {
+    const older = buildVenueBranches("older", [{ id: "venue-crown-9", address: "15 Carshalton Road" }]);
+    const current = buildVenueBranches("current", [{ id: "venue-crown-8", address: "15 Carshalton Road, SM1" }]);
+    const read = vi.spyOn(fs, "readFile")
+      .mockResolvedValueOnce(older).mockResolvedValueOnce(Buffer.from("current"))
+      .mockResolvedValueOnce(current).mockResolvedValueOnce(Buffer.from("current"));
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const sutton = [{ id: "venue-crown-8", name: "The Crown", area: "Sutton" }];
+      expect(await searchCuratedVenues("Crown Carshalton Road", 8)).toEqual(sutton);
+      expect(await searchCuratedVenues("Crown SM1", 8)).toEqual(sutton);
+    } finally {
+      read.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 });
