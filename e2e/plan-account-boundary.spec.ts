@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { type Session } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { type Page, type Route } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
@@ -136,9 +138,11 @@ const savedQuery = (page: Page) => page.evaluate(() => {
 async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClientIp: string) {
   const hosts: Awaited<ReturnType<typeof seedRealPlanHost>>[] = [];
   const extraContexts: ReturnType<Page['context']>[] = [];
+  const extraPages: Page[] = [];
   const cleanup = async () => {
     const results = await Promise.allSettled([
       page.close(),
+      ...extraPages.map(extra => extra.close()),
       ...extraContexts.map(context => context.close()),
     ]);
     results.push(...await Promise.allSettled(hosts.map(host => host.cleanup())));
@@ -171,8 +175,51 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
     expect(sessionA.user.id === hostA.userId && sessionB.user.id === hostB.userId).toBe(true);
     await expectRealPlanAccountReadCookie(page.context());
     await seedDraftStorage(page, accounts, recovery);
+    let providerPage: Page | undefined;
+    // A second same-origin tab runs the installed SDK. Its storage writes and
+    // BroadcastChannel notifications reach the mounted planner naturally.
+    const providerSession = async (next: Session | null | 'prepare') => {
+      if (!providerPage) {
+        providerPage = await page.context().newPage();
+        extraPages.push(providerPage);
+        await providerPage.goto(new URL('/robots.txt', page.url()).href);
+        await providerPage.setContent('<!doctype html><title>Disposable provider tab</title>');
+        await providerPage.evaluate(`${readFileSync(resolve('node_modules/@supabase/supabase-js/dist/umd/supabase.js'), 'utf8')}\nwindow.supabase = supabase;`);
+      }
+      await providerPage.evaluate(async ({ next, url, key }) => {
+        const scope = window as unknown as {
+          supabase: { createClient: (url: string, key: string, options: { auth: { autoRefreshToken: boolean } }) => SupabaseClient };
+          boundaryAuthClient?: SupabaseClient;
+        };
+        const client = scope.boundaryAuthClient ??= scope.supabase.createClient(url, key, { auth: { autoRefreshToken: false } });
+        await client.auth.getSession();
+        if (next === 'prepare') return;
+        const events: string[] = [];
+        const { data: { subscription } } = client.auth.onAuthStateChange(event => { events.push(event); });
+        try {
+          const result = next ? await client.auth.setSession(next) : await client.auth.signOut({ scope: 'local' });
+          if (result.error) {
+            throw new Error(`The genuine provider request failed: ${result.error.name}, status ${result.error.status ?? 0}.`);
+          }
+          if (!events.includes(next ? 'SIGNED_IN' : 'SIGNED_OUT')) {
+            throw new Error('The genuine SDK did not publish its session change.');
+          }
+        } finally { subscription.unsubscribe(); }
+      }, { next, url: process.env.PW_DISPOSABLE_SUPABASE_URL!, key: process.env.PW_DISPOSABLE_PUBLISHABLE_KEY! });
+    };
     return {
       accounts, cleanup,
+      signOut: async () => {
+        const persisted = page.waitForResponse(response => response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/api/auth/session');
+        void persisted.catch(() => undefined);
+        await providerSession('prepare');
+        expect((await persisted).ok()).toBe(true);
+        await page.context().clearCookies({ name: 'pubmax_session_resume' });
+        await providerSession(null);
+        await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+      },
+      signInB: async () => { await providerSession(sessionB); await signedIn(page, 'B', accounts); },
       switchToB: async () => {
         await page.getByRole('button', { name: /Account options/ }).first().click();
         const menu = page.locator('.authAccountMenu');
@@ -191,7 +238,8 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
   }
 }
 
-test('an account switch clears the mounted recovered Plan and host before B starts clean', { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
+for (const departure of ['provider sign-out', 'account switch']) {
+test(`${departure} clears the mounted recovered Plan and host before B starts clean`, { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
   const actors = await seedRealBoundaryAccounts(page, true, ownClientIp);
   const accounts = actors.accounts;
   try {
@@ -205,12 +253,29 @@ test('an account switch clears the mounted recovered Plan and host before B star
     await page.getByRole('dialog', { name: 'Tune details', exact: true }).getByRole('button', { name: /Close/ }).click();
     await expect.poll(() => savedQuery(page)).toBe('A private recovered request');
     const form = await page.locator('form.planComposer').elementHandle();
-    await actors.switchToB();
+    const retained = await page.evaluate(() => Object.fromEntries([
+      'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
+    ].map(key => [key, localStorage.getItem(key)])));
+    if (departure === 'provider sign-out') {
+      await actors.signOut();
+    }
+    else await actors.switchToB();
     await expect.poll(() => form!.evaluate(el => el.isConnected)).toBe(false);
-    await openPlanSuggestions(page);
-    await expect(page.locator(QUERY)).toHaveValue('');
+    // Signed out, an empty guest planner stands where the Plan was.
+    if (departure === 'provider sign-out') await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
+    else {
+      await openPlanSuggestions(page);
+      await expect(page.locator(QUERY)).toHaveValue('');
+    }
     await expect(page.locator('.planStop')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
+    if (departure === 'provider sign-out') expect(await page.evaluate(() => Object.fromEntries([
+      'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
+    ].map(key => [key, localStorage.getItem(key)])))).toEqual(retained);
+    if (departure === 'provider sign-out') await actors.signInB();
+    await openPlanSuggestions(page);
+    await expect(page.locator(QUERY)).toHaveValue('');
+    await openPlanSuggestions(page);
     await page.locator(QUERY).fill('B own request');
     await expect.poll(() => savedQuery(page)).toBe('B own request');
     const storage = await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }));
@@ -230,6 +295,7 @@ test('an account switch clears the mounted recovered Plan and host before B star
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
   } finally { await actors.cleanup(); }
 });
+}
 
 for (const parameter of ['query', 'describe', 'occasion']) {
   test(`${parameter} URL handoff is consumed when the mounted account changes`, async ({ page }) => {
