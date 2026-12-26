@@ -15,7 +15,6 @@ import { cleanNightContext } from "@/lib/nightPlanning";
 import type { PlanState } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
-import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { planEditSaveInFlight, transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
@@ -207,7 +206,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     setNotice("Saving plan changes…");
     try {
       const base = cleanNightContext(state.context);
-      const context = base ? { ...base, ...draft.drink } : null;
+      const context = base ? { ...base, ...draft.drink, beerId: draft.drink.beerId } : null;
       const response = await sendPlanEditPatch(planId, memberToken, {
           routeRevision: Number(state.plan.routeRevision ?? 1),
           title: draft.title,
@@ -295,7 +294,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Note for the crew
                 <textarea disabled={editingDisabled} maxLength={500} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
               </label> : null}
-              <PlanSavedStopEditor night={state} stops={stops} lockedFirstVenueId={lockedFirstVenueId} allowPintPrices={planUsesPintPrices(draft.drink)} disabled={editingDisabled} onChange={(next) => setStops(next)} />
+              <PlanSavedStopEditor night={state} stops={stops} lockedFirstVenueId={lockedFirstVenueId} drink={draft.drink} disabled={editingDisabled} onChange={(next) => setStops(next)} />
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Drink preference
                 <select disabled={editingDisabled} value={draft.drink.drinkCategory ?? (draft.drink.zeroProof ? "alcohol-free" : "")} onChange={(event) => {
                   const choice = event.target.value as DrinkCategory | "";

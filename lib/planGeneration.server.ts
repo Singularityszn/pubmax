@@ -484,9 +484,10 @@ export async function preparePlanGeneration(
 	// that asks for Spoons also earns the scoring boost.
 	const wetherspoonBranchIds = await matchedWetherspoonsVenueIds(venues);
 	const wetherspoonsMatchedIds = context.wetherspoonsPreferred ? wetherspoonBranchIds : undefined;
+	const allowUnpricedBeer = named && cityId !== "london" && pintCap === null && context.budgetLimitPence == null;
 	const cappedVenues = !pintEvidence ? venues : venues.flatMap((venue): typeof venues => {
 		const price = pintEvidence.get(venue.id);
-		if (named && !price) return [];
+		if (named && !price && !allowUnpricedBeer) return [];
 		if (pintCap !== null && (!price || !priceEvidenceUsableForCeiling(price) || price.pence! > Math.round(pintCap * 100))) return [];
 		if (!price?.pence || !price.source) return [{ ...venue, cheapestPrice: null }];
 		return [{ ...venue, cheapestPrice: price.pence / 100, priceSource: price.source.label,
@@ -496,7 +497,7 @@ export async function preparePlanGeneration(
 	const pricedCount = keptIds ? cappedVenues.filter((venue) => keptIds.includes(venue.id)).length : cappedVenues.length;
 	const stopCount = normalizePlanStopCount(context.stopCount);
 	let beerPriceGap: string | undefined;
-	if (named && pricedCount < stopCount) {
+	if (named && !allowUnpricedBeer && pricedCount < stopCount) {
 		const scope = keptIds ? "on that route" : `in ${planAreaName(area.name, context.areaFocus)}`;
 		const limit = pintCap === null ? "" : ` at ${formatGbp(pintCap)} or less`;
 		const next = pintCap === null ? "Try another area or beer." : "Raise your limit or try another beer.";
@@ -525,7 +526,9 @@ export async function preparePlanGeneration(
 				dietaryMenu?.menuLinkVenueIds,
 			);
 			return { venue, distance, tonightEvents, signalClaims, ...scored, selectedDrinkPrice: drinkLensPrices?.get(venue.id) ?? null,
-				pintPriceEvidence: pintEvidence?.get(venue.id) ?? null,
+				// An explicit unknown stops the route selector filling a named beer with the pub’s cheapest pint.
+				pintPriceEvidence: pintEvidence?.get(venue.id)
+					?? (named ? { pence: null, source: null, confidenceState: "unknown" as const } : null),
 				operator: wetherspoonBranchIds.has(venue.id) ? "wetherspoon" : null };
 		})
 		.filter((candidate) => {
@@ -554,7 +557,7 @@ export async function preparePlanGeneration(
 		planningWeather,
 		reviewedSignalClaims,
 		naLensPrices,
-		drinkPriceCoverageNote,
+		drinkPriceCoverageNote: named && allowUnpricedBeer ? `We don’t have ${named.beer.label} prices for this route.` : drinkPriceCoverageNote,
 		dietaryMenu,
 		dryRoundListed: dryRoundRoute.listed,
 		beerPriceGap,
