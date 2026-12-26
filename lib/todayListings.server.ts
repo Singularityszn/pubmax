@@ -1,6 +1,6 @@
 import "server-only";
 
-import { buildOutResponse } from "@/lib/out/loadOut";
+import { buildOutResponse, type BuildOutResponseOpts } from "@/lib/out/loadOut";
 import type { OutDay } from "@/lib/out/types";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
@@ -36,7 +36,7 @@ export async function loadTodayWhatsOnAnswer(
 export async function loadTodayOutAnswer(
   now: number,
   day: OutDay = "today",
-  options: { liveDeadlineMs?: number } = {},
+  options: Pick<BuildOutResponseOpts, "liveDeadline"> = {},
 ): Promise<TonightOutAnswer> {
   try {
     const body = await buildOutResponse(

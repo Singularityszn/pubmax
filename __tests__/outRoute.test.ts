@@ -61,6 +61,7 @@ import {
 } from "@/lib/out/outStatus";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
+import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import type { OutResponse } from "@/lib/out/types";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
@@ -198,7 +199,8 @@ describe("buildOutResponse", () => {
   describe("with a deadline on the live lane", () => {
     const LIVE_MS = 1_000;
     const DEADLINE_MS = 150;
-    const liveOnly = eventRow({ id: "events-tm-late", sourceId: "late", placeName: "Late Hall" });
+    const atPub = { placeName: "The Lexington", lat: 51.5326, lng: -0.1119, venueId: "venue-1137z1c" };
+    const liveOnly = eventRow({ id: "events-tm-late", sourceId: "late", ...atPub });
 
     async function answerAt(ms: number, stored: WhatsOnRow[], live: () => WhatsOnRow[]) {
       const answered = vi.fn<(body: OutResponse) => void>();
@@ -206,7 +208,10 @@ describe("buildOutResponse", () => {
         { city: "london", day: "today", audience: "vibes" },
         {
           now: FIXTURE_NOW.getTime(),
-          liveDeadlineMs: DEADLINE_MS,
+          liveDeadline: {
+            ms: DEADLINE_MS,
+            standsAlone: (events) => filterTonightPubSurfaceRows(events, FIXTURE_NOW.getTime()).length > 0,
+          },
           loadBaseline: () => stored,
           loadVenueMatchIndex: async () => LISTED_PUB_INDEX,
           liveProviders: [{
@@ -226,7 +231,7 @@ describe("buildOutResponse", () => {
 
     it("answers with tonight's stored listings and never reads the lapse as a failure", async () => {
       const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-      const body = defined(await answerAt(DEADLINE_MS, [eventRow()], () => [liveOnly]));
+      const body = defined(await answerAt(DEADLINE_MS, [eventRow(atPub)], () => [liveOnly]));
       const logged = lines.mock.calls.flat().join("\n");
       lines.mockRestore();
       expect(body.events.map((row) => row.id)).toEqual(["events-tm-1"]);
@@ -238,8 +243,9 @@ describe("buildOutResponse", () => {
 
     it.each([
       ["nothing", []],
-      ["only another night's listings", [eventRow({ startsAt: "2026-08-19T19:00:00.000Z" })]],
-      ["only listings too old for the page to show", [eventRow({ observedAt: "2026-08-14T09:00:00.000Z" })]],
+      ["only another night's listings", [eventRow({ ...atPub, startsAt: "2026-08-19T19:00:00.000Z" })]],
+      ["only listings too old for the page to show", [eventRow({ ...atPub, observedAt: "2026-08-14T09:00:00.000Z" })]],
+      ["only events with no pub and no pint before", [eventRow()]],
     ])("still waits for the live lane when the store holds %s", async (_label, stored) => {
       expect(await answerAt(LIVE_MS - 1, stored, () => [liveOnly])).toBeUndefined();
       const body = defined(await answerAt(LIVE_MS, stored, () => [liveOnly]));

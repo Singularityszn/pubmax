@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { parseCityId } from "@/lib/cities";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
+import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import { loadVibesWalks } from "@/lib/vibesWalks.server";
+import type { WhatsOnRow } from "@/lib/whatsOn";
 import { WHATS_ON_LIVE_RENDER_DEADLINE_MS } from "@/lib/whatsOnStore";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
@@ -24,8 +26,12 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   const now = new Date().getTime();
   // The browser asks /api/out after load, so a listing that only the live call
   // holds still arrives.
+  const liveDeadline = {
+    ms: WHATS_ON_LIVE_RENDER_DEADLINE_MS,
+    standsAlone: (events: readonly WhatsOnRow[]) => filterTonightPubSurfaceRows(events, now).length > 0,
+  };
   const [whatsOn, out, zoneIndex, walks] = await Promise.all([
-    loadTodayWhatsOnAnswer(now, { pubOnly: true, limit: 60 }), loadTodayOutAnswer(now, "today", { liveDeadlineMs: WHATS_ON_LIVE_RENDER_DEADLINE_MS }), loadZonePintIndex(), loadVibesWalks(),
+    loadTodayWhatsOnAnswer(now, { pubOnly: true, limit: 60 }), loadTodayOutAnswer(now, "today", { liveDeadline }), loadZonePintIndex(), loadVibesWalks(),
   ]);
   return <TonightClient
     city={typeof search?.city === "string" ? parseCityId(search.city) : null}
