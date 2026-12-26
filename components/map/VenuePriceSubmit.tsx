@@ -729,6 +729,11 @@ export default function VenuePriceSubmit({
           logging: submitting,
         }}
       />
+      {visibleError ? (
+        <p id="vpsubError" className="vpsubError" role="alert">
+          {visibleError}
+        </p>
+      ) : null}
       {farAskShown ? (
         <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} currency={currency} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}
@@ -771,12 +776,6 @@ export default function VenuePriceSubmit({
           and says why in one line; the pint photo is offered right after it,
           for fun, and is never a condition of anything (captain 7 Sept 2026). */}
       {renderPhotoRows()}
-
-      {visibleError ? (
-        <p id="vpsubError" className="vpsubError" role="alert">
-          {visibleError}
-        </p>
-      ) : null}
 
       {receipt ? null : (
         <p className="vpsubNote">

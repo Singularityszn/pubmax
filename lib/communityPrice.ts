@@ -157,7 +157,7 @@ function readNumber(value: unknown, currency: PriceCurrency): number | null {
   if (typeof value === "string") {
     const text = value.trim().replace(",", ".");
     const cleaned = text.startsWith(currencySymbol(currency)) ? text.slice(1).trimStart() : text;
-    if (cleaned === "") return null;
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) return null;
     const parsed = Number(cleaned);
     return Number.isFinite(parsed) ? parsed : null;
   }
