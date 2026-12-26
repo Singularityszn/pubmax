@@ -45,15 +45,18 @@ it("keeps limits attached to a pint or the whole crawl", async () => {
   const { planPriceLimits } = await import("@/lib/planPriceLimits");
   for (const words of ["max 6 a pint", "keep the pints under £6", "under £6 for the pints", "£6 max", "£6 or less",
     "£6 max tonight", "£6 or less for a pint", "£6 max each pint", "£6 max in Camden", "£6 budget per pint",
-    "Guinness in Soho under £6", "Camden Hells in Camden under £6", "Guinness in Soho for under £6"]) {
+    "Guinness in Soho under £6", "Camden Hells in Camden under £6", "Guinness in Soho for under £6",
+    "Guinness stout in Camden under £6", "Camden Hells lager in Soho under £6", "Neck Oil IPA under £6", "£6 for a Guinness stout"]) {
     expect(planPriceLimits(words), words).toEqual({ pintCeiling: 6, routeBudgetPence: null });
   }
-  for (const words of ["£8 max in total", "£8 in total", "Guinness in Soho under £8 total", "pints in Soho under £8 in total", "£8 max for the whole night", "a total of £8 max",
+  for (const words of ["£8 max in total", "£8 in total", "Guinness in Soho under £8 total", "Guinness stout in Camden under £8 total",
+    "pints in Soho under £8 in total", "£8 max for the whole night", "a total of £8 max",
     "£8 or less per person", "£8 max each", "£8 a head", "£8 budget", "£8 budget each", "£8 budget for the night", "I've got £8"]) {
     expect(planPriceLimits(words), words).toEqual({ routeBudgetPence: 800, pintCeiling: null });
   }
   for (const words of ["budget £20, max 6 a pint", "£6 or less a pint, under £20", "£20 budget and pints under £6",
-    "Guinness in Camden under £6, £20 in total", "Guinness in Camden under £6, £20 route budget"]) {
+    "Guinness in Camden under £6, £20 in total", "Guinness in Camden under £6, £20 route budget",
+    "Guinness stout in Camden under £6, £20 in total"]) {
     expect(planPriceLimits(words), words).toEqual({ pintCeiling: 6, routeBudgetPence: 2000 });
   }
   for (const words of ["£8 budget for food", "£8 max for chips", "£8 food budget", "I've got £8 for pizza"]) {

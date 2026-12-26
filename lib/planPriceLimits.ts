@@ -1,4 +1,5 @@
 import { BEERS, BEER_PLACE_ALIAS } from "@/lib/beers";
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 
 export const PLAN_PRICE_AMOUNT = String.raw`(?:£\s*(\d+(?:[.,]\d{1,2})?)(?!\d|[.,]\d)|(\d+(?:[.,]\d{1,2})?)\s*(?:pounds?|quid)\b)`;
 const LIMIT = String.raw`(?:under|below|up to|less than|max(?:imum)?)`;
@@ -20,8 +21,17 @@ const DRINK_SUBJECT = String.raw`(?:${SERVING_PREFIX})*${DRINK_NOUN}(?:\s+of\s+(
 const VENUE_ITEM = String.raw`(?:${DRINK_SUBJECT}|${PLAN_FOOD_ITEM})`;
 const VENUE_ITEM_JOIN = String.raw`(?:\b(?:and|plus)\b|[+&])`;
 const PLAN_VENUE_ITEM_LIMIT_PREFIX = String.raw`\bserves\s+${VENUE_ITEM}\b(?:\s*${VENUE_ITEM_JOIN}\s*${VENUE_ITEM}\b)*\s*${VENUE_ITEM_JOIN}\s*${LIMIT}\s*`;
-const BEER_NAME = "(?:" + BEERS.flatMap(({ label, aliases }) => [label, ...(aliases ?? [])])
+const BEER_STYLES = new Map(BEERS.map(({ id, label }) => [id, drinkSubtypeFromText(label, "beer")?.longLabel.toLowerCase()]));
+
+// “Guinness stout” names one drink in both the pub requirements and the price limit.
+export function planBeerPhrases(id: string, name: string): string[] {
+  const style = BEER_STYLES.get(id);
+  return style ? [`${name} ${style}`, `${style} ${name}`, name] : [name];
+}
+
+const BEER_NAME = "(?:" + BEERS.flatMap(({ id, label, aliases }) => [label, ...(aliases ?? [])]
   .filter((name) => name !== BEER_PLACE_ALIAS)
+  .flatMap((name) => planBeerPhrases(id, name)))
   .sort((left, right) => right.length - left.length)
   .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll(" ", "\\s+").replaceAll("'", "['’]"))
   .join("|") + ")";

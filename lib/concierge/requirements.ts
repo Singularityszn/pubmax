@@ -15,6 +15,7 @@
 import placeNames from "@/lib/ask/placeNames.generated.json";
 import { wordsOnly } from "@/lib/ask/placePhrases";
 import { BEERS } from "@/lib/beers";
+import { planBeerPhrases } from "@/lib/planPriceLimits";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import {
@@ -27,7 +28,6 @@ import {
 } from "@/lib/drinkBrands";
 import {
   DRINK_SUBTYPES,
-  drinkSubtypeFromText,
   haystackMatchesSubtype,
   haystackMatchesSubtypeBrand,
   type DrinkSubtype,
@@ -180,11 +180,7 @@ function excludedIf<T extends VenueRequirement>(requirement: T, scope: NegationS
 function takeNeedle(padded: string, needles: readonly string[], brand?: DrinkBrand): { rest: string; excluded: NegationScope; nonAlcoholic?: true } | null {
   const name = needles.find((needle) => needle && padded.includes(` ${needle} `));
   if (!name) return null;
-  // “Guinness stout” is one pint. A conjunction, a qualifier or a different style stays separate.
-  const style = brand && BEERS.some((beer) => beer.id === brand.id) ? drinkSubtypeFromText(brand.label, "beer") : null;
-  const word = style && normalizeDrinkHaystack(style.longLabel);
-  const descriptions = word ? [`${name} ${word}`, `${word} ${name}`] : [];
-  const hit = descriptions.find((phrase) => padded.includes(` ${phrase} `)) ?? name;
+  const hit = brand ? planBeerPhrases(brand.id, name).find((phrase) => padded.includes(` ${phrase} `)) ?? name : name;
   const qualified = [`alcoholfree ${hit}`, `${hit} alcoholfree`].find((phrase) => padded.includes(` ${phrase} `));
   const phrase = qualified ?? hit;
   const at = padded.indexOf(` ${phrase} `);
