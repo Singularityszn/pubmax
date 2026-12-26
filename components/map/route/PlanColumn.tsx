@@ -32,7 +32,7 @@ export type PlanColumnHost = {
   crawl: CuratedCrawl | null;
   onRestoreStops: (ids: readonly string[], crawl: CuratedCrawl | null) => void;
   onAddPub: () => void;
-  onShowRoutes: () => void;
+  onShowRoutes?: () => void;
   cityId: CityId;
   drinkCategory: DrinkCategory | null;
   nearby: { onPlan: () => void; loading: boolean; error: string | null };
@@ -261,7 +261,7 @@ export default function PlanColumn({
       <details className="planColumnMore">
         <summary>More options <ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="planColumnTools">
-          <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button>
+          {host.onShowRoutes ? <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button> : null}
           {builtIds.length ? (
             <>
               {nearby}
