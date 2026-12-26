@@ -4,12 +4,12 @@
   "all": {
     "cheapMaxGbp": 5.4,
     "averageMaxGbp": 6.35,
-    "sampleSize": 1936
+    "sampleSize": 1941
   },
   "cities": {
     "birmingham": {
       "cheapMaxGbp": 4.4,
-      "averageMaxGbp": 5.65,
+      "averageMaxGbp": 5.7,
       "sampleSize": 79
     },
     "bristol": {
@@ -40,12 +40,12 @@
     "london": {
       "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1319
+      "sampleSize": 1320
     },
     "manchester": {
       "cheapMaxGbp": 4.99,
       "averageMaxGbp": 6.15,
-      "sampleSize": 120
+      "sampleSize": 124
     },
     "oxford": {
       "cheapMaxGbp": 5.5,
@@ -63,8 +63,8 @@
     "leeds": 70,
     "liverpool": 80,
     "llandudno": 15,
-    "london": 1319,
-    "manchester": 120,
+    "london": 1320,
+    "manchester": 124,
     "oxford": 34
   }
 }

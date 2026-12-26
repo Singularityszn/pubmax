@@ -48,7 +48,8 @@ import {
 import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { stableVenueIdFromKey } from "@/lib/venues";
 import { boroughLookup } from "./lib/boroughFromPoint.mjs";
-import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink } from "@/lib/branchPriceSource";
+import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink, isNamedDirectoryPint } from "@/lib/branchPriceSource";
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
@@ -484,6 +485,15 @@ export const curatedBaselineDays = (rows, readings = new Map()) => curatedBaseli
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
+// A Pub Exchange entry for another named beer does not describe the
+// branch's entire menu. A generic pint or a Guinness quote is not a gap.
+function otherExchangePint(row, sourceId) {
+  return sourceId === "pubexchange-uk" && row.publisher === "The Pub Exchange" &&
+    /^https:\/\/thepubexchange\.com\/pubs\/[a-z0-9-]+\/?$/.test(row.sourceUrl) &&
+    row.category === "beer" && row.servingSize === "Pint" && typeof row.drinkLabel === "string" &&
+    namedComparisonDrinkKey(row.drinkLabel) && !/guinness/i.test(row.drinkLabel);
+}
+
 /**
  * Lane three: third parties' price listings, such as the Guinndex UK, given as
  * `{ listing, rows }` per pack.
@@ -511,6 +521,7 @@ export function addListingSiteRows(
   if (listing) packs = [{ listing, rows: packs }];
   const subtypeCache = new Map();
   const priced = new Set(pinnedKeys);
+  const exchangeOnly = new Set();
   const readDated = [];
   for (const { listing, rows } of packs) {
     const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
@@ -576,14 +587,21 @@ export function addListingSiteRows(
         continue;
       }
       push(dated);
-      if (pricesAPin(dated)) priced.add(ownReadingKey(venueId, category));
+      if (pricesAPin(dated)) {
+        const key = ownReadingKey(venueId, category);
+        // Track only keys whose every pin comes from the partial list.
+        // A different source in either pack order rules out a supplement.
+        if (!otherExchangePint(dated, listing.sourceId)) exchangeOnly.delete(key);
+        else if (!priced.has(key)) exchangeOnly.add(key);
+        priced.add(key);
+      }
     }
   }
-  fillUnpricedGaps(readDated, priced, push, report);
+  fillUnpricedGaps(readDated, priced, exchangeOnly, push, report);
 }
 
 /** Fill each unpinned pub and category from named-source read-dated rows, then from reviewed Guinndex gap reads. */
-function fillUnpricedGaps(readDated, priced, push, report) {
+function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) {
   const gapReads = [];
   const readPins = new Set();
   const fill = (bundleRow, isPinned) => {
@@ -607,7 +625,10 @@ function fillUnpricedGaps(readDated, priced, push, report) {
       push({ ...bundleRow, menuOnly: true });
     } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
     else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
-    else fill(bundleRow, (key) => priced.has(key));
+    else if (sourceId === GUINNDEX_SOURCE_ID && isNamedDirectoryPint(bundleRow) &&
+        exchangeOnly.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else fill(bundleRow, (key) => priced.has(key));
   }
   for (const bundleRow of gapReads) fill(bundleRow, (key) => priced.has(key) || readPins.has(key));
 }

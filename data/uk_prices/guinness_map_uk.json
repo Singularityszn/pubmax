@@ -5414,6 +5414,28 @@
         "zero": false,
         "at": "2024-06-04T08:07:59.850Z"
       }
+    },
+    {
+      "venueId": "venue-uk-w579657139",
+      "venueName": "The Newborough Arms",
+      "osmId": "way/579657139",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-newborough-arms-newborough-arms-penybont-caernarfon",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.2,
+      "currency": "GBP",
+      "observedAt": "2025-07-04T21:48:13.070Z",
+      "readAt": "2026-12-25T21:49:14.304Z",
+      "receiptSha256": "472d911f3953f2384e3a39bf1534e2fd04f7c8a0a3201461bfcdd95f78c18cd0",
+      "checkedAge": "Reported 2025-07-04T21:48:13.070Z",
+      "evidence": {
+        "display": "£5.20 a pint",
+        "price": 5.2,
+        "zero": false,
+        "at": "2025-07-04T21:48:13.070Z"
+      }
     }
   ]
 }

@@ -9,7 +9,7 @@ import path from "node:path";
 
 import { listingPackRows } from "@/lib/harvest/listingPackRows";
 import { readGuinndexObservation } from "@/lib/harvest/guinndex";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { indexCandidates, matchGuinndexPub, venueCandidates, writeGuinndexCache } from "../scripts/build_guinndex_prices.mjs";
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 import { ownReadingDays, ownReadingKey, pinnedReadingKeys } from "../scripts/lib/ownReadings.mjs";
@@ -495,6 +495,44 @@ describe("addListingSiteRows", () => {
       expect(pushed[0]).toMatchObject({ venueId: "venue-13sug69", priceGbp: 3, publisher: "Guinndex", observedAt: "2026-12-01T02:20:51.694Z" });
       expect(pushed[0]).not.toHaveProperty("dateBasis");
       expect(report.droppedReadDatedOnPriced).toBe(0);
+    });
+
+    const exchange = (drinkLabel: string): Pack => ({
+      listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" },
+      rows: [{
+        venueId: crownTavern.venueId, sourceUrl: "https://thepubexchange.com/pubs/the-crown-tavern",
+        category: "beer", drinkLabel, servingSize: "Pint", priceGbp: 5.4, observedAt: "2026-09-09",
+      }],
+    });
+
+    it("keeps a separately named Guinness on the menu when the dated page lists only a different brand", () => {
+      const lager = exchange("Asahi");
+      for (const order of [{ before: [lager] }, { after: [lager] }]) {
+        const { pushed } = run([crownTavern], { ...order, now: READ_NOW });
+        expect(pushed).toHaveLength(2);
+        expect(pushed[0]).toMatchObject({ drinkLabel: "Asahi", priceGbp: 5.4 });
+        expect(pushed[0].menuOnly).toBeUndefined();
+        expect(pushed[1]).toMatchObject({
+          drinkLabel: "Guinness", menuOnly: true, observedAt: crownTavern.observedAt, priceGbp: 3,
+        });
+        expect(authoritativeBundleRows(pushed)).toEqual([pushed[0]]);
+        expect(isListedMenuRow(pushed[1])).toBe(true);
+      }
+    });
+
+    it("does not add an undated second quote for an existing pint or a menu with stronger evidence", () => {
+      const lager = exchange("Asahi");
+      for (const before of [
+        [exchange("Lager")], [exchange("Guinness Draught")],
+        [exchange("Guinness"), lager], [lager, exchange("Guinness")],
+        [pubwatchBeer("2026-11-02", "Pint"), lager], [lager, pubwatchBeer("2026-11-02", "Pint")],
+      ]) {
+        expect(run([crownTavern], { before, now: READ_NOW }).pushed.some((r) => r.publisher === "Guinndex")).toBe(false);
+      }
+      const pinned = new Set([ownReadingKey(crownTavern.venueId, "beer")]);
+      expect(run([crownTavern], { before: [lager], pinnedKeys: pinned, now: READ_NOW }).pushed).toHaveLength(1);
+      const anonymous = { ...crownTavern, priceSource: "crowdsourced" };
+      expect(run([anonymous], { before: [lager], now: READ_NOW }).pushed).toHaveLength(1);
     });
 
     it("never replaces a price another listing dated, whichever pack is read first", () => {

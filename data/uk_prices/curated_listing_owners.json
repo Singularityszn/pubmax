@@ -588,7 +588,15 @@
     "venue-mcr-nth3d8": "/pubs/the-oxnoble",
     "venue-mcr-s7kwz0": "/pubs/the-woodstock-arms",
     "venue-mcr-u2w601": "/pubs/via-manchester",
-    "venue-mcr-xi4gt0": "/pubs/rain-bar"
+    "venue-mcr-xi4gt0": "/pubs/rain-bar",
+    "venue-mcr-1wj37be": "/pubs/lower-turks-head",
+    "venue-mcr-1dl8yg5": "/pubs/port-street-beer-house",
+    "venue-y0sl1h": "/pubs/the-crown-blackheath",
+    "venue-mcr-vwtf9s": "/pubs/the-mitre-hotel",
+    "venue-mcr-mmy9lr": "/pubs/the-new-oxford",
+    "venue-mcr-xcvhjx": "/pubs/the-piccadilly",
+    "venue-mcr-kfotkk": "/pubs/the-vine-inn",
+    "venue-mcr-46zuaa": "/pubs/the-wharf"
   },
   "cheapestpint-uk": {
     "venue-pl5dbu": "venue-uk-w416068944"
@@ -1355,7 +1363,11 @@
     "venue-y9ad5n": "/pub/the-park-teddington",
     "venue-z6pfs0": "/pub/lord-john-russell-london",
     "venue-zgbi1z": "/pub/halfway-house-london",
-    "venue-ztnnz3": "/pub/the-feathers-london"
+    "venue-ztnnz3": "/pub/the-feathers-london",
+    "venue-glw-p2yuan": "/pub/the-raven-glasgow",
+    "venue-bhm-1xdarz3": "/pub/the-station-birmingham",
+    "venue-1pgdrna": "/pub/the-crown-cushion-london",
+    "venue-1o6anff": "/pub/the-fox-hanwell-london"
   },
   "cheapestpint-pages": {
     "venue-12x0p9j": "/pub/the-stonhouse,-stonhouse-street,-london,-sw4-6bj",
@@ -5920,6 +5932,24 @@
       "listedPoint": [
         53.400476100000006,
         -2.9719317
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-newborough-arms-newborough-arms-penybont-caernarfon": {
+      "venueId": "venue-uk-w579657139",
+      "osmId": "way/579657139",
+      "venueName": "The Newborough Arms",
+      "publisherName": "The Newborough Arms",
+      "address": "Caernarfon, LL55 2UG",
+      "sourceAddress": "Newborough Arms Penybont, Caernarfon",
+      "receiptSha256": "472d911f3953f2384e3a39bf1534e2fd04f7c8a0a3201461bfcdd95f78c18cd0",
+      "distanceMetres": 12,
+      "osmPoint": [
+        53.1145989,
+        -4.2677641
+      ],
+      "listedPoint": [
+        53.114693,
+        -4.267674
       ]
     }
   }
