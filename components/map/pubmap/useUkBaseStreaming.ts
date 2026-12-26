@@ -71,6 +71,7 @@ type Options = {
   drinkCategory?: string | null;
   favoritePint?: string | null;
   maxListedPrice?: number | null;
+  beerPrices?: ReadonlyMap<string, number>;
   /** The reader's venue kind switches. Null while every kind is on. */
   kindFilter?: UkBaseKindFilter | null;
   /**
@@ -279,6 +280,7 @@ export function useUkBaseStreaming({
   drinkCategory = null,
   favoritePint = null,
   maxListedPrice = null,
+  beerPrices,
   kindFilter = null,
   spoonsValue = null,
   suspended = false,
@@ -327,16 +329,18 @@ export function useUkBaseStreaming({
   // The answers behind the estimates on the map now. A republish that left them out would
   // rebuild every pin twice: once with no estimates and once to put them back.
   const drawnPresenceRef = useRef<typeof estimatePresence | null>(null);
+  const drawnBeerRef = useRef(beerPrices);
   useEffect(() => {
     if (published.scopeKey !== scopeKey || suspended) return;
     drawnPresenceRef.current = showEstimates ? estimatePresence : null;
-    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current);
+    drawnBeerRef.current = beerPrices;
+    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current, beerPrices);
     ukBaseDataRef.current = data;
     onDataChange?.();
     applyToMap("uk-base:data", (map) => {
       writeSourceData(map, "uk-base", data);
     });
-  }, [applyToMap, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
+  }, [applyToMap, beerPrices, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
   useUkBaseOverview({
     mapRef,
     mapReady,
@@ -345,7 +349,7 @@ export function useUkBaseStreaming({
     minZoom: UK_BASE_MIN_ZOOM,
     held,
     suspended: suspended || kindFilter?.hidesOverview === true,
-    maxPintGbp: showListedPints ? maxListedPrice ?? Infinity : null,
+    maxPintGbp: showListedPints && !beerPrices ? maxListedPrice ?? Infinity : null,
   });
 
   const publish = useCallback(
@@ -361,7 +365,7 @@ export function useUkBaseStreaming({
         : searchable;
       const data =
         drawablePubs.length > 0
-          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current)
+          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current, drawnBeerRef.current)
           : EMPTY;
       const map = mapRef.current;
       const visibleIds = new Set<string>();

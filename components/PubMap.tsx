@@ -69,7 +69,7 @@ import { crawlVenueIdsNear, noCrawlNearCopy } from "@/lib/nearby";
 import { nearMeMapResult } from "@/lib/nearMeMapFrame";
 import {
 buildLondonRestaurantListModel,
-buildUkBasePubListModel, type SelectedBasePub
+buildUkBasePubListModel
 } from "@/lib/mapVenueList";
 import { usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
@@ -263,6 +263,7 @@ DEFAULT_DRINK_LANE, activeMapDrinkPick, applyMapDrinkPick, mapDrinkPickLane, map
 drinkLaneLabel,
 venueDrinkPriceView
 } from "@/lib/drinkLanes";
+import { useLocalBeerPrices } from "@/components/map/pubmap/useLocalBeerPrices";
 import { localPriceSearch as readLocalPrices, pintBudgetForControls, searchMovesCamera, withoutSearchDrinkWords, withPintBudget } from "@/lib/mapSearchView";
 import {
 bandChipHasResolvedBand,
@@ -1231,7 +1232,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     experienceLensPrices,
   ]);
   const openFairPint = useContext(OpenFairPint);
-  const ukBasePubListModel = useMemo(
+  const allBasePubs = useMemo(
     () => {
       if (visibleVenueState?.cityId !== cityId) {
         return buildUkBasePubListModel([], phoneListOrigin);
@@ -1335,7 +1336,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // rides the `at=` location hint (ukBaseRestore above) — the canvas flies
   // there, streams the one cell, and hands the resolved pub back through this
   // same click handler. A link without the hint gets the ring only, no sheet.
-  const [selectedBasePub, setSelectedBasePub] = useState<SelectedBasePub | null>(null);
+  const [selectedBasePub, setSelectedBasePub] = useState<UkBasePub | null>(null);
   // What is selected, and what that means for the sheet. A curated pin and a
   // tapped base pub fill the SAME drawer, so these five answers stay one read.
   const selectedDetailStatus = detailStatusFor(selectedVenueId, detailById, detailStatusById);
@@ -2488,7 +2489,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
   const localPints = baseLedChrome && !activeLensPrices
-    ? readLocalPrices(searchView.view, arrival.placeName, ukBasePubListModel.rows, trimmedMapQuery) : null;
+    ? readLocalPrices(searchView.view, arrival.placeName, allBasePubs.rows, trimmedMapQuery) : null;
+  const localBeer = useLocalBeerPrices(localPints, allBasePubs, ukBaseStatus, searchView.view.priceLimit, activeBudgetPence);
+  const ukBasePubListModel = localBeer.model;
   const localPriceSearch = localPints !== null || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
@@ -2618,7 +2621,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [setSearchPickedVenueId, cityId, hasCategoryPriceIntent, leaveMap, mapDrinkLensCategory, selectVenue, trimmedMapQuery],
   );
   const selectUkBasePubFromSearch = useCallback(
-    (pub: SelectedBasePub) => {
+    (pub: UkBasePub) => {
       searchQueryCameraOwnedRef.current = trimmedMapQuery;
       setSearchPickedVenueId(pub.id);
       setSelectedBasePub(pub);
@@ -2685,7 +2688,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onSelectVenue: selectVenueFromSearch,
     priceResults: searchView.priceRows || localPriceSearch ? <MapSearchPriceResults
       local={localPriceSearch ? {
-        ...localPints, rows: localPints?.rows ?? ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints !== null,
+        ...localPints, answer: localBeer, rows: localPints?.rows ?? allBasePubs.rows, status: ukBaseStatus, pints: localPints !== null,
         onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters, changeQuery: changeMapSearchQuery,
         clearPoundLimit: clearBudget,
       } : undefined}
@@ -3445,7 +3448,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       const linkedId = linkedPlanPubId(selectedBasePub);
       return (
         <UnverifiedPubSheet
-          pub={selectedBasePub} priceRequested={hasCategoryPriceIntent} onPlan={linkedId && desktopSplitListVisible ? () => { toggleBuiltStop(linkedId); return true; } : linkedPlan(linkedId)} inPlan={desktopSplitListVisible ? builtIds.includes(linkedId ?? "") : undefined}
+          pub={localBeer.selected(selectedBasePub)} priceRequested={hasCategoryPriceIntent} onPlan={linkedId && desktopSplitListVisible ? () => { toggleBuiltStop(linkedId); return true; } : linkedPlan(linkedId)} inPlan={desktopSplitListVisible ? builtIds.includes(linkedId ?? "") : undefined}
           dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
@@ -4538,7 +4541,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderApplication() {
     return (
       <LiveMapFrame model={model} app={{
-        selectedBasePub: basePubOpen ? selectedBasePub : null,
+        selectedBasePub: basePubOpen ? selectedBasePub : null, localBeerPrices: localBeer.prices,
         className: mapShellClassName({
           planningOpen, planColumnOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
           routeMappedActive, mobileViewport, showOnboarding,

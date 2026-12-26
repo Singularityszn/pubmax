@@ -1,14 +1,14 @@
 "use client";
 
-import { useLocalBeerPrices } from "@/components/map/pubmap/useLocalBeerPrices";
+import type { useLocalBeerPrices } from "@/components/map/pubmap/useLocalBeerPrices";
 import type { Beer } from "@/lib/beers";
 import { formatMoneyPence } from "@/lib/formatGbp";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
-import { basePintSearchRows, onlyEuroPubs, type SelectedBasePub, type UkBasePubListRow } from "@/lib/mapVenueList";
-import type { UkBaseStreamStatus } from "@/lib/ukBasePubs";
+import { basePintSearchRows, onlyEuroPubs, type UkBasePubListRow } from "@/lib/mapVenueList";
+import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { searchBudgetPence, searchLimitLabel, type EuroLimit, type SearchPriceLimit, type SearchPriceResult } from "@/lib/mapSearchView";
@@ -49,11 +49,12 @@ type LocalPrices = {
   rows: readonly UkBasePubListRow[];
   pints: boolean;
   beer?: Beer | null;
+  answer: ReturnType<typeof useLocalBeerPrices>;
   euroLimit?: EuroLimit | null;
   changeQuery: (query: string) => void;
   clearPoundLimit: () => void;
   status: UkBaseStreamStatus;
-  onSelect: (pub: SelectedBasePub) => void;
+  onSelect: (pub: UkBasePub) => void;
   clearFilters: () => void;
 };
 
@@ -86,7 +87,7 @@ function resultChoices(rows: readonly SearchPriceResult[], banded: boolean, onSe
     const max = euro ? euro.cents - (euro.kind === "under" ? 1 : 0) : maxPence;
     return basePintSearchRows(local.rows, max, euro ? "EUR" : undefined, beerPrices ?? undefined).map(({ pub, priceLabel }) => ({
       id: pub.id, name: pub.name, description: pub.address, priceLabel, band: null,
-      open: () => local.onSelect(local.beer ? { ...pub, searchedPint: { label: local.beer.label, priceLabel } } : pub),
+      open: () => local.onSelect(pub),
     }));
   }
   return rows.map(({ venue, evidence }) => ({
@@ -128,16 +129,16 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   /** Puts the searched beer on the map, to compare its prices by distance and budget. */
   onCompare?: () => void;
 }) {
-  const beer = useLocalBeerPrices(local?.status === "ready" ? local.beer?.id : undefined, local?.rows);
+  const beer = local?.answer;
   const { maxPence, limit, clear, conflict } = priceSearchLimit(local, priceLimit, pintBudget);
   const named = local?.pints ? local.beer?.label : beerLabel;
   const label = named ?? laneLabel;
   const drink = named ?? laneLabel.toLowerCase();
   const title = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
   const head = local?.pints ? `${title} in this view` : title;
-  const choices = resultChoices(rows, banded, onSelectVenue, local, maxPence, beer.prices);
-  const retry = local ? beer.retry : onRetry;
-  const waiting = local ? local.pints && (local.status === "loading" || beer.waiting) : loading;
+  const choices = resultChoices(rows, banded, onSelectVenue, local, maxPence, beer?.prices);
+  const retry = local ? beer?.retry : onRetry;
+  const waiting = local ? local.pints && (local.status === "loading" || beer?.waiting) : loading;
   const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
   const recovery = waiting ? undefined : retry ?? showPubs ?? clear;
   const noPrices = conflict ? "Clear the pound limit to compare prices in euros."

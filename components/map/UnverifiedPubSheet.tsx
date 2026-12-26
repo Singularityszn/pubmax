@@ -160,7 +160,8 @@ function UnverifiedPubHeader({ pub, address, tag, readStatus, searchedPint }: {
       <UnverifiedPubName pub={pub} />
       {searchedPint ? (
         <div className="unverifiedPubMatch">
-          <PriceBadge variant="current" size="compact">{searchedPint.priceLabel}</PriceBadge>
+          {searchedPint.priceLabel ? <PriceBadge variant="current" size="compact">{searchedPint.priceLabel}</PriceBadge>
+            : <span role="status">{searchedPint.message}</span>}
           <span>{searchedPint.label} · Pint</span>
         </div>
       ) : null}

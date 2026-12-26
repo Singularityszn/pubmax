@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { localBeerCell } from "@/lib/localBeerCell";
-import type { UkBasePubListRow } from "@/lib/mapVenueList";
+import { currencyForVenueId, formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
+import { searchBudgetPence, type localPriceSearch, type SearchPriceLimit } from "@/lib/mapSearchView";
+import { onlyEuroPubs, type SelectedBasePub, type UkBasePubListModel, type UkBasePubListRow } from "@/lib/mapVenueList";
+import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 
 type Prices = ReadonlyMap<string, number>;
 type Answer = { key: string; attempt: number; prices: Prices | null };
@@ -17,7 +20,7 @@ async function readCell(beer: string, cell: string, signal: AbortSignal): Promis
   return pints;
 }
 
-export function useLocalBeerPrices(beer: string | undefined, rows?: readonly UkBasePubListRow[]) {
+function useBeerCells(beer: string | undefined, rows?: readonly UkBasePubListRow[]) {
   const cells = beer && rows ? [...new Set(rows.map(({ pub }) => localBeerCell(pub)))].sort().join(",") : "";
   const key = beer && cells ? beer + ":" + cells : "";
   const [attempt, setAttempt] = useState(0);
@@ -39,4 +42,48 @@ export function useLocalBeerPrices(beer: string | undefined, rows?: readonly UkB
     waiting: Boolean(key) && !current,
     retry: current?.prices === null ? () => setAttempt((n) => n + 1) : undefined,
   };
+}
+
+const NO_MATCHES: Prices = new Map();
+
+function matchingPubs(base: UkBasePubListModel, prices: Prices | undefined) {
+  if (!prices) return base;
+  const rows = base.rows.flatMap((row) => {
+    const amount = prices.get(row.id);
+    return amount === undefined ? [] : [{
+      ...row, priceLabel: formatMoneyPence(amount, row.pub.currency ?? "GBP"),
+      rankGbp: poundFigureFor(row.id, amount / 100),
+    }];
+  });
+  return { rows, total: rows.length, shown: rows.length, truncated: false };
+}
+
+export function useLocalBeerPrices(
+  request: ReturnType<typeof localPriceSearch<UkBasePubListRow>>,
+  base: UkBasePubListModel, status: UkBaseStreamStatus,
+  limit: SearchPriceLimit | null, budget: number | null,
+) {
+  const beer = request?.beer;
+  const answer = useBeerCells(status === "ready" ? beer?.id : undefined, request?.rows);
+  const pounds = searchBudgetPence(limit, budget);
+  const euro = request?.euroLimit;
+  const currency = euro || (pounds === null && request && onlyEuroPubs(request.rows)) ? "EUR" : "GBP";
+  const cap = euro ? euro.cents - (euro.kind === "under" ? 1 : 0) : pounds;
+  const conflict = Boolean(euro && pounds !== null);
+  const prices = useMemo(() => {
+    if (!beer) return undefined;
+    if (conflict || !answer.prices) return NO_MATCHES;
+    return new Map([...answer.prices].filter(([id, amount]) =>
+      currencyForVenueId(id) === currency && (cap === null || amount <= cap)));
+  }, [answer.prices, beer, cap, conflict, currency]);
+  const model = useMemo(() => matchingPubs(base, prices), [base, prices]);
+  function selected(pub: UkBasePub): SelectedBasePub {
+    if (!beer) return pub;
+    const amount = prices?.get(pub.id);
+    const priceLabel = amount !== undefined ? formatMoneyPence(amount, pub.currency ?? "GBP") : null;
+    const pending = status === "loading" || answer.waiting;
+    const message = pending ? "Checking prices…" : answer.retry ? "Prices unavailable" : "No matching price";
+    return { ...pub, searchedPint: { label: beer.label, priceLabel, message } };
+  }
+  return { ...answer, prices, model, selected };
 }
