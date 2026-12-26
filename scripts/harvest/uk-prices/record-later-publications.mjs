@@ -447,6 +447,15 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
   return { evidence: "re-read: no recorded figure is on the page now", evidenceUrl, readAt };
 }
 
+function publicationSiteContext(laneRows, pubs) {
+  const snapshotPath = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
+  const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];
+  const drinksPath = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
+  const drinkVenues = existsSync(drinksPath) ? JSON.parse(readFileSync(drinksPath, "utf8")).venues ?? [] : [];
+  const pubRows = Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? [];
+  return siteHarvestContext(laneRows, pubs, curatedOwners(pubs), pubRows, drinkVenues);
+}
+
 function reconcileRecordedBundle(report, head) {
   const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
   const bundle = expandUkPriceBundleRows(JSON.parse(bundleText));
@@ -457,16 +466,10 @@ function reconcileRecordedBundle(report, head) {
   const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
   const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(ukPriceBundleStorageRow(row)).sort(([a], [b]) => a.localeCompare(b))));
   const selected = new Map();
-  const snapshotPath = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
-  const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];
-  const drinksPath = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
-  const drinkVenues = existsSync(drinksPath) ? JSON.parse(readFileSync(drinksPath, "utf8")).venues ?? [] : [];
   const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
   const reportDrops = {};
   addSiteHarvestRows(laneRows, {
-    ...siteHarvestContext(
-      laneRows, pubs, curatedOwners(pubs), Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? [], drinkVenues,
-    ),
+    ...publicationSiteContext(laneRows, pubs),
     venueAliases: aliases,
     boundaries: existsSync(boundariesPath) ? JSON.parse(readFileSync(boundariesPath, "utf8")) : null,
     report: reportDrops,
