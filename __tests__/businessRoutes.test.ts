@@ -23,7 +23,7 @@ vi.mock("@/lib/venueIndex", async (importOriginal) => {
 import { GET as readPrices } from "@/app/api/business/prices/route";
 import { GET as readPubs } from "@/app/api/business/pubs/route";
 import { GET as readSummary } from "@/app/api/business/summary/route";
-import { PATCH as answerRequest } from "@/app/api/table-requests/route";
+import { GET as tableRequests, PATCH as answerRequest } from "@/app/api/table-requests/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
 import { GET as searchPubs } from "@/app/api/venue-search/route";
 import { POST as fileClaim } from "@/app/api/venue-operators/claim/route";
@@ -102,6 +102,10 @@ describe("PubMaxx for Business reads", () => {
         pubs: expect.arrayContaining([{ venueId: id, name: match.name, area: match.area, state: "pending" }]),
       });
       expect((await summary(id)).status).toBe(403);
+      const inbox = () => tableRequests(new Request("https://pubmaxxing.com/api/table-requests?venueId=" + id));
+      expect((await inbox()).status).toBe(403);
+      await claim("alice", id, "verified");
+      expect((await inbox()).status).toBe(200);
     }
     expect((await submit("venue-ie-w999999999999")).status).toBe(400);
     state.caller = "bob";
