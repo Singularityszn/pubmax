@@ -30,7 +30,7 @@ function Probe({ requestedIds = builtIds, initialVenues = [] }: { requestedIds?:
   });
   const stops = result.routeForMap;
   return createElement("output", {
-    "data-areas": stops.map((venue) => venue.locality).join("|"),
+    "data-areas": stops.map((stop) => venueById.get(stop.id)?.locality).join("|"),
     "data-labels": routeToStops(stops).features.map((stop) => stop.properties?.label).join(","),
     "data-lines": routeToLine(stops).features.length,
     "data-times": routeToLegTimes(stops).features.length,
