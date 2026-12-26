@@ -24,7 +24,7 @@ import { BACKUP_ROOT, backupTimestamp, keptBackups, writeParts } from "./lib/rec
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dryRun = process.argv.includes("--dry-run");
 const POOLER_CONNECT_RETRY_MS = [1_000, 2_000, 4_000, 8_000];
-const SECRET_NAMES = ["PUBMAX_BACKUP_DB_URL", "SUPABASE_ACCESS_TOKEN", "SUPABASE_SERVICE_ROLE_KEY", "PGPASSWORD"];
+const SECRET_NAMES = ["PUBMAX_BACKUP_DB_URL", "SUPABASE_ACCESS_TOKEN", "SUPABASE_SERVICE_ROLE_KEY", "PGPASSWORD", "RECOVERY_REPO_TOKEN"];
 const env = process.env;
 
 function requireEnv(name) {
@@ -40,7 +40,12 @@ function childEnv() {
 }
 
 function git(args, options = {}) {
-  return execFileSync("git", args, { encoding: "utf8", env: childEnv(), stdio: ["ignore", "pipe", "pipe"], ...options }).trim();
+  const gitEnv = childEnv();
+  if (env.RECOVERY_REPO_TOKEN && args.includes(env.RECOVERY_REPO_REMOTE)) {
+    gitEnv.GH_TOKEN = env.RECOVERY_REPO_TOKEN;
+    args = ["-c", "credential.helper=", "-c", "credential.https://github.com.helper=!gh auth git-credential", ...args];
+  }
+  return execFileSync("git", args, { encoding: "utf8", env: gitEnv, stdio: ["ignore", "pipe", "pipe"], ...options }).trim();
 }
 
 async function runBackup() {
@@ -64,6 +69,7 @@ async function runBackup() {
     return;
   }
 
+  const lease = git(["ls-remote", "--heads", remote, `refs/heads/${branch}`]).split(/\s+/)[0] || "";
   const work = mkdtempSync(path.join(env.RUNNER_TEMP || os.tmpdir(), "pubmax-db-backup-"));
   try {
     // 1. Dump and verify. A client error can carry connection details, so in
@@ -105,7 +111,6 @@ async function runBackup() {
     }
 
     // 3. Build the new branch tip with the backups within the retention window.
-    const lease = git(["ls-remote", "--heads", remote, `refs/heads/${branch}`]).split(/\s+/)[0] || "";
     const previous = path.join(work, "previous");
     let existing = [];
     if (lease) {
