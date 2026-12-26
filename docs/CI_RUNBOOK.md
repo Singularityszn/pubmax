@@ -82,7 +82,7 @@ The queue moves `main` to the exact commit it tested. On a push the
 `Merge queue proof` job checks whether the queue already tested that commit. It looks for a green
 `merge_group` run of `ci.yml` for the pushed commit. When it finds one, jobs
 that ran in the queue are skipped, except `Production build` and `Lint and typecheck`.
-`Lint and typecheck` runs only its cached `Lint` step, to save the ESLint cache. The queue also runs a production build. The main push keeps `Production build`
+`Lint and typecheck` runs only its `Lint` step, to save the ESLint cache. The queue also runs a production build. The main push keeps `Production build`
 only to save the Next.js build cache for later pull requests. GitHub scopes
 caches to their ref. Pull requests can restore caches from their own ref and
 the base branch, but cannot restore caches from temporary merge queue refs.
