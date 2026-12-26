@@ -40,7 +40,7 @@ Moved from [`scripts/AGENTS.md`](../../scripts/AGENTS.md). Authoritative policy 
 
   The mapped heap defaults to 2048 MiB and never exceeds 2048 MiB. The launcher preserves smaller positive requests from the last inherited heap option, including underscore spellings. A zero request uses the bounded default. The launcher emits only the bounded canonical heap flag in `NODE_OPTIONS`. It does not forward preloads or env-file options.
 
-  The launcher sets `VITEST_MAX_WORKERS` to one worker for each 16 GB of memory, from one to four. It overrides the command line and keeps a smaller inherited request. Descendants inherit these limits, including when mapped verification runs `npm run verify`. The data checks preserve local changes. When those checks pass, the wrapper returns the payload exit status.
+  The launcher sets `VITEST_MAX_WORKERS` to one worker for each 16 GB of memory, from one to four. On a local Mac, it selects one worker if the one-minute load average reaches twice the available CPU count at startup. CI keeps the memory limit. The setting overrides the command line and keeps a smaller inherited request. Descendants inherit these limits, including when mapped verification runs `npm run verify`. The data checks preserve local changes. When those checks pass, the wrapper returns the payload exit status.
 
 <a id="ci-speed-work-starts-from-a-measured-critical-path"></a>
 
