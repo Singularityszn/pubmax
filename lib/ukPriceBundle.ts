@@ -130,6 +130,13 @@ const watermansMenu = {
 const CATEGORY_QUARANTINE: ReadonlyArray<
   Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
+  // The ingredients end the £10 Rhubarb & Ginger Bramble. The next
+  // heading prices mocktails, including Gibraltar Sunrise, at £7.
+  {
+    sourceUrl: "https://gibraltarrocktynemouth.co.uk/drink/cocktails", observedAt: "2026-09-04T14:15:10.986Z",
+    category: "gin", priceGbp: 7,
+    drinkLabel: "& Ginger Gin, Lemon Juice, Ginger Syrup, Fresh Blackberries MOCKTAILS MOCKTAILS",
+  },
   // Old category-only readings from cocktail menus. The Geordie Star pint
   // list is a student deal. Granville’s Dark & Stormy uses ginger beer,
   // and Nauticus lists beer as a cocktail ingredient. The other amounts
