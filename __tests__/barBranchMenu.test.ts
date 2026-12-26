@@ -50,3 +50,33 @@ it("requires the same mapped bar and never replaces an existing pub identity", (
   expect(publish(bar, { ...facts, venueId: "venue-uk-w56396185" }).report.droppedOtherBranch).toBe(1);
   expect(publish(bar, facts, [{ ...bar, website: null, kind: "pub" }]).rows).toEqual([]);
 });
+
+it("requires the reviewed Exeter address when the bar has no mapped website", () => {
+  const venue = {
+    osmId: "node/10074041598", name: "The Cocktail Club", kind: "bar", website: null,
+    address: "23, Gandy Street, Exeter, EX4 3LS", postcode: "EX4 3LS", lat: 50.7248175, lng: -3.5314105,
+  };
+  const sourceUrl = "https://www.thecocktailclub.com/bars/exeter/menus/drinks-menu";
+  function read(changes: Record<string, unknown>, url = sourceUrl) {
+    const row = {
+      ...facts, ...venue, venueId: "venue-uk-n10074041598", host: "thecocktailclub.com", sourceUrl: url,
+      observedAt: "2026-12-26T04:39:45.579Z", drinkLabel: "Aspall Suffolk Cyder", category: "other", priceGbp: 7.6,
+    };
+    const bars = [{ ...venue, ...changes }];
+    const base = [{ ...venue, ref: "n10074041598" }];
+    const rows: UkPriceBundleRow[] = [];
+    addSiteHarvestRows([row], {
+      ...siteHarvestContext([row], base, new Map(), [], bars),
+      push: (price) => rows.push(price),
+      report: { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 },
+    });
+    return rows;
+  }
+  expect(read({})).toMatchObject([{ venueId: "venue-uk-n10074041598", sourceUrl, priceGbp: 7.6 }]);
+  for (const mismatch of [
+    { osmId: "way/10074041598" }, { name: "New tenant" }, { postcode: "EX4 3LT" },
+    { address: "24, Gandy Street, Exeter, EX4 3LS" }, { website: "https://another.example/bars/exeter" },
+  ]) expect(read(mismatch)).toEqual([]);
+  expect(read({}, sourceUrl.replace("exeter", "bristol"))).toEqual([]);
+  expect(read({}, sourceUrl.replace("drinks-menu", "packages-menu"))).toEqual([]);
+});
