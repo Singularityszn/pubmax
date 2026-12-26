@@ -1128,7 +1128,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
-  const pintLimit = experienceLens === "all" && mapDrinkLensCategory === null ? pintBudgetForControls(filters) : null;
+  const pintLimit = experienceLens === "all" && mapDrinkLensCategory === null ? pintBudgetForControls(filters, namedBeer ? "selected" : "base") : null;
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: namedBeer ? null : pintLimit, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
   const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
@@ -2700,7 +2700,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       local={localPriceSearch ? {
         rows: localPints ?? ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints !== null,
         onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters,
-        clearLimit: () => setFilters((current) => withPintBudget(current, null)),
       } : undefined}
       rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}
       loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit}

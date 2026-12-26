@@ -48,7 +48,6 @@ type LocalPrices = {
   status: UkBaseStreamStatus;
   onSelect: (pub: UkBasePub) => void;
   clearFilters: () => void;
-  clearLimit: () => void;
 };
 
 function resultChoices(rows: readonly SearchPriceResult[], banded: boolean, onSelect: (id: string) => void,
@@ -109,8 +108,8 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   const retry = local ? undefined : onRetry;
   const waiting = local ? local.pints && local.status === "loading" : loading;
   const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
-  const clearLimit = local?.pints && limit && onlyEuroPubs(local.rows) ? local.clearLimit : useBudget ? pintBudget?.clear : undefined;
-  const recovery = waiting ? undefined : retry ?? showPubs ?? clearLimit;
+  const clearLimit = useBudget || (local?.pints && limit && onlyEuroPubs(local.rows));
+  const recovery = waiting ? undefined : retry ?? showPubs ?? (clearLimit ? pintBudget?.clear : undefined);
   const noPrices = localPriceMessage(local, drink, limit, Boolean(retry));
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
