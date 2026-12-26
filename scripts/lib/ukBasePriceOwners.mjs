@@ -48,6 +48,26 @@ export function baseRefForPrice(id) {
   return typeof id === "string" && id.startsWith("venue-uk-") ? id.slice("venue-uk-".length) : null;
 }
 
+// The drinks snapshot also has bars absent from the pub snapshot. Keep the
+// original pub identity when both snapshots cover the same OSM object.
+export function addBarMenuIdentities(venues, servedRefs, identities) {
+  for (const bar of venues) {
+    if (bar.kind !== "bar" || !bar.name || identities.has(bar.osmId)) continue;
+    if (!servedRefs.has(baseRefForPrice(ukBaseVenueId(bar.osmId)))) continue;
+    if (typeof bar.website !== "string" || !/^https:\/\/[a-z0-9.-]+\/bars\/[a-z0-9-]+\/?$/i.test(bar.website)) continue;
+    identities.set(bar.osmId, { bar });
+  }
+}
+
+// A sibling branch can share the name, town and host. Admit only the direct
+// drinks menu of the exact bar mapped at the reading's location.
+export function ownBarDrinksMenu(row, bar) {
+  if (!bar || row.name !== bar.name || row.venueId !== ukBaseVenueId(bar.osmId)) return false;
+  if (row.sourceUrl !== bar.website.replace(/\/$/, "") + "/menus/drinks-menu") return false;
+  return [row.lat, row.lng, bar.lat, bar.lng].every(Number.isFinite) &&
+    haversineMeters(row.lat, row.lng, bar.lat, bar.lng) <= REDRAWN_PUB_METERS;
+}
+
 export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities) {
   // The source still identifies the original building. Carry the verified
   // listing to the surviving pin only after the shard build merged this pair.

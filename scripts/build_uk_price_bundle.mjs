@@ -14,7 +14,10 @@ import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
-import { addReviewedTwinOwners, baseRefForPrice, redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
+import {
+  addBarMenuIdentities, addReviewedTwinOwners, baseRefForPrice, ownBarDrinksMenu,
+  redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId,
+} from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
@@ -143,10 +146,11 @@ export function siteHarvestOwners(harvestRows, pubs, owners, served = new Set(pu
 }
 
 // The builder and publication replay must match a building to the same pub.
-export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs) {
+export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs, drinkVenues = []) {
   const pubIdentities = osmPubIdentities(snapshotPubs);
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
   addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
+  addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities);
   return { owners: siteHarvestOwners(harvestRows, pubs, owners, servedRefs), servedRefs, pubIdentities };
 }
 
@@ -220,7 +224,8 @@ export async function collectRows(report, computedAt) {
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
-  const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs);
+  const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
+  const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs, drinkVenues);
   const { servedRefs } = context;
   addSiteHarvestRows(laneOneRows, {
     ...context,
@@ -245,7 +250,6 @@ export async function collectRows(report, computedAt) {
 
   // --- lane 3: third parties' price listings, each under its own exception --
   const listingPacks = readListingPacks();
-  const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
   listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs, drinkVenues) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
@@ -339,6 +343,7 @@ export function osmPubIdentities(snapshotPubs) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
+  if (ownBarDrinksMenu(row, snapshot.bar)) return false;
   // A merged building can use the surviving pub’s exact URL, never a
   // sibling URL or a branch name inferred from the town.
   const identity = snapshot.twinWebsite === row.sourceUrl && row.venueId === ukBaseVenueId(row.osmId)

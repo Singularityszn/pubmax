@@ -459,10 +459,14 @@ function reconcileRecordedBundle(report, head) {
   const selected = new Map();
   const snapshotPath = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
   const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];
+  const drinksPath = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
+  const drinkVenues = existsSync(drinksPath) ? JSON.parse(readFileSync(drinksPath, "utf8")).venues ?? [] : [];
   const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
   const reportDrops = {};
   addSiteHarvestRows(laneRows, {
-    ...siteHarvestContext(laneRows, pubs, curatedOwners(pubs), Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? []),
+    ...siteHarvestContext(
+      laneRows, pubs, curatedOwners(pubs), Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? [], drinkVenues,
+    ),
     venueAliases: aliases,
     boundaries: existsSync(boundariesPath) ? JSON.parse(readFileSync(boundariesPath, "utf8")) : null,
     report: reportDrops,

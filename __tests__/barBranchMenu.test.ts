@@ -1,0 +1,52 @@
+import { expect, it } from "vitest";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { addSiteHarvestRows, siteHarvestContext } from "../scripts/build_uk_price_bundle.mjs";
+
+const bar = {
+  name: "Dirty Martini", osmId: "way/56396184", kind: "bar",
+  lat: 52.4803379, lng: -1.9006996,
+  website: "https://www.dirtymartini.co.uk/bars/birmingham",
+};
+const facts = {
+  venueId: "venue-uk-w56396184", name: bar.name, osmId: bar.osmId, lat: bar.lat, lng: bar.lng,
+  sourceUrl: bar.website + "/menus/drinks-menu", host: "dirtymartini.co.uk", observedAt: "2026-12-26T04:02:02.617Z",
+  category: "cocktail", drinkLabel: "Pornstar Martini", priceGbp: 13, servingSize: "Not stated",
+};
+
+function publish(venue = bar, row = facts, pubs: Record<string, unknown>[] = []) {
+  const base = [{ ref: "w56396184", name: bar.name, lat: bar.lat, lng: bar.lng }];
+  const rows: UkPriceBundleRow[] = [];
+  const report = { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 };
+  addSiteHarvestRows([row], {
+    ...siteHarvestContext([row], base, new Map(), pubs, [venue]),
+    push: (price) => rows.push(price), report,
+  });
+  return { rows, report };
+}
+
+it("matches the drinks menu below the Birmingham bar's own branch URL", () => {
+  const { rows, report } = publish();
+  expect(rows).toMatchObject([{ venueId: facts.venueId, sourceUrl: facts.sourceUrl, priceGbp: 13 }]);
+  expect(report.droppedOtherBranch).toBe(0);
+  expect(publish({ ...bar, website: bar.website + "/" }).rows).toHaveLength(1);
+});
+
+it("refuses sibling menus and a different host even when the venue name matches", () => {
+  for (const path of ["leeds", "birmingham-east", "birmingham/other-city"]) {
+    const sourceUrl = facts.sourceUrl.replace("birmingham", path);
+    expect(publish(bar, { ...facts, sourceUrl }).report.droppedOtherBranch).toBe(1);
+  }
+  const sourceUrl = facts.sourceUrl.replace("dirtymartini.co.uk", "another.example");
+  expect(publish(bar, { ...facts, sourceUrl }).rows).toEqual([]);
+});
+
+it("requires the same mapped bar and never replaces an existing pub identity", () => {
+  for (const mismatch of [
+    { osmId: "node/56396184" }, { website: "https://www.dirtymartini.co.uk/" },
+    { name: "Former tenant" }, { kind: "restaurant" }, { lat: 52.3 },
+  ]) {
+    expect(publish({ ...bar, ...mismatch }).rows).toEqual([]);
+  }
+  expect(publish(bar, { ...facts, venueId: "venue-uk-w56396185" }).report.droppedOtherBranch).toBe(1);
+  expect(publish(bar, facts, [{ ...bar, website: null, kind: "pub" }]).rows).toEqual([]);
+});
