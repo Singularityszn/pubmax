@@ -79,6 +79,7 @@ const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
   priceRequested?: boolean;
+  onExpand?: () => void;
   onPlan?: () => boolean;
   inPlan?: boolean;
   communityPrices: CommunityPricesState;
@@ -401,6 +402,7 @@ function supportsInvitation(pub: UkBasePub): boolean {
 export default function UnverifiedPubSheet({
   pub,
   priceRequested = false,
+  onExpand,
   onPlan,
   inPlan,
   communityPrices,
@@ -418,7 +420,7 @@ export default function UnverifiedPubSheet({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuOpen = openMenuId === pub.id;
   const [inviteId, setInviteId] = useState<string | null>(null);
-  const expandVenue = useContext(VenueSheetExpandContext);
+  const expandVenue = useContext(VenueSheetExpandContext) ?? onExpand;
   const canInvite = supportsInvitation(pub);
   const inviteOpen = canInvite && inviteId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
@@ -559,7 +561,16 @@ export default function UnverifiedPubSheet({
         />
       )}
 
-      <PublishedBaseMenu pub={pub} drinks={menuDrinks} open={menuOpen} onToggle={() => setOpenMenuId(menuOpen ? null : pub.id)} currency={currency} />
+      <PublishedBaseMenu
+        pub={pub}
+        drinks={menuDrinks}
+        open={menuOpen}
+        onToggle={() => {
+          if (!menuOpen) expandVenue?.();
+          setOpenMenuId(menuOpen ? null : pub.id);
+        }}
+        currency={currency}
+      />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
       <VenuePlacesDetails venue={detailVenue} websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />
