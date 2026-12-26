@@ -1,8 +1,10 @@
+import type { PriceCurrency } from "@/lib/formatGbp";
 import { formatPrice } from "@/lib/venues";
 import { routeTotalBasisLabel, type RouteLegsSummary, type RoutePace } from "@/lib/routeLegs";
 
 type RouteMetricsProps = {
   summaryTotal: number | null;
+  currency?: PriceCurrency | null;
   legSummary: RouteLegsSummary;
   pace: RoutePace;
   journeyTotalMinutes: number | null;
@@ -17,7 +19,7 @@ type RouteMetricsProps = {
 };
 
 export default function RouteMetrics({
-  summaryTotal,
+  summaryTotal, currency = "GBP",
   legSummary,
   pace,
   journeyTotalMinutes,
@@ -35,10 +37,10 @@ export default function RouteMetrics({
     <div className="routeMetrics">
       <div>
         <span className={summaryTotal === null ? "routeMetricsWord" : undefined}>
-          {summaryTotal === null ? "Not recorded" : formatPrice(summaryTotal)}
+          {!currency ? "Pounds and euros" : summaryTotal === null ? "Not recorded" : formatPrice(summaryTotal, currency)}
         </span>
         <small>
-          {summaryTotal === null
+          {!currency ? "no combined total" : summaryTotal === null
             ? "round total"
             : pricedStopCount < routeLength
               ? `known subtotal · ${pricedStopCount} of ${routeLength} stops priced`

@@ -3364,7 +3364,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         heldDrinkSelection: experienceLensHeldDrink,
         drinkPrices: routeDrinkPrices,
         drinkPriceStatus: routeDrinkPriceStatus,
-        filteredVenues: filteredPubVenues,
+        filteredVenues: filteredPubVenues, nationalRows: baseLedChrome ? ukBasePubListModel.rows : undefined,
         builtIds,
         venueSignals,
         curatedCrawls: cityCuratedCrawls,

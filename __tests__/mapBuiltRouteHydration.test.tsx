@@ -30,6 +30,7 @@ function Probe({ requestedIds = builtIds, initialVenues = [] }: { requestedIds?:
   });
   const stops = result.routeForMap;
   return createElement("output", {
+    "data-areas": stops.map((venue) => venue.locality).join("|"),
     "data-labels": routeToStops(stops).features.map((stop) => stop.properties?.label).join(","),
     "data-lines": routeToLine(stops).features.length,
     "data-times": routeToLegTimes(stops).features.length,
@@ -67,11 +68,12 @@ it("opens a national crawl in order without sending base pubs to city detail", a
   vi.stubGlobal("fetch", async (url: string) => {
     const id = url.split("/").at(-1);
     if (!url.startsWith("/api/uk-base/") || !id || !requestedIds.includes(id)) return new Response(null, { status: 404 });
-    return Response.json({ pub: { id, name: "York pub", lat: 53.95, lng: -1.07, kind: "pub", listedPint: [390,"2026-12-16"] } });
+    return Response.json({ pub: { id, name: "York pub", address: "York", lat: 53.95, lng: -1.07, kind: "pub", listedPint: [390,"2026-12-16"] } });
   });
   try {
     await act(async () => root.render(createElement(Probe, { requestedIds })));
     expect(JSON.parse(host.textContent!)).toEqual({ pending: false, ids: requestedIds });
     expect(warmVenueDetail).not.toHaveBeenCalled();
+    expect(host.querySelector("output")?.dataset.areas).toBe("York|York|York");
   } finally { vi.unstubAllGlobals(); }
 });

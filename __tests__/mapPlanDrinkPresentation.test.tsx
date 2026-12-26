@@ -144,6 +144,21 @@ describe("selected-drink hand-built Plan", () => {
     expect(planDrinkCategoryForAltStyle("food")).toBe("beer");
   });
 
+  it("keeps euros on Irish stops and never adds them to a pound price", async () => {
+    const temple = { ...duke, id: "venue-ie-w294962764", name: "The Temple Bar", locality: "Dublin",
+      cheapestPrice: null, routePint: [863, "2026-12-12"] as [number, string] };
+    const brazen = { ...temple, id: "venue-ie-n10013398691", name: "The Brazen Head", routePint: [880, "2026-12-12"] as [number, string] };
+    const show = async (route: Venue[]) => render({ route, filteredVenues: route, builtIds: route.map((pub) => pub.id) });
+    await show([temple, brazen]);
+    expect(container.querySelector(".routeList")?.textContent).toContain("€8.63");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("€8.80");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("€17.43");
+    await show([temple, duke]);
+    expect(container.querySelector(".routeList")?.textContent).toContain("£6.15");
+    expect(container.querySelector(".routeList")?.textContent).toContain("€8.63");
+    expect(container.querySelector(".routeMetrics")?.textContent).not.toMatch(/[£€]/);
+  });
+
   it("uses listed coffee prices for the total and says when a stop has no coffee price", async () => {
     await render({
       altStyle: "coffee",
