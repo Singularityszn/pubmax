@@ -2,7 +2,7 @@ import { drinkNounInSentence } from "@/lib/drinkBrands";
 import type { MapListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { pintCapQualification, type PintCapQualification } from "@/lib/pintCapMatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { formatGbp, formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
+import { formatGbp, formatMoneyPence, poundFigureFor, type PriceCurrency } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
@@ -102,20 +102,26 @@ export type UkBasePubListRow = {
   pub: UkBasePub;
 };
 
+export type SelectedBasePub = UkBasePub & { searchedPint?: { label: string; priceLabel: string | null; message: string } };
+
 export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
   return rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
 }
 
-/** Compare in one currency. A pound limit never qualifies a euro price. */
-export function basePintSearchRows(rows: readonly UkBasePubListRow[], maxPence: number | null) {
-  const euros = onlyEuroPubs(rows);
-  if (euros && maxPence !== null) return [];
+/** An empty beer lookup must never fall back to the cheapest pint. */
+export function basePintSearchRows(
+  rows: readonly UkBasePubListRow[], maxMinor: number | null,
+  currency: PriceCurrency = maxMinor === null && onlyEuroPubs(rows) ? "EUR" : "GBP",
+  beerPrices?: ReadonlyMap<string, number>,
+) {
   return rows.flatMap((row) => {
-    if (!euros && row.rankGbp == null) return [];
-    const amount = basePubPint(row.pub)?.[0];
-    if (amount == null || !isPublicRankablePub(row.pub) || (maxPence !== null && amount > maxPence)) return [];
+    const { pub } = row;
+    if ((pub.currency ?? "GBP") !== currency || !isPublicRankablePub(pub)) return [];
+    const amount = beerPrices ? beerPrices.get(pub.id) : basePubPint(pub)?.[0];
+    if (amount == null || (maxMinor !== null && amount > maxMinor)) return [];
     return [{ row, amount }];
-  }).sort((a, b) => a.amount - b.amount).slice(0, 6).map(({ row }) => row);
+  }).sort((a, b) => a.amount - b.amount).slice(0, 6)
+    .map(({ row, amount }) => ({ ...row, priceLabel: formatMoneyPence(amount, currency) }));
 }
 
 export type UkBasePubListModel = {

@@ -67,6 +67,16 @@
   color: var(--ink);
 }
 
+.unverifiedPubMatch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .unverifiedPubAddress {
   display: flex;
   align-items: center;
@@ -96,6 +106,10 @@
    titled head, so outside the portal this heading stays the only name. */
 .mobileSharedSheet .unverifiedPubName {
   display: none;
+}
+
+.mobileSharedSheet:has(.unverifiedPub) > .mobileSharedSheetHeader {
+  padding-top: var(--space-5);
 }
 
 .mobileSharedSheet .unverifiedPubWithInvite {

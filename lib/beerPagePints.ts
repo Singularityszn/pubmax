@@ -2,6 +2,7 @@ import { isBeerPintBundleRow, listedBeerPintRow } from "@/lib/beerPintServing";
 import { beerForPrice } from "@/lib/beers";
 import type { DrinkBrand } from "@/lib/drinkBrands";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import type { Drink } from "@/lib/drinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
@@ -26,7 +27,13 @@ export function beerPagePints(
   updates: DrinkPriceUpdate[] = [],
   listedRows: readonly UkPriceBundleRow[] = [],
 ): BeerPint[] {
-  const menu = venueMenuForInspector(venue, updates)
+  const menu = beerMenuPints(venueMenuForInspector(venue, updates));
+  const listed = listedMenuPints(listedRows);
+  return [...menu, ...listed];
+}
+
+export function beerMenuPints(drinks: readonly Drink[]): BeerPint[] {
+  return drinks
     .filter((drink) => drink.priceGbp > 0 && !drink.provenance.menuOnly && !namesZeroBeer(drink.name) &&
       listedBeerPintRow({ category: drink.category, servingSize: drink.servingSize, drinkLabel: drink.name }))
     .map(({ name, priceGbp, provenance }) => ({
@@ -35,7 +42,10 @@ export function beerPagePints(
       observedAt: provenance.observedAt || null,
       publisher: provenance.sourceUrl ? { label: provenance.source, url: provenance.sourceUrl } : null,
     }));
-  const listed = withoutEarlierMenuCopies(listedRows.filter(isListedMenuRow)).flatMap((row) => {
+}
+
+function listedMenuPints(listedRows: readonly UkPriceBundleRow[]) {
+  return withoutEarlierMenuCopies(listedRows.filter(isListedMenuRow)).flatMap((row) => {
     const name = headlineDrink(row.drinkLabel);
     return name && !row.menuOnly && !namesZeroBeer(name) && isBeerPintBundleRow(row) && listedBeerPintRow(row)
       ? [{
@@ -46,7 +56,6 @@ export function beerPagePints(
         }]
       : [];
   });
-  return [...menu, ...listed];
 }
 
 /** The one price a pub has for a beer: its newest reading, then the cheapest pour of that beer in it. */

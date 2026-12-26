@@ -37,7 +37,15 @@ const LONDON_AREAS = new Map<string, NightArea | null>(getNightAreasForCity("lon
   [area.name, ...area.aliases].map((label) => [normalizeSearchText(label), area] as const)));
 LONDON_AREAS.set("london", null);
 
-const PRICE_LIMIT = /(?:^|\s)(?:(under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)|£?(\d{1,3}(?:\.\d{1,2})?)\s+or less)(?=\s|$)/i;
+function priceLimitPattern(symbol: "£?" | "€") {
+  return new RegExp(String.raw`(?:^|\s)(?:(under|below|less than|up to|max(?:imum)?)\s*${symbol}\s*(\d{1,3}(?:\.\d{1,2})?)|${symbol}(\d{1,3}(?:\.\d{1,2})?)\s+or less)(?=\s|$)`, "i");
+}
+const PRICE_LIMIT = priceLimitPattern("£?");
+const EURO_LIMIT = priceLimitPattern("€");
+
+function limitKind(word?: string): "under" | "up to" {
+  return word === "under" || word === "below" || word === "less than" ? "under" : "up to";
+}
 
 export type SearchPriceLimit = { kind: "under" | "up to"; gbp: number };
 
@@ -149,20 +157,19 @@ export function readMapSearchView(query: string): MapSearchView {
   const normalised = normalizeSearchText(trimTypedSearch(query));
   const price = PRICE_LIMIT.exec(normalised);
   const gbp = Number(price?.[2] ?? price?.[3]);
-  const strict = price?.[1] === "under" || price?.[1] === "below" || price?.[1] === "less than";
   const text = price && gbp > 0 ? normalizeSearchText(normalised.replace(price[0], " ")) : normalised;
   const words = text ? text.split(" ") : [];
   return {
     text,
     area: null,
     ...(readAreaQuestion(words, gbp > 0) ?? readQuestion(words, gbp > 0)),
-    priceLimit: gbp > 0 ? { kind: strict ? "under" : "up to", gbp } : null,
+    priceLimit: gbp > 0 ? { kind: limitKind(price?.[1]), gbp } : null,
   };
 }
 
 /** A nearby pint or a pint in the current place can use the map's local prices. */
-export function isLocalPintSearch(view: MapSearchView, place: string | undefined): boolean {
-  if (view.priceCity || view.beer || view.style || (view.drink && view.drink !== "beer")) return false;
+export function isLocalPintSearch(view: MapSearchView, place: string | undefined, beer?: Beer): boolean {
+  if (view.priceCity || view.style || (view.drink && view.drink !== "beer")) return false;
   const name = place && normalizeSearchText(place);
   const words = view.text ? view.text.split(" ") : [];
   if (view.text === "near me" || view.text.endsWith(" near me")) {
@@ -171,21 +178,43 @@ export function isLocalPintSearch(view: MapSearchView, place: string | undefined
     words.splice(-name.split(" ").length);
     if (PLACE_JOINS.has(words.at(-1) ?? "")) words.pop();
   }
+  if (beer) return readQuestion(words).beer?.id === beer.id;
   return words.length ? readQuestion(words).anyPint : view.priceLimit !== null;
 }
 
 /** After a pan the arrival name may be absent. A whole address part can confirm the town. */
 export function localPintSearchRows<T extends { pub: { address: string } }>(
-  view: MapSearchView, place: string | undefined, rows: readonly T[],
+  view: MapSearchView, place: string | undefined, rows: readonly T[], beer?: Beer,
 ): readonly T[] | null {
-  if (isLocalPintSearch(view, place)) return rows;
+  if (isLocalPintSearch(view, place, beer)) return rows;
   const words = view.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
   if (join < 0 || join === words.length - 1) return null;
   const town = words.slice(join + 1).join(" ");
-  if (!isLocalPintSearch(view, town)) return null;
+  if (!isLocalPintSearch(view, town, beer)) return null;
   const local = rows.filter(({ pub }) => pub.address.split(",").some((part) => normalizeSearchText(part) === town));
   return local.length ? local : null;
+}
+
+export type EuroLimit = { kind: "under" | "up to"; cents: number; without: string };
+
+export function localPriceSearch<T extends { pub: { address: string } }>(
+  view: MapSearchView, place: string | undefined, rows: readonly T[], query = view.text,
+) {
+  const euro = EURO_LIMIT.exec(view.text);
+  const cents = Math.round(Number(euro?.[2] ?? euro?.[3]) * 100);
+  if (euro && (view.priceLimit || cents <= 0)) return null;
+  const without = euro ? trimTypedSearch(query).replace(/\s+/g, " ").replace(EURO_LIMIT, " ").trim().replace(/\s+/g, " ") : view.text;
+  const euroLimit: EuroLimit | null = euro ? { kind: limitKind(euro[1]), cents, without } : null;
+  const order = euro ? readMapSearchView(without || "pint") : view;
+  if (order.priceCity) return null;
+  const words = order.text.split(" ");
+  const join = words.findIndex((word) => PLACE_JOINS.has(word));
+  const town = place && normalizeSearchText(place);
+  const split = join > 0 ? join : town && order.text.endsWith(" " + town) ? words.length - town.split(" ").length : 0;
+  const beer = order.beer ?? (split > 0 ? readQuestion(words.slice(0, split)).beer : null);
+  const local = localPintSearchRows(order, place, rows, beer ?? undefined);
+  return local ? { rows: local, beer, euroLimit } : null;
 }
 
 /** A place on its own matches pub names. Keep the pint question to retain the area. */

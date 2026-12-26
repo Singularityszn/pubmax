@@ -401,7 +401,7 @@ type PubMapCanvasProps = {
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
-  maxUkBasePrice?: number | null;
+  ukBasePrices?: { maxListedPrice: number | null; beerPrices?: ReadonlyMap<string, number> };
   ukBaseKindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
@@ -824,7 +824,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     lensPrices,
     priceStandings,
     ukBaseSuspended,
-    maxUkBasePrice,
+    ukBasePrices,
     ukBaseKindFilter,
     spoonsValue,
     lensNoun,
@@ -3910,7 +3910,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     ukBaseOverviewDataRef,
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
-    maxListedPrice: maxUkBasePrice,
+    ...ukBasePrices,
     kindFilter: ukBaseKindFilter,
     drinkCategory, favoritePint,
     spoonsValue,

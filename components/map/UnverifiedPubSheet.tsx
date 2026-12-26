@@ -48,6 +48,7 @@ import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold
 import { discardBody } from "@/lib/responseBody";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import type { SelectedBasePub } from "@/lib/mapVenueList";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
@@ -77,7 +78,7 @@ const BaseMenuBasket = lazyPanel(() => import("@/components/food/MenuBasket"), "
 const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
 
 type UnverifiedPubSheetProps = {
-  pub: UkBasePub;
+  pub: SelectedBasePub;
   priceRequested?: boolean;
   onPlan?: () => boolean;
   inPlan?: boolean;
@@ -141,8 +142,9 @@ function UnverifiedPubName({ pub }: { pub: UkBasePub }) {
   );
 }
 
-function UnverifiedPubHeader({ pub, address, tag, readStatus }: {
+function UnverifiedPubHeader({ pub, address, tag, readStatus, searchedPint }: {
   pub: UkBasePub;
+  searchedPint?: SelectedBasePub["searchedPint"];
   address: string;
   tag: string;
   readStatus: VenuePriceReadStatus;
@@ -156,6 +158,13 @@ function UnverifiedPubHeader({ pub, address, tag, readStatus }: {
         </span>
       ) : null}
       <UnverifiedPubName pub={pub} />
+      {searchedPint ? (
+        <div className="unverifiedPubMatch">
+          {searchedPint.priceLabel ? <PriceBadge variant="current" size="compact">{searchedPint.priceLabel}</PriceBadge>
+            : <span role="status">{searchedPint.message}</span>}
+          <span>{searchedPint.label} · Pint</span>
+        </div>
+      ) : null}
       {address ? (
         <p className="unverifiedPubAddress">
           <MapPin size={14} aria-hidden="true" />
@@ -458,7 +467,8 @@ export default function UnverifiedPubSheet({
   const currency: PriceCurrency = pub.currency ?? "GBP";
   const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} currency={currency} />
     : dropNote ? <small>{loggedPricesSentence(dropNote, undefined, currency)}</small> : null;
-  const tag = sheetTag(lead.kind !== "none" || Boolean(loggedNote), hasMenu, readStatus);
+  const searchedPint = pintView ? pub.searchedPint : undefined;
+  const tag = sheetTag(Boolean(searchedPint) || lead.kind !== "none" || Boolean(loggedNote), hasMenu, readStatus);
 
   const priceEntry = (
     <VenueSheetPriceEntry
@@ -479,7 +489,7 @@ export default function UnverifiedPubSheet({
 
   return (
     <div className={canInvite ? "unverifiedPub unverifiedPubWithInvite" : "unverifiedPub"}>
-      <UnverifiedPubHeader pub={pub} address={detailVenue.address} tag={tag} readStatus={readStatus} />
+      <UnverifiedPubHeader pub={pub} address={detailVenue.address} tag={tag} readStatus={readStatus} searchedPint={searchedPint} />
 
       {priceRequested && priceEntry}
 
@@ -515,7 +525,7 @@ export default function UnverifiedPubSheet({
       {inviteOpen ? <NationalPubInvite pub={{ ...pub, address: detailVenue.address }} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
-      {lead.kind === "logged" ? (
+      {searchedPint ? null : lead.kind === "logged" ? (
         <>
           <p className="unverifiedPubLead">
             We know this {placeNoun} from OpenStreetMap. Here are the prices we hold.

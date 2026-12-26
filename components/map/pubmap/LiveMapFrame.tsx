@@ -106,6 +106,7 @@ type MapControls = Pick<CanvasProps,
 
 type MapAppView = {
   selectedBasePub: UkBasePub | null;
+  localBeerPrices?: ReadonlyMap<string, number>;
   className: string;
   walkOpen: boolean;
   navigation: ReactNode;
@@ -235,7 +236,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         lensPrices={activeLensPrices}
         priceStandings={pinPriceStandings}
         ukBaseSuspended={baseSuspended}
-        maxUkBasePrice={maxBasePrice}
+        ukBasePrices={{ maxListedPrice: app.localBeerPrices ? null : maxBasePrice, beerPrices: app.localBeerPrices }}
         ukBaseKindFilter={baseKindFilter}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}
