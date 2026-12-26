@@ -16,7 +16,7 @@ import { slimVenueToPin } from "@/lib/slimPins";
 
 const boundary = vi.hoisted(() => ({
   pathname: "/near",
-  replace: vi.fn(), push: vi.fn(), slim: vi.fn(), desks: vi.fn(), track: vi.fn(),
+  replace: vi.fn(), push: vi.fn(), slim: vi.fn(), pubs: vi.fn(), desks: vi.fn(), track: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => boundary.pathname,
@@ -27,6 +27,7 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/venuesSlim", () => ({
   loadSlimVenuesForCityResult: async (city: string) => ({ rows: await boundary.slim(city), status: "ready" }),
 }));
+vi.mock("@/lib/ukBasePubsNear", () => ({ readBasePubsNear: boundary.pubs }));
 vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
 vi.mock("@/components/nearme/useNearPriceTrust", async (original) => ({ ...(await original<object>()), useNearPriceTrust: () => undefined }));
@@ -64,6 +65,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   boundary.pathname = "/near";
+  boundary.pubs.mockReset().mockResolvedValue([]);
   slimRead = deferred<PricedPoint[]>();
   deskRead = deferred<DeskVenueLoad>();
   boundary.slim.mockReset().mockReturnValue(slimRead.promise);
@@ -181,13 +183,24 @@ it.each([
   ["a location", inSoho, "We don't have priced pubs right where you are yet"],
   ["an area", { initialPatchId: "soho" }, "No priced pubs logged around Soho yet."],
   ["a place outside our cities", { initialLocation: { lat: 57.4778, lng: -4.2247 } }, "This list doesn't reach your area yet. Try the map.Tap Near me on the map"],
-  ["Dublin", { initialLocation: { lat: 53.3498, lng: -6.2603 } }, "Tap Near me on the map"],
   ["a place outside the map", { initialLocation: { lat: 48.8566, lng: 2.3522 } }, "This map covers the UK and Ireland."],
 ])("keeps its words for %s that really has no priced pub", async (_, asked, words) => {
   boundary.slim.mockResolvedValueOnce([]);
   await act(async () => root?.render(createElement(NearMeNow, asked)));
   expect(host.textContent?.replaceAll("\u2019", "'")).toContain(words);
   expect(host.textContent).not.toContain("could not read");
+});
+
+it("answers in Dublin without reading a London list or asking for location again", async () => {
+  const at = { lat: 53.34546, lng: -6.26407 };
+  boundary.pubs.mockResolvedValue([{
+    id: "venue-ie-w294962764", name: "The Temple Bar", kind: "pub", ...at,
+    address: "Temple Bar, Dublin", currency: "EUR", listedPint: [863, londonDayKey(Date.now())],
+  }]);
+  await act(async () => root?.render(createElement(NearMeNow, { initialLocation: at })));
+  expect(host.querySelector(".nmnList")?.textContent).toContain("€8.63");
+  expect(boundary.slim).not.toHaveBeenCalled();
+  expect(geolocate).not.toHaveBeenCalled();
 });
 
 describe("pint answer telemetry", () => {

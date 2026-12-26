@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { listedPintEvidence } from "@/lib/cheapestPintScope";
+import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
+import { londonDayKey } from "@/lib/londonHour";
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
-import { basePubsWithLoggedPints, pintsByBasePub } from "@/lib/loggedPints";
-import { WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { basePubPint, basePubsWithLoggedPints, pintsByBasePub } from "@/lib/loggedPints";
+import { WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
 import { nearMePlace } from "@/lib/nearMePlace";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { readBasePubsNear } from "@/lib/ukBasePubsNear";
@@ -43,6 +46,26 @@ function readAround(place: Place, cityId: CityId): Promise<Around | null> {
     });
   }
   return last.around;
+}
+
+export function basePubPoint(pub: UkBasePub): PricedPoint {
+  const pint = basePubPint(pub);
+  return {
+    id: pub.id, name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng, borough: pub.address, kind: pub.kind,
+    ...(pint ? listedPintEvidence(pint[0] / 100, pint[1]) : { cheapestPrice: null }),
+  };
+}
+
+export function recentBasePints(pubs: readonly UkBasePub[], day: string | null): PricedPoint[] {
+  const recent = recentCheapestPintPrice(day ?? londonDayKey(Date.now()));
+  return pubs.filter((pub) => recent(basePubPint(pub)?.[1])).map(basePubPoint);
+}
+
+/** The standalone Near page uses the same local cells and logged pints as the map. */
+export async function readLocalPints(place: Place, cityId: CityId) {
+  const local = await readAround(place, cityId);
+  const pubs = local?.pubs ?? [];
+  return { slim: pubs.map(basePubPoint), ranked: recentBasePints(pubs, null), unread: !local };
 }
 
 /** Reads a place, and hears each later answer for it: a retry in the sheet also reaches the camera. Null is a failed read. */

@@ -18,6 +18,7 @@ import { nearMePlace, OUTSIDE_MAP_COPY, type NearMePlace } from "@/lib/nearMePla
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { readLocalPints } from "./useUncoveredPubs";
 import { loadNearVenues } from "./loadNearVenues";
 import {
   boroughsWithPrices,
@@ -602,7 +603,9 @@ export default function NearMeNow({
     if (onOtherCity && city && city !== cityId) return onOtherCity(city, { lat, lng });
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    void loadRanked().then(({ slim, ranked, unread }) => {
+    const lookup = !loadPints && !venues && nearMePlace({ lat, lng }) === "uncovered"
+      ? readLocalPints({ lat, lng }, resolveFallbackCityId(cityId)) : loadRanked();
+    void lookup.then(({ slim, ranked, unread }) => {
       if (!ownsAnswer(generation)) return;
       setPintsUnread(unread);
       setActiveAnswerGeneration(generation);
@@ -612,9 +615,6 @@ export default function NearMeNow({
       const closest = nearestListedPub(lat, lng, ranked === slim ? slim : [...slim, ...pubsOnlyIn(ranked, slim)], answerPubIds(answer));
       setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
       if (answer.scope === "none" && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {
-        // Located fine, but nothing priced in range: say that we do not cover
-        // here yet and take the demand. The patches are all in London, so only
-        // a reader in London hears which one is nearest.
         setCards([]);
         setNearDrinks(null, []);
         setBorough(null);
@@ -638,7 +638,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [cityId, loadPints, loadRanked, onOtherCity, ownsAnswer, pubsLoadedWithin, setNearDrinks]);
+  }, [cityId, loadPints, loadRanked, onOtherCity, ownsAnswer, pubsLoadedWithin, setNearDrinks, venues]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;

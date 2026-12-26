@@ -13,7 +13,7 @@ import { loadPintRouletteFacts } from "@/lib/pintRouletteFacts.server";
 // answer. noindex — this is a per-user, location-dependent view, not a
 // crawlable page (the borough pages carry the indexable price content).
 export const metadata: Metadata = {
-  title: "Find my pint. Nearby UK pint prices",
+  title: "Find my pint. Nearby pint prices in the UK and Ireland",
   description:
     "PUBMAXX compares listed pint prices near you, cheapest first. Use your location or pick a town or area.",
   robots: { index: false, follow: true },
