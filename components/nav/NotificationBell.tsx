@@ -111,7 +111,7 @@ export default function NotificationBell(): React.JSX.Element | null {
       lastAnswerRef.current = answer;
       void Promise.resolve().then(() => setUnreadResult(answer));
     }
-    return subscribeVisiblePolling(() => void refresh(), POLL_MS, () => abortRef.current?.abort(), held?.goodForMs);
+    return subscribeVisiblePolling(() => void refresh(), POLL_MS, () => abortRef.current?.abort(), held?.ageMs);
   }, [effectiveHandle, refresh, socialFriendsLaunchEnabled, userId]);
 
   // A signed-out visitor has no activity to read, so the bell is not drawn for

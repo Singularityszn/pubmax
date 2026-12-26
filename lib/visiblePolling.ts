@@ -52,19 +52,21 @@ export function visibleInterval(tick: () => void, intervalMs: number): StopVisib
  * Poll visible pages only and refresh once when a hidden page returns. A window
  * focus refreshes too, unless the last refresh was under a quarter interval ago.
  *
- * A caller that starts with an answer still good for `goodForMs` skips the first
- * refresh. It runs when that time is over, and the interval counts from there.
+ * A caller that already shows an answer passes its age. That answer counts as the
+ * last refresh, so the first one waits until it is a quarter interval old. A focus
+ * refresh restarts the timer for such a caller, so one focus never reads twice.
  */
 export function subscribeVisiblePolling(
   refresh: () => void,
   intervalMs: number,
   onHidden: () => void,
-  goodForMs = 0,
+  answerAgeMs?: number,
 ): () => void {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let lastRefreshAt = Number.NEGATIVE_INFINITY;
+  const freshMs = intervalMs / 4;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let lastRefreshAt = answerAgeMs === undefined ? Number.NEGATIVE_INFINITY : Date.now() - answerAgeMs;
   const stop = () => {
-    if (timer !== null) clearTimeout(timer);
+    if (timer !== null) clearInterval(timer);
     timer = null;
   };
   const run = () => {
@@ -74,15 +76,6 @@ export function subscribeVisiblePolling(
   const tick = () => {
     if (document.visibilityState !== "hidden") run();
   };
-  const schedule = (delayMs: number) => {
-    timer = setTimeout(() => {
-      schedule(intervalMs);
-      tick();
-    }, delayMs);
-  };
-  const focus = () => {
-    if (Date.now() - lastRefreshAt >= intervalMs / 4) tick();
-  };
   const visibility = () => {
     stop();
     if (document.visibilityState === "hidden") {
@@ -90,12 +83,17 @@ export function subscribeVisiblePolling(
       return;
     }
     run();
-    schedule(intervalMs);
+    timer = setInterval(tick, intervalMs);
+  };
+  const focus = () => {
+    if (Date.now() - lastRefreshAt < freshMs) return;
+    if (answerAgeMs === undefined || document.visibilityState === "hidden") tick();
+    else visibility();
   };
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("focus", focus);
-  if (goodForMs > 0 && document.visibilityState !== "hidden") schedule(goodForMs);
-  else visibility();
+  if (answerAgeMs === undefined || document.visibilityState === "hidden") visibility();
+  else timer = setTimeout(visibility, freshMs - answerAgeMs);
   return () => {
     stop();
     document.removeEventListener("visibilitychange", visibility);

@@ -27,11 +27,11 @@ function bellKey(userId: string, handle: string): string {
   return `${userId}:${handle}:${readProviderAccountRevision()}`;
 }
 
-/** The answer a new bell may show without a read, and how long it stays good. */
-export function heldBellAnswer(userId: string, handle: string): { answer: BellAnswer; goodForMs: number } | null {
+/** The answer a new bell may show without a read, and its age. */
+export function heldBellAnswer(userId: string, handle: string): { answer: BellAnswer; ageMs: number } | null {
   if (held?.key !== bellKey(userId, handle)) return null;
-  const age = Date.now() - held.readAt;
-  return age >= 0 && age < HOLD_MS ? { answer: held.answer, goodForMs: HOLD_MS - age } : null;
+  const ageMs = Date.now() - held.readAt;
+  return ageMs >= 0 && ageMs < HOLD_MS ? { answer: held.answer, ageMs } : null;
 }
 
 /** The person came back to the app. The next bell reads, but a read already on its way is fresh. */
