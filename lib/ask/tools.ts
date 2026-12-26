@@ -13,6 +13,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
 import { palDraftIntent, withDraftStops } from "@/lib/ask/palDraftStops.server";
+import { planBeerPrices, venueWithPlanBeer } from "@/lib/planBeer.server";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -837,6 +838,7 @@ async function toolProposePlan(
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     const evidenceById = new Map<string, RequirementProof[]>();
+    const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
     const venues = loadedVenues
@@ -845,7 +847,8 @@ async function toolProposePlan(
         const evidence = requirementProofs(venue, requirements, context);
         if (evidence) evidenceById.set(venue.id, evidence);
         return evidence !== null;
-      });
+      })
+      .map((venue) => venueWithPlanBeer(venue, named));
     const stopCount = Math.min(PAL_DRAFT_STOP_MAX, Math.max(2, requestedVenueCount(query) ?? 3));
     const stopNote = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }, fallback = "") => requirements.length
       ? requirementNote(row, requirements, evidenceById.get(row.venue.id) ?? [], context.now)
@@ -908,7 +911,7 @@ async function toolProposePlan(
       label: `Open ${c.title}`,
       venueId: c.venueId,
     }));
-    return {
+    return withDraftStops({
       ok: true,
       tool: "propose_plan",
       data: {
@@ -927,7 +930,7 @@ async function toolProposePlan(
       cards,
       proposals: [proposal, ...openProposals],
       answerHint: `Proposed draft: ${stopNames.join(" → ")}. Open in Plan to check the route. You decide when to save it.`,
-    };
+    }, ctx, named);
   } catch {
     return {
       ok: false,
@@ -1040,7 +1043,7 @@ const HANDLERS: Record<
   city_status: toolCityStatus,
   journey: toolJourney,
   area_buzz: toolAreaBuzz,
-  propose_plan: async (args, ctx) => withDraftStops(await toolProposePlan(args, ctx), ctx),
+  propose_plan: toolProposePlan,
   propose_map_action: toolProposeMapAction,
   // Pub Pal V0.1 concierge wave (R-015). Handlers live beside their policy in
   // lib/ask/conciergeTools*, the same delegation shape as socialCrewActor.

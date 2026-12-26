@@ -59,6 +59,7 @@ export function palDraftFieldsFrom(record: Record<string, unknown>): Omit<AskDra
     ...(pintLimitGbp !== null ? { pintLimitGbp } : {}),
     ...(routeBudgetPence !== null && Number.isSafeInteger(routeBudgetPence) ? { routeBudgetPence } : {}),
     ...(record.showPints === false ? { showPints: false } : {}),
+    ...(text(record.beerId) ? { beerId: text(record.beerId) } : {}),
     ...(history.length ? { history } : {}),
     ...(shownIds.length ? { shownIds } : {}),
   };

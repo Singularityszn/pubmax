@@ -131,6 +131,7 @@ export async function POST(request: Request): Promise<Response> {
 		drinkPriceCoverageNote,
 		dietaryMenu,
 		dryRoundListed,
+		beerPriceGap,
 		candidates,
 		excludedCandidates,
 		anchor: anchorRequest,
@@ -147,7 +148,7 @@ export async function POST(request: Request): Promise<Response> {
 	// without one retain the generic, unanchored selection path.
 	if (anchorRequest) {
 		const anchored = await runAnchoredGeneration({
-			cityId, anchor: anchorRequest, candidates, excludedCandidates, context, intake, requestNow, operationKey, area, coverage, dryRoundListed,
+			cityId, anchor: anchorRequest, candidates, excludedCandidates, context, intake, requestNow, operationKey, area, coverage, dryRoundListed, beerPriceGap,
 		});
 		if ("done" in anchored) return anchored.done;
 		chosen = anchored.route.chosen;
@@ -180,7 +181,7 @@ export async function POST(request: Request): Promise<Response> {
 		}
 	}
 	const requestedStopCount = normalizePlanStopCount(context.stopCount);
-	if (chosen.length < requestedStopCount) return publicApiError(`Not enough listed pubs in ${planAreaName(area.name, context.areaFocus)} to build a ${requestedStopCount}-stop route yet.`, "GROUNDED_VENUES_INSUFFICIENT", 422, { details: { nightArea: area.slug, availableVenueCount: chosen.length, requestedStopCount } });
+	if (chosen.length < requestedStopCount) return publicApiError(beerPriceGap ?? `Not enough listed pubs in ${planAreaName(area.name, context.areaFocus)} to build a ${requestedStopCount}-stop route yet.`, "GROUNDED_VENUES_INSUFFICIENT", 422, { details: { nightArea: area.slug, availableVenueCount: chosen.length, requestedStopCount } });
 	const pricePence = chosen.map(({ pintPriceEvidence }) => pintPriceEvidence?.pence ?? null);
 	const hasCompletePriceEvidence = planUsesPintPrices(context)
 		&& pricePence.every((price): price is number => price !== null);

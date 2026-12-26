@@ -14,6 +14,7 @@ import { POST } from "@/app/api/pub-pal/chat/route";
 import type { AskDraftProposal } from "@/lib/ask/types";
 import { swapDraftStop } from "@/lib/ask/palDraftSwap.server";
 import { runAskTool } from "@/lib/ask/tools";
+import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { palDraftAttempts, palPlanDraftFor } from "@/lib/palPlanHandoff";
@@ -72,6 +73,30 @@ describe("one stop of a Pal draft", () => {
     const cocktails = await propose(base + "cocktails under £12");
     expect(cocktails?.showPints).toBe(false);
     expect(cocktails?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
+  });
+
+  it("quotes the beer the reader named, including after a swap", async () => {
+    const query = "Plan a pub crawl with 3 pubs in Camden, Guinness at £6 a pint";
+    const ctx = { cityId: "london", query, skipModel: true } as const;
+    const result = await runAskTool("propose_plan", { query }, ctx);
+    const draft = result.proposals.find((option) => option.kind === "draft_plan")!;
+    expect(draft.stops).toHaveLength(3);
+    const listed = new Map(await listedBeerPrices("guinness"));
+    const check = (route: AskDraftProposal) => {
+      for (const stop of route.stops!) {
+        const price = listed.get(stop.venueId) ?? null;
+        expect(stop.priceGbp, stop.name).toBe(price);
+        expect(stop.drink).toBe(price === null ? null : "Guinness");
+        if (price === null || price > 6) expect(stop.note).not.toMatch(/within budget/i);
+      }
+    };
+    check(draft);
+    expect(draft.pintLimitGbp).toBe(6);
+    for (const card of result.cards) expect(card.price).toBe(listed.get(card.venueId) ?? null);
+    const { proposals } = await swapDraftStop({ stopIds: draft.stopIds, stopIndex: 1, avoidIds: [] }, ctx);
+    const swapped = swapPalDraft(draft, proposals[0]!, 1)!;
+    expect(swapped).toMatchObject({ beerId: "guinness", planArea: "camden" });
+    check(swapped);
   });
 
   it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {

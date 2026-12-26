@@ -60,7 +60,7 @@ import { planNightPlace } from "@/components/plan/planNightPlace";
 import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, isUneditedRoute, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
-import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
+import { stopZoneEstimate, usePlanDrinkPrices, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -121,7 +121,6 @@ import {
   type PlanVenueOption,
 } from "@/lib/planVenueOptions";
 import { cleanNightContext, cleanNightContextPatch, inferNightContext, type NightContext } from "@/lib/nightPlanning";
-import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
@@ -2379,10 +2378,8 @@ function PlanComposerForm({
   const described = useMemo(() => hasDrink && night.description.trim() ? inferNightContext(night.description).context : null, [hasDrink, night.description]);
   const newOrder = described?.drinkCategory || described?.drinkServing || described?.zeroProof ? described : null;
   const planContext = nightContext ?? (ownCrawl && hasDrink ? newOrder ?? editableContext : null);
-  const allowPintPrices = !planContext || planUsesPintPrices(planContext);
-  const drinkLabel = allowPintPrices ? null : planDrinkName(planContext);
-  const displayZoneIndex = allowPintPrices ? zoneIndex : null;
-  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
+  const { pricedVenues, allowPintPrices, drinkLabel, displayZoneIndex } = usePlanDrinkPrices(venues, planContext, zoneIndex);
+  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, pricedVenues, displayZoneIndex, routeRevealTick);
   const conciergeIntake = useMemo(
     () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery, acceptedCityId),
     [acceptedCityId, conciergeQuery, planIntake],
@@ -3885,7 +3882,7 @@ function PlanComposerForm({
         heldVenueId={heldVenueId}
         allowHeldStopEdits={manualMapArrival}
         measured={measured}
-        venues={venues}
+        venues={pricedVenues}
         zoneIndex={displayZoneIndex}
         allowPintPrices={allowPintPrices}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
@@ -4058,7 +4055,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={venues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
+          venues={pricedVenues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {

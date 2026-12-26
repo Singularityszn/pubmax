@@ -207,7 +207,8 @@ function drinkRequirements(text: string): { found: VenueRequirement[]; rest: str
   for (const brand of brands) {
     if (seenBrands.has(brand.id)) continue;
     seenBrands.add(brand.id);
-    const taken = takeNeedle(padded, brandMatchNeedles(brand).filter((needle) => !places.has(needle)));
+    const names = [wordsOnly(brand.label), ...brandMatchNeedles(brand)];
+    const taken = takeNeedle(padded, names.filter((needle) => !places.has(needle)));
     if (taken === null) continue;
     padded = taken.rest;
     found.push(excludedIf({ kind: "drink", label: taken.nonAlcoholic ? `${brand.label} (alcohol-free)` : brand.label, match: { by: "brand", brand, nonAlcoholic: taken.nonAlcoholic } }, taken.excluded));

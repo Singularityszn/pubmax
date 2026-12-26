@@ -257,7 +257,7 @@ import {
 spoonsValueReadForToggle
 } from "@/lib/spoonsValue";
 import {
-applyDrinkLane, drinkSelectionChanged, filtersForPintBrand, filtersForLinkedPlan,
+drinkSelectionChanged, filtersForPintBrand, filtersForLinkedPlan,
 DEFAULT_DRINK_LANE, activeMapDrinkPick, applyMapDrinkPick, mapDrinkPickLane, mapDrinkPickOption, type MapDrinkPick,
 drinkLaneLabel,
 venueDrinkPriceView
@@ -329,7 +329,7 @@ import { planDoorWords, type PlanDoor } from "@/lib/planActivationPill";
 import { tonightPubListingCount } from "@/lib/tonightOutListings";
 import {
 filtersForCuratedCrawl,
-generatedMapDrinkLane, cityStatusAreaFor,
+cityStatusAreaFor,
 detailStatusFor,
 mapSelectionNotice,
 mapSelectionNoticeFromSearch,
@@ -357,7 +357,7 @@ builtStopCountFor,
 routeDrinkLensCategory,
 routeDrinkSelection
 } from "@/lib/pubMap";
-import { routeDrinkPricesForCategory } from "@/lib/mapPlanDrinkPresentation";
+import { filtersForGeneratedPlan, routeDrinkPricesForCategory } from "@/lib/mapPlanDrinkPresentation";
 import {
 parseUkPlaceIndex,
 UK_PLACE_INDEX_PATH, type UkPlace
@@ -2717,8 +2717,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     const ids = generated.stops.map((stop) => stop.venueId);
     changeExperienceLens("all");
     setPersonaLensId(null);
-    const lane = generatedMapDrinkLane(generated.context);
-    setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true }));
+    setFilters((current) => filtersForGeneratedPlan(current, generated.context));
     setAltStyle("pint");
     loadPlan(ids, () => activateGeneratedPlan(generated.context.nightArea, generated.stops, unpricedPlanDrink(generated.context)));
     markPalRouteActivation();

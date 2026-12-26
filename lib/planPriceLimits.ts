@@ -1,3 +1,5 @@
+import { BEERS, BEER_PLACE_ALIAS } from "@/lib/beers";
+
 export const PLAN_PRICE_AMOUNT = String.raw`(?:£\s*(\d+(?:[.,]\d{1,2})?)(?!\d|[.,]\d)|(\d+(?:[.,]\d{1,2})?)\s*(?:pounds?|quid)\b)`;
 const LIMIT = String.raw`(?:under|below|up to|less than|max(?:imum)?)`;
 const PLAN_DRINK_ITEM = String.raw`(?:pints?|drinks?|beers?)`;
@@ -18,9 +20,15 @@ const DRINK_SUBJECT = String.raw`(?:${SERVING_PREFIX})*${DRINK_NOUN}(?:\s+of\s+(
 const VENUE_ITEM = String.raw`(?:${DRINK_SUBJECT}|${PLAN_FOOD_ITEM})`;
 const VENUE_ITEM_JOIN = String.raw`(?:\b(?:and|plus)\b|[+&])`;
 const PLAN_VENUE_ITEM_LIMIT_PREFIX = String.raw`\bserves\s+${VENUE_ITEM}\b(?:\s*${VENUE_ITEM_JOIN}\s*${VENUE_ITEM}\b)*\s*${VENUE_ITEM_JOIN}\s*${LIMIT}\s*`;
-const PLAN_DRINK_BEFORE_PRICE = new RegExp(String.raw`\b(${DRINK_SUBJECT})\b\s+(?:(?:priced|cost(?:s|ing)?)\s+)?(?:(?:for|at)\s+)?(?:${LIMIT}\s*)?$`, "i");
-const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:or less|max(?:imum)?|budget)\s+)?(?:(?:for|per|each)\s+)?(${DRINK_SUBJECT})\b`, "i");
-const SUPPORTED_DRINK_SUBJECT = new RegExp(String.raw`^(?:(?:an?|the|each|one|1)\s+)?(?:${PLAN_DRINK_ITEM}|pint\s+of\s+(?:the\s+)?beer)$`, "i");
+const BEER_NAME = "(?:" + BEERS.flatMap(({ label, aliases }) => [label, ...(aliases ?? [])])
+  .filter((name) => name !== BEER_PLACE_ALIAS)
+  .sort((left, right) => right.length - left.length)
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll(" ", "\\s+").replaceAll("'", "['’]"))
+  .join("|") + ")";
+const PRICED_DRINK = String.raw`(?:${DRINK_SUBJECT}|(?:${SERVING_PREFIX})*${BEER_NAME})`;
+const PLAN_DRINK_BEFORE_PRICE = new RegExp(String.raw`\b(${PRICED_DRINK})(?![\p{L}\p{N}_])\s+(?:(?:priced|cost(?:s|ing)?)\s+)?(?:(?:for|at)\s+)?(?:${LIMIT}\s*)?$`, "iu");
+const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:or less|max(?:imum)?|budget)\s+)?(?:(?:for|per|each)\s+)?(${PRICED_DRINK})(?![\p{L}\p{N}_])`, "iu");
+const SUPPORTED_DRINK_SUBJECT = new RegExp(String.raw`^(?:(?:an?|the|each|one|1)\s+)?(?:${PLAN_DRINK_ITEM}|pint\s+of\s+(?:the\s+)?beer|(?:pints?\s+of\s+(?:the\s+)?)?${BEER_NAME})$`, "i");
 const EXPLICIT_ROUTE_BUDGET = new RegExp(String.raw`\b(?:(?:pubs?(?:\s+route)?|bars?|stops?|crawl|route|total|per[ -]person)\s+budget|(?:pubs?|crawl|route)\s+total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
 const ROUTE_BUDGET_PREFIX = new RegExp(String.raw`\b(?:budget|total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
 const ROUTE_LIMIT_SUFFIX = /^\s*(?:(?:or less|max(?:imum)?|budget)\s+)?(?:per[ -](?:person|head)|each|a head|(?:in\s+)?total|altogether|all in|for\s+(?:(?:the|a|our)\s+)?(?:(?:whole|entire)\s+)?(?:night|(?:pub[ -])?crawl|route|evening))\b/i;

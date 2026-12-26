@@ -10,7 +10,9 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import type { AskDraftProposal, AskDraftStop } from "@/lib/ask/types";
+import { BEERS } from "@/lib/beers";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { tryGetNightArea } from "@/lib/nightAreas";
 import { writeAskPlanDraft } from "@/lib/conciergeAskClient";
 import { formatGbp } from "@/lib/formatGbp";
 import type { PalCard } from "@/lib/palChat";
@@ -33,13 +35,15 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
       <p>We can’t check those prices on this route.</p>
     </div>
   );
+  const beer = BEERS.find(({ id }) => id === draft.beerId);
+  const area = beer ? tryGetNightArea(draft.planArea) : null;
   const routeBudgetPence = draft.routeBudgetPence ?? null;
   const overBudget = routeBudgetPence !== null && pintsGbp !== null && Math.round(pintsGbp * 100) > routeBudgetPence;
   return (
     <div className="palDraftSummary">
       {pintsGbp !== null || walkMinutes !== null ? (
         <p>
-          {pintsGbp !== null ? <span><b>{formatGbp(pintsGbp)}</b> for one pint at each stop</span> : null}
+          {pintsGbp !== null ? <span><b>{formatGbp(pintsGbp)}</b> for one {beer?.label ?? "pint"} at each stop</span> : null}
           {walkMinutes !== null ? <span><b>{walkMinutes} min</b> walking in total</span> : null}
         </p>
       ) : null}
@@ -49,6 +53,12 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
       {unpriced > 0 ? <p>{unpriced === 1 ? "1 stop has" : `${unpriced} stops have`} no price yet.</p> : null}
       {draft.pintLimitGbp !== undefined && overLimit > 0 ? (
         <p>{overLimit === 1 ? "1 stop is" : `${overLimit} stops are`} over your {formatGbp(draft.pintLimitGbp)} a pint.</p>
+      ) : null}
+      {beer ? (
+        <Link<string> prefetch={false} className="palDraftTable"
+          href={`/map?q=${encodeURIComponent(area ? `${beer.label} in ${area.name}` : beer.label)}`}>
+          Compare {beer.label} prices{area ? ` in ${area.name}` : " on the map"}
+        </Link>
       ) : null}
     </div>
   );

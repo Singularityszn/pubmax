@@ -17,7 +17,7 @@ it("initializes and parses plan prices when RegExp lookbehind is unavailable", a
     expect(() => new RegExp("(?<!x)y")).toThrow(SyntaxError);
     vi.resetModules();
     const { planPriceLimits, planPriceSubjectText } = await import("@/lib/planPriceLimits");
-    for (const rate of ["£5 pint", "pint under £ 5", "pint under5 pounds", "pint under5 quid"]) {
+    for (const rate of ["£5 pint", "pint under £ 5", "pint under5 pounds", "pint under5 quid", "a pint of Guinness under £5", "£5 for a Guinness", "Madrí under £5"]) {
       expect(planPriceLimits(`${rate} serving pizza, pub route budget of£20`))
         .toEqual({ pintCeiling: 5, routeBudgetPence: 2000 });
     }

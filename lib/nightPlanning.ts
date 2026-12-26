@@ -1,4 +1,4 @@
-import { planServing, type PlanDrink } from "@/lib/planDrinkServing";
+import { planBeerById, planServing, type PlanDrink } from "@/lib/planDrinkServing";
 import { planPriceLimits } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
@@ -317,6 +317,8 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
   const row = value as Record<string, unknown>;
   const drinkServing = planServing(row.drinkServing);
   if (row.drinkServing != null && !drinkServing) return null;
+  const beer = planBeerById(row.beerId);
+  if (row.beerId != null && !beer) return null;
   const atmosphere = cleanContextList(row.atmosphere);
   const foodNeeds = cleanContextList(row.foodNeeds);
   const accessibility = cleanContextList(row.accessibility);
@@ -341,6 +343,7 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
       : typeof row.budgetLimitPence === "number" && Number.isInteger(row.budgetLimitPence) && row.budgetLimitPence >= 500 && row.budgetLimitPence <= 50_000
         ? { budgetLimitPence: row.budgetLimitPence }
         : {}),
+    ...(beer ? { beerId: beer.id } : {}),
     ...(row.drinkServing === null || drinkServing ? { drinkServing } : {}),
     ...(typeof row.zeroProof === "boolean" ? { zeroProof: row.zeroProof } : {}),
     ...(row.drinkCategory === null || isDrinkCategory(row.drinkCategory) ? { drinkCategory: row.drinkCategory } : {}),
@@ -362,6 +365,8 @@ export function cleanNightContext(value: unknown): NightContext | null {
   if (!isBudget(row.budget)) return null;
   const drinkServing = planServing(row.drinkServing);
   if (row.drinkServing != null && !drinkServing) return null;
+  const beer = planBeerById(row.beerId);
+  if (row.beerId != null && !beer) return null;
   const areaFocus = focusForArea(row.nightArea, row.areaFocus);
   return {
     nightArea: row.nightArea,
@@ -375,6 +380,7 @@ export function cleanNightContext(value: unknown): NightContext | null {
       ? row.budgetLimitPence
       : null,
     zeroProof: row.zeroProof === true,
+    ...(beer ? { beerId: beer.id } : {}),
     ...(drinkServing ? { drinkServing } : {}),
     drinkCategory: isDrinkCategory(row.drinkCategory) ? row.drinkCategory : null,
     wetherspoonsPreferred: row.wetherspoonsPreferred === true,

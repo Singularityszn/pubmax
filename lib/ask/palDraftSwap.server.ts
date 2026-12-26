@@ -5,6 +5,7 @@ import "server-only";
 // and no model takes part.
 
 import { withinPlace } from "@/lib/ask/nearestPicks";
+import { planBeerPrices, venueWithPlanBeer } from "@/lib/planBeer.server";
 import { draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
 import { needsReaderPlace, READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
@@ -35,6 +36,7 @@ export async function swapDraftStop(
   const intent = palDraftIntent(ctx.query, Boolean(reader));
   const requirements = venueRequirementsInText(ctx.query);
   const context = await requirementContext(requirements, ctx, ctx.query);
+  const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
   const proofs = new Map<string, RequirementProof[]>();
   const taken = new Set([...stopIds, ...avoidIds]);
   const withStop = (venue: ConciergeVenue) => route.map((stop, index) => (index === stopIndex ? venue : stop));
@@ -44,7 +46,7 @@ export async function swapDraftStop(
     const proof = requirementProofs(venue, requirements, context);
     if (proof) proofs.set(venue.id, proof);
     return proof !== null;
-  });
+  }).map((venue) => venueWithPlanBeer(venue, named));
   const noteFor = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }) => requirements.length
     ? requirementNote(row, requirements, proofs.get(row.venue.id) ?? [], context.now)
     : rankedNote(row);
@@ -58,9 +60,9 @@ export async function swapDraftStop(
   const swapped: AskDraftRoute = {
     stopIds: next.map((venue) => venue.id),
     stopNames: next.map((venue) => venue.name),
-    ...draftPlanArea(ctx.query, ctx.cityId, next),
+    ...draftPlanArea(ctx.query, ctx.cityId, next, named),
     // Only the new stop has a new reason. The browser keeps the notes of the others.
-    stops: await draftStops(next.map((venue) => ({ venue, note: venue === pick.venue ? noteFor(pick) : "" })), ctx),
+    stops: await draftStops(next.map((venue) => ({ venue, note: venue === pick.venue ? noteFor(pick) : "" })), ctx, named),
   };
   return {
     answer: `Swapped ${out.name} for ${pick.venue.name}. The other stops stay the same.`,
