@@ -2474,12 +2474,13 @@ function PlanComposerForm({
   // in flight really disables it.
   const lockBusy = submitting || sorting;
   const nationalStops = nationalStopKey(stops);
+  const hasCityStops = Boolean(nationalStops && planDraftCityId({ stops }));
   const nightForm = !nationalStops && building && !pickingOwn && stops.length <= 1 && planCityHasAreas(acceptedCityId);
   const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
     if (!venueIndexVisible) return;
     let active = true;
-    loadPlanVenueOptions(acceptedCityId, nationalStops)
+    loadPlanVenueOptions(acceptedCityId, nationalStops, hasCityStops)
       .then(({ venues: nextVenues, zones }) => {
         if (!active) return;
         setVenues(nextVenues);
@@ -2504,7 +2505,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, hasCityStops, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
@@ -3065,6 +3066,8 @@ function PlanComposerForm({
     pendingDraftSave.current = true;
     if (manualMapArrival && heldVenueId && next[0]?.venueId !== heldVenueId) dropAcceptance();
     startOwnCrawl();
+    const city = planDraftCityId({ stops: next });
+    if (city && city !== acceptedCityId) choosePlanCity(city);
     setStops(next);
     setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
       ? { ...anchor, outcome: "route" }
