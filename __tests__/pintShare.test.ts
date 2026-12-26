@@ -68,6 +68,8 @@ describe("the share text", () => {
     expect(buildPintShareText(share)).toBe(
       "£2.99 a pint at The Crosse Keys.",
     );
+    expect(buildPintShareText({ ...share, venueId: "venue-ie-w294962764", name: "The Temple Bar", priceGbp: 8.63 }))
+      .toBe("€8.63 a pint at The Temple Bar.");
   });
 
   it("never carries an em dash or an exclamation mark", () => {

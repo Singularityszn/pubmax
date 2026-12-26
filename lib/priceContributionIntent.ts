@@ -1,3 +1,4 @@
+import { isNationalPubLinkId } from "@/lib/cityVenueIds";
 import { isMapLensDrinkCategory } from "@/lib/drinks";
 import { parseCityId } from "@/lib/cities";
 
@@ -18,7 +19,7 @@ export function safePriceContributionReturnTo(raw: string | null | undefined): s
   const keys = [...params.keys()];
   const venueId = params.get("sel");
   if (keys.length === 2 && params.get("contribute") === "price" &&
-      venueId && /^venue-uk-[nwr][1-9]\d{0,18}$/.test(venueId)) {
+      venueId && isNationalPubLinkId(venueId)) {
     return `${match[1]}?sel=${venueId}&contribute=price`;
   }
   if (keys.length !== 3 || new Set(keys).size !== 3 || keys.some((key) => !["sel", "drink", "contribute"].includes(key))) return null;

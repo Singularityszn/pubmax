@@ -13,6 +13,7 @@ import {
 describe("price contribution return intent", () => {
   it.each([
     ["/map", "venue-uk-n946889300", ""],
+    ["/map", "venue-ie-w294962764", ""],
     ["/map", "venue-uk-n946889300", "&drink=beer"],
     ["/map/leeds", "venue-uk-w490478213", ""],
     ["/map/leeds", "venue-uk-w490478213", "&drink=beer"],

@@ -5,7 +5,7 @@ import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import { Button } from "@/components/ui/button";
 import { useDealPrices, type DealPriceRead } from "@/components/map/useDealPrices";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { dealAvailableNow } from "@/lib/dealSchedule";
 import { NO_ALCOHOL_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -67,7 +67,7 @@ export function VenueDealPricesView({ result: { deals, status }, experienceLens,
   return <section className="dealPriceList" aria-label="Deals">
     <h3>Deals</h3>
     {visibleDeals.map((deal) => <div key={deal.id}>
-      <strong>{formatGbp(deal.priceGbp)} · {deal.drink} · {drinkMeasureName(deal.measure, deal.measureLabel)}</strong>
+      <strong>{formatMoney(deal.priceGbp, currencyForVenueId(deal.venueId))} · {deal.drink} · {drinkMeasureName(deal.measure, deal.measureLabel)}</strong>
       {dealAvailableNow(deal, new Date(now)) ? <span> · On now</span> : null}
       <div>{deal.schedule.days.map((day) => DAYS[day]).join(", ")} · {deal.schedule.start} to {deal.schedule.end}{deal.schedule.end < deal.schedule.start ? " next day" : ""}{deal.endDate ? ` · ends ${deal.endDate}` : ""}</div>
       {deal.conditions ? <div>{deal.conditions}</div> : null}

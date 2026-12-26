@@ -28,11 +28,11 @@ export const UK_NATIONAL_MAP_HREF = `/map?${UK_NATIONAL_PARAM}=${UK_NATIONAL_PAR
 export const UK_TOWN_SEARCH_HREF = "/places";
 
 export const UK_NATIONAL_BROWSE_COPY = {
-  title: "Pubs across the UK",
+  title: "Pubs across the UK and Ireland",
   body: "Zoom in to load pubs on the map. Prices show where available.",
 } as const;
 
-export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK";
+export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK and Ireland";
 
 /** Below the pin zoom the map draws no count bubbles while pubs or bars are off. */
 export function hiddenOverviewCopy(hidden: readonly string[]) {

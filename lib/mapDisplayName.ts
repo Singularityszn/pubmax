@@ -11,6 +11,6 @@ export function resolveMapDisplayName(input: {
 }): string {
   const place = input.placeName?.trim();
   if (place) return place;
-  if (input.ukNationalBrowse) return "UK";
+  if (input.ukNationalBrowse) return "UK and Ireland";
   return input.cityDisplayName;
 }

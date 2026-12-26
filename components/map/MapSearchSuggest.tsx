@@ -46,7 +46,7 @@ import { useMapSearchStations } from "./useMapSearchStations";
 import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import type { Locality } from "@/lib/localities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
-import type { UkPlace } from "@/lib/ukPlaceSearch";
+import { exactPlaceLeads, type UkPlace } from "@/lib/ukPlaceSearch";
 import type { Venue } from "@/lib/venues";
 import { venueKindLabel } from "@/lib/venueKindFilters";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -321,7 +321,7 @@ export default function MapSearchSuggest({
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
     indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
-    pubGroupLabel: national.rows.length ? "UK pub results" : UK_BASE_SEARCH_GROUP_LABEL,
+    pubGroupLabel: national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
     indexedVenueCount: indexedVenues.length,
   });
   const { indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
@@ -331,12 +331,14 @@ export default function MapSearchSuggest({
       ...crossCityIndexedVenues.map((item) => ({ type: "indexedVenue" as const, item })),
     ], cityId, searchIndex?.cities ?? []), [cityId, crossCityIndexedVenues, currentCityVenueItems, searchIndex]);
 
+  const topVenueName = currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name;
+  const placesLead = !suggestions.exactArea && exactPlaceLeads(deferredQuery, suggestions.places, topVenueName);
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
     pubCount: suggestions.pubs.length,
     indexedVenueCount: rows.indexedVenueCount,
     exactArea: suggestions.exactArea,
-    topVenueName: currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name,
+    topVenueName,
   });
 
   const items = useMemo<FlatItem[]>(() => {
@@ -349,13 +351,10 @@ export default function MapSearchSuggest({
     }));
     const places = suggestions.places.map((item) => ({ type: "place" as const, item }));
     const ukBase = mergedUkBasePubs.map((item) => ({ type: "ukBase" as const, item }));
-    // Venue name matches lead when the reader typed a query: an area that shares
-    // a stem ("Blackfriars") must not sit above the pub ("The Blackfriar").
-    if (venuesLead) {
-      return [...beers, ...cities, ...currentCityVenueItems, ...indexed, ...areas, ...places, ...ukBase];
-    }
-    return [...beers, ...cities, ...areas, ...currentCityVenueItems, ...indexed, ...places, ...ukBase];
-  }, [drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
+    const pubs = [...currentCityVenueItems, ...indexed];
+    const local = venuesLead ? [...pubs, ...areas] : [...areas, ...pubs];
+    return [...beers, ...cities, ...(placesLead ? [...places, ...local] : [...local, ...places]), ...ukBase];
+  }, [drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead, placesLead]);
 
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Keep the panel open for a typed miss.
@@ -409,7 +408,7 @@ export default function MapSearchSuggest({
         // unverified sheet opens; fall back to id-only select when unwired.
         if ("href" in entry.item) {
           const { href } = new URL(entry.item.href, window.location.origin);
-          if (leaveMap) leaveMap("UK", () => window.location.assign(href)); else window.location.assign(href);
+          if (leaveMap) leaveMap("UK and Ireland", () => window.location.assign(href)); else window.location.assign(href);
         } else if (onSelectUkBasePub) onSelectUkBasePub(entry.item.pub);
         else onSelectVenue(entry.item.id);
         closeToolbarPanel();
@@ -465,7 +464,7 @@ export default function MapSearchSuggest({
   useDismissOnEscape(mode === "toolbar" && showPanel, dismissToolbarResults, rootRef);
 
   const areaStartIndex = items.findIndex((entry) => entry.type === "area");
-  const pubStartIndex = drinks.length + indexedCities.length + (venuesLead ? 0 : suggestions.areas.length);
+  const pubStartIndex = items.findIndex((entry) => entry.type === "pub" || entry.type === "indexedVenue");
   const indexedVenueStartIndex = pubStartIndex + currentCityVenueItems.length;
   const placeStartIndex = items.findIndex((entry) => entry.type === "place");
   const ukBaseStartIndex = items.findIndex((entry) => entry.type === "ukBase");
@@ -596,6 +595,7 @@ export default function MapSearchSuggest({
     </div>
   ) : null;
 
+  const localGroups = venuesLead ? <>{pubGroup}{indexedVenueGroup}{areaGroup}</> : <>{areaGroup}{pubGroup}{indexedVenueGroup}</>;
   const field: SearchFieldBinding["input"] = {
     role: "combobox",
     "aria-expanded": showPanel,
@@ -666,12 +666,7 @@ export default function MapSearchSuggest({
                 </div>
               ) : null}
 
-              {venuesLead ? (
-                <>{pubGroup}{indexedVenueGroup}{areaGroup}</>
-              ) : (
-                <>{areaGroup}{pubGroup}{indexedVenueGroup}</>
-              )}
-
+              {!placesLead && localGroups}
               {suggestions.places.length > 0 ? (
                 <div
                   role="group"
@@ -715,6 +710,7 @@ export default function MapSearchSuggest({
                 </div>
               ) : null}
 
+              {placesLead && localGroups}
               {mergedUkBasePubs.length > 0 ? (
                 <div
                   role="group"

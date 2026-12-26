@@ -106,6 +106,7 @@ describe("verified closed pubs stay out of the drawable set", () => {
     expect(hidden.map((pub) => pub.id)).toEqual(["venue-uk-n111"]);
     expect(pubs).toHaveLength(3);
     expect(osmRefFromLayerId("venue-osm-n222")).toBe("n222");
+    expect(osmRefFromLayerId("venue-ie-w294962764")).toBe("w294962764");
   });
 });
 

@@ -41,7 +41,8 @@
 }
 
 .nmnAreaPicker select {
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   font-size: var(--text-base);
 }

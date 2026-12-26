@@ -71,9 +71,9 @@ export const PLACES_SEARCH_LABEL = "Find a town";
 export const PLACES_SEARCH_PLACEHOLDER = "Search a town";
 
 /** The section under the head: a town lookup and the UK map. */
-export const PLACES_UK_TITLE = "Pubs elsewhere in the UK";
+export const PLACES_UK_TITLE = "Find pubs in the UK and Ireland";
 export const PLACES_UK_LINE =
-  "Find a town to browse the pubs on the map. Price coverage varies by place.";
+  "Enter a town name to open its map.";
 
 /** The city guides the list links, so the guides' "Places" crumb lands on them. */
 export const PLACES_CITY_GUIDES_TITLE = "Cheapest pints by city";
@@ -225,7 +225,7 @@ export function placesTownLookupPending(
  * the heading.
  */
 export function placesTownSearchUnavailableLine(): string {
-  return `${TOWN_SEARCH_UNAVAILABLE_LEAD} ${PLACES_SHOW_ALL_LABEL}, or browse the UK map.`;
+  return `${TOWN_SEARCH_UNAVAILABLE_LEAD} ${PLACES_SHOW_ALL_LABEL}, or browse the map.`;
 }
 
 /** The one line a search that matched nothing prints. */

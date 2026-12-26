@@ -1,5 +1,6 @@
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, formatMoneyPence } from "@/lib/formatGbp";
+import { basePubPint } from "@/lib/loggedPints";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
@@ -50,6 +51,10 @@ export function nearestPubPrice(
 
 /** The same figure for a pub that the map has not loaded: its listed pint, else its area estimate. */
 export function unloadedPubPrice(id: string, listedGbp: number | undefined, pub: UkBasePub | undefined): NearestPubPrice | null {
+  if (pub?.currency === "EUR") {
+    const pint = basePubPint(pub);
+    return pint ? { label: formatMoneyPence(pint[0], pub.currency), band: null } : null;
+  }
   if (listedGbp !== undefined) return { label: formatGbp(listedGbp), band: priceBand(listedGbp, priceBandAreaForVenue(id, pub)) };
   const label = priceStandingFigure(priceStandingFor({ estimate: pub?.estimate }));
   return label ? { label, band: null } : null;

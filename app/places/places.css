@@ -54,6 +54,10 @@
   margin-bottom: var(--space-5);
 }
 
+.placesResults {
+  overflow-wrap: anywhere;
+}
+
 .placesSearchLabel {
   color: var(--color-text-soft);
   font-size: var(--text-sm);

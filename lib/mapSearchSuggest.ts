@@ -61,7 +61,7 @@ const SUGGEST_EMPTY_AREA_LIMIT = 5;
 const SUGGEST_PLACE_LIMIT = 6;
 
 /** Visible group head for national place rows in MapSearchSuggest. */
-export const UK_PLACE_SEARCH_GROUP_LABEL = "UK places";
+export const UK_PLACE_SEARCH_GROUP_LABEL = "Towns and areas";
 
 /**
  * When a typed query matches venues, those rows lead the panel, unless the query

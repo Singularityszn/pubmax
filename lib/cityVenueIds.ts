@@ -44,6 +44,11 @@ export function isNationalBaseVenueId(venueId: string): boolean {
   return venueId.startsWith(UK_BASE_ID_PREFIX) || venueId.startsWith(IE_BASE_ID_PREFIX);
 }
 
+/** Strict form for a national map link supplied across a network or sign-in boundary. */
+export function isNationalPubLinkId(id: string): boolean {
+  return /^venue-(?:uk|ie)-[nwr][1-9]\d{0,18}$/.test(id);
+}
+
 export function venueCityPrefix(venueId: string): string | null {
   return CITY_PREFIXED_VENUE_ID_RE.exec(venueId)?.[1] ?? null;
 }

@@ -179,8 +179,6 @@ function CityList({
         </a>
       }
     >
-      <GuideList id="places-guides-title" title={PLACES_CITY_GUIDES_TITLE} guides={cityGuides} />
-
       <section className="placesSection placesUk" aria-labelledby="places-uk-title">
         <h2 id="places-uk-title" className="placesSectionTitle">
           {PLACES_UK_TITLE}
@@ -280,6 +278,7 @@ function CityList({
         ) : null}
       </section>
 
+      <GuideList id="places-guides-title" title={PLACES_CITY_GUIDES_TITLE} guides={cityGuides} />
       <GuideList id="places-towns-title" title={PLACES_TOWN_GUIDES_TITLE} guides={townGuides} />
     </Screen>
   );

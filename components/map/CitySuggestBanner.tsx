@@ -20,7 +20,7 @@ import {
   subscribeMapLocationControl,
 } from "@/lib/mapLocationPrompt";
 import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure, nearMeLocationMessage } from "@/lib/nearMeLocation";
-import { nearMePlace, OUTSIDE_UK_COPY } from "@/lib/nearMePlace";
+import { nearMePlace, OUTSIDE_MAP_COPY } from "@/lib/nearMePlace";
 import { nearestEnabledCity } from "@/lib/nearestCity";
 import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 
@@ -81,8 +81,8 @@ export default function CitySuggestBanner({
           setSuggested(nearestCity);
           return;
         }
-        if (!nearestCity && nearMePlace(location) === "outside-uk") {
-          setProblem(OUTSIDE_UK_COPY);
+        if (!nearestCity && nearMePlace(location) === "outside-map") {
+          setProblem(OUTSIDE_MAP_COPY);
           return;
         }
         setLocatedHere(true);
