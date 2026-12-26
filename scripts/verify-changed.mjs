@@ -111,6 +111,7 @@ export function runtimeImportGraph(files, readText, resolverCandidates) {
 const EVERY_TEST_INPUTS = [
   "vitest.config.mts",
   "vitest.setup.ts",
+  "__tests__/helpers/buildOnce.ts",
   "__tests__/helpers/preparePlacesEnrichment.ts",
   "__tests__/helpers/prepareVenueDetailIndex.ts",
 ];
