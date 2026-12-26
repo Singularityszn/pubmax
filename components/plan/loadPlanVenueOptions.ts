@@ -2,6 +2,7 @@ import type { CityId } from "@/lib/cities";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { planComposerVenueIndexPath } from "@/lib/planDestinationCity";
 import { planVenueOptions } from "@/lib/planVenueOptions";
+import { discardBody } from "@/lib/responseBody";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 
 /** The editor refreshes the local list when the national stops change, never for a title or time edit. */
@@ -23,7 +24,10 @@ export async function loadPlanVenueOptions(cityId: CityId, nationalStops: string
 async function cityVenueOptions(cityId: CityId, signal?: AbortSignal) {
   const path = planComposerVenueIndexPath(cityId);
   const response = await (signal ? fetch(path, { signal }) : fetch(path));
-  if (!response.ok) throw new Error("Could not read the city's pubs");
+  if (!response.ok) {
+    discardBody(response);
+    throw new Error("Could not read the city's pubs");
+  }
   const rows: unknown = await response.json();
   return { venues: planVenueOptions(rows), zones: zonePintIndexFromSlimPayload(rows, new Date().toISOString()) };
 }

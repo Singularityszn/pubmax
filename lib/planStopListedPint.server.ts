@@ -13,6 +13,10 @@ import { lookupCanonicalVenue } from "@/lib/venueIndex";
 /** The listed pint the map prints for one stop's pub. A failed lookup leaves the stop unpriced. */
 async function listedStopPint(venueId: string): Promise<PlanStopListedPint | undefined> {
   try {
+    if (isNationalBaseVenueId(venueId)) {
+      const { pubs } = await readNationalPlanPubs([venueId]);
+      return pubs.get(venueId)?.listedPint;
+    }
     const found = await lookupCanonicalVenue(venueId);
     return found.status === "found" ? listedPintFromRow(found.slimVenue as Record<string, unknown>) : undefined;
   } catch {
@@ -27,13 +31,16 @@ export function planPintReader(drink?: PlanDrink | null) {
   const prices = planBeerEvidence(beer, "london").catch(() => null);
   return async (venueId: string): Promise<PlanStopListedPint | undefined> => {
     const quote = (await prices)?.get(venueId);
-    return quote?.pence && quote.source ? {
-      beerId: beer.id,
-      pence: quote.pence,
-      sourceLabel: quote.source.label,
-      sourceUrl: quote.source.url,
-      observedAt: quote.source.observedAt,
-    } : undefined;
+    if (quote?.pence && quote.source) {
+      return {
+        beerId: beer.id,
+        pence: quote.pence,
+        sourceLabel: quote.source.label,
+        sourceUrl: quote.source.url,
+        observedAt: quote.source.observedAt,
+      };
+    }
+    return isNationalBaseVenueId(venueId) ? listedStopPint(venueId) : undefined;
   };
 }
 

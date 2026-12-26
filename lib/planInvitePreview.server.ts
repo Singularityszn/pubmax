@@ -24,7 +24,7 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[], context?: Plan
     const identity = { venueId: stop.venueId, venueName: stop.venueName, position: stop.position };
     if (isNationalBaseVenueId(stop.venueId)) {
       const pub = pubs.get(stop.venueId);
-      const listedPint = beer ? await readPint(stop.venueId) : pub?.listedPint;
+      const listedPint = beer ? await readPint(stop.venueId) ?? pub?.listedPint : pub?.listedPint;
       return { ...identity, listedPint: listedPint ?? null, imageUrl: null, address: pub?.address || null,
         coordinates: pub?.lng !== undefined && pub.lat !== undefined ? [pub.lng, pub.lat] as [number, number] : null };
     }
