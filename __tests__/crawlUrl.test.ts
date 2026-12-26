@@ -80,6 +80,14 @@ describe("crawlUrl", () => {
       expect(buildCrawlMapHref(["venue-abc", "venue-mcr-def"])).toBeNull();
     });
 
+    it("keeps a mixed map and city route on the city map, regardless of stop order", () => {
+      for (const ids of [["venue-uk-n1", "venue-mcr-abc"], ["venue-mcr-abc", "venue-uk-n1"]]) {
+        const url = new URL(buildCrawlMapHref(ids)!, "http://localhost");
+        expect(url.pathname).toBe("/map/manchester");
+        expect(url.searchParams.get("pubs")).toBe(ids.join(","));
+      }
+    });
+
     it("deep links the whole ordered crawl into build mode", () => {
       const href = buildCrawlMapHref(["venue-abc", "venue-def", "venue-ghi"]);
       expect(href).toMatch(/^\/map\?mode=build&pubs=/);

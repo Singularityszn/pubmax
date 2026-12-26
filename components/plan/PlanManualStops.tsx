@@ -10,6 +10,7 @@ import PlanPubPicker from "@/components/plan/PlanPubPicker";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
 import { trackEvent } from "@/lib/analytics";
 import { CITIES, type CityId } from "@/lib/cities";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { planNightAround, type PlanAreaPricedCounts } from "@/lib/planAreaPubs";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
@@ -159,9 +160,10 @@ export default function PlanManualStops({
     </fieldset>
   ) : null;
 
-  const nightAround = areas && nightPubs.length > 0 && !replacement ? (
+  const hasLocalPubs = areas || (onlyPub && isNationalBaseVenueId(onlyPub.id));
+  const nightAround = hasLocalPubs && nightPubs.length > 0 && !replacement ? (
     <PlanNightAround key="night" first={onlyPub!} pubs={nightPubs} allowPintPrices={allowPintPrices} zoneIndex={prices.zoneIndex} onAdd={addNight} />
   ) : null;
 
-  return phone || (areas && arrivedWithPub) ? <>{route}{nightAround}{pubPicker}{areaPicker}</> : <>{pubPicker}{areaPicker}{route}{nightAround}</>;
+  return phone || (hasLocalPubs && arrivedWithPub) ? <>{route}{nightAround}{pubPicker}{areaPicker}</> : <>{pubPicker}{areaPicker}{route}{nightAround}</>;
 }

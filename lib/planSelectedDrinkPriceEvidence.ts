@@ -1,3 +1,4 @@
+import { formatMoneyPence, currencyForVenueId } from "@/lib/formatGbp";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -48,7 +49,7 @@ export function selectedDrinkReportDate(evidence: SelectedDrinkPriceEvidence): s
   return `Reported ${formatObservedDate(new Date(evidence.reportedAt))}`;
 }
 
-export function selectedDrinkPriceDescription(evidence: SelectedDrinkPriceEvidence | undefined): string | null {
+export function selectedDrinkPriceDescription(evidence: SelectedDrinkPriceEvidence | undefined, venueId = ""): string | null {
   if (!evidence) return null;
-  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}. ${selectedDrinkReportDate(evidence)}.`;
+  return `${categoryLabel(evidence.category)} ${formatMoneyPence(evidence.pence, currencyForVenueId(venueId))}. ${selectedDrinkReportDate(evidence)}.`;
 }

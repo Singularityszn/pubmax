@@ -12,8 +12,9 @@ import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import VibesPoster from "@/components/plan/VibesPoster";
 import { trackEvent } from "@/lib/analytics";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
+import { planCurrency } from "@/lib/planRouteView";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
@@ -25,10 +26,10 @@ import { inviteDetails } from "@/lib/planInviteDetails";
 
 type InviteDetails = ReturnType<typeof inviteDetails>;
 
-function pubsLine(count: number, costPence: number | null, beer?: string): string {
+function pubsLine(count: number, costPence: number | null, currency: PriceCurrency | null, beer?: string): string {
   const pubs = `${count} ${count === 1 ? "pub" : "pubs"}`;
-  if (costPence === null) return pubs;
-  return `${pubs}, ${formatGbp(costPence / 100)} for a pint${beer ? ` of ${beer}` : ""}${count === 1 ? "" : " in each"}`;
+  if (costPence === null || !currency) return pubs;
+  return `${pubs}, ${formatMoneyPence(costPence, currency)} for a pint${beer ? ` of ${beer}` : ""}${count === 1 ? "" : " in each"}`;
 }
 
 export default function PlanInviteCard({ initial, hostHandle, token, hasCover, rsvp }: {
@@ -91,7 +92,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
         pubs={
           <details className="invite__more">
             <summary>
-              <span>{pubsLine(open.length || numbered.length, costPence, selectedPlanBeer(drink)?.label)}</span>
+              <span>{pubsLine(open.length || numbered.length, costPence, planCurrency(open), selectedPlanBeer(drink)?.label)}</span>
               <ChevronDown size={20} aria-hidden="true" />
             </summary>
             <ol className="invite__stops" aria-label="The pubs, in order">

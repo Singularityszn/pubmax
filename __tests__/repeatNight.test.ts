@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { repeatNightPlanBody, repeatNightPub, sameTimeNextWeek } from "@/lib/repeatNight";
+import { repeatNightPlanBody, repeatNightPub, repeatPubArea, sameTimeNextWeek } from "@/lib/repeatNight";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -20,6 +20,10 @@ describe("same time next week", () => {
   it("offers one listed pub and never a crawl or an unplannable pub", () => {
     const alexandra = { venueId: "venue-yhodj6", venueName: "The Alexandra" };
     expect(repeatNightPub([alexandra])?.name).toBe("The Alexandra");
+    const dublin = { venueId: "venue-ie-w294962764", venueName: "The Temple Bar" };
+    expect(repeatNightPub([dublin])?.name).toBe("The Temple Bar");
+    expect(repeatPubArea(dublin.venueId, "Temple Bar, Dublin")).toBe("Temple Bar, Dublin");
+    expect(repeatNightPub([{ ...dublin, venueId: "venue-ie-no-such-id" }])).toBeNull();
     expect(repeatNightPub([alexandra, { venueId: "venue-e7wfn7", venueName: "The Coach & Horses" }])).toBeNull();
     expect(repeatNightPub([{ venueId: "place:1", venueName: "A corner" }])).toBeNull();
   });

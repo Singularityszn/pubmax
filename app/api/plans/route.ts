@@ -205,9 +205,8 @@ async function createClassicPlan(
   const cityId = rawCity ? parseCityId(rawCity) : DEFAULT_CITY_ID;
   if (!cityId) return publicApiError("Choose a listed city.", "CITY_INVALID", 400);
   const submittedStops = Array.isArray(body.stops) ? body.stops : [];
-  // One rule for what a Stop id may be, shared with route replacement: a listed
-  // venue, or a `place:<poi id>` meeting point. Free text resolves to nothing.
-  const resolveStop = await planStopResolver(cityId);
+  const resolveStop = await planStopResolver(cityId, submittedStops).catch(() => null);
+  if (!resolveStop) return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const resolvedStops = submittedStops.map((raw) => resolveStop(raw));
   if (resolvedStops.some((stop) => stop === null)) {
     return publicApiError(closedStopLine(submittedStops) ?? "Choose listed venues.", "PLAN_VENUES_INVALID", 400);

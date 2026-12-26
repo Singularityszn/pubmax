@@ -59,6 +59,8 @@ describe("the proxy rewrite", () => {
 describe("the arrival document metadata", () => {
   it.each([
     ["national browse", { uk: "1" }, "Pubs across the UK and Ireland"],
+    ["a Dublin walk", { mode: "build", pubs: "venue-ie-w294962764,venue-ie-n10013398691" }, "Your pub walk"],
+    ["a shared walk from national browse", { uk: "1", mode: "build", pubs: "venue-ie-w294962764,venue-ie-n10013398691" }, "Your pub walk"],
     ["place arrival", { place: "Sheffield", lat: "53.3800941", lng: "-1.4789213" }, "Sheffield pub map"],
     ["pint share", { sel: "venue-xjf3n0", card: "pint" }, "A pint on the PUBMAXX map"],
     ["curated crawl", { crawl: "victorian-soho", pubs: "venue-a,venue-b" }, "Victorian Soho · London"],

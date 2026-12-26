@@ -194,7 +194,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     if (!memberToken || !isHost || !state || !draft || planEditSaveInFlight(saveLifecycleRef.current)) return;
     const startTime = londonDateTimeInputToIso(draft.startInput);
     if (!startTime) {
-      setNotice("Choose a valid London date and time.");
+      setNotice("Choose a valid date and time for the UK or Ireland.");
       return;
     }
     const attempt = attemptRef.current;
@@ -291,7 +291,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               <label className="planEditModal__field">Crawl name
                 <input disabled={editingDisabled} maxLength={80} required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
               </label>
-              <label className="planEditModal__field">Start time (London)
+              <label className="planEditModal__field">Start time (UK and Ireland)
                 <input disabled={editingDisabled} type="datetime-local" required value={draft.startInput} onChange={(event) => setDraft({ ...draft, startInput: event.target.value })} />
               </label>
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Note for the crew

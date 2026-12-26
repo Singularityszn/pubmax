@@ -117,7 +117,7 @@ export function useMapSession(
   const isLondon = arrival.isLondon;
   const mapDisplayName = resolveMapDisplayName({
     placeName: arrival.placeName,
-    ukNationalBrowse,
+    ukNationalBrowse: arrival.limitedCoverage,
     cityDisplayName: city.displayName,
   });
   const searchParams = useSearchParams();

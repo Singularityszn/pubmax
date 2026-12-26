@@ -2,7 +2,7 @@
 // Pure: which pub, which London time, and the words for both.
 
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
-import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
+import { cityIdFromVenueId, isNationalBaseVenueId, isNationalPubLinkId, venueCityPrefix } from "@/lib/cityVenueIds";
 import { hostOnDatePlanBody } from "@/lib/openCrawl";
 import type { PlanStopDTO } from "@/lib/plan";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso, parseLondonInput } from "@/lib/planIntake";
@@ -16,9 +16,10 @@ export function repeatNightPath(planId: string): string {
   return `/plan/${planId}?again=1`;
 }
 
-/** A pub the Plan store can hold. A national base-layer pub cannot be planned. */
+/** A possible stop ID. The server checks its current listing when the host saves. */
 export function isPlannablePubId(venueId: string): boolean {
-  return /^venue-[a-z0-9-]{1,120}$/.test(venueId) && !isNationalBaseVenueId(venueId)
+  if (isNationalBaseVenueId(venueId)) return isNationalPubLinkId(venueId);
+  return /^venue-[a-z0-9-]{1,120}$/.test(venueId)
     && Boolean(cityIdFromVenueId(venueId) || !venueCityPrefix(venueId));
 }
 
@@ -32,6 +33,7 @@ export function repeatNightPub(stops: readonly Pick<PlanStopDTO, "venueId" | "ve
 
 /** "Islington, London", or the city alone when the index has no borough. */
 export function repeatPubArea(venueId: string, borough: string | null | undefined): string {
+  if (isNationalBaseVenueId(venueId)) return borough?.trim() ?? "";
   const city = getCity(cityIdFromVenueId(venueId) ?? DEFAULT_CITY_ID).displayName;
   const area = borough?.trim();
   return area && area !== city ? `${area}, ${city}` : city;
@@ -100,7 +102,7 @@ export function repeatNightPlanBody(input: {
   if (!body) return null;
   return {
     ...body,
-    cityId: cityIdFromVenueId(input.pub.venueId) ?? DEFAULT_CITY_ID,
+    ...(!isNationalBaseVenueId(input.pub.venueId) ? { cityId: cityIdFromVenueId(input.pub.venueId) ?? DEFAULT_CITY_ID } : {}),
   };
 }
 

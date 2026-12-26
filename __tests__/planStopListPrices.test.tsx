@@ -25,6 +25,19 @@ describe("PlanStopList prices", () => {
     expect(cards()[0]?.textContent).toContain("Wine · Reported 26 September 2026");
   });
 
+  it("uses euros for a listed Irish pint and its total", async () => {
+    const venueId = "venue-ie-w294962764";
+    const venueName = "The Temple Bar";
+    await mount({
+      ownCrawl: true,
+      stops: [{ ...picked, venueId, venueName }],
+      venues: [{ id: venueId, name: venueName, listedPint: { pence: 863, observedAt: null, sourceLabel: null, sourceUrl: null } }],
+    });
+    expect(cards()[0]?.textContent).toContain("€8.63");
+    expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("€8.63");
+    expect(dom.host!.textContent).not.toContain("£");
+  });
+
   it("totals the displayed stops and flags a long walk", async () => {
     await mount({
       ownCrawl: true,

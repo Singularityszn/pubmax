@@ -1,6 +1,8 @@
+import type { PriceCurrency } from "@/lib/formatGbp";
+
 export const GROUP_PREF_MAX_ATMOSPHERE_CHIPS = 1;
 
-export const GROUP_PREF_BUDGET_BANDS = [
+const GROUP_PREF_BUDGET_BANDS = [
   { id: "under6", label: "Under £6", summary: "under £6 pints", rank: 0 },
   { id: "standard", label: "Standard", summary: "standard-price pints", rank: 1 },
   { id: "flexible", label: "Flexible", summary: "flexible budget", rank: 2 },
@@ -124,8 +126,11 @@ function latestMatePrefs(prefs: readonly MatePreference[]): MatePreference[] {
   return [...latest.values()];
 }
 
-function labelForBudget(budgetBand: GroupPrefBudgetBand | null): string | null {
-  return budgetBand ? BUDGET_BY_ID.get(budgetBand)?.summary ?? null : null;
+export function groupBudgetBands(currency: PriceCurrency | null) {
+  if (currency === "GBP") return GROUP_PREF_BUDGET_BANDS;
+  const [low, ...others] = GROUP_PREF_BUDGET_BANDS;
+  const amount = currency === "EUR" ? "€6" : "£6 or €6";
+  return [{ ...low, label: "Under " + amount, summary: "pints under " + amount }, ...others];
 }
 
 function labelForAtmosphere(chip: GroupPrefAtmosphereChip): string {
@@ -149,7 +154,7 @@ function mustHaveLabelsFor(hard: GroupPrefsHardConstraints): string[] {
   ].filter((label): label is string => Boolean(label));
 }
 
-export function overlapGroupPrefs(prefs: readonly MatePreference[]): GroupPrefsOverlap {
+export function overlapGroupPrefs(prefs: readonly MatePreference[], currency: PriceCurrency | null = "GBP"): GroupPrefsOverlap {
   const latest = latestMatePrefs(prefs);
   if (latest.length === 0) {
     return {
@@ -172,8 +177,7 @@ export function overlapGroupPrefs(prefs: readonly MatePreference[]): GroupPrefsO
   const budgetRanks = latest.map((pref) => BUDGET_BY_ID.get(pref.budgetBand)?.rank ?? 0);
   const strictestRank = Math.min(...budgetRanks);
   const loosestRank = Math.max(...budgetRanks);
-  const strictestBudget = GROUP_PREF_BUDGET_BANDS.find((band) => band.rank === strictestRank)?.id ?? null;
-  const budgetLabel = labelForBudget(strictestBudget);
+  const strictest = groupBudgetBands(currency).find((band) => band.rank === strictestRank);
   const zeroProofRequired = latest.some((pref) => pref.zeroProof);
   const accessibilityRequired = latest.some((pref) => pref.accessibilityRequired);
   const weatherShelterRequired = latest.some((pref) => pref.weatherShelterRequired);
@@ -200,8 +204,8 @@ export function overlapGroupPrefs(prefs: readonly MatePreference[]): GroupPrefsO
     : rankedAtmosphere.length > 0 ? rankedAtmosphere[0]![1] / latest.length : 0.5;
   const softScore = Math.max(0, Math.min(100, Math.round(((budgetScore + zeroProofScore + atmosphereScore) / 3) * 100)));
   const hardConstraints: GroupPrefsHardConstraints = {
-    budgetBand: strictestBudget,
-    budgetLabel,
+    budgetBand: strictest?.id ?? null,
+    budgetLabel: strictest?.summary ?? null,
     zeroProofRequired,
     accessibilityRequired,
     weatherShelterRequired,

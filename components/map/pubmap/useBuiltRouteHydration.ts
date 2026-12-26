@@ -8,7 +8,7 @@ import { poundFigureFor } from "@/lib/formatGbp";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { fetchUkBasePubById } from "./useUkBaseStreaming";
+import { fetchUkBasePubById } from "@/lib/ukBasePubById";
 
 async function restoreStop(id: string): Promise<VenueDetailLookupResult> {
   if (!isUkBaseId(id)) return warmVenueDetail(id);

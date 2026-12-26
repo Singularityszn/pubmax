@@ -20,7 +20,7 @@
 //
 // Pure and browser-safe.
 
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatGbp } from "@/lib/formatGbp";
 import { matchingPlanPintPriceEvidence, planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import { planPriceLimits } from "@/lib/planPriceLimits";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -107,6 +107,11 @@ export function planBudgetLedger(
   stops: readonly PlanBudgetLedgerStop[],
   limitPence: number,
 ): PlanBudgetLedger {
+  const limit = formatGbp(limitPence / 100);
+  if (stops.some((stop) => currencyForVenueId(stop.venueId) !== "GBP")) {
+    return { limit, totalPence: null, fits: null, allPintServingsKnown: false,
+      summary: "This budget is in pounds. We can’t check it against prices in euros." };
+  }
   let totalPence: number | null = 0;
   let allPintServingsKnown = stops.length > 0;
   for (const stop of stops) {
@@ -115,7 +120,6 @@ export function planBudgetLedger(
     const evidence = matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence);
     if (evidence?.serving !== "pint") allPintServingsKnown = false;
   }
-  const limit = formatGbp(limitPence / 100);
   const fits = totalPence === null ? null : totalPence <= limitPence;
   const basis = allPintServingsKnown ? "for one pint at each stop" : "in listed prices";
   const summary = totalPence === null
