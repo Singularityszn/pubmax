@@ -28,6 +28,7 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOrigina
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import MessagesLink from "@/components/nav/MessagesLink";
 import NotificationBell from "@/components/nav/NotificationBell";
+import CheapPintPingPrompt from "@/components/pwa/CheapPintPingPrompt";
 import ActivityClient from "@/app/activity/ActivityClient";
 
 let root: Root;
@@ -112,6 +113,29 @@ it.each([
   await act(async () => { pending[1]!(Response.json({ conversations: [{ unread: 4 }] })); });
   await act(async () => { pending[0]!(Response.json({ conversations: [{ unread: 99 }] })); });
   expect(host.querySelector("a")?.getAttribute("aria-label")).toBe("Messages, 4 unread");
+});
+
+it.each([
+  ["activity bell", NotificationBell],
+  ["cheap pint ping", CheapPintPingPrompt],
+] as const)("%s: a new user object with the same id sends no extra read, a new person is read at once", async (_name, component) => {
+  state.fetch.mockImplementation(() => new Promise<Response>(() => undefined));
+  await mount(component);
+  const kenRead = state.fetch.mock.calls[0]![1].signal!;
+  state.auth = { ...state.auth, user: { id: "user-ken" } };
+  await mount(component);
+  expect(state.fetch).toHaveBeenCalledTimes(1);
+  expect(kenRead.aborted).toBe(false);
+
+  state.auth = { ...state.auth, user: { id: "user-bob" } };
+  await mount(component);
+  expect(kenRead.aborted).toBe(true);
+  expect(state.fetch).toHaveBeenCalledTimes(2);
+
+  state.auth = { ...state.auth, user: null };
+  await mount(component);
+  expect(state.fetch.mock.calls[1]![1].signal!.aborted).toBe(true);
+  expect(state.fetch).toHaveBeenCalledTimes(2);
 });
 
 describe("mounted Activity invitation inbox", () => {
