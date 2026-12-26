@@ -12,9 +12,9 @@ const drink: Drink = { id: "soft", name: "Synthetic lemonade", category: "soft-d
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 afterEach(async () => { await act(async () => root?.unmount()); host?.remove(); });
-async function mount(f: FoodItem[], d: Drink[]) {
+async function mount(f: FoodItem[], d: Drink[], currency?: "GBP" | "EUR") {
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
-  await act(async () => root!.render(<MenuBasket venueId="v" food={f} drinks={d} />));
+  await act(async () => root!.render(<MenuBasket venueId="v" food={f} drinks={d} currency={currency} />));
   return host;
 }
 async function addItem(id: string) {
@@ -33,6 +33,13 @@ async function quantity(name: string, value: string) {
 }
 
 describe("menu basket controls", () => {
+  it("keeps an Irish menu's currency when adding drinks", async () => {
+    const h = await mount([], [drink], "EUR");
+    await addItem("drink:soft");
+    await quantity(drink.name, "2");
+    expect(h.querySelector('[role="status"] strong')?.textContent).toBe("€10.00");
+  });
+
   it("waits for every pending quantity before showing a subtotal", async () => {
     const h = await mount([food], [drink]);
     await addItem("food:meal");
