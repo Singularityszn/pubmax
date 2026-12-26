@@ -17,9 +17,12 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (category === "beer" && (servingSize === "Schooner" || servingSize === "Stein")) return true;
   if (servingSize === "Prepackaged") return isTapBoardCategory(category);
   if (category === "wine") return servingSize === "Glass" || servingSize === "Bottle";
+  if (servingSize === "Can") return category === "soft-drink" || isTapBoardCategory(category);
+  // A cider pack may have the same volume as a pint. It stays off the beer map.
+  if (servingSize === "568ml") return category === "other";
   if (category === "soft-drink") {
-    return servingSize === "Glass" || servingSize === "Large" || servingSize === "25ml" ||
-      servingSize === "330ml" || servingSize === "Can";
+    return servingSize === "Glass" || servingSize === "Large" ||
+      (typeof servingSize === "string" && /^(?:(?:25|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize));
   }
   return isTapBoardCategory(category) && typeof servingSize === "string" && !isPintServingField(servingSize) &&
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);

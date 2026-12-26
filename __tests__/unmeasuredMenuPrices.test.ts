@@ -173,3 +173,29 @@ it("keeps prepackaged drinks and 25ml cordials on menus without treating them as
   expect(namedBundleMenuUpdates(rows)).toEqual([]);
   expect(parseUkPriceBundleRows([{ ...beer, category: "wine" }, { ...cordial, category: "wine" }])).toEqual([]);
 });
+
+it("keeps cans, measured cider and soft drink packs out of standard pours", () => {
+  const can = { ...first, category: "beer", drinkLabel: "Camden Hells Lager", priceGbp: 6, priceColumn: undefined, servingSize: "Can" };
+  const cider = { ...can, category: "other", drinkLabel: "Magners", servingSize: "568ml", priceGbp: 4.25 };
+  const sizes = ["250ml", "300ml", "330ml", "500ml", "1.5L", "1.75L", "2L"];
+  const soft = sizes.map((servingSize) => ({ ...can, category: "soft-drink", drinkLabel: "Cola", servingSize }));
+  const rows = parseUkPriceBundleRows([can, cider, ...soft]);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.servingSize)).toEqual(["Can", "568ml", ...sizes]);
+  expect(rows.filter(isRecordedPintPrice)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "soft-drink").listed).toBeNull();
+  expect(parseUkPriceBundleRows([
+    { ...can, servingSize: "568ml" }, { ...can, category: "wine" },
+    { ...cider, servingSize: "Pint" }, { ...soft[0], servingSize: "2L for £5" },
+  ])).toEqual([]);
+});
+
+it("shows named coffee drinks without counting the liqueur or dessert versions as coffee", () => {
+  const names = ["Regular Coffee", "Iced cappucino", "Ferrero Rocher latte", "Pistachio latte", "Iced pistachio latte", "Turmeric Latte"];
+  const rows = parseUkPriceBundleRows([...names, "Irish Coffee", "Pistachio latte cake", "Cointreau Coffee"].map((drinkLabel) => ({
+    ...first, category: "coffee", drinkLabel, priceGbp: 4, servingSize: "Not stated", priceColumn: undefined,
+  })));
+  expect(rows).toHaveLength(names.length + 3);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.drinkName)).toEqual(names);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+});

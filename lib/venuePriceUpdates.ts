@@ -179,6 +179,7 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:regular coffee|iced cappucino|(?:ferrero rocher|(?:iced )?pistachio|turmeric) latte)$/i.test(name)) return true;
   if (/^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i.test(name)) return true;
   if (/^(?:canton blend filter|milky|fresh ground|fresh brewed|expresso) coffee$/i.test(name)) return true;
   if (/^(?:(?:large|regular|gingerbread|flavoured|lavender) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i.test(name)) return true;
