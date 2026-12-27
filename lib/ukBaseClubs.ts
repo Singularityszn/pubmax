@@ -1,3 +1,4 @@
+import { akademia, akademiaServing } from "@/lib/akademiaClubMenu";
 import { holborn, holbornServing } from "@/lib/holbornClubMenu";
 import { regionalClubMenus, regionalClubServing } from "@/lib/regionalClubMenus";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -52,7 +53,25 @@ export const cruz = {
   sourceWebsite: null, website: "https://www.cruz101.com/", checkedAt: "2026-12-27T06:44:26.813Z",
 } as const;
 
-export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz] as const;
+// Neither map record supplied a website. The operator must name the same branch.
+export const axm = {
+  id: "venue-uk-n5318342497", osmId: "node/5318342497", name: "AXM",
+  address: "90, Glassford Street, Glasgow, G1 1UR", shortAddress: "90 Glassford Street, G1\u00a01UR",
+  city: "Glasgow", postcode: "G1 1UR", lat: 55.8595223, lng: -4.2484725,
+  sourceWebsite: null, website: "https://axmclubglasgow.com/axm/", checkedAt: "2026-12-27T08:55:32.432Z",
+} as const;
+
+export const tropicana = {
+  id: "venue-uk-n9209792498", osmId: "node/9209792498",
+  name: "Club Tropicana Aberdeen", sourceName: "Club Tropicana",
+  address: "70, Chapel Street, Aberdeen, AB10 1SN", shortAddress: "70 Chapel Street, AB10\u00a01SN",
+  city: "Aberdeen", postcode: "AB10 1SN", lat: 57.1455805, lng: -2.1097788,
+  sourceWebsite: null, website: "https://tropicanaaberdeen.co.uk/", checkedAt: "2026-12-27T08:55:35.105Z",
+} as const;
+
+export const reviewedClubs = [
+  musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz, axm, tropicana, akademia,
+] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
 
@@ -87,6 +106,7 @@ export function isClubMenuPrice(row: Record<string, unknown>): boolean {
       row.menuOnly !== true || row.priceColumn !== undefined) return false;
   const size = row.servingSize;
   if (club === holborn) return holbornServing(row);
+  if (club === akademia) return akademiaServing(row);
   if ("edition" in club) return regionalClubServing(club, row);
   if (club === roxy) return roxyServing(row.category, size);
   if (club !== musicHall) return false;
