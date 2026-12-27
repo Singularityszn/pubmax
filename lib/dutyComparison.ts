@@ -2,7 +2,8 @@ import { DUTY_CENSUS_RISES_AT, DUTY_CENSUS_STARTS_AT, isPublicCensusPrice } from
 import { drinkAgreementKey } from "@/lib/pintDropAgreement";
 import type { PintDrop } from "@/lib/pintDropShared";
 import { comparisonDrinkKey } from "@/lib/priceHistory";
-import { isDatedPriceLog, reportedServing } from "@/lib/thenVsNow";
+import { isDatedPriceLog } from "@/lib/pintDropPrice";
+import { reportedServing } from "@/lib/thenVsNow";
 
 export type DutyComparisonDrop = Pick<PintDrop,
   "id" | "venueId" | "drink" | "measure" | "measureLabel" | "priceGbp" | "createdAt" |
