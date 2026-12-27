@@ -16,6 +16,8 @@ import { storedVenueIds } from "@/lib/venueAliases";
 
 /** Newest lines one read holds: about three years of a weekly invoice. */
 const LINES_MAX = 3000;
+/** PostgREST answers at most this many rows, whatever limit a query asks for. */
+const LINES_PAGE = 1000;
 
 type PubCosts = { lines: CostLine[]; links: DrinkCostLink[]; draughtLossPercent: number };
 
@@ -80,6 +82,17 @@ function done({ error }: { error: { message: string } | null }): void {
   if (error) throw new Error(error.message);
 }
 
+async function newestLines(ids: readonly string[]) {
+  const found = [];
+  for (let from = 0; from < LINES_MAX; from += LINES_PAGE) {
+    const page = rows(await whereVenueIdIn(admin().from("pub_cost_lines").select("id,supplier,product,pack,quantity,cost_pence,invoice_date"), ids)
+      .order("invoice_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, from + LINES_PAGE - 1));
+    found.push(...page);
+    if (page.length < LINES_PAGE) break;
+  }
+  return found;
+}
+
 const durableStore: PubCostsStore = {
   async read(venueId) {
     const ids = await storedVenueIds(venueId);
@@ -87,15 +100,14 @@ const durableStore: PubCostsStore = {
     const currentFirst = <R extends { venue_id: string }>(found: R[]) =>
       [...found].sort((a, b) => ids.indexOf(a.venue_id) - ids.indexOf(b.venue_id));
     const [lines, links, settings] = await Promise.all([
-      whereVenueIdIn(admin().from("pub_cost_lines").select("id,supplier,product,pack,quantity,cost_pence,invoice_date"), ids)
-        .order("invoice_date", { ascending: false }).order("created_at", { ascending: false }).limit(LINES_MAX),
+      newestLines(ids),
       whereVenueIdIn(admin().from("pub_drink_costs").select("venue_id,field,product_key"), ids),
       whereVenueIdIn(admin().from("pub_cost_settings").select("venue_id,draught_loss_percent"), ids),
     ]);
     const linked = new Map<string, string>();
     for (const row of currentFirst(rows(links))) if (!linked.has(row.field)) linked.set(row.field, row.product_key);
     return {
-      lines: rows(lines).map((row) => ({
+      lines: lines.map((row) => ({
         id: row.id, supplier: row.supplier, product: row.product, pack: row.pack,
         quantity: row.quantity, costPence: row.cost_pence, invoiceDate: row.invoice_date,
       })),
