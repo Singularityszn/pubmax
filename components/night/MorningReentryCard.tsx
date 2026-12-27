@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BookOpen, Sunrise, UsersRound, X } from "lucide-react";
 
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { trackEvent } from "@/lib/analytics";
 import {
   nextNightCommittedProps,
@@ -65,6 +66,7 @@ export default function MorningReentryCard() {
   }, [night]);
 
   if (!night || dismissed) return null;
+  const sameCrew = crew?.sourcePlanId === night.planId && crew.names.length >= 2;
 
   return (
     <section className="morningCard" role="dialog" aria-modal="false" aria-label="Last night's kept">
@@ -97,22 +99,18 @@ export default function MorningReentryCard() {
           <BookOpen size={16} aria-hidden="true" />
           Open your recap
         </Link>
-        {crew && crew.names.length >= 2 ? (
-          <Link
-            className="morningCard__link morningCard__link--secondary"
-            href="/plan"
-            onClick={() => {
-              trackEvent(
-                "next_night_committed",
-                nextNightCommittedProps("completed_plan", crew),
-              );
-              setDismissed(true);
-            }}
-          >
-            <UsersRound size={16} aria-hidden="true" />
-            Plan another night with them
-          </Link>
-        ) : null}
+        <Link
+          className="morningCard__link morningCard__link--secondary"
+          href={sameCrew ? "/plan" : PLAN_MANUAL_ENTRY_HREF}
+          prefetch={false}
+          onClick={() => {
+            if (sameCrew) trackEvent("next_night_committed", nextNightCommittedProps("completed_plan", crew));
+            setDismissed(true);
+          }}
+        >
+          <UsersRound size={16} aria-hidden="true" />
+          {sameCrew ? "Plan another night with them" : "Plan another night"}
+        </Link>
       </div>
     </section>
   );
