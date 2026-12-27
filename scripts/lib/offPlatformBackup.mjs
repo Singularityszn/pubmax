@@ -424,7 +424,7 @@ export function safeObjectPath(root, objectPath) {
 export function verifyBackupDump(file, env) {
   const listing = spawnSync("pg_restore", ["--list", file], { encoding: "utf8", env });
   const tables = listing.status === 0
-    ? listing.stdout.split("\n").filter(line => !line.startsWith(";") && /\bTABLE DATA /.test(line)).length
+    ? listing.stdout.split("\n").filter((line) => /^\d+;\s+\d+\s+\d+\s+TABLE DATA\s/.test(line)).length
     : 0;
   if (!tables) throw new Error("The dump did not verify: pg_restore --list found no table data.");
   const read = spawnSync("pg_restore", ["--file=-", file], { env, stdio: "ignore" });

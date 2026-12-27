@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cliLoginConfig, cliReadOnlyPgEnv, pgDumpArgs, verifyBackupDump, pgEnvFromUrl } from "./lib/offPlatformBackup.mjs";
+import { cliLoginConfig, cliReadOnlyPgEnv, pgDumpArgs, pgEnvFromUrl, verifyBackupDump } from "./lib/offPlatformBackup.mjs";
 import { BACKUP_ROOT, backupTimestamp, keptBackups, writeParts } from "./lib/recoveryRepoBackup.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

@@ -268,7 +268,7 @@ const failures = JSON.parse(process.env.PUBMAX_FAKE_DUMP_FAILURES || "[]");
 if (calls < failures.length) { process.stderr.write(failures[calls]); process.exit(1); }
 fs.writeFileSync(args[args.indexOf("--file") + 1], "fixture-dump");
 `, { mode: 0o700 });
-    writeFileSync(path.join(bin, "pg_restore"), "#!/usr/bin/env node\nconsole.log('TABLE DATA public profiles');\n", { mode: 0o700 });
+    writeFileSync(path.join(bin, "pg_restore"), "#!/usr/bin/env node\nconsole.log('3815; 0 16384 TABLE DATA public profiles postgres');\n", { mode: 0o700 });
     server = createServer(async (request, response) => {
       let body = "";
       for await (const chunk of request) body += chunk;

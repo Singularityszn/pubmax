@@ -31,12 +31,13 @@ import {
   listBucketObjects,
   MAX_RETENTION_WEEKS,
   objectNeedsDownload,
-  pgDumpArgs, verifyBackupDump,
+  pgDumpArgs,
   pgEnvFromUrl,
   pruneBackupCopy,
   PRUNE_AFTER_WEEKS,
   safeObjectPath,
   settleInterruptedCommit,
+  verifyBackupDump,
 } from "./lib/offPlatformBackup.mjs";
 
 const dryRun = process.argv.includes("--dry-run");
