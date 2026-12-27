@@ -214,3 +214,13 @@ F2 from the launch kit, section 0.
 - Weather (4) is opportunistic: post it on the first proper beer-garden day.
 - The street video (11) runs three times on launch day, 17 November 2026, then
   once a week while people still stop to answer.
+
+## Prepare this week's neighbourhood post
+
+1. Run `npm run growth:area -- camden` from the repo root. Rotate through `piccadilly-soho`, `shoreditch`, `clapham` and `islington` on later weeks.
+2. Check the named branch and drink against the linked guide on a phone. Keep the observation date in the video and caption. Skip the post if the price or branch no longer matches.
+3. Record the reveal vertically for Instagram or TikTok. Ask permission before filming people. Keep the price and date in the same frame.
+4. Use the discussion draft only where community rules allow it. Keep the founder disclosure. The captain chooses where to post.
+5. Compare saves and replies after seven days. Check guide taps separately. A guide visit cannot prove which post brought someone in.
+
+The command reads the local guide data and prints drafts. It never posts. If a guide lacks a dated first listing, choose another area.
