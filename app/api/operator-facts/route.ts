@@ -1,7 +1,8 @@
 // What a pub has said about itself, as published by a moderator's acceptance
 // of a verified operator's proposal (launch plan 1 Nov 2026, section 7 item 1).
 //
-//   GET ?venueId=<id>  -> 200 { status, facts }
+//   GET ?venueId=<id>       -> 200 { status, facts }
+//   GET ?day=<YYYY-MM-DD>   -> 200 { status, deals }: every pub's deal dated for one day this week, for Tonight
 //
 // ONLY PUBLISHED FACTS LEAVE. A pending or declined proposal has no fact, and
 // a decline after an accept withdraws it (lib/operatorFactsStore.ts). The read
@@ -12,22 +13,44 @@
 // Operator-fact separation follows
 // docs/rules/lib-venues-areas-listings-and-nights.md.
 //
-// A read is not a write, so no rate limit is spent here, and nothing is cached
-// so a withdrawal is gone on the next open. A store that cannot answer says
-// `degraded` with no facts, never an empty pub.
+// Nothing is cached, so a withdrawal is gone on the next open. A store that
+// cannot answer says `degraded` with no facts, never an empty pub. One pub's
+// read spends no rate limit. The day read looks up many pubs, so it does.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
+import { deriveCommunityPriceActor } from "@/lib/communityPriceActor";
 import { toPublicOperatorFact, venueSheetOperatorFacts } from "@/lib/operatorFacts";
 import { operatorFactsStore } from "@/lib/operatorFactsStore";
+import { offerDays } from "@/lib/operatorOffers";
+import { isLimited } from "@/lib/pintDrops";
+import { readPubDayDeals } from "@/lib/pubDayDeals.server";
 import { resolveCanonicalVenueId } from "@/lib/venueAliases";
 
 export const runtime = "nodejs";
 
 const VENUE_ID_MAX = 120;
 
+async function dayDeals(request: Request, day: string): Promise<Response> {
+  if (!offerDays(Date.now()).includes(day)) {
+    return publicApiError("Choose a day this week.", "INVALID_REQUEST", 400);
+  }
+  try {
+    const key = "pub-day-deals:" + (deriveCommunityPriceActor(request) ?? "anon");
+    if (await isLimited(key, key, 60, 60_000, { read: true })) {
+      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    }
+    return jsonNoStore(await readPubDayDeals(day), { status: 200 });
+  } catch {
+    return jsonNoStore({ status: "degraded", deals: [] }, { status: 200 });
+  }
+}
+
 export async function GET(request: Request): Promise<Response> {
-  const rawVenue = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
+  const params = new URL(request.url).searchParams;
+  const day = params.get("day");
+  if (day !== null) return dayDeals(request, day);
+  const rawVenue = params.get("venueId")?.trim() ?? "";
   if (!rawVenue || rawVenue.length > VENUE_ID_MAX) {
     return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
   }
