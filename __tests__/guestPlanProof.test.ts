@@ -133,6 +133,13 @@ describe("a guest's Plan in this tab", () => {
     expect([local.getItem("pubmax:plan-route-draft:v2"), session.getItem("pubmax:plan-draft:v2")]).toEqual(["guest route", "guest request"]);
   });
 
+  it("keeps the guest in Plan if storage silently drops the sign-in handoff", () => {
+    const session = sweepableStorage({ "pubmax:plan-draft:v2": "current draft" });
+    const storage = { ...session, setItem: () => undefined };
+    expect(preparePlanActionReturn(sweepableStorage(), storage, new URL("https://pubmaxxing.com/plan?build=1"))).toBeNull();
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("current draft");
+  });
+
   describe("made by a visitor after the owner's session ended by itself", () => {
     const REQUEST = "pubmax:plan-draft:v2";
     const PRICE = "pubmax_pint_drop_draft:pub-1";

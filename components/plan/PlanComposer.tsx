@@ -2452,7 +2452,9 @@ function PlanComposerForm({
   const stopCountError = !ownCrawl && nightContext && !matchingAnchorOnlyPlan
     ? planStopCountLockError(nightContext.stopCount, completeStops.length)
     : null;
+  const guestDraftAtRisk = !user && draftSaveFailure !== null;
   const canLockPlan =
+    !guestDraftAtRisk &&
     composerVisible &&
     !submitting &&
     !sorting &&
@@ -2462,7 +2464,7 @@ function PlanComposerForm({
     distinctStops &&
     stopCountError === null;
 
-  const lockHint = planLockHint({
+  const lockHint = guestDraftAtRisk ? "Keep this page open. Your browser could not keep this Plan for sign-in." : planLockHint({
     validation: lockValidation,
     busy: submitting || sorting,
     distinctStops,
@@ -3480,6 +3482,7 @@ function PlanComposerForm({
   }
 
   async function lockPlan(resumed = false) {
+    if (guestDraftAtRisk) return;
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
