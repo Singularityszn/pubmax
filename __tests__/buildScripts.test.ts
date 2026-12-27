@@ -128,7 +128,11 @@ describe("build scripts", () => {
     expect(configured.at(-1)).toBe("scripts/build_discover_board.mjs");
     // What the Social price pack is checked against on each visit, as the data modules read it.
     const read = [
-      'const { loadBoardModules } = await import("./scripts/build_discover_board.mjs");',
+      'const { loadBoardModules, main } = await import("./scripts/build_discover_board.mjs");',
+      // The build itself must load no module: its first act is the first step of the modules it is given.
+      'const firstStep = new Error("first step");',
+      "const given = Array(32).fill({ buildHuntBundleLane: () => { throw firstStep; } });",
+      "await main(given).catch((error) => { if (error !== firstStep) throw error; });",
       "await loadBoardModules();",
       'const { MAP_DATA_REVISION } = await import("./lib/mapDataRevision.ts");',
       "process.stdout.write(MAP_DATA_REVISION);",

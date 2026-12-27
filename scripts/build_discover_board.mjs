@@ -28,7 +28,8 @@ export async function loadBoardModules() {
   ]);
 }
 
-async function main() {
+/** `modules` is the result of `loadBoardModules`. This function loads no module of its own. */
+export async function main(modules) {
   const [
     { buildAboutPack },
     { buildHuntBundleLane },
@@ -45,7 +46,7 @@ async function main() {
     { tonightCheapPints },
     { countUkPrices },
     { getPricedVenues },
-  ] = await loadBoardModules();
+  ] = modules;
   // First, because the rankings below read the hunt.
   const lane = await buildHuntBundleLane();
   if (lane.pints.length === 0 || lane.unavailableCities.length > 0) {
@@ -101,5 +102,5 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await main();
+  await main(await loadBoardModules());
 }
