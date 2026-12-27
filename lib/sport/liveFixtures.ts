@@ -200,10 +200,7 @@ async function fetchFootballDataFixtures(opts: LaneOpts, key: string): Promise<S
 
 export async function fetchLiveSportFixtures(opts: FetchLiveSportFixturesOpts): Promise<SportFixture[]> {
   const footballKey = readEnvKey("FOOTBALL_DATA_API_KEY");
-  if (!footballKey) {
-    console.warn("[sport] FOOTBALL_DATA_API_KEY is not set; no football fixtures are listed.");
-    return [];
-  }
+  if (!footballKey) return [];
   return fetchFootballDataFixtures({
     ...opts,
     startMs: opts.now - POINT_ROW_GRACE_MS.sport,
