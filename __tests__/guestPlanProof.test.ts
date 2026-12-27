@@ -10,7 +10,7 @@ import {
   setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
-import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { guestPlanIsSomebodyElses, guestProvedToBe, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { guestPlanFromLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { ownerPlansToChoose, PLAN_OWNER_HOLD_KEY } from "@/lib/planOwnerHold";
@@ -465,5 +465,43 @@ describe("a guest's Plan in this tab", () => {
       for (const tab of [other, session]) bindDeviceAccountOwner(which === "a reset from before this request" ? "user-a" : "user-b", local, tab);
       expect([other.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([null, null, null]);
     });
+  });
+});
+
+describe("the open price form of a guest", () => {
+  const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
+  const hour = 60 * 60_000;
+  type Store = ReturnType<typeof sweepableStorage>;
+  function guestTab(deviceOwner?: string) {
+    const local = sweepableStorage(deviceOwner ? { [DEVICE_ACCOUNT_OWNER_KEY]: deviceOwner } : {});
+    const session = sweepableStorage();
+    markGuestTab(local, session);
+    return { local, session };
+  }
+
+  it.each<[string, (local: Store, session: Store) => void]>([
+    ["signed in from this tab", (_, session) => noteTabSignIn(session, token("user-a"))],
+    ["opened the link that this tab asked for", (local, session) => {
+      noteTabAttempt(session, "link", Date.now() + hour, "address");
+      noteLinkSignIn(local, "link", token("user-a"), "address");
+    }],
+  ])("stays for the account that %s", (_, prove) => {
+    const { local, session } = guestTab();
+    prove(local, session);
+    expect(guestProvedToBe(local, session, "user-a")).toBe(true);
+  });
+
+  // The stored draft stays in each of these. The form on the screen may be a visitor's typing, so it does not.
+  it.each<[string, string | undefined, (local: Store, session: Store) => void]>([
+    ["is the device's owner and signs in from another tab", "user-a", () => {}],
+    ["saved a new password after this tab asked for a link to the address", undefined, (local, session) => {
+      noteTabAttempt(session, "link", Date.now() + hour, "address");
+      noteLinkSignIn(local, "address", token("user-a"), "address");
+    }],
+  ])("is reset for the account that %s", (_, deviceOwner, arrive) => {
+    const { local, session } = guestTab(deviceOwner);
+    arrive(local, session);
+    expect(guestPlanIsSomebodyElses(local, session, "user-a")).toBe(false);
+    expect(guestProvedToBe(local, session, "user-a")).toBe(false);
   });
 });
