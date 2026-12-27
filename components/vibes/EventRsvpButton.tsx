@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { useEventRsvp } from "@/components/vibes/useEventRsvp";
+import ListingNight from "@/components/vibes/ListingNight";
 import { listingReplyLine, type ListingOccurrence } from "@/lib/listingRsvp";
 import "./event-rsvp.css";
 
@@ -39,6 +40,7 @@ export function EventRsvpButton({ occurrence, onSignIn }: { occurrence: ListingO
       {replyLine ? <p aria-live="polite">{replyLine}</p> : null}
       <p id={scopeId}>Your event reply doesn’t reserve a place or change your Plan reply.</p>
       {state.phase === "failed" ? <p role="alert">{state.message}</p> : null}
+      {viewer.signedIn && signedIn ? <ListingNight occurrence={occurrence} /> : null}
     </div>
   );
 }
