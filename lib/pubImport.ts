@@ -43,7 +43,7 @@ const FIELDS = {
 export type ImportKind = keyof typeof FIELDS;
 export const IMPORT_KINDS = Object.keys(FIELDS) as ImportKind[];
 /** The column each field is read from, counted from 0, or null when the sheet has none. */
-export type ImportMapping = Record<string, number | null>;
+type ImportMapping = Record<string, number | null>;
 export type ImportProblem = { row: number; name: string; reason: string };
 export type StockImportLine = StockLineInput & { countTenths: number | null };
 export type SheetRead<Line> = {

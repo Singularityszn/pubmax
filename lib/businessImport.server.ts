@@ -18,7 +18,7 @@ import { pubStockStore } from "@/lib/pubStockStore";
 /** Counts saved together, so a full list takes a few round trips. */
 const COUNTS_AT_ONCE = 10;
 
-export type ImportSaved = { added: number; alreadyThere: number; refused: number };
+type ImportSaved = { added: number; alreadyThere: number; refused: number };
 export type BusinessImport = SheetRead<StockImportLine | CostLineInput> & { kind: ImportKind; saved: ImportSaved | null };
 export type ImportRefusal = "too_many_rows" | "nothing_to_save" | "cost_list_full";
 
