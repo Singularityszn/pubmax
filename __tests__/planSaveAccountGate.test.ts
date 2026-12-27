@@ -19,7 +19,7 @@ import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
 import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
 import { GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlan";
-import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+import { PLAN_HTTP_ONLY_SESSION, PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanHostUserId, planStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
@@ -150,7 +150,13 @@ it("lets only the browser that saved a Plan with no account change it", async ()
   // Another browser knows the Plan, and even the request key, and still holds no seat.
   const other = await guestSave("", key);
   expect(other.id).not.toBe(saved.id);
-  const strangers: Array<Record<string, string>> = [{}, { cookie: other.cookie }, { authorization: `Bearer ${key}` }];
+  const strangers: Array<Record<string, string>> = [
+    {},
+    { cookie: other.cookie },
+    { authorization: `Bearer ${key}` },
+    { [PLAN_SEAT_HEADER]: key },
+    { [PLAN_SEAT_HEADER]: PLAN_HTTP_ONLY_SESSION, cookie: other.cookie },
+  ];
   for (const headers of strangers) {
     expect((await cancel(saved.id, headers)).ok).toBe(false);
   }
