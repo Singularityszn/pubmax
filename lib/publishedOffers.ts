@@ -6,6 +6,7 @@ import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { pubAndBarSpecials } from "@/lib/pubAndBarSpecials";
+import { weeklyPubOffers } from "@/lib/weeklyPubOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
 import { weekdayAndDailyOffers } from "@/lib/weekdayAndDailyOffers";
 import { winterBranchOffers } from "@/lib/winterBranchOffers";
@@ -396,6 +397,7 @@ const publishedSchedules: PubOffer[] = [
   ...regionalMenuOffers,
   ...weekdayAndDailyOffers,
   ...pubAndBarSpecials,
+  ...weeklyPubOffers,
   ...winterDayOffers,
   ...winterNorthWestOffers,
   ...winterYorkshireOffers,
