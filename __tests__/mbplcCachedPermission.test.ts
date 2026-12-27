@@ -26,7 +26,10 @@ function write(root: string, path: string, source: string) {
   writeFileSync(target, source);
 }
 
-function makeFixture() {
+// The pub that states the Nicholson's page as its own website. At 51.5 it is the
+// fixture venue; further north it is another pub's menu. `null` is a page that
+// no pub states.
+function makeFixture({ ownerLat = 51.5 }: { ownerLat?: number | null } = {}) {
   const root = mkdtempSync(join(tmpdir(), "pubmax-mbplc-cache-"));
   temporaryRoots.push(root);
   mkdirSync(join(root, "scripts", "lib"), { recursive: true });
@@ -50,6 +53,38 @@ function makeFixture() {
   copyFileSync(
     join(process.cwd(), "scripts/lib/venueMatch.mjs"),
     join(root, "scripts/lib/venueMatch.mjs"),
+  );
+  for (const path of [
+    "scripts/lib/menuPageOwners.mjs",
+    "scripts/lib/geo.mjs",
+    "scripts/lib/venueCanonicalization.mjs",
+    "scripts/lib/verifiedVenueLocations.mjs",
+    "lib/greatCircle.mjs",
+    "lib/reviewedSeparatePubs.json",
+    "lib/reviewedSeparatePubs.mjs",
+    "lib/venueAliasesFile.mjs",
+    "lib/venueOperatorSuffix.mjs",
+  ]) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    copyFileSync(join(process.cwd(), path), join(root, path));
+  }
+  write(
+    root,
+    "data/osm/uk/uk_osm_pubs.json",
+    `${JSON.stringify({
+      pubs:
+        ownerLat === null
+          ? []
+          : [
+              {
+                osmId: "node/1",
+                name: "Cached Nicholson",
+                lat: ownerLat,
+                lng: -0.1,
+                website: REQUESTED_URL.replace(/\/drinks$/, ""),
+              },
+            ],
+    })}\n`,
   );
   write(
     root,
@@ -217,6 +252,29 @@ describe("legacy Nicholson cache permission", () => {
     expect(refreshed).toEqual([
       expect.objectContaining({ source: expect.objectContaining({ url: FINAL_URL }) }),
     ]);
+  });
+
+  it.each([
+    { ownerLat: 51.6, why: "belongs to a pub of the same name elsewhere", log: "WRONG_PUB" },
+    { ownerLat: null, why: "is stated by no pub, so only the name matches", log: "NO_OWNER" },
+  ])("refuses a menu that $why, and its published rows go", ({ ownerLat, log }) => {
+    const root = makeFixture({ ownerLat });
+    const script = join(root, "scripts/firecrawl_mbplc_prices.mjs");
+    const run = spawnSync(process.execPath, [script, "--limit", "1"], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, TEST_SOURCE_ALLOWED: "1", TEST_ROBOTS_ALLOWED: "1" },
+    });
+
+    expect(run.status, run.stderr).toBe(0);
+    const latest = JSON.parse(
+      readFileSync(join(root, "public/data/drink_price_updates/latest.json"), "utf8"),
+    );
+    expect(latest.updates).toEqual([
+      expect.objectContaining({ venueKey: "other-pub|london", drinkName: "Other Lager" }),
+    ]);
+    expect(run.stderr).toContain(log);
+    expect(run.stdout).toContain("wrongPub=1");
   });
 
   it("purges existing publisher rows when the resolved cache landing is refused", () => {

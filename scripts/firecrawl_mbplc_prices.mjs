@@ -34,6 +34,7 @@ import {
   writeMenuPageCache,
 } from "./lib/harvestMenuCache.mjs";
 import { mapMbplcSectionToCategory } from "./lib/menuSectionCategory.mjs";
+import { menuOwnerVerdict, readMenuPageOwners } from "./lib/menuPageOwners.mjs";
 import { isHarvestableChainMenuUrl } from "../lib/harvest/sourcePolicy.ts";
 import { createRobotsChecker } from "../lib/harvest/robots.ts";
 
@@ -210,6 +211,8 @@ function hintsFromNicholsonsSlug(slug) {
   return [...new Set(chunks)].slice(0, 6);
 }
 
+// A name or a slug is not a location. main() keeps a key only when a pub that
+// states the page as its own website stands beside that venue.
 function resolveNicholsonsVenueKey(url, markdown, indexes) {
   const pubName = pubNameFromMbplcMarkdown(markdown);
   const byName = resolveVenueKeyFromPubName(pubName, indexes);
@@ -246,7 +249,7 @@ function isNicholsonsOwnedUpdate(update) {
   }
 }
 
-async function retainPermittedExistingUpdates(existing, robotsChecker) {
+async function retainPermittedExistingUpdates(existing, robotsChecker, owners) {
   const decisions = new Map();
   const retained = [];
   for (const update of existing) {
@@ -255,6 +258,7 @@ async function retainPermittedExistingUpdates(existing, robotsChecker) {
       continue;
     }
     const url = update?.source?.url;
+    if (menuOwnerVerdict(url, update.venueKey, owners).verdict !== "same-pub") continue;
     if (!decisions.has(url)) {
       decisions.set(
         url,
@@ -340,7 +344,8 @@ async function main() {
 
   const dataset = JSON.parse(readFileSync(DATASET_PATH, "utf8"));
   const indexes = buildVenueIndexes(dataset);
-  const existing = await retainPermittedExistingUpdates(previous.updates, robotsChecker);
+  const owners = readMenuPageOwners(ROOT);
+  const existing = await retainPermittedExistingUpdates(previous.updates, robotsChecker, owners);
 
   const updates = [];
   const refusedVenueKeys = new Set();
@@ -348,12 +353,31 @@ async function main() {
   let scraped = 0;
   let matched = 0;
   let unmatched = 0;
-
+  let wrongPub = 0;
   let refused = 0;
+  const reportWrongPub = (pageUrl, venueKey, owner) => {
+    wrongPub += 1;
+    const venue = `${venueKey.slice(0, 45)}…`;
+    console.warn(
+      owner.verdict === "other-pub"
+        ? `WRONG_PUB ${pageUrl} belongs to ${owner.owner.name}, ${owner.metres} m from ${venue}`
+        : `NO_OWNER ${pageUrl}: no pub states this page as its website, so ${venue} is a match by name alone`,
+    );
+  };
   for (const url of urls) {
     const slug = slugFromMbplcDrinksUrl(url) ?? "unknown";
     const cachePath = join(MENU_CACHE, `${slug}.md`);
     const targetVenueKey = resolveNicholsonsVenueKey(url, "", indexes);
+    // Asked twice: of the page requested, before any fetch, and of the page a
+    // live or cached fetch landed on, because a redirect can carry the request
+    // to another pub's menu on the same host.
+    const requestedOwner = targetVenueKey
+      ? menuOwnerVerdict(url, targetVenueKey, owners)
+      : { verdict: "owner-unknown" };
+    if (requestedOwner.verdict === "other-pub") {
+      reportWrongPub(url, targetVenueKey, requestedOwner);
+      continue;
+    }
     let page;
     try {
       page = await scrapeMenu(url, cachePath, harvester, robotsChecker);
@@ -375,6 +399,11 @@ async function main() {
       unmatched += 1;
       const pubName = pubNameFromMbplcMarkdown(markdown);
       console.warn(`UNMATCHED ${pubName ?? slug} for ${url}`);
+      continue;
+    }
+    const landedOwner = menuOwnerVerdict(finalUrl, venueKey, owners);
+    if (landedOwner.verdict !== "same-pub") {
+      reportWrongPub(finalUrl, venueKey, landedOwner);
       continue;
     }
     matched += 1;
@@ -410,7 +439,7 @@ async function main() {
   writeMenuPrices(OUT_DIR, previous, merged);
 
   console.log(
-    `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
+    `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} wrongPub=${wrongPub} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
   );
 }
 
