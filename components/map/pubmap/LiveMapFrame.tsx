@@ -1,5 +1,6 @@
 "use client";
 
+import { BudgetContext, mapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
@@ -299,6 +300,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   }
 
   return (
+    <BudgetContext value={mapBudget(renderedBasePubs)}>
     <main id="main" className={app.className}>
       {app.navigation}
       {app.list}
@@ -315,5 +317,6 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       </section>
       {app.panels}
     </main>
+    </BudgetContext>
   );
 }
