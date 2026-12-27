@@ -1,16 +1,19 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
+import StockLineMoves from "@/components/business/StockLineMoves";
 import StockList from "@/components/business/StockList";
+import StockOrders from "@/components/business/StockOrders";
 import { changeStock } from "@/components/business/stockChange";
-import { useBusinessRead } from "@/components/business/useBusinessRead";
+import type { SaveGate } from "@/components/business/stockLoop";
+import { useFocusHome } from "@/components/business/useFocusHome";
+import { useStockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { formatTenths, orderDrafts, STOCK_TENTHS_MAX, type BusinessStock as Stock, type StockLine } from "@/lib/pubStock";
+import { formatTenths, STOCK_TENTHS_MAX, type StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
-import { whatsappShareHref } from "@/lib/shareArtifacts";
 
 import "./stock.css";
 
@@ -19,42 +22,43 @@ const SAVE_AFTER_MS = 500;
 
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
 export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
-  const { data, failed, refresh, change } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
-  useEffect(() => {
-    // Another phone may have counted or taken a delivery while this page was out of sight.
-    const onShow = () => { if (!document.hidden) refresh(); };
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
-  }, [refresh]);
+  return <StockSection key={venueId} venueId={venueId} pubName={pubName} />;
+}
+
+function StockSection({ venueId, pubName }: { venueId: string; pubName: string }) {
+  const loop = useStockLoop(venueId);
+  const area = useFocusHome();
+  const { stock: data, failed, changeStock: change } = loop;
   if (failed && !data) {
     return (
       <div className="businessRetry" role="status">
         <p>We could not load your stock just now.</p>
-        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={() => void loop.read()}>Try again</Button>
       </div>
     );
   }
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
-  const counted = (id: string, countTenths: number) => change((held) => ({
-    ...held, lines: held.lines.map((line) => (line.id === id ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString() } : line)),
+  const counted = (id: string, countTenths: number, lastMove?: number) => change((held) => ({
+    ...held, lines: held.lines.map((line) => (line.id === id
+      ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString(), lastMove: lastMove ?? line.lastMove } : line)),
   }));
   return (
-    <div className="businessStock">
+    <div className="businessStock" ref={area}>
       {data.lines.length > 0 ? (
-        <>
-          <StockCount venueId={venueId} lines={data.lines} onCount={counted}
-            onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))} />
-          <StockOrders lines={data.lines} pubName={pubName} />
-        </>
+        <StockCount venueId={venueId} lines={data.lines} gate={loop.gate} onCount={counted}
+          onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))}
+          under={data.record ? (line) => <StockLineMoves venueId={venueId} line={line} loop={loop} /> : null} />
       ) : null}
-      <StockList venueId={venueId} stock={data} onChanged={refresh} />
+      {data.lines.length > 0 || (loop.orders?.orders.length ?? 0) > 0 ? <StockOrders venueId={venueId} lines={data.lines} pubName={pubName} loop={loop} /> : null}
+      <StockList venueId={venueId} stock={data} onChanged={() => void loop.read()} />
     </div>
   );
 }
 
-function StockCount({ venueId, lines, onCount, onLine }: {
-  venueId: string; lines: StockLine[]; onCount: (id: string, countTenths: number) => void; onLine: (line: StockLine) => void;
+function StockCount({ venueId, lines, gate, onCount, onLine, under }: {
+  venueId: string; lines: StockLine[]; gate: SaveGate; onCount: (id: string, countTenths: number, lastMove?: number) => void;
+  onLine: (line: StockLine) => void; under: ((line: StockLine) => ReactNode) | null;
 }) {
   const waiting = useRef(new Map<string, number>());
   // One save runs for each line. A count made while it runs goes next, so an older save never lands on a newer one.
@@ -75,7 +79,7 @@ function StockCount({ venueId, lines, onCount, onLine }: {
       setFailedId((held) => (response?.ok ? (held === id ? null : held) : id));
       if (response?.ok) {
         if (typeof answer?.lastMove === "number") seen.current.set(id, answer.lastMove);
-        onCount(id, sent);
+        onCount(id, sent, typeof answer?.lastMove === "number" ? answer.lastMove : undefined);
       }
       // The line moved on another phone. Show what it holds now, and drop the taps made on the old figure.
       const now = response?.status === 409 ? answer?.details?.line : null;
@@ -87,6 +91,7 @@ function StockCount({ venueId, lines, onCount, onLine }: {
       if (unsaved.current.get(id) === sent) unsaved.current.delete(id);
     }
     sending.current.delete(id);
+    gate.free(`count:${id}`);
   }
   function step(line: StockLine, byTenths: number) {
     // A tap counts from what the line holds now, so a delivery since the last count is not lost.
@@ -94,6 +99,8 @@ function StockCount({ venueId, lines, onCount, onLine }: {
     seen.current.set(line.id, Math.max(seen.current.get(line.id) ?? 0, line.lastMove ?? 0));
     onCount(line.id, next);
     unsaved.current.set(line.id, next);
+    // No read lands on the taps: it would put the old figure back.
+    gate.hold(`count:${line.id}`);
     window.clearTimeout(waiting.current.get(line.id));
     waiting.current.set(line.id, window.setTimeout(() => void save(line.id), SAVE_AFTER_MS));
   }
@@ -105,7 +112,7 @@ function StockCount({ venueId, lines, onCount, onLine }: {
         {lines.map((line) => {
           const count = line.onHandTenths ?? line.countTenths ?? 0;
           return (
-            <li key={line.id}>
+            <li key={line.id} data-home tabIndex={-1}>
               <span>{line.name}</span>
               <p>{line.pack} · Par {formatTenths(line.parTenths)}{line.countTenths === null ? " · Not counted" : ""}</p>
               <Stepper label="Full" value={String(Math.floor(count / 10))} fewer={`One fewer ${line.name}`} more={`One more ${line.name}`}
@@ -113,6 +120,7 @@ function StockCount({ venueId, lines, onCount, onLine }: {
               <Stepper label="Tenths" value={`.${count % 10}`} fewer={`A tenth less ${line.name}`} more={`A tenth more ${line.name}`}
                 atFloor={count === 0 && line.countTenths !== null} onStep={(by) => step(line, by)} />
               {failedId === line.id ? <p role="alert">That count did not save. Tap again.</p> : null}
+              {under?.(line)}
             </li>
           );
         })}
@@ -131,39 +139,5 @@ function Stepper({ label, value, fewer, more, atFloor, onStep }: {
       <output aria-live="polite">{value}</output>
       <IconButton type="button" size="large" aria-label={more} onClick={() => onStep(1)}><Plus size={22} aria-hidden="true" /></IconButton>
     </div>
-  );
-}
-
-function StockOrders({ lines, pubName }: { lines: StockLine[]; pubName: string }) {
-  const [copied, setCopied] = useState<string | null>(null);
-  const drafts = orderDrafts(lines, pubName);
-  const uncounted = lines.filter((line) => line.countTenths === null).length;
-
-  return (
-    <section className="businessOrders" aria-labelledby="business-orders">
-      <h2 id="business-orders">To order</h2>
-      {uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
-        : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
-          : drafts.length === 0 ? <p>Nothing is under par.</p> : null}
-      {drafts.map((draft) => {
-        const to = draft.supplier ?? "From your landlord";
-        return (
-          <article key={draft.supplier ?? ""} aria-label={to}>
-            <h3>{to}</h3>
-            <ul>
-              {draft.items.map((item) => <li key={item.id}><strong>{item.packs}</strong><span>{item.name}, {item.pack}</span></li>)}
-            </ul>
-            <div className="businessOrderSend">
-              <a className="businessLink" href={whatsappShareHref(draft.message)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(draft.message)}`}>Email</a>
-              <button type="button" className="businessLink" onClick={() => {
-                void navigator.clipboard.writeText(draft.message).then(() => setCopied(to), () => setCopied(null));
-              }}>{copied === to ? "Copied" : "Copy"}</button>
-            </div>
-          </article>
-        );
-      })}
-      {drafts.length > 0 ? <p>You send each order. We never place an order, contact a supplier or handle money.</p> : null}
-    </section>
   );
 }

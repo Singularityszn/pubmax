@@ -1,0 +1,107 @@
+/* Stock, the weekly loop: a delivery, waste and the record under a line, and the orders the pub saved. Launch tokens only. */
+
+.businessLineMoves,
+.businessMoveForm,
+.businessArrival {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.businessLineMoves {
+  grid-column: 1 / -1;
+}
+
+.businessLinkRow,
+.businessTrouble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+}
+
+.businessTrouble {
+  row-gap: var(--space-2);
+}
+
+.businessTrouble > p {
+  flex-basis: 100%;
+}
+
+/* The pressed line or order takes focus when its form goes. It is a place, not a control. */
+.businessStock [data-home]:focus {
+  outline: none;
+}
+
+.businessStock [data-home]:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+/* The date, then what happened. The date is a figure. The Count section's own row rules must not win here. */
+.businessMain .businessStock .businessRecord {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.businessStock .businessRecord > li {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.businessStock .businessRecord > li > span {
+  grid-column: auto;
+}
+
+.businessRecord time {
+  color: var(--color-text-soft);
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.businessLineMoves > .businessLink {
+  justify-self: start;
+}
+
+.businessMain .businessOrderState {
+  font-size: var(--text-sm);
+}
+
+.businessOrders article > .businessActions {
+  margin-top: var(--space-1);
+}
+
+.businessArrival {
+  gap: var(--space-4);
+}
+
+.businessArrival small {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+/* Padding gives the tap height, so the summary keeps its open and shut marker. */
+.businessEarlier > summary {
+  padding-block: var(--space-3);
+  cursor: pointer;
+}
+
+.businessMain .businessEarlier > ul {
+  margin: 0;
+}
+
+.businessEarlier li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}

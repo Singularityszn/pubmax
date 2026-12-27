@@ -23,10 +23,22 @@ export async function readBusinessStock(venueId: string): Promise<BusinessStock>
   try {
     lines = await pubStockStore().read(venueId);
   } catch (error) {
-    if (stockNotReady(error)) return { ready: false, lines: [], fromInvoices: 0 };
+    if (stockNotReady(error)) return { ready: false, record: false, lines: [], fromInvoices: 0 };
     throw error;
   }
-  return { ready: true, lines, fromInvoices: (await linesFromInvoices(venueId, lines)).length };
+  const [record, fresh] = await Promise.all([hasRecord(), linesFromInvoices(venueId, lines)]);
+  return { ready: true, record, lines, fromInvoices: fresh.length };
+}
+
+/** True once the record of moves can be read. It asks for the moves of no line, so it reads nothing of any pub. */
+async function hasRecord(): Promise<boolean> {
+  try {
+    await pubStockStore().moves("00000000-0000-0000-0000-000000000000", 1);
+    return true;
+  } catch (error) {
+    if (stockNotReady(error)) return false;
+    throw error;
+  }
 }
 
 /** Starts the list from the pub's confirmed invoice lines and answers how many it added. */

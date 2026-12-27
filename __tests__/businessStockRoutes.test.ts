@@ -86,7 +86,7 @@ describe("a pub's stock list", () => {
     expect(await appendStockMoves(PUB, "bob", [{ lineKey: "guinness|11 gal keg", kind: "sale", tenths: -5, key: key() }])).toBe(0);
     expect(await pubStockStore().moves(id!, 50)).toEqual([]);
     expect(await pubStockStore().read(PUB)).toEqual([{ ...LINE, id, countTenths: null, countedAt: null, onHandTenths: null, lastMove: 0 }]);
-    expect(await (await read(RIVAL)).json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
+    expect(await (await read(RIVAL)).json()).toEqual({ ready: true, record: true, lines: [], fromInvoices: 0 });
   });
 
   it("keeps a list, saves a count and starts from confirmed invoice lines", async () => {
@@ -179,7 +179,7 @@ describe("a pub's stock list", () => {
     state.caller = "carol";
     const fresh = await read(PUB);
     expect(await fresh.clone().text()).not.toMatch(/Guinness|Fennel/);
-    expect(await fresh.json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
+    expect(await fresh.json()).toEqual({ ready: true, record: true, lines: [], fromInvoices: 0 });
     // The earlier line's id opens nothing, and the same product does not answer as one she already holds.
     expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 0 })).status).toBe(400);
     expect(await (await send(DELETE, "DELETE", { venueId: PUB, id })).json()).toEqual({ removed: false });
@@ -290,7 +290,7 @@ describe("a pub's stock list", () => {
     await revoke("alice", PUB);
     await verify("carol", PUB);
     state.caller = "carol";
-    expect(await (await read(PUB)).json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
+    expect(await (await read(PUB)).json()).toEqual({ ready: true, record: true, lines: [], fromInvoices: 0 });
     expect((await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).status).toBe(400);
   });
 
@@ -317,7 +317,7 @@ describe("a pub's stock list", () => {
 
     // The bar manager leaves too. No keeper of the line runs the pub now, and the new operator reads none of it.
     await revoke("dana", PUB);
-    expect(await (await read(PUB)).json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
+    expect(await (await read(PUB)).json()).toEqual({ ready: true, record: true, lines: [], fromInvoices: 0 });
     expect((await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).status).toBe(400);
   });
 
@@ -355,7 +355,7 @@ describe("a pub's stock list", () => {
     vi.spyOn(pubStockStore(), "read").mockRejectedValue(missing);
     const response = await read(PUB);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ready: false, lines: [], fromInvoices: 0 });
+    expect(await response.json()).toEqual({ ready: false, record: false, lines: [], fromInvoices: 0 });
     expect(await (await send(POST, "POST", { venueId: PUB, line: LINE })).json()).toMatchObject({ code: "STOCK_NOT_READY" });
   });
 
@@ -367,6 +367,8 @@ describe("a pub's stock list", () => {
     vi.spyOn(pubStockStore(), "moves").mockRejectedValue(new Error("Could not find the table 'public.pub_stock_moves' in the schema cache"));
     vi.spyOn(pubStockStore(), "move").mockRejectedValue(Object.assign(new Error("Could not find the function public.append_pub_stock_moves"), { code: "PGRST202" }));
     expect(await (await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).json()).toEqual({ ready: false, moves: [] });
+    // The screen reads this to leave out deliveries, waste and the record until they work.
+    expect(await (await read(PUB)).json()).toMatchObject({ ready: true, record: false, lines: [{ countTenths: 14 }] });
     const refused = await send(POST, "POST", { venueId: PUB, id, move: { kind: "delivery", tenths: 20, key: key() } });
     expect(refused.status).toBe(503);
     expect(await refused.json()).toMatchObject({ code: "STOCK_NOT_READY" });
