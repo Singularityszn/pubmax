@@ -1,4 +1,4 @@
-// Migrations 0332 and 0334 on real PostgreSQL: only the service role reads or
+// Migrations 0332 and 0335 on real PostgreSQL: only the service role reads or
 // writes a pub's costs and the ingredients of its mixed drinks, every row names
 // the account that wrote it, a line with no cost or quantity is refused, and
 // each rollback leaves a database the store reads as "not ready".
@@ -61,7 +61,7 @@ describe.skipIf(postgresSkipReason())("a pub's costs (0332)", () => {
     expect(pg.sql("select count(*) from public.pub_cost_lines")).toBe("1");
   });
 
-  it("keeps the ingredients of a mixed drink for the service role alone, and rolls them back on their own (0334)", async () => {
+  it("keeps the ingredients of a mixed drink for the service role alone, and rolls them back on their own (0335)", async () => {
     const spec = (parts: string, by = "acct-old") => asServiceRole(`insert into public.pub_drink_specs (venue_id, field, parts, written_by)
       values ('${PUB}', 'Negroni, single drink', '${parts}'::jsonb, '${by}')
       on conflict (venue_id, field, written_by) do update set parts = excluded.parts`);
@@ -85,11 +85,11 @@ describe.skipIf(postgresSkipReason())("a pub's costs (0332)", () => {
     expect(pg.sql("select count(*) from public.pub_drink_specs")).toBe("1");
 
     const { costsNotReady, specsNotReady } = await import("@/lib/pubCostsStore");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227140000_0334_pub_drink_specs_rollback.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227150000_0335_pub_drink_specs_rollback.sql"));
     const gone = new Error(pg.expectRefusal(asServiceRole("select * from public.pub_drink_specs")));
     expect([specsNotReady(gone), costsNotReady(gone)]).toEqual([true, false]);
     expect(pg.sql(asServiceRole("select count(*) from public.pub_cost_lines"))).toBe("1");
-    pg.applyFile(resolve(MIGRATIONS, "20261227140000_0334_pub_drink_specs.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "20261227150000_0335_pub_drink_specs.sql"));
     expect(pg.sql(asServiceRole("select count(*) from public.pub_drink_specs"))).toBe("0");
   });
 

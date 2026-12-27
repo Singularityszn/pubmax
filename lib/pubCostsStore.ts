@@ -1,5 +1,5 @@
 // A pub's supplier costs - dual backend (process memory + Supabase, migrations
-// 0332 and 0334). Browser roles hold no grant, so every read and write comes through a
+// 0332 and 0335). Browser roles hold no grant, so every read and write comes through a
 // route that has checked the caller runs the pub.
 //
 // A read answers only rows written by the pub's verified operators right now
@@ -24,7 +24,7 @@ export const DRINK_LINKS_MAX = 500;
 /** The most drinks a pub writes down as a mix. */
 export const DRINK_SPECS_MAX = 500;
 
-/** `spiritMeasureMl` is null until the pub chooses one. `specs` is null until migration 0334 is applied. */
+/** `spiritMeasureMl` is null until the pub chooses one. `specs` is null until migration 0335 is applied. */
 type PubCosts = {
   lines: CostLine[]; links: DrinkCostLink[]; specs: DrinkSpec[] | null;
   draughtLossPercent: number; spiritMeasureMl: SpiritMeasureMl | null;
@@ -48,7 +48,7 @@ export type PubCostsStore = {
 
 /** True when a store error means migration 0332 is not applied yet. */
 export const costsNotReady = missingTables("pub_cost_lines", "pub_drink_costs", "pub_cost_settings");
-/** True when a store error means migration 0334 is not applied yet. */
+/** True when a store error means migration 0335 is not applied yet. */
 export const specsNotReady = missingTables("pub_drink_specs");
 
 // ── Memory ───────────────────────────────────────────────────────────────────
@@ -168,7 +168,7 @@ const durableStore: PubCostsStore = {
       everyRow((from, to) => visible(admin().from("pub_drink_costs").select("venue_id,field,product_key,written_by"), pub)
         .order("written_at", { ascending: false }).order("venue_id").order("field").order("written_by").range(from, to)),
       readSettings(pub),
-      // Before 0334 the ingredients read as absent. Any other fault throws, like the rest of this read.
+      // Before 0335 the ingredients read as absent. Any other fault throws, like the rest of this read.
       everyRow((from, to) => visible(admin().from("pub_drink_specs").select("venue_id,field,parts,written_by"), pub)
         .order("updated_at", { ascending: false }).order("venue_id").order("field").order("written_by").range(from, to))
         .catch((error: unknown) => {
