@@ -15,10 +15,11 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 
 import { GET } from "@/app/api/business/export/route";
 import { POST } from "@/app/api/business/import/route";
+import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX } from "@/lib/pubImport";
-import { STOCK_LINES_MAX } from "@/lib/pubStock";
+import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
@@ -47,6 +48,9 @@ const take = (venueId: string, sheet?: string) =>
   GET(new Request(`https://pubmaxxing.com/api/business/export?venueId=${venueId}${sheet ? `&sheet=${sheet}` : ""}`));
 const stockRows = (lines: readonly Record<string, unknown>[]) =>
   lines.map(({ name, supplier, pack, parTenths, countTenths, tied }) => ({ name, supplier, pack, parTenths, countTenths, tied }));
+/** What a list holds now, which is what a file carries to another list. */
+const heldNow = (lines: readonly Record<string, unknown>[]) =>
+  lines.map(({ name, supplier, pack, parTenths, onHandTenths, tied }) => ({ name, supplier, pack, parTenths, onHandTenths, tied }));
 
 beforeEach(async () => {
   state.caller = null;
@@ -107,18 +111,26 @@ describe("a pub's sheet, in and out", () => {
     expect(JSON.stringify(held)).not.toMatch(/Dave|Sue/);
 
     // The same sheet again adds nothing and changes no count a person made since.
-    await pubStockStore().count(PUB, held[0]!.id, 5);
-    const changed = `${STOCK_SHEET.replace("\t1.5\t", "\t9\t").replace("6\t\t", "6\t4\t")}\r\nMadri\tMolson Coors\t11 gal keg\t\t2\t`;
+    await pubStockStore().count(PUB, "alice", held[0]!.id, 5);
+    // A line never counted that has had a delivery is not a line nothing has happened to.
+    await pubStockStore().add(PUB, "alice", [{ name: "Tonic", supplier: "Matthew Clark", pack: "24 x 200 ml", parTenths: 20, tied: false }]);
+    const tonic = (await pubStockStore().read(PUB)).find((line) => line.name === "Tonic")!;
+    await pubStockStore().move(PUB, "alice", [{ lineKey: stockLineKey("Tonic", "24 x 200 ml"), lineId: tonic.id, kind: "delivery", tenths: 30, key: "tonic-drop-0001" }]);
+    const changed = `${STOCK_SHEET.replace("\t1.5\t", "\t9\t").replace("6\t\t", "6\t4\t")}\r\nTonic\tMatthew Clark\t24 x 200 ml\t2\t7\t\r\nMadri\tMolson Coors\t11 gal keg\t\t2\t`;
     // The preview says which lines the pub holds, and which of them take the sheet's count, before anything is written.
     const marked = await (await bring({ venueId: PUB, kind: "stock", text: changed })).json();
     expect(marked.lines.map((line: Record<string, unknown>) => [line.name, line.onList, line.countLands, line.parTyped])).toEqual([
-      ["Guinness", true, false, true], ["Gordon's gin", true, true, true], ["Madri", false, true, false],
+      ["Guinness", true, false, true], ["Gordon's gin", true, true, true], ["Tonic", true, false, true], ["Madri", false, true, false],
     ]);
-    expect(marked.list).toEqual({ fresh: 1, held: 2, counts: 1, fits: 1 });
-    expect(await pubStockStore().read(PUB)).toHaveLength(2);
+    expect(marked.list).toEqual({ fresh: 1, held: 3, counts: 1, fits: 1 });
+    expect(await pubStockStore().read(PUB)).toHaveLength(3);
     const again = await bring({ venueId: PUB, kind: "stock", text: changed.replace(/\r\nMadri.*$/, ""), confirm: true });
-    expect((await again.json()).saved).toEqual({ added: 0, alreadyThere: 2, refused: 1, unfinished: false });
-    expect((await pubStockStore().read(PUB)).map((line) => line.countTenths)).toEqual([5, 40]);
+    expect((await again.json()).saved).toEqual({ added: 0, alreadyThere: 3, refused: 1, unfinished: false });
+    const now = await pubStockStore().read(PUB);
+    expect(now.map((line) => [line.name, line.countTenths])).toEqual([["Guinness", 5], ["Gordon's gin", 40], ["Tonic", null]]);
+    // The sheet's count is a move on the record, like a count made on the screen.
+    expect((await pubStockStore().moves(now[1]!.id, 10)).map((move) => `${move.kind}:${move.tenths}`)).toEqual(["count:40"]);
+    expect((await pubStockStore().moves(tonic.id, 10)).map((move) => move.kind)).toEqual(["delivery"]);
     // A rival's own list is its own.
     expect(await pubStockStore().read(RIVAL)).toEqual([]);
   });
@@ -187,8 +199,20 @@ describe("a pub's sheet, in and out", () => {
     state.caller = "alice";
     await bring({ venueId: PUB, kind: "stock", text: `${STOCK_SHEET}\r\n=cmd|' /C calc'!A0\t@Fennel\t+1 crate\t1\t2\t`, confirm: true });
     await bring({ venueId: PUB, kind: "costs", text: COST_SHEET, confirm: true });
-    expect(await (await take(PUB)).json()).toEqual({ sheets: [{ name: "stock", title: "Stock list" }, { name: "costs", title: "Supplier costs" }] });
+    expect(await (await take(PUB)).json()).toEqual({
+      sheets: [{ name: "stock", title: "Stock list" }, { name: "costs", title: "Supplier costs" }, { name: "history", title: "Stock history" }],
+    });
     expect((await take(PUB, "sales")).status).toBe(400);
+    // Since its count of 1.5, Guinness took a delivery of 2 from an order and lost 0.3. It was then counted at 3 and sold a part of a pack.
+    const guinness = (await pubStockStore().read(PUB)).find((line) => line.name === "Guinness")!;
+    const move = { lineKey: stockLineKey("Guinness", "11 gal keg"), lineId: guinness.id };
+    const order = "0b0f6a52-7a56-4d0c-9a2f-3d6b8f0c1a11";
+    await pubStockStore().move(PUB, "alice", [
+      { ...move, kind: "delivery", tenths: 20, key: "order:guinness-0001", orderId: order, note: "Tuesday drop" },
+      { ...move, kind: "waste", tenths: -3, key: "waste-guinness-0001" },
+    ]);
+    await pubStockStore().count(PUB, "alice", guinness.id, 30);
+    await pubStockStore().move(PUB, "alice", [{ ...move, kind: "sale", tenths: -0.568, key: "tab:t1:l1" }]);
 
     const file = await take(PUB, "stock");
     expect(file.headers.get("content-type")).toBe("text/csv; charset=utf-8");
@@ -196,6 +220,25 @@ describe("a pub's sheet, in and out", () => {
     expect(file.headers.get("cache-control")).toBe("no-store");
     const stock = await file.text();
     for (const line of stock.split("\r\n")) expect(line).not.toMatch(/(^|,)"?[=+\-@]/);
+    // What the pub holds now, then its last count and the day of that count.
+    const today = londonDayKey(Date.now());
+    expect(stock.split("\r\n").filter((line) => /^(Item|Guinness|Gordon)/.test(line))).toEqual([
+      "Item,Supplier,Pack,Par,In stock now,Last count,Counted on,Tied",
+      `Guinness,Fennel & Hart,11 gal keg,2,2.9,3,${today},No`,
+      "Gordon's gin,Matthew Clark,70 cl bottle,6,,,,No",
+    ]);
+
+    // Every change to a line, newest first, with no sign that a spreadsheet would read as a formula.
+    const history = (await (await take(PUB, "history")).text()).trim().split("\r\n");
+    expect(history[0]).toBe("When,Item,Supplier,Pack,Type,Counted,Added,Taken away,Order,Note");
+    expect(history.slice(1).filter((line) => line.includes("Guinness")).map((line) => line.replace(/^[^,]+,/, ""))).toEqual([
+      "Guinness,Fennel & Hart,11 gal keg,Sale,,,0.0568,,",
+      "Guinness,Fennel & Hart,11 gal keg,Count,3,,,,",
+      "Guinness,Fennel & Hart,11 gal keg,Waste,,,0.3,,",
+      `Guinness,Fennel & Hart,11 gal keg,Delivery,,2,,${order},Tuesday drop`,
+      "Guinness,Fennel & Hart,11 gal keg,Count,1.5,,,,",
+    ]);
+    expect(history[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},/);
 
     const costs = await (await take(PUB, "costs")).text();
 
@@ -204,7 +247,9 @@ describe("a pub's sheet, in and out", () => {
       const back = await (await bring({ venueId: RIVAL, kind, text, confirm: true })).json();
       expect(back.problems).toEqual([]);
     }
-    expect(stockRows(await pubStockStore().read(RIVAL))).toEqual(stockRows(await pubStockStore().read(PUB)));
+    // The second list holds what the first holds now. Its counts are dated the day they came in.
+    expect(heldNow(await pubStockStore().read(RIVAL))).toEqual(heldNow(await pubStockStore().read(PUB)));
+    expect((await pubStockStore().read(RIVAL)).find((line) => line.name === "Guinness")).toMatchObject({ countTenths: 29, onHandTenths: 29 });
     const lines = async (venueId: string) => (await pubCostsStore().read(venueId)).lines.map(({ id: _id, ...line }) => line);
     expect(await lines(RIVAL)).toEqual(await lines(PUB));
     expect(await lines(RIVAL)).toHaveLength(1);

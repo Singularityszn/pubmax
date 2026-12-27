@@ -10,7 +10,7 @@ import { log } from "@/lib/log";
 import { londonDayKey } from "@/lib/londonHour";
 import type { CostLineInput } from "@/lib/pubCosts";
 import {
-  againstList, IMPORT_ROWS_MAX, readCostSheet, readStockSheet,
+  againstList, IMPORT_ROWS_MAX, readCostSheet, readStockSheet, takesFirstCount,
   type ImportAnswers, type ImportKind, type ImportProblem, type SheetRead, type StockImportLine, type StockLineMark, type StockListFit,
 } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
@@ -28,8 +28,9 @@ export type ImportRefusal = "too_many_rows" | "nothing_to_save" | "cost_list_ful
 type Written<Line> = { lines: (Line & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };
 
 /**
- * A line the pub already holds keeps its par. A line never counted takes the
- * sheet's count, unless someone counts it first. `added` is what this call's
+ * A line the pub already holds keeps its par. A line never counted, with no
+ * delivery or other move, takes the sheet's count as a `count` move on the
+ * record of stock changes, unless someone counts it first. `added` is what this call's
  * own write added, so two people who bring the same sheet in at once are not
  * both told that they added it.
  */
@@ -46,10 +47,12 @@ async function saveStock(
       .map(({ row, name }) => ({ row, name, reason: `A list holds ${STOCK_LINES_MAX} lines. Remove one first.` }));
     const counts = lines.flatMap((line) => {
       const stored = now.get(key(line))!;
-      return line.countTenths !== null && stored.countTenths === null ? [{ id: stored.id, countTenths: line.countTenths }] : [];
+      return line.countTenths !== null && takesFirstCount(stored) ? [{ id: stored.id, countTenths: line.countTenths }] : [];
     });
+    // The store saves a first count only, and only on a line nothing has moved on: a count or a delivery made a moment ago stays.
     for (let at = 0; at < counts.length; at += COUNTS_AT_ONCE) {
-      await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE).map(({ id, countTenths }) => store.count(venueId, id, countTenths, true)));
+      await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE)
+        .map(({ id, countTenths }) => store.count(venueId, accountId, id, countTenths, { seen: 0, ifNeverCounted: true })));
     }
     const problems = [...read.problems, ...full].sort((a, b) => a.row - b.row);
     return { lines, problems, saved: { added, alreadyThere: lines.length - added, refused: problems.length, unfinished: false } };

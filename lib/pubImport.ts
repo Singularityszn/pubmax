@@ -38,7 +38,7 @@ const FIELDS = {
     supplier: SUPPLIER,
     pack: PACK,
     par: ["par", "par level", "min", "minimum", "min stock", "min level", "min qty", "reorder level", "re order level", "target"],
-    count: ["in stock", "stock", "count", "on hand", "qty on hand", "stock on hand", "soh", "current stock", "closing stock", "stock level"],
+    count: ["in stock now", "in stock", "stock", "count", "on hand", "qty on hand", "stock on hand", "soh", "current stock", "closing stock", "stock level"],
     tied: ["tied", "landlord", "from landlord"],
   },
   costs: {
@@ -61,7 +61,7 @@ type ImportMapping = Record<string, number | null>;
 export type ImportProblem = { row: number; name: string; reason: string };
 /** `parTyped` is false when the sheet gives no par and the line starts at one pack. */
 export type StockImportLine = StockLineInput & { countTenths: number | null; parTyped: boolean };
-/** How a line meets the pub's list. `countLands` is true when its count will be saved: on a new line, or on a held line never counted. */
+/** How a line meets the pub's list. `countLands` is true when its count will be saved: on a new line, or on a held line with no count and no move. */
 export type StockLineMark = { onList: boolean; countLands: boolean };
 /** `fits` is how many of the new lines the list still has room for. */
 export type StockListFit = { fresh: number; held: number; counts: number; fits: number };
@@ -254,14 +254,16 @@ export function readStockSheet(text: string, answers: ImportAnswers = {}): Sheet
   });
 }
 
-/** Each line marked against the list the pub holds now. A line it holds keeps its par and its count: only a line never counted takes the sheet's count. */
-export function againstList<Line extends StockImportLine>(
-  lines: readonly Line[], list: readonly Pick<StockLine, "name" | "pack" | "countTenths">[],
-): { lines: (Line & StockLineMark)[]; fit: StockListFit } {
+type HeldLine = Pick<StockLine, "name" | "pack" | "countTenths" | "lastMove">;
+/** A sheet's count lands only on a line nothing has happened to: no count, and no delivery or other move that a count would write over. */
+export const takesFirstCount = (line: Pick<StockLine, "countTenths" | "lastMove">): boolean => line.countTenths === null && line.lastMove === 0;
+
+/** Each line marked against the list the pub holds now. A line it holds keeps its par and what it holds: only a line nothing has happened to takes the sheet's count. */
+export function againstList<Line extends StockImportLine>(lines: readonly Line[], list: readonly HeldLine[]): { lines: (Line & StockLineMark)[]; fit: StockListFit } {
   const held = new Map(list.map((line) => [stockLineKey(line.name, line.pack), line]));
   const marked = lines.map((line) => {
     const mine = held.get(stockLineKey(line.name, line.pack));
-    return { ...line, onList: mine !== undefined, countLands: line.countTenths !== null && (mine === undefined || mine.countTenths === null) };
+    return { ...line, onList: mine !== undefined, countLands: line.countTenths !== null && (mine === undefined || takesFirstCount(mine)) };
   });
   const fresh = marked.filter((line) => !line.onList).length;
   const counts = marked.filter((line) => line.onList && line.countLands).length;

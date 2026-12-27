@@ -5461,6 +5461,7 @@ export type Database = {
           count_tenths: number | null;
           counted_at: string | null;
           created_at: string;
+          counted_seq: number | null;
         };
         Insert: {
           id?: string;
@@ -5475,6 +5476,7 @@ export type Database = {
           count_tenths?: number | null;
           counted_at?: string | null;
           created_at?: string;
+          counted_seq?: number | null;
         };
         Update: {
           id?: string;
@@ -5489,10 +5491,65 @@ export type Database = {
           count_tenths?: number | null;
           counted_at?: string | null;
           created_at?: string;
+          counted_seq?: number | null;
         };
         Relationships: [
           {
             foreignKeyName: "pub_stock_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_stock_moves: {
+        Row: {
+          id: string;
+          seq: number;
+          line_id: string;
+          written_by: string | null;
+          kind: string;
+          tenths: number;
+          order_id: string | null;
+          note: string | null;
+          key: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          seq?: number;
+          line_id: string;
+          written_by?: string | null;
+          kind: string;
+          tenths: number;
+          order_id?: string | null;
+          note?: string | null;
+          key?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          seq?: number;
+          line_id?: string;
+          written_by?: string | null;
+          kind?: string;
+          tenths?: number;
+          order_id?: string | null;
+          note?: string | null;
+          key?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_stock_moves_line_id_fkey";
+            columns: ["line_id"];
+            isOneToOne: false;
+            referencedRelation: "pub_stock_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pub_stock_moves_written_by_fkey";
             columns: ["written_by"];
             isOneToOne: false;
             referencedRelation: "users";
@@ -9826,6 +9883,16 @@ export type Database = {
         };
         Returns: boolean;
       };
+      append_pub_stock_moves: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_moves: Json;
+        };
+        Returns: number;
+      };
       append_social_feature_update: {
         Args: {
           p_actor: string | null;
@@ -10294,6 +10361,19 @@ export type Database = {
           p_reason: string | null;
         };
         Returns: Json;
+      };
+      count_pub_stock_line: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_line_id: string | null;
+          p_tenths: number | null;
+          p_seen?: number | null;
+          p_only_uncounted?: boolean | null;
+        };
+        Returns: number;
       };
       create_league: {
         Args: {
@@ -11556,6 +11636,19 @@ export type Database = {
       prune_expired_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      pub_stock_moved: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+        };
+        Returns: {
+          line_id: string;
+          count_tenths: number;
+          counted_at: string;
+          moved: number;
+          last_move: number;
+        }[];
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;
