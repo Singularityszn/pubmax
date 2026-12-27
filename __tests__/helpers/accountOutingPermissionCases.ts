@@ -411,12 +411,9 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
         }
       } finally {
         clock.mockRestore();
-        for (const id of dates) {
-          for (const type of ["cancel", "forget"]) {
-            await post(host, { kind: "event", id, invitation: "", action: { type } });
-          }
-        }
         vi.unstubAllEnvs();
+        // The two visits share actors with later cases. Remove the fixtures even if the HTTP session expired.
+        for (const id of dates) truth(`delete from pubmax_private.outing_dates where id='${id}'`);
       }
     });
     it("keeps a private party on one account, serialises the last seats and revokes door access", async () => {

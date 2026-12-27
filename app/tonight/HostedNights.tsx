@@ -159,7 +159,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
       {details && <section className="outingPlace">
         {event.reveal?.status === "revealed" && event.reveal.pub && <>
           <h2>{event.reveal.pub}</h2>
-          <p>{event.reveal.area} · <Link<string> href={venueMapUrl(event.reveal.venueId)}>Show on map</Link></p>
+          <p>{event.reveal.area} · <Link<string> prefetch={false} href={venueMapUrl(event.reveal.venueId)}>Show on map</Link></p>
         </>}
         <h2>{details.meetingPoint}</h2>
         {details.after && <p>Afterwards · {details.after}</p>}{details.fallback && <p>If it rains · {details.fallback}</p>}
