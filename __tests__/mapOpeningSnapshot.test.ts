@@ -116,21 +116,22 @@ describe("the committed opening basemap picture", () => {
     const image = picture.images[theme];
     expect(Math.abs(height - (width * image.height) / image.width), REGENERATE).toBeLessThanOrEqual(0.5);
     // The same ground: brought to the same softness, the two agree in tone and in where the river and parks lie.
-    const [copy, original] = await Promise.all(
-      [soft, readFileSync(join(ROOT, "public", image.path))].map(async (bytes) => {
-        const small = await sharp(bytes).resize(width, height, { fit: "fill" }).png().toBuffer();
-        return sharp(small).blur(2).greyscale().raw().toBuffer();
-      }),
-    );
-    const mean = (pixels: Buffer) => pixels.reduce((sum, value) => sum + value, 0) / pixels.length;
+    const softened = async (bytes: Buffer) => {
+      const small = await sharp(bytes).resize(width, height, { fit: "fill" }).png().toBuffer();
+      return [...(await sharp(small).blur(2).greyscale().raw().toBuffer())];
+    };
+    const copy = await softened(soft);
+    const original = await softened(readFileSync(join(ROOT, "public", image.path)));
+    const mean = (pixels: number[]) => pixels.reduce((sum, value) => sum + value, 0) / pixels.length;
     const [copyMean, originalMean] = [mean(copy), mean(original)];
     let both = 0;
     let copySpread = 0;
     let originalSpread = 0;
     copy.forEach((value, index) => {
-      both += (value - copyMean) * (original[index] - originalMean);
+      const other = original[index] ?? 0;
+      both += (value - copyMean) * (other - originalMean);
       copySpread += (value - copyMean) ** 2;
-      originalSpread += (original[index] - originalMean) ** 2;
+      originalSpread += (other - originalMean) ** 2;
     });
     expect(Math.abs(copyMean - originalMean), REGENERATE).toBeLessThan(4);
     expect(both / Math.sqrt(copySpread * originalSpread), REGENERATE).toBeGreaterThan(0.9);
