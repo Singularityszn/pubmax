@@ -5436,6 +5436,138 @@
         "zero": false,
         "at": "2025-07-04T21:48:13.070Z"
       }
+    },
+    {
+      "venueId": "venue-uk-w409284664",
+      "venueName": "Angel Inn",
+      "osmId": "way/409284664",
+      "receiptSha256": "aed42dfd6317c533866db6bf851b1bc24aef76be668c1d58e455e0d5fdd37856",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-angel-inn-13-church-street-grantham",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.7,
+      "currency": "GBP",
+      "observedAt": "2026-01-17T17:40:48.707Z",
+      "readAt": "2026-12-25T21:43:49.446Z",
+      "checkedAge": "Reported 2026-01-17T17:40:48.707Z",
+      "evidence": {
+        "display": "£4.70 a pint",
+        "price": 4.7,
+        "zero": false,
+        "at": "2026-01-17T17:40:48.707Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-w148878074",
+      "venueName": "The Prince Regent",
+      "osmId": "way/148878074",
+      "receiptSha256": "485aa053d375cce48b5599a5684dcaa1c689a97f8da7aa78bdac6be46552ed3c",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/prince-regent-71-marylebone-high-street-public-house-london-london",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 8,
+      "currency": "GBP",
+      "observedAt": "2024-07-11T03:22:38.949Z",
+      "readAt": "2026-12-25T21:51:30.638Z",
+      "checkedAge": "Reported 2024-07-11T03:22:38.949Z",
+      "evidence": {
+        "display": "£8.00 a pint",
+        "price": 8,
+        "zero": false,
+        "at": "2024-07-11T03:22:38.949Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-n2689139240",
+      "venueName": "The Greyhound",
+      "osmId": "node/2689139240",
+      "receiptSha256": "c8baec08190cf02ac1093b2e0348971d898dc53d2e962965a7056e9a5ad18c65",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-greyhound-charcott-charcott-tonbridge",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 6,
+      "currency": "GBP",
+      "observedAt": "2026-12-19T20:00:56.650Z",
+      "readAt": "2026-12-25T21:48:52.679Z",
+      "checkedAge": "Reported 2026-12-19T20:00:56.650Z",
+      "evidence": {
+        "display": "£6.00 a pint",
+        "price": 6,
+        "zero": false,
+        "at": "2026-12-19T20:00:56.650Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-w433169889",
+      "venueName": "Stonebridge Inn",
+      "osmId": "way/433169889",
+      "receiptSha256": "52ac9c486fe0e55a6d0e034dd8504d2bd53b4faf4d20f989ba1a6f620b2f4571",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-stonebridge-inn-15-a690-durham",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.45,
+      "currency": "GBP",
+      "observedAt": "2026-07-18T21:24:11.204Z",
+      "readAt": "2026-12-25T21:49:40.200Z",
+      "checkedAge": "Reported 2026-07-18T21:24:11.204Z",
+      "evidence": {
+        "display": "£5.45 a pint",
+        "price": 5.45,
+        "zero": false,
+        "at": "2026-07-18T21:24:11.204Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-w279594478",
+      "venueName": "Rake Hall",
+      "osmId": "way/279594478",
+      "receiptSha256": "b7804f2577e0c3f490603095455b2a77852622edfae827f30c9df963638c688d",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/rake-hall-rake-lane-chester",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 7,
+      "currency": "GBP",
+      "observedAt": "2026-12-04T17:36:32.091Z",
+      "readAt": "2026-12-25T21:50:31.306Z",
+      "checkedAge": "Reported 2026-12-04T17:36:32.091Z",
+      "evidence": {
+        "display": "£7.00 a pint",
+        "price": 7,
+        "zero": false,
+        "at": "2026-12-04T17:36:32.091Z"
+      }
+    },
+    {
+      "venueId": "venue-lds-z1jilw",
+      "venueName": "The Gildersome Arms",
+      "osmId": "way/570475340",
+      "receiptSha256": "79fba2b0cbd98d4b3830aba5bdc296c6724e5ed4bf1de63bcac623ff638abf66",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/gildersome-arms-gelderd-road-leeds",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.2,
+      "currency": "GBP",
+      "observedAt": "2026-08-03T20:45:48.741Z",
+      "readAt": "2026-12-25T21:41:24.994Z",
+      "checkedAge": "Reported 2026-08-03T20:45:48.741Z",
+      "evidence": {
+        "display": "£5.20 a pint",
+        "price": 5.2,
+        "zero": false,
+        "at": "2026-08-03T20:45:48.741Z"
+      }
     }
   ]
 }

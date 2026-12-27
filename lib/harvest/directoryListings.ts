@@ -56,14 +56,21 @@ type DirectoryPrice = {
 
 type DirectoryPack = { sourceId: string; source: string; readAt: string; rows: DirectoryPrice[] };
 
+// These menus still link to the former OSM objects. Match each page only
+// to the replacement at the same numbered address.
+const londonMenuReplacements = new Map([
+  ["/pub/oneills-way54666911/", "venue-uk-n14178744656"], // 37-38 Great Marlborough Street
+  ["/pub/the-lillie-langtry-way120935754/", "venue-uk-w1547532718"], // 19 Lillie Road
+  ["/pub/the-slug-and-lettuce-way202193348/", "venue-uk-n14178896101"], // 19-20 Hanover Street
+]);
+
 function londonMenuMatches(row: DirectoryPrice, path: string) {
   const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
   if (!osm || !path.endsWith("-" + osm[1] + osm[2] + "/")) return false;
   const ref = osm[1]![0]! + osm[2]!;
-  // O'Neills at 37-38 Great Marlborough Street moved from its building to a
-  // venue node. The reviewed pair is the only exception to the exact OSM ID.
-  const redrawn = path === "/pub/oneills-way54666911/" && row.venueId === "venue-uk-n14178744656";
-  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref && !redrawn) return false;
+  const replacement = londonMenuReplacements.get(path);
+  if (replacement && row.venueId !== replacement) return false;
+  if (!replacement && row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref) return false;
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") ||
       Math.round(row.priceGbp * 100) / 100 !== row.priceGbp) return false;
   if (!/^(?:Pint|Glass|Bottle|Flight|Paddle|Cocktail|Not stated|(?:200|250|275|330|355|440|500|538|550)ml)$/.test(row.servingSize)) return false;

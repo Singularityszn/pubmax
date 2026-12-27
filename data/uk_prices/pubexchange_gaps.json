@@ -1062,6 +1062,66 @@
       "priceGbp": 6,
       "observedAt": "2026-06-01",
       "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-j2lbwc",
+      "sourceUrl": "https://thepubexchange.com/pubs/bakers-vaults",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n442325296",
+      "sourceUrl": "https://thepubexchange.com/pubs/pier-tavern-britannia-pier",
+      "category": "beer",
+      "drinkLabel": "Birra Moretti",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-08-27",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2emoeo",
+      "sourceUrl": "https://thepubexchange.com/pubs/salutation-boundary-hulme",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n382009495",
+      "sourceUrl": "https://thepubexchange.com/pubs/taibach-rugby-club-port-talbot",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-10-11",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n5286145726",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-anvil-wigan",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w333883596",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-boars-head-hoghton",
+      "category": "beer",
+      "drinkLabel": "Peroni",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-09",
+      "priceSource": "The Pub Exchange"
     }
   ]
 }

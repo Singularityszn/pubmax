@@ -598,7 +598,9 @@
     "venue-mcr-mmy9lr": "/pubs/the-new-oxford",
     "venue-mcr-xcvhjx": "/pubs/the-piccadilly",
     "venue-mcr-kfotkk": "/pubs/the-vine-inn",
-    "venue-mcr-46zuaa": "/pubs/the-wharf"
+    "venue-mcr-46zuaa": "/pubs/the-wharf",
+    "venue-mcr-j2lbwc": "/pubs/bakers-vaults",
+    "venue-mcr-2emoeo": "/pubs/salutation-boundary-hulme"
   },
   "cheapestpint-uk": {
     "venue-pl5dbu": "venue-uk-w416068944"
@@ -5952,6 +5954,114 @@
       "listedPoint": [
         53.114693,
         -4.267674
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-angel-inn-13-church-street-grantham": {
+      "venueId": "venue-uk-w409284664",
+      "venueName": "Angel Inn",
+      "osmId": "way/409284664",
+      "receiptSha256": "aed42dfd6317c533866db6bf851b1bc24aef76be668c1d58e455e0d5fdd37856",
+      "publisherName": "The Angel Inn",
+      "address": "13, Church Street, Grantham, NG33 5PJ",
+      "sourceAddress": "13 Church Street, Grantham",
+      "distanceMetres": 51,
+      "osmPoint": [
+        52.7643208,
+        -0.628375
+      ],
+      "listedPoint": [
+        52.7645087,
+        -0.6276805
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/prince-regent-71-marylebone-high-street-public-house-london-london": {
+      "venueId": "venue-uk-w148878074",
+      "venueName": "The Prince Regent",
+      "osmId": "way/148878074",
+      "receiptSha256": "485aa053d375cce48b5599a5684dcaa1c689a97f8da7aa78bdac6be46552ed3c",
+      "publisherName": "Prince Regent",
+      "address": "71, Marylebone High Street, London, W1U 5JN",
+      "sourceAddress": "71 Marylebone High Street Public House London, London",
+      "distanceMetres": 19,
+      "osmPoint": [
+        51.5214796,
+        -0.1520653
+      ],
+      "listedPoint": [
+        51.521341,
+        -0.151912
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-greyhound-charcott-charcott-tonbridge": {
+      "venueId": "venue-uk-n2689139240",
+      "venueName": "The Greyhound",
+      "osmId": "node/2689139240",
+      "receiptSha256": "c8baec08190cf02ac1093b2e0348971d898dc53d2e962965a7056e9a5ad18c65",
+      "publisherName": "The Greyhound Charcott",
+      "address": "Tonbridge, TN11 8LG",
+      "sourceAddress": "Charcott, Tonbridge",
+      "distanceMetres": 12,
+      "osmPoint": [
+        51.2031367,
+        0.177162
+      ],
+      "listedPoint": [
+        51.203060799999996,
+        0.1770497
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-stonebridge-inn-15-a690-durham": {
+      "venueId": "venue-uk-w433169889",
+      "venueName": "Stonebridge Inn",
+      "osmId": "way/433169889",
+      "receiptSha256": "52ac9c486fe0e55a6d0e034dd8504d2bd53b4faf4d20f989ba1a6f620b2f4571",
+      "publisherName": "The Stonebridge Inn",
+      "address": "Durham, DH1 3RX",
+      "sourceAddress": "15 A690, Durham",
+      "distanceMetres": 5,
+      "osmPoint": [
+        54.7665674,
+        -1.6000663
+      ],
+      "listedPoint": [
+        54.766595599999995,
+        -1.6001242
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/rake-hall-rake-lane-chester": {
+      "venueId": "venue-uk-w279594478",
+      "venueName": "Rake Hall",
+      "osmId": "way/279594478",
+      "receiptSha256": "b7804f2577e0c3f490603095455b2a77852622edfae827f30c9df963638c688d",
+      "publisherName": "Rake Hall",
+      "address": "Chester, CH2 4HS",
+      "sourceAddress": "Rake Lane, Chester",
+      "distanceMetres": 6,
+      "osmPoint": [
+        53.2581149,
+        -2.8847021
+      ],
+      "listedPoint": [
+        53.258159199999994,
+        -2.8846605
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/gildersome-arms-gelderd-road-leeds": {
+      "venueId": "venue-lds-z1jilw",
+      "venueName": "The Gildersome Arms",
+      "osmId": "way/570475340",
+      "receiptSha256": "79fba2b0cbd98d4b3830aba5bdc296c6724e5ed4bf1de63bcac623ff638abf66",
+      "publisherName": "Gildersome Arms",
+      "address": "Gelderd Road, Leeds, LS27 7LL",
+      "sourceAddress": "Gelderd Road, Leeds",
+      "distanceMetres": 6,
+      "osmPoint": [
+        53.7561982,
+        -1.6197983
+      ],
+      "listedPoint": [
+        53.7561517,
+        -1.6198253000000002
       ]
     }
   },

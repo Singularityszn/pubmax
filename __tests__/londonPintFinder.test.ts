@@ -82,6 +82,27 @@ it("matches the former Great Marlborough Street building to its reviewed node on
     { ...branch, sourceUrl: "https://londonpintfinder.com/pub/another-way54666911/" }])).toEqual([branch]);
 });
 
+it.each([
+  ["the-lillie-langtry", "120935754", "w1547532718"],
+  ["the-slug-and-lettuce", "202193348", "n14178896101"],
+])("keeps a menu with a missing measure on its reviewed site for %s", (slug, oldWay, ref) => {
+  const branch = {
+    ...packaged, venueId: "venue-uk-" + ref, osmId: "way/" + oldWay,
+    sourceUrl: "https://londonpintfinder.com/pub/" + slug + "-way" + oldWay + "/",
+    category: "beer", drinkLabel: "Amstel", priceGbp: 3.85, servingSize: "Not stated",
+    basis: "draught-menu", headlineStatus: "exact",
+  };
+  const rows = listed([
+    branch,
+    { ...branch, venueId: "venue-uk-n22222222" },
+    { ...branch, venueId: "venue-unrelated" },
+    { ...branch, sourceUrl: branch.sourceUrl.replace(slug, "another-branch") },
+    { ...branch, osmId: "node/" + oldWay },
+  ], new Set(), new Set([ref, "n22222222"]));
+  expect(rows).toMatchObject([{ venueId: branch.venueId, menuOnly: true, servingSize: "Not stated" }]);
+  expect(currentBaseListedPint(rows)).toBeNull();
+});
+
 it("keeps older named beers at All Bar One on the menu without replacing the current Guinness", () => {
   const extra = {
     ...packaged, basis: "draught-menu", headlineStatus: "exact", additional: true, category: "beer",
