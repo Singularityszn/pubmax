@@ -15,6 +15,7 @@ import { crewIdempotencyKey } from "@/lib/socialCrewsUi";
 
 const FAILED = "Couldn’t make your invite. Try again.";
 const NOT_SAVED = "Couldn’t save that. Try again.";
+const NOT_CANCELLED = "Couldn’t cancel that. Try again.";
 
 /** The next night as this tab holds it. It outlives a reload, so one tap never makes two Plans. */
 export type RepeatNightDraft = {
@@ -128,5 +129,25 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     }
   }, [save]);
 
-  return { draft, invite, change, markShared: useCallback(() => save({ shared: true }), [save]) };
+  /** Call the night off. A link already sent then says that the plan was cancelled. */
+  const cancel = useCallback(async (): Promise<Result<object>> => {
+    const { planId } = held.current;
+    if (!planId) return { ok: true };
+    try {
+      await restorePlanCapability(planId);
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: "abandoned" }),
+      });
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) return { ok: false, message: errorMessageFrom(body, NOT_CANCELLED) };
+      save({ planId: null, shared: false, request: null });
+      return { ok: true };
+    } catch {
+      return { ok: false, message: offlineOrMessage(NOT_CANCELLED) };
+    }
+  }, [save]);
+
+  return { draft, invite, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
 }

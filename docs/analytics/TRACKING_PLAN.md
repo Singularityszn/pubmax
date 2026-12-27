@@ -148,6 +148,12 @@ and automatic sheet opens do not count. Directory menu links use
 The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
 on **Plan a night** on a borough or station guide. The page path tells them apart.
 
+The `pub_meet_clicked` event counts a tap on **Meet here tonight** on a pub page. It counts
+every tap, including one that goes to sign-in and one that the listed hours refuse. It carries no
+properties. Compare it with `pub_plan_clicked` on pub pages. A link that left from that sheet is
+`content_shared` with `surface = 'meet_here'`. The sheet also sends `plan_invite_link_copied` or
+`plan_invite_sent`, as every invite sheet does.
+
 Pub pages count five link actions separately. Each event has no custom properties.
 
 - `pub_price_list_clicked` counts a tap on **Drink prices** or **Pint prices**. Scrolling to a list or opening a shared fragment does not count.
