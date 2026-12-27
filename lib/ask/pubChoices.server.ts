@@ -12,6 +12,7 @@ import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { isNonPublicVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { partySize, spendLimit, splitCost } from "./nightOrder";
 import { menuAnswer, menuBudget, menuLocation } from "./menuMatching";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { venueMenuForInspector } from "@/lib/venueMenu";
@@ -64,10 +65,19 @@ export async function ratedBeer(ctx: AskToolContext) {
     matches.slice(0, 4).map(card => ({ ...card, note: `${beer.label} · Pint` })));
 }
 
+function hireCost(offer: { title: string; terms: string }, people: number | null, each: boolean, query: string) {
+    const fee = offer.terms.match(/£(\d+) room hire charge/i);
+    const buffet = offer.title.match(/£(\d+(?:\.\d\d)?) per person/i);
+    const total = people && people <= 999 && fee && buffet ? Number(fee[1])*100 + people*Math.round(Number(buffet[1])*100) : null;
+    const cost = each && total && people ? Math.ceil(total/people) : /buffet|total|all in/i.test(query) ? total : fee ? Number(fee[1])*100 : null;
+  return { fee, total, cost };
+}
+
 export async function roomHire(ctx: AskToolContext) {
   const place = menuLocation(ctx);
   const cards: AskCard[] = [];
-  const limit = menuBudget(ctx.query);
+  const { amount: limit, each } = spendLimit(ctx.query);
+  const people = partySize(ctx.query);
   for (const pick of groupSpaces) {
     if (limit !== null || ctx.excludeVenueIds?.has(pick.id) || isVerifiedClosedVenue(pick.id)) continue;
     const venue = await getVenueDetail(pick.id);
@@ -82,11 +92,12 @@ export async function roomHire(ctx: AskToolContext) {
     const branch = untimedBranchOffers(id);
     const offer = branch?.deals.find(row => /room hire charge/i.test(row.terms));
     const pub = await lookupUkBasePub(id);
-    const fee = offer?.terms.match(/£(\d+) room hire charge/i);
+    if (!offer) return menuAnswer("whats_on", "Check hire costs and availability directly with the pub.", cards);
+    const { fee, total, cost } = hireCost(offer, people, each, ctx.query);
     if (pub.status === "ready" && pub.pub.id === id && isPublicRankablePub(pub.pub) && mapSearchPostcode(pub.pub.address) === "CO16 9JJ"
-        && branch?.source && offer && fee && place.matches(pub.pub, "Weeley", "Essex") && (limit === null || Number(fee[1]) * 100 <= limit)) {
+        && branch?.source && fee && place.matches(pub.pub, "Weeley", "Essex") && (limit === null || (cost !== null && cost <= limit))) {
       cards.push({ key: id, venueId: id, title: pub.pub.name, place: "Weeley", price: null,
-        note: `${offer.title}. ${offer.terms}`, provenance: { kind: "whats-on", label: "Buffet terms", url: branch.source } });
+        note: [total && people ? splitCost(total,people) : null, `${offer.title}. ${offer.terms}`].filter(Boolean).join(" · "), provenance: { kind: "whats-on", label: "Buffet terms", url: branch.source } });
     }
   }
   return menuAnswer("whats_on", cards.length ? `Group spaces ${place.label}. Check the date and group size with the pub.`

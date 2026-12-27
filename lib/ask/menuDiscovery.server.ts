@@ -19,6 +19,7 @@ import { clockTime } from "./clockTime";
 import type { AskToolContext } from "./toolContract";
 import type { AskCard } from "./types";
 import { menuAnswer as answer, menuBudget as budget, menuLocation as location } from "./menuMatching";
+import { eveningAnswer, orderAnswer } from "./nightOrder.server";
 import { ratedBeer, roomHire } from "./pubChoices.server";
 
 async function alcoholFree(ctx: AskToolContext, search: Extract<MenuSearch, { kind: "alcoholFree" }>) {
@@ -74,17 +75,30 @@ async function checkPlanActions(cards: AskCard[], cityId: AskToolContext["cityId
   }
 }
 
-async function offerSearch(ctx: AskToolContext, search: Extract<MenuSearch, { kind: "offer" }>) {
-  const { query } = ctx;
-  const place = location(ctx);
-  const now = ctx.now ?? Date.now();
+function offerWindow(query: string, now: number) {
   const weekday = detectWhatsOnIntent("deals " + query)?.weekday;
   const days = offerDays(now);
   const dates = weekday !== undefined ? days.filter(date => new Date(date).getUTCDay() === weekday)
     : /\btomorrow\b/i.test(query) ? days.slice(1, 2)
     : /\b(?:today|tonight|now|at \d)/i.test(query) ? days.slice(0, 1) : days;
   const time = clockTime(query, now);
-  const limit = budget(query);
+  return { dates, time };
+}
+
+function offerCriteria(request: Extract<MenuSearch, { kind: "offer" | "evening" }>) {
+  if (request.kind === "offer") return { search: request, night: null };
+  const meal = ["food", "dinner", "lunch"].includes(request.meal ?? "") ? "meal" : request.meal;
+  return { night: request, search: { filters: ["meal"] as const, drink: "pint", meal } };
+}
+
+async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { kind: "offer" | "evening" }>) {
+  const { night, search } = offerCriteria(request);
+  if (night && !night.meal) return eveningAnswer(ctx, night, []);
+  const { query } = ctx;
+  const place = location(ctx);
+  const now = ctx.now ?? Date.now();
+  const { dates, time } = offerWindow(query, now);
+  const limit = night ? null : budget(query);
   const matches: { card: AskCard; total: number }[] = [];
   for (const pub of publishedOffers) {
     if (ctx.excludeVenueIds?.has(pub.venueId) || !place.matches(pub, pub.area, pub.town)) continue;
@@ -106,6 +120,7 @@ async function offerSearch(ctx: AskToolContext, search: Extract<MenuSearch, { ki
       }
     }
   }
+  if (night) return eveningAnswer(ctx, night, matches);
   const cards: AskCard[] = [];
   for (const { card } of matches.sort((a, b) => a.total - b.total)) {
     if (!cards.some(other => other.venueId === card.venueId)) cards.push(card);
@@ -122,13 +137,14 @@ async function offerSearch(ctx: AskToolContext, search: Extract<MenuSearch, { ki
 }
 
 export async function answerMenuSearch(ctx: AskToolContext, search: MenuSearch) {
-  const tool = search.kind === "alcoholFree" || search.kind === "quality" ? "venue_drinks" : "whats_on";
+  const tool = search.kind === "alcoholFree" || search.kind === "quality" || search.kind === "order" ? "venue_drinks" : "whats_on";
   if (ctx.cityId !== "london") return answer(tool, "I can’t check these listings in this city.");
   try {
+    if (search.kind === "order") return await orderAnswer(ctx, search);
     if (search.kind === "quality") return await ratedBeer(ctx);
     if (search.kind === "room") return await roomHire(ctx);
     if (search.kind === "table") return answer("whats_on", "Check the pub’s latest table reports below. Only the pub can confirm your booking.");
-    return search.kind === "offer" ? await offerSearch(ctx, search) : await alcoholFree(ctx, search);
+    return search.kind !== "alcoholFree" ? await offerSearch(ctx, search) : await alcoholFree(ctx, search);
   } catch {
     return answer(tool, "I couldn’t check the published listings just now.", [], true);
   }

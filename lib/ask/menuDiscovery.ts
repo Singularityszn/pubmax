@@ -1,3 +1,4 @@
+import { eveningRequest, orderRequest } from "./nightOrder";
 import { BEERS } from "@/lib/beers";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
@@ -11,6 +12,8 @@ export function menuSearch(query: string) {
   if (/\b(?:private (?:dining |function )?rooms?|function rooms?|room hire|hire (?:a |the )?room|private hire)\b/i.test(query)) return { kind: "room" } as const;
   if (/\btables?\b/i.test(query) && /\b(?:available|availability|free|tonight|tomorrow|today|book|reserve|for \d+|for (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b/i.test(query)
     && !/\b(?:pool|snooker|ping pong|table tennis|deposit|minimum spend)\b/i.test(query)) return { kind: "table" } as const;
+  const order = eveningRequest(query) ?? orderRequest(query);
+  if (order) return order;
   if (/\b(?:best|top|good|quality|ratings?|rated|rate|nicest|great)\b/i.test(query)
     && venueRequirementsInText(query).some(item => {
       if (item.kind !== "drink" || item.match.by !== "brand") return false;
