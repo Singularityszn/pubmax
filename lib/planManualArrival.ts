@@ -7,7 +7,7 @@ import {
   type PlanningIntentStorage,
   type PlanningIntentV1,
 } from "@/lib/planningIntent";
-import { seedProvisionalStop1 } from "@/lib/planComposerHandoff";
+import { seedProvisionalStop1, UNRESOLVED_ACCEPTED_VENUE_NAME } from "@/lib/planComposerHandoff";
 
 /** The record a surface already fetched for the arriving pub. Its name is printed only for that id. */
 type ArrivedPub = { id: string; name: string } | null | undefined;
@@ -113,4 +113,29 @@ export function initialPlanManualArrivalStops<TStop extends {
     recoveredPlanStops: stops,
   });
   return provisional ? [provisional] : [];
+}
+
+/**
+ * The city's pub list names the stops that wait for a name. A stop waits when it shows no name, or
+ * when the arrival's own record named it: the list then decides. Outside a map arrival only the held
+ * pub may take a name. Returns the same array when nothing changed.
+ */
+export function namePlanStopsFromPubList<TStop extends { venueId: string; venueName: string }>(input: {
+  stops: TStop[];
+  venues: readonly { id: string; name: string }[];
+  arrivedPub?: ArrivedPub;
+  manualMapArrival: boolean;
+  heldVenueId: string | null;
+}): TStop[] {
+  let changed = false;
+  const next = input.stops.map((stop) => {
+    const arrivalNamed = input.arrivedPub?.id === stop.venueId && input.arrivedPub.name.trim() === stop.venueName;
+    if (stop.venueName !== UNRESOLVED_ACCEPTED_VENUE_NAME && !arrivalNamed) return stop;
+    if (!input.manualMapArrival && stop.venueId !== input.heldVenueId) return stop;
+    const match = input.venues.find((venue) => venue.id === stop.venueId);
+    if (!match || match.name === stop.venueName) return stop;
+    changed = true;
+    return { ...stop, venueName: match.name };
+  });
+  return changed ? next : input.stops;
 }

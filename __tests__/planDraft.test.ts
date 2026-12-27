@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parsePlanDraft, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
+import { initialPlanManualArrivalStops, namePlanStopsFromPubList, resolvePlanManualArrival } from "@/lib/planManualArrival";
 
 describe("parsePlanDraft", () => {
   it("keeps a full crawl intact when a pub page sends a new or duplicate stop", () => {
@@ -47,6 +47,19 @@ describe("parsePlanDraft", () => {
       expect(lastStop({ id: "venue-b", name: "Another Pub" }, saved)).toMatchObject({ venueId: "venue-a", venueName: "" });
       expect(lastStop(null, saved)).toMatchObject({ venueId: "venue-a", venueName: "" });
     }
+    // The city's pub list then decides: it corrects the record's name, and no other name.
+    const venues = [{ id: "venue-a", name: "The Arnos Arms" }, { id: "venue-0", name: "Renamed 0" }];
+    const named = (venueName: string, arrivedPub: { id: string; name: string } | null, manualMapArrival = true) => {
+      const stops = [{ venueId: "venue-0", venueName: "Pub 0" }, { venueId: "venue-a", venueName }];
+      const next = namePlanStopsFromPubList({ stops, venues, arrivedPub, manualMapArrival, heldVenueId: null });
+      return next === stops ? "unchanged" : next.map((stop) => stop.venueName).join(", ");
+    };
+    expect(named("Arnos Arms", { id: "venue-a", name: " Arnos Arms " })).toBe("Pub 0, The Arnos Arms");
+    expect(named("", null)).toBe("Pub 0, The Arnos Arms");
+    expect(named("Arnos Arms", null)).toBe("unchanged");
+    expect(named("Arnos Arms", { id: "venue-b", name: "Arnos Arms" })).toBe("unchanged");
+    expect(named("The Arnos Arms", { id: "venue-a", name: "The Arnos Arms" })).toBe("unchanged");
+    expect(named("", null, false)).toBe("unchanged");
   });
 
   it("explains a cross-city map arrival and keeps the existing draft unchanged", () => {

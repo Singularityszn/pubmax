@@ -149,7 +149,7 @@ import {
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
 import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
-import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
+import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, namePlanStopsFromPubList, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_SOURCES, parsePlanningIntent, readPlanningIntent, settlePlanningIntent, type PlanningIntentSource } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
@@ -169,7 +169,6 @@ import {
   resolveComposerHydration,
   seedProvisionalStop1,
   UNRESOLVED_ACCEPTED_STOP_LABEL,
-  UNRESOLVED_ACCEPTED_VENUE_NAME,
   type ComposerHydration,
 } from "@/lib/planComposerHandoff";
 import {
@@ -2494,19 +2493,9 @@ function PlanComposerForm({
         setVenueIndexStatus("read");
         const allowedVenueId = liveHeldVenueId.current;
         setStops((current) => {
-          let changed = false;
-          const next = current.map((stop) => {
-            // The arrival's own record names the pub until this list answers. The list then decides.
-            const arrivalNamed = arrivedPub?.id === stop.venueId && arrivedPub.name.trim() === stop.venueName;
-            if (stop.venueName !== UNRESOLVED_ACCEPTED_VENUE_NAME && !arrivalNamed) return stop;
-            if (!manualMapArrival && stop.venueId !== allowedVenueId) return stop;
-            const match = nextVenues.find((venue) => venue.id === stop.venueId);
-            if (!match || match.name === stop.venueName) return stop;
-            changed = true;
-            return { ...stop, venueName: match.name };
-          });
-          if (changed && manualMapArrival) pendingDraftSave.current = true;
-          return changed ? next : current;
+          const next = namePlanStopsFromPubList({ stops: current, venues: nextVenues, arrivedPub, manualMapArrival, heldVenueId: allowedVenueId });
+          if (next !== current && manualMapArrival) pendingDraftSave.current = true;
+          return next;
         });
       })
       .catch(() => {
