@@ -54,7 +54,7 @@
   text-transform: uppercase;
 }
 
-.businessCosts :is(li p, .businessCostNote > p, .businessInvoiceStart > p, .businessInvoice > p) {
+.businessCosts :is(li p, .businessCostNote > p, .businessCostHint, .businessInvoiceStart > p, .businessInvoice > p) {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
 }
