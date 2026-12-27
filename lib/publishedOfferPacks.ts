@@ -1,5 +1,5 @@
 import { untimedBranchOffers, untimedDealVenueIds } from "@/lib/branchSpecialOffers";
-import { OFFER_PACK_COUNT, offerPackOf, type OfferPack, type PubDeals } from "@/lib/offerPacks";
+import { OFFER_PACK_COUNT, offerPackOf, type OfferPack, type PubDeals } from "@/lib/offerPackAddress";
 import { publishedOffers } from "@/lib/publishedOffers";
 
 // What the build publishes for the map sheet. This module holds every offer, so no browser code imports it.

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readPubDeals, settledPubDeals, type PubDeals } from "@/lib/offerPacks";
+import type { PubDeals } from "@/lib/offerPackAddress";
+import { readPubDeals, settledPubDeals } from "@/lib/offerPacks";
 import { PubOffers } from "./OfferWindow";
 
 // The pub's own pack answers, so this chunk carries no offer.
