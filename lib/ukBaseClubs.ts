@@ -36,7 +36,23 @@ export const roxy = {
   menu: "https://www.theroxy.co.uk/food-and-drink",
 } as const;
 
-export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus, holborn] as const;
+// Both operators confirm the street and postcode. Neither map object
+// supplied a website. Stop the import if a later snapshot supplies one.
+export const acapulco = {
+  id: "venue-uk-w566220179", osmId: "way/566220179", name: "Acapulco",
+  address: "3, Waterhouse Street, Halifax, HX1 1XX", shortAddress: "3 Waterhouse Street, HX1\u00a01XX",
+  city: "Halifax", postcode: "HX1 1XX", lat: 53.7237196, lng: -1.8620274,
+  sourceWebsite: null, website: "https://acapulcohalifax.com/", checkedAt: "2026-12-27T06:44:22.009Z",
+} as const;
+
+export const cruz = {
+  id: "venue-uk-n5832926287", osmId: "node/5832926287", name: "Cruz 101",
+  address: "101, Princess Street, Manchester, M1 6DD", shortAddress: "101 Princess Street, M1\u00a06DD",
+  city: "Manchester", postcode: "M1 6DD", lat: 53.4771968, lng: -2.239319,
+  sourceWebsite: null, website: "https://www.cruz101.com/", checkedAt: "2026-12-27T06:44:26.813Z",
+} as const;
+
+export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
 

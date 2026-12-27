@@ -93,6 +93,7 @@ it("selects only the reviewed nightclub objects and stops if the evidence change
     musicHall.osmId, oculist.osmId, roxy.osmId,
     "way/32005713", "way/120290879", "node/253847604", "way/118215170", "way/120680604",
     "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300", "node/9712566017",
+    "way/566220179", "node/5832926287",
   ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },

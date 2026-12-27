@@ -1,4 +1,5 @@
-import { musicHall } from "@/lib/ukBaseClubs";
+import { cruz, musicHall } from "@/lib/ukBaseClubs";
+import { cruzAppOffers } from "@/lib/northernClubOffers";
 import { musicHallDeals } from "@/lib/brightonClubOffers";
 import chain from "@/data/winter_chain_offers.json";
 import independent from "@/data/independent_pub_offers.json";
@@ -28,7 +29,7 @@ const specialOfferEntries = branchEntries.flatMap<[string, SpecialOfferBranch]>(
   return [[location?.venueId ?? id, branch]];
 });
 
-export const untimedDealVenueIds = [musicHall.id, ...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
+export const untimedDealVenueIds = [musicHall.id, cruz.id, ...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
 
 export type UntimedDeal = { title: string; terms: string; url?: string };
 
@@ -48,6 +49,7 @@ const independentBranches = new Map(specialOfferEntries);
 
 export function untimedBranchOffers(venueId: string): UntimedBranchOffers | undefined {
   if (venueId === musicHall.id) return musicHallDeals;
+  if (venueId === cruz.id) return cruzAppOffers;
   const branch = chainBranches.get(venueId);
   if (branch) {
     return {
