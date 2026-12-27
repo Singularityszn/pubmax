@@ -104,6 +104,15 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 
 function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
+  // These menus use the same names for alcohol-free drinks as other bars use for cocktails.
+  if (row.menuOnly && row.servingSize === "Not stated") {
+    if (row.venueId === "venue-uk-n1436096930" && row.sourceUrl === "https://hinterland.bar/food-drink") {
+      return ["Margarita", "Mule", "Highball", "Spritz"].includes(label);
+    }
+    if (row.venueId === "venue-uk-n815265120" && row.sourceUrl === "http://www.69colebrookerow.com/menu") {
+      return label === "Pandino";
+    }
+  }
   // The operator priced the whole line. Other headings cannot supply prices.
   if (row.menuOnly && label === "Alcohol-free Beer" && row.servingSize === "Bottle") {
     return row.venueId === "venue-uk-n4202306994" && row.priceGbp === 3 &&
@@ -242,6 +251,7 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 // Keep the operator's spelling. A coffee section can also contain liqueurs.
 const plainCoffeeNames = [
+  /^(?:hot (?:americano|latte|mocha)|americano black coffee|(?:espresso|mocha) coffee)$/i,
   /^(?:doppio|double espresso machiato)$/i,
   /^(?:flat-white|café-mocha|ice latte|mocha with cream|casa espresso french press)$/i,
   /^(?:single|double) espresso or macchiato$/i,

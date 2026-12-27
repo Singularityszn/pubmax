@@ -20,6 +20,28 @@ it("keeps named coffees separate from liqueurs and cocktails", () => {
   expect(venueDisplayMenuUpdates(menu.map((label) => coffee(label))).map((row) => row.drinkName)).toEqual(names);
 });
 
+it("keeps the printed hot choice separate from iced coffee", () => {
+  const names = ["Hot Americano", "Hot Latte", "Hot Mocha", "Americano Black Coffee", "Espresso Coffee", "Mocha Coffee"];
+  const menu = names.concat("Hot Latte Martini", "Mocha Coffee with rum").map((name) => coffee(name, "Not stated"));
+  expect(venueDisplayMenuUpdates(menu).map((row) => row.drinkName)).toEqual(names);
+});
+
+it("recognises the five no-alcohol names only at the menus that identify them", () => {
+  const mocktail = { ...coffee("Pandino", "Not stated"), menuOnly: true as const, category: "alcohol-free" };
+  const classics = ["Margarita", "Mule", "Highball", "Spritz"].map((drinkLabel) => ({
+    ...mocktail, venueId: "venue-uk-n1436096930", drinkLabel, sourceUrl: "https://hinterland.bar/food-drink",
+  }));
+  const menu = [...classics, { ...mocktail, venueId: "venue-uk-n815265120", sourceUrl: "http://www.69colebrookerow.com/menu" }];
+  expect(venueDisplayMenuUpdates(menu).map((row) => row.drinkName)).toEqual(menu.map((row) => row.drinkLabel));
+  for (const drink of menu) {
+    expect(venueDisplayMenuUpdates([
+      { ...drink, venueId: "other-bar" },
+      { ...drink, sourceUrl: "https://example.org/beer" },
+      { ...drink, drinkLabel: "Whisky Sour" },
+    ])).toEqual([]);
+  }
+});
+
 it("keeps BIANCO only on Bar Termini's coffee menu", () => {
   const brew = {
     ...coffee("BIANCO", "Not stated"), venueId: "venue-uk-n4917918321", priceGbp: 4,
