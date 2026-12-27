@@ -24,6 +24,7 @@ import { winterBranchMeals } from "@/lib/winterBranchMeals";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
 import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
+import { localWinterOffers } from "@/lib/localWinterOffers";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
 import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
@@ -391,6 +392,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
+  ...localWinterOffers,
   ...winterChainOffers,
   ...cornerstoneOffers,
   ...decemberDrinksOffers,
