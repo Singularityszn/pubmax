@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { CONTACT_EMAIL } from "@/lib/siteContact";
 
+import "./businessWelcome.css";
+
 /** Each line is something the product does today. Looks, directions and plans are counts of each, never of separate people. */
 const HELP: readonly { title: string; text: string }[] = [
   {

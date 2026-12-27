@@ -68,10 +68,17 @@ export function TabsTrigger({ value, className, onClick, onKeyDown, ...props }: 
   }} {...props} />;
 }
 
-export function TabsContent({ value, ...props }: React.HTMLAttributes<HTMLDivElement> & { value: string }) {
+export function TabsContent({ value, keepMounted = false, ...props }: React.HTMLAttributes<HTMLDivElement> & {
+  value: string;
+  /** Once opened, the panel stays in the page while another is open, so what a person typed in it is kept. */
+  keepMounted?: boolean;
+}) {
   const context = React.useContext(TabsContext);
   if (!context) throw new Error("TabsContent must be inside Tabs");
-  if (context.value !== value) return null;
+  const open = context.value === value;
+  const [opened, setOpened] = React.useState(open);
+  if (open && !opened) setOpened(true);
+  if (!open && !(keepMounted && opened)) return null;
   const suffix = valueId(value);
-  return <div role="tabpanel" id={`${context.id}-panel-${suffix}`} aria-labelledby={`${context.id}-tab-${suffix}`} tabIndex={0} {...props} />;
+  return <div role="tabpanel" id={`${context.id}-panel-${suffix}`} aria-labelledby={`${context.id}-tab-${suffix}`} tabIndex={0} hidden={!open} {...props} />;
 }

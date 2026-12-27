@@ -57,7 +57,7 @@ export async function GET(request: Request) {
   const cached = !failed && posters.get(key);
   if (cached) return new Response(cached, { headers: { ...CACHE_HEADERS, "content-type": "image/png" } });
 
-  const response = shareCard(
+  const response = await shareCard(
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: 1, width: 960, paddingTop: 24 }}>
       {area ? <CardKicker>{area}</CardKicker> : null}
       <CardHeading size={nameSize}>{name}</CardHeading>

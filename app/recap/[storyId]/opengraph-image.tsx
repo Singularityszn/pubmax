@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import {
   CardShell,
@@ -244,7 +244,7 @@ export default async function Image({ params }: Params) {
   const { storyId } = await params;
   const { data, cacheProfile } = await loadCardData(storyId);
   const body = data.variant === "rich" ? <RichCard data={data} /> : <FallbackCard />;
-  return new ImageResponse(body, {
+  return sharePicture(body, {
     ...size,
     fonts: loadOgFonts(),
     headers: recapOgCacheHeaders(cacheProfile),

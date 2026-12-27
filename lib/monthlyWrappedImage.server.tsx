@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import { CardShell, loadOgFonts, OG, OG_SIZE, Wordmark } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
@@ -8,7 +8,7 @@ import { wrappedLines, wrappedSavingsSource, type MonthlyWrapped } from "@/lib/m
 
 export function monthlyWrappedImage(wrap: MonthlyWrapped, crewDay: string) {
   const source = wrappedSavingsSource(wrap);
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Wordmark /><span style={{ color: OG.coral, fontSize: 30, fontWeight: 700 }}>Monthly Wrapped</span>
