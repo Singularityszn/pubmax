@@ -3,6 +3,7 @@
 // reads the shipped data, and every figure here comes from that read. A section
 // with no rows is left out rather than filled.
 
+import { CONTACT_EMAIL } from "@/lib/siteContact";
 import { formatPence } from "@/lib/formatGbp";
 import type { LondonDrinkExample } from "@/lib/londonDrinkExamples.server";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
@@ -190,6 +191,8 @@ export function answerSheetText(input: AnswerSheetInput): string {
 
   return [
     "# PUBMAXX: London drink prices and UK pints",
+    "",
+    `Automated collection, AI training and bulk reuse require prior written permission. Email ${CONTACT_EMAIL} and wait for approval. See ${url("/terms#use")}.`,
     "",
     `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city or town on ${PRODUCTION_SITE_ORIGIN}.`,
     `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,

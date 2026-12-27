@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { NextConfig } from "next";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import { matchHas } from "next/dist/shared/lib/router/utils/prepare-destination";
 // The converter `next typegen` runs on every next.config redirect and rewrite
 // source to build the typedRoutes route list.
 import { convertCustomRouteSource } from "next/dist/server/lib/router-utils/route-types-utils.js";
@@ -90,4 +92,26 @@ describe("next.config route sources and typedRoutes", () => {
     );
     expect(rootDynamic).toEqual([]);
   });
+});
+
+it("blocks recognised collectors before public files without blocking search or the permission notice", async () => {
+  const routes = await nextConfig.rewrites!();
+  if (Array.isArray(routes)) throw new Error("Missing beforeFiles rules");
+  const beforeFiles = routes.beforeFiles ?? [];
+  function restricted(path: string, agent: string) {
+    return beforeFiles.some((rule) =>
+      rule.destination === "/terms/automated-access" &&
+      getPathMatch(rule.source)(path) &&
+      matchHas({ headers: { "user-agent": agent } }, {}, rule.has, rule.missing),
+    );
+  }
+  for (const path of ["/", "/pubs/example", "/api/price-submit", "/data/cities/bath/venues_slim.json", "/llms-full.txt"]) {
+    for (const agent of ["meta-webindexer/1.1", "Mozilla/5.0 (compatible; Amazonbot/0.1)", "gPtBoT/1.4"]) {
+      expect(restricted(path, agent)).toBe(true);
+    }
+    for (const agent of ["Googlebot/2.1", "bingbot/2.0", "Mozilla/5.0", "facebookexternalhit/1.1"]) {
+      expect(restricted(path, agent)).toBe(false);
+    }
+  }
+  for (const path of ["/terms", "/robots.txt"]) expect(restricted(path, "GPTBot")).toBe(false);
 });

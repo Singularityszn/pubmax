@@ -1,14 +1,10 @@
 import type { MetadataRoute } from "next";
 
+import { RESTRICTED_CRAWLERS } from "@/lib/crawlerAccess.mjs";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
-// Public paths are crawlable and every group keeps the same private-path
-// exclusions. Named training and user-fetch tokens retain their existing
-// permissions. Search crawlers without an explicit group use the wildcard.
-// Search crawling, user fetching and model training are separate permissions.
-//
-// Disallow list — only surfaces that are private, member-tokened, or
-// user-generated-ephemeral, never the public data surfaces:
+// Ordinary search engines can index the public pages. Exclude these paths:
+//   /data/       downloadable packs for the map, not search documents.
 //   /api/        JSON/al endpoints, not documents (the share-card images in
 //                ALLOW below are the exception).
 //   /admin       moderation console.
@@ -35,20 +31,9 @@ import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 // Next caches this metadata route by default. The deployment environment
 // selects the production or non-production policy.
 
-// Explicitly-named AI + search crawlers we welcome. Listing them documents the
-// "be AI-visible" decision; the policy each gets is the same as the wildcard.
-const NAMED_AI_CRAWLERS = [
-  "GPTBot", // OpenAI training crawler; search and user fetching are separate.
-  "ClaudeBot", // Anthropic (Claude training crawler)
-  "Claude-User", // Anthropic (Claude live user-initiated fetch)
-  "PerplexityBot", // Perplexity
-  "Google-Extended", // Google Gemini / Vertex data control token
-  "Bingbot", // Bing search crawler.
-] as const;
-
-// Private / member-tokened / ephemeral-UGC surfaces kept out of every crawler.
 const DISALLOW = [
   "/api/",
+  "/data/",
   "/admin",
   "/p/",
   "/rounds/",
@@ -97,13 +82,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", allow: ALLOW, disallow: DISALLOW },
-      // Named allow entries for the AI crawlers — same disallow set, explicit
-      // welcome (documents intent to be AI-visible and citable).
-      ...NAMED_AI_CRAWLERS.map((userAgent) => ({
-        userAgent,
-        allow: ALLOW,
-        disallow: DISALLOW,
-      })),
+      { userAgent: RESTRICTED_CRAWLERS, allow: "/terms$", disallow: "/" },
     ],
     sitemap: `${PRODUCTION_SITE_ORIGIN}/sitemap.xml`,
     host: PRODUCTION_SITE_ORIGIN,

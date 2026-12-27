@@ -228,6 +228,18 @@ export default function TermsPage() {
 
       <section className="legalSection" aria-labelledby="use">
         <h2 id="use" className="legalH2">Using it fairly</h2>
+        <p className="legalBody">
+          Want to use our pub listings, prices or maps? Email{" "}
+          <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>{" "}
+          and tell us what you need and how you plan to use it. Wait for written
+          permission before scraping the site, copying our listings in bulk,
+          training an AI model or using our data to build another service.
+        </p>
+        <p className="legalBody">
+          You can still share links. Search engines can index public pages as
+          our <a href="/robots.txt" className="legalLink">crawler rules</a> allow.
+          Third-party data keeps its <Link href="/credits" className="legalLink">original licence</Link>.
+        </p>
         <p className="legalBody">Don&rsquo;t:</p>
         <ul className="legalList">
           <li>
@@ -240,8 +252,7 @@ export default function TermsPage() {
             someone&rsquo;s private details.
           </li>
           <li>
-            Scrape at a volume that costs us money, hammer the API, or try to get
-            around rate limits, sign-in, or moderation.
+            Hammer the API or try to get around rate limits, sign-in or moderation.
           </li>
           <li>
             Use the app to advertise, spam, or push a venue up the list. Nobody

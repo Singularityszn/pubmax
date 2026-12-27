@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
+import { crawlerAccessRule } from "./lib/crawlerAccess.mjs";
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
@@ -366,6 +367,8 @@ const nextConfig = {
     // asked for.
     return {
       beforeFiles: [
+        // Include static map packs without sending normal asset traffic through the proxy.
+        crawlerAccessRule,
         ...Object.entries(LEGACY_VENUE_ROUTES).map(([route, section]) => ({
           source: `/${route}/:id`,
           destination: `/pubs/:id?${LEGACY_VENUE_SECTION_PARAM}=${section}`,
