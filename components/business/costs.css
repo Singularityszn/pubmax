@@ -84,8 +84,15 @@
   justify-self: end;
 }
 
-.businessCosts li:has(> button) > p {
+/* Only the figures share their line with the link. A row with no GP puts its link under the text. */
+.businessCosts li:has(> strong):has(> button) > p:first-of-type {
   grid-column: 1;
+}
+
+.businessCosts li:not(:has(> strong)) > button {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-self: start;
 }
 
 /* Padding gives the tap height, so the summary keeps its open and shut marker. */

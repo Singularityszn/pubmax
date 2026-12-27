@@ -46,10 +46,13 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok) setFailedAt(at);
+      refresh();
+      return response.ok;
     } catch {
       setFailedAt(at);
+      refresh();
+      return false;
     }
-    refresh();
   }
 
   return (
@@ -107,13 +110,14 @@ export default function PubMargins({ venueId }: { venueId: string }) {
 
 function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }: {
   drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; nearby: NearbyDrinkPrice | undefined; failed: boolean;
-  onLink: (productKey: string | null) => Promise<void>;
-  /** Null until the pub can keep ingredients. */
-  onMix: ((parts: SpecPart[] | null) => Promise<void>) | null;
+  onLink: (productKey: string | null) => Promise<boolean>;
+  /** Null until the pub can keep ingredients. Answers whether the change saved. */
+  onMix: ((parts: SpecPart[] | null) => Promise<boolean>) | null;
 }) {
   const { field, price, margin, gap, product, parts } = drink;
   const [choosing, setChoosing] = useState(false);
   const [mixing, setMixing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const money = (pence: number) => formatMoneyPence(Math.round(pence), currency);
   return (
     <li>
@@ -129,8 +133,12 @@ function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }:
         <p>{parts.map((part) => `${part.ml} ml ${products.find((row) => row.key === part.productKey)?.product ?? "of an ingredient with no cost"}`).join(" · ")}</p>
       ) : null}
       {mixing && onMix ? (
-        <DrinkIngredients field={field} parts={parts} products={products} onCancel={() => setMixing(false)}
-          onSave={(next) => { setMixing(false); void onMix(next); }} />
+        <DrinkIngredients field={field} parts={parts} products={products} busy={saving} notSaved={failed ? NOT_SAVED : null} onCancel={() => setMixing(false)}
+          onSave={(next) => {
+            setSaving(true);
+            // The form stays open with what was typed until the change is saved.
+            void onMix(next).then((saved) => { setSaving(false); if (saved) setMixing(false); });
+          }} />
       ) : onMix && products.length > 0 && (parts || gap === "no_size") ? (
         <button type="button" className="businessLink" aria-label={parts ? `Change the ingredients of ${field}` : `Add the ingredients of ${field}`}
           onClick={() => setMixing(true)}>{parts ? "Change" : "Add ingredients"}</button>
@@ -143,12 +151,12 @@ function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }:
           {products.map((row) => <option key={row.key} value={row.key}>{row.product}, {row.pack}</option>)}
         </select>
       ) : null}
-      {failed ? <p role="alert">{NOT_SAVED}</p> : null}
+      {failed && !mixing ? <p role="alert">{NOT_SAVED}</p> : null}
     </li>
   );
 }
 
-function DraughtLoss({ percent, vat, failed, onSave }: { percent: number; vat: number; failed: boolean; onSave: (percent: number) => Promise<void> }) {
+function DraughtLoss({ percent, vat, failed, onSave }: { percent: number; vat: number; failed: boolean; onSave: (percent: number) => Promise<boolean> }) {
   const [typed, setTyped] = useState<string | null>(null);
   if (typed === null) {
     return (

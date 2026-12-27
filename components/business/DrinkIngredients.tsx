@@ -9,8 +9,8 @@ type Row = { productKey: string; ml: string };
 const BLANK: Row = { productKey: "", ml: "" };
 
 /** What goes into one mixed drink and the measure of each. Save replaces the whole list. */
-export default function DrinkIngredients({ field, parts, products, onSave, onCancel }: {
-  field: string; parts: SpecPart[] | null; products: CostProduct[];
+export default function DrinkIngredients({ field, parts, products, busy, notSaved, onSave, onCancel }: {
+  field: string; parts: SpecPart[] | null; products: CostProduct[]; busy: boolean; notSaved: string | null;
   onSave: (parts: SpecPart[] | null) => void; onCancel: () => void;
 }) {
   const [rows, setRows] = useState<Row[]>(() => parts?.map((part) => ({ productKey: part.productKey, ml: String(part.ml) })) ?? [BLANK]);
@@ -43,9 +43,10 @@ export default function DrinkIngredients({ field, parts, products, onSave, onCan
       {rows.length < Math.min(SPEC_PARTS_MAX, products.length) ? (
         <button type="button" className="businessLink" onClick={() => setRows((held) => [...held, BLANK])}>Add an ingredient</button>
       ) : null}
+      {notSaved ? <p role="alert">{notSaved}</p> : null}
       <div className="businessActions">
-        <Button shape="pill" type="submit" variant="secondary" size="large">Save</Button>
-        {parts ? <button type="button" className="businessLink" onClick={() => onSave(null)}>Take the ingredients off</button> : null}
+        <Button shape="pill" type="submit" variant="secondary" size="large" disabled={busy}>Save</Button>
+        {parts ? <button type="button" className="businessLink" disabled={busy} onClick={() => onSave(null)}>Take the ingredients off</button> : null}
         <button type="button" className="businessLink" onClick={onCancel}>Cancel</button>
       </div>
     </form>
