@@ -69,11 +69,11 @@ function metaDescription(pub: HistoricPub): string {
   if (lead.length > 155) return `${lead.slice(0, 154).trimEnd()}…`;
   if (lead.length >= 100) return lead;
 
-  const details = [venueStatusBadge(pub.venueStatus), listedBadge(pub.listed), pub.dateLabel]
+  const details = [venueStatusBadge(pub.venueStatus), listedBadge(pub.listed)]
     .filter((label) => label && !lead.toLowerCase().includes(label.toLowerCase()));
   const record = [lead, ...details].join(" · ");
   const guide = pub.borough
-    ? `Explore more pubs in ${pub.borough}.`
+    ? `Explore the pub guide for ${pub.borough}.`
     : "Explore the historic pubs of London.";
   const summary = `${record}${/[.!?]$/.test(record) ? "" : "."} ${guide}`;
   return summary.length <= 155 ? summary : record.length <= 155 ? record : lead;
