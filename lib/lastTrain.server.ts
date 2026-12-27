@@ -41,7 +41,6 @@ import { publicApiError } from "@/lib/apiError";
 import {
   computeLastPintDecision,
   formatLastJourney,
-  isDailyScheduleName,
   lineColour,
   matchesDayType,
   minutesUntilDeparture,
@@ -63,15 +62,16 @@ import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
-import { tflFetch, tflGet } from "@/lib/tflClient.server";
-import {
-  dailyTimetableDay,
-  dailyTimetableIsFor,
-  dailyTimetablePath,
-  type DailyTimetableDay,
-} from "@/lib/tflDailyTimetable";
+import { tflGet } from "@/lib/tflClient.server";
+import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { isTflLineDisruption } from "@/lib/tflLineStatus";
+import {
+  mergeTimetableSchedules,
+  timetableForDay,
+  type KnownJourney,
+  type Schedule,
+} from "@/lib/tflTimetableRead.server";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
@@ -119,15 +119,6 @@ type StopPoint = {
 };
 type StopPointResponse = { stopPoints?: StopPoint[] };
 
-// TfL sends hour/minute as strings ("24", "34"); coerce defensively.
-type KnownJourney = { hour?: number | string; minute?: number | string };
-type Schedule = { name?: string; lastJourney?: KnownJourney };
-type Route = { schedules?: Schedule[] };
-type DisambiguationOption = { uri?: string };
-type TimetableResponse = {
-  timetable?: { routes?: Route[] };
-  disambiguation?: { disambiguationOptions?: DisambiguationOption[] };
-};
 
 const STATION_CACHE_TTL_MS = 30 * 60_000;
 const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
@@ -211,70 +202,14 @@ async function collectSchedules(
     key,
     TIMETABLE_CACHE_TTL_MS,
     () => runSharedProducer(async (signal) => {
-      const direct = await timetableForDay(
-        `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`,
-        day,
-        signal,
-      );
+      const path = `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`;
+      const direct = await timetableForDay(path, day, signal);
       if (!direct) return [];
       return mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
     }),
     (schedules) => schedules.length > 0,
   );
   return awaitCachedValueForRequest(producer, signal, []);
-}
-
-// One timetable read, at the address every TfL client shares. A "Daily"
-// schedule stays only when TfL built the answer for this service day: a copy
-// from the day before holds a last train that may not run tonight. Only then
-// does a second read ask at the day's own address, which TfL builds new.
-async function timetableForDay(
-  path: string,
-  day: DailyTimetableDay,
-  signal: AbortSignal,
-): Promise<TimetableResponse | null> {
-  const read = (address: string) => tflFetch<TimetableResponse>(address, {
-    retries: 0,
-    timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-    signal,
-  });
-  const dailySchedulesAreUsable = (outcome: { data: TimetableResponse; ageSeconds?: number }) =>
-    dailyTimetableIsFor(day, outcome.ageSeconds, Date.now())
-    || !outcome.data.timetable?.routes?.some((route) => route.schedules?.some((schedule) => isDailyScheduleName(schedule.name)));
-
-  let outcome = await read(path);
-  if (!outcome.ok) return null;
-  if (dailySchedulesAreUsable(outcome)) return outcome.data;
-  const dayPath = dailyTimetablePath(path, day, Date.now());
-  if (dayPath !== path) {
-    const forDay = await read(dayPath);
-    if (forDay.ok) outcome = forDay;
-    if (dailySchedulesAreUsable(outcome)) return outcome.data;
-  }
-  const routes = outcome.data.timetable?.routes?.map((route) => ({
-    schedules: route.schedules?.filter((schedule) => !isDailyScheduleName(schedule.name)),
-  }));
-  return routes ? { ...outcome.data, timetable: { routes } } : outcome.data;
-}
-
-export async function mergeTimetableSchedules(
-  direct: TimetableResponse,
-  resolveOption: (uri: string) => Promise<TimetableResponse | null>,
-): Promise<Schedule[]> {
-  const routes = direct.timetable?.routes ?? [];
-  if (routes.length > 0) return routes.flatMap((route) => route.schedules ?? []);
-
-  const options = (direct.disambiguation?.disambiguationOptions ?? []).filter(
-    (option): option is DisambiguationOption & { uri: string } => Boolean(option.uri),
-  );
-  const resolvedOptions = await Promise.all(options.map((option) => resolveOption(option.uri)));
-  const schedules: Schedule[] = [];
-  for (const resolved of resolvedOptions) {
-    for (const route of resolved?.timetable?.routes ?? []) {
-      schedules.push(...(route.schedules ?? []));
-    }
-  }
-  return schedules;
 }
 
 export function latestJourneyForDay(
