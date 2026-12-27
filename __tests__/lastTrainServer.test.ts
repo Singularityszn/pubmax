@@ -95,7 +95,7 @@ describe("last-train server seams", () => {
         name: "District",
         lineStatuses: [{ statusSeverityDescription: "Part Closure" }],
       },
-    ]);
+    ], new Date("2026-07-12T18:00:00.000Z"));
 
     expect(result.summary).toBe("Central: Severe Delays · District: Part Closure");
     expect([...result.affectedLineIds]).toEqual(["central", "district"]);

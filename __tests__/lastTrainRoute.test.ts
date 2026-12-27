@@ -229,6 +229,29 @@ describe("GET /api/last-train when trains are not running", () => {
     expect((await read()).departures).toEqual([]);
   });
 
+  it.each(["", "&scope=stable"])("reads a planned closure against tonight's last train%s", async (scope) => {
+    vi.useFakeTimers();
+    // Sunday 10:00. TfL closed the Suffragette line on this day from 04:30 until 12:30.
+    vi.setSystemTime(new Date("2027-01-17T10:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Sunday");
+    const upstream = global.fetch;
+    let toDate = "2027-01-17T12:30:00Z";
+    global.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/Arrivals")) return Response.json([{ lineId: "victoria", expectedArrival: "2027-01-17T10:05:00.000Z" }]);
+      if (!url.includes("/Status")) return upstream(input, init);
+      const validityPeriods = [{ fromDate: "2027-01-17T04:30:00Z", toDate, isNow: false }];
+      return Response.json([{ id: "victoria", name: "Victoria", lineStatuses: [{ statusSeverityDescription: "Planned Closure", validityPeriods }] }]);
+    };
+    const morning = await read(scope);
+    expect(morning.trains).toMatchObject([{ clock: "00:10" }]);
+    if (!scope) expect(morning).toMatchObject({ departures: [], decision: { decision: "order_one_more", disruptionSummary: null } });
+
+    __resetStableValueCache();
+    toDate = "2027-01-18T01:29:00Z";
+    expect((await read(scope)).trains).toEqual([]);
+  });
+
   it("discards unusable statuses but shares a closure among malformed rows", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
