@@ -935,7 +935,7 @@ export type PlanMemberSeat = { identity: PlanMemberIdentity; userId: string | nu
 export type PlanMemberIdentityResult = { ok: true; identity: PlanMemberIdentity | null } | { ok: false; error: "error" };
 export type LegacyPlanMemberIdentityResult = PlanMemberIdentityResult | { ok: false; error: "not_found" };
 export type PlanCompletionLookupResult = { ok: true; completion: PlanCompletionDTO | null } | { ok: false; error: "error" };
-export type PlanStateLookupResult = { ok: true; plan: PlanState | null } | { ok: false; error: "error" };
+export type PlanStateLookupResult = { ok: true; plan: PlanState | null; expired?: true } | { ok: false; error: "error" };
 
 export async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: "error" }> {
   try {
@@ -1156,16 +1156,16 @@ export async function legacyPlanMemberIdentityResult(id: string, rawToken: unkno
 /** Distinguishes a genuinely missing public Plan from a configured-store outage. */
 export async function planStateResult(id: string): Promise<PlanStateLookupResult> {
   if (!isPlanId(id)) return { ok: true, plan: null };
-  if (!isSupabaseConfigured()) return { ok: true, plan: await memoryPlanStore.get(id) };
+  const answer = (read: PlanReadResult): PlanStateLookupResult => read.status === "unavailable" ? { ok: false, error: "error" }
+    : { ok: true, plan: read.status === "found" ? read.state : null, expired: read.status === "expired" || undefined };
+  if (!isSupabaseConfigured()) return answer(await memoryPlanStore.read(id));
   try {
     const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
       .eq("id", id)
       .is("social_owner_account_id", null)
       .maybeSingle();
     if (error) return { ok: false, error: "error" };
-    if (!data) return { ok: true, plan: null };
-    const read = await supabasePlanStore.read(id);
-    return read.status === "unavailable" ? { ok: false, error: "error" } : { ok: true, plan: read.status === "found" ? read.state : null };
+    return data ? answer(await supabasePlanStore.read(id)) : { ok: true, plan: null };
   } catch {
     return { ok: false, error: "error" };
   }
