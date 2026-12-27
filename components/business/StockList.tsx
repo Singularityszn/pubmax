@@ -1,0 +1,108 @@
+"use client";
+
+import { useState } from "react";
+
+import { changeStock } from "@/components/business/stockChange";
+import { Button } from "@/components/ui/button";
+import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { formatTenths, readTypedTenths, type BusinessStock, type StockLine } from "@/lib/pubStock";
+import { discardBody } from "@/lib/responseBody";
+
+const NOT_SAVED = "That did not save. Try again.";
+
+/** The lines the pub keeps in stock: add one, start from its invoices, change or remove one. */
+export default function StockList({ venueId, stock, onChanged }: { venueId: string; stock: BusinessStock; onChanged: () => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /** True when the change saved. */
+  async function send(method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    const response = await changeStock(venueId, method, body);
+    if (response?.ok) {
+      discardBody(response);
+      setOpen(null);
+      onChanged();
+    } else setError(response ? errorMessageFrom(await response.json().catch(() => ({})), NOT_SAVED) : NOT_SAVED);
+    setBusy(false);
+    return Boolean(response?.ok);
+  }
+
+  const form = (line: StockLine | null) => (
+    <StockLineForm line={line} busy={busy} error={error} onCancel={() => { setError(null); setOpen(null); }}
+      onSave={(typed) => send(line ? "PATCH" : "POST", line ? { id: line.id, line: typed } : { line: typed })}
+      onRemove={line ? () => send("DELETE", { id: line.id }) : null} />
+  );
+  return (
+    <section className="businessStockList" aria-labelledby="business-stock-list">
+      <h2 id="business-stock-list">Your stock list</h2>
+      {stock.lines.length === 0 ? <p>List what you keep in stock. Count it and we work out what to order.</p> : null}
+      {stock.lines.length > 0 ? (
+        <ul>
+          {stock.lines.map((line) => (open === line.id ? <li key={line.id}>{form(line)}</li> : (
+            <li key={line.id}>
+              <span>{line.name}</span>
+              <button type="button" className="businessLink" aria-label={`Change ${line.name}`} onClick={() => { setError(null); setOpen(line.id); }}>Change</button>
+              <p>{line.supplier} · {line.pack} · Par {formatTenths(line.parTenths)}{line.tied ? " · From your landlord" : ""}</p>
+            </li>
+          )))}
+        </ul>
+      ) : null}
+      {open === "new" ? form(null) : (
+        <div className="businessStockStart">
+          {stock.fromInvoices > 0 ? (
+            <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void send("POST", { fromInvoices: true })}>
+              Add {stock.fromInvoices} from your invoices
+            </Button>
+          ) : null}
+          <button type="button" className="businessLink" onClick={() => { setError(null); setOpen("new"); }}>Add a line</button>
+          {error && open === null ? <p role="alert">{error}</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function StockLineForm({ line, busy, error, onSave, onRemove, onCancel }: {
+  line: StockLine | null; busy: boolean; error: string | null;
+  onSave: (line: Record<string, unknown>) => Promise<boolean>; onRemove: (() => Promise<boolean>) | null; onCancel: () => void;
+}) {
+  const [name, setName] = useState(line?.name ?? "");
+  const [supplier, setSupplier] = useState(line?.supplier ?? "");
+  const [pack, setPack] = useState(line?.pack ?? "");
+  const [par, setPar] = useState(line ? formatTenths(line.parTenths) : "1");
+  const [tied, setTied] = useState(line?.tied ?? false);
+  const parTenths = readTypedTenths(par);
+  return (
+    <form className="businessStockForm" onSubmit={(event) => { event.preventDefault(); if (parTenths) void onSave({ name, supplier, pack, parTenths, tied }); }}>
+      <label className="businessField">
+        Name
+        <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} autoFocus />
+      </label>
+      <label className="businessField">
+        Supplier
+        <input value={supplier} onChange={(event) => setSupplier(event.target.value)} required maxLength={80} />
+      </label>
+      <label className="businessField">
+        Pack
+        <input value={pack} onChange={(event) => setPack(event.target.value)} required maxLength={40} placeholder="11 gal keg" />
+      </label>
+      <label className="businessField">
+        Par, in packs
+        <input value={par} onChange={(event) => setPar(event.target.value)} required inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9])?" maxLength={5} />
+      </label>
+      <label className="businessStockTied">
+        <input type="checkbox" checked={tied} onChange={(event) => setTied(event.target.checked)} />
+        I must buy this from my landlord
+      </label>
+      <div className="businessActions">
+        <Button shape="pill" type="submit" variant="secondary" size="large" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+        {onRemove ? <button type="button" className="businessLink" disabled={busy} onClick={() => void onRemove()}>Remove</button> : null}
+        <button type="button" className="businessLink" disabled={busy} onClick={onCancel}>Cancel</button>
+      </div>
+      {error ? <p role="alert">{error}</p> : parTenths === 0 ? <p role="alert">Par is at least 0.1.</p> : null}
+    </form>
+  );
+}
