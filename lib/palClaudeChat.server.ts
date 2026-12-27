@@ -2,6 +2,8 @@ import "server-only";
 
 import type Anthropic from "@anthropic-ai/sdk";
 
+import { askRequestClauses, routeAskDeterministically } from "@/lib/ask/router";
+import { isAskToolName } from "@/lib/ask/types";
 import {
   CLAUDE_DEFAULT_MODEL,
   claudeApiKey,
@@ -132,6 +134,17 @@ function toolResultText(result: Record<string, unknown>): string {
   return text.length > TOOL_RESULT_CHAR_LIMIT ? text.slice(0, TOOL_RESULT_CHAR_LIMIT) : text;
 }
 
+/**
+ * The person reads the turn row, never the model's reply, so a later model
+ * call can only run more tools. It is worth its wait only while the ask holds
+ * more requests, by its clauses or by the records router, than the records
+ * tools the model has run.
+ */
+function askHasRequestLeft(query: string, toolsRun: ReadonlySet<string>): boolean {
+  const records = [...toolsRun].filter(isAskToolName).length;
+  return records < Math.max(1, askRequestClauses(query).length, routeAskDeterministically(query).length);
+}
+
 function replyText(message: Anthropic.Message): string {
   return message.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
@@ -201,8 +214,15 @@ export async function runPalClaudeChatTurn(
     return { ok: false, code };
   };
 
+  // A store that cannot be read in time costs the cards, never the turn, as
+  // on the ElevenLabs path.
+  const readTurn = () => beforePalChatDeadline(deadline, () => readPubPalToolTurn(conversationId)).catch(() => null);
+  const answerFrom = (turn: Awaited<ReturnType<typeof readTurn>>) =>
+    palChatLookupAnswer(turn, conversationId, { ownerId: input.ownerId, deadline, memories, onTool: input.onTool });
+
   try {
     const messages: Anthropic.MessageParam[] = [{ role: "user", content: userText }];
+    const toolsRun = new Set<string>();
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       if (abort.signal.aborted) return failed("TIMEOUT");
       const call = startModelCall({ route: TRACE_ROUTE, model, provider: "anthropic" });
@@ -245,15 +265,16 @@ export async function runPalClaudeChatTurn(
         if (message.stop_reason === "refusal" || !reply) {
           return failed("PROVIDER_UNAVAILABLE");
         }
-        // A store that cannot be read in time costs the cards, never the
-        // turn, as on the ElevenLabs path.
-        const turn = await beforePalChatDeadline(deadline, () => readPubPalToolTurn(conversationId)).catch(() => null);
-        return await palChatLookupAnswer(turn, conversationId, { ownerId: input.ownerId, deadline, memories, onTool: input.onTool });
+        return await answerFrom(await readTurn());
       }
 
       // The whole assistant turn goes back, thinking blocks included.
       messages.push({ role: "assistant", content: message.content });
-      for (const use of toolUses) input.onTool?.(use.name);
+      let unanswered = false;
+      for (const use of toolUses) {
+        input.onTool?.(use.name);
+        toolsRun.add(use.name);
+      }
       const results = await Promise.all(
         toolUses.map(async (use): Promise<Anthropic.ToolResultBlockParam> => {
           const args =
@@ -265,10 +286,12 @@ export async function runPalClaudeChatTurn(
             const result = await untilAborted(abort.signal, () =>
               beforePalChatDeadline(deadline, () => runTool(use.name, args, conversationId)),
             );
+            if (result.ok === false) unanswered = true;
             const content = toolResultText(result);
             return { type: "tool_result", tool_use_id: use.id, content };
           } catch (error) {
             if (error instanceof PalChatDeadlineExceeded || error instanceof PalClaudeTurnAborted) throw error;
+            unanswered = true;
             return {
               type: "tool_result",
               tool_use_id: use.id,
@@ -278,6 +301,16 @@ export async function runPalClaudeChatTurn(
           }
         }),
       );
+      // The tools wrote the answer to the turn row, so the turn ends here
+      // without a model reply that nobody reads. A tool that failed or said
+      // it could not answer, an ask with a request left, and a round that
+      // left nothing all go back to the model.
+      if (!unanswered && !askHasRequestLeft(query, toolsRun)) {
+        const turn = await readTurn();
+        if (turn && (turn.cards.length > 0 || turn.hints.length > 0 || turn.proposals.length > 0)) {
+          return await answerFrom(turn);
+        }
+      }
       // Every result goes back in one user message.
       messages.push({ role: "user", content: results });
     }

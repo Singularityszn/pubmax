@@ -123,7 +123,7 @@ describe("runPalClaudeChatTurn", () => {
     vi.unstubAllEnvs();
   });
 
-  it("runs a tool in its own thread, sends every result back in one message, and answers with the cards", async () => {
+  it("answers with the cards a tool stored, in its own thread, without asking the model again", async () => {
     const { client, bodies } = fakeClient([
       {
         content: [toolUse("tu_1", "search_venues", { query: "quiet pub in Soho", limit: 2 })],
@@ -145,7 +145,25 @@ describe("runPalClaudeChatTurn", () => {
     expect(runTool).toHaveBeenCalledWith("search_venues", { query: "quiet pub in Soho", limit: 2 }, outcome.conversationId);
     expect(outcome.cards).toEqual(storedTurn.cards);
     expect(outcome.toolsUsed).toEqual(["search_venues"]);
+    // The answer is the stored row, so the model's reply is never asked for.
+    expect(bodies).toHaveLength(1);
+    expect(capturePosthogAiGeneration).toHaveBeenCalledTimes(1);
+  });
 
+  it.each([
+    ["the tools left nothing in the row", "a quiet pub in Soho", { ok: true }, { cards: [], toolsUsed: [] }],
+    ["a tool said it could not answer", "a quiet pub in Soho", { ok: false, answerHint: "I couldn't load listed venue options." }, {}],
+    ["the ask has a second request", "a quiet pub in Soho and how do I get there from Camden", { ok: true }, {}],
+  ])("sends every result back in one message and asks the model again when %s", async (_label, query, result, stored) => {
+    storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, query, ...stored });
+    const { client, bodies } = fakeClient([
+      { content: [toolUse("tu_1", "search_venues", { query })], stop_reason: "tool_use" },
+      { content: [text("The Crown is your quiet one.")], stop_reason: "end_turn" },
+    ]);
+
+    const outcome = await runPalClaudeChatTurn({ query, ownerId: OWNER }, undefined, { client, runTool: async () => result });
+
+    expect(outcome.ok).toBe(true);
     const second = bodies[1]!.messages;
     expect(second.map((message) => message.role)).toEqual(["user", "assistant", "user"]);
     expect(second[2]!.content).toEqual([
@@ -373,6 +391,8 @@ describe("runPalClaudeChatTurn", () => {
     expect(await runPalClaudeChatTurn({ query: "a pub", ownerId: OWNER }, undefined, { client: broken.client }))
       .toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
 
+    // A loop that never replies leaves nothing in the row to answer from.
+    storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, cards: [], toolsUsed: [] });
     const looping = fakeClient(
       Array.from({ length: 4 }, (_, index) => ({
         content: [toolUse(`tu_${index}`, "whats_on", { query: "quiz" })],
