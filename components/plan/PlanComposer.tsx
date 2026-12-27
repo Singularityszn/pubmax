@@ -9,6 +9,7 @@ import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import {
   FormEvent,
+  use,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -48,7 +49,7 @@ import PlanNotReady from "@/components/plan/PlanNotReady";
 import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
 import PlanManualStops from "@/components/plan/PlanManualStops";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
-import { PlanPaintedHold } from "@/components/plan/PlanPubReturn";
+import { PlanArrivedPub, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
@@ -2057,7 +2058,9 @@ function PlanComposerForm({
   const recoveredRequestStart = recoveredDraft?.startTime ?? initialStartTime;
   const [urlPrefill] = useState(() => canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL);
   const uneditedRoute = isUneditedRoute(recoveredRouteDraft, recoveredDraft);
+  const arrivedPub = use(PlanArrivedPub);
   const [manualArrival] = useState(() => resolvePlanManualArrival({
+    arrivedPub,
     requested: urlPrefill.manualCrawl,
     planningIntent: planIntentForCity(readPlanningIntent({ cleanupInvalid: false }), typeof window === "undefined" ? null : explicitPlanCity(window.location.search)),
     recoveredDraft,
@@ -2069,7 +2072,7 @@ function PlanComposerForm({
     if (owner && raw && arrival && JSON.stringify(parsePlanningIntent(raw)) === JSON.stringify(arrival)) owner.pendingMapIntent = raw;
   }, [manualArrival]);
   const manualMapArrival = manualArrival.active;
-  const [initialStops] = useState<DraftStop[]>(() => initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
+  const [initialStops] = useState<DraftStop[]>(() => initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival, arrivedPub }));
   const [stops, setStops] = useState(initialStops);
   const hidesRoute = recoveredRouteDraft?.stops.some((stop) => initialStops.every(({ venueId }) => venueId !== stop.venueId));
   useLayoutEffect(() => {
@@ -2489,10 +2492,12 @@ function PlanComposerForm({
         setStops((current) => {
           let changed = false;
           const next = current.map((stop) => {
-            if (stop.venueName !== UNRESOLVED_ACCEPTED_VENUE_NAME) return stop;
+            // The arrival's own record names the pub until this list answers. The list then decides.
+            const arrivalNamed = arrivedPub?.id === stop.venueId && arrivedPub.name.trim() === stop.venueName;
+            if (stop.venueName !== UNRESOLVED_ACCEPTED_VENUE_NAME && !arrivalNamed) return stop;
             if (!manualMapArrival && stop.venueId !== allowedVenueId) return stop;
             const match = nextVenues.find((venue) => venue.id === stop.venueId);
-            if (!match) return stop;
+            if (!match || match.name === stop.venueName) return stop;
             changed = true;
             return { ...stop, venueName: match.name };
           });
@@ -2504,7 +2509,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, hasCityStops, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, hasCityStops, venueIndexRead, arrivedPub]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });

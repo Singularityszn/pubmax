@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useEffect, useReducer, useSyncExternalStore, type ReactNode } from "react";
 import type { Route } from "next";
 
 import EmptyState from "@/components/ui/empty-state";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
-import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
+import { idleLookup, readPlanPub, transitionPubLookup, type PlanPub } from "@/lib/planPubLookup";
 import { readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { PLAN_PAINTED_HOLD_PROBE } from "@/components/plan/planEarlyChoice";
 import { trackEvent } from "@/lib/analytics";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
+
+/** The pub this arrival looked up, so the form can name it before the city's pub list arrives. */
+export const PlanArrivedPub = createContext<PlanPub | null>(null);
 
 function subscribeNever(): () => void { return () => {}; }
 function readPath(): string { return `${window.location.pathname}${window.location.search}`; }
@@ -112,6 +115,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     </div>
   );
   const hasReturn = new URL(path, "https://pubmax.invalid").searchParams.has("add");
+  const arrived = lookup.phase === "ready" && lookup.key === path ? lookup.pub : null;
   // The prerendered document has no address, so it carries the form.
-  return !hasReturn || (lookup.phase === "ready" && lookup.key === path) ? children : <PlanOpening />;
+  return !hasReturn || arrived ? <PlanArrivedPub value={arrived}>{children}</PlanArrivedPub> : <PlanOpening />;
 }

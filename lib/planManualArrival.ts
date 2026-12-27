@@ -9,6 +9,9 @@ import {
 } from "@/lib/planningIntent";
 import { seedProvisionalStop1 } from "@/lib/planComposerHandoff";
 
+/** The record a surface already fetched for the arriving pub. Its name is printed only for that id. */
+type ArrivedPub = { id: string; name: string } | null | undefined;
+
 type ArrivalHandoff = {
   heldVenueId: string | null;
   acceptedAnchor: { source: string; cityId: CityId | null } | null;
@@ -20,6 +23,7 @@ export function resolvePlanManualArrival(input: {
   recoveredDraft: StoredPlanDraft | null;
   recoveredRoute?: { stops: readonly { venueId: string }[]; unedited: boolean } | null;
   handoff: ArrivalHandoff;
+  arrivedPub?: ArrivedPub;
 }) {
   const intent = input.requested && input.planningIntent?.source === "map-search"
     ? input.planningIntent : null;
@@ -57,7 +61,7 @@ export function resolvePlanManualArrival(input: {
   const draft = input.recoveredDraft && active && acceptedVenueId && cityId
     ? appendMapPubToManualDraft(input.recoveredDraft, {
       venueId: acceptedVenueId,
-      venueName: "",
+      venueName: input.arrivedPub?.id === acceptedVenueId ? input.arrivedPub.name.trim() : "",
       cityId,
     })
     : input.recoveredDraft;
@@ -94,6 +98,7 @@ export function initialPlanManualArrivalStops<TStop extends {
   routeStops: TStop[] | null;
   recoveredDraft: StoredPlanDraft | null;
   arrival: ReturnType<typeof resolvePlanManualArrival>;
+  arrivedPub?: ArrivedPub;
 }): Array<TStop | ({ key: number; venueId: string; venueName: string; alternatives: never[] })> {
   const draft = input.arrival.active ? input.arrival.draft : input.recoveredDraft;
   const stops = draft?.stops.map((stop) => ({ ...stop, alternatives: [] as never[] })) ?? [];
@@ -103,6 +108,7 @@ export function initialPlanManualArrivalStops<TStop extends {
   if (stops.length) return stops;
   const provisional = seedProvisionalStop1({
     acceptedVenueId: input.arrival.acceptedVenueId,
+    venues: input.arrivedPub ? [input.arrivedPub] : null,
     recoveredRouteStops: input.routeStops,
     recoveredPlanStops: stops,
   });

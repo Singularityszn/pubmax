@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parsePlanDraft, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { resolvePlanManualArrival } from "@/lib/planManualArrival";
+import { initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
 
 describe("parsePlanDraft", () => {
   it("keeps a full crawl intact when a pub page sends a new or duplicate stop", () => {
@@ -25,6 +25,28 @@ describe("parsePlanDraft", () => {
     const existing = arrive("venue-0");
     expect(existing.draft).toBe(draft);
     expect(existing.notice).toBeNull();
+  });
+
+  it("names the arriving pub from the record fetched for that id and from no other", () => {
+    const draft = {
+      title: "Friday crawl", creatorName: "Captain", startTime: "", conciergeQuery: "",
+      cityId: "london" as const, entryMode: "manual" as const,
+      stops: [{ key: 1, venueId: "venue-0", venueName: "Pub 0" }],
+    };
+    const lastStop = (arrivedPub: { id: string; name: string } | null, recoveredDraft: typeof draft | null = null) => {
+      const arrival = resolvePlanManualArrival({
+        requested: true, recoveredDraft, handoff: null, arrivedPub,
+        planningIntent: { version: 1, source: "map-search", cityId: "london", acceptedVenueId: "venue-a",
+          acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+          acceptedAt: "2026-07-24T18:00:00.000Z", expiresAt: "2026-07-24T20:00:00.000Z" },
+      });
+      return initialPlanManualArrivalStops({ routeStops: null, recoveredDraft, arrival, arrivedPub }).at(-1);
+    };
+    for (const saved of [null, draft]) {
+      expect(lastStop({ id: "venue-a", name: " Arnos Arms " }, saved)).toMatchObject({ venueId: "venue-a", venueName: "Arnos Arms" });
+      expect(lastStop({ id: "venue-b", name: "Another Pub" }, saved)).toMatchObject({ venueId: "venue-a", venueName: "" });
+      expect(lastStop(null, saved)).toMatchObject({ venueId: "venue-a", venueName: "" });
+    }
   });
 
   it("explains a cross-city map arrival and keeps the existing draft unchanged", () => {
