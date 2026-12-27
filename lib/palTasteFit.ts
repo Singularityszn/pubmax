@@ -38,13 +38,22 @@ const NOT_KEEN_RATING = 2;
 const MIN_REGULAR_VISITS = 2;
 const MAX_DRINKS = 6;
 /**
- * Taste leans a pick, it does not choose the ask. A pub the area names leads
- * one near it by 10 or more, and a pint within budget is worth 10, so the
- * whole lean stays under both.
+ * Taste leans a pick, it does not choose the ask. At the same price a pub the
+ * area names leads one near it by 10 or more, and a pint within budget is
+ * worth 10, so the whole lean stays under both.
  */
 const MAX_BOOST = 8;
-/** A kind of drink is on nearly every list, so it says nothing about a pub. */
-const GENERIC_DRINKS = new Set(["pint", "half", "beer", "lager", "ale", "bitter", "stout", "cider", "wine", "drink", "ipa"]);
+/** A kind of drink is on nearly every list, so a name made only of these says nothing about a pub. */
+const GENERIC_DRINK_WORDS = new Set([
+  "a", "an", "the", "of", "and", "any", "my", "pint", "pints", "half", "halves", "glass", "bottle", "drink", "drinks",
+  "beer", "beers", "lager", "lagers", "ale", "ales", "bitter", "stout", "cider", "ciders", "ipa", "wine", "wines",
+  "pale", "craft", "real", "cask", "keg", "draught", "house", "red", "white", "rose", "cold", "cheap", "cheapest",
+]);
+
+/** "Guinness" and "Camden Pale Ale" name a drink. "Pint of lager" and "real ale" do not. */
+function namesADrink(key: string): boolean {
+  return key.split(" ").some((word) => word.length >= 3 && !GENERIC_DRINK_WORDS.has(word));
+}
 const NOT_KEEN_PENALTY = 15;
 
 function words(text: string): string {
@@ -55,7 +64,7 @@ function drinksOf(taste: PalTaste): TasteDrink[] {
   const seen = new Map<string, TasteDrink>();
   const add = (name: string | undefined, said: TasteDrink["said"]) => {
     const key = words(name ?? "");
-    if (key.length >= 3 && !GENERIC_DRINKS.has(key) && !seen.has(key)) seen.set(key, { name: (name ?? "").trim(), said });
+    if (namesADrink(key) && !seen.has(key)) seen.set(key, { name: (name ?? "").trim(), said });
   };
   add(taste.declaredDrink, "favourite");
   for (const usual of taste.usuals) add(usual.drink, "usual");

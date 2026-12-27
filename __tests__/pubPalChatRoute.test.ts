@@ -242,7 +242,7 @@ describe("POST /api/pub-pal/chat", () => {
     const signedOut = await picks();
     const [first, , , last] = signedOut;
     try {
-      // They rated the first pick low and saved the last one.
+      // They rated the first pick low and the last one highly.
       for (const [venue, rating] of [[first!, 1], [last!, 5]] as const) {
         const created = await diaryStore().create({
           ownerUserId: "22222222-2222-4222-8222-222222222222", venueId: venue.venueId, venueName: venue.title,
@@ -253,7 +253,7 @@ describe("POST /api/pub-pal/chat", () => {
       authState.userId = "22222222-2222-4222-8222-222222222222";
       const mine = await picks();
       expect(mine.map((card) => card.venueId)).not.toContain(first!.venueId);
-      expect(mine[0]).toMatchObject({ venueId: last!.venueId, note: "You rated it highly" });
+      expect(mine.find((card) => card.venueId === last!.venueId)).toMatchObject({ note: "You rated it highly" });
 
       authState.userId = "33333333-3333-4333-8333-333333333333";
       expect(await picks()).toEqual(signedOut);

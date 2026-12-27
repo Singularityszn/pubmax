@@ -153,6 +153,11 @@ export async function readPalTaste(ownerId: string, now = Date.now()): Promise<P
  */
 export function palTasteFitForAsk(query: string, ownerId: () => Promise<string | null>, now = Date.now()): Promise<PalTasteFit | null> {
   if (!routeAskDeterministically(query).some((call) => call.name === "search_venues")) return Promise.resolve(null);
+  return palTasteFitForSearch(ownerId, now);
+}
+
+/** The same read for a caller that already knows the turn is a pub search. */
+export function palTasteFitForSearch(ownerId: () => Promise<string | null>, now = Date.now()): Promise<PalTasteFit | null> {
   const read = (async () => {
     const owner = await ownerId();
     return owner ? (await readAllowedTaste(owner, now)).fit : null;

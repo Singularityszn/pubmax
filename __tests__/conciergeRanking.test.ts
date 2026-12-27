@@ -177,14 +177,28 @@ describe("rankConciergeVenues with the asker's taste", () => {
     expect(inArea.map((row) => row.venue.id)).toEqual(["d-low"]);
   });
 
-  it("keeps a taste lean smaller than the area the person asked for", () => {
-    const taste = fitOf({ favouriteDrink: "Guinness", saved: [{ venueId: "b-guinness", venueName: "B", listType: "want-to-go" }] });
+  it("keeps the full taste lean smaller than the area the person asked for", () => {
+    const taste = fitOf({
+      favouriteDrink: "Guinness",
+      diary: [diary("near", "2026-12-01", 5)],
+      saved: [{ venueId: "near", venueName: "Near", listType: "want-to-go" }],
+    });
     const ranked = rankConciergeVenues(
-      [venue("near", { area: "Hackney" }), venue("b-guinness", { area: "Camden", drinkText: "guinness" }), venue("in", { area: "Camden", cheapestPrice: 7.5 })],
+      [
+        venue("near", { area: "Hackney", lat: 51.545, lng: -0.142, drinkText: "guinness" }),
+        venue("in", { area: "Camden", lat: 51.539, lng: -0.142 }),
+      ],
       { ...intent, area: "Camden" },
-      { limit: 3, taste },
+      { limit: 2, taste, areaCircle: { lat: 51.539, lng: -0.142, radiusKm: 1.5 } },
     );
-    expect(ranked.map((row) => row.venue.id)).toEqual(["b-guinness", "in"]);
+    expect(ranked.map((row) => row.venue.id)).toEqual(["in", "near"]);
+    expect(ranked[1]?.reasons[0]).toBe("Lists Guinness, your favourite");
+  });
+
+  it.each(["Lager", "pint of lager", "Real ale", "a pint", "craft beers", "house red wine"])("does not treat %s as a named drink", (favouriteDrink) => {
+    const taste = fitOf({ favouriteDrink, diary: [diary("p1", "2026-12-01")] });
+    expect(taste?.drinks).toEqual([]);
+    expect(fitOf({ favouriteDrink: "Camden Pale Ale" })?.drinks).toEqual([{ name: "Camden Pale Ale", said: "favourite" }]);
   });
 
   it("puts a known pub later for someone who mostly tries new pubs", () => {
