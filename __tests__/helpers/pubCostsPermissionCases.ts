@@ -161,7 +161,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([
         { name: "Zed porter", countTenths: 25, onHandTenths: 25 }, { name: "Zed stout", countTenths: 30, onHandTenths: 25 },
       ]);
-      expect(truth(`select string_agg(m.kind || ':' || m.tenths, ',' order by m.seq) from public.pub_stock_moves m
+      expect(truth(`select string_agg(m.kind || ':' || m.tenths::integer, ',' order by m.seq) from public.pub_stock_moves m
         join public.pub_stock_lines s on s.id = m.line_id where s.venue_id = '${PUB}' and s.name = 'Zed porter'`)).toBe("count:25");
     });
 
