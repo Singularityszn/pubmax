@@ -65,7 +65,8 @@ function StockCount({ venueId, lines, onCount }: { venueId: string; lines: Stock
     sending.current.delete(id);
   }
   function step(line: StockLine, byTenths: number) {
-    const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.countTenths ?? 0) + byTenths));
+    // A tap counts from what the line holds now, so a delivery since the last count is not lost.
+    const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.onHandTenths ?? 0) + byTenths));
     onCount(line.id, next);
     unsaved.current.set(line.id, next);
     window.clearTimeout(waiting.current.get(line.id));
@@ -77,7 +78,7 @@ function StockCount({ venueId, lines, onCount }: { venueId: string; lines: Stock
       <h2 id="business-stock-count">Count</h2>
       <ul>
         {lines.map((line) => {
-          const count = line.countTenths ?? 0;
+          const count = line.onHandTenths ?? 0;
           return (
             <li key={line.id}>
               <span>{line.name}</span>
