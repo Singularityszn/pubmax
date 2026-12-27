@@ -257,10 +257,9 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 
 function PubDeals({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  return <>
-    <PubWhatsOn venueId={venueId} />
-    {pub ? <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense> : null}
-  </>;
+  const branch = untimedBranchOffers(venueId);
+  if (!pub && !branch) return null;
+  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={branch} /></Suspense>;
 }
 
 /** The national pub as the structured data of a curated page names it. */
@@ -313,6 +312,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         />
         <NextPubs borough={page?.borough} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
+        <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
         <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
         {!pub.unnamed ? (
@@ -681,6 +681,7 @@ async function renderPub(venue: Venue) {
         <NextPubs borough={guides.borough} cheaper={cheaper} />
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
+          <PubWhatsOn venueId={venue.id} />
           <PubDeals venueId={venue.id} />
           {isBusinessVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage
