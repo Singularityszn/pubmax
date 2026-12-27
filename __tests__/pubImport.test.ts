@@ -120,17 +120,21 @@ describe("a stock list from a sheet", () => {
       ["Madri", "Molson Coors", "11 gal keg", "2", "1"],
       ["Peroni", "Matthew Clark", "24 x 330 ml", "2", ""],
       ["Camden Hells", "Fennel & Hart", "50 L keg", "2", "2"],
+      ["Tonic", "Matthew Clark", "24 x 200 ml", "2", "7"],
     ]));
     const marked = againstList(read.lines, [
-      { name: "guinness", pack: "11 GAL keg", countTenths: 15 },
-      { name: "Madri", pack: "11 gal keg", countTenths: null },
-      { name: "Peroni", pack: "24 x 330 ml", countTenths: null },
+      { name: "guinness", pack: "11 GAL keg", countTenths: 15, lastMove: 4 },
+      { name: "Madri", pack: "11 gal keg", countTenths: null, lastMove: 0 },
+      { name: "Peroni", pack: "24 x 330 ml", countTenths: null, lastMove: 0 },
+      // Never counted, and a delivery has landed: a count from a sheet would write over it.
+      { name: "Tonic", pack: "24 x 200 ml", countTenths: null, lastMove: 9 },
     ]);
     expect(marked.lines.map((line) => [line.name, line.onList, line.countLands])).toEqual([
-      ["Guinness", true, false], ["Madri", true, true], ["Peroni", true, false], ["Camden Hells", false, true],
+      ["Guinness", true, false], ["Madri", true, true], ["Peroni", true, false], ["Camden Hells", false, true], ["Tonic", true, false],
     ]);
-    expect(marked.fit).toEqual({ fresh: 1, held: 3, counts: 1, fits: 1 });
-    expect(againstList(read.lines, Array.from({ length: 150 }, (_, at) => ({ name: `Ale ${at}`, pack: "firkin", countTenths: null }))).fit).toMatchObject({ fresh: 4, fits: 0 });
+    expect(marked.fit).toEqual({ fresh: 1, held: 4, counts: 1, fits: 1 });
+    expect(againstList(read.lines, Array.from({ length: 150 }, (_, at) => ({ name: `Ale ${at}`, pack: "firkin", countTenths: null, lastMove: 0 }))).fit)
+      .toMatchObject({ fresh: 5, fits: 0 });
   });
 
   it("returns each row of a messy sheet that does not read with its reason, and guesses none", () => {
