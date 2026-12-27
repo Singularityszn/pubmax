@@ -39,6 +39,9 @@ beforeAll(async () => {
     run(people.map((person) => `insert into public.profiles(id,handle) values ('${profile(person)}','lot${person}');`).join(""));
     run((["friend", "busy", "unfollowed", "blockedbyme", "blocksme", "suspended"] as const).map((person) => follow("me", person) + follow(person, "me")).join(""));
     run(follow("me", "ifollow") + follow("followsme", "me"));
+    // A hundred followed profiles hold the lowest edge ids, so they fill the first list of authors and every friend is read in a later one.
+    run(Array.from({ length: 100 }, (_, n) => `insert into public.profiles(id,handle) values ('${id(1000 + n)}','lotfiller${n}');
+      insert into public.follows(id,follower_id,followee_id) values ('00000000-0000-4000-8000-${String(n).padStart(12, "0")}','${profile("me")}','${id(1000 + n)}');`).join(""));
     run(`delete from public.follows where follower_id = '${profile("unfollowed")}';
       insert into public.social_blocks(blocker_profile_id,blocked_profile_id)
       values ('${profile("me")}','${profile("blockedbyme")}'), ('${profile("blocksme")}','${profile("me")}');
@@ -99,11 +102,16 @@ describe.skipIf(skipReason !== null)("your lot on migrated PostgreSQL", () => {
     expect(scores.map((score) => [score.authorHandle, score.rating]).sort()).toEqual([["lotbusy", 4], ["lotfriend", 2]]);
     // Two pages of scores and one read of the words shown, for any number of friends.
     expect(requests.filter((request) => request.includes("/social_posts?"))).toHaveLength(3);
+    // A page sorted on the post's own id lets Postgres walk every post in id order.
+    expect(requests.filter((request) => request.includes("order=id."))).toEqual([]);
   });
 
   it("ranks only the pubs that mutual friends scored", async () => {
+    requests = [];
     expect((await store.lotRanking(me)).map((entry) => [entry.venueId, entry.averageRating, entry.raterCount, entry.raterHandles]))
       .toEqual([[PUB, 3, 2, ["lotbusy", "lotfriend"]]]);
+    // Each read of posts names its authors. A read that names none visits every post.
+    expect(requests.filter((request) => request.includes("/social_posts?") && !request.includes("author_profile_id=in."))).toEqual([]);
   });
 
   it("fails when a page of scores cannot be read", async () => {
