@@ -34,7 +34,11 @@ export async function readValidatedMenuPageCache({
     return null;
   }
   if (
-    metadata?.version !== 1 ||
+    metadata?.version !== 2 ||
+    typeof metadata.observedAt !== "string" ||
+    !Number.isFinite(Date.parse(metadata.observedAt)) ||
+    new Date(metadata.observedAt).toISOString() !== metadata.observedAt ||
+    Date.parse(metadata.observedAt) > Date.now() ||
     metadata.requestedUrl !== requestedUrl ||
     typeof metadata.markdownSha256 !== "string" ||
     metadata.markdownSha256 !== markdownSha256(markdown)
@@ -42,7 +46,7 @@ export async function readValidatedMenuPageCache({
     return null;
   }
   const finalUrl = await validateResolvedMenuUrl(requestedUrl, metadata?.finalUrl);
-  return { markdown, finalUrl };
+  return { markdown, finalUrl, observedAt: metadata.observedAt };
 }
 
 export function writeMenuPageCache({ requestedUrl, markdownPath, page }) {
@@ -52,7 +56,8 @@ export function writeMenuPageCache({ requestedUrl, markdownPath, page }) {
   const markdownTemp = `${markdownPath}.${token}.tmp`;
   const sourceTemp = `${sourcePath}.${token}.tmp`;
   const metadata = {
-    version: 1,
+    version: 2,
+    observedAt: new Date().toISOString(),
     requestedUrl,
     finalUrl: page.finalUrl,
     markdownSha256: markdownSha256(markdown),
@@ -72,4 +77,5 @@ export function writeMenuPageCache({ requestedUrl, markdownPath, page }) {
     rmSync(markdownTemp, { force: true });
     rmSync(sourceTemp, { force: true });
   }
+  return { ...page, observedAt: metadata.observedAt };
 }
