@@ -65,6 +65,11 @@ of these applied:
   and any linked PR before installing packages or starting a build. Confirm which requirements the code
   already meets. A merged PR can cover only part of the task. Continue the remaining work, including any
   requested verification. If everything is complete, report the evidence and leave local work intact.
+- In your own worktree, run `node scripts/check_node_modules_fresh.mjs` before repeating a successful install.
+  Reuse the install only if the check passes and the dependency files and Node version have not changed.
+  The check compares lockfiles. Install again if the check fails, packages are missing or you need a clean install.
+  Run `npm ci --prefer-offline` for a clean install. Then run `node scripts/ci/install-script-allowlist.mjs`.
+  Never share `node_modules` between worktrees.
 - `npm run dev` runs with no secrets: in-memory stores and grounded structured-only heritage answers.
   `.env.local` adds Supabase and model keys. See `.env.example`.
 - To drive the app in a browser and take evidence, follow `e2e/AGENTS.md`.
