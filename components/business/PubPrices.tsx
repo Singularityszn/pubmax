@@ -2,11 +2,11 @@
 
 import { useRef, useState } from "react";
 
-import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { usePubPrices } from "@/components/business/usePubPrices";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { BUSINESS_SERVINGS, drinkField, priceCorrection, readTypedPrice, type BusinessPrices, type SentPrice } from "@/lib/businessPrices";
+import { BUSINESS_SERVINGS, drinkField, priceCorrection, readTypedPrice, type SentPrice } from "@/lib/businessPrices";
 import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import { discardBody } from "@/lib/responseBody";
 
@@ -24,10 +24,10 @@ const SENT: Record<SentPrice["status"], (price: string) => string> = {
 type Send = (field: string, price: number) => Promise<string | null>;
 
 /** The drinks guests see. A new price goes to review and the row says how that is going. */
-export default function PubPrices({ venueId }: { venueId: string }) {
+export default function PubPrices({ venueId, shown }: { venueId: string; shown: boolean }) {
   const currency = currencyForVenueId(venueId);
-  const { data, failed, refresh, change } = useBusinessRead<BusinessPrices>(
-    `/api/business/prices?venueId=${encodeURIComponent(venueId)}`, null);
+  // The tabs sell from the same read, so a price that changes here changes there.
+  const { data, failed, refresh, change } = usePubPrices(shown);
   const [all, setAll] = useState(false);
 
   const send: Send = async (field, price) => {

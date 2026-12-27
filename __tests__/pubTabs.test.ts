@@ -1,10 +1,11 @@
 // The maths of a pub's tabs: what one change does to a tab, what a tab comes
 // to and what the pub sold tonight. Money is whole pence. Then what one phone
-// sends: a round is never sent twice by itself.
+// sends: a round is never sent twice by itself, a place opens one tab, and a
+// tab of its own stays on screen until a later read leaves it out.
 
 import { describe, expect, it } from "vitest";
 
-import { tabChanges, type ShownTab, type TabAnswer, type TabAttempt, type TabTrouble } from "@/components/business/tabChanges";
+import { openTabs, tabChanges, tabOpening, type ShownTab, type TabAnswer, type TabAttempt, type TabTrouble } from "@/components/business/tabChanges";
 import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
 
 const GUINNESS: TabLine = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
@@ -123,21 +124,30 @@ describe("what a tab comes to and what the pub sold", () => {
 });
 
 describe("what one phone sends", () => {
-  const tab = (revision: number, quantity = 0): ShownTab => ({
-    id: "tab-1", label: "Table 4", status: "open", revision, totalPence: quantity * 620, openedAt: "", closedAt: null,
+  const tab = (revision: number, quantity = 0, id = "tab-1"): ShownTab => ({
+    id, label: "Table 4", status: "open", revision, totalPence: quantity * 620, openedAt: "", closedAt: null,
     lines: quantity ? [{ ...GUINNESS, quantity }] : [],
   });
   const round = () => ({ type: "add" as const, lines: [{ ...GUINNESS, quantity: 1 }] });
-  function phone(answers: TabAnswer[]) {
+  function phone(answers: (TabAnswer | "never")[], waitMs?: number) {
     const sent: TabAttempt[] = [];
+    const stops: AbortSignal[] = [];
     const troubles: (TabTrouble | null)[] = [];
+    const saving: string[] = [];
     const changes = tabChanges({
-      send: async (attempt) => { sent.push(attempt); return answers.shift() ?? null; },
+      send: (attempt, stop) => {
+        sent.push(attempt);
+        stops.push(stop);
+        const answer = answers.shift() ?? null;
+        return answer === "never" ? new Promise<TabAnswer>(() => {}) : Promise.resolve(answer);
+      },
       onTab: () => {},
-      onTrouble: (trouble) => troubles.push(trouble),
+      onTrouble: (_id, trouble) => troubles.push(trouble),
+      onSaving: (id, now) => saving.push(`${id} ${now ? "saving" : "saved"}`),
+      waitMs,
     });
-    changes.see([tab(1)]);
-    return { changes, sent, troubles };
+    changes.see([tab(1), tab(1, 0, "tab-2")]);
+    return { changes, sent, stops, troubles, saving };
   }
 
   it("sends a lost round again with the same key, and only when the person asks", async () => {
@@ -171,6 +181,63 @@ describe("what one phone sends", () => {
     await changes.change("tab-1", round);
     expect(sent[1]).toMatchObject({ revision: 5 });
     expect(sent[1]!.key).not.toBe(sent[0]!.key);
-    expect(troubles.at(-1)).toEqual({ kind: "failed", message: "That change does not fit this tab.", again: null });
+    expect(troubles.at(-1)).toEqual({ kind: "failed", tab: theirs, message: "That change does not fit this tab.", again: null });
+  });
+
+  it("gives up a request that never answers, and holds no other tab behind it", async () => {
+    const { changes, sent, stops, troubles, saving } = phone(["never", { status: 200, body: { tab: tab(2, 1, "tab-2") } }, { status: 200, body: { tab: tab(2, 1) } }], 0);
+    const hung = changes.change("tab-1", round);
+    // The bar's round goes out while the table's is still out.
+    expect(await changes.change("tab-2", round)).toMatchObject({ id: "tab-2", revision: 2 });
+    expect(await hung).toBeNull();
+    expect(stops[0]!.aborted).toBe(true);
+    expect(saving).toEqual(["tab-1 saving", "tab-2 saving", "tab-2 saved", "tab-1 saved"]);
+    // The round may be saved all the same, so it is a lost answer: the same key again, when the person asks.
+    const lost = troubles.at(-1);
+    if (lost?.kind !== "failed" || !lost.again) throw new Error("a request with no answer offers the same attempt again");
+    lost.again();
+    await changes.change("tab-1", () => null);
+    expect(sent.map((attempt) => `${attempt.id} ${attempt.key === sent[0]!.key ? "first key" : "new key"}`)).toEqual(["tab-1 first key", "tab-2 new key", "tab-1 first key"]);
+  });
+
+  it("keeps a tab of its own on screen until a read that began after it leaves it out", () => {
+    const table = tab(0);
+    const mine = { "tab-1": { tab: table, at: 200 } };
+    // The read began before the tab opened, or the reads after it failed: the last good read does not hold the tab yet.
+    expect(openTabs([], 100, mine)).toEqual([table]);
+    expect(openTabs([tab(0, 0, "tab-2")], 100, mine).map((row) => row.id)).toEqual(["tab-2", "tab-1"]);
+    // A read that began after it and does not hold it: another phone closed or voided it.
+    expect(openTabs([], 300, mine)).toEqual([]);
+    // Our own answer wins over a read with an older revision, and a tab we closed leaves a read that still holds it open.
+    expect(openTabs([tab(1)], 300, { "tab-1": { tab: tab(2, 1), at: 200 } })).toEqual([tab(2, 1)]);
+    expect(openTabs([tab(3, 2)], 300, { "tab-1": { tab: tab(2, 1), at: 200 } })).toEqual([tab(3, 2)]);
+    expect(openTabs([tab(1)], 100, { "tab-1": { tab: { ...tab(2, 1), status: "closed" }, at: 200 } })).toEqual([]);
+  });
+
+  it("opens one tab for a place however often the person presses after a lost answer", async () => {
+    const sent: { key: string; label: string }[] = [];
+    const opened = (status: ShownTab["status"] = "open") => ({ status: 201, body: { tab: { ...tab(0), status } } });
+    const answers: TabAnswer[] = [
+      null, { status: 503, body: null }, opened(),
+      { status: 400, body: { error: { code: "TABS_FULL", message: "A pub keeps 80 tabs open. Close one first." } } }, opened(),
+      null, opened("closed"), opened(),
+    ];
+    const open = tabOpening({ send: async (attempt) => { sent.push(attempt); return answers.shift() ?? null; } });
+    const keys = () => sent.map((attempt) => sent.findIndex((first) => first.key === attempt.key));
+
+    // No answer twice, and the place typed again with other spacing: the same key each time.
+    expect(await open("Table 4")).toEqual({ message: "We did not hear back. Try again and it counts once.", lost: true });
+    expect(await open(" Table  4 ")).toMatchObject({ lost: true });
+    expect(await open("Table 4")).toEqual({ tab: tab(0) });
+    expect(keys()).toEqual([0, 0, 0]);
+    // A refusal ends the attempt, and so does an answer: the next press is a new tab.
+    expect(await open("Table 4")).toEqual({ message: "A pub keeps 80 tabs open. Close one first.", lost: false });
+    expect(await open("Table 4")).toEqual({ tab: tab(0) });
+    expect(keys()).toEqual([0, 0, 0, 3, 4]);
+    // The lost send did open the tab and another phone closed it since. The person wants an open tab, so one more goes out with a new key.
+    expect(await open("Garden")).toMatchObject({ lost: true });
+    expect(await open("Garden")).toEqual({ tab: tab(0) });
+    expect(keys()).toEqual([0, 0, 0, 3, 4, 5, 5, 7]);
+    expect(sent.map((attempt) => attempt.label)).toEqual(["Table 4", "Table 4", "Table 4", "Table 4", "Table 4", "Garden", "Garden", "Garden"]);
   });
 });

@@ -1,10 +1,11 @@
 "use client";
 
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { ShownTab } from "@/components/business/tabChanges";
-import { useBusinessRead, type BusinessRead } from "@/components/business/useBusinessRead";
+import type { ShownTab, TabTrouble } from "@/components/business/tabChanges";
+import type { BusinessRead } from "@/components/business/useBusinessRead";
+import { usePubPrices } from "@/components/business/usePubPrices";
 import { usePubTabs } from "@/components/business/usePubTabs";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -26,152 +27,216 @@ const drinkCount = (lines: readonly TabLine[]) => {
   return drinks === 0 ? "No drinks yet" : drinks === 1 ? "1 drink" : `${drinks} drinks`;
 };
 
-/** What each table and the bar has ordered, and what the pub sold tonight. Only the pub's operator ever sees this. */
-export default function PubTabs({ venueId, onPrices }: { venueId: string; onPrices: () => void }) {
-  const board = usePubTabs(venueId);
-  // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
-  return board.tabs ? <TabsBoard venueId={venueId} board={board} tabs={board.tabs} onPrices={onPrices} /> : null;
+/** What to tell the person about a change that was not written. It names the tab, which may not be on screen. */
+function troubleLine(trouble: TabTrouble): string {
+  const { label, status } = trouble.tab;
+  if (trouble.kind === "failed") return `${label}: ${trouble.message}`;
+  if (status === "open") return `${label} has changed. Check it, and add your round again if it’s missing.`;
+  return `${label} ${status === "void" ? "was voided" : "is closed"}. That change was not saved.`;
 }
 
-function TabsBoard({ venueId, board, tabs, onPrices }: { venueId: string; board: Board; tabs: NonNullable<Board["tabs"]>; onPrices: () => void }) {
-  const prices = useBusinessRead<BusinessPrices>(`/api/business/prices?venueId=${encodeURIComponent(venueId)}`, null);
-  const [openedId, setOpenedId] = useState<string | null>(null);
-  /** What the list says about the tab the person just left. */
+/** Puts focus on `fallback` when the control that held it left the screen, so a keyboard is not sent back to the top of the page. */
+function useKeptFocus(within: React.RefObject<HTMLElement | null>, fallback: React.RefObject<HTMLElement | null>) {
+  const last = useRef<Element | null>(null);
+  useEffect(() => {
+    const section = within.current;
+    const onFocus = (event: FocusEvent) => { last.current = event.target instanceof Element ? event.target : null; };
+    section?.addEventListener("focusin", onFocus);
+    return () => section?.removeEventListener("focusin", onFocus);
+  }, [within]);
+  useLayoutEffect(() => {
+    if (last.current && !last.current.isConnected && document.activeElement === document.body) fallback.current?.focus({ preventScroll: true });
+  });
+}
+
+/** What each table and the bar has ordered, and what the pub sold tonight. Only the pub's operator ever sees this. */
+export default function PubTabs({ venueId, shown, onPrices }: {
+  venueId: string;
+  /** False while another section of the page is open. Nothing is read then. */
+  shown: boolean;
+  onPrices: () => void;
+}) {
+  const board = usePubTabs(venueId, shown);
+  // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
+  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} /> : null;
+}
+
+function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices: () => void }) {
+  const prices = usePubPrices(shown);
+  const [opened, setOpened] = useState<{ id: string; label: string } | null>(null);
+  /** What the list says about a tab the person closed or voided. */
   const [said, setSaid] = useState<string | null>(null);
+  /** The last drink that went on the tab, for a screen reader. */
+  const [added, setAdded] = useState("");
   const money = (pence: number) => formatMoneyPence(pence, tabs.currency);
-  const tab = tabs.open.find((row) => row.id === openedId) ?? null;
-  const { trouble } = board;
+  const tab = tabs.open.find((row) => row.id === opened?.id) ?? null;
+  // The list names every tab with a change that was not written. A tab's own view tells of that tab only.
+  const troubles = board.troubles.filter((trouble) => !tab || trouble.tab.id === tab.id);
 
   // The heading of the view takes focus when the view changes, so a keyboard and a screen reader follow the person.
+  const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownId = tab?.id ?? null;
   const lastShown = useRef(shownId);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (lastShown.current === shownId) return;
     lastShown.current = shownId;
     heading.current?.focus();
   }, [shownId]);
+  useKeptFocus(section, heading);
 
-  // A change that did not save is said where the person is looking, not above a long list.
-  const alert = useRef<HTMLDivElement>(null);
-  const failed = trouble?.kind === "failed" ? trouble : null;
-  const changedHere = trouble?.kind === "changed" && trouble.tab.id === tab?.id;
-  useEffect(() => { if (failed || changedHere) alert.current?.focus(); }, [failed, changedHere]);
-
-  const show = (id: string | null, note: string | null = null) => {
-    board.clearTrouble();
-    setSaid(note);
-    setOpenedId(id);
+  const show = (next: ShownTab | null) => {
+    board.leave(opened?.id ?? null);
+    // The list's note is for the person who comes back to the list. A tab they open instead ends it.
+    if (next) setSaid(null);
+    setAdded("");
+    setOpened(next && { id: next.id, label: next.label });
   };
-  const noPrices = prices.data?.drinks.length === 0
-    ? <p>You have no prices yet. <button type="button" className="businessLink" onClick={onPrices}>Add them in Prices</button></p>
-    : null;
-  const note = trouble?.kind === "changed" && trouble.tab.status !== "open"
-    ? `Someone else ${trouble.tab.status === "void" ? "voided" : "closed"} ${trouble.tab.label}.`
-    : said ?? (openedId && !tab ? "That tab is closed now." : null);
+  // A slow close can land after the person opened another tab. It never takes them out of that one.
+  const done = (ended: ShownTab) => {
+    setSaid(`${ended.status === "void" ? "Voided" : "Closed"} ${ended.label}${ended.status === "void" ? "" : `, ${money(ended.totalPence)}`}.`);
+    setOpened((now) => (now?.id === ended.id ? null : now));
+  };
+  const checking = prices.data?.sent.filter((row) => row.status === "pending").length ?? 0;
+  const noDrinks = prices.data?.drinks.length === 0 ? (
+    <p>
+      {checking > 0 ? "We’re checking the prices you sent. You can open a tab once one is confirmed." : "You have no prices yet."}{" "}
+      <button type="button" className="businessLink" onClick={onPrices}>{checking > 0 ? "See them in Prices" : "Add them in Prices"}</button>
+    </p>
+  ) : null;
+  const gone = opened && !tab && !board.troubles.some((trouble) => trouble.tab.id === opened.id) ? `${opened.label} is no longer open.` : null;
+  const note = said ?? gone;
 
   return (
-    <section className="businessTabs" aria-labelledby="business-tabs">
+    <section className="businessTabs" aria-labelledby="business-tabs" ref={section}>
       <h2 id="business-tabs" ref={tab ? undefined : heading} tabIndex={-1}>Tabs</h2>
-      {failed || changedHere ? (
-        <div className="businessRetry" role="alert" ref={alert} tabIndex={-1}>
-          <p>{failed ? failed.message : "This tab has changed. This is it now. Add your round again if it’s not here."}</p>
-          {failed?.again ? <Button shape="pill" type="button" variant="secondary" size="sm" onClick={failed.again}>Try again</Button> : null}
-        </div>
-      ) : null}
       {tab ? (
         <OneTab
+          key={tab.id}
           tab={tab}
           money={money}
           heading={heading}
-          saving={board.saving}
+          saving={Boolean(board.saving[tab.id])}
+          troubled={troubles.length > 0}
           onBack={() => show(null)}
           onChange={board.change}
-          onDone={(done) => show(null, `${done.status === "void" ? "Voided" : "Closed"} ${done.label}${done.status === "void" ? "" : `, ${money(done.totalPence)}`}.`)}
+          onDone={done}
         >
-          {noPrices ?? <TabDrinks prices={prices} currency={tabs.currency} lines={tab.lines} onAdd={(drink) => void board.change(tab.id, () => ({
+          {noDrinks ?? <TabDrinks prices={prices} checking={checking} currency={tabs.currency} lines={tab.lines} onAdd={(drink) => void board.change(tab.id, () => ({
             type: "add", lines: [{ field: drink.field, name: drink.field, quantity: 1, unitPence: Math.round(drink.price * 100) }],
-          }))} />}
+          })).then((saved) => { if (saved) setAdded(`Added ${drink.field}.`); })} />}
+          <p className="sr-only" role="status">{added}</p>
         </OneTab>
       ) : (
         <>
           {note ? <p role="status">{note}</p> : null}
+          {noDrinks ?? <OpenTab onOpen={board.open} onOpened={show} />}
           {tabs.open.length > 0 ? (
             <ul className="businessTabList">
               {tabs.open.map((row) => (
                 <li key={row.id}>
-                  <button type="button" className="businessTabRow" onClick={() => show(row.id)}>
+                  <button type="button" className="businessTabRow" onClick={() => show(row)}>
                     <span>{row.label}</span>
                     <strong>{money(row.totalPence)}</strong>
-                    <small>{drinkCount(row.lines)}</small>
+                    <small>{board.saving[row.id] ? "Saving…" : drinkCount(row.lines)}</small>
                   </button>
                 </li>
               ))}
             </ul>
           ) : null}
-          {noPrices ?? <OpenTab onOpen={board.open} onOpened={(opened) => show(opened.id)} />}
           {tabs.night.tabs > 0 ? <NightCount night={tabs.night} money={money} /> : null}
         </>
       )}
+      {/* A change that did not save is said where the person is looking, at the foot of the screen, and takes no focus from them. */}
+      {troubles.length > 0 ? (
+        <div className="businessTabTroubles">
+          {troubles.map((trouble) => (
+            <div key={trouble.tab.id} className="businessRetry" role="alert">
+              <p>{troubleLine(trouble)}</p>
+              {trouble.kind === "failed" && trouble.again ? <Button shape="pill" type="button" variant="secondary" onClick={trouble.again}>Try again</Button> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
 
-/** Asks only for the place. The same typed place keeps its key, so a second press after a lost answer opens one tab. */
+/** Asks only for the place. */
 function OpenTab({ onOpen, onOpened }: { onOpen: Board["open"]; onOpened: (tab: ShownTab) => void }) {
   const [asking, setAsking] = useState(false);
   const [label, setLabel] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const attempt = useRef<string | null>(null);
+  // Cancel hands focus back to the button that opened the form.
+  const start = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  useLayoutEffect(() => {
+    if (!cancelled.current) return;
+    cancelled.current = false;
+    start.current?.focus({ preventScroll: true });
+  }, [asking]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (sending) return;
     setSending(true);
     setError(null);
-    attempt.current ??= crypto.randomUUID();
-    const answer = await onOpen(label, attempt.current);
+    const answer = await onOpen(label);
     setSending(false);
     if (typeof answer === "string") return setError(answer);
-    attempt.current = null;
     setLabel("");
     setAsking(false);
     onOpened(answer);
   }
 
   if (!asking) {
-    return <Button shape="pill" type="button" variant="secondary" size="large" className="businessTabStart" onClick={() => setAsking(true)}>Open a tab</Button>;
+    return <Button ref={start} shape="pill" type="button" variant="secondary" size="large" className="businessTabStart" onClick={() => setAsking(true)}>Open a tab</Button>;
   }
   return (
     <form className="businessTabOpen" onSubmit={(event) => void submit(event)}>
       <label className="businessField">
         Table or place
-        <input value={label} onChange={(event) => { setLabel(event.target.value); attempt.current = null; }}
+        <input value={label} onChange={(event) => setLabel(event.target.value)}
           required pattern=".*\S.*" maxLength={TAB_LABEL_MAX} placeholder="Table 4" autoComplete="off" autoFocus />
       </label>
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending}>{sending ? "Opening…" : "Open"}</Button>
-        <button type="button" className="businessLink" disabled={sending} onClick={() => { setError(null); setAsking(false); }}>Cancel</button>
+        <Button shape="pill" type="button" variant="ghost" disabled={sending} onClick={() => { cancelled.current = true; setError(null); setAsking(false); }}>Cancel</Button>
       </div>
       {error ? <p role="alert">{error}</p> : null}
     </form>
   );
 }
 
-function OneTab({ tab, money, heading, saving, onBack, onChange, onDone, children }: {
+function OneTab({ tab, money, heading, saving, troubled, onBack, onChange, onDone, children }: {
   tab: ShownTab;
   money: (pence: number) => string;
   heading: React.RefObject<HTMLHeadingElement | null>;
+  /** A change to this tab is out. */
   saving: boolean;
+  /** The screen already says that a change to this tab was not written. */
+  troubled: boolean;
   onBack: () => void;
   onChange: Board["change"];
   onDone: (tab: ShownTab) => void;
   children: React.ReactNode;
 }) {
-  const [asking, setAsking] = useState<"close" | "void" | null>(null);
+  // The question is about the tab as the person read it. A tab that changed since is not the one they agreed to end.
+  const [asked, setAsked] = useState<{ type: "close" | "void"; revision: number } | null>(null);
+  const asking = asked?.revision === tab.revision ? asked.type : null;
+  const moved = asked !== null && asking === null;
   const ask = useRef<HTMLParagraphElement>(null);
-  useEffect(() => { if (asking) ask.current?.focus(); }, [asking]);
+  const close = useRef<HTMLButtonElement>(null);
+  const voidIt = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(asking);
+  useLayoutEffect(() => {
+    if (wasAsking.current === asking) return;
+    // A question that ends hands focus back to the button that asked it.
+    const back = wasAsking.current === "void" ? voidIt.current : close.current ?? voidIt.current;
+    wasAsking.current = asking;
+    (asking ? ask.current : back)?.focus({ preventScroll: !asking });
+  }, [asking]);
 
   // The line is found again when its turn comes: another change may have moved it.
   const fewer = (line: TabLine) => void onChange(tab.id, (now) => {
@@ -180,15 +245,18 @@ function OneTab({ tab, money, heading, saving, onBack, onChange, onDone, childre
     return now.lines[at]!.quantity > 1 ? { type: "quantity", line: at, quantity: now.lines[at]!.quantity - 1 } : { type: "remove", line: at };
   });
   const more = (line: TabLine) => void onChange(tab.id, () => ({ type: "add", lines: [{ ...line, quantity: 1 }] }));
-  const finish = async (type: "close" | "void") => {
-    const done = await onChange(tab.id, () => ({ type }));
-    if (done && done.status !== "open") onDone(done);
-    else setAsking(null);
+  const finish = async (type: "close" | "void", revision: number) => {
+    // An empty tab has nothing to take money for: it is voided, never closed.
+    const ended = await onChange(tab.id, (now) => (now.revision === revision && (type === "void" || now.lines.length > 0) ? { type } : null));
+    if (ended && ended.status !== "open") onDone(ended);
   };
 
   return (
     <div className="businessTab">
-      <button type="button" className="businessLink" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />All tabs</button>
+      <div className="businessTabTop">
+        <button type="button" className="businessLink" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />All tabs</button>
+        {saving ? <small>Saving…</small> : null}
+      </div>
       <header>
         <h3 ref={heading} tabIndex={-1}>{tab.label}</h3>
         <strong>{money(tab.totalPence)}</strong>
@@ -212,21 +280,22 @@ function OneTab({ tab, money, heading, saving, onBack, onChange, onDone, childre
           ))}
         </ul>
       )}
+      {moved && !troubled ? <p role="status">This tab has changed. Check it, then choose again.</p> : null}
       {/* The button that ends the tab is never where the first tap landed, so a double tap does not end it. */}
       {asking ? (
         <div className="businessActions businessTabAsk">
           <p ref={ask} tabIndex={-1}>
             {asking === "close" ? `${tab.label} comes to ${money(tab.totalPence)}.` : `Void ${tab.label}? It won’t count in tonight’s takings.`}
           </p>
-          <button type="button" className="businessLink" disabled={saving} onClick={() => setAsking(null)}>{asking === "close" ? "Not yet" : "Keep it"}</button>
-          <Button shape="pill" type="button" variant={asking === "close" ? "secondary" : "danger"} size="large" disabled={saving} onClick={() => void finish(asking)}>
+          <Button shape="pill" type="button" variant="ghost" disabled={saving} onClick={() => setAsked(null)}>{asking === "close" ? "Not yet" : "Keep it"}</Button>
+          <Button shape="pill" type="button" variant={asking === "close" ? "secondary" : "danger"} size="large" disabled={saving} onClick={() => void finish(asking, tab.revision)}>
             {asking === "close" ? "Close tab" : "Void tab"}
           </Button>
         </div>
       ) : (
         <div className="businessActions">
-          {tab.lines.length > 0 ? <Button shape="pill" type="button" variant="secondary" size="large" onClick={() => setAsking("close")}>Close tab</Button> : null}
-          <button type="button" className="businessLink" onClick={() => setAsking("void")}>Void</button>
+          {tab.lines.length > 0 ? <Button ref={close} shape="pill" type="button" variant="secondary" size="large" onClick={() => setAsked({ type: "close", revision: tab.revision })}>Close tab</Button> : null}
+          <Button ref={voidIt} shape="pill" type="button" variant="ghost" onClick={() => setAsked({ type: "void", revision: tab.revision })}>Void</Button>
         </div>
       )}
       <section className="businessTabDrinks" aria-labelledby="business-tab-drinks">
@@ -238,15 +307,20 @@ function OneTab({ tab, money, heading, saving, onBack, onChange, onDone, childre
 }
 
 /** The pub's own price list, with the price it holds now. One tap adds one. */
-function TabDrinks({ prices, currency, lines, onAdd }: {
-  prices: BusinessRead<BusinessPrices>; currency: PriceCurrency; lines: readonly TabLine[]; onAdd: (drink: Drink) => void;
+function TabDrinks({ prices, checking, currency, lines, onAdd }: {
+  prices: BusinessRead<BusinessPrices>;
+  /** The prices the pub sent that are not confirmed yet. */
+  checking: number;
+  currency: PriceCurrency;
+  lines: readonly TabLine[];
+  onAdd: (drink: Drink) => void;
 }) {
   const [typed, setTyped] = useState("");
   if (!prices.data) {
     return prices.failed ? (
       <div className="businessRetry" role="status">
         <p>We could not load your drinks just now.</p>
-        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={prices.refresh}>Try again</Button>
+        <Button shape="pill" type="button" variant="secondary" onClick={prices.refresh}>Try again</Button>
       </div>
     ) : <p role="status">Loading your drinks…</p>;
   }
@@ -278,6 +352,7 @@ function TabDrinks({ prices, currency, lines, onAdd }: {
           })}
         </ul>
       )}
+      {checking > 0 ? <p>We’re checking {checking === 1 ? "1 price" : `${checking} prices`} you sent. A tab uses a new price once it’s confirmed.</p> : null}
     </>
   );
 }

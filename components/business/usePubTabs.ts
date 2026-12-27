@@ -1,23 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { tabChanges, type ShownTab, type TabAnswer, type TabTrouble } from "@/components/business/tabChanges";
+import { openTabs, tabChanges, tabOpening, type OwnTab, type ShownTab, type TabAnswer, type TabTrouble } from "@/components/business/tabChanges";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessTabs, TabChange } from "@/lib/pubTabs";
 
 /** Two phones on one bar stay this close. */
 const REFRESH_MS = 20_000;
 
-/** The answer to one of this phone's own changes, and when it came. */
-type Mine = { tab: ShownTab; at: number };
-
-async function sendTab(venueId: string, method: "POST" | "PATCH", body: Record<string, unknown>): Promise<TabAnswer> {
+async function sendTab(venueId: string, method: "POST" | "PATCH", body: Record<string, unknown>, stop: AbortSignal): Promise<TabAnswer> {
   try {
     const response = await authedActionFetch("/api/business/tabs", {
-      method, headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...body }),
+      method, headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...body }), signal: stop,
     }, { requiresIdentity: true });
     return { status: response.status, body: await response.json().catch(() => null) };
   } catch {
@@ -25,27 +21,17 @@ async function sendTab(venueId: string, method: "POST" | "PATCH", body: Record<s
   }
 }
 
-/**
- * The open tabs as this phone knows them. A read that began before one of our changes landed can end after it,
- * so our own answer wins over a read that holds an older revision, and a tab we just opened shows before a read has it.
- */
-function openNow(data: BusinessTabs, mine: Record<string, Mine>, readAt: number): ShownTab[] {
-  const read = new Set([...data.open, ...data.closed].map((tab) => tab.id));
-  const open = data.open.map((tab) => {
-    const ours = mine[tab.id]?.tab;
-    return ours && ours.revision > tab.revision ? ours : tab;
-  });
-  const fresh = Object.values(mine).filter((ours) => !read.has(ours.tab.id) && ours.at > readAt).map((ours) => ours.tab);
-  return [...open, ...fresh].filter((tab) => tab.status === "open");
-}
+const without = <T,>(held: Record<string, T>, id: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(held).filter(([key]) => key !== id));
 
-/** A pub's tabs for the bar: read again on a timer and when the page shows, and changed one tap at a time. */
-export function usePubTabs(venueId: string) {
-  const { data, at, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}`, REFRESH_MS);
-  const [mine, setMine] = useState<Record<string, Mine>>({});
-  const [trouble, setTrouble] = useState<TabTrouble | null>(null);
-  const [saving, setSaving] = useState(0);
-  const open = data?.ready ? openNow(data, mine, at) : [];
+/** A pub's tabs for the bar: read again on a timer and when the page shows, while `shown`, and changed one tap at a time. */
+export function usePubTabs(venueId: string, shown: boolean) {
+  // The screen shows the open tabs and the night's count, so it asks for no closed tab.
+  const { data, from, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
+  const [mine, setMine] = useState<Record<string, OwnTab>>({});
+  const [troubles, setTroubles] = useState<Record<string, TabTrouble>>({});
+  const [saving, setSaving] = useState<Record<string, true>>({});
+  const open = useMemo(() => (data?.ready ? openTabs(data.open, from, mine) : []), [data, from, mine]);
 
   const took = useCallback((tab: ShownTab) => {
     setMine((held) => ((held[tab.id]?.tab.revision ?? -1) > tab.revision ? held : { ...held, [tab.id]: { tab, at: Date.now() } }));
@@ -53,37 +39,45 @@ export function usePubTabs(venueId: string) {
     if (tab.status !== "open") refresh();
   }, [refresh]);
   const [changes] = useState(() => tabChanges({
-    send: ({ key, id, revision, change }) => sendTab(venueId, "PATCH", { key, id, revision, change }),
+    send: ({ key, id, revision, change }, stop) => sendTab(venueId, "PATCH", { key, id, revision, change }, stop),
     onTab: took,
-    onTrouble: (next) => {
-      setTrouble(next);
+    onTrouble: (id, next) => {
+      setTroubles((held) => (next ? { ...held, [id]: next } : without(held, id)));
       // After a lost answer the tab on screen may be behind the pub's database. Read it, so the person sees what was saved.
       if (next?.kind === "failed" && next.again) refresh();
     },
+    onSaving: (id, now) => setSaving((held) => (now ? { ...held, [id]: true } : without(held, id))),
   }));
+  const [opening] = useState(() => tabOpening({ send: (attempt, stop) => sendTab(venueId, "POST", attempt, stop) }));
   useEffect(() => changes.see(open));
+
+  // A trouble outlives its tab only when it is the news that the tab is no longer open.
+  const shownTroubles = useMemo(() => Object.values(troubles).filter((trouble) =>
+    (trouble.kind === "changed" && trouble.tab.status !== "open") || open.some((tab) => tab.id === trouble.tab.id)), [troubles, open]);
 
   return {
     /** Null until the first read, and when the pub has no tabs table yet. */
-    tabs: data?.ready ? { ...data, open } : null,
-    trouble,
-    saving: saving > 0,
-    clearTrouble: useCallback(() => setTrouble(null), []),
+    tabs: useMemo(() => (data?.ready ? { ...data, open } : null), [data, open]),
+    /** What went wrong with the last change to a tab, for each tab the person has not been told about. */
+    troubles: shownTroubles,
+    /** The tabs with a change that is out or waits its turn. */
+    saving,
+    /** The person leaves a tab, or the list. They have read what went wrong with it, and that a tab is no longer open. */
+    leave: useCallback((id: string | null) => setTroubles((held) => Object.fromEntries(Object.entries(held)
+      .filter(([key, trouble]) => key !== id && !(trouble.kind === "changed" && trouble.tab.status !== "open")))), []),
     /** One change to one tab. Answers the saved tab, or null when nothing was written. */
-    change: useCallback(async (id: string, make: (tab: ShownTab) => TabChange | null) => {
-      setSaving((count) => count + 1);
-      const saved = await changes.change(id, make);
-      setSaving((count) => count - 1);
-      return saved;
-    }, [changes]),
-    /** Opens a tab for a place. `key` names the attempt: send the same one again after a lost answer. Answers the tab, or what to tell the person. */
-    open: useCallback(async (label: string, key: string): Promise<ShownTab | string> => {
-      const answer = await sendTab(venueId, "POST", { key, label });
-      const tab = (answer?.body as { tab?: ShownTab } | null)?.tab;
-      if (answer?.status !== 201 || !tab) return errorMessageFrom(answer?.body, "That did not save.");
-      took(tab);
+    change: useCallback((id: string, make: (tab: ShownTab) => TabChange | null) => changes.change(id, make), [changes]),
+    /** Opens a tab for a place. Answers the tab, or what to tell the person. */
+    open: useCallback(async (label: string): Promise<ShownTab | string> => {
+      const answer = await opening(label);
+      if ("message" in answer) {
+        // The tab may be open all the same. The read shows it, and the same place again opens no second one.
+        if (answer.lost) refresh();
+        return answer.message;
+      }
+      took(answer.tab);
       refresh();
-      return tab;
-    }, [venueId, took, refresh]),
+      return answer.tab;
+    }, [opening, took, refresh]),
   };
 }

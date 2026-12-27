@@ -134,6 +134,10 @@ describe("a pub's tabs", () => {
         takingsPence: 6100,
       },
     });
+    // The bar's screen asks for the open tabs only. The night still counts every closed one.
+    const screen = await (await GET(new Request(`${URL}?venueId=${PUB}&tabs=open`))).json() as BusinessTabs;
+    expect(screen).toEqual({ ...await tabs(), closed: [] });
+    expect(screen.night.takingsPence).toBe(6100);
   });
 
   it("tells the second of two phones that the tab changed, hands it the tab as it stands and writes nothing", async () => {

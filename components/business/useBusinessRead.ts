@@ -8,6 +8,8 @@ import { discardBody } from "@/lib/responseBody";
 export type BusinessRead<T> = {
   /** The last answer, kept on screen while a later read fails. */
   data: T | null;
+  /** When the read that gave `data` began. Zero before the first answer. */
+  from: number;
   /** When the last read ended. Zero before the first. */
   at: number;
   failed: boolean;
@@ -17,17 +19,22 @@ export type BusinessRead<T> = {
   change: (next: (data: T) => T) => void;
 };
 
-/** Read a business figure, then read it again on a timer while the window is on screen, or also behind others. */
-export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false): BusinessRead<T> {
-  const [state, setState] = useState<{ path: string; data: T | null; at: number; failed: boolean }>({ path, data: null, at: 0, failed: false });
+/**
+ * Read a business figure, then read it again on a timer while the window is on screen, or also behind others.
+ * While `paused` nothing is read, and the read starts again at once when the pause ends.
+ */
+export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false, paused = false): BusinessRead<T> {
+  const [state, setState] = useState<{ path: string; data: T | null; from: number; at: number; failed: boolean }>({ path, data: null, from: 0, at: 0, failed: false });
   const [turn, setTurn] = useState(0);
   const refresh = useCallback(() => setTurn((current) => current + 1), []);
   const change = useCallback((next: (data: T) => T) =>
     setState((held) => (held.data === null ? held : { ...held, data: next(held.data) })), []);
 
   useEffect(() => {
+    if (paused) return;
     const controller = new AbortController();
     const read = async () => {
+      const from = Date.now();
       let data: T | null = null;
       try {
         const response = await authedActionFetch(path, { signal: controller.signal }, { requiresIdentity: true });
@@ -37,7 +44,10 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
         // The state below says so. The next turn tries again.
       }
       if (controller.signal.aborted) return;
-      setState((held) => ({ path, data: data ?? (held.path === path ? held.data : null), at: Date.now(), failed: data === null }));
+      setState((held) => {
+        const kept = held.path === path ? held : null;
+        return { path, data: data ?? kept?.data ?? null, from: data === null ? kept?.from ?? 0 : from, at: Date.now(), failed: data === null };
+      });
     };
     void read();
     const onShow = () => { if (!document.hidden) void read(); };
@@ -48,8 +58,8 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
       if (timer !== null) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [path, everyMs, behindOthers, turn]);
+  }, [path, everyMs, behindOthers, paused, turn]);
 
   const current = state.path === path;
-  return { data: current ? state.data : null, at: state.at, failed: current && state.failed, refresh, change };
+  return { data: current ? state.data : null, from: current ? state.from : 0, at: state.at, failed: current && state.failed, refresh, change };
 }

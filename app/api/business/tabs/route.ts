@@ -1,5 +1,6 @@
 // A pub's tabs: what each table and the bar has ordered, for its verified operator only.
-//   GET   ?venueId=                               -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
+//   GET   ?venueId=[&tabs=open]                   -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
+//     `tabs=open` leaves the closed tabs out, for a screen that shows the open ones and the night's count.
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
@@ -44,10 +45,12 @@ function failed(error: unknown, line: string): Response {
 export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-tabs", 60, { read: true });
   if (!caller.ok) return caller.response;
-  const pub = await operatedPub(caller.accountId, new URL(request.url).searchParams.get("venueId"));
+  const asked = new URL(request.url).searchParams;
+  const pub = await operatedPub(caller.accountId, asked.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
-    return jsonNoStore(await readBusinessTabs(pub.venueId));
+    const tabs = await readBusinessTabs(pub.venueId);
+    return jsonNoStore(asked.get("tabs") === "open" ? { ...tabs, closed: [] } : tabs);
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
   }

@@ -50,7 +50,7 @@ export type BusinessTabs = {
   ready: boolean;
   currency: PriceCurrency;
   open: (Tab & { totalPence: number })[];
-  /** The tabs closed in this trading night, newest first. */
+  /** The tabs closed in this trading night, newest first. Empty when the read asked for the open tabs only. */
   closed: (Tab & { totalPence: number })[];
   night: NightTotals;
 };

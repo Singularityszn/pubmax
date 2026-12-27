@@ -45,13 +45,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-.businessTabStart,
-.businessTab > .businessLink {
+.businessTabStart {
   justify-self: start;
 }
 
-.businessTab > .businessLink {
+/* The way back, and beside it whether a change is still out. The row keeps its height, so nothing moves when it saves. */
+.businessTabTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.businessTabTop > .businessLink {
   gap: var(--space-1);
+}
+
+/* A change that did not save stays in view at the foot of the screen while the person scrolls the drinks. */
+.businessTabTroubles {
+  position: sticky;
+  bottom: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
 }
 
 /* A whole row is the target: a tab in the list, and a drink to add. The words wrap and the figure never does. */
