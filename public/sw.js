@@ -9,8 +9,8 @@
  *     trusted offline entries. See sw-plan-cache.js for Plan cache retirement.
  *  2. NEVER serve stale HTML for navigations. Navigations are network-first;
  *     the cache is only a fallback when the network is genuinely down, or
- *     when public/sw-shelf.js finds a shelved shell no older than its page's
- *     own revalidate window, so it is no staler than the CDN may hand out.
+ *     when public/sw-shelf.js finds a shelved shell this browser has held for
+ *     no longer than its page's own revalidate window, as the CDN may.
  *  3. NEVER cache API responses (GET or POST). Last-train times and pint
  *     prices must be live or absent — stale data here is a lie (honesty rule).
  *     Non-GET requests are never intercepted at all.
@@ -120,11 +120,12 @@ const shelf = self.shelf?.create({
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
   matchAsset,
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
-  isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset, ageMs: shelvedShellAgeMs,
+  isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset,
 });
+const stampShelved = self.shelf?.stamped ?? ((response) => response);
 const crawlPack = self.crawlPack?.create({
   caches, fetch: (request) => fetch(request), pageCache: CRAWL_PUB_CACHE, fileCache: CRAWL_FILE_CACHE,
-  matchAsset, store: cachePutBestEffort, ageMs: shelvedShellAgeMs,
+  matchAsset, store: cachePutBestEffort, ageMs: servedAgeMs,
 });
 
 self.addEventListener("install", (event) => {
@@ -133,7 +134,7 @@ self.addEventListener("install", (event) => {
       Promise.allSettled(
         SHELL_URLS.map((url) =>
           fetch(url, { cache: "no-cache" }).then((response) => {
-            if (response.ok) return cache.put(url, response);
+            if (response.ok) return cache.put(url, stampShelved(response));
             return undefined;
           }),
         ),
@@ -729,14 +730,7 @@ function shelveNavigation(request, url, response) {
       !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
       /no-store|private/i.test(response.headers.get("cache-control") || "")
     )) return undefined;
-    let copy = response.clone();
-    if (url.pathname === "/app-entry") {
-      // This inline document is constant per deploy. CDN Age can already be
-      // hours when a successful launch first saves it on this device.
-      const headers = new Headers(copy.headers);
-      headers.set("x-pubmax-entry-saved", String(Date.now()));
-      copy = new Response(copy.body, { headers });
-    }
+    const copy = stampShelved(response.clone());
     const twin = isMapDocumentTwinUrl(url);
     return caches.open(SHELL_CACHE)
       .then((cache) => cache.put(shellCacheKey(url), copy))
@@ -758,7 +752,9 @@ function shelveNavigation(request, url, response) {
   return undefined;
 }
 
-function shelvedShellAgeMs(response, now) {
+// By the host's Date: right only for a page rendered per request, as a crawl
+// stop is. A shelved shell is aged by its own save time (public/sw-shelf.js).
+function servedAgeMs(response, now) {
   const date = Date.parse(response.headers?.get?.("date") ?? "");
   if (!Number.isFinite(date)) return Infinity;
   const age = Number(response.headers.get("age"));

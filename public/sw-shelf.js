@@ -7,11 +7,11 @@
  * rule. If it fails to load, every navigation is network-first and the offline
  * ladder in sw.js still answers when the network is down.
  *
- * A shelved shell answers early only while it is no older than its page's own
- * revalidate window (SHELL_FRESH_FOR_MS). Within one deploy the CDN may hand
- * out a copy that old. Across a deploy the shelf is older than the network:
- * the first return visit in that window shows the previous deploy's document
- * and its build-time prices, and its network answer refreshes the shelf.
+ * A shelved shell answers early only while this browser has held it for no
+ * longer than its page's own revalidate window (SHELL_FRESH_FOR_MS), the time
+ * the CDN may hand one copy out. Across a deploy the shelf is older than the
+ * network: the first return visit in that window shows the previous deploy's
+ * document and its build-time prices, and its network answer refreshes the shelf.
  *
  *  - The static /app-entry document needs no other files. Reuse it for at
  *    most an hour. Its inline script reads the current city on every launch.
@@ -38,6 +38,29 @@
     "/": 60 * 60 * 1000,
     "/map": 60 * 60 * 1000,
   };
+
+  // When this browser saved a shelved shell. The host's Date header cannot
+  // say: on a page the CDN holds it is the time of the render, hours earlier.
+  const SAVED_AT = "x-pubmax-entry-saved";
+
+  // The copy to shelve, marked with the time of this save. A redirected answer
+  // stays as it is, with no mark: a browser refuses one for a page load, and a
+  // rebuilt copy would hide that it was redirected.
+  function stamped(response) {
+    if (response.status !== 200 || response.redirected) return response;
+    const headers = new Headers(response.headers);
+    headers.set(SAVED_AT, String(Date.now()));
+    return new Response(response.body, { headers });
+  }
+
+  // How long this browser has held a shelved shell. A copy with no readable
+  // save time (an earlier worker saved it), or one saved after `now` (the clock
+  // went back), has no known age and counts as expired.
+  function heldForMs(response, now) {
+    const savedAt = response.headers.get(SAVED_AT) ?? "";
+    const held = /^\d+$/.test(savedAt) ? now - Number(savedAt) : -1;
+    return held >= 0 ? held : Infinity;
+  }
 
   // The build files a document loads by itself: the hashed scripts and
   // stylesheets in its own tags, under their exact URLs. A noModule script
@@ -80,7 +103,7 @@
         : undefined;
       if (!freshForMs) return Promise.resolve(undefined);
       return deps.matchShelf(url.href).then((shelved) =>
-        shelved?.ok && deps.ageMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
+        shelved?.ok && heldForMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
     }
 
     async function afterStall(network) {
@@ -169,8 +192,7 @@
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
           const entry = await deps.matchShelf(url.href).catch(() => undefined);
-          const age = Date.now() - Number(entry?.headers.get("x-pubmax-entry-saved"));
-          if (entry?.ok && age >= 0 && age <= SHELL_FRESH_FOR_MS["/map"]) return entry;
+          if (entry?.ok && heldForMs(entry, Date.now()) <= SHELL_FRESH_FOR_MS["/map"]) return entry;
           if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
           return undefined;
         }
@@ -205,5 +227,5 @@
     if (type === "text/javascript" || type === "application/javascript") return held;
   }
 
-  scope.shelf = { create, sharedAsset };
+  scope.shelf = { create, sharedAsset, stamped };
 })(self);
