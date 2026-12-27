@@ -23,6 +23,17 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFi
 import { HTML_LIMITED_BOTS } from "./lib/htmlLimitedBots.mjs";
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
 
+// Build scripts and server readers open these files on disk. Keep the slim
+// map inputs and listed coverage public, but never serve the original rows.
+const privatePriceSources = [
+  "/data/pint_prices_app_dataset.json",
+  "/data/uk_prices/rows.json",
+  "/data/ie_prices/rows.json",
+  "/data/spoonme/rows.json",
+  "/data/food_price_updates/:file*",
+  "/data/drink_price_updates/:file*",
+];
+
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 // Every response names the plain-text guides an AI agent should read first.
@@ -373,6 +384,7 @@ const nextConfig = {
               source: `/data/uk_base/packs/${generation}/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)`,
               destination: `/data/uk_base/packs/${ukBaseGeneration}/:shard`,
             })) : []),
+        ...privatePriceSources.map((source) => ({ source, destination: "/_unrouted" })),
       ],
       afterFiles: [],
       fallback: [],
@@ -618,6 +630,7 @@ const nextConfig = {
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js|sw-crawl-pack\\.js)", WORKER_CACHE_CONTROL),
+      ...privatePriceSources.map((source) => cacheRule(source, "no-store")),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
       cacheRule("/offline-area.js", WORKER_CACHE_CONTROL),
     ];
