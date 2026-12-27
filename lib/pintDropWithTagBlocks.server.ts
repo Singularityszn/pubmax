@@ -31,14 +31,16 @@ export async function readDiaryTagBlocks(pairs: ReadonlyArray<readonly [string, 
   );
   const clear = new Set<string>();
   const signal = AbortSignal.timeout(DIARY_TAG_READ_MS);
-  for (const batch of groupsOf(batches, READS_AT_ONCE)) {
-    if (signal.aborted) break;
-    await Promise.all(batch.map(async ({ tagger, group }) => {
+  let next = 0;
+  const worker = async () => {
+    while (!signal.aborted && next < batches.length) {
+      const { tagger, group } = batches[next++]!;
       const blocked = await readSocialBlocksBetween([tagger], group, signal);
       for (const target of group) {
         if (!blocked(tagger, target)) clear.add(`${tagger}:${target}`);
       }
-    }));
-  }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(READS_AT_ONCE, batches.length) }, worker));
   return (tagger: string, target: string) => !clear.has(`${tagger}:${target}`);
 }
