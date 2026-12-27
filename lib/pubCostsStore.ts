@@ -117,12 +117,12 @@ const durableStore: PubCostsStore = {
       whereVenueIdIn(admin().from("pub_cost_settings").select("venue_id,draught_loss_percent"), ids),
       whereVenueIdIn(admin().from("pub_drink_specs").select("venue_id,field,parts"), ids),
     ]);
+    // Before 0334 the ingredients read as absent. Any other fault throws, like the rest of this read.
+    const noSpecs = specs.error !== null && specsNotReady(new Error(specs.error.message));
     const mixed = new Map<string, SpecPart[]>();
-    if (!specs.error || !specsNotReady(specs.error)) {
-      for (const row of currentFirst(rows(specs))) {
-        const parts = cleanSpecParts(row.parts);
-        if (parts && !mixed.has(row.field)) mixed.set(row.field, parts);
-      }
+    for (const row of noSpecs ? [] : currentFirst(rows(specs))) {
+      const parts = cleanSpecParts(row.parts);
+      if (parts && !mixed.has(row.field)) mixed.set(row.field, parts);
     }
     const linked = new Map<string, string>();
     for (const row of currentFirst(rows(links))) if (!linked.has(row.field)) linked.set(row.field, row.product_key);
@@ -132,7 +132,7 @@ const durableStore: PubCostsStore = {
         quantity: row.quantity, costPence: row.cost_pence, invoiceDate: row.invoice_date,
       })),
       links: [...linked].map(([field, key]) => ({ field, productKey: key })),
-      specs: specs.error ? null : [...mixed].map(([field, parts]) => ({ field, parts })),
+      specs: noSpecs ? null : [...mixed].map(([field, parts]) => ({ field, parts })),
       draughtLossPercent: currentFirst(rows(settings))[0]?.draught_loss_percent ?? DEFAULT_DRAUGHT_LOSS_PERCENT,
     };
   },
