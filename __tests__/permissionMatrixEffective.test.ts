@@ -196,7 +196,7 @@ function request(
     form?: FormData;
     method?: string;
     headers?: Record<string, string>;
-    readAs?: string; // the signed-in account beside a Plan seat, as its read credential cookie
+    readAs?: string; // the signed-in account beside a Plan seat on reads and writes
   } = {},
 ): Request {
   const headers = new Headers(
@@ -207,7 +207,7 @@ function request(
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
   if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
-  if (options.readAs && options.bearer && !options.body && !options.form && !options.method) {
+  if (options.readAs && options.bearer) {
     headers.set("x-plan-seat", options.bearer);
     headers.set("authorization", `Bearer ${options.readAs === ACTORS.ALICE ? ACTORS.BEARER_ALICE : ACTORS.BEARER_BOB}`);
   }

@@ -342,7 +342,7 @@ export function flushPlanMutationOutbox(options?: {
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
           } catch {
-            results.push(resultFromEntry(entry, "offline"));
+            if (maySend(entry)) results.push(resultFromEntry(entry, "offline"));
           }
         }
         return results;

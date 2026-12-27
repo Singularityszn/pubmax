@@ -454,7 +454,10 @@ describe("plan session capabilities", () => {
     expect(response.status).toBe(201);
     expect(signedInActionFetch).toHaveBeenCalledTimes(1);
     expect(signedInActionFetch).toHaveBeenCalledWith("/api/plans/lapsed-plan/session", expect.objectContaining({ method: "PATCH" }));
-    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/plans/lapsed-plan/invites", init);
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/plans/lapsed-plan/invites", expect.objectContaining({
+      method: init.method, body: init.body, cache: "no-store", mode: "same-origin",
+    }));
+    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get("content-type")).toBe("application/json");
 
     // Signed out, or refused again: the answer comes back as it is, after one try.
     for (const recovery of [null, Response.json({ active: false })]) {
@@ -479,7 +482,7 @@ describe("plan session capabilities", () => {
     try {
       await fetchPlanSeat("/api/plans/shared", { cache: "no-store" });
       await fetchPlanSeat("/api/plans/shared/recap", { cache: "no-store" });
-      await fetchPlanSeat("/api/plans/shared/actions", { method: "POST", headers: { authorization: "Bearer member-seat" } });
+      await fetchPlanSeat("/api/plans/shared/actions", { method: "POST" }, { seat: "member-seat" });
       await restorePlanCapability("shared");
       await restorePlanCapability("legacy");
       expect(requests.map(headers => headers.get("authorization"))).toEqual(Array(5).fill("Bearer current-jwt"));
@@ -492,7 +495,7 @@ describe("plan session capabilities", () => {
       await restorePlanCapability("shared");
       expect(requests).toHaveLength(6);
       expect(requests[5]?.has("authorization")).toBe(false);
-      await fetchPlanSeat("/api/plans/shared/actions", { method: "POST", headers: { authorization: "Bearer unclaimed-seat" } });
+      await fetchPlanSeat("/api/plans/shared/actions", { method: "POST" }, { seat: "unclaimed-seat" });
       expect(requests[6]?.get("authorization")).toBe("Bearer unclaimed-seat");
       expect(requests[6]?.has("x-plan-seat")).toBe(false);
       expect(signedInActionFetch).not.toHaveBeenCalled();

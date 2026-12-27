@@ -3556,10 +3556,9 @@ function PlanComposerForm({
             method: "PATCH",
             headers: {
               "content-type": "application/json",
-              authorization: `Bearer ${body.memberToken}`,
             },
             body: JSON.stringify(metadataPatch),
-          });
+          }, { seat: body.memberToken });
           if (signal.aborted) return;
           assertComposerOwnership(ownsAcceptance(requestOwner.current));
           if (!metadataResponse.ok) {

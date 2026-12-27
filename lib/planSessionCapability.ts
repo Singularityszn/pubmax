@@ -91,14 +91,7 @@ function seatHeaders(init: RequestInit, seat: string | undefined): Headers {
   return headers;
 }
 
-/** Recover the capability a caller placed in Authorization before the account replaces it. */
-function requestedPlanSeat(init: RequestInit, seat: string | undefined): string | undefined {
-  if (seat) return seat;
-  const authorization = new Headers(init.headers).get("authorization");
-  return authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || undefined;
-}
-
-async function sendPlanRequest(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined): Promise<Response> {
+async function sendPlanRequest(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined, beforeSend?: () => void): Promise<Response> {
   const signal = init.signal ? compositeActionSignal([viewer, init.signal]) : viewer;
   const headers = seatHeaders(init, seat);
   if (readProviderAuthState("supabase") === "authenticated") {
@@ -114,6 +107,7 @@ async function sendPlanRequest(input: string, init: RequestInit, viewer: AbortSi
     }
   }
   if (signal.aborted) throw new PlanSessionUnavailableError();
+  beforeSend?.();
   const response = await fetch(input, { ...init, cache: "no-store", headers, signal, mode: "same-origin" });
   if (viewer.aborted) {
     discardBody(response);
@@ -438,13 +432,11 @@ export async function fetchPlanSeat(input: string, init?: RequestInit, options: 
   const signal = init?.signal ?? undefined;
   const method = init?.method?.toUpperCase() ?? "GET";
   const read = method === "GET" || method === "HEAD";
-  const seat = requestedPlanSeat(init ?? {}, options.seat);
   if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal, read);
   const send = () => {
     if (viewer.aborted && !options.skipAccountWait) throw new PlanSessionUnavailableError();
-    options.beforeSend?.();
     options.onStep?.();
-    return sendPlanRequest(input, init ?? {}, viewer, seat);
+    return sendPlanRequest(input, init ?? {}, viewer, options.seat, options.beforeSend);
   };
   const response = await send();
   if (read || response.status !== 401) return response;

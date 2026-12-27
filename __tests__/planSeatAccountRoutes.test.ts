@@ -216,6 +216,7 @@ function headersFor(row: Row, fixture: Fixture, caller: Caller, token: string): 
   const owner = row.seat === "host" ? HOST : GUEST;
   const liveAccount = caller === "own" ? owner : caller === "other" ? OTHER : null;
   const seatCookie = `${planMemberCookieName(fixture.planId)}=${encodeURIComponent(token)}`;
+  if (caller === "unclaimed" && row.bearer) return { cookie: seatCookie, "x-test-account": userOf(OTHER) };
   if (caller === "unclaimed" || caller === "signedOut") return { cookie: seatCookie };
   const cookie = `${seatCookie}; ${readCredential(owner)}`;
   if (row.bearer) {
@@ -256,7 +257,7 @@ describe.each(ROWS)("$route", (row) => {
     expect(seat).not.toMatch(/^(401|503) /);
   });
 
-  it("serves an unclaimed seat by its cookie alone", async () => {
+  it(row.bearer ? "requires a signed-in caller with an unclaimed seat" : "serves an unclaimed seat by its cookie alone", async () => {
     const { seat, wrongSeat } = await answer(row, "unclaimed");
     expect(seat).not.toBe(wrongSeat);
     expect(seat).not.toMatch(/^(401|503) /);

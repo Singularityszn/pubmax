@@ -15,6 +15,8 @@ import {
 } from "@/lib/planMutationOutbox";
 import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 
+vi.mock("@/lib/authClient", async original => ({ ...await original<typeof import("@/lib/authClient")>(), getAccessToken: async () => "current-session" }));
+
 const stop = { venueId: "venue-1", venueName: "The Bull", position: 0 };
 
 describe("planMutationOutbox", () => {
@@ -75,9 +77,10 @@ describe("planMutationOutbox", () => {
       "/api/plans/plan-1/actions",
       expect.objectContaining({
         method: "POST",
-        headers: expect.objectContaining({ "idempotency-key": "key-1" }),
+        headers: expect.any(Headers),
       }),
     );
+    expect(new Headers(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).get("idempotency-key")).toBe("key-1");
   });
 
   it("keeps pending entries on network failure", async () => {
