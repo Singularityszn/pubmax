@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { CityId } from "@/lib/cities";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { journeyAddsTransit } from "@/lib/formatJourney";
 import type { CategoryPriceIndexStatus, MapLensPrice } from "@/lib/mapExperienceLens";
 import { mapPlanDrinkPriceDescription, type MapPlanDrinkPresentation } from "@/lib/mapPlanDrinkPresentation";
@@ -26,7 +27,7 @@ export type PlanColumnHost = {
   crawl: CuratedCrawl | null;
   onRestoreStops: (ids: readonly string[], crawl: CuratedCrawl | null) => void;
   onAddPub: () => void;
-  onShowRoutes: () => void;
+  onShowRoutes?: () => void;
   cityId: CityId;
   nearby: { onPlan: () => void; loading: boolean; error: string | null };
 };
@@ -77,10 +78,13 @@ export default function PlanColumn({
     primaryBorough: venue.primaryBorough, visibleBoroughs: venue.visibleBoroughs,
   })));
   const estimates = route.map((venue, index) => {
-    const estimate = drinkPresentation || stopPrices[index] != null ? null : venueBundlePrices(venue, host.zoneIndex).estimate;
+    const estimate = drinkPresentation || stopPrices[index] != null || currencyForVenueId(venue.id) === "EUR"
+      ? null : venueBundlePrices(venue, host.zoneIndex).estimate;
     return estimate ? Math.round(estimate.priceGbp * 100) : null;
   });
-  const cost = routePriceLabel(routePriceTotals(route.map((_, index) => stopPrices[index] ?? estimates[index])));
+  const cost = routePriceLabel(routePriceTotals(
+    route.map((_, index) => stopPrices[index] ?? estimates[index]), builtIds.map((venueId) => ({ venueId })),
+  ));
   const undo = removed?.after === stopsKey ? removed : null;
 
   function remove(id: string, name: string) {
@@ -104,7 +108,7 @@ export default function PlanColumn({
     const pence = stopPrices[index];
     if (pence != null) {
       return drinkPresentation
-        ? <PriceBadge>{formatPrice(pence / 100)}</PriceBadge>
+        ? <PriceBadge>{formatPrice(pence / 100, currencyForVenueId(venue.id))}</PriceBadge>
         : <PintPriceBadge priceGbp={pence / 100} venueId={venue.id} place={venue} />;
     }
     const estimate = estimates[index];
@@ -206,7 +210,7 @@ export default function PlanColumn({
       <details className="planColumnMore">
         <summary>More options <ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="planColumnTools">
-          <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button>
+          {host.onShowRoutes ? <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button> : null}
           {builtIds.length ? (
             <>
               {nearby}

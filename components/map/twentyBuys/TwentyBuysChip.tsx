@@ -1,5 +1,6 @@
 "use client";
 
+import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { useId, useSyncExternalStore } from "react";
 
 import { Chip } from "@/components/ui/chip";
@@ -8,18 +9,19 @@ import { setTwentyBuysOn, subscribeTwentyBuys, twentyBuysOn, twentyBuysUnits } f
 
 import "./twentyBuysChip.css";
 
-/** The £20 lens switch, beside the drink choices. Off by default, kept for the session. */
+/** The local budget switch, beside the drink choices. Off by default, kept for the session. */
 export default function TwentyBuysChip({ drink }: { drink: DrinkCategory }) {
+  const budget = useMapBudget();
   const on = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   const noteId = useId();
   const many = twentyBuysUnits(drink)[1];
   return (
     <div className="twentyBuysChip">
       <Chip aria-pressed={on} aria-describedby={noteId} onClick={() => setTwentyBuysOn(!on)}>
-        £20 buys{on ? ` · ${many}` : ""}
+        {budget} buys{on ? ` · ${many}` : ""}
       </Chip>
       <p id={noteId} className="twentyBuysChipNote">
-        {on ? `Each priced pin shows how many ${many} £20 buys there.` : `Show how many ${many} £20 buys at each pub.`}
+        {on ? `Each priced pin shows how many ${many} ${budget} buys there.` : `Show how many ${many} ${budget} buys at each pub.`}
       </p>
     </div>
   );

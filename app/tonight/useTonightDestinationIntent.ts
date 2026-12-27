@@ -10,7 +10,9 @@ import { getNightArea } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { explicitPlanCity } from "@/lib/planDestinationCity";
 
-export type TonightDestination = DestinationIntent | CityId;
+import type { UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+
+export type TonightDestination = DestinationIntent | CityId | (UkPlaceMapArrival & { kind: "place"; center: [number, number] });
 
 function subscribe(listener: () => void) {
   const unsubscribe = subscribeMapChosenArea(listener);
@@ -26,12 +28,13 @@ function subscribe(listener: () => void) {
 }
 
 export function useTonightDestinationIntent(
-  initial: { city?: string | null; to?: string | null } = {},
+  initial: { place?: UkPlaceMapArrival | null; city?: string | null; to?: string | null } = {},
 ): TonightDestination | null {
   const destination = useDestinationIntent();
   const area = useSyncExternalStore(subscribe, readMapChosenArea, () => null);
   const search = useSyncExternalStore(subscribe, () => window.location.search, () => {
     const params = new URLSearchParams();
+    if (initial.place) params.set("place", initial.place.name);
     if (initial.city) params.set("city", initial.city);
     if (initial.to) params.set("to", initial.to);
     return params.toString();
@@ -43,6 +46,8 @@ export function useTonightDestinationIntent(
   if (fromUrl) return fromUrl;
   const cityId = explicitPlanCity(search);
   if (cityId) return cityId;
+  const place = initial.place;
+  if (place && new URLSearchParams(search).has("place")) return { ...place, kind: "place", center: [place.lng, place.lat] };
   if (!area) return destination;
   if (area.kind === "near-me") return null;
   if (area.kind === "city") return area.cityId;

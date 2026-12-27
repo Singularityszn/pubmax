@@ -1,7 +1,7 @@
 import type { DrinkCategory } from "@/lib/drinks";
 
-/** The £20 lens's budget, in pence. */
-const BUDGET_PENCE = 2000;
+/** Twenty local units, measured in pence or cents. */
+export const TWENTY_BUYS_BUDGET_MINOR = 2000;
 
 const UNITS: Record<DrinkCategory, readonly [string, string]> = {
   beer: ["pint", "pints"],
@@ -23,7 +23,6 @@ export function twentyBuysUnits(drink: DrinkCategory): readonly [string, string]
   return UNITS[drink];
 }
 
-export const TWENTY_BUYS_BUDGET_PENCE = BUDGET_PENCE;
 
 // ---- The lens switch: off by default, remembered for the browser session.
 

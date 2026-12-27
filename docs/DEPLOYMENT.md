@@ -371,13 +371,10 @@ paint never needs server-side generation.
 
 ## Continuous integration and deployment checks
 
-`vercel.json` sets the build command:
-
-```json
-{ "buildCommand": "npm run validate-data && npm run build" }
-```
-
-**Every Vercel deploy runs the data validation gate and the Next build only.** It does not run lint, typecheck, tests, or coverage. PR [#748](https://github.com/Singularityszn/pubmax/pull/748) narrowed the build command on 2026-08-06 to cut Vercel build-minute cost. Lint, typecheck, and tests moved to GitHub Actions (`.github/workflows/ci.yml`).
+`vercel.json` runs `npm run build:vercel`. It builds the data once, validates
+the files that will ship, generates Next.js route types and checks the app with
+native TypeScript. A failure stops the command before `next build`. The standalone
+`npm run validate-data` still prepares its own inputs outside this workflow.
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) owns CI triggers and
 commands. The [CI runbook](CI_RUNBOOK.md) owns runner prerequisites, configuration,
