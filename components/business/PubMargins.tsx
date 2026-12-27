@@ -54,7 +54,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       {failed && !data ? (
         <div className="businessRetry" role="status">
           <p>We could not load your costs just now.</p>
-          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : !data ? <p role="status">Loading your costs…</p>
         : !data.ready ? <p role="status">Costs are not ready yet.</p> : (

@@ -57,7 +57,7 @@ export default function PubSentNights({ venueId, read }: { venueId: string; read
     return (
       <div className="businessRetry" role="status">
         <p>We could not load what you sent just now.</p>
-        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={read.refresh}>Try again</Button>
+        <Button shape="pill" type="button" variant="secondary" onClick={read.refresh}>Try again</Button>
       </div>
     );
   }
@@ -75,7 +75,7 @@ export default function PubSentNights({ venueId, read }: { venueId: string; read
           {!isOpenSentNight(night) ? null : asking === night.id ? (
             <div className="businessSentEnd" role="group" aria-label={`End ${night.title}`}>
               {pubEndReasonsFor(night.kind).map((reason) => (
-                <Button key={reason} shape="pill" type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void end(night.id, reason)}>
+                <Button key={reason} shape="pill" type="button" variant="secondary" disabled={saving} onClick={() => void end(night.id, reason)}>
                   {PUB_END_REASONS[reason]}
                 </Button>
               ))}
