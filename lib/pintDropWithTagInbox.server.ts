@@ -4,13 +4,15 @@ import type { PostgrestResponse } from "@supabase/supabase-js";
 
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import { findPintDropsByIds } from "@/lib/pintDrops";
-import { readSocialBlocksBetween } from "@/lib/socialRelationships.server";
+import { readSocialBlockSnapshot } from "@/lib/socialRelationships.server";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
 type Subject = { dropId: string | null; diaryEntryId: string | null };
 
-export function readInboxBlocks(viewerId: string, taggerIds: readonly string[]) {
-  return readSocialBlocksBetween([viewerId], taggerIds);
+export async function readInboxBlocks(viewerId: string, taggerIds: readonly string[]) {
+  const blocked = await readSocialBlockSnapshot([viewerId], taggerIds);
+  if (!blocked) throw new Error("The tag inbox could not check blocks.");
+  return blocked;
 }
 
 function complete<T extends { id: string; venue_id: string }>(

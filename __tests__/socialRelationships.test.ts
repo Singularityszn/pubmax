@@ -26,6 +26,7 @@ vi.mock("@/lib/supabase", async () => {
   };
 });
 
+import { readInboxBlocks } from "@/lib/pintDropWithTagInbox.server";
 import {
   readSocialBlocksBetween,
   socialRelationshipBetweenProfiles,
@@ -94,6 +95,18 @@ describe("stable Social relationships", () => {
     supabase.blockRead.mockResolvedValueOnce(answer)
       .mockResolvedValueOnce(Response.json([], { headers: { "Content-Range": "*/0" } }));
     const blocked = await readSocialBlocksBetween([ALICE_PROFILE_ID], [BOB_PROFILE_ID]);
+    expect(blocked(ALICE_PROFILE_ID, BOB_PROFILE_ID)).toBe(true);
+  });
+
+  it("lets the inbox retry an incomplete block read but accepts a fully blocked page", async () => {
+    supabase.blockRead
+      .mockResolvedValueOnce(Response.json([], { headers: { "Content-Range": "*/1" } }))
+      .mockResolvedValueOnce(Response.json(
+        [{ blocker_profile_id: BOB_PROFILE_ID, blocked_profile_id: ALICE_PROFILE_ID }],
+        { headers: { "Content-Range": "0-0/1" } },
+      ));
+    await expect(readInboxBlocks(ALICE_PROFILE_ID, [BOB_PROFILE_ID])).rejects.toThrow();
+    const blocked = await readInboxBlocks(ALICE_PROFILE_ID, [BOB_PROFILE_ID]);
     expect(blocked(ALICE_PROFILE_ID, BOB_PROFILE_ID)).toBe(true);
   });
 
