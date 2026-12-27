@@ -19,9 +19,9 @@ async function main() {
   const page = `https://pubmaxxing.com/pint-index/${month}`;
   const sample = `${pubCount.toLocaleString("en-GB")} ${pubCount === 1 ? "pub" : "pubs"} in ${boroughCount} London ${boroughCount === 1 ? "borough" : "boroughs"}`;
   const finding = `In ${label}, a pint averaged ${formatPrice(averageGbp)} across ${sample} in the PUBMAXX Pint Index.`;
-  const lead = local
-    ? `In ${local.name}, the ${label} sample averaged ${formatPrice(local.averageGbp)} per pint across ${local.pubCount} ${local.pubCount === 1 ? "pub" : "pubs"}.`
-    : null;
+  const lead = local && (local.pubCount === 1
+    ? `Our ${label} sample included just one pub in ${local.name}. Its recorded pint price was ${formatPrice(local.averageGbp)}.`
+    : `In ${local.name}, the ${label} sample averaged ${formatPrice(local.averageGbp)} per pint across ${local.pubCount} pubs.`);
   console.log([
     `DRAFT | ${label} | Revision ${edition.archive.revision}`,
     "",
