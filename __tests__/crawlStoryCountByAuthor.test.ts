@@ -90,6 +90,9 @@ vi.mock("@/lib/venueIndex", () => ({
     ]);
     return venues;
   },
+  venueMapUrl: (id: string) => `/map?sel=${encodeURIComponent(id)}`,
+}));
+vi.mock("@/lib/storedVenue.server", () => ({
   resolveStoredVenue: async (id: string) =>
     id === "venue-a"
       ? {
@@ -100,7 +103,6 @@ vi.mock("@/lib/venueIndex", () => ({
           lng: -0.12,
         }
       : null,
-  venueMapUrl: (id: string) => `/map?sel=${encodeURIComponent(id)}`,
 }));
 
 import { GET, POST } from "@/app/api/crawls/route";

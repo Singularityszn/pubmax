@@ -6,13 +6,14 @@ import "server-only";
 // the band travels as a word and a colour, the place as the only number.
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { verifyTopTenShare } from "@/lib/passportTopTenShare.server";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore } from "@/lib/profileStore";
 import { storedVenueName } from "@/lib/storedVenueRef";
-import { resolveStoredVenue } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
 
 type TopTenCardRow = { place: number; venueId: string; venueName: string; band: PriceBand | null };
 export type TopTenCard = { handle: string; rows: TopTenCardRow[] };
@@ -33,7 +34,7 @@ export async function readTopTenCard(rawHandle: string, token: unknown): Promise
       return {
         place: index + 1,
         venueId,
-        venueName: venue ? storedVenueName(venue) : "A London pub",
+        venueName: venue ? storedVenueName(venue) : unresolvedVenueLabel(venueId),
         band: priceBand(cheapest.get(venueId) ?? null, priceBandAreaForVenue(venueId)),
       };
     }),

@@ -21,7 +21,7 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
       : { ok: false, status: 400, error: "Pick a venue from the map." },
 }));
 
-vi.mock("@/lib/venueIndex", () => ({
+vi.mock("@/lib/storedVenue.server", () => ({
   resolveStoredVenue: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
 }));
 

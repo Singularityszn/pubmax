@@ -52,7 +52,7 @@ import { storedVenueName } from "@/lib/storedVenueRef";
 import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { savedPubsStore } from "@/lib/savedPubsStore";
 import { requireVenueAliasResolver } from "@/lib/venueAliases";
-import { resolveStoredVenue } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
 import { wantedStore } from "@/lib/wantedStore";
 
 export type PassportRankedRow = RankedVenue & { updatedAt: string };

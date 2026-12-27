@@ -21,8 +21,6 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { lookupUkBasePub } from "@/lib/ukBaseIndex";
-import { isUkBaseId } from "@/lib/ukBasePubs";
 import {
   isVenueCorrectionDecision,
   isVenueCorrectionStatus,
@@ -30,7 +28,7 @@ import {
   type VenueCorrection,
 } from "@/lib/venueCorrections";
 import { venueCorrectionsStore } from "@/lib/venueCorrectionsStore";
-import { resolveStoredVenue } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
 
 assertServerEnv();
 
@@ -47,10 +45,6 @@ function forbidden(): Response {
 
 async function venueNameFor(venueId: string): Promise<string | null> {
   try {
-    if (isUkBaseId(venueId)) {
-      const lookup = await lookupUkBasePub(venueId);
-      return lookup.status === "ready" ? lookup.pub.name : null;
-    }
     return (await resolveStoredVenue(venueId))?.name ?? null;
   } catch {
     return null;

@@ -10,13 +10,9 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
-vi.mock("@/lib/venueIndex", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/venueIndex")>();
-  return {
-    ...actual,
-    resolveStoredVenue: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
-  };
-});
+vi.mock("@/lib/storedVenue.server", () => ({
+  resolveStoredVenue: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
+}));
 
 const authState = vi.hoisted(() => ({ userId: null as string | null }));
 vi.mock("@/lib/authServer", async (importOriginal) => {

@@ -39,7 +39,7 @@ import {
 } from "@/lib/billCheck";
 import { billCheckStore, type BillCheckStore } from "@/lib/billCheckStore";
 import { log } from "@/lib/log";
-import { resolveStoredVenue } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
 import { claudeJsonKeyed, jpegImage, readClaudeJson, type ClaudeJsonDependencies } from "@/lib/claudeJson.server";
 import type { DrinkMeasure } from "@/lib/drinkMeasure";
 import type { RoundPriceSource } from "@/lib/rounds";

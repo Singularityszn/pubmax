@@ -12,6 +12,7 @@ import {
   type ViewerContext,
   type Visibility,
 } from "@/lib/pintDrops";
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { cleanDrinkMeasureLabel, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { menuPricesFrom, type MenuPrice } from "@/lib/menuCheck";
 import { cleanPriceEvidence, type PriceEvidence } from "@/lib/pintDropReceipt";
@@ -27,7 +28,8 @@ import {
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeHandle } from "@/lib/profiles";
 import { storedVenueName } from "@/lib/storedVenueRef";
-import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { venueMapUrl } from "@/lib/venueIndex";
 import { hasPublicPriceContributorBadge } from "@/lib/verifiedContributor.server";
 
 // Standalone Pint Drop permalink lookup (PRD §8). ONE public read: turn a drop
@@ -239,7 +241,7 @@ async function enrich(
   return {
     ...fields,
     handle,
-    venueName: venue ? storedVenueName(venue) : "A London pub",
+    venueName: venue ? storedVenueName(venue) : unresolvedVenueLabel(fields.venueId),
     venueMapUrl: venueMapUrl(fields.venueId),
     ...(avatarUrl ? { avatarUrl } : {}),
     ...(verifiedContributor ? { verifiedContributor: true } : {}),

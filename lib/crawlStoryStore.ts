@@ -18,6 +18,7 @@ import {
   clampAuthorCrawlListLimit,
 } from "@/lib/authorCrawlList";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { totalGbp, VIBE_TAGS, type CrawlStory } from "@/lib/crawlStory";
 import { cleanCrawlStopPrice, readPriceSnapshot, snapshotCrawlStops, withoutUndatedSnapshots, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
 import { crawlPriceEvidenceRef, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
@@ -28,7 +29,8 @@ import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { cleanText } from "@/lib/textClean";
-import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { venueMapUrl } from "@/lib/venueIndex";
 
 export { cleanCrawlStopPrice };
 
@@ -223,7 +225,7 @@ async function enrich(stored: StoredStory): Promise<DurableStory> {
         const venueId = ref?.id ?? stop.venueId;
         return {
           venueId,
-          venueName: ref ? storedVenueName(ref) : "A London pub",
+          venueName: ref ? storedVenueName(ref) : unresolvedVenueLabel(stop.venueId),
           venueMapUrl: venueMapUrl(venueId),
           priceGbp: stop.priceSnapshot?.priceGbp ?? null,
           priceSnapshot: stop.priceSnapshot ?? null,

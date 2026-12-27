@@ -24,7 +24,8 @@ import { isLiveMutual, type MutualViewer } from "@/lib/socialMutual.server";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
-import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { venueMapUrl } from "@/lib/venueIndex";
 import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 
 const VENUE_FALLBACK_LABEL = "A London pub";

@@ -12,7 +12,7 @@ import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore } from "@/lib/profileStore";
-import { resolveStoredVenue } from "@/lib/venueIndex";
+import { resolveStoredVenue } from "@/lib/storedVenue.server";
 
 export type BoroughBingoMintResult =
   | { ok: true; path: string; mark: BoroughBingoMark }
