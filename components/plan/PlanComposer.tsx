@@ -53,6 +53,7 @@ import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
+import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
 import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
@@ -131,6 +132,7 @@ import {
 import { planBudgetLedgerStops } from "@/lib/planBudgetCrawl";
 export { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import type { CityId } from "@/lib/cities";
+import { IE_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import {
   isPlanStopCount,
   cleanPlanStopCountSource,
@@ -3802,15 +3804,17 @@ function PlanComposerForm({
   // time that is not a London one. A passed start is the state that needs the
   // door most - the lock has already refused it - and reading the night alone
   // withheld it there.
+  const hoursNote = canPersist ? planNewYearHoursNote(londonDateTimeInputToIso(startTime)) : null;
   const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
   const pickStart = (value: string) => { startOwnCrawl(); setError(""); updatePlanStartTime(value); };
   // The create sheet shows the refused time in place of the hint, so the field names the line on screen.
   const timeNoteId = lockHint !== PLAN_START_TIME_HINT ? undefined : building && error === PLAN_START_TIME_ERROR ? "plan-composer-error" : "plan-lock-hint";
+  const timeZoneCity = stops.find((stop) => stop.venueId)?.venueId.startsWith(IE_BASE_ID_PREFIX) ? "Dublin" : "London";
   const timeField = (
     <div className="planComposer__field">
-      <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
+      <label htmlFor="plan-time">{building ? `Date and time (${timeZoneCity})` : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
       <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={timeNoteId} value={startTime} onChange={(event) => pickStart(event.target.value)} />
       {/* Late in the evening the default is tomorrow at 19:00, so the night
           the reader is standing in needs a door of its own. It carries the
@@ -3833,6 +3837,7 @@ function PlanComposerForm({
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Sign in to save and share.</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
+      {hoursNote ? <p className="planComposer__contextNote planComposer__field--wide" role="status">{hoursNote}</p> : null}
     </>
   );
 

@@ -1,5 +1,6 @@
 "use client";
 
+import DogPolicy from "@/components/map/DogPolicy";
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 
 import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -142,11 +143,12 @@ function UnverifiedPubName({ pub }: { pub: UkBasePub }) {
   );
 }
 
-function UnverifiedPubHeader({ pub, address, tag, readStatus }: {
+function UnverifiedPubHeader({ pub, address, tag, readStatus, policy }: {
   pub: UkBasePub;
   address: string;
   tag: string;
   readStatus: VenuePriceReadStatus;
+  policy: ReactNode;
 }) {
   return (
     <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
@@ -157,6 +159,7 @@ function UnverifiedPubHeader({ pub, address, tag, readStatus }: {
         </span>
       ) : null}
       <UnverifiedPubName pub={pub} />
+      {policy}
       {address ? (
         <p className="unverifiedPubAddress">
           <MapPin size={14} aria-hidden="true" />
@@ -481,7 +484,7 @@ export default function UnverifiedPubSheet({
 
   return (
     <div className={canInvite ? "unverifiedPub unverifiedPubWithInvite" : "unverifiedPub"}>
-      <UnverifiedPubHeader pub={pub} address={detailVenue.address} tag={tag} readStatus={readStatus} />
+      <UnverifiedPubHeader policy={<DogPolicy venue={detailVenue} />} pub={pub} address={detailVenue.address} tag={tag} readStatus={readStatus} />
 
       {priceRequested && priceEntry}
 
@@ -572,8 +575,8 @@ export default function UnverifiedPubSheet({
         currency={currency}
       />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
-      <VenuePlacesDetails venue={detailVenue} websiteLink />
-      <VenueOsmDetails facts={detailVenue.osmFacts} />
+      <VenuePlacesDetails dogInHeader venue={detailVenue} websiteLink />
+      <VenueOsmDetails dogInHeader facts={detailVenue.osmFacts} />
       {overlay ? <HarvestOverlayFields venueId={pub.id} overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 
       {!priceRequested && priceEntry}
