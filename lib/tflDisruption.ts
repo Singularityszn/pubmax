@@ -418,6 +418,17 @@ const STATUS_MODES = "tube,dlr,elizabeth-line,overground";
 // the Next data cache means we never hit TfL per render.
 const DISRUPTION_REVALIDATE_SECONDS = 300;
 const CALL_TIMEOUT_MS = 9000;
+// While a refresh fails or is still running, the Next data cache answers with
+// the last stored answer, however old. A live notice must not outlive TfL's
+// word by more than this.
+const STATUS_MAX_AGE_MS = 2 * DISRUPTION_REVALIDATE_SECONDS * 1000;
+
+// TfL stamps each answer with the time it gave it, and the stored copy keeps
+// that stamp. An answer with no readable stamp counts as too old.
+function answeredRecently(res: Response, nowMs: number): boolean {
+  const answeredAt = Date.parse(res.headers.get("date") ?? "");
+  return Number.isFinite(answeredAt) && nowMs - answeredAt <= STATUS_MAX_AGE_MS;
+}
 
 function statusUrl(): string {
   const base = `https://${TFL_HOST}/Line/Mode/${STATUS_MODES}/Status`;
@@ -426,9 +437,11 @@ function statusUrl(): string {
 }
 
 /**
- * Fetch TfL Line Status for the night modes, revalidated server-side. Returns
- * null on ANY failure (network, timeout, non-2xx, bad JSON) — the surface then
- * simply renders nothing, never an error. Never throws.
+ * Fetch TfL Line Status for the night modes, revalidated server-side. When a
+ * refresh fails (network, timeout, non-2xx), the data cache returns the last
+ * stored answer if one exists, so this returns that answer until it is older
+ * than STATUS_MAX_AGE_MS. After that, and on any failure with nothing stored,
+ * it returns null: the surface renders nothing, never an error. Never throws.
  */
 export async function fetchLineStatuses(): Promise<RawLineStatus[] | null> {
   const controller = new AbortController();
@@ -444,7 +457,7 @@ export async function fetchLineStatuses(): Promise<RawLineStatus[] | null> {
       // what makes the layer server-side-with-revalidate rather than per-render.
       next: { revalidate: DISRUPTION_REVALIDATE_SECONDS },
     });
-    if (!res.ok) {
+    if (!res.ok || !answeredRecently(res, Date.now())) {
       discardBody(res);
       return null;
     }
