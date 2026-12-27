@@ -83,7 +83,7 @@ export function useLocalBeerPrices(
     const priceLabel = amount !== undefined ? formatMoneyPence(amount, pub.currency ?? "GBP") : null;
     const pending = status === "loading" || answer.waiting;
     const message = pending ? "Checking prices…" : answer.retry ? "Prices unavailable" : "No matching price";
-    return { ...pub, searchedPint: { label: beer.label, priceLabel, message } };
+    return { ...pub, searchedPint: { label: beer.label, priceLabel, pending, message } };
   }
   return { ...answer, prices, model, selected };
 }

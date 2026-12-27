@@ -54,6 +54,12 @@ describe("readMapSearchView", () => {
     expect(localPriceSearch(readMapSearchView("Guinness in Dublin"), undefined, rows)?.rows).toEqual([...dublin, street]);
     expect(localPriceSearch(readMapSearchView("Guinness Dublin"), "Dublin", rows)?.rows).toEqual([...dublin, street]);
     expect(localPriceSearch(readMapSearchView("Guinness in Bray"), "Dublin", rows)?.rows).toEqual([...bray, brayStreet]);
+    expect(localPriceSearch(readMapSearchView("Guinness Bray"), "Dublin", rows)?.rows).toEqual([...bray, brayStreet]);
+    const nextTown = at("1, High Road, Rathmines, D06 X2Y3", 53.3424, -6.2765);
+    expect(localPriceSearch(readMapSearchView("Guinness Dublin"), undefined, [...rows, nextTown])?.rows).toEqual([...dublin, street]);
+    expect(localPriceSearch(readMapSearchView("Guinness 2"), undefined, rows)).toBeNull();
+    expect(localPriceSearch(readMapSearchView("Guinness Dublin Road"), undefined, rows)).toBeNull();
+    expect(readMapSearchView("Guinness under 1000 euros").text).not.toContain("€");
   });
 
   it("matches a named pint to the current town and preserves a euro limit", () => {

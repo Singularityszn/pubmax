@@ -45,7 +45,7 @@ const EURO_LIMIT = priceLimitPattern("€");
 
 /** "7 euros" is the amount "€7". A bare number stays in pounds. */
 function withEuroSign(text: string): string {
-  return text.replace(/(\d{1,3}(?:\.\d{1,2})?)\s*(?:euros?|eur)(?=\s|$)/gi, "€$1");
+  return text.replace(/(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)\s*(?:euros?|eur)(?=\s|$)/gi, "€$1");
 }
 
 function limitKind(word?: string): "under" | "up to" {
@@ -192,11 +192,21 @@ type LocalRow = { pub: { address: string; lat: number; lng: number } };
 // A search reads every pub in view on each change, so each address is split once.
 const addressParts = new WeakMap<LocalRow["pub"], readonly string[]>();
 
-function addressIncludesTown(pub: LocalRow["pub"], town: string) {
+function partsOf(pub: LocalRow["pub"]) {
   let parts = addressParts.get(pub);
   if (!parts) addressParts.set(pub, parts = pub.address.split(",").map(normalizeSearchText));
-  return parts.includes(town);
+  return parts;
 }
+
+const addressIncludesTown = (pub: LocalRow["pub"], town: string) => partsOf(pub).includes(town);
+
+const HOUSE_NUMBER = /^[\d\s/-]+[a-z]?$/;
+const POSTCODE = /^(?:[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}|[a-z]\d{2}\s*[a-z\d]{4})$/;
+const STREET = /(?:^| )(?:street|road|lane|avenue|way|row|square|terrace|drive|close|quay|st|rd)$/;
+
+/** An address that gives a street at most. One that names another town is in that town. */
+const stopsAtStreet = (pub: LocalRow["pub"]) =>
+  partsOf(pub).filter((part) => part && !HOUSE_NUMBER.test(part) && !POSTCODE.test(part)).length <= 1;
 
 // About a kilometre. A neighbour is looked for in a pub's own square and the eight around it.
 const TOWN_GRID = 100;
@@ -210,9 +220,13 @@ function rowsInTown<T extends LocalRow>(rows: readonly T[], town: string): T[] {
   const named = new Set(rows.filter(({ pub }) => addressIncludesTown(pub, town)));
   if (!named.size || named.size === rows.length) return [...named];
   const squares = Map.groupBy(rows, ({ pub }) => townSquare(pub));
+  const around = (pub: LocalRow["pub"]) => [-1, 0, 1].flatMap((dLat) => [-1, 0, 1].flatMap((dLng) => squares.get(townSquare(pub, dLat, dLng)) ?? []));
+  const namedSquares = new Set([...named].map(({ pub }) => townSquare(pub)));
+  const nearTown = (pub: LocalRow["pub"]) => [-1, 0, 1].some((dLat) => [-1, 0, 1].some((dLng) => namedSquares.has(townSquare(pub, dLat, dLng))));
   return rows.filter((row) => {
     if (named.has(row)) return true;
-    const near = [-1, 0, 1].flatMap((dLat) => [-1, 0, 1].flatMap((dLng) => squares.get(townSquare(row.pub, dLat, dLng)) ?? []))
+    if (!nearTown(row.pub) || !stopsAtStreet(row.pub)) return false;
+    const near = around(row.pub)
       .filter((other) => other !== row)
       .map((other) => ({ other, km: haversineKm([row.pub.lng, row.pub.lat], [other.pub.lng, other.pub.lat]) }))
       .sort((a, b) => a.km - b.km).slice(0, 3);
@@ -226,6 +240,7 @@ function typedTown(words: readonly string[], rows: readonly LocalRow[]): string 
   if (join >= 0) return join === words.length - 1 ? null : words.slice(join + 1).join(" ");
   for (let length = Math.min(3, words.length - 1); length > 0; length -= 1) {
     const town = words.slice(-length).join(" ");
+    if (HOUSE_NUMBER.test(town) || STREET.test(town)) continue;
     if (rows.some(({ pub }) => addressIncludesTown(pub, town))) return town;
   }
   return null;
@@ -258,7 +273,7 @@ export function localPriceSearch<T extends LocalRow>(
   if (order.priceCity) return null;
   const words = order.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
-  const town = (place && normalizeSearchText(place)) || (join > 0 ? null : typedTown(words, rows));
+  const town = (join > 0 ? null : typedTown(words, rows)) ?? (place ? normalizeSearchText(place) : null);
   const split = join > 0 ? join : town && order.text.endsWith(" " + town) ? words.length - town.split(" ").length : 0;
   const beer = order.beer ?? (split > 0 ? readQuestion(words.slice(0, split)).beer : null);
   const local = localPintSearchRows(order, place, rows, beer ?? undefined);
