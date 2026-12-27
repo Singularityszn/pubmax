@@ -9,6 +9,7 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { attachPhotos } from "@/lib/attachPhotos";
 import { authedActionJson } from "@/lib/authedFetch";
 import { readSocialDraftPhoto, saveSocialDraftPhoto } from "@/lib/socialComposerDrafts";
+import { safeLocalStorage, safeStorageRemove } from "@/lib/safeStorage";
 import {
   HIDDEN_NAME_OWN_LINE,
   HIDDEN_NAME_TOGGLE_HINT,
@@ -446,11 +447,11 @@ export default function SocialComposer({
   // or a write scheduled before the clear lands after it and restores the text.
   const draftSaveTimerRef = useRef<number | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
-  const [mutationVersion, setMutationVersion] = useState(post?.mutationVersion ?? 0);
+  const mutationVersion = basePost?.mutationVersion ?? 0;
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [feedbackIsStatus, setFeedbackIsStatus] = useState(false);
-  const [conflict, setConflict] = useState(false);
+  const [conflict, setConflict] = useState<{ baseMutationVersion?: number } | null>(null);
   const [concurrent, setConcurrent] = useState(false);
   const [venueResults, setVenueResults] = useState<VenueChoice[]>([]);
   const [activeVenueIndex, setActiveVenueIndex] = useState(-1);
@@ -481,11 +482,9 @@ export default function SocialComposer({
       if (!conflict && (!hasDraftChanges || onlyAudienceChanged)) {
         initialPostRef.current = post;
         setBasePost(post);
-        setMutationVersion(post.mutationVersion);
-        setConflict(false);
         setFeedback(null);
       } else {
-        setConflict(true);
+        setConflict((held) => held ?? { baseMutationVersion: mutationVersion });
         setFeedbackIsStatus(false);
         setFeedback(STALE_DRAFT);
       }
@@ -512,7 +511,7 @@ export default function SocialComposer({
     if (draftSaveTimerRef.current !== null) window.clearTimeout(draftSaveTimerRef.current);
     draftSaveTimerRef.current = null;
     previousPhoto.current = null;
-    localStorage.removeItem(draftKey);
+    safeStorageRemove(safeLocalStorage(), draftKey);
     void saveSocialDraftPhoto(draftKey, null).catch(() => undefined);
   }
 
@@ -525,7 +524,7 @@ export default function SocialComposer({
     setExtraPhotos([]);
     setRemovePhoto(false);
     setFeedback(null);
-    setConflict(false);
+    setConflict(null);
     setVenueResults([]);
     setVenueAnnouncement("Draft cleared.");
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -549,13 +548,11 @@ export default function SocialComposer({
   useEffect(() => {
     let active = true;
     const restore = async () => {
-      const { draft: nextDraft, stale } = restoreDraft(draftKey, initialPostRef.current);
+      const { draft: nextDraft, conflict: restoredConflict } = restoreDraft(draftKey, initialPostRef.current);
       const savedPhoto = await readSocialDraftPhoto(draftKey).catch(() => null);
       if (!active) return;
-      if (stale) {
-        setConflict(true);
-        setFeedback(STALE_DRAFT);
-      }
+      setConflict(restoredConflict);
+      if (restoredConflict) setFeedback(STALE_DRAFT);
       restoredDraft.current = nextDraft;
       previousPhoto.current = savedPhoto;
       setDraft(nextDraft);
@@ -569,15 +566,24 @@ export default function SocialComposer({
   }, [draftKey]);
 
   useEffect(() => {
-    if (!draftReady || conflict || (editing && draft === restoredDraft.current && photo === previousPhoto.current)) return;
-    if (editing && !hasDraftChanges) {
-      localStorage.removeItem(draftKey);
+    if (!draftReady || (editing && draft === restoredDraft.current && photo === previousPhoto.current)) return;
+    if (editing && !hasDraftChanges && !conflict) {
+      safeStorageRemove(safeLocalStorage(), draftKey);
       return;
     }
+    const save = () => {
+      const saved = editing ? { ...draft, ...(conflict ?? { baseMutationVersion: mutationVersion }) } : draft;
+      try {
+        safeLocalStorage()?.setItem(draftKey, JSON.stringify(saved));
+      } catch {
+        // Keep the editor and its words available if the browser runs out of space.
+      }
+    };
+    // A fast conflict cancels the pending timer. Keep the words against their original post version.
+    if (conflict) return save();
     const timer = window.setTimeout(() => {
       draftSaveTimerRef.current = null;
-      const saved = editing ? { ...draft, baseMutationVersion: mutationVersion } : draft;
-      localStorage.setItem(draftKey, JSON.stringify(saved));
+      save();
     }, 300);
     draftSaveTimerRef.current = timer;
     return () => {
@@ -587,11 +593,11 @@ export default function SocialComposer({
   }, [draft, draftKey, draftReady, editing, mutationVersion, hasDraftChanges, conflict, photo]);
 
   useEffect(() => {
-    if (draftReady && !conflict && photo !== previousPhoto.current) {
+    if (draftReady && photo !== previousPhoto.current) {
       previousPhoto.current = photo;
       void saveSocialDraftPhoto(draftKey, photo).catch(() => undefined);
     }
-  }, [draftKey, draftReady, photo, conflict]);
+  }, [draftKey, draftReady, photo]);
 
   useEffect(() => {
     const url = photo ? URL.createObjectURL(photo) : null;
@@ -702,8 +708,7 @@ export default function SocialComposer({
         setPhoto(null);
         setRemovePhoto(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
-        setMutationVersion(value.post.mutationVersion);
-        setConflict(false);
+        setConflict(null);
         setFeedbackIsStatus(true);
         setFeedback("Latest post loaded. Review it before saving.");
         return;
@@ -777,7 +782,7 @@ export default function SocialComposer({
       if (!response.ok) {
         if (result.code === "VIDEO_NOT_FOUND") stagedVideoRef.current = null;
         if (editing && response.status === 409 && result.code === "EDIT_CONFLICT") {
-          setConflict(true);
+          setConflict({ baseMutationVersion: mutationVersion });
           throw new Error("Post changed. Your draft is still here. Load latest before retrying.");
         }
         if (!editing && response.status === 409 && result.code === "IDEMPOTENCY_CONFLICT") {
@@ -794,7 +799,6 @@ export default function SocialComposer({
       initialPostRef.current = savedPost;
       setBasePost(savedPost);
       setDraft(initialDraft(savedPost));
-      if (savedPost) setMutationVersion(savedPost.mutationVersion);
       const finished = await withExtraPhotos(result.post, newPostPhotoDrafts(editing, photo, extraPhotos));
       setPhoto(null);
       setVideo(null);
@@ -871,7 +875,7 @@ export default function SocialComposer({
               <button
                 type="button"
                 disabled={
-                  busy || conflict || Boolean(unsentPhotos) ||
+                  busy || Boolean(conflict) || Boolean(unsentPhotos) ||
                   (needsBody && !draft.body.trim()) ||
                   Boolean(attachedPhoto && !draft.altText.trim())
                 }

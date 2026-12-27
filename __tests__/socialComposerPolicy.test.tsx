@@ -106,6 +106,29 @@ describe("Social composer comment policy", () => {
     expect(localStorage.getItem(`pubmaxx:social-composer:v1:account-a:${POST.id}`)).toBeNull();
   });
 
+  it("keeps a rapid conflicting edit with its original version across a reload", async () => {
+    vi.useFakeTimers();
+    await mount({ post: POST });
+    await act(async () => button(host, "Edit post").click());
+    const text = document.body.querySelector("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(text, "Unsent words");
+      text.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    transport.authedActionJson.mockResolvedValue({
+      response: Response.json({}, { status: 409 }), body: { code: "EDIT_CONFLICT" },
+    });
+    await act(async () => button(host, "Save").click());
+    expect(button(host, "Save").disabled).toBe(true);
+    act(() => root!.unmount());
+    root = createRoot(host);
+    await mount({ post: { ...POST, body: "More recent", revision: 2, mutationVersion: 2 } });
+    await act(async () => button(host, "Edit post").click());
+    expect(document.body.querySelector("textarea")?.value).toBe("Unsent words");
+    expect(button(host, "Save").disabled).toBe(true);
+    expect(transport.authedActionJson).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps an older draft available to copy without letting it overwrite a newer post", async () => {
     const key = `pubmaxx:social-composer:v1:account-a:${POST.id}`;
     const current = { ...POST, body: "Newer wording", revision: 2, mutationVersion: 2 };

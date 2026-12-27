@@ -1,4 +1,5 @@
 import type { SocialPostDTO } from "@/lib/socialPosts";
+import { safeLocalStorage, safeStorageGet } from "@/lib/safeStorage";
 import { postTagHandles, rebasedTagHandles } from "./composerTags";
 
 export type Draft = {
@@ -72,7 +73,7 @@ export function draftHasChanges(
 export function restoreDraft(key: string, post?: SocialPostDTO) {
   const initial = initialDraft(post);
   try {
-    const saved = localStorage.getItem(key);
+    const saved = safeStorageGet(safeLocalStorage(), key);
     if (saved) {
       const { baseMutationVersion, ...restored } = JSON.parse(saved) as Partial<Draft> & {
         commentPolicy?: unknown; baseMutationVersion?: number;
@@ -85,10 +86,10 @@ export function restoreDraft(key: string, post?: SocialPostDTO) {
         draft.baseTagHandles = postTagHandles(post);
         if (stale) draft.visibility = narrowerAudience(draft.visibility, post.visibility);
       }
-      return { draft, stale };
+      return { draft, conflict: stale ? { baseMutationVersion } : null };
     }
   } catch {
     // Storage can be unavailable or contain a malformed draft.
   }
-  return { draft: initial, stale: false };
+  return { draft: initial, conflict: null };
 }
