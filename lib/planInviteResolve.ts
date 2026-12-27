@@ -5,7 +5,7 @@ import { publicApiError } from "@/lib/apiError";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 
 export type ResolvedInvitePlan =
-  | { planId: string }
+  | { planId: string; startTime: string }
   | { response: Response };
 
 /**
@@ -31,5 +31,5 @@ export async function resolveClassicInvitePlan(token: string, expectedStart?: un
     Date.parse(expectedStart) !== Date.parse(state.plan.plan.startTime))) {
     return { response: publicApiError("Check the new meeting time before you reply.", "PLAN_TIME_CHANGED", 409) };
   }
-  return { planId: lookup.planId };
+  return { planId: lookup.planId, startTime: state.plan.plan.startTime };
 }

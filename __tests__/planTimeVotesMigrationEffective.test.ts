@@ -95,6 +95,13 @@ it.skipIf(!!skip)("keeps votes private, forgets withdrawn accounts and atomicall
   expect(result(call("read", other)).confirmed).toBe(true);
   expect(count()).toBe("0");
   expect(db.sql(`select count(*) from public.plan_invite_rsvps where plan_id='${id}'`)).toBe("0");
+  db.sql(asServiceRole(`do $$ begin
+    perform set_config('request.headers', '{"x-pubmax-rsvp-start":"2026-01-01T12:00:00Z"}', true);
+    perform ${reply("going")};
+    raise exception 'accepted a delayed reply after the group changed the time';
+  exception when sqlstate 'PMTIM' then null;
+  end $$;`));
+  expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${id}'`)).toBe("1");
   expect(result(asServiceRole(`select ${reply("maybe")}`)).outcome).toBe("saved");
   db.sql(`delete from public.plan_invite_rsvps where plan_id='${id}';
     update public.plans set start_time=now()+interval '3 days' where id='${id}'`);

@@ -17,7 +17,7 @@
 // browser-safe constants and DTO shapes.
 
 import { admin, isForeignKeyViolation, selectStore } from "@/lib/storeBackend";
-import { currentMemoryTimeVote } from "@/lib/planMemory.server";
+import { currentMemoryTimeVote, memoryPlans } from "@/lib/planMemory.server";
 import { cleanCrewName } from "@/lib/crew";
 import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
@@ -45,6 +45,7 @@ export class UnknownPlanError extends Error {
 }
 
 export class PlanTimeVoteOpenError extends Error {}
+export class PlanTimeChangedError extends Error {}
 
 /** F10: a plan already holds RSVP_PLAN_CEILING guests; a new guest is refused. */
 export class RsvpCapExceededError extends Error {
@@ -120,7 +121,7 @@ export type PlanInviteRsvpStore = {
    * a brand-new guest, sourced from the existence check the write already
    * makes rather than a second query.
    */
-  upsert(planId: string, submitterHash: string, displayName: string, status: RsvpStatus, existingMembership?: ExistingPlanInviteMembership, userId?: string): Promise<PlanInviteRsvpUpsertResult>;
+  upsert(planId: string, submitterHash: string, displayName: string, status: RsvpStatus, existingMembership?: ExistingPlanInviteMembership, userId?: string, startTime?: string): Promise<PlanInviteRsvpUpsertResult>;
   /** Current RSVP summary for a plan's invite page. */
   summarize(planId: string): Promise<PlanInviteRsvpSummary>;
   /** Host-only removal of one guest's RSVP row. No-op if already gone. */
@@ -154,7 +155,7 @@ async function grantInviteSeatCollaboration(planId: string, memberId: string): P
 }
 
 export const supabaseRsvpStore: PlanInviteRsvpStore = {
-  async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
+  async upsert(planId, submitterHash, displayName, status, existingMembership, userId, startTime) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     const membershipKey = `invite-rsvp:${submitterHash}`;
     const memberToken = userId ? planAccountMemberToken(planId, userId) : planIdempotencyDigest(`plan-join-token:${planId}`, membershipKey);
@@ -173,11 +174,17 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
       p_joined_at: new Date().toISOString(),
       p_rsvp_ceiling: RSVP_PLAN_CEILING,
     };
-    const { data, error } = await admin().rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
+    const reply = admin().rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
       ...input,
       ...(userId ? { p_user_id: userId } : {}),
     });
+    // PostgREST exposes these request headers to the trigger under the Plan lock.
+    if (startTime && isPublicRsvpStatus(status)) {
+      reply.setHeader("x-pubmax-rsvp-start", new Date(startTime).toISOString());
+    }
+    const { data, error } = await reply;
     if (error) {
+      if (error.code === "PMTIM") throw new PlanTimeChangedError();
       if (error.code === "PMVOT") throw new PlanTimeVoteOpenError();
       if (isForeignKeyViolation(error) || error.code === "PM338") throw new UnknownPlanError(planId);
       throw new Error(error.message);
@@ -314,9 +321,13 @@ function memoryRsvpMembership(
   };
 }
 
-function checkTimeVote(planId: string, status: RsvpStatus) {
+function checkTimeVote(planId: string, status: RsvpStatus, startTime?: string) {
+  if (!isPublicRsvpStatus(status)) return;
+  if (startTime && Date.parse(memoryPlans.get(planId)?.plan.startTime ?? "") !== Date.parse(startTime)) {
+    throw new PlanTimeChangedError();
+  }
   const poll = currentMemoryTimeVote(planId);
-  if (poll && poll.kind !== "confirmed" && isPublicRsvpStatus(status)) throw new PlanTimeVoteOpenError();
+  if (poll && poll.kind !== "confirmed") throw new PlanTimeVoteOpenError();
 }
 
 function beginInviteJoin(planId: string) {
@@ -329,10 +340,10 @@ function beginInviteJoin(planId: string) {
 }
 
 const memoryRsvpStore: PlanInviteRsvpStore = {
-  async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
+  async upsert(planId, submitterHash, displayName, status, existingMembership, userId, startTime) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     if (memoryPlanCancelled(planId)) throw new UnknownPlanError(planId);
-    checkTimeVote(planId, status);
+    checkTimeVote(planId, status, startTime);
     if (userId && memoryPlanHostUserId(planId) === userId) throw new PlanHostCannotRsvpError(planId);
     const byPlan = memoryRsvps.get(planId) ?? new Map<string, MemoryRsvpRow>();
     memoryRsvps.set(planId, byPlan);

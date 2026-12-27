@@ -19,6 +19,7 @@ import {
   PlanHostCannotRsvpError,
   PlanInviteMembershipMismatchError,
   RsvpCapExceededError,
+  PlanTimeChangedError,
   PlanTimeVoteOpenError,
   UnknownPlanError,
   rsvpStore,
@@ -46,6 +47,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 }
 
 function rsvpFailure(err: unknown): Response {
+  if (err instanceof PlanTimeChangedError) {
+    return publicApiError("Check the new meeting time before you reply.", "PLAN_TIME_CHANGED", 409);
+  }
   if (err instanceof PlanTimeVoteOpenError) {
     return publicApiError("The group is voting on a time. Check the invitation.", "PLAN_TIME_VOTE_OPEN", 409);
   }
@@ -129,6 +133,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       status,
       undefined,
       userId,
+      resolved.startTime,
     );
     const replaced = guest ? null : await retireGuestReply(request, resolved.planId);
     const summary = replaced ? await rsvpStore().summarize(resolved.planId) : saved.summary;

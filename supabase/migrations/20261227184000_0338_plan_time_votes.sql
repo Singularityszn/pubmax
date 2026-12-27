@@ -182,9 +182,19 @@ grant execute on function public.cancel_repeat_plan(uuid,uuid,text,text,timestam
 -- A guest may have resolved the link before the host cancelled or opened a time vote.
 create function pubmax_private.guard_cancelled_invite_reply() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  night_status text;
+  starts_at timestamptz;
+  expected timestamptz;
 begin
-  if (select status from public.plans where id=new.plan_id for update)='abandoned' then
+  select status, start_time into night_status, starts_at from public.plans where id=new.plan_id for update;
+  if night_status='abandoned' then
     raise exception 'plan_cancelled' using errcode='PM338';
+  end if;
+  expected := (nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-pubmax-rsvp-start')::timestamptz;
+  if new.status in ('going','maybe') and expected is not null
+      and date_trunc('milliseconds', starts_at) is distinct from expected then
+    raise exception 'plan_time_changed' using errcode='PMTIM';
   end if;
   if new.status in ('going','maybe') and exists (
     select 1 from pubmax_private.plan_time_polls where plan_id=new.plan_id

@@ -411,7 +411,17 @@ it("lets guests change a time vote without joining, then the host fixes one time
   expect((await write(guest, { withdraw: 1, choice: options[1].label })).status).toBe(200);
   expect(await see()).toMatchObject({ poll: { viewerOptionIndex: null, totalVotes: 1, options: [{ votes: 1 }, { votes: 0 }] } });
   expect((await write(guest, { vote: 1, choice: options[1].label })).status).toBe(200);
-  expect((await write(host, { confirm: 1, choice: options[1].label })).status).toBe(200);
+  const { rsvpStore } = await import("@/lib/planInviteRsvpStore");
+  const store = rsvpStore();
+  const save = store.upsert.bind(store);
+  const delayed = vi.spyOn(store, "upsert").mockImplementationOnce(async (...args) => {
+    expect((await write(host, { confirm: 1, choice: options[1].label })).status).toBe(200);
+    return save(...args);
+  });
+  const pending = await rsvp("going", created.plan.plan.startTime);
+  delayed.mockRestore();
+  expect(pending.status).toBe(409);
+  expect(await pending.json()).toMatchObject({ code: "PLAN_TIME_CHANGED" });
   expect((await write(host, { confirm: 0 })).status).toBe(409);
   expect((await write(guest, { vote: 0 })).status).toBe(409);
   expect(await see()).toMatchObject({ confirmed: true, startTime: "2027-03-28T01:15:00.000Z", poll: null });
