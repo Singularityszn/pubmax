@@ -341,7 +341,7 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   expect(await guest.json()).toMatchObject({ shortlist: { screeningChanged: true } });
 });
 
-it("requires a claimed account for shortlist votes and personal reads", async () => {
+it("requires a claimed account for shortlist votes and personal reads, and refuses both on an expired link", async () => {
   const created = await create("vote-account");
   const { planId } = await created.json();
   const shortlist = await readPlanShortlist(planId);
@@ -360,4 +360,11 @@ it("requires a claimed account for shortlist votes and personal reads", async ()
   expect(await (await guestShortlist(request(account), context)).json()).toMatchObject({ shortlist: { myVote: "venue-a" } });
   const other = await accountWithHandle("anotherguest");
   expect(await (await guestShortlist(request(other), context)).json()).toMatchObject({ shortlist: { myVote: null } });
+
+  // The link lasts seven days. After that the server refuses the read and the vote.
+  vi.setSystemTime(new Date("2026-07-06T12:00:01Z"));
+  const expiredRead = await guestShortlist(request(account), context);
+  expect(expiredRead.status).toBe(410);
+  expect(await expiredRead.json()).toMatchObject({ code: "GONE" });
+  expect((await voteShortlist(request(account, "POST"), context)).status).toBe(410);
 });
