@@ -24,6 +24,7 @@ import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
+import PubWhatsOn from "@/components/operators/PubWhatsOn";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
@@ -77,7 +78,7 @@ import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind, isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
 import AddToThisPub from "./AddToThisPub";
 import BoardSection from "./BoardSection";
@@ -256,8 +257,10 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 
 function PubDeals({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  if (!pub) return null;
-  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense>;
+  return <>
+    <PubWhatsOn venueId={venueId} />
+    {pub ? <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense> : null}
+  </>;
 }
 
 /** The national pub as the structured data of a curated page names it. */
@@ -592,7 +595,7 @@ function MoreActions({ venue }: { venue: Venue }) {
 }
 
 function OwnerDoor({ venue }: { venue: Venue }) {
-  return isPubVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} /> : null;
+  return isBusinessVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} venueNoun={venueKindNoun(venue.kind)} /> : null;
 }
 
 async function renderPub(venue: Venue) {
@@ -679,7 +682,7 @@ async function renderPub(venue: Venue) {
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
           <PubDeals venueId={venue.id} />
-          {isPub ? <PubRewards venueId={venue.id} heading="h2" /> : null}
+          {isBusinessVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage
             className="pubPage__hero venueImage--cover"
             sources={[{ url: venue.imageUrl, provenance: "chain" }]}

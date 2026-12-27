@@ -689,14 +689,15 @@ export function ukBasePubsToGeoJSON(
   // surface: `spoonsBucket` is a value band, never a price bucket.
   spoonsValue: SpoonsValuePinLane | null = null,
   presence: ReadonlyMap<string, PublicPricePresence> | null = null,
+  beerPrices?: ReadonlyMap<string, number>,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const listed = spoonsValue ? null : basePubPint(pub);
-      const estimateLabel = ukBaseEstimateLabel(pub, spoonsValue, presence);
+      const listed = spoonsValue ? null : beerPrices ? beerPrices.get(pub.id) : basePubPint(pub)?.[0];
+      const estimateLabel = beerPrices ? null : ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
         type: "Feature" as const,
         properties: {
@@ -716,11 +717,11 @@ export function ukBasePubsToGeoJSON(
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
           ...(listed ? {
-            listedPriceLabel: formatMoneyPence(listed[0], pub.currency ?? "GBP"),
+            listedPriceLabel: formatMoneyPence(listed, pub.currency ?? "GBP"),
             // A euro figure never feeds a pound band, a pound limit or the £20 count.
             ...(pub.currency === "EUR"
-              ? { listedPriceEur: listed[0] / 100 }
-              : { listedPriceGbp: listed[0] / 100, listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)) }),
+              ? { listedPriceEur: listed / 100 }
+              : { listedPriceGbp: listed / 100, listedPriceBucket: priceBandBucket(listed / 100, priceBandAreaForVenue(pub.id, pub)) }),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }

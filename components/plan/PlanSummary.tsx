@@ -599,14 +599,13 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         method: "PATCH",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${memberToken}`,
         },
         body: JSON.stringify({
           ...planSummaryRouteUpdateBody({ stops: draftStops, expectedRouteRevision: routeRevision, authority: routeAuthority }),
           ...(canEditByHand && state.context && draftStops.length !== canonicalStops.length
             ? { context: { ...state.context, stopCount: draftStops.length } } : {}),
         }),
-      });
+      }, { seat: memberToken });
       const body = await response.json().catch(() => null);
       const outcome = routeSaveOutcome(response.status, response.ok);
       if (outcome === "conflict") {

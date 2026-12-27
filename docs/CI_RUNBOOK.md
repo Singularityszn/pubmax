@@ -101,6 +101,34 @@ See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
 retry as a failure (captain, 7 Nov 2026), so a retry only ran a failing test a
 second time. Fix a flaky spec rather than re-running it.
 
+### A failed merge queue job cancels its run
+
+A merge group with one failed job cannot merge, so its other jobs only hold
+runners. Each job that the queue runs has the step `Stop the merge queue run
+after a failure`, except `Security CI check` and `CI check`. The step comes
+after the failure evidence uploads. When an earlier step of the job failed in a
+`merge_group` run, it cancels the run. The step runs for no other event: a pull
+request and a manual run report every failed job.
+
+GitHub then cancels the queued and running jobs. `RLS session check` and
+`Security CI check` still run in full if they had not started, because a
+required check reports on a cancelled merge group. `CI check` runs last and
+fails, so the queue removes the pull request.
+
+GitHub shows the job that failed as cancelled, because the cancel reaches it
+before it ends. `gh run view --log-failed` prints nothing for such a run. To
+find the cause, read the annotation `Failed and cancelled the merge queue run`.
+It names the job, and that job has one red step. The run reports the first
+failure only. A second fault in the same pull request shows when the pull
+request enters the queue again.
+
+The cancel call needs `actions: write`, so each job with the step sets
+`contents: read` and `actions: write` for every event. `Security CI check`
+gives its token to zizmor, so it has no stop step and keeps the read-only
+token. When GitHub refuses the cancel, the step warns and the run finishes
+every job. `npm run lint:workflows` holds the step, its place and the
+permissions.
+
 ### The ruleset
 
 The ruleset is a repository setting, not a file. A repository admin creates
@@ -171,6 +199,32 @@ JSON
 Read it back with `gh api repos/Singularityszn/pubmax/rulesets`. A merge then
 goes through the queue: `gh pr merge <number> --squash` adds a green pull
 request to it, or use the "Merge when ready" button.
+
+### A replaced merge group stops its run
+
+The queue deletes the branch of a merge group when it removes or rebuilds the
+group. GitHub does not cancel the run of that group. The run cannot merge, so
+its jobs only hold runners. In each merge group, `Freshness check` runs
+`scripts/ci/cancel-replaced-queue-runs.sh` as its second step. The script
+lists the unfinished `merge_group` runs of `ci.yml`, then lists the
+`gh-readonly-queue/` branches. It force-cancels each older run whose branch is
+gone. A plain cancel would leave the required checks of that run to wait for
+runners and report on a commit that no branch holds.
+
+A branch exists before its run starts, and the script reads the runs first. So
+a branch that is missing from the later list was deleted. The script cancels
+nothing when a call fails, or when the branch list does not hold the branch of
+its own run. It leaves every run that started after its own. The step has
+`continue-on-error` and a time limit, so it cannot fail `Freshness check`.
+
+A person who runs a queue run again after its group left the queue loses that
+run when the next merge group starts. To study a failure, start `ci.yml` by
+hand on a branch.
+
+The cancel call needs `actions: write`, so the job sets `contents: read` and
+`actions: write` for every event. To see what the script would cancel, run it
+with `DRY_RUN=1`, `GITHUB_REPOSITORY`, a `GITHUB_RUN_ID` above the newest run
+and `GITHUB_REF_NAME` set to a live queue branch.
 
 ## Runners
 
@@ -587,8 +641,8 @@ The lint-and-types job and `npm run verify` both run
 `Typecheck (TypeScript 6)` step of `Production build` (captain, 2 Nov 2026) runs
 `next typegen` and then checks the same full tsconfig with the TypeScript 6
 bridge compiler, `node node_modules/typescript/bin/tsc --noEmit`. It took 2:15
-to 5:38 on hosted runners, so it runs beside lint rather than after it, before
-the build. Next resolves
+to 5:38 on hosted runners, so it runs beside lint rather than after it, and
+beside the build in the same job. Next resolves
 that TypeScript 6 compiler API at build time; see
 [`next.config.mjs`](../next.config.mjs) for why both exist. `npx tsc` resolves
 to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
@@ -621,6 +675,25 @@ verifier checks edited files and direct importers. Pull requests run
 `tsconfig.json`, which includes every app file and uses the same compiler options.
 A type error fails the check and its summary, `CI check`. See
 [The required checks and the merge queue](#the-required-checks-and-the-merge-queue).
+
+`Typecheck (TypeScript 6)` and `Build` start at the same time as background
+steps. `Wait for the type check and the build` holds the job until both end,
+and the job fails when either failed. Each keeps its own log. The two cannot
+share a checkout: `next build` deletes `.next/types` and writes it again, and
+the data builders rewrite packs that TypeScript imports, so the type check could
+read a missing or half-written file. `Copy the checkout for the type check`
+makes a second working tree of the same commit in `../typecheck`, outside the
+workspace, with a link to the installed `node_modules`. `next typegen` and the
+type check run in that copy. The build writes nothing in the copy or in
+`node_modules`. On a runner, the copy and the checkout held the same files
+after `next typegen`, apart from `.next/cache`, which the type check does not read.
+
+The runner has two physical cores, so each step is slower beside the other, but
+the pair ends sooner. Measured on 27 Dec 2026 on three runners, with every
+order on each runner: 285 s one after the other and 229 s side by side. Memory
+peaked at 11.2 GB of the 16 GB, against 7.7 GB before. A third variant gave
+each step one physical core with `taskset` and took 214 s. The job does not use
+it, because it holds the build to one core after the type check ends.
 
 ### ESLint cache
 
