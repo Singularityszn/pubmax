@@ -55,7 +55,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { savePubPint } from "@/lib/savePubPint.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
-import { readString } from "@/lib/textClean";
+import { cleanText, readString } from "@/lib/textClean";
 import { matchFixtures, screeningEvent } from "@/lib/sport/matchDay.server";
 import { venueNameReader } from "@/lib/venueNameReader.server";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -87,7 +87,7 @@ async function fileProposal(fields: OperatorProposalFields): Promise<OperatorPro
 }
 
 function decisionNote(value: unknown): string | undefined {
-  return readString(value)?.trim().slice(0, MAX_DECISION_NOTE);
+  return cleanText(value, MAX_DECISION_NOTE) || undefined;
 }
 
 

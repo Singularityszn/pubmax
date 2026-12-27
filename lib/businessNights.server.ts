@@ -21,5 +21,5 @@ export async function endBusinessNight(venueId: string, id: string, reason: PubE
   const night = (await readBusinessNights(venueId, now)).find((row) => row.id === id);
   if (!night || !isOpenSentNight(night) || !pubEndReasonsFor(night.kind).includes(reason)) return false;
   const { outcome } = await operatorProposalsStore().decide(id, "declined", pubEndNote(reason));
-  return outcome !== "missing";
+  return outcome === "declined";
 }
