@@ -15,11 +15,12 @@ import {
 } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
+import { isSheetText } from "@/lib/sheetText";
 
 /** Counts saved together, so a full list takes a few round trips. */
 const COUNTS_AT_ONCE = 10;
 
-export type ImportRefusal = "too_many_rows" | "nothing_to_save" | "cost_list_full";
+export type ImportRefusal = "not_a_sheet" | "too_many_rows" | "nothing_to_save" | "cost_list_full";
 
 type Written<Line> = { lines: (Line & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };
 
@@ -76,6 +77,7 @@ async function saveCosts(venueId: string, accountId: string, read: SheetRead<Cos
 export async function importSheet(
   venueId: string, accountId: string, kind: ImportKind, text: string, answers: ImportAnswers, confirm: boolean,
 ): Promise<BusinessImport | ImportRefusal> {
+  if (!isSheetText(text)) return "not_a_sheet";
   if (kind === "costs") {
     const read = readCostSheet(text, londonDayKey(Date.now()), answers);
     if (read.rowCount > IMPORT_ROWS_MAX) return "too_many_rows";
@@ -89,5 +91,5 @@ export async function importSheet(
   if (confirm && sheet.lines.length === 0) return "nothing_to_save";
   const { lines, fit } = againstList(sheet.lines, await pubStockStore().read(venueId));
   const read = { ...sheet, lines };
-  return { kind, ...read, list: fit, ...(confirm ? await saveStock(venueId, accountId, read) : { saved: null }) };
+  return { kind, ...read, list: fit, reading: null, ...(confirm ? await saveStock(venueId, accountId, read) : { saved: null }) };
 }
