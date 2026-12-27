@@ -58,6 +58,11 @@ it("keeps measured drinks from samples or menus with required charges off compar
       sourceUrl: "https://k2karaoke.com/wp-content/uploads/2025/11/k2karaoke-2511-drinks-web.pdf",
       notice: "16 November to 31 December 2026",
     },
+    {
+      venueId: "venue-uk-n1591177495", publisher: "botecodobrasil.com", servingSize: "175ml",
+      sourceUrl: "https://www.botecodobrasil.com/_files/ugd/e882b5_bed43cc5b63041ed84bf6c84183eaf70.pdf",
+      notice: "adds a 10% service charge",
+    },
   ];
   for (const { notice, ...menu } of cases) {
     const line: UkPriceBundleRow = { ...first, ...menu, priceColumn: undefined };
@@ -73,7 +78,9 @@ it("keeps measured drinks from samples or menus with required charges off compar
     const list = renderToStaticMarkup(createElement(DrinkMenu, { venueId: menu.venueId, drinks }));
     for (const html of [page, list]) {
       expect(html).toContain(notice);
-      if (menu.venueId !== "venue-uk-w670306544") expect(html).toContain("12.5%");
+      if (menu.venueId === "venue-uk-n3357929212" || menu.venueId === "venue-uk-n2689449566") {
+        expect(html).toContain("12.5%");
+      }
       expect(html).toContain(menu.servingSize);
       expect(html).toContain("£8.00");
     }
@@ -100,6 +107,9 @@ it.each([
   ["venue-uk-w1348086035", "The Snug at The Plough"],
   ["venue-uk-n2612902271", "10% service charge is optional"],
   ["venue-uk-n6573433987", "includes a draught mixer"],
+  ["venue-uk-n806171946", "optional 12% service charge for tables of eight or more"],
+  ["venue-uk-n6286763837", "£5 guest pass per person per visit"],
+  ["venue-uk-w284422200", "Bottled Coke costs 50p extra"],
 ])("gives the extra menu terms at %s without increasing the printed price", (id, note) => {
   const rows = [{ ...first, venueId: id, priceColumn: undefined, servingSize: "Not stated" }];
   const drinks = applyDrinkPriceUpdatesToMenu(id, [], venueDisplayMenuUpdates(rows));

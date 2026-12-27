@@ -78,6 +78,8 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
     if (row.menuOnly && row.servingSize === "Not stated") {
+      if (label === "Cappuccino/Latte/Flat White") return row.venueId === "venue-uk-n471965689" &&
+        row.sourceUrl === "https://redlionathellidon.co.uk/wp21/wp-content/uploads/2026/06/THE-RED-LION-DRINKS-MENU-JUNE-2026.pdf";
       if (label === "Arabic Coffee") return row.venueId === "venue-uk-w1382889062" &&
         row.sourceUrl === "https://northstarshishalounge.co.uk/menu/";
       if (label === "Latte Fredo") return row.venueId === "venue-uk-n4508695278" &&
@@ -122,6 +124,9 @@ function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean
   }
   // These menus use the same names for alcohol-free drinks as other bars use for cocktails.
   if (row.menuOnly && row.servingSize === "Not stated") {
+    if (row.venueId === "venue-uk-n2153099992" && row.sourceUrl === "https://eliosedinburgh.com/assets/elios-drinks-menu.pdf") {
+      return label === "Nojito" || label === "Thornless";
+    }
     if (row.venueId === "venue-uk-n4238118004" &&
         row.sourceUrl === "https://themayfieldseamer.co.uk/images/menus/67838_Mayfield_Drinks_Menu_MAY26_v2.pdf") {
       return label === "Tropica-No";

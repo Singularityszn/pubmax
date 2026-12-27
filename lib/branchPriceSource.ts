@@ -10,16 +10,17 @@ export function isTapBoardCategory(category: unknown): boolean {
 
 // Keep each measure as printed. A shared jug has one total price, and
 // neither "Std" nor "Large" tells us how many millilitres the bar pours.
-const spiritMeasures = ["S", "D", "Std", "Large"] as const;
+const spiritMeasures = ["S", "D", "Std", "Large", "Single", "Double"] as const;
 const menuSizes = new Map<string, readonly string[]>([
   ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
   ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "Pot", ...spiritMeasures]],
-  ["cocktail", ["Half serve", "Sharing serve", "Carafe", "Carafe, serves 4", "Std", "Glass", "Jug"]],
+  ["cocktail", ["Half serve", "Sharing serve", "Carafe", "Carafe, serves 4", "Std", "Glass", "Jug", "Pitcher"]],
   ["shot", ["Shot", "Shooter", "6 shots"]],
   ["coffee", ["Single", "Double"]],
   ["wine", [
     "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
-    "200ml bottle", "750ml bottle", "Quarter bottle", "Half bottle", "Magnum", "Jereboam", "50cl", "100ml", "1 litre",
+    "200ml bottle", "750ml bottle", "Quarter bottle", "Half bottle", "Magnum", "Jereboam", "75cl Bottle",
+    "20cl", "37.5cl", "50cl", "75cl", "75ml", "100ml", "1 litre",
     "3 x 100ml, one category per person",
   ]],
   ["alcohol-free", ["Each", "S", "D", "Gin & tonic"]],
@@ -27,13 +28,17 @@ const menuSizes = new Map<string, readonly string[]>([
   ["whisky", spiritMeasures],
   ["rum", spiritMeasures],
   ["vodka", [...spiritMeasures, "1.5L", "1.75l", "3L", "Magnum"]],
-  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Large", "Bottle", "8oz", "Splash"]],
+  ["soft-drink", [
+    "Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Medium", "Large", "Bottle",
+    "8oz", "16oz", "22oz", "Splash",
+  ]],
 ]);
 
 /** A menu can retain an unspecified pour, a package or a fractional serving
  * without supplying a price for a draught pint or a standard wine measure. */
 export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknown): boolean {
   if (servingSize === "Not stated") return true;
+  if (servingSize === "250 (unit not stated)") return category === "wine";
   if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
     return category === "wine" || category === "alcohol-free";
   }
@@ -41,7 +46,7 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (menuSizes.get(category)?.includes(servingSize)) return true;
   if (servingSize === "Prepackaged" || servingSize === "Can") return isTapBoardCategory(category);
   if (servingSize === "568ml") return false;
-  if (category === "soft-drink") return /^(?:(?:25|200|250|275|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
+  if (category === "soft-drink") return /^(?:(?:25|200|250|275|300|330|350|500|750)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
   return isTapBoardCategory(category) && !isPintServingField(servingSize) &&
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
 }

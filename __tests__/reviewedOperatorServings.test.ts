@@ -19,7 +19,12 @@ function reading(
 const balls = "https://ballsbrothersaustinfriars.co.uk/wp-content/uploads/Austin-Friars-Drinks-Booklet-City-2026-1.pdf";
 const penny = "https://pennylanenottingham.com/wp-content/uploads/2026/07/drinks-V6-2.pdf";
 const mayfield = "https://themayfieldseamer.co.uk/images/menus/67838_Mayfield_Drinks_Menu_MAY26_v2.pdf";
+const elios = "https://eliosedinburgh.com/assets/elios-drinks-menu.pdf";
+const hellidon = "https://redlionathellidon.co.uk/wp21/wp-content/uploads/2026/06/THE-RED-LION-DRINKS-MENU-JUNE-2026.pdf";
 const listed = [
+  reading("venue-uk-n2153099992", elios, "alcohol-free", "Nojito", 6),
+  reading("venue-uk-n2153099992", elios, "alcohol-free", "Thornless", 6),
+  reading("venue-uk-n471965689", hellidon, "coffee", "Cappuccino/Latte/Flat White", 3.5),
   reading("venue-uk-n4238118004", mayfield, "alcohol-free", "Tropica-No", 9.5),
   reading("venue-uk-n2198889192", penny, "alcohol-free", "Mojito", 6.5),
   reading("venue-uk-n2198889192", penny, "alcohol-free", "Margarita", 6.5),
@@ -70,6 +75,11 @@ const cornerHouse = "https://www.thecornerhousepub.co/menus/drinks-menu.pdf";
 const oldMill = "https://www.theoldmillnewforest.co.uk/files/documents/Upham%20Inns_Drinks_Village_AW2_Old%20Mill.pdf";
 const casa = "https://casadelfuegobar.com/wp-content/uploads/2026/08/Fuego-Menu-8pp-A5-Jul-26-Singles-1.pdf";
 const blackBull = "https://theblackbullsedbergh.co.uk/wp-content/uploads/2026/02/AA-Wine-List-Awards-2026.pdf";
+const newnham = "https://oldhousenewnham.co.uk/wp-content/uploads/2026/10/Drinks-menu-October-2026.pdf";
+const gloucester = "https://thepublican.pub/wp-content/uploads/2026/10/Publican-drinks-drinks.pdf";
+const barry = "https://www.cozyvibes.co.uk/_files/ugd/af34bb_5ae7947abcaf4f78b6cb12d2e44a2dd8.pdf";
+const burniston = "https://threejollysailors.co.uk/wp-content/uploads/2026/10/11818158760_ThreeJollySailors-menu_6pp-A4_v5.pdf";
+const stanstead = "https://theredlion.net/app/uploads/2023/12/A3-Drinks-Price-List-Dec-23.pdf";
 
 it.each([
   reading("venue-uk-n261743426", railway, "whisky", "Jack Daniel's", 3.2, "Std"),
@@ -98,6 +108,28 @@ it.each([
   expect(namedBundleMenuUpdates([row])).toEqual([]);
   expect(isRecordedPintPrice(row)).toBe(false);
   expect(isValidUkPriceBundleRow({ ...row, category: "beer" })).toBe(false);
+});
+
+it.each([
+  reading("venue-uk-w312959488", newnham, "gin", "Tanqueray No. Ten", 5.6, "Single"),
+  reading("venue-uk-w312959488", newnham, "gin", "Tanqueray No. Ten", 11.2, "Double"),
+  reading("venue-uk-w312959488", newnham, "wine", "Bottega Gold", 11.5, "20cl"),
+  reading("venue-uk-w312959488", newnham, "wine", "Château Bastor-Lamontagne Sauternes", 28, "37.5cl"),
+  reading("venue-uk-w312959488", newnham, "wine", 'Sandeman "Unfiltered" LBV 2016', 6, "75ml"),
+  reading("venue-uk-n3749176295", gloucester, "wine", "Viura", 8.7, "250 (unit not stated)"),
+  reading("venue-uk-n3749176295", gloucester, "soft-drink", "Coke", 3.5, "350ml"),
+  reading("venue-uk-n806171946", burniston, "soft-drink", "Coke", 3.5, "16oz"),
+  reading("venue-uk-n806171946", burniston, "soft-drink", "Coke", 4.5, "22oz"),
+  reading("venue-uk-n806171946", burniston, "wine", "Jack Rabbit Prosecco", 25.95, "75cl Bottle"),
+  reading("venue-uk-w312643833", stanstead, "soft-drink", "Still/Sparkling Water", 4.95, "750ml"),
+  reading("venue-uk-w312643833", stanstead, "soft-drink", "Pepsi", 3, "Medium"),
+  reading("venue-bhm-18aknsz", "https://www.thegreatbarrhotel.com/dine/", "wine", "D’AVENTO PINOT GRIGIO", 23.5, "75cl"),
+  reading("venue-uk-w284422200", barry, "cocktail", "Sangria", 23, "Pitcher"),
+])("retains the menu measure $servingSize for $drinkLabel without making it comparable", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isRecordedPintPrice(row)).toBe(false);
 });
 
 it("shows both d’A bottles only from the reviewed Corner House wine list", () => {
