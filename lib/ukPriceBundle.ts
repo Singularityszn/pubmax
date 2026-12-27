@@ -537,9 +537,10 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (row.lane !== "listing-site") return false;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
   if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
-  if (row.publisher === "Spooners") {
-    return isTapBoardCategory(row.category) && isNonEmptyString(row.servingSize) &&
-      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
+  if (row.publisher === "Spooners" || row.publisher === "Pintchecker") {
+    const unmeasured = row.publisher === "Pintchecker" && row.servingSize === "Not stated";
+    return (isTapBoardCategory(row.category) || unmeasured) && isNonEmptyString(row.servingSize) &&
+      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher);
   }
   if (row.publisher === "Guinness Index") {
     return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
