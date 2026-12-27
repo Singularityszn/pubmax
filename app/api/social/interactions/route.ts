@@ -169,6 +169,13 @@ function storeError(error: unknown): Response {
   return publicApiError("Social interactions are unavailable right now.", "SOCIAL_INTERACTION_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
 }
 
+async function latestComment(actor: Parameters<ReturnType<typeof socialInteractionStore>["listComments"]>[0], postId: string) {
+  const { items } = await socialInteractionStore().listComments(actor, postId, { limit: 1 });
+  const [comment] = await dropWithdrawnAuthors(items, item => item.author.handle);
+  if (!comment || comment.postId !== postId || comment.parentId || comment.moderationState !== "approved") return null;
+  return { handle: comment.author.handle, body: comment.body };
+}
+
 export async function GET(request: Request): Promise<Response> {
   const access = await verified(request);
   if ("response" in access) return access.response;
@@ -179,10 +186,14 @@ export async function GET(request: Request): Promise<Response> {
   const postId = id(url.searchParams.get("postId"));
   try {
     switch (view) {
-      case "summary":
-        return postId
-          ? privateJson({ summary: await socialInteractionStore().summary(access.actor, postId) })
-          : publicApiError("Choose a post.", "INVALID_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
+      case "summary": {
+        if (!postId) return publicApiError("Choose a post.", "INVALID_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
+        const [summary, preview] = await Promise.all([
+          socialInteractionStore().summary(access.actor, postId),
+          url.searchParams.get("preview") === "1" ? latestComment(access.actor, postId).catch(() => null) : undefined,
+        ]);
+        return privateJson({ summary, preview });
+      }
       case "comments": {
         if (!postId) return publicApiError("Choose a post.", "INVALID_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
         const rawParentId = url.searchParams.get("parentId");
