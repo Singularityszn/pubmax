@@ -5,6 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, Plus, RefreshCw } from "lucide-react";
 import SiteNav from "@/components/nav/SiteNav";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import { authedActionFetch } from "@/lib/authedFetch";
+import { signInPageHref } from "@/lib/arrivalWelcome";
+import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 import type { OutingHome, OutingView } from "@/lib/hostedOutings.server";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { CopyLink, HostTools, GuestTools } from "./OutingRoster";
@@ -23,7 +28,7 @@ const notices: Record<string, string> = {
 type Fields = NonNullable<OutingView["edit"]>;
 type Send = (action: Record<string, unknown>) => void;
 
-function Editor({ current, save }: { current?: OutingView; save: (fields: Fields) => void }) {
+function Editor({ current, save, account }: { current?: OutingView; save: (fields: Fields) => void; account: boolean }) {
   const edit = current?.edit;
   const start = current ? londonDateTimeInputFromIso(current.date.start) : "";
   const finish = current?.date.finish ? londonDateTimeInputFromIso(current.date.finish) : "";
@@ -58,8 +63,10 @@ function Editor({ current, save }: { current?: OutingView; save: (fields: Fields
       <label>Wet weather plan<input name="fallback" maxLength={120} defaultValue={edit?.fallback} /></label>
       {!edit && <>
         <label>Optional yes or no question<input name="question" maxLength={120} /></label>
-        <label>Voluntary group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
-        <label><input name="table" type="checkbox" /> Try a table request for 6 or more. Guests see the place an hour before.</label>
+        {!account && <>
+          <label>Voluntary group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
+          <label><input name="table" type="checkbox" /> Try a table request for 6 or more. Guests see the place an hour before.</label>
+        </>}
       </>}
     </div></details>
     <label><input type="checkbox" name="public" defaultChecked={edit?.visibility === "public"} /> List this on my public calendar</label>
@@ -94,13 +101,13 @@ function Dates({ home, club, send }: { home: OutingHome; club?: string; send: Se
   </>;
 }
 
-function Night({ event, send, embedded }: { event: OutingView; send: Send; embedded: boolean }) {
+function Night({ event, send, embedded, account }: { event: OutingView; send: Send; embedded: boolean; account: boolean }) {
   const { date, details } = event;
   const [editing, setEditing] = useState(false);
   const [revision, setRevision] = useState(date.revision);
   if (editing && revision === date.revision && !date.cancelled && event.edit) return <>
     <h1>Change this date</h1>
-    <Editor current={event} save={(edit) => send({ type: "edit", edit, revision })} />
+    <Editor current={event} account={account} save={(edit) => send({ type: "edit", edit, revision })} />
     <Button variant="ghost" onClick={() => setEditing(false)}>Back to event</Button>
   </>;
   return <>
@@ -123,12 +130,61 @@ function Night({ event, send, embedded }: { event: OutingView; send: Send; embed
       }}>Edit this date</Button>}
       {!embedded && event.roster && <HostTools event={event} send={send} />}
       <GuestTools event={event} send={send} embedded={embedded} />
-      {!embedded && <OutingActivities event={event} send={send} />}
+      {!embedded && <OutingActivities event={event} send={send} account={account} />}
     </>}
+    {account && !embedded && event.me && (!event.owner || event.ended || date.cancelled) &&
+      <Button variant="ghost" onClick={() => {
+        const message = event.owner ? "Delete this date and its guest list for everyone?"
+          : "Delete your party, answers and attendance for this date? Your entry codes will stop working.";
+        if (window.confirm(message)) send({ type: "forget" });
+      }}>{event.owner ? "Delete this event" : "Delete my registration"}</Button>}
   </>;
 }
 
-export default function HostedNights({ id, club, embedded }: { id: string; club?: string; embedded: boolean }) {
+type Props = { id: string; club?: string; embedded: boolean; account: boolean };
+const pendingLink = "pubmax:outing-sign-in";
+const privateFragment = /^#(?:invitation|registration)=[a-f0-9-]{36}$/;
+function holdInvitation() {
+  const storage = safeSessionStorage();
+  safeStorageRemove(storage, pendingLink);
+  if (!privateFragment.test(location.hash)) return;
+  try {
+    storage?.setItem(pendingLink, JSON.stringify({ path: location.search, fragment: location.hash, expires: Date.now() + 600_000 }));
+  } catch { /* A blocked tab can reopen the original link after signing in. */ }
+}
+
+function resumeInvitation() {
+  const storage = safeSessionStorage();
+  const raw = safeStorageGet(storage, pendingLink);
+  if (!raw) return;
+  safeStorageRemove(storage, pendingLink);
+  try {
+    const saved = JSON.parse(raw);
+    if (!location.hash && saved?.path === location.search && saved.expires > Date.now() && privateFragment.test(saved.fragment)) {
+      history.replaceState(history.state, "", location.pathname + location.search + saved.fragment);
+    }
+  } catch { /* Ignore malformed or expired returns. */ }
+}
+
+export default function HostedNights(props: Props) {
+  const { user } = useAuth();
+  const viewer = useViewerSession();
+  if (!props.account) return <OutingScreen {...props} />;
+  if (viewer.signedIn && user) return <OutingScreen key={user.id} {...props} />;
+  const query = new URLSearchParams({ gather: props.id });
+  if (props.club) query.set("club", props.club);
+  if (props.embedded) query.set("registration", "1");
+  return <main className="outingWrap">
+    <Link href="/tonight">Back to Vibes</Link>
+    {viewer.signedOut ? <>
+      <h1>{props.id === "new" ? "Host an event" : "Your events"}</h1>
+      <p>Sign in to manage your guest list or find your place on another device.</p>
+      <Button asChild><Link<string> href={signInPageHref("/tonight?" + query)} prefetch={false} onClick={holdInvitation}>Sign in to continue</Link></Button>
+    </> : <p role="status">Checking your account…</p>}
+  </main>;
+}
+
+function OutingScreen({ id, club, embedded, account }: Props) {
   const [data, setData] = useState<OutingHome | OutingView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -149,7 +205,8 @@ export default function HostedNights({ id, club, embedded }: { id: string; club?
       : embedded ? { kind: "registration", id, key: fragment.get("registration"), action }
       : { kind: "event", id, invitation, action };
     try {
-      const response = await fetch("/api/vibes/nights", {
+      const fetchNight = account ? authedActionFetch : fetch;
+      const response = await fetchNight("/api/vibes/nights", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: controller.signal,
       });
       const answer = await response.json();
@@ -157,16 +214,18 @@ export default function HostedNights({ id, club, embedded }: { id: string; club?
       if (!response.ok) {
         setError(answer.error ?? "Could not load the event.");
         if (action.type === "read" || [401, 403, 404, 409].includes(response.status)) setData(null);
-      } else if (id === "new") location.replace("/tonight?gather=" + encodeURIComponent(answer.id));
+      } else if (answer.removed) location.replace(allNights);
+      else if (id === "new") location.replace("/tonight?gather=" + encodeURIComponent(answer.id));
       else setData(answer);
     } catch {
       if (!controller.signal.aborted) setError("Could not reach the event. Try again.");
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }
-  }, [id, club, embedded]);
+  }, [id, club, embedded, account]);
   useEffect(() => {
-    if (id === "new") return;
+    if (id === "new") return () => { request.current?.abort(); request.current = null; };
+    if (account) resumeInvitation();
     const refresh = () => { if (!document.hidden) void load(); };
     const clear = () => { request.current?.abort(); request.current = null; setData(null); };
     const change = () => { clear(); refresh(); };
@@ -182,7 +241,7 @@ export default function HostedNights({ id, club, embedded }: { id: string; club?
       window.removeEventListener("pagehide", clear);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [id, load]);
+  }, [id, load, account]);
   const notice = data && "result" in data ? notices[data.result] : "";
   return <main id="main" className="vibesPage">
     {!embedded && <SiteNav active="tonight" />}
@@ -191,13 +250,15 @@ export default function HostedNights({ id, club, embedded }: { id: string; club?
         <Link<string> prefetch={false} href={id === "all" && !club ? "/tonight" : allNights}><ChevronLeft size={18} />{id === "all" && !club ? "Vibes" : "Events"}</Link>
         {id !== "new" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void load()}><RefreshCw size={16} />Refresh</Button>}
       </div>
-      <p className="outingHint">Local trial · Use sample details only. Nothing will be sent.</p>
+      <p className="outingHint">{account
+        ? "We delete registrations 30 days after the event ends or is cancelled. You can delete yours sooner."
+        : "Local trial · Use sample details only. Nothing will be sent."}</p>
       {error && <p role="alert">{error}</p>}
       {!error && notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy} aria-busy={busy} className="outingStack">
-        {id === "new" ? <><h1>Host an event</h1><Editor save={(fields) => void load(fields)} /></>
+        {id === "new" ? <><h1>Host an event</h1><Editor account={account} save={(fields) => void load(fields)} /></>
           : data && "mine" in data ? <Dates home={data} club={club} send={(action) => void load(action)} />
-          : data ? <Night event={data} send={(action) => void load(action)} embedded={embedded} />
+          : data ? <Night event={data} send={(action) => void load(action)} embedded={embedded} account={account} />
           : busy && <p role="status">Checking dates…</p>}
       </fieldset>
       {id !== "new" && <Link href="/plan" prefetch={false}>Plan a night with friends</Link>}

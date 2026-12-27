@@ -140,7 +140,7 @@ function Group({ event, act }: { event: OutingView; act: Send }) {
   </div></details>;
 }
 
-export default function OutingActivities({ event, send }: { event: OutingView; send: Send }) {
+export default function OutingActivities({ event, send, account }: { event: OutingView; send: Send; account: boolean }) {
   if (!event.activities) return null;
   const { host, member } = event.activities;
   const act: Send = (input) => send({ type: "activity", input });
@@ -148,7 +148,7 @@ export default function OutingActivities({ event, send }: { event: OutingView; s
   return <>
     <Group event={event} act={act} />
     {member && !event.ended && <Conversation />}
-    <Album event={event} act={act} />
+    {!account && <Album event={event} act={act} />}
     {pot && <details><summary>Optional group pot</summary><div className="outingStack">
       <p>{formatMoneyPence(pot.totals?.confirmedPence ?? 0)} received of {formatMoneyPence(pot.targetPence)}. Your place is independent of this pot.</p>
       {host ? host.payments.map((p) => <Button key={p.id} variant="secondary" onClick={() => act({ type: "confirmPayment", id: p.id, amountPence: p.amountPence })}>
@@ -176,6 +176,6 @@ export default function OutingActivities({ event, send }: { event: OutingView; s
       {member.feedback && <Button variant="ghost" onClick={() => act({ type: "withdrawFeedback" })}>Withdraw feedback</Button>}
       {host && <p>{host.feedback ? Object.entries(host.feedback).map(([theme, n]) => theme + " · " + n).join(", ") : "Too few replies to share a group summary."}</p>}
     </section>}
-    {host && <Audience host={host} act={act} />}
+    {host && !account && <Audience host={host} act={act} />}
   </>;
 }

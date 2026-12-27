@@ -21,6 +21,21 @@ function setup() {
 }
 
 describe("host, guest and door on the same Vibes date", () => {
+  it("restores the guest, scoped staff role, entry code and private choices after a restart", () => {
+    const { run, store, created } = setup();
+    run("guest", { type: "register", names: ["Sam"], answer: true, standby: false });
+    run("owner", { type: "approve", id: "guest" });
+    run("owner", { type: "staff", id: "guest", enabled: true });
+    run("guest", { type: "activity", input: { type: "optIn", interests: ["Walks"], excluded: [],
+      accessibilityRequired: true, weatherShelterRequired: false, zeroProof: true } });
+    const code = run("guest", { type: "read" })!.me!.codes[0]!;
+    const restored = createOutings(() => early, JSON.parse(JSON.stringify(store.snapshot())));
+    const read = (id: string) => restored.run(id, created.id, created.invitation, { type: "read" })!;
+    expect(read("guest")).toMatchObject({ scan: true, me: { codes: [code] }, activities: { member: { optedIn: true } } });
+    expect(read("outsider")).toMatchObject({ scan: false, roster: null, me: null, details: null });
+    expect(JSON.stringify(read("owner"))).not.toContain("accessibilityRequired");
+  });
+
   it("keeps a table request separate from a booking and hides the meeting after venue cancellation", () => {
     const { store, at } = setup();
     const party = { ...details, weeks: 1, capacity: 8, table: true, format: "dinner" };

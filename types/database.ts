@@ -11157,6 +11157,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      outing_store: {
+        Args: {
+          p_op: string | null;
+          p_user?: string | null;
+          p_data?: Json;
+        };
+        Returns: Json;
+      };
       owns_issued_pub_pal_voice_conversation: {
         Args: {
           p_owner_id: string | null;

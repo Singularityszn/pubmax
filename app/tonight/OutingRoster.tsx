@@ -141,6 +141,7 @@ function Register({ event, send, embedded }: Props & { embedded: boolean }) {
       revision: embedded ? event.registrationRevision : undefined,
       answer: answer ? answer === "yes" : undefined });
   }}>
+    <p>The host and co-hosts can see your party’s names and your answer.</p>
     <label>How many people?<select value={size} onChange={(e) => setSize(Number(e.target.value))}>
       {Array.from({ length: event.maxParty }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
     </select></label>

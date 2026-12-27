@@ -11,6 +11,38 @@ the table. Message-alert checks live in `__tests__/messageNotificationRoute.test
 `__tests__/messageNotifications.test.ts`.
 Change a policy and change this file in the same commit.
 
+## Hosted outings
+
+Only the service role can call `outing_store`. The route verifies the caller. Each date has its own guest IDs.
+
+| Operation | Owner | Confirmed guest | Other accounts | Signed out |
+| --- | --- | --- | --- | --- |
+| Read or write private tables or call the store directly | Denied | Denied | Denied | Denied |
+| Read the meeting point | Yes | Own date | Denied | Denied |
+| Request places | Already on list | Own party | Public or current invitation | Denied |
+| Manage parties | Yes | Co-host only | Denied | Denied |
+| Grant or revoke roles | Yes | Denied | Denied | Denied |
+| Check people in | Yes | Co-host or door staff | Denied | Denied |
+| Read calendar feed | Public dates | Public dates | Public dates | Public dates |
+
+The account owns its answers, preferences and attendance. A guest can erase their record even after check-in.
+An erased guest's occupied seats count anonymously until the date expires. Deleting a host removes their dates and follows.
+The server stops serving a date 30 days after its finish or earlier cancellation. The social cleanup job removes expired dates.
+Following a calendar lasts until unfollow, account removal or cleanup of the last date.
+
+## Pub areas and tonight's Plans
+
+| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
+| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
+| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
+| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
+| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+
 ## Account activity days
 
 | Operation | Owner | Other signed-in account | Anonymous | Service role |
@@ -45,19 +77,6 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 | Add or remove a reward | Denied | Own pub, by route | Denied | Allowed |
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
-
-## Pub areas and tonight's Plans
-
-| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
-| --- | --- | --- | --- | --- |
-| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
-| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
-| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
-| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
-| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
-| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
-
-Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0331 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 
 ## Mutual add links
 

@@ -245,12 +245,60 @@ function rosterAction(entry: Entry, actor: string, command: Extract<z.infer<type
   return result;
 }
 
-export function createOutings(clock: () => number) {
+function record(entry: Entry) {
+  const { date, owner, fields, invitation, night, activities } = entry;
+  const state = night.saved();
+  const info = {
+    date, owner, fields, invitation, sequence: state.sequence, occupied: state.occupiedElsewhere, settings: activities.settings(),
+    registration: entry.integration?.key, card: card(entry), end: endOf(date),
+  };
+  const guests = state.parties.map((party) => {
+    const { id } = party;
+    const active = isActive(party.status) && !date.cancelled;
+    const confirmed = active && party.status === "confirmed";
+    return {
+      id, party, listed: isActive(party.status), person: active ? entry.people.get(id) : undefined,
+      staff: confirmed && state.staff.includes(id), cohost: confirmed && state.roles.get(id) === "cohost",
+      reminder: confirmed && entry.reminders.has(id), delivered: confirmed ? entry.delivered.get(id) : undefined,
+      activity: confirmed ? activities.saved(id) : undefined, subscription: active ? entry.integration?.service.saved(id) : undefined,
+    };
+  });
+  return { info, guests };
+}
+export type OutingRecord = ReturnType<typeof record>;
+
+function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<typeof trialFloor>) {
+  const { info, guests } = record;
+  const entry = newEntry(info.date, info.owner, info.fields, clock, prepare);
+  entry.invitation = info.invitation;
+  entry.night.restore(guests.map(g => g.party), guests.filter(g => g.staff).map(g => g.id),
+    guests.filter(g => g.cohost).map(g => g.id), info.sequence, info.date.cancelled, info.occupied);
+  entry.activities.restore(info.settings.facilities, info.settings.size, guests);
+  if (info.registration && !info.date.cancelled && Date.parse(info.date.start) > clock()) {
+    registrationLink(entry, true);
+    if (entry.integration) entry.integration.key = info.registration;
+  }
+  for (const g of guests) {
+    if (g.person) entry.people.set(g.id, g.person);
+    if (g.staff) entry.staff.add(g.id);
+    if (g.reminder) entry.reminders.add(g.id);
+    if (g.delivered !== undefined) entry.delivered.set(g.id, g.delivered);
+    if (g.subscription) entry.integration?.service.restore(g.id, g.subscription);
+  }
+  return entry;
+}
+
+export function createOutings(clock: () => number, saved: OutingRecord[] = []) {
   const prepare = trialFloor(clock);
   const entries = new Map<string, Entry>();
   const attempts = new Map<string, string>();
   const clubs = new Map<string, string>();
   const subscriptions = new Map<string, Map<string, string>>();
+  for (const item of saved) {
+    const entry = restore(item, clock, prepare);
+    entries.set(entry.date.id, entry);
+    clubs.set(entry.owner, entry.date.host);
+  }
   function create(actor: string, input: unknown, nonce: string) {
     const parsed = details.safeParse(input);
     if (!parsed.success || !actor || !nonce) return null;
@@ -335,7 +383,7 @@ export function createOutings(clock: () => number) {
     if (subscription != null && ![...subscriptions.get(club)?.values() ?? []].includes(subscription)) return null;
     return calendarExport([...entries.values()].map((e) => ({ ...e.date, meetingPoint: "" })), club, new Date(clock()), true);
   }
-  return { create, run, home, calendar, subscribe, registration };
+  return { create, run, home, calendar, subscribe, registration, snapshot: () => [...entries.values()].map(record) };
 }
 export type OutingView = ReturnType<typeof summary>;
 export type OutingHome = ReturnType<ReturnType<typeof createOutings>["home"]>;

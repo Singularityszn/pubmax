@@ -156,7 +156,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       // The lunch table has left before kick-off, so it is not a match table.
       expect(await listed(LUNCH_TABLE)).toMatchObject({ name: "Zed at lunch", fixture: null });
 
-      // A deploy before 0331 is applied reads requests with no area to keep.
+      // A deploy before 0339 is applied reads requests with no area to keep.
       truth("alter table public.table_requests rename column area_id to area_id_unapplied");
       await reloadSchema();
       try {

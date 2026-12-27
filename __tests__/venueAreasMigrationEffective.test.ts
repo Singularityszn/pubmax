@@ -13,8 +13,8 @@ import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres
 
 const USER = "a3300000-0000-4000-8000-000000000001";
 const PUB = "venue-crown";
-const FILE = "20261227110000_0336_venue_areas";
-const HOLDS = "20261227113000_0331_table_request_holds";
+const FILE = "20261227182000_0336_venue_areas";
+const HOLDS = "20261227185000_0339_table_request_holds";
 
 let pg: PostgresSession;
 const sql = (statement: string) => pg.sql(statement);
@@ -88,7 +88,7 @@ describe.skipIf(postgresSkipReason())("venue areas (0336)", () => {
   });
 
   it("rolls back to nothing and applies again", () => {
-    // The hold a table request keeps on an area (0331) goes first.
+    // The hold a table request keeps on an area (0339) goes first.
     pg.applyFile(join(process.cwd(), `supabase/migrations/rollback/${HOLDS}_rollback.sql`));
     pg.applyFile(join(process.cwd(), `supabase/migrations/rollback/${FILE}_rollback.sql`));
     expect(sql("select to_regclass('public.venue_areas') is null")).toBe("t");

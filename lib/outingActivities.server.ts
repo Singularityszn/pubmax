@@ -176,5 +176,19 @@ export function createOutingActivities(eventId: string, targetPence: number) {
       } : null,
     };
   }
-  return { change, view, leave };
+  function saved(id: string) {
+    return { choice: apps.get(id), review: reviews.get(id), feedback: feedback.get(id) };
+  }
+  function restore(settings: typeof facilities, size: number, members: { id: string; activity?: ReturnType<typeof saved> }[]) {
+    facilities = settings;
+    for (const { id, activity } of members) {
+      if (activity?.choice) apps.set(id, activity.choice);
+      if (activity?.feedback) feedback.set(id, activity.feedback);
+      if (activity?.choice && activity.review) reviews.set(id, activity.review);
+    }
+    // Deleting an account must dissolve its group, never introduce a smaller group by accident.
+    if (reviews.size !== size) invalidate();
+    else group = [...reviews.keys()];
+  }
+  return { change, view, leave, saved, restore, settings: () => ({ facilities, size: group.length }) };
 }

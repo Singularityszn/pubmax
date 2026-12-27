@@ -10,6 +10,7 @@ import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 import { canRunHostedOutings } from "@/lib/hostedAvailability.server";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export const metadata: Metadata = {
   title: "Vibes in London",
@@ -29,7 +30,7 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
     const { default: HostedNights } = await import("./HostedNights");
     return <HostedNights key={JSON.stringify([search.gather, search.club, search.registration])}
       id={search.gather} club={typeof search.club === "string" ? search.club : undefined}
-      embedded={search.registration === "1"} />;
+      embedded={search.registration === "1"} account={isSupabaseConfigured()} />;
   }
   const now = new Date().getTime();
   // The browser asks /api/out after load, so a listing that only the live call

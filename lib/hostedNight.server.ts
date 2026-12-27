@@ -13,7 +13,7 @@ type Options = Pick<Roster, "questions" | "partyLimit" | "offerMs"> & {
   clock: () => number;
 };
 
-// One local occurrence. Actors are resolved by the caller, never read from the action.
+// The caller resolves the account and supplies its opaque ID for this date.
 export function createHostedNight(crew: Crew, options: Options, venue?: { seats(): number; cancel(): void }) {
   crew = { ...crew };
   const settings = parseCrawlAdmissionSettings(crew.admission);
@@ -153,5 +153,10 @@ export function createHostedNight(crew: Crew, options: Options, venue?: { seats(
   function publish(actor: string, visible: boolean) {
     if (actor === owner) crew.visibility = visible ? "open" : "private";
   }
-  return { act, guest, host, scan, form, connect, move, permissions, publish };
+  function restore(parties: Roster["parties"], staff: string[], managers: string[], sequence: number, cancelled: boolean, occupiedElsewhere: number) {
+    const nextRoles = new Map(roles);
+    for (const id of managers) nextRoles.set(id, "cohost");
+    state = { ...state, roles: nextRoles, parties, staff, sequence, cancelled, occupiedElsewhere };
+  }
+  return { act, guest, host, scan, form, connect, move, permissions, publish, restore, saved: () => state };
 }

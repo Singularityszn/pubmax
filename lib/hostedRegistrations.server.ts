@@ -74,5 +74,8 @@ export function localRegistrations(
     const saved = subscriptions.get(actor);
     return active() && saved ? sync(actor, saved) : null;
   }
-  return { register, delivery, receipt, revoke, current };
+  function restore(actor: string, value: Subscription) {
+    subscriptions.set(actor, value);
+  }
+  return { register, delivery, receipt, revoke, current, restore, saved: (actor: string) => subscriptions.get(actor) };
 }
