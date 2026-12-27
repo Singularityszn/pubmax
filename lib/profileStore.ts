@@ -394,6 +394,8 @@ export type ProfileStore = {
   getByHandle(handle: string): Promise<ProfileRecord | null>;
   /** Internal rows for discovery. Check visibility, withdrawal and blocks before showing a card. */
   getDiscoveryProfilesByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileRecord>>;
+  /** getByHandle for a list, in batched reads. A handle with no profile is absent. */
+  getByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileRecord>>;
   /** Read a profile by stable id, or null when none exists. */
   getById(id: string): Promise<ProfileRecord | null>;
   /** The profiles with these ids, in no order. An unknown id is left out. */
@@ -893,6 +895,11 @@ export const supabaseProfileStore: ProfileStore = {
     );
   },
 
+  async getByHandles(handles) {
+    return readHandleBatches<ProfileRecord>(handles, (keys) => admin().from(TABLE).select("*").in("handle", keys),
+      (profile, into) => into.set(profile.handle, profile));
+  },
+
   async getById(id) {
     const key = typeof id === "string" ? id.trim() : "";
     if (!key) return null;
@@ -1360,6 +1367,8 @@ export const memoryProfileStore: ProfileStore = {
     }
     return out;
   },
+
+  getByHandles: (handles) => memoryProfileStore.getDiscoveryProfilesByHandles(handles),
 
   async getById(id) {
     const key = typeof id === "string" ? id.trim() : "";
