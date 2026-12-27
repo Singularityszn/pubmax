@@ -48,18 +48,28 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
 
 function StockCount({ venueId, lines, onCount }: { venueId: string; lines: StockLine[]; onCount: (id: string, countTenths: number) => void }) {
   const waiting = useRef(new Map<string, number>());
+  // One save runs for each line. A count made while it runs goes next, so an older save never lands on a newer one.
+  const unsaved = useRef(new Map<string, number>());
+  const sending = useRef(new Set<string>());
   const [failedId, setFailedId] = useState<string | null>(null);
 
-  async function save(id: string, countTenths: number) {
-    const response = await changeStock(venueId, "PATCH", { id, countTenths });
-    if (response) discardBody(response);
-    setFailedId((held) => (response?.ok ? (held === id ? null : held) : id));
+  async function save(id: string) {
+    if (sending.current.has(id)) return;
+    sending.current.add(id);
+    for (let sent = unsaved.current.get(id); sent !== undefined; sent = unsaved.current.get(id)) {
+      const response = await changeStock(venueId, "PATCH", { id, countTenths: sent });
+      if (response) discardBody(response);
+      setFailedId((held) => (response?.ok ? (held === id ? null : held) : id));
+      if (unsaved.current.get(id) === sent) unsaved.current.delete(id);
+    }
+    sending.current.delete(id);
   }
   function step(line: StockLine, byTenths: number) {
     const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.countTenths ?? 0) + byTenths));
     onCount(line.id, next);
+    unsaved.current.set(line.id, next);
     window.clearTimeout(waiting.current.get(line.id));
-    waiting.current.set(line.id, window.setTimeout(() => void save(line.id, next), SAVE_AFTER_MS));
+    waiting.current.set(line.id, window.setTimeout(() => void save(line.id), SAVE_AFTER_MS));
   }
 
   return (
