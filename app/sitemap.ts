@@ -14,6 +14,7 @@ import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { NAMED_ROUTES, namedRoutePath } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
@@ -289,6 +290,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const landing of drinkBrandLandings) {
     entries.push({
       url: `${SITE_URL}/drink/${encodeURIComponent(landing.slug)}`,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
+      changeFrequency: "weekly",
+      priority: 0.75,
+    });
+  }
+
+  // London pages for a drink that is not a pint, from the same loader as the route.
+  for (const landing of await loadDrinkCategoryLandings()) {
+    entries.push({
+      url: `${SITE_URL}/drink/${landing.page.slug}`,
       lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
       changeFrequency: "weekly",
       priority: 0.75,

@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 
 import { loadDrinkBrandLanding } from "@/lib/drinkBrandLanding.server";
+import { loadDrinkCategoryLanding } from "@/lib/drinkCategoryLanding.server";
 import {
   CardShell,
   OG,
@@ -14,7 +15,7 @@ import {
 import { clampOgText } from "@/lib/ogCardText";
 
 export const runtime = "nodejs";
-export const alt = "London drink brand pint prices. PUBMAXX";
+export const alt = "London drink prices. PUBMAXX";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -24,17 +25,21 @@ export default async function Image({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const landing = await loadDrinkBrandLanding(slug);
-  if (!landing) notFound();
+  const category = await loadDrinkCategoryLanding(slug);
+  const landing = category ? null : await loadDrinkBrandLanding(slug);
+  const card = category
+    ? { kicker: "Drink prices", subject: category.page.plural, rows: category.rows, total: category.totalPricedVenues, slug: category.page.slug }
+    : landing
+      ? { kicker: "Pint prices", subject: `${landing.brandLabel} pints`, rows: landing.rows, total: landing.totalPricedVenues, slug: landing.slug }
+      : notFound();
 
-  const brand = clampOgText(landing.brandLabel, 24, "", {
+  const subject = clampOgText(card.subject, 30, "", {
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });
-  const firstRow = landing.rows[0];
-  const cheapest = priceStamp(firstRow.priceGbp);
-  const pricedVenueCount = landing.totalPricedVenues;
-  const route = `/drink/${encodeURIComponent(landing.slug)}`;
+  const cheapest = priceStamp(card.rows[0].priceGbp);
+  const pricedVenueCount = card.total;
+  const route = `/drink/${encodeURIComponent(card.slug)}`;
 
   return new ImageResponse(
     <CardShell>
@@ -57,7 +62,7 @@ export default async function Image({
             textTransform: "uppercase",
           }}
         >
-          Pint prices
+          {card.kicker}
         </div>
       </div>
 
@@ -73,7 +78,7 @@ export default async function Image({
             marginBottom: 14,
           }}
         >
-          Cheapest listed {brand} pints in London
+          Cheapest listed {subject} in London
         </div>
         <div
           style={{
