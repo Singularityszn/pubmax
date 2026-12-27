@@ -14,7 +14,7 @@ import type { Venue } from "@/lib/venues";
 /** The Regional Pint Index reads prices from the last 30 days. */
 const REGIONAL_WINDOW_DAYS = 30;
 
-type PintIndexFigures = {
+export type PintIndexFigures = {
   pricedPubs: Pick<PricedPubCountRead, "coverage" | "status">;
   arrivals: ArrivalPub[];
   /** The pubs of the seed boroughs, for the live count of drinkers' prices. */

@@ -1307,9 +1307,9 @@ export default function VenueOverviewTab({
         <PubPageLink venue={venue} />
         <VenueRecordSummary copy={venue.recordCopy} />
         <VenueActionStrip venue={venue} />
-        <VenuePlacesDetails venue={venue} />
+        <VenuePlacesDetails dogInHeader={!venue.kind || venue.kind === "pub" || venue.kind === "bar"} venue={venue} />
         <VenueSiteDetails venue={venue} />
-        <VenueOsmDetails facts={venue.osmFacts} />
+        <VenueOsmDetails dogInHeader={!venue.kind || venue.kind === "pub" || venue.kind === "bar"} facts={venue.osmFacts} />
         {/* "That's wrong" on the hours and the listed facts above it: shut,
             wrong hours, or something else, sent to a person. */}
         <VenueCorrectionDoor

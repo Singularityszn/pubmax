@@ -1,3 +1,4 @@
+import { planEndLabel } from "@/lib/planWhen";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -50,4 +51,9 @@ describe("the long route note", () => {
     expect(planLongRouteNote({ walkMinutes: 60, stopCount: 6, startInput: "2026-12-06T23:30" }))
       .toBe("With about 25 min at each pub and 1 h on foot, this route needs 3 h 30 min. From 11:30 pm that runs past 2 am. Remove a stop or start earlier.");
   });
+});
+
+it("names the next calendar day when a New Year’s Eve route crosses midnight", () => {
+  expect(planEndLabel("2026-12-31T23:30", 3, 4)).toBe("About 12:50 am, Fri 1 Jan");
+  expect(planEndLabel("2026-12-31T19:00", 3, 4)).toBe("About 8:20 pm");
 });

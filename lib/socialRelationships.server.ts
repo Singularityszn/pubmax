@@ -1,5 +1,6 @@
 import "server-only";
 
+import { groupsOf } from "@/lib/groupsOf";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
@@ -128,4 +129,51 @@ export async function socialRelationshipBetweenProfiles(
   } catch {
     return "unavailable";
   }
+}
+
+/** Ids per read. One read names the list twice in its request line. */
+const RELATIONSHIP_BATCH = 50;
+
+/**
+ * `social_relationship_between_profiles` for one profile against many, in
+ * three reads for each batch. The rules and their order are the function's: a
+ * block either way, then a follow both ways. Only a complete answer is given.
+ */
+export async function socialRelationshipsWithProfiles(
+  profileId: string,
+  otherIds: readonly string[],
+): Promise<ReadonlyMap<string, StoredSocialRelationshipState> | "unavailable"> {
+  const others = [...new Set(otherIds)];
+  if (!isProfileId(profileId) || !others.every(isProfileId) || others.includes(profileId)) return "unavailable";
+  const blocked = new Set<string>();
+  const following = new Set<string>();
+  const followers = new Set<string>();
+  try {
+    const admin = requireSupabaseAdmin();
+    const complete = await Promise.all(groupsOf(others, RELATIONSHIP_BATCH).map(async (group) => {
+      const list = `(${group.join(",")})`;
+      const [blocks, out, back] = await Promise.all([
+        admin.from("social_blocks").select("blocker_profile_id, blocked_profile_id").or(
+          `and(blocker_profile_id.eq.${profileId},blocked_profile_id.in.${list}),` +
+          `and(blocker_profile_id.in.${list},blocked_profile_id.eq.${profileId})`,
+        ),
+        admin.from("follows").select("followee_id").eq("follower_id", profileId).in("followee_id", group),
+        admin.from("follows").select("follower_id").eq("followee_id", profileId).in("follower_id", group),
+      ]);
+      if (blocks.error || out.error || back.error || !blocks.data || !out.data || !back.data) return false;
+      for (const row of blocks.data) {
+        blocked.add(row.blocker_profile_id === profileId ? row.blocked_profile_id : row.blocker_profile_id);
+      }
+      for (const row of out.data) following.add(row.followee_id);
+      for (const row of back.data) followers.add(row.follower_id);
+      return true;
+    }));
+    if (complete.includes(false)) return "unavailable";
+  } catch {
+    return "unavailable";
+  }
+  return new Map(others.map((id) => [
+    id,
+    blocked.has(id) ? "blocked" : following.has(id) && followers.has(id) ? "mutual" : "not_mutual",
+  ]));
 }
