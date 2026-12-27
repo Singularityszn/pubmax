@@ -2,6 +2,8 @@ import { belushisHappyHour, belushisStudentPints } from "@/lib/decemberBranchOff
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const kingsCrossHappyHour = { days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00", fromDate: "2027-01-04" };
+
 export const decemberLondonOffers: PubOffer[] = [
   {
     venueId: "venue-1h4pukm",
@@ -231,10 +233,10 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "£4 pints of Amstel",
     terms: "Selected spritzes £7 and Prosecco bottles £25. Walk-ins welcome. Outside family sessions, guests must be 18 or over. Bring ID. Bookings have a discretionary 12.5% service charge.",
     // The offer excludes December. The first regular weekday after New Year's Day is 4 January.
-    windows: [{ days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00", fromDate: "2027-01-04" }],
-    dayDeals: [
-      { days: [1, 2, 3, 4, 5], title: "Bottle of Prosecco for £25", terms: "Weekdays at King’s Cross only. Confirm hours at the bar.", checkedAt: "2026-12-26T02:45:16.957Z" },
-      { days: [1, 2, 3, 4, 5], title: "Selected spritzes for £7", terms: "Weekdays at King’s Cross only. Confirm hours at the bar.", checkedAt: "2026-12-26T02:45:16.957Z" },
+    windows: [
+      kingsCrossHappyHour,
+      { ...kingsCrossHappyHour, dealId: "prosecco", title: "Bottle of Prosecco for £25", checkedAt: "2026-12-26T02:45:16.957Z" },
+      { ...kingsCrossHappyHour, dealId: "spritz", title: "Selected spritzes for £7", checkedAt: "2026-12-26T02:45:16.957Z" },
     ],
     exceptions: holidays,
   },

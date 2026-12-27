@@ -32,3 +32,16 @@ it("replaces regular deals on the specific date and honours the cutoff and the o
   expect(dayDealsForVisit({ ...withWeekly, exceptions: {}, dayExceptions: { [date]: [] } }, date, now)).toEqual([]);
   expect(dayDealsForVisit({ ...withWeekly, endDate: "2026-12-30" }, date, now)).toEqual([]);
 });
+
+it("keeps all three King's Cross drinks inside the same January happy hour", () => {
+  const venue = pub("n12855041571");
+  const checked = Date.parse("2026-12-27T12:00Z");
+  for (const date of ["2026-12-29", "2026-12-30", "2027-01-03", "2027-01-04"]) {
+    expect(dayDealsForVisit(venue, date, checked)).toEqual([]);
+    const slots = offerSlots(venue, date, checked);
+    if (date === "2027-01-04") {
+      expect(slots.map(slot => slot.title).sort()).toEqual(["Bottle of Prosecco for £25", "Selected spritzes for £7", "£4 pints of Amstel"]);
+      for (const slot of slots) expect(slot).toMatchObject({ start: "15:00", end: "19:00" });
+    } else expect(slots).toEqual([]);
+  }
+});
