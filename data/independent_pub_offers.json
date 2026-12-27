@@ -3689,6 +3689,31 @@
         {"title": "Glengoyne whisky flight for £21", "terms": "Three samples of increasing age. Ask about the measures."},
         {"title": "Add a liqueur to an affogato for £3", "terms": "Order the £6 affogato. Choose Kahlua, Frangelico, Disaronno or Cointreau."}
       ]
+    },
+    "venue-uk-n4513906045": {
+      "name": "Cup & Craic", "address": "25, Collingwood Street, Newcastle upon Tyne, NE1 1JE",
+      "source": "https://www.irishtavernncl.co.uk/menus",
+      "checkedAt": "2026-12-27T03:54:03.481Z",
+      "offers": [
+        {"title": "Four shots for £15", "terms": "Baby Guinness or Lady Guinness. Each costs £4.50 on its own. Ask if you can mix the two."}
+      ]
+    },
+    "venue-uk-w313959613": {
+      "name": "Pont-y-Pair", "address": "Holyhead Road, Betws-y-Coed LL24 0BN",
+      "source": "https://www.pont-y-pair.com/drink/",
+      "checkedAt": "2026-12-27T04:09:30.046Z",
+      "offers": [
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."},
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any gin. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w1050519609": {
+      "name": "The Shepherd & Dog", "address": "London Road, Crays Hill, Billericay CM11 2XY",
+      "source": "https://theshepherd.pub/wp-content/uploads/2026/10/Elegant-Botanical-Dessert-Menu-2.png",
+      "checkedAt": "2026-12-27T03:53:59.881Z",
+      "offers": [
+        {"title": "Mini pudding with coffee for £7.50", "terms": "Choose brownie, Bakewell, sticky toffee pudding or old school sponge."}
+      ]
     }
   }
 }

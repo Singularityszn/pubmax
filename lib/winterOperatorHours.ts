@@ -197,7 +197,7 @@ export const winterOperatorHours: PubOffer[] = [
     area: "Mayford", town: "Woking",
     address: "Egley Road, Woking, Surrey, GU22 0NL",
     lat: 51.29639, lng: -0.57324,
-    checkedAt: "2026-12-19T20:34:07.066Z",
+    checkedAt: "2026-12-27T04:35:05.739Z",
     source: "https://www.birdinhandmayford.co.uk/menu",
     title: "Two cocktails for £16",
     terms: "Order two cocktails together during happy hour.",
