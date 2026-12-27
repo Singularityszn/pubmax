@@ -102,6 +102,25 @@ export function releasePolicy(workflows, check) {
       assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'");
       assert.equal(save.if, "steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'");
     });
+    check("ci.yml", "browser jobs start their build from the cache main saved and never save one", () => {
+      const main = step(ci["production-build"], "Restore the Next.js build cache");
+      const prefix = String(main.with?.["restore-keys"]).trim();
+      for (const [id, run, condition] of [
+        ["reliability-smoke", "Run local production journeys and API contracts, or onboarding journeys", "steps.scope.outputs.scope != 'docs' && matrix.phase == 'smoke'"],
+        ["plan-auth", "Run real Plan host and guest journeys", "steps.scope.outputs.scope != 'docs'"],
+        ["law-pins", "Run law-pinning journeys", "steps.area.outputs.run == 'true'"],
+      ]) {
+        const job = ci[id];
+        const restore = step(job, "Restore the Next.js build cache");
+        assert(job.steps.indexOf(restore) < job.steps.indexOf(step(job, run)), id);
+        assert.equal(restore.uses, main.uses, id);
+        assert.equal(restore.if, condition, id);
+        assert.equal(restore.with?.path, main.with?.path, id);
+        assert.equal(String(restore.with?.["restore-keys"]).trim(), prefix, id);
+        assert.equal(restore.with?.key, `${prefix}newest`, id);
+        assert(!job.steps.some((entry) => /^actions\/cache(\/save)?@/.test(entry.uses ?? "")), id);
+      }
+    });
     check("ci.yml / coverage", "merge coverage from every unit shard without weakening the final thresholds", () => {
       const job = ci["unit-tests"];
       const run = step(job, "Unit tests with coverage");

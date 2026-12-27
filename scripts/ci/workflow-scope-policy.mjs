@@ -6,7 +6,7 @@ const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs)
 const scopeCondition = (condition, scope, shard = 1, { failed = false, event = "push" } = {}) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/(needs|steps)\.([\w-]+)/g, '$1["$2"]')})`, {
   steps: { scope: { outputs: { scope } }, "build-cache": { outputs: {} } },
   needs: { "queue-proof": { result: "success", outputs: {} }, "unit-tests": { result: "success", outputs: {} } },
-  matrix: { shard }, github: { event_name: event, ref: "refs/pull/1/merge" },
+  matrix: { shard, phase: "smoke" }, github: { event_name: event, ref: "refs/pull/1/merge" },
   success: () => !failed, failure: () => failed, cancelled: () => false, always: () => true,
 }, { timeout: 1000 }));
 
