@@ -125,6 +125,18 @@ describe("operator fact reading rules", () => {
 describe("the memory operator facts store", () => {
   beforeEach(() => __resetOperatorFacts());
 
+  it("keeps short-lived room availability out of all-day offers on Tonight and Plan stops", async () => {
+    const { readPubDayFacts } = await import("@/lib/pubDayFacts.server");
+    const { openingPayload } = await import("@/lib/pubOpenings");
+    const venueId = "venue-17u2i1w";
+    const room = openingPayload({ space: "room", time: "21:00", seats: "12", onDate: TONIGHT, fee: "60" }, NOW)!;
+    const deal = { title: "Pie night", body: "Selected pies", onDate: TONIGHT, oneDay: true };
+    await memoryOperatorFactsStore.publish(proposal({ venueId, type: "offer", payload: room }), NOW);
+    await memoryOperatorFactsStore.publish(proposal({ id: "deal", venueId, type: "offer", payload: deal }), NOW);
+    const read = await readPubDayFacts(TONIGHT, "offer", [venueId]);
+    expect(read.facts.map((row) => row.title)).toEqual([deal.title]);
+  });
+
   it("withdraws a published fact so no read returns it", async () => {
     await memoryOperatorFactsStore.publish(proposal({ payload: { title: "Quiz", startsAt: "8pm", onDate: TONIGHT } }), NOW);
     expect((await memoryOperatorFactsStore.listPublishedForDay(TONIGHT)).facts).toHaveLength(1);

@@ -1,6 +1,7 @@
 // Operator proposals (Wayfinder 3.5) — the propose + review seam.
 //
 //   POST { venueId, type, payload }                    → 201 { proposal } (verified operator)
+//        a price the pub sent and we have not decided → 409 PRICE_BEING_CHECKED
 //   POST { action: "accept", id, note? }               → 200 { ok, materialized, fact } (moderator)
 //   POST { action: "decline", id, note? }              → 200 { ok }              (moderator)
 //   GET  ?status=pending|accepted|declined             → 200 { proposals }       (moderator)
@@ -32,7 +33,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
-import { correctionPrice } from "@/lib/businessPrices";
+import { correctionPrice, priceIsBeingChecked } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
 import { OPENING_PREFIX, openingPayload } from "@/lib/pubOpenings";
@@ -163,6 +164,11 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
       return publicApiError("Use the table or private room form to confirm an opening.", "INVALID_PROPOSAL", 400);
     }
     if (fixture) result.fields.payload.screening = fixture.key;
+    // A second send of a price we are still checking would give the moderator two cards for one price.
+    if (result.fields.type === "correction"
+      && priceIsBeingChecked(await operatorProposalsStore().listCorrectionsForVenue(venueId), result.fields.payload, venueId)) {
+      return publicApiError("We’re already checking that price.", "PRICE_BEING_CHECKED", 409);
+    }
     const proposal = await operatorProposalsStore().create(result.fields);
     return jsonNoStore({ proposal }, { status: 201 });
   } catch (err) {

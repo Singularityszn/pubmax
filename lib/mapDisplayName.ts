@@ -1,4 +1,9 @@
-export const LONDON_MAP_TITLE = "London pub map with pint prices";
+/**
+ * The `/map` document title. A phone that opens the home address is sent to
+ * the map, and so is Google's phone crawler, so Google lists this document as
+ * the home page. It carries the home headline for that reason.
+ */
+export const MAP_TITLE = "Find the cheapest drink in the UK";
 
 /**
  * What one map is called, decided once. A place arrival names itself, an

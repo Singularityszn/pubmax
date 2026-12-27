@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from './helpers/realPlanAuth';
+import { completeRealPlanHostOnboarding, planWriteHeaders, seedRealPlanHost } from './helpers/realPlanAuth';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import type { PlanState } from '../lib/plan';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn } from './helpers/authDoubles';
@@ -179,9 +179,8 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
       return {userId:account.user.id,refreshToken:account.refresh_token,email:account.user.email,handle:handle as string};
     })});
     await page.route('**/api/pub-pal',route=>route.request().method()==='GET'?route.fulfill({json:{pal:palA}}):route.fallback());
-    const headers = { 'x-real-ip': ownClientIp };
     const creation = await page.request.post('/api/plans', {
-      headers: { ...headers, 'idempotency-key': crypto.randomUUID(), authorization: `Bearer ${hosts[0].accessToken}` },
+      headers: { 'x-real-ip': ownClientIp, 'idempotency-key': crypto.randomUUID(), authorization: `Bearer ${hosts[0].accessToken}` },
       data: {
         title: 'Privacy test night', creatorName: 'Disposable host', startTime: new Date().toISOString(),
         stops: STOPS.map(venueId => ({ venueId, venueName: venueId })),
@@ -190,18 +189,19 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
     expect(creation.status()).toBe(201);
     const { plan, memberToken } = await creation.json() as { plan: PlanState; memberToken: string };
     const id = plan.plan.id;
+    const headers = planWriteHeaders(hosts[0].accessToken, memberToken, ownClientIp);
     // A postcard needs two checked-in pubs. Leave the last planned stop unvisited.
     for (const stopPosition of [0, 1]) {
       const arrival = await page.request.post(`/api/plans/${id}/actions`, {
         headers: { ...headers, 'idempotency-key': crypto.randomUUID() },
-        data: { memberToken, type: 'arrived', stopPosition },
+        data: { type: 'arrived', stopPosition },
       });
       expect(arrival.ok()).toBe(true);
     }
     const completion = await page.request.post(`/api/plans/${id}/complete`, {
       headers,
       data: {
-        memberToken, expectedRouteRevision: 1, ending: 'get_home',
+        expectedRouteRevision: 1, ending: 'get_home',
         endingSelection: {
           kind: 'get_home', optionId: 'transport:nearest-station',
           evidenceSnapshot: { label: 'Nearest station', confidence: 'unknown' },

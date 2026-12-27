@@ -193,7 +193,7 @@ export async function GET(request: Request): Promise<Response> {
       cursor: params.get("cursor"),
       limit,
     });
-    return privateJson({ ...page, posts: await projectSocialPostPage(page.posts, access.actor) });
+    return privateJson({ ...page, posts: await projectSocialPostPage(page.posts, access.actor, lane === "following") });
   } catch (error) {
     return storeError(error);
   }
