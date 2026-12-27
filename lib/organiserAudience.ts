@@ -29,9 +29,13 @@ type Recipient = { id: string; state: SocialCrewMembershipState; reply: RsvpStat
 export function deliveryPreview(job: Reminder, event: EventState, people: readonly Recipient[], now: number) {
   if (job.eventId !== event.id || job.revision !== event.revision || event.cancelled) return [];
   if (!(job.when <= now && now < event.start)) return [];
-  const eligible = people.filter((person) => person.state === "active" && person.reply === "going"
-    && person.channels.includes(job.channel));
-  return [...new Set(eligible.map((person) => person.id))];
+  const eligible = new Map<string, boolean>();
+  for (const person of people) {
+    if (!person.id || eligible.get(person.id) === false) continue;
+    // A conflicting membership or preference must suppress the reminder in either input order.
+    eligible.set(person.id, person.state === "active" && person.reply === "going" && person.channels.includes(job.channel));
+  }
+  return [...eligible].flatMap(([id, allowed]) => allowed ? [id] : []);
 }
 
 type Photo = { state: StoryState; contributed: boolean; publicConsent: boolean; withdrawn: boolean };
