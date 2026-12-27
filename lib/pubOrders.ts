@@ -49,6 +49,11 @@ export function canMoveOrder(from: OrderStatus, to: OrderStatus): boolean {
 
 export const isOpenOrder = (status: OrderStatus): boolean => MOVES[status].length > 0;
 
+/** The revision a change names, or null when it is not one the database can hold. */
+export function cleanOrderRevision(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2_147_483_647 ? value : null;
+}
+
 const wholePacks = (value: unknown, min: 0 | 1): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= ORDER_PACKS_MAX ? value : null;
 

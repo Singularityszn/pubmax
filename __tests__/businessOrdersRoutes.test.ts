@@ -37,8 +37,12 @@ async function revoke(accountId: string, venueId: string) {
   expect(await venueOperatorsStore().setState(claim.id, "revoked", claim.createdAt)).toBe(true);
 }
 const read = async (venueId = PUB) => (await (await GET(new Request(`${URL}?venueId=${venueId}`))).json()) as { ready: boolean; orders: SupplierOrder[] };
+let attempt = 0;
+/** A new key for each attempt, as a screen makes one. */
+const key = () => `order-attempt-${(attempt += 1)}`;
+/** A POST saves an order, so it carries a key unless the test names its own. */
 const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
-  handler(new Request(URL, { method, body: JSON.stringify(body) }));
+  handler(new Request(URL, { method, body: JSON.stringify(method === "POST" ? { key: key(), ...body } : body) }));
 const patch = (body: Record<string, unknown>) => send(PATCH, "PATCH", { venueId: PUB, ...body });
 const onHand = async () => Object.fromEntries((await pubStockStore().read(PUB)).map((line) => [line.name, line.onHandTenths]));
 
@@ -143,14 +147,50 @@ describe("a pub's supplier orders", () => {
     expect((await patch({ id, revision: 2, received: arrived })).status).toBe(200);
     expect(await onHand()).toEqual({ Guinness: 24, "Tidewater Best": 15 });
     expect((await read()).orders).toMatchObject([{ status: "received", revision: 3, closedAt: expect.any(String), lines: [{ received: 2 }, { received: 0 }] }]);
-    expect(await pubStockStore().moves(PUB, GUINNESS, 5)).toMatchObject([{ kind: "delivery", tenths: 20, orderId: id }, { kind: "count", tenths: 4 }]);
-    expect(await pubStockStore().moves(PUB, BEST, 5)).toMatchObject([{ kind: "count", tenths: 15 }]);
+    const [guinnessLine, bestLine] = await pubStockStore().read(PUB);
+    expect(await pubStockStore().moves(guinnessLine!.id, 5)).toMatchObject([{ kind: "delivery", tenths: 20, orderId: id }, { kind: "count", tenths: 4 }]);
+    expect(await pubStockStore().moves(bestLine!.id, 5)).toMatchObject([{ kind: "count", tenths: 15 }]);
 
-    // Receiving twice is impossible: at the old revision, at the new one, and for any other change.
-    for (const again of [{ revision: 2, received: arrived }, { revision: 3, received: arrived }, { revision: 3, status: "sent" }, { revision: 3, status: "cancelled" }]) {
+    // The reply was lost and the phone sends the same receive again: it answers the same, and the stock takes nothing more.
+    expect((await patch({ id, revision: 2, received: arrived })).status).toBe(200);
+    expect(await onHand()).toEqual({ Guinness: 24, "Tidewater Best": 15 });
+    // Receiving twice is impossible: with another amount, at the new revision, and for any other change.
+    for (const again of [{ revision: 2, received: [{ lineKey: GUINNESS, packs: 3 }, { lineKey: BEST, packs: 0 }] }, { revision: 3, received: arrived },
+      { revision: 3, status: "sent" }, { revision: 3, status: "cancelled" }, { revision: 2, status: "cancelled" }]) {
       expect(await (await patch({ id, ...again })).json()).toMatchObject({ code: "ORDER_CHANGED" });
     }
     expect(await onHand()).toEqual({ Guinness: 24, "Tidewater Best": 15 });
+    expect(await pubStockStore().moves(guinnessLine!.id, 5)).toHaveLength(2);
+  });
+
+  it("saves an order sent twice once, and answers a change sent twice the same", async () => {
+    state.caller = "alice";
+    const { guinness } = await stocked();
+    const order = { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: guinness, packs: 3 }], key: "order-thursday-1" };
+    const first = await send(POST, "POST", order);
+    const again = await send(POST, "POST", order);
+    expect([first.status, again.status]).toEqual([201, 201]);
+    const { id } = (await first.json()) as { id: string };
+    expect(await again.json()).toEqual({ id });
+    expect((await read()).orders).toHaveLength(1);
+    // An order needs a key that names its attempt.
+    for (const bad of [undefined, "short", 12345678, "two words here"]) {
+      expect(await (await send(POST, "POST", { ...order, key: bad })).json()).toMatchObject({ code: "INVALID_ORDER" });
+    }
+    // A second order is a new attempt with its own key.
+    expect((await send(POST, "POST", { ...order, key: "order-friday-01" })).status).toBe(201);
+    expect((await read()).orders).toHaveLength(2);
+
+    // Sent twice: the second answers the same and the order moves once.
+    expect((await patch({ id, revision: 1, status: "sent" })).status).toBe(200);
+    expect((await patch({ id, revision: 1, status: "sent" })).status).toBe(200);
+    expect((await read()).orders.find((row) => row.id === id)).toMatchObject({ status: "sent", revision: 2 });
+    // A revision the database cannot hold is a bad request, not a fault to try again.
+    for (const revision of [0, -1, 1.5, 2_147_483_648, 9e15]) {
+      const refused = await patch({ id, revision, status: "cancelled" });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ code: "INVALID_REQUEST", retryable: false });
+    }
   });
 
   it("keeps several orders at once, cancels one, and holds a pub at its limit of open orders", async () => {
@@ -180,8 +220,8 @@ describe("a pub's supplier orders", () => {
     expect(await onHand()).toEqual({ Guinness: 4, "Tidewater Best": 15 });
 
     const line = { lineKey: GUINNESS, name: "Guinness", pack: "11 gal keg", ordered: 1 };
-    for (let open = 1; open < SUPPLIER_ORDERS_OPEN_MAX; open += 1) expect(await pubOrdersStore().create(PUB, "alice", "Fennel & Hart", [line])).toEqual(expect.any(String));
-    expect(await pubOrdersStore().create(PUB, "alice", "Fennel & Hart", [line])).toBeNull();
+    for (let open = 1; open < SUPPLIER_ORDERS_OPEN_MAX; open += 1) expect(await pubOrdersStore().create(PUB, "alice", "Fennel & Hart", [line], key())).toEqual(expect.any(String));
+    expect(await pubOrdersStore().create(PUB, "alice", "Fennel & Hart", [line], key())).toBeNull();
     expect(await (await order("Fennel & Hart", [{ id: guinness, packs: 1 }])).json()).toMatchObject({ code: "ORDERS_FULL" });
     const held = (await read()).orders;
     expect(held.filter((row) => row.status === "draft")).toHaveLength(SUPPLIER_ORDERS_OPEN_MAX);

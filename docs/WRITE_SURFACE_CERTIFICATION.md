@@ -1037,15 +1037,25 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   names products, a supplier's name and the operator account that wrote it.
   It holds no supplier contact and names no drinker. A pub reads an order
   only while its writer is one of its verified operators, and an order leaves
-  with that account (ON DELETE CASCADE). No route contacts a supplier or takes
+  with that account (ON DELETE CASCADE). The deliveries it added belong to
+  their stock lines, so they stay. No route contacts a supplier or takes
   money: the pub sends each order itself.
 - **Validation:** `lib/pubOrders.ts` owns the limits and the table of status
   moves. An order holds 1 to 60 lines, each a line of the pub's stock list
-  once, in whole packs. A pub holds at most 20 open orders:
-  `add_pub_supplier_order` counts and inserts under one lock for each pub.
+  once, in whole packs. The table checks the same for every line
+  (`pub_supplier_order_lines_ok`), so a call that passes the route by holds
+  no other field. A pub holds at most 20 open orders:
+  `add_pub_supplier_order` counts and inserts under one lock for each pub,
+  and refuses an account outside the pub's operators.
   `move_pub_supplier_order` checks the status and the revision the caller
   read under a row lock, so a stale change answers 409 and an order is
   received once. A receive must give a whole number of packs for every line.
+  A revision outside 1 to 2,147,483,647 answers 400.
+- **Repeats:** a save carries a key for its attempt, 8 to 120 letters,
+  digits and `:._-`. The same key sent again answers the same order. A status
+  change or a receive sent again after its own success answers that success:
+  the order is in that status one revision on, with the same amounts. A
+  receive with other amounts answers 409, and the stock takes nothing more.
 - **Rate limit (boundary):** `isLimited` per account: 30 changes a minute.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403. An order id from

@@ -1,9 +1,11 @@
 // A pub's orders to its suppliers, for its verified operator only.
 //   GET    ?venueId=                                   -> 200 BusinessOrders   open orders, then the newest closed ones
-//   POST   { venueId, supplier, lines: [{ id, packs }] } -> 201 { id }         a draft, from an order draft's items or chosen stock lines
+//   POST   { venueId, supplier, lines: [{ id, packs }], key } -> 201 { id }    a draft, from an order draft's items or chosen stock lines
 //   PATCH  { venueId, id, revision, status }           -> 200 {}               "sent" or "cancelled"
 //   PATCH  { venueId, id, revision, received: [{ lineKey, packs }] } -> 200 {} the packs that arrived, for every line
 // We never contact a supplier: the pub sends each order itself. Receiving an order adds its deliveries to the stock record.
+// A request sent twice happens once. `key` names the attempt to save: the same key answers 201 with the same id.
+// A change sent again after it saved answers 200 again. A change that names an old revision answers 409 ORDER_CHANGED.
 // Before migration 0342 is applied a read answers `ready: false` and a write answers 503 ORDERS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
@@ -12,7 +14,7 @@ import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { changeOrder, readBusinessOrders, saveOrder } from "@/lib/businessOrders.server";
 import { log } from "@/lib/log";
-import { SUPPLIER_ORDERS_OPEN_MAX } from "@/lib/pubOrders";
+import { cleanOrderRevision, SUPPLIER_ORDERS_OPEN_MAX } from "@/lib/pubOrders";
 import { ordersNotReady } from "@/lib/pubOrdersStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -24,7 +26,8 @@ const CHANGES_A_MINUTE = 30;
 
 type Body = Record<string, unknown>;
 
-const INVALID_ORDER = () => publicApiError("Choose a supplier and how many packs of each line.", "INVALID_ORDER", 400);
+const INVALID_ORDER = () => publicApiError("Choose a supplier and how many packs of each line, and send a key for the attempt.", "INVALID_ORDER", 400);
+const INVALID_CHANGE = () => publicApiError("Mark the order sent or cancelled, or say what arrived.", "INVALID_ORDER", 400);
 const INVALID_ARRIVAL = () => publicApiError("Say how many packs of each line arrived.", "INVALID_ORDER", 400);
 const NO_ORDER = () => publicApiError("Choose an order.", "INVALID_REQUEST", 400);
 
@@ -65,8 +68,8 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return change(request, async (venueId, { supplier, lines }, accountId) => {
-    const saved = await saveOrder(venueId, accountId, supplier, lines);
+  return change(request, async (venueId, { supplier, lines, key }, accountId) => {
+    const saved = await saveOrder(venueId, accountId, supplier, lines, key);
     if (saved === "invalid") return INVALID_ORDER();
     if (saved === "full") return publicApiError(`A pub holds ${SUPPLIER_ORDERS_OPEN_MAX} open orders. Receive or cancel one first.`, "ORDERS_FULL", 400);
     return jsonNoStore(saved, { status: 201 });
@@ -75,10 +78,11 @@ export async function POST(request: Request): Promise<Response> {
 
 export async function PATCH(request: Request): Promise<Response> {
   return change(request, async (venueId, { id, revision, status, received }, accountId) => {
-    if (typeof id !== "string" || !ORDER_ID.test(id) || typeof revision !== "number" || !Number.isInteger(revision)) return NO_ORDER();
-    const outcome = await changeOrder(venueId, accountId, id, revision, { status, received });
+    const read = cleanOrderRevision(revision);
+    if (typeof id !== "string" || !ORDER_ID.test(id) || read === null) return NO_ORDER();
+    const outcome = await changeOrder(venueId, accountId, id, read, { status, received });
     if (outcome === "saved") return jsonNoStore({});
     if (outcome === "conflict") return publicApiError("That order has changed. Load it again.", "ORDER_CHANGED", 409);
-    return outcome === "missing" ? NO_ORDER() : received === undefined ? INVALID_ORDER() : INVALID_ARRIVAL();
+    return outcome === "missing" ? NO_ORDER() : received === undefined ? INVALID_CHANGE() : INVALID_ARRIVAL();
   });
 }

@@ -5565,6 +5565,7 @@ export type Database = {
           supplier: string | null;
           status: string;
           lines: Json;
+          key: string;
           revision: number;
           created_at: string;
           sent_at: string | null;
@@ -5577,6 +5578,7 @@ export type Database = {
           supplier?: string | null;
           status?: string;
           lines: Json;
+          key: string;
           revision?: number;
           created_at?: string;
           sent_at?: string | null;
@@ -5589,6 +5591,7 @@ export type Database = {
           supplier?: string | null;
           status?: string;
           lines?: Json;
+          key?: string;
           revision?: number;
           created_at?: string;
           sent_at?: string | null;
@@ -9877,7 +9880,8 @@ export type Database = {
           p_written_by: string | null;
           p_supplier: string | null;
           p_lines: Json;
-          p_max_open: number | null;
+          p_key: string | null;
+          p_max_open?: number | null;
         };
         Returns: string;
       };
@@ -11709,6 +11713,13 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      pub_order_packs: {
+        Args: {
+          p_value: Json;
+          p_min: number | null;
+        };
+        Returns: number;
+      };
       pub_stock_moved: {
         Args: {
           p_venue_ids: string[] | null;
@@ -11721,6 +11732,12 @@ export type Database = {
           moved: number;
           last_move: number;
         }[];
+      };
+      pub_supplier_order_lines_ok: {
+        Args: {
+          p_lines: Json;
+        };
+        Returns: boolean;
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;
