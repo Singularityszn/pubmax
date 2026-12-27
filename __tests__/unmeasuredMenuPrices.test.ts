@@ -41,6 +41,44 @@ it("keeps equal-priced spirits from one maker apart without repeating one pour",
   }
 });
 
+it("keeps measured drinks subject to service charges or minimum spend off comparison surfaces", () => {
+  const cases = [
+    {
+      venueId: "venue-uk-n3357929212", publisher: "theritzlondon.com", servingSize: "175ml",
+      sourceUrl: "https://www.theritzlondon.com/secret-garden-and-rivoli-bar-wine-and-spirits-menu",
+      notice: "£30 minimum spend per person",
+    },
+    {
+      venueId: "venue-uk-n2689449566", publisher: "k2karaoke.com", servingSize: "125ml",
+      sourceUrl: "https://k2karaoke.com/wp-content/uploads/2025/11/k2karaoke-2511-drinks-web.pdf",
+      notice: "16 November to 31 December 2026",
+    },
+  ];
+  for (const { notice, ...menu } of cases) {
+    const line: UkPriceBundleRow = { ...first, ...menu, priceColumn: undefined };
+    const rows = parseUkPriceBundleRows([line]);
+    expect(rows).toHaveLength(1);
+    const updates = venueDisplayMenuUpdates(rows);
+    expect(updates).toHaveLength(1);
+    expect(namedBundleMenuUpdates(rows)).toEqual([]);
+    expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+    const drinks = applyDrinkPriceUpdatesToMenu(menu.venueId, [], updates);
+    expect(drinks).toHaveLength(1);
+    const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows } }));
+    const list = renderToStaticMarkup(createElement(DrinkMenu, { venueId: menu.venueId, drinks }));
+    for (const html of [page, list]) {
+      expect(html).toContain(notice);
+      expect(html).toContain("12.5%");
+      expect(html).toContain(menu.servingSize);
+      expect(html).toContain("£8.00");
+    }
+    for (const change of [
+      { menuOnly: undefined }, { venueId }, { publisher: "example.org" },
+      { sourceUrl: "https://example.org/wine" }, { servingSize: "Pint", category: "beer" },
+    ]) expect(parseUkPriceBundleRows([{ ...line, ...change }])).toHaveLength(0);
+  }
+});
+
 it("keeps wine flights, paired pours and large format bottles off price comparisons", () => {
   const sizes = ["3 x 100ml, one category per person", "50cl", "100ml", "Magnum", "Jereboam"];
   const menu = sizes.map((servingSize) => ({ ...first, priceColumn: undefined, servingSize }));

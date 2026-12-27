@@ -8,6 +8,7 @@ import { beerPintServing } from "@/lib/beerPintServing";
 import { formatPrice } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
 import PriceBadge from "@/components/PriceBadge";
+import { menuChargeNote } from "@/lib/menuCharges";
 import {
   formatAbv,
   groupDrinksByCategory,
@@ -139,6 +140,7 @@ export default function DrinkMenu({
   backLabel = "Menus",
   currency = "GBP",
 }: DrinkMenuProps) {
+  const charges = menuChargeNote(venueId);
   const canCompare = !!venueName && isPublicRankablePub({ id: venueId, name: venueName, kind: venueKind });
   const groups = groupDrinksByCategory(drinks).filter((group) =>
     categoryFilter ? group.category === categoryFilter : true,
@@ -167,6 +169,7 @@ export default function DrinkMenu({
           ← {backLabel}
         </button>
       ) : null}
+      {charges && <p className="drinkMenuNotice">{charges}</p>}
       {groups.map((group) => (
         <CategorySection
           key={group.category}
