@@ -16,7 +16,7 @@ import {
 import { PAL_RECORDS_UNREAD, palNoRecordLookup, palNoRecordReply, palProposalReply } from "@/lib/palRecordReply";
 import { palSessionSummaryTurn, windowPalSessionTurns } from "@/lib/palSessionSummary";
 import { asksForSomewhereNew, palTastePreamble, type PalTaste } from "@/lib/palTaste";
-import { palOnlyNewScope, readPalTaste } from "@/lib/palTaste.server";
+import { palOnlyNewScope, palTasteFitForAsk, readPalTaste } from "@/lib/palTaste.server";
 import { fetchPalSignedConversation, type PalSignedConversation } from "@/lib/palElevenLabsSignedUrl.server";
 import { log } from "@/lib/log";
 import { isPubPalConversationId, newPalLocalThreadId } from "@/lib/pubPalConversationId";
@@ -364,8 +364,9 @@ export async function preparePalChatProviderTurn(
 }
 
 async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string, near?: LatLngPoint | null) {
+  const tasteFit = palTasteFitForAsk(query, async () => ownerId);
   const scope = asksForSomewhereNew(query) ? await palOnlyNewScope(ownerId) : null;
-  const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude });
+  const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude, tasteFit });
   return scope?.hint ? { ...answer, answer: `${scope.hint} ${answer.answer}` } : answer;
 }
 

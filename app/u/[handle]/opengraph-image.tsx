@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { normalizeHandle } from "@/lib/profiles";
 import { OG_CACHE_HEADERS } from "@/lib/ogBrand";
@@ -29,7 +29,7 @@ export default async function Image({ params }: PageProps) {
   const handle = clampOgText(normalizeHandle(raw), 32, "you");
   const handleSize = handle.length > 16 ? 48 : 64;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

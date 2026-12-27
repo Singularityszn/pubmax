@@ -4900,6 +4900,120 @@ export type Database = {
           },
         ];
       };
+      pub_cost_lines: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string;
+          product: string;
+          pack: string;
+          product_key: string;
+          quantity: number;
+          cost_pence: number;
+          invoice_date: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string;
+          product: string;
+          pack: string;
+          product_key: string;
+          quantity: number;
+          cost_pence: number;
+          invoice_date: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          supplier?: string;
+          product?: string;
+          pack?: string;
+          product_key?: string;
+          quantity?: number;
+          cost_pence?: number;
+          invoice_date?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_cost_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_cost_settings: {
+        Row: {
+          venue_id: string;
+          written_by: string;
+          draught_loss_percent: number | null;
+          spirit_measure_ml: number | null;
+          written_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          written_by: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          written_by?: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_cost_settings_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_drink_costs: {
+        Row: {
+          venue_id: string;
+          field: string;
+          written_by: string;
+          product_key: string;
+          written_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          field: string;
+          written_by: string;
+          product_key: string;
+          written_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          field?: string;
+          written_by?: string;
+          product_key?: string;
+          written_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_drink_costs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_heritage: {
         Row: {
           id: number;
@@ -9695,6 +9809,15 @@ export type Database = {
           p_expected_revision: number | null;
           p_idempotency_key: string | null;
           p_payload_digest: string | null;
+        };
+        Returns: Json;
+      };
+      authorize_account_password_change: {
+        Args: {
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_purpose: string | null;
+          p_mutation_id: string | null;
         };
         Returns: Json;
       };

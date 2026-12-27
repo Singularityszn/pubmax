@@ -34,7 +34,8 @@ import { defaultPoiHiddenForViewport } from "@/lib/poiToggleGroups";
 import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { withCityCameraAttitude, type MapViewportSnapshot, type NearbyMapResult } from "@/lib/mobileShell";
 import { mapListOpenFromSearch } from "@/lib/mapListRoute";
-import { drinkIndexStatusFor, mapDrinkLensSelection } from "@/lib/pubMap";
+import { drinkIndexStatusFor, mapDrinkLensSelection, mapPlaceContext } from "@/lib/pubMap";
+import { readMapSearchView } from "@/lib/mapSearchView";
 import { usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { useNamedBeerLens } from "@/components/map/pubmap/useNamedBeerLens";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
@@ -59,7 +60,24 @@ export function useMapPriceInputs(
   }, seed.drinkMaxPence, cityId);
   const [experienceLens, setExperienceLens] =
     useState<MapExperienceLensValue>("all");
-  const namedPintsAvailable = isLondon && experienceLens === "all";
+  const [mapViewport, setMapViewport] = useState<MapViewportSnapshot>(() =>
+    openingViewport
+      ? withCityCameraAttitude(openingViewport, city.mapView)
+      : locationFirstMapView,
+  );
+  const [areaFocus, setAreaFocus, awaitingFirstFocus] = useCityMapFocus(cityId);
+  // The settled view's own edges, published by the canvas on every moveend. The
+  // centre alone cannot answer what the view is OVER, which is what a place
+  // name claims (see areaClaimedByViewport). Null until the map first settles,
+  // and a map that has not settled claims no place.
+  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
+  const placeContext = mapPlaceContext({
+    placeArrivalName: session.arrival.placeName, nationalBrowse: session.ukNationalBrowse,
+    center: mapViewport.center, city, viewportSettled: mapBounds !== null,
+  });
+  // A London drink lens suspends local pins. Use it only for a London price question.
+  const namedPintsAvailable = isLondon && experienceLens === "all" &&
+    (!placeContext.baseLedChrome || readMapSearchView(storedFilters.query).priceCity === "london");
   const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters, namedPintsAvailable);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
@@ -142,17 +160,6 @@ export function useMapPriceInputs(
       cancelled = true;
     };
   }, [spoonsValueOn]);
-  const [mapViewport, setMapViewport] = useState<MapViewportSnapshot>(() =>
-    openingViewport
-      ? withCityCameraAttitude(openingViewport, city.mapView)
-      : locationFirstMapView,
-  );
-  const [areaFocus, setAreaFocus, awaitingFirstFocus] = useCityMapFocus(cityId);
-  // The settled view's own edges, published by the canvas on every moveend. The
-  // centre alone cannot answer what the view is OVER, which is what a place
-  // name claims (see areaClaimedByViewport). Null until the map first settles,
-  // and a map that has not settled claims no place.
-  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
   const [settledMapBoundsCityId, setSettledMapBoundsCityId] =
     useState<CityId | null>(null);
   // Layer choices restore with the session: a returning visit keeps the Tube/
@@ -380,7 +387,7 @@ export function useMapPriceInputs(
     storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,
     lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, spoonsValueOn, setSpoonsValueOn,
     setSpoonsValueRead, spoonsValueLens, spoonsValueLane, experienceLens, setExperienceLens, mapViewport,
-    setMapViewport, areaFocus, setAreaFocus, awaitingFirstFocus, mapBounds, setMapBounds,
+    placeContext, setMapViewport, areaFocus, setAreaFocus, awaitingFirstFocus, mapBounds, setMapBounds,
     settledMapBoundsCityId, setSettledMapBoundsCityId, poiHidden, setPoiHidden, venueKindVisibility,
     setVenueKindVisibility, nearbyMapResult, setNearbyMapResult, nearbyRequestToken, setNearbyRequestToken,
     nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint, pinFavoritePint,

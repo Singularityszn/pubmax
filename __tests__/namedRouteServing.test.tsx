@@ -10,6 +10,18 @@ import type { Venue, VenuePrice } from "@/lib/venues";
 const fixture = vi.hoisted(() => ({ venues: [] as Venue[] }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/venueDataset", () => ({ loadGroupedVenues: async () => fixture.venues }));
+vi.mock("@/lib/venueIndex", () => ({
+  readCityVenueIndex: async () => new Map(fixture.venues.map(({ id, prices }) => {
+    const row = prices[0]!;
+    return [id, { slimVenue: {
+      cheapestPrice: row.price_gbp,
+      cheapestPint: row.pint_name,
+      measure: row.measure,
+      priceSource: row.pub_url,
+      priceObservedAt: row.scraped_at_values,
+    } }];
+  })),
+}));
 vi.mock("next/dynamic", async () => ({ default: (await import("next/dist/shared/lib/app-dynamic")).default }));
 
 import NamedRoutePage from "@/app/routes/[slug]/page";
@@ -85,6 +97,7 @@ it("keeps bottle stops on the mounted route and omits both from every selected-p
     expect(line.textContent).not.toContain("£5.00");
     const map = host.querySelector<HTMLAnchorElement>('a[aria-label="Plan the Victorian Soho crawl on the map"]')!;
     expect(new URL(map.href).searchParams.get("pubs")?.split(",")).toEqual(ids);
+    expect(new URL(map.href).searchParams.get("plan")).toBe("1");
     expect(Array.from(stops, (stop) => stop.querySelector("a")?.getAttribute("href"))).toEqual(ids.map((id) => `/pubs/${id}#ledger`));
     const more = receipt.querySelector<HTMLButtonElement>('button[aria-label="One more person"]')!;
     await act(async () => more.click());

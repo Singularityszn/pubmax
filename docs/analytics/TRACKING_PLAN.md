@@ -146,7 +146,13 @@ and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
 The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
-on **Plan a night** on a borough or station guide. The page path tells them apart.
+on **Plan a night** on an area, borough or station guide. The page path tells them apart.
+
+The `pub_meet_clicked` event counts a tap on **Meet here tonight** on a pub page. It counts
+every tap, including one that goes to sign-in and one that the listed hours refuse. It carries no
+properties. Compare it with `pub_plan_clicked` on pub pages. A link that left from that sheet is
+`content_shared` with `surface = 'meet_here'`. The sheet also sends `plan_invite_link_copied` or
+`plan_invite_sent`, as every invite sheet does.
 
 Pub pages count five link actions separately. Each event has no custom properties.
 
@@ -455,6 +461,8 @@ vocabularies. The column here is the question the event exists to answer.
 | Event | Answers |
 |---|---|
 | `plan_generated` | A route came back, and whether the planner was a guest or signed in. |
+| `plan_step` | Which step did the composer reach? Count `generate` and `manual` as deliberate actions. Keep automatic `handoff_generate` separate. `generation_blocked`, `anchor_conflict`, `no_matches` and `generation_failed` distinguish local refusal, an incompatible starting pub, an empty result and a failed request. |
+| `plan_step` at save | Count `save` once per submit and `save_resumed` separately on return. Compare with `plan_sign_in_shown`, inline `sign_in_closed` or `sign_in_failed`, validation `save_blocked`, `save_failed` and `plan_saved`. Failure can follow creation if the details could not be saved. A missing return is inconclusive. |
 | `plan_started` | A generation request produced a route the reader can review, and whether the planner was a guest or signed in. |
 | `plan_one_tap` | An empty-field action on `/plan` requested generation for a remembered area, located area or the starter, or could not select an area from location. It does not confirm generation success. |
 | `stop_added` | An edit added a pub on the map or increased the number of distinct pubs in the planner. Count one action per edit. Blank slots, swaps and reordering do not count. |
@@ -503,7 +511,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_invite_link_copied` | The link was copied. |
 | `plan_invite_link_rotated` | The link was rotated. |
 | `invite_page_viewed` | The public invite page was seen, and whether it already had replies. |
-| `invite_rsvp_submitted` | Somebody replied, whether it changed an earlier reply, and whether they used a first name or an account. |
+| `invite_rsvp_submitted` | Someone submitted Going or Maybe. Includes updates and distinguishes a first name from an account. Declines are excluded. |
 | `invite_map_opened` | The invite sent somebody to the Map. |
 | `open_crawl_opened` | A host opened a locked plan up to strangers. |
 | `crew_join_requested` | Somebody requested a crawl place from a public preview or a preview with a host handle, including an unlisted share. |

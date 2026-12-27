@@ -54,6 +54,9 @@ export function noteTypedWork(kind: TypedWork, holds: boolean, stored = false): 
   else typed.delete(kind);
 }
 
+/** An open form holds something typed. */
+export const holdsTypedWork = (kind: TypedWork): boolean => typed.has(kind);
+
 /** An open form holds something typed that the tab's storage cannot show. */
 export function holdsUnstoredWork(session: TabStorage | null, kind: TypedWork): boolean {
   const work = typed.get(kind);

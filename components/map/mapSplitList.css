@@ -74,6 +74,12 @@
     order: -2;
   }
 
+  /* A flex column does not collapse margins: the panel's own top margin keeps
+     the gap under the tabs, as in the side drawer (globals.css). */
+  .appShell:has(> .mapSplitList).detail-open .venueInspector > .venueTabs {
+    margin-bottom: 0;
+  }
+
   .appShell:has(> .mapSplitList).detail-open .venueInspector > .venueActionCard {
     order: -1;
     border-bottom: 0;

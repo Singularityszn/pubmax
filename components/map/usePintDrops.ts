@@ -9,6 +9,7 @@ import { barTabPath, profilePath } from "@/lib/appLink";
 import { readActiveRoundCode } from "@/lib/activeRound";
 import { getAnonId } from "@/lib/anonId";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { guestKeepsOpenForm } from "@/lib/deviceAccountIdentity";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
@@ -553,12 +554,13 @@ export function usePintDrops(
   }, [setDropMsg, leaveForm]);
 
   // A different account does not inherit an unsent draft: its text, price and
-  // photos belong to the account that typed and picked them. Deferred out of
-  // the effect body (react-hooks/set-state-in-effect).
+  // photos belong to the account that typed and picked them. A guest who proved
+  // to be the account keeps theirs. Deferred out of the effect body.
   const composerAccount = useRef(accountRevision);
   useEffect(() => {
     if (composerAccount.current === accountRevision) return;
     composerAccount.current = accountRevision;
+    if (guestKeepsOpenForm(accountRevision)) return;
     void Promise.resolve().then(() => resetComposer());
   }, [accountRevision, resetComposer]);
 

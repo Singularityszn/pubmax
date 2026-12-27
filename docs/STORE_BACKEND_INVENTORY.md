@@ -84,6 +84,7 @@ when updating this inventory.
 | profileCoverPhotoStore | factory-eligible, policy-heavy | Cover rotation, media generations, and moderation policy. |
 | profileStore | factory-ready | Public profile projection and account-owned profile rows. |
 | pubPalStore | legacy-exception | Multiple inline Supabase configuration checks around private Pub Pal state. |
+| pubCostsStore | factory-ready | A pub's confirmed supplier costs, the drink each belongs to and its draught waste (0332). |
 | pubRewardsStore | factory-ready | Visits a pub confirmed, its rewards and short-lived guest codes (0327). |
 | pubPalToolTurnStore | factory-ready | Ephemeral ElevenLabs tool-turn correlation rows (service role only). |
 | pushTokenStore | factory-ready | Device push registration rows. |
@@ -297,7 +298,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
 The current branch has `createDualBackendStore` in
 `billCheckStore`, `diaryStore`,
 `harvestOverlayStore`, `kitchenReportsStore`, `leagueStore`, `occupancyStore`, `operatorFactsStore`, `priceTrustEventStore`,
-`pubPalToolTurnStore`, `pubRewardsStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
+`pubCostsStore`, `pubPalToolTurnStore`, `pubRewardsStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
 `walkRouteStore` and `wantedStore`. This inventory records that current state; it does not require
 other stores to migrate.
 

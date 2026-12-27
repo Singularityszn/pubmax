@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { resolveChaosCardParams } from "@/lib/chaosCardParams";
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   const title = clampOgText(searchParams.get("title"), 64, "A London crawl");
   const { score, grade, oneLiner } = resolveChaosCardParams(searchParams);
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

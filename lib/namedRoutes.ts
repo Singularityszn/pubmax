@@ -1,4 +1,4 @@
-// Named route pages (SEO audit #2126, findings 15, 16 and 26). Four curated
+// Named route pages (SEO audit #2126, findings 15, 16 and 26). Selected curated
 // crawls get a page of their own under /routes/{slug}: the ordered stops, each
 // stop's cheapest listed pint with its publisher and read day, and the walk
 // between stops. /crawls/{slug} stays the namespace for user Crawl Stories.
@@ -14,7 +14,8 @@ import type { Route } from "next";
 
 import { curatedCrawlById, curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { haversineKm } from "@/lib/haversine";
-import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
+import { listedVenuePintEvidence, type ComparablePintVenue } from "@/lib/comparableVenuePint";
+import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { WALK_KMH } from "@/lib/routeLegs";
 import type { Venue } from "@/lib/venues";
@@ -24,6 +25,9 @@ export const NAMED_ROUTES = [
   { slug: "camden-market", crawlId: "camden-market-crawl" },
   { slug: "borough-market", crawlId: "borough-market-crawl" },
   { slug: "fleet-street", crawlId: "fleet-street-writers" },
+  { slug: "bloomsbury-literary", crawlId: "bloomsbury-literary" },
+  { slug: "wapping-riverside", crawlId: "riverside-heritage" },
+  { slug: "westminster-whitehall", crawlId: "westminster-civic" },
 ] as const;
 
 export type NamedRouteSlug = (typeof NAMED_ROUTES)[number]["slug"];
@@ -78,25 +82,28 @@ export type NamedRoute = {
   mapHref: Route;
 };
 
-function stopPint(venue: Venue): NamedRouteStop["pint"] {
-  const price = venue.cheapestPrice;
-  if (typeof price !== "number" || !Number.isFinite(price)) return null;
-  // The name, source and day all come from the one row that carries the figure.
-  const evidence = legacyCheapestPriceEvidence(venue.prices, price);
-  if (comparablePint({
-    cheapestPrice: price,
+function stopPint(venue: Venue, listing: ComparablePintVenue | undefined): NamedRouteStop["pint"] {
+  if (!listing) return null;
+  const evidence = listedVenuePintEvidence(listing, venue);
+  const price = comparablePint({
+    cheapestPrice: listing.cheapestPrice,
     ...evidence,
-    anchorLabel: venue.anchorLabel,
-  }) === null) return null;
+    anchorLabel: listing.anchorLabel,
+  });
+  if (price === null) return null;
   return {
     priceGbp: price,
     drinkName: evidence.cheapestPint?.trim() || "Pint",
     source: evidence.priceSource ?? null,
-    readDay: legacyCheapestPriceReadDay(venue.prices, price),
+    readDay: priceRowReadDay({ scraped_at_values: evidence.priceObservedAt }),
   };
 }
 
-export function buildNamedRoute(slug: NamedRouteSlug, venues: readonly Venue[]): NamedRoute | null {
+export function buildNamedRoute(
+  slug: NamedRouteSlug,
+  venues: readonly Venue[],
+  listings?: ReadonlyMap<string, { slimVenue: ComparablePintVenue }>,
+): NamedRoute | null {
   const crawl = namedRouteCrawl(slug);
   if (!crawl) return null;
   const byId = new Map(venues.map((venue) => [venue.id, venue]));
@@ -122,7 +129,7 @@ export function buildNamedRoute(slug: NamedRouteSlug, venues: readonly Venue[]):
       name: venue.name,
       address: venue.address,
       area: venue.locality?.trim() || venue.primaryBorough,
-      pint: stopPint(venue),
+      pint: stopPint(venue, listings ? listings.get(venueId)?.slimVenue : venue),
       legKm,
     });
     previous = venue;
@@ -133,7 +140,7 @@ export function buildNamedRoute(slug: NamedRouteSlug, venues: readonly Venue[]):
     stops,
     missingVenueIds,
     totalKm: missingVenueIds.length === 0 && stops.length > 1 ? totalKm : null,
-    mapHref: curatedCrawlMapHref(crawl),
+    mapHref: `${curatedCrawlMapHref(crawl)}&plan=1` as Route,
   };
 }
 
@@ -145,7 +152,7 @@ export function namedRouteTitle(crawl: CuratedCrawl): string {
 /** The meta description. The caller passes the blurb through its dash rule. */
 export function namedRouteDescription(crawl: CuratedCrawl, blurb: string = crawl.blurb): string {
   const stops = crawl.venueIds.length;
-  return `${stops} pubs in order, with each pub's cheapest listed pint. ${blurb}`
+  return `${stops} pubs in order, with listed pint prices where available. ${blurb}`
     .replace(/\s+/g, " ")
     .trim();
 }

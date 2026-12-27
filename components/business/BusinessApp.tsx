@@ -2,14 +2,14 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SignInScene from "@/components/auth/SignInScene";
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
+import BusinessSections, { preloadBusinessSection } from "@/components/business/BusinessSections";
 import BusinessTalk from "@/components/business/BusinessTalk";
-import BusinessToday from "@/components/business/BusinessToday";
 import BusinessWelcome from "@/components/business/BusinessWelcome";
 import ClaimPub from "@/components/business/ClaimPub";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
@@ -73,6 +73,7 @@ function MyPubs() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [scanned] = useState(scannedCode);
+  useEffect(preloadBusinessSection, []);
 
   if (!data) {
     return failed ? (
@@ -112,10 +113,9 @@ function MyPubs() {
   }
   return (
     <>
-      <BusinessToday key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
+      <BusinessSections key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
       <footer className="businessFoot">
         {waiting.length > 0 ? <p>We’re still checking {waitingLine}.</p> : null}
-        <Link className="businessLink" href={`/pubs/${pub.venueId}`} target="_blank">See your page</Link>
         {addPub}
       </footer>
     </>

@@ -837,16 +837,16 @@ function SocialPageAccountState({
   const feedHeading = initialState.tab === "posts" ? (
     <header className="socialFeedHeading srOnly">
       <h2>{initialState.feed === "following" ? "Your lot, lately" : initialState.feed === "nearby" ? "Around your patch" : "Across the pub tables"}</h2>
-      <p>{initialState.feed === "following" ? "Posts from people you follow. Newest first." : initialState.feed === "nearby" ? "Public posts tagged in this area. Newest first." : activeTag ? `Public posts tagged #${activeTag}. Newest first.` : "Public posts from across town. Newest first."}</p>
+      <p>{initialState.feed === "following" ? "People you follow and people who follow you. Newest first." : initialState.feed === "nearby" ? "Public posts tagged in this area. Newest first." : activeTag ? `Public posts tagged #${activeTag}. Newest first.` : "Public posts from across town. Newest first."}</p>
     </header>
   ) : null;
   const emptyFeedState = initialState.tab !== "posts" ? null : initialState.feed === "following" ? (
     <EmptyState title="Quiet round your lot" action={<Link prefetch={false} href="/social?feed=discover">See posts across town</Link>}>
-      Follow a mate and their posts land here.
+      Posts from people you follow and your followers appear here.
     </EmptyState>
   ) : (
     <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : initialState.feed === "nearby" ? "Nobody has posted from here yet" : "No public posts yet"}
-      action={<Link prefetch={false} href="/social">Back to Following</Link>}>
+      action={<Link prefetch={false} href="/social">Back to your circle</Link>}>
       {initialState.feed === "nearby" ? "Try the next area along, or post the first one." : null}
     </EmptyState>
   );
@@ -870,7 +870,7 @@ function SocialPageAccountState({
           as="section"
           title={!isPosts ? "Pubs and pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead ticketRef={setTicketTarget} compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1062,6 +1062,7 @@ function SocialPageAccountState({
 
           </div>
           <aside id="social-friends" className="socialControlRail" aria-label={`${surfaceName} views`}>
+            {showPostsControls && isPosts ? <div ref={setTicketTarget} className="socialFirstStop" /> : null}
             {checkingTools ? (
               <SampleSkeleton className="socialViewerCards" label="Loading your Social tools">
                 <PubRankingPlaceholder />

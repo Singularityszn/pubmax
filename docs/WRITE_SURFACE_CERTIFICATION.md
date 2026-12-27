@@ -30,7 +30,12 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/account`
 - `DELETE app/api/admin/session`
 - `DELETE app/api/auth/session`
+- `DELETE app/api/business/costs`
+- `PATCH app/api/business/costs`
+- `POST app/api/business/costs`
+- `POST app/api/business/costs/read`
 - `POST app/api/business/code`
+- `DELETE app/api/business/nights`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -931,6 +936,22 @@ Successful sends return `201` with `sent` and `failed` handles.
 If every attempted delivery fails, the route returns `503 UNAVAILABLE`.
 Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
+### `app/api/business/nights` - a pub ends its own quiz, match or deal
+
+- **Route / method:** `DELETE app/api/business/nights` takes `{ venueId, id, reason }`.
+  `GET` reads what the pub sent and where each stands.
+- **What it writes:** the same decline a moderator makes
+  (`decide_operator_proposal`), so a published fact is withdrawn in the same
+  transaction and leaves every reader at once. The note keeps the pub's reason
+  as `pub:` and a key from the closed list in `lib/businessNights.ts`. It never
+  accepts, publishes or edits anything.
+- **Validation:** only an event or an offer that is waiting or showing, stored
+  under one of this pub's ids. A reason must fit the kind. Another pub's row, a
+  price correction, a closed row and an unknown id get the same 404.
+- **Rate limit (boundary):** `isLimited` per account, 20 a minute.
+- **Auth stance:** the account comes from the session. The operator check is
+  `isVerifiedOperator` through `operatedPub`.
+
 ### `app/api/pub-rewards`, `app/api/business/code` and `app/api/business/rewards` - visits a pub confirms
 
 - **Routes / methods:** `POST app/api/pub-rewards` makes the caller a code for
@@ -949,6 +970,30 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session and never from the body.
   The operator check is `isVerifiedOperator`. The operator's answer carries a
   total and never says who the guest is.
+
+### `app/api/business/costs` and `app/api/business/costs/read` - what a pub pays for its drinks
+
+- **Routes / methods:** `POST app/api/business/costs/read` reads one photo of
+  a supplier invoice and answers proposed lines. `POST app/api/business/costs`
+  saves the lines the operator confirmed. `PATCH` links a drink to a cost, or
+  sets the draught waste or the spirit measure. `DELETE` removes one line.
+- **What they write:** the read writes nothing and keeps no photo. The other
+  three write one pub's private cost rows (0332). Each row records the
+  operator account that wrote it and names no other person. A pub reads a row
+  only while that account is one of its verified operators
+  (`lib/pubRows.server.ts`). The rows an account wrote leave with that
+  account (ON DELETE CASCADE). No cost reaches the map, a public page, an
+  export, analytics or another pub.
+- **Validation:** `lib/pubCosts.ts` owns the limits. `cleanCostLine` refuses a
+  line with a missing part or a pack `lib/packMaths.ts` cannot read, and one
+  bad line refuses the whole save. A link must name a cost the pub confirmed
+  and a drink on its list. A pub holds at most 3,000 lines and 500 links.
+- **Rate limit (boundary):** `isLimited` per account: 30 changes a minute, and
+  6 reads a minute plus 20 an hour, both read limits failing CLOSED. The paid
+  ceiling, lane `invoice-read`, is spent last.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, for a real pub and
+  for an id that names nothing.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 
