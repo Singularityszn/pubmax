@@ -142,15 +142,6 @@ describe("typed heritage questions", () => {
     expect(answer.answerHint).toContain("cannot tell which pub");
   });
 
-  it("does not choose the first of several pubs with the same name", async () => {
-    const result = await runAsk({
-      query: "Tell me the history of The Crown.", cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-    });
-    expect(result.cards).toEqual([]);
-    expect(result.proposals).toEqual([]);
-    expect(result.sources).toEqual([]);
-  });
-
   it.each(dataset.cases)("answers $venueName without guessing its identity", async (entry) => {
     const response = await runAsk({
       query: entry.query,

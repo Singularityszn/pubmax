@@ -21,10 +21,10 @@ vi.mock("@/lib/authServer", async (importOriginal) => ({
 
 import { GET as GET_FOLLOWED } from "@/app/api/saved-pubs/list-follows/route";
 import { GET, POST } from "@/app/api/saved-pubs/route";
-import { followStore } from "@/lib/followStore";
+import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { profileStore, type ProfileRecord } from "@/lib/profileStore";
-import { __resetMemorySavedPubs, savedListFollowsStore } from "@/lib/savedPubsStore";
+import { __resetMemoryProfiles, profileStore, type ProfileRecord } from "@/lib/profileStore";
+import { __resetMemorySavedListFollows, __resetMemorySavedPubs, savedListFollowsStore } from "@/lib/savedPubsStore";
 import * as venueIndex from "@/lib/venueIndex";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { defined } from "@/__tests__/helpers/defined";
@@ -68,11 +68,55 @@ function post(body: unknown, headers?: Record<string, string>): Promise<Response
 beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  __resetMemoryFollows();
+  __resetMemoryProfiles();
+  __resetMemorySavedListFollows();
   __resetMemorySavedPubs();
   __resetPintDrops();
 });
 
 describe("a private account's lists", () => {
+  it("checks each private list owner against the verified viewer in a mixed batch", async () => {
+    const profiles = profileStore();
+    const follows = followStore();
+    for (const owner of ["outgoing", "incoming", "mutual", "othermate", "mylist", "openlist"]) {
+      await profiles.createOwned(owner, `user-${owner}`);
+      if (owner !== "openlist") await profiles.update(owner, { visibility: "private" });
+      await savedListFollowsStore().followList("mixedreader", owner, "Date Night");
+    }
+    await follows.follow("mylist", "outgoing");
+    await follows.follow("incoming", "mylist");
+    for (const mate of ["mutual", "othermate"]) {
+      await follows.follow("mylist", mate);
+      await follows.follow(mate, "mylist");
+    }
+    const read = async (user?: string) => {
+      const request = new Request(`${URL_BASE}/list-follows?follower=mixedreader&viewer=mylist`, {
+        headers: user ? { "x-test-user": user } : {},
+      });
+      const { followedLists } = await (await GET_FOLLOWED(request)).json();
+      return followedLists.map((list: { ownerHandle: string }) => list.ownerHandle).sort();
+    };
+    expect(await read()).toEqual(["openlist"]);
+    const visible = ["mutual", "mylist", "openlist", "othermate"];
+    expect(await read("user-mylist")).toEqual(visible);
+    const readEdges = follows.edgesWith.bind(follows);
+    const edges = vi.spyOn(follows, "edgesWith");
+    try {
+      edges.mockRejectedValueOnce(new Error("temporary failure"));
+      expect(await read("user-mylist")).toEqual(visible);
+      edges.mockImplementation((viewer, handles) => handles.includes("mutual")
+        ? Promise.reject(new Error("one owner unavailable"))
+        : readEdges(viewer, handles));
+      expect(await read("user-mylist")).toEqual(["mylist", "openlist", "othermate"]);
+      edges.mockClear().mockRejectedValue(new Error("down"));
+      expect(await read("user-mylist")).toEqual(["mylist", "openlist"]);
+      expect(edges.mock.calls.length).toBeLessThanOrEqual(3);
+    } finally {
+      edges.mockRestore();
+    }
+  });
+
   it("answers the owner and a mate, and refuses everybody else", async () => {
     await post({ handle: "quietkev", venueId: REAL_VENUE_ID, listType: "Want to Visit", note: "Back room" });
     await savedListFollowsStore().followList("reader", "quietkev", "Want to Visit");

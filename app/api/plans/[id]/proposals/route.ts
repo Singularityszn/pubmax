@@ -29,7 +29,8 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     if (!saved.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (saved.plan) past = pastClosedStops(saved.plan);
   }
-  const stops = await canonicalPlanRoute(body.stops, past);
+  const stops = await canonicalPlanRoute(body.stops, past).catch(() => "unavailable" as const);
+  if (stops === "unavailable") return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const closedLine = stops ? null : closedStopLine(body.stops, past);
   if (closedLine) return publicApiError(closedLine, "PLAN_ROUTE_INVALID", 400);
   const submitted = Array.isArray(body.stops) ? body.stops : [];

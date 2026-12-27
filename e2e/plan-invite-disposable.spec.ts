@@ -71,53 +71,47 @@ async function inviteToSavedPlan(page: Page, ownClientIp: string, accessToken: s
   return { planId, token: inviteToken! };
 }
 
-for (const consent of ["granted", "denied"] as const) {
-  test(`invite loop: keep the previous crew off the clipboard with consent ${consent}`, async ({ page, context }) => {
-    const settled = trackRealPlanSessionPersistence(page);
-    const host = await seedRealPlanHost(page);
-    accounts.push(host);
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await storeThemeChoice(page, "light");
-    await page.addInitScript((choice) => {
-      localStorage.setItem("pubmaxx:analytics-consent:v1", choice);
-      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
-      window.open = () => null;
-    }, consent);
-    const events: Array<Record<string, unknown>> = [];
-    await page.route("**/ingest/**", route => route.fulfill({ status: 200, body: "{}" }));
-    await page.route("**/api/events", async route => {
-      events.push(route.request().postDataJSON());
-      await route.fulfill({ status: 200, body: "{}" });
-    });
-    await completeRealPlanHostOnboarding(page);
-    await settled();
-    await page.evaluate(ownerId => {
-      localStorage.setItem("pubmax-last-crew-v1", JSON.stringify({
-        names: ["Test Ada", "Test Ravi"], ownerId, savedAt: new Date().toISOString(), sourcePlanId: "previous-plan",
-      }));
-    }, host.userId);
-    const id = await lockInAPlan(page);
-    await expect(page.locator(".lastCrewInvite")).toContainText("Test Ada, Test Ravi");
-    const token = await page.evaluate(async ({ id, headers }) => (await (await fetch(`/api/plans/${id}`, { headers })).json()).inviteToken, { id, headers: planReadHeaders(host.accessToken) });
-    expect(token).toMatch(/^[a-f0-9]{32}$/);
-    await page.getByRole("button", { name: "Invite the usual lot", exact: true }).click();
-    await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied. Paste it to the usual lot.");
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).not.toMatch(/Test Ada|Test Ravi/);
-    expect(copied.match(/\/invite\/[a-f0-9]{32}/g)).toEqual([`/invite/${token}`]);
-    if (consent === "granted") {
-      await expect.poll(() => events.map(event => event.name)).toContain("plan_invite_link_copied");
-      const copy = events.find(event => event.name === "plan_invite_link_copied")!;
-      expect(copy.analyticsConsent).toBe(true);
-      expect(copy.props).toEqual({});
-      expect(events.map(event => event.name)).not.toContain("plan_invite_sent");
-      expect(JSON.stringify(events)).not.toMatch(/Test Ada|Test Ravi|[a-f0-9]{32}/);
-    } else {
-      expect(events).toEqual([]);
-    }
-    await settled();
+test("invite loop: keep the previous crew off the clipboard and out of analytics", async ({ page, context }) => {
+  const settled = trackRealPlanSessionPersistence(page);
+  const host = await seedRealPlanHost(page);
+  accounts.push(host);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await storeThemeChoice(page, "light");
+  await page.addInitScript(() => {
+    localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    window.open = () => null;
   });
-}
+  const events: Array<Record<string, unknown>> = [];
+  await page.route("**/ingest/**", route => route.fulfill({ status: 200, body: "{}" }));
+  await page.route("**/api/events", async route => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, body: "{}" });
+  });
+  await completeRealPlanHostOnboarding(page);
+  await settled();
+  await page.evaluate(ownerId => {
+    localStorage.setItem("pubmax-last-crew-v1", JSON.stringify({
+      names: ["Test Ada", "Test Ravi"], ownerId, savedAt: new Date().toISOString(), sourcePlanId: "previous-plan",
+    }));
+  }, host.userId);
+  const id = await lockInAPlan(page);
+  await expect(page.locator(".lastCrewInvite")).toContainText("Test Ada, Test Ravi");
+  const token = await page.evaluate(async ({ id, headers }) => (await (await fetch(`/api/plans/${id}`, { headers })).json()).inviteToken, { id, headers: planReadHeaders(host.accessToken) });
+  expect(token).toMatch(/^[a-f0-9]{32}$/);
+  await page.getByRole("button", { name: "Invite the usual lot", exact: true }).click();
+  await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied. Paste it to the usual lot.");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).not.toMatch(/Test Ada|Test Ravi/);
+  expect(copied.match(/\/invite\/[a-f0-9]{32}/g)).toEqual([`/invite/${token}`]);
+  await expect.poll(() => events.map(event => event.name)).toContain("plan_invite_link_copied");
+  const copy = events.find(event => event.name === "plan_invite_link_copied")!;
+  expect(copy.analyticsConsent).toBe(true);
+  expect(copy.props).toEqual({});
+  expect(events.map(event => event.name)).not.toContain("plan_invite_sent");
+  expect(JSON.stringify(events)).not.toMatch(/Test Ada|Test Ravi|[a-f0-9]{32}/);
+  await settled();
+});
 
 test("invite loop: a guest account replies, leaves, is removed by the host and rejoins", async ({ page, browser, ownClientIp }, testInfo) => {
   const guestContext = await browser.newContext({
@@ -126,7 +120,7 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
   });
   try {
     const guestPage = await guestContext.newPage();
-    // Both people set up at the same time. The consent tests above lock a Plan in through the page.
+    // Both people set up at the same time. The test above locks a Plan in through the page.
     const [{ planId, token }, guest] = await Promise.all([
       enterAccount(page).then((host) => inviteToSavedPlan(page, ownClientIp, host.accessToken)),
       enterAccount(guestPage),

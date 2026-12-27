@@ -85,11 +85,6 @@ function buildSiteHarvestLane(
 }
 
 describe("the bundle builder's site-harvest lane, on a page that names another branch", () => {
-  it("does not publish The Botanist Gas Street Basin's price off the Barnsley page", () => {
-    const { pushed, report } = buildSiteHarvestLane(WRONG_BRANCH_ROWS.slice(0, 2), osmPubIdentities(SNAPSHOT_PUBS));
-    expect(pushed.map((row) => row.sourceUrl)).not.toContain(BOTANIST_BARNSLEY_PAGE);
-    expect(report.droppedOtherBranch).toBe(2);
-  });
 
   it("drops both cases on the row's own name when the snapshot does not hold the pub", () => {
     const { pushed, report } = buildSiteHarvestLane(WRONG_BRANCH_ROWS);

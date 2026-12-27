@@ -5,7 +5,8 @@ import "server-only";
 // and no model takes part.
 
 import { withinPlace } from "@/lib/ask/nearestPicks";
-import { draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
+import { CHOOSE_ONE_BEER, mixedPlanBeers, planBeerPrices } from "@/lib/planBeer.server";
+import { draftBeerPubs, draftPlanArea, draftStops, palDraftIntent } from "@/lib/ask/palDraftStops.server";
 import { needsReaderPlace, READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import { rankedNote, requirementNote } from "@/lib/ask/tools";
@@ -34,17 +35,20 @@ export async function swapDraftStop(
   if (asksNearReader && !reader) return { answer: READER_PLACE_UNKNOWN, proposals: [] };
   const intent = palDraftIntent(ctx.query, Boolean(reader));
   const requirements = venueRequirementsInText(ctx.query);
-  const context = await requirementContext(requirements, ctx, ctx.query);
+  if (mixedPlanBeers(requirements)) return { answer: CHOOSE_ONE_BEER, proposals: [] };
+  const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
+  const context = await requirementContext(requirements, ctx, ctx.query, named);
   const proofs = new Map<string, RequirementProof[]>();
   const taken = new Set([...stopIds, ...avoidIds]);
   const withStop = (venue: ConciergeVenue) => route.map((stop, index) => (index === stopIndex ? venue : stop));
-  const candidates = venues.filter((venue) => {
+  const matches = venues.filter((venue) => {
     if (taken.has(venue.id) || isNonPublicVenue(venue) || straightLineWalkableKm(withStop(venue)) === null) return false;
     if (reader && !withinPlace(reader, venue)) return false;
     const proof = requirementProofs(venue, requirements, context);
     if (proof) proofs.set(venue.id, proof);
     return proof !== null;
   });
+  const candidates = draftBeerPubs(matches, named, ctx.query, ctx.cityId);
   const noteFor = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }) => requirements.length
     ? requirementNote(row, requirements, proofs.get(row.venue.id) ?? [], context.now)
     : rankedNote(row);
@@ -58,9 +62,9 @@ export async function swapDraftStop(
   const swapped: AskDraftRoute = {
     stopIds: next.map((venue) => venue.id),
     stopNames: next.map((venue) => venue.name),
-    ...draftPlanArea(ctx.query, ctx.cityId, next),
+    ...draftPlanArea(ctx.query, ctx.cityId, next, named),
     // Only the new stop has a new reason. The browser keeps the notes of the others.
-    stops: await draftStops(next.map((venue) => ({ venue, note: venue === pick.venue ? noteFor(pick) : "" })), ctx),
+    stops: await draftStops(next.map((venue) => ({ venue, note: venue === pick.venue ? noteFor(pick) : "" })), ctx, named),
   };
   return {
     answer: `Swapped ${out.name} for ${pick.venue.name}. The other stops stay the same.`,

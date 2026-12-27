@@ -101,6 +101,25 @@ describe("Map search current-city priority", () => {
     expect(onSelectVenue.mock.calls).toEqual([["chosen"]]);
   });
 
+  it("opens a uniquely named town before a pub that only contains its name", async () => {
+    const onSelectPlace = vi.fn();
+    const onSelectVenue = vi.fn();
+    container = document.body.appendChild(document.createElement("div"));
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "overlay", cityId: "london", query: "Dublin", onQueryChange: vi.fn(),
+        venues: [{ ...londonVenue(), name: "The Dublin Castle" }], localities: [],
+        places: [{ name: "Dublin", context: "Ireland", search: "dublin", kind: "place", lat: 53.34, lng: -6.26 }],
+        userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search", onSelectVenue, onSelectPlace, onFlyToArea: vi.fn(),
+      }));
+    });
+    expect(container.querySelector('[role="option"]')?.textContent).toContain("Ireland");
+    act(() => container.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ name: "Dublin" }));
+    expect(onSelectVenue).not.toHaveBeenCalled();
+  });
+
   it("opens the new pub when Enter arrives before its suggestions", async () => {
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: [], venues: [] });
     const onSelectVenue = vi.fn();

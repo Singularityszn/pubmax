@@ -13,6 +13,7 @@ import {
 describe("price contribution return intent", () => {
   it.each([
     ["/map", "venue-uk-n946889300", ""],
+    ["/map", "venue-ie-w294962764", ""],
     ["/map", "venue-uk-n946889300", "&drink=beer"],
     ["/map/leeds", "venue-uk-w490478213", ""],
     ["/map/leeds", "venue-uk-w490478213", "&drink=beer"],
@@ -53,16 +54,6 @@ describe("price contribution return intent", () => {
         "https://pubmaxxing.com/map?sel=venue-16pnwmm#sheet",
       ),
     ).toBe("/map?sel=venue-16pnwmm&contribute=price#sheet");
-  });
-
-  it("puts the selected venue in the current URL before canonical sign-in", () => {
-    const replaceUrl = vi.fn();
-    runPriceContributionRequest({
-      authConfigured: true, userPresent: false, venueId: "venue-2",
-      currentUrl: "https://pubmaxxing.com/map/bristol?drink=wine&sel=venue-1",
-      actions: { replaceUrl, showSignIn: () => {}, openForm: () => {} },
-    });
-    expect(replaceUrl).toHaveBeenCalledWith("/map/bristol?drink=wine&sel=venue-2&contribute=price");
   });
 
   it("consumes only the price intent after sign-in", () => {

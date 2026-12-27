@@ -7,6 +7,7 @@ import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
 import { heldPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import type { SlimVenue } from "@/lib/venuesSlim";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { readVenuePintDisplays, slimBasePub } from "@/lib/venuePintDisplay.server";
 
@@ -28,6 +29,11 @@ export async function readLoggedPints(): Promise<NearPriceTrustItem[]> {
     ...pins.flatMap((pin) => (pin.status === "found" ? [pin.slimVenue] : [])),
     ...bases.flatMap((base) => (base.status === "ready" ? [slimBasePub(base.pub)] : [])),
   ];
+  return loggedPintsForVenues(venues);
+}
+
+/** The same public prices for a known set of stops, without looking up every pub with a log. */
+export async function loggedPintsForVenues(venues: readonly SlimVenue[]): Promise<NearPriceTrustItem[]> {
   const shown = await readVenuePintDisplays(venues, { heldLogs: true });
   return [...shown].flatMap(([venueId, { priceGbp, loggedAt, confirmed, fromPub }]) =>
     loggedAt ? [{

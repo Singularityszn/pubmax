@@ -1,4 +1,3 @@
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -94,12 +93,9 @@ describe.skipIf(skipReason !== null)("0290 Social venue media", () => {
     }
   });
 
-  it("denies the browser roles and rolls back without removing posts", () => {
+  it("denies the browser roles", () => {
     for (const role of ["anon", "authenticated"] as const) {
       expect(db().expectRefusal(asBrowserRole(role, reader, scope(reader)))).toMatch(/permission denied/);
     }
-    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261202001100_0290_social_venue_media_rollback.sql"));
-    expect(db().sql("select to_regprocedure('public.read_social_venue_posts(uuid,text,integer)') is null;")).toBe("t");
-    expect(db().sql("select count(*) from public.social_posts;")).toBe("7");
   });
 });

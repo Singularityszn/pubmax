@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
 import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.mjs";
@@ -57,6 +58,12 @@ export type BuildOutResponseOpts = {
    * turns a listings answer into a platform error.
    */
   loadVenueMatchIndex?: (city: OutCity) => Promise<OutVenueMatchIndex | null>;
+  /**
+   * How long the live lanes may hold up an answer the stored listings can give
+   * alone. `standsAlone` is the caller's own display rule, asked of the events
+   * the stored rows would serve. Absent means the answer waits for every lane.
+   */
+  liveDeadline?: { ms: number; standsAlone: (events: readonly WhatsOnRow[]) => boolean };
 };
 
 // The cron refreshes every map city into the durable store, and each city
@@ -281,6 +288,25 @@ function unmatchedNoticeMetadata(rows: readonly WhatsOnRow[]): {
   return { places, placeCount: placeKeys.size, sources };
 }
 
+/** The live answer, or null when the deadline passed first. A lapsed read runs on. */
+async function withinLiveDeadline<T>(live: Promise<T>, remainingMs: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lapse = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, Math.max(0, remainingMs), null);
+  });
+  const answer = await Promise.race([live, lapse]).finally(() => clearTimeout(timer));
+  if (answer === null) {
+    try {
+      // The platform can freeze the function once the page is sent. The read
+      // must finish to fill the provider's memo for the next reader.
+      after(live);
+    } catch {
+      /* No request scope to hang it on; the read above still runs. */
+    }
+  }
+  return answer;
+}
+
 export async function buildOutResponse(
   query: OutQuery,
   opts: BuildOutResponseOpts = {},
@@ -308,9 +334,13 @@ export async function buildOutResponse(
   // another: two slow upstreams cost more than the function's whole budget and
   // the reader gets a platform error instead of the honest degraded body this
   // status design exists to produce.
-  const [served, ...settled] = await Promise.all([
-    readBaseline(),
-    ...liveProviders.map(
+  const startedAt = Date.now();
+  const stored = readBaseline();
+  const venueIndex = (async () => loadVenueMatchIndex(city as CityId))();
+  // The match awaits this after the reads settle, and handles a failure there.
+  venueIndex.catch(() => {});
+  const live = Promise.all(
+    liveProviders.map(
       async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[] }> => {
         if (!provider.isConfigured()) {
           return {
@@ -343,7 +373,83 @@ export async function buildOutResponse(
         }
       },
     ),
-  ]);
+  );
+
+  let liveSettled = false;
+  const markSettled = () => { liveSettled = true; };
+  live.then(markSettled, markSettled);
+
+  /** Every step from the fold to the events a reader is served. */
+  const prepare = async (storedRows: readonly WhatsOnRow[], liveRows: readonly WhatsOnRow[]) => {
+    const liveRowKeys = new Set(liveRows.map(dedupeKey));
+    const folded = dedupeRows(foldBySourceId([...storedRows, ...liveRows]));
+    const inWindow = filterNotPast(folded, now).filter((row) =>
+      rowOverlapsWindow(row, window, query.day) &&
+      (query.audience !== "vibes" || isVibesListingForTonight(row)),
+    );
+
+    // Match after the window filter and before the cap. An unlocated pub needs
+    // the city index before we can admit its listing.
+    let venueMatch: OutVenueMatchStatus = "ready";
+    let matchError: string | undefined;
+    let matchedAtRequest = 0;
+    let placed = inWindow;
+    let verifiedVenueIds: ReadonlySet<string> = new Set();
+    try {
+      const index = await venueIndex;
+      if (index) {
+        verifiedVenueIds = index.venueIds;
+        const attached = attachOutVenues(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row)));
+        placed = attachPintBefore(attached.rows, index.pricedPubs);
+        matchedAtRequest = attached.matchedAtRequest;
+      } else {
+        venueMatch = "unavailable";
+      }
+    } catch (err) {
+      venueMatch = "unavailable";
+      matchError = err instanceof Error ? err.message : "venue index unreadable";
+    }
+
+    const locationUnverified = venueMatch === "unavailable" && placed.some((row) =>
+      row.lat === undefined && row.lng === undefined &&
+      canonicalOutVenueId(row.venueId) !== null &&
+      !eventIsInCity(row, city, verifiedVenueIds),
+    );
+    const matchedRows = placed.filter((row) => eventIsInCity(row, city, verifiedVenueIds));
+    const events = matchedRows
+      .map(fillEventArea)
+      .sort(
+        (left, right) =>
+          compareListingStartState(left, right, now) ||
+          (left.startsAt ?? left.startsDate ?? "").localeCompare(
+            right.startsAt ?? right.startsDate ?? "",
+          ) || left.id.localeCompare(right.id),
+      )
+      .slice(0, MAX_OUT_EVENTS);
+    return {
+      folded: folded.length,
+      inWindow: inWindow.length,
+      geographyExcluded: placed.length - matchedRows.length,
+      matchedAtRequest,
+      unmatched: matchedRows.filter((row) => canonicalOutVenueId(row.venueId) === null).length,
+      venueMatch,
+      matchError,
+      locationUnverified,
+      matchedRows,
+      events,
+    };
+  };
+
+  const served = await stored;
+  const deadline = opts.liveDeadline;
+  const alone =
+    deadline && !liveSettled && served.readStatus === "ready" ? await prepare(served.rows, []) : null;
+  const answered =
+    deadline && alone && deadline.standsAlone(alone.events)
+      ? await withinLiveDeadline(live, startedAt + deadline.ms - Date.now())
+      : await live;
+  // A lane nobody waited for has not failed, so it is not reported at all.
+  const settled = answered ?? [];
 
   const baseline = served.rows;
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
@@ -355,65 +461,18 @@ export async function buildOutResponse(
     reason = "Some listings could not be checked.";
   }
 
-  const liveRowKeys = new Set(liveRows.map(dedupeKey));
-  const folded = dedupeRows(foldBySourceId([...baseline, ...liveRows]));
-  const inWindow = filterNotPast(folded, now).filter((row) =>
-    rowOverlapsWindow(row, window, query.day) &&
-    (query.audience !== "vibes" || isVibesListingForTonight(row)),
-  );
-
-  // Match after the window filter and before the cap. An unlocated pub needs
-  // the city index before we can admit its listing.
-  let venueMatch: OutVenueMatchStatus = "ready";
-  let matchedAtRequest = 0;
-  let unmatched = inWindow.filter((row) => canonicalOutVenueId(row.venueId) === null).length;
-  let matchedRows = inWindow;
-  let verifiedVenueIds: ReadonlySet<string> = new Set();
-  try {
-    const index = await loadVenueMatchIndex(city as CityId);
-    if (index) {
-      verifiedVenueIds = index.venueIds;
-      const attached = attachOutVenues(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row)));
-      matchedRows = attachPintBefore(attached.rows, index.pricedPubs);
-      matchedAtRequest = attached.matchedAtRequest;
-      unmatched = attached.unmatched;
-    } else {
-      venueMatch = "unavailable";
-    }
-  } catch (err) {
-    venueMatch = "unavailable";
-    log("warn", "out.venue_match_unavailable", {
-      city,
-      day: query.day,
-      error: err instanceof Error ? err.message : "venue index unreadable",
-    });
+  // With no live row the stored answer is already the whole answer.
+  const answer = alone && liveRows.length === 0 ? alone : await prepare(baseline, liveRows);
+  const { venueMatch, matchedRows, unmatched, events } = answer;
+  if (answer.matchError !== undefined) {
+    log("warn", "out.venue_match_unavailable", { city, day: query.day, error: answer.matchError });
   }
-
-  if (venueMatch === "unavailable" && matchedRows.some((row) =>
-    row.lat === undefined && row.lng === undefined &&
-    canonicalOutVenueId(row.venueId) !== null &&
-    !eventIsInCity(row, city, verifiedVenueIds),
-  )) {
+  if (answer.locationUnverified) {
     status = "degraded";
     const locationReason = `Some listings are hidden because we could not verify their location in ${cityDisplayName(city)}. Try again.`;
     reason = reason ? `${reason} ${locationReason}` : locationReason;
   }
-
-  const matchedRowCount = matchedRows.length;
-  matchedRows = matchedRows.filter((row) => eventIsInCity(row, city, verifiedVenueIds));
-  unmatched = matchedRows.filter((row) => canonicalOutVenueId(row.venueId) === null).length;
   const unmatchedMetadata = unmatchedNoticeMetadata(matchedRows);
-  const matchedCount = matchedRows.length - unmatched;
-  const merged = matchedRows
-    .map(fillEventArea)
-    .sort(
-      (left, right) =>
-        compareListingStartState(left, right, now) ||
-        (left.startsAt ?? left.startsDate ?? "").localeCompare(
-          right.startsAt ?? right.startsDate ?? "",
-        ) || left.id.localeCompare(right.id),
-    )
-    .slice(0, MAX_OUT_EVENTS);
 
   reports.sort((left, right) => left.name.localeCompare(right.name));
 
@@ -425,13 +484,15 @@ export async function buildOutResponse(
     day: query.day,
     baselineRows: baseline.length,
     liveRows: liveRows.length,
-    providers: reports.map((report) => `${report.name}:${report.status}:${report.rows}`),
-    folded: folded.length,
-    inWindow: inWindow.length,
-    geographyExcluded: matchedRowCount - matchedRows.length,
-    served: merged.length,
-    matchedAtRequest,
-    matched: matchedCount,
+    providers: answered
+      ? reports.map((report) => `${report.name}:${report.status}:${report.rows}`)
+      : liveProviders.map((provider) => `${provider.name}:not-waited:0`),
+    folded: answer.folded,
+    inWindow: answer.inWindow,
+    geographyExcluded: answer.geographyExcluded,
+    served: events.length,
+    matchedAtRequest: answer.matchedAtRequest,
+    matched: matchedRows.length - unmatched,
     unmatched,
     venueMatch,
   });
@@ -443,15 +504,15 @@ export async function buildOutResponse(
   // over visible cards contradicts them.
   const askedNothing =
     reports.length > 0 && reports.every((report) => report.status === "not-configured");
-  if (status === "ready" && askedNothing && merged.length === 0) status = "not-configured";
+  if (status === "ready" && askedNothing && events.length === 0) status = "not-configured";
 
   const body: OutResponse = {
     status,
     listingsStatus: status,
-    events: merged,
+    events,
     openPlans: [],
-    attribution: outSourceAttribution(merged),
-    observedAt: observedAtBySource(merged),
+    attribution: outSourceAttribution(events),
+    observedAt: observedAtBySource(events),
     providers: reports,
     unmatchedCount: unmatched,
     unmatchedPlaces: unmatchedMetadata.places,

@@ -1,5 +1,5 @@
-import { planServing, type PlanDrink } from "@/lib/planDrinkServing";
-import { planPriceLimits } from "@/lib/planPriceLimits";
+import { planBeerById, planServing, type PlanDrink } from "@/lib/planDrinkServing";
+import { planPriceLimits, withoutPlanBeerNames } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { londonHour } from "@/lib/londonHour";
@@ -172,7 +172,8 @@ function requestedDrinkCategory(category: DrinkCategory | null, zeroProof: boole
   return category;
 }
 
-function inferNightArea(query: string, lower: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
+function inferNightArea(query: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
+  const lower = query.toLocaleLowerCase();
   const areaMatch = AREA_LABELS.find(({ label }) => lower.includes(label.toLocaleLowerCase())) ?? areaFromNamedFocus(query);
   if (areaMatch) reasons.push({ field: "nightArea", evidence: areaMatch.label, explanation: "Matched the requested area." });
   const areaFocus = nightAreaFocusFromQuery(areaMatch?.slug ?? null, query);
@@ -186,7 +187,7 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   const query = cleanText(rawQuery, 500);
   const lower = query.toLocaleLowerCase();
   const reasons: ContextReason[] = [];
-  const area = inferNightArea(query, lower, reasons);
+  const area = inferNightArea(withoutPlanBeerNames(query), reasons);
 
   let daypart = defaultDaypart(now);
   // Explicit clock words win over occasion language. Coffee / catch-up / Spoons
@@ -317,6 +318,8 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
   const row = value as Record<string, unknown>;
   const drinkServing = planServing(row.drinkServing);
   if (row.drinkServing != null && !drinkServing) return null;
+  const beer = planBeerById(row.beerId);
+  if (row.beerId != null && !beer) return null;
   const atmosphere = cleanContextList(row.atmosphere);
   const foodNeeds = cleanContextList(row.foodNeeds);
   const accessibility = cleanContextList(row.accessibility);
@@ -341,6 +344,7 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
       : typeof row.budgetLimitPence === "number" && Number.isInteger(row.budgetLimitPence) && row.budgetLimitPence >= 500 && row.budgetLimitPence <= 50_000
         ? { budgetLimitPence: row.budgetLimitPence }
         : {}),
+    ...(beer ? { beerId: beer.id } : row.beerId === null ? { beerId: null } : {}),
     ...(row.drinkServing === null || drinkServing ? { drinkServing } : {}),
     ...(typeof row.zeroProof === "boolean" ? { zeroProof: row.zeroProof } : {}),
     ...(row.drinkCategory === null || isDrinkCategory(row.drinkCategory) ? { drinkCategory: row.drinkCategory } : {}),
@@ -362,6 +366,8 @@ export function cleanNightContext(value: unknown): NightContext | null {
   if (!isBudget(row.budget)) return null;
   const drinkServing = planServing(row.drinkServing);
   if (row.drinkServing != null && !drinkServing) return null;
+  const beer = planBeerById(row.beerId);
+  if (row.beerId != null && !beer) return null;
   const areaFocus = focusForArea(row.nightArea, row.areaFocus);
   return {
     nightArea: row.nightArea,
@@ -375,6 +381,7 @@ export function cleanNightContext(value: unknown): NightContext | null {
       ? row.budgetLimitPence
       : null,
     zeroProof: row.zeroProof === true,
+    ...(beer ? { beerId: beer.id } : {}),
     ...(drinkServing ? { drinkServing } : {}),
     drinkCategory: isDrinkCategory(row.drinkCategory) ? row.drinkCategory : null,
     wetherspoonsPreferred: row.wetherspoonsPreferred === true,

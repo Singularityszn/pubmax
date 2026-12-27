@@ -2,10 +2,11 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { cheapestPintPoints, listedPintEvidence, type CheapestPintPack } from "@/lib/cheapestPintScope";
+import { cheapestPintPoints } from "@/lib/cheapestPintScope";
+import { basePubPint } from "@/lib/loggedPints";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
-import { venueToPricedPoint, WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
+import { venueToPricedPoint, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, pointForNamedBeer, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
@@ -13,7 +14,6 @@ import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
-import { basePubPintRow } from "@/lib/ukBasePubsNear";
 import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
 import { useLondonDay } from "@/lib/useLondonDay";
 import type { Venue } from "@/lib/venues";
@@ -21,31 +21,17 @@ import type { ZonePintIndex } from "@/lib/zones";
 
 import NearMeNow from "./NearMeNow";
 import type { NearMeHostLocate } from "./useNearMeLocate";
-import { useUncoveredPubs } from "./useUncoveredPubs";
+import { useUncoveredPubs, basePubPoint, recentBasePints } from "./useUncoveredPubs";
 
 /** The base pubs that no other list names. A pub the map holds keeps its own row. */
 function unheldPubs(pubs: readonly UkBasePub[], holds: (id: string) => boolean): UkBasePub[] {
   return pubs.filter((pub) => !holds(pub.id) && !(pub.curatedVenueId && holds(pub.curatedVenueId)));
 }
 
-function withPubsAround(pack: CheapestPintPack, pubs: readonly UkBasePub[]): CheapestPintPack {
-  if (pubs.length === 0) return pack;
-  const listed = new Set(pack.rows.map((row) => row.id));
-  return { ...pack, rows: [...pack.rows, ...unheldPubs(pubs, (id) => listed.has(id)).flatMap((pub) => basePubPintRow(pub) ?? [])] };
-}
-
-function basePubPoint(pub: UkBasePub): PricedPoint {
-  const row = basePubPintRow(pub);
-  return {
-    id: pub.id, name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng, borough: pub.address, kind: pub.kind,
-    ...(row ? listedPintEvidence(row) : { cheapestPrice: null }),
-  };
-}
-
 /** Outside our cities the map can hold prices further out, pubs with no listed price, or no pub at all. */
 function uncoveredEmptyLine(pubs: readonly UkBasePub[]): string {
   if (pubs.length === 0) return "We have no pubs near you on the map yet";
-  return pubs.some(basePubPintRow)
+  return pubs.some(basePubPint)
     ? `No recent pint prices within ${WIDENED_RADIUS_KM} km of you`
     : "We have pubs near you, but none lists a pint price yet";
 }
@@ -100,7 +86,7 @@ export default function MapNearMe({
 }) {
   // One array per filter change lets the sheet answer again when the filters change and not on every map render.
   const matching = useMemo(() => nearMeMatchingPubs(filters, signals), [filters, signals]);
-  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId);
+  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId, signals);
   const points = useMemo(() => [
     ...matching.map((venue) => pointForNamedBeer(venueToPricedPoint(venue), filters.namedBeer)),
     ...pintsUnderFilters(unheldPubs(around, (id) => filters.loaded.has(id)).map(basePubPoint), matching, filters),
@@ -111,9 +97,19 @@ export default function MapNearMe({
   // The city's list holds each pub's cheapest pint. Only the pubs on the map carry one beer's own price.
   const beerPoints = filters.namedBeer ? points : null;
   const loadPints = useCallback(
-    () => beerPoints ? Promise.resolve(beerPoints) : Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, local]) => (pack && local
-      ? pintsUnderFilters(cheapestPintPoints(withPubsAround(pack, local.pubs), day, live ? JSON.parse(live) : null), matching, filters)
-      : null)),
+    async () => {
+      if (beerPoints) return beerPoints;
+      const local = await readAround();
+      if (!local) return null;
+      // Outside the city packs, a local answer must not need a download of London prices.
+      if (local.uncovered) {
+        return pintsUnderFilters(recentBasePints(local.pubs, day), matching, filters);
+      }
+      const pack = await readCheapestPintPack(cityId, "all");
+      if (!pack) return null;
+      const ranked = cheapestPintPoints(pack, day, live ? JSON.parse(live) : null);
+      return pintsUnderFilters(ranked, matching, filters);
+    },
     [beerPoints, cityId, day, filters, live, matching, readAround],
   );
   const select = useCallback(

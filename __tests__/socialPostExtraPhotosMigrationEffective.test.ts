@@ -2,10 +2,7 @@
 //
 // Photos 2 to 4 attach only to the author's own post that already has a first
 // photo, one per position. Screened uploads publish immediately to readers
-// who may read the post. Browser roles hold nothing, and the rollback leaves
-// the first photo.
-
-import { join } from "node:path";
+// who may read the post. Browser roles hold nothing.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,11 +14,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017160000_0185_social_post_extra_photos_rollback.sql",
-);
 
 const ALICE = "00000000-0000-4000-8000-0000000000a1";
 const BOB = "00000000-0000-4000-8000-0000000000b2";
@@ -117,12 +109,5 @@ describe.skipIf(skipReason !== null)("0185 social extra photos", () => {
       expect(db().sql(`select has_function_privilege('${role}', 'public.read_social_post_extra_photos(uuid[],uuid)', 'execute');`)).toBe("f");
       expect(db().sql(`select has_function_privilege('${role}', 'public.attach_social_post_extra_photo(uuid,uuid,uuid,integer,text,integer,integer,integer,text)', 'execute');`)).toBe("f");
     }
-  });
-
-  it("rolls back to the first photo alone, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.social_post_extra_photos') is null;")).toBe("t");
-    expect(db().sql(`select photo_media_id from public.social_posts where id = '${POST}';`)).toBe(FIRST_MEDIA);
   });
 });

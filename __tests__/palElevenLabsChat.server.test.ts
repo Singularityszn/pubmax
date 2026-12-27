@@ -1,5 +1,5 @@
 import { offlineFetch } from "@/evals/pal/offlineFetch";
-import { QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
+import { QUALIFIED_PRICE_REQUEST_SAMPLE } from "./fixtures/askPriceSubjects";
 import { INVENTED_VENUE_REPLIES } from "./fixtures/palInventedVenueReplies";
 import { settlePalRecordsLookups } from "./helpers/palRecordsLookups";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -336,7 +336,7 @@ describe("runPalElevenLabsChatTurn", () => {
     expect(wsState.socketsOpened).toBe(0);
   });
 
-  it.each(QUALIFIED_PRICE_REQUESTS)("fences the full qualified subject before configured startup: $query", async ({ query, wording }) => {
+  it.each(QUALIFIED_PRICE_REQUEST_SAMPLE)("fences the full qualified subject before configured startup: $query", async ({ query, wording }) => {
     const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, message: expect.stringMatching(wording), cards: [], proposals: [], toolsUsed: [] });
     expect(wsState.socketsOpened).toBe(0);

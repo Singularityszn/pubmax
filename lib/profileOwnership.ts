@@ -9,7 +9,8 @@
 // whether the write may proceed.
 //
 // Rules:
-//   • A deleted account's retained row answers 404. A retired alias answers 409
+//   • A deleted account's handle answers 404, whether its row was kept or removed.
+//     A retired alias answers 409
 //     when no row exists or an unowned row collides with another profile's alias.
 //     Both refusals apply to every caller, including the alias owner.
 //     `requireAccountOwner` refuses non-owners with 403 before these checks.
@@ -163,10 +164,11 @@ export async function gateHandleAction(
         error: NOT_OWNER_ERROR,
       };
     }
-    // A deleted account keeps its row so its handle stays reserved, and the FK
-    // clears the owner. That row is nobody's to write or read through a handle
-    // gate: not the demo lane's and not a new account's (audit finding
+    // An older deleted account kept its row with the owner cleared. That row is
+    // nobody's to write or read through a handle gate: not the demo lane's and
+    // not a new account's (audit finding
     // lib/profileOwnership:gateHandleAction-unlinked-lane-ignores-tombstone-and-retired-alias).
+    // Full deletion removes the row, which the retired handle read below covers.
     if (isProfileTombstoned(existing)) {
       return {
         allowed: false,
@@ -195,6 +197,13 @@ export async function gateHandleAction(
         allowed: false,
         status: 409,
         error: HANDLE_NOT_AVAILABLE_ERROR,
+      };
+    }
+    if (!existing && (await identityHandleStore().heldByDeletedAccount(key))) {
+      return {
+        allowed: false,
+        status: 404,
+        error: "Profile not found.",
       };
     }
     const linkNewHandle = handleActionIntent(request.method) === "write";

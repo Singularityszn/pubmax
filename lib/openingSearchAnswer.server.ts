@@ -15,7 +15,7 @@ import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, 
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
-import { UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { exactPlaceLeads, UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
 import { formatPrice } from "@/lib/venues";
@@ -112,13 +112,18 @@ function cityRows(query: string): OpeningSearchRow[] {
   ].slice(0, 2);
 }
 
-/** Other UK places with exactly this name, the largest first. They follow the London results they share a name with. */
+/** A town named exactly should beat a pub that only contains the name. */
 function townRows(query: string): OpeningSearchRow[] {
   return ukPlacesNamed(query)
     .filter((place) => !enabledCityContainingPoint(place.lat, place.lng))
     .sort((left, right) => UK_PLACE_KIND_RANK[left.kind] - UK_PLACE_KIND_RANK[right.kind] || left.context.localeCompare(right.context, "en-GB"))
     .slice(0, 2)
-    .map((place) => ({ name: place.name, area: [place.kind === "city" || place.kind === "town" ? "Town" : "Village or suburb", place.context].filter(Boolean).join(" · "), href: ukPlaceMapUrl(place) }));
+    .map((place) => ({ name: place.name, area: [place.kind === "city" || place.kind === "town" ? "Town" : place.kind === "place" ? "Map" : "Village or suburb", place.context].filter(Boolean).join(" · "), href: ukPlaceMapUrl(place) }));
+}
+
+function orderSearchRows(text: string, places: OpeningSearchRow[], towns: OpeningSearchRow[], pubs: OpeningSearchRow[]) {
+  if (exactPlaceLeads(text, towns, pubs[0]?.name)) return [...towns, ...pubs];
+  return [...places, ...pubs, ...towns];
 }
 
 /** The London pub a map link names, with the pint its pin prints. Empty for any other id. */
@@ -179,7 +184,7 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const pin = pins?.get(id);
     return { name, area, ...(qualifier ? { qualifier } : {}), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}), href: pubHref(id) };
   });
-  const matchesHere = [...places, ...pubs, ...towns];
+  const matchesHere = orderSearchRows(text, places, towns, pubs);
   const suggestions = (other: OpeningSearchRow[]) => {
     const results = [...drinks, ...other].slice(0, LIMIT);
     return drinks.length ? { results, defaultIndex: defaultSearchIndex(results.length, drinks.length) } : { results };

@@ -119,6 +119,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
     const decline = guest.getByRole("button", { name: "No thanks", exact: true });
     if (await decline.isVisible()) await decline.click();
     await expect(guest.getByText(`Joining as @${mate}`, { exact: true })).toBeVisible();
+    const openedAt = await guest.evaluate(() => performance.timeOrigin);
     await guest.getByRole("button", { name: "I’m in", exact: true }).click();
     const route = guest.getByRole("region", { name: "The route", exact: true });
     await expect(async () => {
@@ -133,6 +134,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
     }).toPass({ timeout: 20_000 });
     await expect(route).toBeInViewport();
     await expect(guest.getByRole("link", { name: "Join the crew to see the route" })).toHaveCount(0);
+    expect(await guest.evaluate(() => performance.timeOrigin), "joining shows the route without a reload").toBe(openedAt);
     expect(await guest.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   } finally {
     await guestContext.close();

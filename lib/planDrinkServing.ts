@@ -1,11 +1,24 @@
+import { BEERS } from "@/lib/beers";
 import { DRINK_MEASURES, measureNamedInDrinkText, statedDrinkMeasure } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
 
 export type PlanDrink = {
   drinkCategory?: DrinkCategory | null;
+  /** An explicit null clears a named pint from the original request. */
+  beerId?: string | null;
   zeroProof: boolean;
   drinkServing?: PlanServing | null;
 };
+export function planBeerById(id: unknown) {
+  return typeof id === "string" ? BEERS.find((beer) => beer.id === id) : undefined;
+}
+
+export function selectedPlanBeer(drink: PlanDrink | null | undefined) {
+  if (!drink?.beerId || drink.zeroProof || unmatchedPlanServing(drink)
+    || (drink.drinkCategory && drink.drinkCategory !== "beer")) return undefined;
+  return planBeerById(drink.beerId);
+}
+
 export const PLAN_SERVINGS = [...DRINK_MEASURES, "glass", "pitcher", "jug", "cup", "pot", "can"] as const;
 export type PlanServing = (typeof PLAN_SERVINGS)[number];
 

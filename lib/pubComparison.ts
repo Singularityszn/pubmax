@@ -80,7 +80,10 @@ export type PubComparisonResponse = {
 };
 export type PubComparisonDrink = Pick<PubComparisonOrderLine, "category" | "drinkLabel" | "serving"> & { key: string };
 export type PubComparisonSeed = { venueId: string; category: DrinkCategory; drinkLabel: string; serving?: string };
-export type PubComparisonSeedResult = PubComparisonCatalogue & { request: PubComparisonRequest };
+export type PubComparisonSeedResult = PubComparisonCatalogue & {
+  request: PubComparisonRequest;
+  prices?: Record<string, number | null>;
+};
 export type NearbyPubComparisonRequest = {
   request: PubComparisonRequest;
   excludedVenueIds: string[];
@@ -93,6 +96,7 @@ export type NearbyPubComparisonResult = {
 };
 export type PubComparisonCatalogue = {
   status: "ready";
+  origin?: { lat: number; lng: number };
   venues: PubComparisonVenue[];
   drinks: PubComparisonDrink[];
   meetingPoints: { id: string; name: string }[];

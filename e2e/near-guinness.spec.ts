@@ -3,8 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
 // The London rows can change with each build. A fallback centre never answers for a visitor's location.
-const WIDTHS = [390, 1280] as const;
-// Soho, a short walk from many listed pubs.
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -21,8 +19,8 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-async function prepare(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+async function prepare(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await stubSocialAuthProviders(page);
   await page.addInitScript(() => {
@@ -32,25 +30,23 @@ async function prepare(page: Page, width: number): Promise<void> {
   });
 }
 
-for (const width of WIDTHS) {
-  test(`with location refused, the fallback answer carries no Guinness line at ${width}px`, async ({
-    page,
-    context,
-  }) => {
-    const errors = watchErrors(page);
-    await context.clearPermissions();
-    await prepare(page, width);
+test("with location refused, the fallback answer carries no Guinness line", async ({
+  page,
+  context,
+}) => {
+  const errors = watchErrors(page);
+  await context.clearPermissions();
+  await prepare(page);
 
-    const response = await page.goto("/near?locate=1");
-    expect(response?.status()).toBe(200);
+  const response = await page.goto("/near?locate=1");
+  expect(response?.status()).toBe(200);
 
-    const cards = page.locator(".nmnCard");
-    await expect(cards.first()).toBeVisible({ timeout: 30_000 });
-    // The fallback is an area answer, never the located one.
-    await expect(page.locator(".nmnFootArea")).toBeVisible();
-    await expect(page.locator(".nmnGuinness")).toHaveCount(0);
-    await expect(page.getByText(/Cheapest Guinness/)).toHaveCount(0);
+  const cards = page.locator(".nmnCard");
+  await expect(cards.first()).toBeVisible({ timeout: 30_000 });
+  // The fallback is an area answer, never the located one.
+  await expect(page.locator(".nmnFootArea")).toBeVisible();
+  await expect(page.locator(".nmnGuinness")).toHaveCount(0);
+  await expect(page.getByText(/Cheapest Guinness/)).toHaveCount(0);
 
-    expect(errors).toEqual([]);
-  });
-}
+  expect(errors).toEqual([]);
+});

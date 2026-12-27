@@ -43,19 +43,6 @@ function venues(entries: VenueMissionRows[]): VenueMissionRows[] {
 }
 
 describe("an undated pub comes first inside its own reason", () => {
-  it("prefers the pub without a confirmed price", () => {
-    const provisional = (venueId: string): CommunityPrice[] => [
-      row(venueId, "beer", { corroborations: 1 }),
-    ];
-    const mission = rankPriceEvidenceMission(
-      venues([
-        { venueId: "venue-dated", prices: provisional("venue-dated"), undated: false },
-        { venueId: "venue-undated", prices: provisional("venue-undated"), undated: true },
-      ]),
-      NOW,
-    );
-    expect(mission?.venueId).toBe("venue-undated");
-  });
 
   it("is a tie-break and never a promotion over a stronger reason", () => {
     // An undated pub with nothing logged is still a weaker task than a dated

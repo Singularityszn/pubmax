@@ -1,6 +1,6 @@
 import "server-only";
 
-// Server-side national UK pub name search over the generated compact index.
+// Server-side UK and Irish pub name search over the generated compact index.
 // Phones never download the country-wide pack; this module opens the file once
 // per instance and answers GET /api/map-search.
 
@@ -13,6 +13,7 @@ import { currentUkPubAddress } from "@/lib/ukPubAddress";
 import { currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
 import { displayVenueName } from "@/lib/venueDisplay";
 import { normaliseMapSearchText } from "@/lib/mapSearchNameMatch";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
 
@@ -30,6 +31,7 @@ export type UkNationalPubHit = {
 };
 
 type IndexRow = {
+  id: string;
   osmRef: string;
   name: string;
   search: string;
@@ -77,13 +79,10 @@ function matchTier(
   return null;
 }
 
-function parseIndex(raw: unknown): IndexRow[] {
-  if (!raw || typeof raw !== "object") throw new Error("index root missing");
-  const pubs = (raw as { pubs?: unknown }).pubs;
-  if (!Array.isArray(pubs)) throw new Error("index pubs missing");
+function parseCountryPubs(pubs: unknown[], country: "uk" | "ie"): IndexRow[] {
   const parsed: IndexRow[] = [];
   for (const value of pubs) {
-    if (!Array.isArray(value) || value.length < 5) continue;
+    if (!Array.isArray(value) || value.length !== 5) continue;
     const [osmRef, name, address, lat, lng] = value;
     if (typeof osmRef !== "string" || !osmRef) continue;
     if (typeof name !== "string" || !name.trim()) continue;
@@ -93,6 +92,7 @@ function parseIndex(raw: unknown): IndexRow[] {
     const currentName = currentUkPubName(osmRef, mappedName);
     parsed.push({
       osmRef,
+      id: ukBaseIdFor(osmRef, country),
       name: currentName,
       search: normaliseUkPlaceQuery(currentName),
       ...(currentName !== mappedName ? { formerSearch: normaliseUkPlaceQuery(mappedName) } : {}),
@@ -103,6 +103,16 @@ function parseIndex(raw: unknown): IndexRow[] {
   }
   if (parsed.length === 0) throw new Error("index has no usable rows");
   return parsed;
+}
+
+function parseIndex(raw: unknown): IndexRow[] {
+  if (!raw || typeof raw !== "object") throw new Error("index root missing");
+  const { pubs, irelandPubs } = raw as { pubs?: unknown; irelandPubs?: unknown };
+  if (!Array.isArray(pubs)) throw new Error("index pubs missing");
+  const uk = parseCountryPubs(pubs, "uk");
+  if (irelandPubs === undefined) return uk;
+  if (!Array.isArray(irelandPubs)) throw new Error("invalid Irish pub index");
+  return uk.concat(parseCountryPubs(irelandPubs, "ie"));
 }
 
 function getRows(): IndexRow[] | null {
@@ -137,7 +147,7 @@ export function getUkNationalPubCatalog(): {
   return {
     status: "ready",
     pubs: index.map((row) => ({
-      id: ukBaseIdFor(row.osmRef),
+      id: row.id,
       name: displayVenueName(row.name),
       address: row.address,
       lat: row.lat,
@@ -162,7 +172,7 @@ export function ukNationalPubsNear(origin: [number, number], radiusKm: number): 
   const closed = verifiedClosedOsmRefs();
   return index.flatMap((row) => {
     if (Math.abs(row.lat - origin[1]) * 110 > radiusKm || closed.has(row.osmRef)) return [];
-    return haversineKm(origin, [row.lng, row.lat]) <= radiusKm ? [ukBaseIdFor(row.osmRef)] : [];
+    return haversineKm(origin, [row.lng, row.lat]) <= radiusKm ? [row.id] : [];
   });
 }
 
@@ -180,10 +190,18 @@ export function searchUkNationalPubs(
   if (!index) return { status: "degraded", hits: [] };
 
   const wordPrefix = query.includes(" ") ? null : ` ${query}`;
-  const branch = includeAddress ? branchQuery(query) : null;
+  const postal = includeAddress ? pubPostalCode(query) : null;
+  const addressCode = postal && new RegExp("\\b" + postal.code.replace(" ", "\\s*") + "\\b", "i");
+  const branch = includeAddress && !postal ? branchQuery(query) : null;
   const scored: { tier: number; row: IndexRow }[] = [];
   for (const row of index) {
     if (closedOsmRefs.has(row.osmRef)) continue;
+    if (postal && addressCode) {
+      if (row.id.startsWith("venue-" + postal.country + "-") && addressCode.test(row.address)) {
+        scored.push({ tier: 0, row });
+      }
+      continue;
+    }
     let tier = matchTier(row.search, query, wordPrefix, branch, row.address);
     if (tier === null && row.formerSearch) {
       tier = matchTier(row.formerSearch, query, wordPrefix, branch, row.address);
@@ -198,7 +216,7 @@ export function searchUkNationalPubs(
   });
 
   const hits = scored.slice(0, limit).map(({ row }) => ({
-    id: ukBaseIdFor(row.osmRef),
+    id: row.id,
     name: displayVenueName(row.name),
     address: row.address,
     lat: row.lat,

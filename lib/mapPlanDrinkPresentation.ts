@@ -1,13 +1,16 @@
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { findBrand } from "@/lib/drinkBrands";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
 import { categoryLabel, isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import { drinkLensPriceNoun, drinkLensUnknownRowLabel, trustedDrinkLensPrices, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import { applyDrinkLane, DEFAULT_DRINK_LANE, filtersForPintBrand } from "@/lib/drinkLanes";
+import { planBeerById, selectedPlanBeer } from "@/lib/planDrinkServing";
 import { selectedDrinkPriceDescription, selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { formatPrice, type Filters } from "@/lib/venues";
 import type { InferredNightContext, NightContext } from "@/lib/nightPlanning";
-import { appendCrawlStyle, appendUnpricedPlanDrink, type AltCrawlStyle, type UnpricedPlan } from "@/lib/crawlUrl";
+import { appendCrawlStyle, appendUnpricedPlanDrink, generatedMapDrinkLane, type AltCrawlStyle, type UnpricedPlan } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
 
 export type MapPlanDrinkSelection = Pick<Filters, "drinkCategory" | "drinkSubtype" | "drinkBrand">
@@ -134,15 +137,23 @@ export function mapPlanDrinkPriceDescription(
     ? selectedDrinkPriceEvidenceForPrice(price, { drinkCategory: presentation.category, zeroProof: false })
     : null;
   if (evidence) {
-    const description = selectedDrinkPriceDescription(evidence);
+    const description = selectedDrinkPriceDescription(evidence, venueId);
     if (description) return description;
   }
   if (price?.venueId === venueId && price.observedAt && listedMenuPricePence(presentation, price) !== null) {
     const serving = price.servingSize?.trim();
     const date = formatObservedDate(new Date(price.observedAt));
-    return `${price.drinkLabel} ${formatPrice(price.priceGbp)}. ${serving ? `${serving} · ` : ""}${date}.`;
+    return `${price.drinkLabel} ${formatPrice(price.priceGbp, currencyForVenueId(venueId))}. ${serving ? `${serving} · ` : ""}${date}.`;
   }
   return drinkLensUnknownRowLabel(presentation.priceNoun, status);
+}
+
+export function filtersForGeneratedPlan(current: Filters, context: NightContext): Filters {
+  const beer = selectedPlanBeer(context);
+  if (beer) return filtersForPintBrand(current, beer.id);
+  const lane = generatedMapDrinkLane(context);
+  return applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) },
+    lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true });
 }
 
 export function mapPlanDrinkDefaultContext(
@@ -154,6 +165,10 @@ export function mapPlanDrinkDefaultContext(
   const drink = mapPlanDrinkPresentation(selection);
   if (!drink) return {};
   if (drink.category === "other") throw new Error("Choose a drink on the map or name one in your request.");
+  if (drink.category === "beer" && !selection?.drinkSubtype && !selection?.topShelfOnly) {
+    const beer = planBeerById(selection?.drinkBrand);
+    if (beer) return { drinkCategory: "beer", beerId: beer.id };
+  }
   if (drink.refined) {
     const choices = [
       selection?.drinkBrand ? "the brand" : null,

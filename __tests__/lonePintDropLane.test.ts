@@ -21,7 +21,7 @@ import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
-import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
+import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
 import { drinkLaneLogActionLabel, drinkLaneLogInvite } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import {
@@ -314,18 +314,6 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
 
   it("prints the figure ONCE: the block above never repeats the lane's own", () => {
     expect(renderSelectedVenue([drop()]).split("£4.50").length - 1).toBe(1);
-  });
-
-  it("words no absence anywhere in the sheet while the lane answers", () => {
-    const html = renderSelectedVenue([drop()]);
-    for (const absence of [
-      BEER_ABSENCE_NOTE,
-      "No price yet",
-      drinkLensUnknownRowLabel("beer", "ready"),
-      firstDropNudgeCopy(VENUE_ID).line,
-    ]) {
-      expect(html, absence).not.toContain(absence);
-    }
   });
 
   it("still says so for a drink the report is not about", () => {

@@ -10,7 +10,7 @@ import { accountBoundFetch, captureAccountAuth, type AccountAuthSnapshot } from 
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 
-import { formatPence } from "@/lib/formatGbp";
+import { formatMoneyPence } from "@/lib/formatGbp";
 import { readNightReceiptPayload, type NightReceipt } from "@/lib/nightReceipt";
 import { INITIAL_NIGHT_RECEIPT_READ, nextNightReceiptRead, type NightReceiptAnswer } from "@/lib/nightReceiptRead";
 import type { CrawlEnding } from "@/lib/plan";
@@ -157,7 +157,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
                 <span className="planNightReceipt__venue">{stop.venueName}</span>
                 {stop.price ? (
                   <span className="planNightReceipt__price">
-                    <PriceBadge variant="neutral">{formatPence(stop.price.pence)}</PriceBadge>
+                    <PriceBadge variant="neutral">{formatMoneyPence(stop.price.pence, stop.price.currency)}</PriceBadge>
                     <span className="planNightReceipt__source">
                       {stop.price.drink}
                     </span>

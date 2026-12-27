@@ -14,7 +14,7 @@ import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
 import type { CrawlMode, Venue } from "@/lib/venues";
 import {
-  phoneVenuePlanDoor,
+  phoneVenuePlanDoor, linkedPlanPubId,
 } from "@/lib/venuePlanDoor";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -172,6 +172,17 @@ describe("the phone sheet shows one plan door that follows state", () => {
 });
 
 describe("a UK map pub with a city listing", () => {
+  it("offers an unlinked public pub on the map without looking it up as a city listing", async () => {
+    const { default: MapPlanAction } = await import("@/components/map/MapPlanAction");
+    const pub = { id: "venue-ie-w294962764", name: "The Temple Bar", kind: "pub" as const, lat: 53.34, lng: -6.26, address: "Dublin", curatedVenueId: "" };
+    const linkedId = linkedPlanPubId(pub);
+    expect(linkedId).toBe(pub.id);
+    expect(linkedPlanPubId({ ...pub, unnamed: true })).toBeUndefined();
+    expect(linkedPlanPubId({ ...pub, kind: "bar" })).toBeUndefined();
+    await act(async () => root.render(createElement(MapPlanAction, { linkedId, onPlan: () => true, pin: true })));
+    expect(host.textContent).toContain("Plan a night");
+  });
+
   it("uses the agreed listing and never offers the last pub while a new one loads", async () => {
     const { default: MapPlanAction } = await import("@/components/map/MapPlanAction");
     const detail = await import("@/lib/warmVenueDetail");

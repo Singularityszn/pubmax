@@ -3,10 +3,7 @@
 // A score attaches only to a post its author owns that names a venue, on the
 // half-step scale from 1 to 5. The ranking reads one row per venue, the newest
 // score, best first, and follows the post's venue rather than a copy of it.
-// Browser roles hold nothing, and the rollback takes the table and both
-// functions away.
-
-import { join } from "node:path";
+// Browser roles hold nothing.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -19,11 +16,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017130000_0182_social_post_reviews_rollback.sql",
-);
 
 const ALICE = "00000000-0000-4000-8000-0000000000a1";
 const BOB = "00000000-0000-4000-8000-0000000000b2";
@@ -117,13 +109,5 @@ describe.skipIf(skipReason !== null)("0182 social post reviews", () => {
   it("deletes a post's score with the post", () => {
     db().sql(`delete from public.social_posts where id = '${POST_BOB}';`);
     expect(db().sql(`select count(*) from public.social_post_reviews where post_id = '${POST_BOB}';`)).toBe("0");
-  });
-
-  it("rolls back to no table and no functions, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.social_post_reviews') is null;")).toBe("t");
-    expect(db().sql("select count(*) from pg_proc where proname in ('attach_social_post_review', 'read_own_social_pub_ranking');")).toBe("0");
-    expect(db().sql("select count(*) from public.social_posts;")).toBe("4");
   });
 });

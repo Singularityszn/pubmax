@@ -53,8 +53,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const venues = params.get("scope") === "pub-comparison"
-      ? await searchComparisonPubs(query, MAX_HITS)
+    const scope = params.get("scope");
+    const venues = scope === "pub-comparison" || scope === "business"
+      ? await searchComparisonPubs(query, MAX_HITS, scope)
       : await searchCuratedVenues(query, MAX_HITS, "all", city);
     return Response.json(
       { status: "ready", venues },

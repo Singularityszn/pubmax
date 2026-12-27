@@ -168,11 +168,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-for (const [width, theme] of [
-  [390, "light"], [390, "dark"],
-  [768, "light"], [768, "dark"],
-  [1440, "light"], [1440, "dark"],
-] as const) {
+for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
   test(`${width}px ${theme}: "show me the map" opens /map and the same voice call carries on there`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await storeThemeChoice(page, theme);

@@ -72,6 +72,8 @@ export type IdentityHandleStore = {
   aliasProfileId(handle: string): Promise<string | null>;
   /** The account behind each handle in the alias history. A handle that no account holds is absent. */
   aliasProfileIds(handles: readonly string[]): Promise<Map<string, string>>;
+  /** Account deletion removes the profile and its aliases, and holds each handle back for ever. */
+  heldByDeletedAccount(handle: string): Promise<boolean>;
   claimWindows(profileId: string): Promise<Array<{ handle: string; claimedAt: string; retiredAt: string | null }>>;
   availability(handle: string): Promise<HandleAvailability>;
   claim(ownerId: string, handle: string): Promise<HandleClaimResult>;
@@ -128,6 +130,10 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
       const alias = memoryAliases.get(handle);
       return alias ? [[handle, alias.profileId]] : [];
     }));
+  },
+  // The memory store keeps a deleted profile as a tombstone, so it holds no separate list.
+  async heldByDeletedAccount() {
+    return false;
   },
   async claimWindows(profileId) {
     return [...memoryAliases.values()]
@@ -452,6 +458,15 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       if (error) throw new Error(error.message);
       return (data ?? []).map((row): [string, string] => [String(row.handle), String(row.profile_id)]);
     }));
+  },
+  async heldByDeletedAccount(handle) {
+    const { data, error } = await requireSupabaseAdmin()
+      .from("retired_handles")
+      .select("handle")
+      .eq("handle", handle)
+      .limit(1);
+    if (error) throw new Error(error.message);
+    return (data ?? []).length > 0;
   },
   async availability(handle) {
     if (isReservedContributorHandle(handle)) {

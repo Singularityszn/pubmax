@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
+import { isNationalPubLinkId } from "@/lib/cityVenueIds";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { venueShareMapUrl } from "@/lib/venueMapUrl";
+import { isMapPostcodeDistrict } from "@/lib/mapSearchRecovery";
 import type { UkNationalPubHit } from "@/lib/ukNationalPubSearch.server";
 
 export type NationalSuggestion = Pick<UkNationalPubHit, "id" | "name" | "address"> & { href: string };
@@ -11,19 +14,19 @@ function suggestions(data: unknown): NationalSuggestion[] | null {
   if (!data || typeof data !== "object" || !("nationalPubs" in data) || !Array.isArray(data.nationalPubs)) return null;
   if ("nationalStatus" in data && data.nationalStatus === "degraded") return null;
   return data.nationalPubs.slice(0, 8).flatMap((row: UkNationalPubHit | null) => {
-    if (!row || typeof row.id !== "string" || !/^venue-uk-[nwr]\d+$/.test(row.id) ||
+    if (!row || typeof row.id !== "string" || !isNationalPubLinkId(row.id) ||
         typeof row.name !== "string" || !row.name.trim() || typeof row.address !== "string" ||
         !Number.isFinite(row.lat) || !Number.isFinite(row.lng) ||
         Math.abs(row.lat) > 90 || Math.abs(row.lng) > 180) return [];
     // A deep link restores the complete pub from its cell. The search response
     // intentionally has no venue kind, prices or other pub details.
-    return [{ id: row.id, name: row.name, address: row.address, href: `/map?sel=${row.id}&at=${row.lat},${row.lng}` }];
+    return [{ id: row.id, name: row.name, address: row.address, href: venueShareMapUrl(row.id, formatSelectionHint(row.lat, row.lng)) }];
   });
 }
 
 /** Only search outside the viewport after the local search has settled with no results. */
 export function useNationalPubFallback(miss: string) {
-  const query = miss.length >= 3 && !isMapPostcodeQuery(miss) ? miss : "";
+  const query = miss.length >= 3 && !isMapPostcodeDistrict(miss) ? miss : "";
   const [answer, setAnswer] = useState<{ query: string; rows: NationalSuggestion[] | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {

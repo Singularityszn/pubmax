@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   refusal: null as "user_banned" | "invalid_grant" | null,
   onboardingComplete: true,
   releasePlanPush: null as null | (() => Promise<void>),
+  readIdentity: vi.fn(async () => ({ ok: true, identity: null })),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -67,7 +68,7 @@ vi.mock("@/lib/authProviderAvailability", () => ({
 vi.mock("@/lib/identityClient", async (original) => ({
   ...await original<typeof import("@/lib/identityClient")>(),
   handleClaimRouteAfterSignIn: async () => null,
-  resolveCanonicalIdentity: async () => ({ ok: true, identity: null }),
+  resolveCanonicalIdentity: h.readIdentity,
 }));
 
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropDraft";
@@ -365,4 +366,45 @@ it.each(["sign-out", "switch"] as const)("clears an abandoned draft on a provide
     h.subscriber!(transition === "switch" ? "SIGNED_IN" : "SIGNED_OUT", h.session);
   });
   expect(localStorage.getItem(PINT_DROP_SIGN_IN_HANDOFF_KEY)).toBeNull();
+});
+
+describe("a SIGNED_IN that supabase-js sends again when a tab loads or comes to the front", () => {
+  const renewed = Object.assign(structuredClone(leaving), { user: { id: "leaving", user_metadata: { name: "Before" } } }) as Session;
+  let saves: string[];
+
+  async function announce(next: Session, visibility: "hidden" | "visible"): Promise<{ reads: number; saves: string[]; sameSession: boolean }> {
+    const before = actions.session;
+    h.readIdentity.mockClear(); saves.length = 0;
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
+    await act(async () => { h.subscriber!("SIGNED_IN", structuredClone(next)); });
+    return { reads: h.readIdentity.mock.calls.length, saves: [...saves], sameSession: actions.session === before };
+  }
+
+  beforeEach(async () => {
+    saves = [];
+    const network = vi.mocked(fetch);
+    const respond = network.getMockImplementation()!;
+    network.mockImplementation(async (input, init) => {
+      if (String(input) === "/api/auth/session" && init?.method === "POST") saves.push(JSON.parse(String(init.body)).refreshToken);
+      return respond(input, init);
+    });
+    h.session = renewed;
+    await mountProvider();
+    await vi.waitFor(() => expect(saves).toEqual([renewed.refresh_token]));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("saves no cookie again, and asks who this is only in the tab in front", async () => {
+    expect(await announce(renewed, "hidden")).toEqual({ reads: 0, saves: [], sameSession: true });
+    expect(await announce(renewed, "visible")).toEqual({ reads: 1, saves: [], sameSession: false });
+  });
+
+  it.each<[string, Session, string]>([
+    ["access token", { ...renewed, access_token: `${token}-next` }, renewed.refresh_token],
+    ["refresh token", { ...renewed, refresh_token: "rotated-refresh" }, "rotated-refresh"],
+    ["account", { ...renewed, user: { ...renewed.user, id: "next" } }, renewed.refresh_token],
+    ["user record", { ...renewed, user: { ...renewed.user, user_metadata: { name: "After" } } }, renewed.refresh_token],
+  ])("asks and saves in a hidden tab for a different %s", async (_change, next, saved) => {
+    expect(await announce(next, "hidden")).toEqual({ reads: 1, saves: [saved], sameSession: false });
+  });
 });

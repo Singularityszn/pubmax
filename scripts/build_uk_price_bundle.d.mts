@@ -2,10 +2,10 @@ import type { PartialBeerList } from "./lib/ownReadings.mjs";
 import type { BranchIdentity } from "../lib/harvest/ukPriceCrawl.ts";
 import type { UkPriceBundleRow } from "../lib/ukPriceBundle.ts";
 
-export declare function collectRows(
+export declare function ownSiteLaneRows(
   report: Record<string, number>,
   computedAt: string,
-): Promise<{ rows: UkPriceBundleRow[] }>;
+): UkPriceBundleRow[];
 
 /** The drop counts the site-harvest lane writes into the build report. */
 export type SiteHarvestLaneReport = {

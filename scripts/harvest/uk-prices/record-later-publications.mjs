@@ -473,10 +473,9 @@ function reconcileRecordedBundle(report, head) {
     },
   });
   const ledgerIdentities = new Set([...selected.values()].map(identity));
-  for (const row of bundle.filter((row) => row.lane === "site-harvest")) {
-    if (!ledgerIdentities.delete(identity(row))) {
-      throw new Error("site-harvest bundle contains a row without a matching ledger identity");
-    }
+  const unmatched = bundle.filter((row) => row.lane === "site-harvest" && !ledgerIdentities.delete(identity(row)));
+  if (unmatched.length > 0) {
+    throw new Error(`site-harvest bundle contains ${unmatched.length} row(s) without a matching ledger identity`);
   }
   if (ledgerIdentities.size > 0) {
     throw new Error("site-harvest bundle is missing a selected ledger identity");

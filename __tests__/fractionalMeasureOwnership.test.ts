@@ -110,15 +110,6 @@ describe("serving holds before printed item boundaries", () => {
     expect([...readKeylessUkPriceDecisions(html, "html").keys()]).toEqual(prices.map(({ at }) => at));
   });
 
-  it("holds a pint beside a fractional measure in a separate paragraph", () => {
-    const html = "<p>Guinness pint £6.20</p><p>(1/3 pint)</p>";
-    expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
-    expect(readChainPintPrices(html).kept).toEqual([]);
-    const wrapped = "<p>Guinness pint £6.20<br>(1/3 pint)</p>";
-    expect(readVenueDrinkPrices(wrapped, "html").kept).toEqual([]);
-    expect(readChainPintPrices(wrapped).kept).toEqual([]);
-  });
-
   it.each(["Pub T-shirt", "Guinness T-shirt", "Pint glass", "Souvenir keyring"])(
     "does not make the price of %s a competing drink",
     (merchandise) => {

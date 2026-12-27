@@ -12,6 +12,10 @@ const opens = (location: MapOpeningLocation, over: Partial<Parameters<typeof ope
 
 it("opens the default map where the reader stands", () => {
   expect([soho, newcastle, cardiff, leeds].map((at) => opens(at))).toEqual(["here", "here", "here", "leeds"]);
+  expect(opens({ lat: 53.3498, lng: -6.2603 })).toBe("here");
+  expect(opens({ lat: 53.27, lng: -9.05 })).toBe("here");
+  expect(opens({ lat: 54.597, lng: -5.93 })).toBe("here");
+  expect(opens({ lat: 50.95, lng: 1.85 })).toBeNull();
   expect(opens({ lat: 48.8566, lng: 2.3522 })).toBeNull();
 });
 

@@ -9,7 +9,7 @@ const THREAD = "11111111-1111-4111-8111-111111111111";
 
 async function seedSignedIn(page: Page, account: "A" | "B"): Promise<void> {
   await seedFixtureSignedIn(page, account);
-  await page.reload();
+  await page.goto("/today");
   await expect(page.getByRole("button", { name: `Account options for ${ACCOUNTS[account].name}`, exact: true })).toBeVisible();
 }
 
