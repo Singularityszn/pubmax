@@ -222,14 +222,20 @@ function refreshInvite(planId: string): Promise<InviteRead | null> {
   return request;
 }
 
+// A subscriber can replace the link while publish notifies the share controls.
+function stillCurrent(planId: string, read: InviteRead | null): read is InviteRead & { token: string } {
+  return !!read?.token && live.get(planId)?.token === read.token;
+}
+
 export async function refreshPlanInviteToken(planId: string): Promise<string | null> {
-  return (await refreshInvite(planId))?.token ?? null;
+  const read = await refreshInvite(planId);
+  return stillCurrent(planId, read) ? read.token : null;
 }
 
 export async function refreshRepeatInvite(planId: string, expected: { venueIds: string[]; startTime: string }) {
   const read = await refreshInvite(planId);
   const night = read?.night;
-  if (!read?.token || !night || night.plan?.id !== planId || !Array.isArray(night.stops) || night.stops.length !== expected.venueIds.length ||
+  if (!stillCurrent(planId, read) || !night || night.plan?.id !== planId || !Array.isArray(night.stops) || night.stops.length !== expected.venueIds.length ||
       night.stops.some((stop, index) => stop?.venueId !== expected.venueIds[index]) ||
       Date.parse(night.plan.startTime) !== Date.parse(expected.startTime)) return null;
   return { token: read.token, night };

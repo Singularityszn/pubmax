@@ -233,4 +233,8 @@ it("shares a repeat only while the whole ordered route and instant still match",
   expect(await Promise.all([read(["a", "b"]), read(["b", "a"]), read(["a"]), read(["a", "b"], "2027-01-01T20:00Z")]))
     .toEqual([FIRST, null, null, null]);
   expect(fetch).toHaveBeenCalledOnce();
+
+  window.addEventListener(planInviteTokenEvent(PLAN), () => writePlanInviteToken(PLAN, ROTATED), { once: true });
+  expect(await Promise.all([read(["a", "b"]), refreshPlanInviteToken(PLAN)])).toEqual([null, null]);
+  expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
 });
