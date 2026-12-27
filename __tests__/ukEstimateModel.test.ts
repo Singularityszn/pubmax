@@ -142,6 +142,18 @@ describe("UK estimate model", () => {
     // The oracle is the median of the three pubs' own menu prices, £5, £6 and £7.
     expect(withListings.estimateFor(manchester)).toEqual({ priceGbp: 6, basis: "locality", sampleSize: 3, detail: "Manchester", computedAt });
     expect(withListings.estimateFor(manchester)).toEqual(withoutListings.estimateFor(manchester));
+    // A guest announcement prices that pub alone. A regular menu from the same
+    // operator must still count, even at the same price and on the same date.
+    const guest = {
+      ...defined(bundleRows[3]), lane: "site-harvest", publisher: "thebarleymowbuilth.co.uk",
+      sourceUrl: "https://www.thebarleymowbuilth.co.uk/whats-on/happy-monday-everyone",
+      observedAt: "2023-02-27", drinkLabel: "Gloucester Cascade", priceGbp: 2.40,
+    };
+    const withGuest = await loadUkEstimateModel(root, { bundleRows: [...bundleRows, guest], computedAt });
+    expect(withGuest.estimateFor(manchester)).toEqual(withoutListings.estimateFor(manchester));
+    const regular = { ...guest, sourceUrl: "https://www.thebarleymowbuilth.co.uk/drinks" };
+    const withMenu = await loadUkEstimateModel(root, { bundleRows: [...bundleRows, regular], computedAt });
+    expect(withMenu.estimateFor(manchester)?.sampleSize).toBe(4);
     const later = await loadUkEstimateModel(root, { bundleRows, computedAt: "2026-12-03T00:00:00.000Z" });
     expect(later.estimateFor(manchester)).toMatchObject({ priceGbp: 7, sampleSize: 3 });
     const camden = { id: "target-camden", lat: 51.6, lng: -0.2, locality: "Camden" };
