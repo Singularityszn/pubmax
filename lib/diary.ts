@@ -23,6 +23,12 @@ import { londonWeekOfDay } from "@/lib/londonWeek";
 import { splitWithInput, type DiaryWithTag, type PintDropWithSummary } from "@/lib/pintDropWithTags";
 import { parseRating, type RatingValue } from "@/lib/ratings";
 import { cleanText } from "@/lib/textClean";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
+import type { VenueKind } from "@/lib/venues";
+
+export function canLogDiaryVisit(kind: VenueKind | undefined) {
+  return isPubVenueKind(kind) || kind === "restaurant";
+}
 
 export const MAX_DIARY_REVIEW = 280;
 /** "Your usual here": one drink name, free text, private like the rest of the entry. */

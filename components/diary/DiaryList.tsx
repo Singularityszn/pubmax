@@ -16,13 +16,10 @@ import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
 import StarRating from "@/components/ratings/StarRating";
 import { authedFetch } from "@/lib/authedFetch";
 import {
-  clampDiaryReviewInput,
   clampDiaryUsualDrinkInput,
   compareDiaryEntries,
   DIARY_EARLIEST_VISITED_ON,
-  diaryReviewLength,
   latestDiaryVisitedOn,
-  MAX_DIARY_REVIEW,
   MAX_DIARY_USUAL_DRINK,
 } from "@/lib/diary";
 import { parseDiaryWithTags, parseWithSummary } from "@/lib/pintDropWithTags";
@@ -40,6 +37,11 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
 import MonthlyWrapped from "./MonthlyWrapped";
+
+import { searchDiary } from "@/lib/outingPlaces";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { SearchField } from "@/components/ui/search-field";
+import { DiaryNote } from "./DiaryNote";
 
 import "@/components/visits/visitReports.css";
 import "./diary.css";
@@ -67,16 +69,19 @@ export default function DiaryList(): React.JSX.Element | null {
   const { user } = useAuth();
   const viewerSession = useViewerSession();
   const userId = viewerSession.signedIn ? user?.id ?? null : null;
+  const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState({ userId, text: "" });
   const [read, setRead] = useState<DiaryRead | null>(null);
 
   useEffect(() => {
     if (!userId) return;
+    if (window.location.hash === "#diary") document.getElementById("diary")?.scrollIntoView?.({ block: "start" });
     const controller = new AbortController();
     void (async () => {
       try {
         const res = await authedFetch(
           "/api/diary",
-          { signal: controller.signal },
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) },
           { requiresIdentity: true },
         );
         const body = (await res.json().catch(() => ({}))) as {
@@ -104,11 +109,13 @@ export default function DiaryList(): React.JSX.Element | null {
       }
     })();
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, attempt]);
 
   if (!userId) return null;
   const current = read && read.userId === userId ? read : null;
 
+  const text = query.userId === userId ? query.text : "";
+  const matches = searchDiary(current?.entries ?? [], text);
   return (
     <>
     {current?.status === "ready" && <MonthlyWrapped key={userId} />}
@@ -117,8 +124,7 @@ export default function DiaryList(): React.JSX.Element | null {
         Your diary
       </h2>
       <p className="diaryPanel__lede">
-        Every visit you log, newest first. Only you can see it. Log one from a
-        pub&apos;s page on the map.
+        Every visit you log, newest first. Only you can see it. Log one from a pub or restaurant on the map.
       </p>
       {current?.status === "ready" && <DiaryVisitStreak entries={current.entries} />}
       {current === null ? (
@@ -131,16 +137,18 @@ export default function DiaryList(): React.JSX.Element | null {
           subject="keep a diary"
         />
       ) : current.status !== "ready" ? (
-        <p className="diaryPanel__empty" role="status">
-          We couldn&apos;t open your diary just now. Try again shortly.
-        </p>
+        <ReadUnavailable subject="your diary" onRetry={() => { setRead(null); setAttempt((n) => n + 1); }} />
       ) : current.entries.length === 0 ? (
         <p className="diaryPanel__empty">
-          Nothing logged yet. Open a pub on the map and tap Log this visit.
+          Nothing logged yet. Open a pub or restaurant on the map and tap Log this visit.
         </p>
       ) : (
+        <>
+        <SearchField label="Search your diary" placeholder="Find a place, dish or tag" value={text}
+          autoComplete="off" onChange={(next) => setQuery({ userId, text: next })} />
+        {!matches.length && <p role="status">No visits match that search.</p>}
         <ul className="diaryList" data-testid="diary-list">
-          {current.entries.map((entry) => (
+          {matches.map((entry) => (
             <DiaryEntryRow
               key={entry.id}
               entry={entry}
@@ -179,6 +187,7 @@ export default function DiaryList(): React.JSX.Element | null {
             />
           ))}
         </ul>
+        </>
       )}
     </section>
     </>
@@ -334,16 +343,7 @@ export function DiaryEntryRow({
               )}
             </div>
           </div>
-          <label className="visitReportNoteWrap">
-            <span>One short line</span>
-            <textarea
-              className="visitReportNote"
-              value={review}
-              onChange={(event) => setReview(clampDiaryReviewInput(event.target.value))}
-              rows={3}
-            />
-            <small>{MAX_DIARY_REVIEW - diaryReviewLength(review)} characters left</small>
-          </label>
+          <DiaryNote value={review} onChange={setReview} />
           <label className="visitReportNoteWrap">
             <span>Your usual here</span>
             <input

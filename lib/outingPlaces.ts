@@ -1,3 +1,4 @@
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import type { DiaryEntry } from "@/lib/diary";
 import type { GroupPrefsOverlap } from "@/lib/groupPrefs";
 import type { PalVisited } from "@/lib/palTaste.server";
@@ -18,9 +19,11 @@ export function collectPlaces(
   saved: readonly Place[], visits: readonly Visit[],
   ranks: readonly Pick<SocialPubRankingEntry, "venueId" | "venueName" | "place">[],
   wanted: readonly Pick<Wanted, "id" | "status" | "venueId" | "venueName">[],
+  been: readonly Place[] = [],
 ) {
   const places = new Map<string, RecordForPlace>();
-  function record({ venueId, venueName }: Place) {
+  function record({ venueId: storedId, venueName }: Place) {
+    const venueId = canonicalBundledVenueId(storedId);
     const row: RecordForPlace = places.get(venueId) ?? { venueId, venueName, saved: false, visits: [], rank: null };
     places.set(venueId, row);
     return row;
@@ -32,6 +35,7 @@ export function collectPlaces(
     if (item.venueId) record(item).saved = true;
     else pending.push(item.id);
   }
+  for (const pub of been) if (pub.venueId) record(pub);
   const seen = new Set<string>();
   for (const visit of visits) {
     if (!visit.venueId || seen.has(visit.id)) continue;
@@ -39,7 +43,7 @@ export function collectPlaces(
     record(visit).visits.push({ id: visit.id, visitedOn: visit.visitedOn });
   }
   for (const { venueId, venueName, place } of ranks) {
-    const name = places.get(venueId)?.venueName ?? venueName;
+    const name = places.get(canonicalBundledVenueId(venueId))?.venueName ?? venueName;
     if (venueId && name) record({ venueId, venueName: name }).rank = place;
   }
   return { places: [...places.values()], pending };
@@ -59,8 +63,20 @@ export function findDishes(visits: readonly DishVisit[], search: string, venueId
     [visit.dish, visit.venueName, ...visit.tags].some((value) => normalizeSearchText(value).includes(query)));
 }
 
+/** Only explicit dish lines and hashtags in an owner's existing private review are indexed. */
+export function searchDiary<T extends Visit & { review: string }>(visits: readonly T[], search: string) {
+  if (!search.trim()) return visits;
+  const matches = findDishes(visits.map((visit) => ({
+    id: visit.id, venueId: visit.venueId, venueName: visit.venueName, visitedOn: visit.visitedOn,
+    dish: [...visit.review.matchAll(/^Dish:\s*(.+)$/gim)].map((match) => match[1]).join(" "),
+    tags: visit.review.match(/#[\p{L}\p{N}_-]+/gu) ?? [],
+  })), search);
+  const ids = new Set(matches.map((visit) => visit.id));
+  return visits.filter((visit) => ids.has(visit.id));
+}
+
 type Option = Pick<PlanVenueOption, "id" | "name"> & {
-  open: boolean; stepFree?: boolean; zeroProof?: boolean; shelter?: boolean; withinBudget?: boolean;
+  preference?: number; open: boolean; stepFree?: boolean; zeroProof?: boolean; shelter?: boolean; withinBudget?: boolean;
   journeys: readonly number[]; source: "route" | "walk-estimate";
 };
 
@@ -76,9 +92,10 @@ export function meetingChoices(
       || (needs.weatherShelterRequired && !pub.shelter) || (needs.budgetBand === "under6" && !pub.withinBudget)) return [];
     return [{
       id: pub.id, longestMinutes: Math.max(...pub.journeys), total: pub.journeys.reduce((a, b) => a + b, 0),
+      preference: history.kind === "read" ? pub.preference ?? 0 : 0,
       source: pub.source, familiar: history.kind === "read" && history.venueIds.has(pub.id),
     }];
-  }).sort((a, b) => a.longestMinutes - b.longestMinutes || a.total - b.total || Number(b.familiar) - Number(a.familiar))
+  }).sort((a, b) => a.longestMinutes - b.longestMinutes || a.total - b.total || b.preference - a.preference || Number(b.familiar) - Number(a.familiar))
     .map(({ id, longestMinutes, source, familiar }) => ({ id, longestMinutes, source, familiar }));
 }
 
@@ -88,7 +105,7 @@ type SuggestionPrefs = { enabled: boolean; saved: ReadonlySet<string>; muted: Re
 export function nightSuggestion(events: readonly DateOption[], prefs: SuggestionPrefs, now: number) {
   if (!prefs.enabled) return null;
   const candidates = events.filter((event) => event.confirmed && event.visible && event.startsAt > now
-    && prefs.saved.has(event.venueId) && !prefs.muted.has(event.host) && !prefs.seen.has(event.id)
+    && prefs.saved.has(event.venueId) && !prefs.muted.has(event.host) && !prefs.muted.has(event.venueId) && !prefs.seen.has(event.id)
     && !isVerifiedClosedVenue(event.venueId));
   const first = candidates.sort((a, b) => a.startsAt - b.startsAt)[0];
   return first ? { id: first.id, reason: "saved-place" } : null;

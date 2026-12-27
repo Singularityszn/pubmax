@@ -1,100 +1,27 @@
 "use client";
 
-// The fair meeting comparison. Someone on this plan picks the broad London
-// night areas the crew is coming from, and every candidate pub shows its
-// longest and its average journey from those areas.
-//
-// The areas are private. They live in this component's state alone. They are
-// never posted with the shared picks, written to storage, put in a URL or sent
-// to analytics. Switching the comparison off drops them, and the parent keys
-// this component on the plan and member, so a change of either drops them too.
-//
-// The only network read is each candidate pub's public venue record, and only
-// after the opt-in. A journey is a straight-line walking estimate from the
-// area's centre, with the same distance and walking pace as the plan's
-// straight-line legs. It is never a routed walk and never step-free evidence.
-// A pub without usable coordinates reads as unknown, never as zero minutes.
-
-import { useEffect, useState } from "react";
-
-import { haversineKm } from "@/lib/haversine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/authContext";
+import type { GroupPrefsOverlap } from "@/lib/groupPrefs";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import type { PlanStopDTO } from "@/lib/plan";
-import { discardBody } from "@/lib/responseBody";
-import { legMinutes } from "@/lib/routeLegs";
+import type { Venue } from "@/lib/venues";
+import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
+import { londonDestination, readMeetingVenues, routeMeetings, walkFrom, type Routed } from "./meetingJourneys";
+import MeetingPicks, { type MeetingCandidate } from "./MeetingPicks";
 
 type Props = {
   stops: readonly PlanStopDTO[];
+  needs: GroupPrefsOverlap["hardConstraints"] | null;
+  retryPrefs: () => void;
 };
 
-/** [lng, lat], the order the app's distance helpers take. */
-type Point = [number, number];
-
-type StopPoints = ReadonlyMap<string, Point | null>;
-
-/** The located pubs, held with the stop list they were read for. */
-type StopRead = { key: string; points: StopPoints };
-
-type Journey = { longest: number; average: number };
-
-type JourneyRow = { venueId: string; venueName: string; journey: Journey | null };
-
+type StopRead = { key: string; venues: Map<string, Venue | null> };
 const AREAS: readonly NightArea[] = getNightAreasForCity("london");
-
 const PRIVACY_NOTE =
-  "Pick broad starting areas only. They stay on this device and are never shared with the plan.";
+  "Pick broad area names only. They stay on this device and are never shared with the plan.";
 const BASIS_NOTE =
   "Straight-line walking estimates from each area's centre. Not a routed walk, and not step-free evidence.";
-
-function pointFrom(venue: { latitude?: unknown; longitude?: unknown } | undefined): Point | null {
-  const lat = venue?.latitude;
-  const lng = venue?.longitude;
-  if (typeof lat !== "number" || typeof lng !== "number") return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-  return [lng, lat];
-}
-
-async function readStopPoint(venueId: string, signal: AbortSignal): Promise<Point | null> {
-  try {
-    const response = await fetch(`/api/venue/${encodeURIComponent(venueId)}`, {
-      cache: "no-store",
-      signal,
-      headers: { accept: "application/json" },
-    });
-    if (!response.ok) {
-      discardBody(response);
-      return null;
-    }
-    const body = await response.json() as { venue?: { latitude?: unknown; longitude?: unknown } };
-    return pointFrom(body.venue);
-  } catch {
-    return null;
-  }
-}
-
-async function readStopPoints(venueIds: readonly string[], signal: AbortSignal): Promise<StopPoints> {
-  const points = await Promise.all(venueIds.map((venueId) => readStopPoint(venueId, signal)));
-  return new Map(venueIds.map((venueId, index): [string, Point | null] => [venueId, points[index] ?? null]));
-}
-
-function walkMinutes(area: NightArea, point: Point): number {
-  // A walk from an area's centre is never zero minutes, even to a pub on it.
-  return Math.max(1, legMinutes(haversineKm([area.centre.lng, area.centre.lat], point)));
-}
-
-function journeyFrom(point: Point | null | undefined, origins: readonly NightArea[]): Journey | null {
-  if (!point || origins.length === 0) return null;
-  const minutes = origins.map((area) => walkMinutes(area, point));
-  const total = minutes.reduce((sum, value) => sum + value, 0);
-  // Rounded up like each walk, so the average never understates a journey.
-  return { longest: Math.max(...minutes), average: Math.ceil(total / minutes.length) };
-}
-
-function rowText(row: JourneyRow): string {
-  if (!row.journey) return `${row.venueName}: journey time unknown`;
-  return `${row.venueName}: longest ${row.journey.longest} min, average ${row.journey.average} min`;
-}
 
 function ChosenAreas({ areas, onRemove }: { areas: readonly NightArea[]; onRemove: (slug: string) => void }) {
   return (
@@ -114,47 +41,84 @@ function ChosenAreas({ areas, onRemove }: { areas: readonly NightArea[]; onRemov
   );
 }
 
-function JourneyComparison({ rows }: { rows: readonly JourneyRow[] }) {
-  return (
-    <ul aria-label="Journey comparison">
-      {rows.map((row, index) => (
-        <li key={`${row.venueId}-${index}`}>{rowText(row)}</li>
-      ))}
-    </ul>
-  );
+function JourneyComparison({ stops, origins, venues, needs, retryPrefs, retryVenues }: Props & {
+  venues: StopRead["venues"]; origins: NightArea[]; retryVenues: () => void;
+}) {
+  const [answer, setAnswer] = useState<{ origins: NightArea[]; routes: Map<string, Routed> | null }>();
+  const routes = answer?.origins === origins ? answer.routes : null;
+  const checking = answer?.origins === origins && !answer.routes;
+  const running = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    running.current?.abort();
+    running.current = null;
+  }, [origins]);
+
+  async function checkRoutes() {
+    if (running.current) return;
+    const controller = new AbortController();
+    running.current = controller;
+    setAnswer({ origins, routes: null });
+    const results = await routeMeetings(venues, origins, AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]));
+    if (controller.signal.aborted) return;
+    setAnswer({ origins, routes: results });
+    running.current = null;
+  }
+
+  const candidates: MeetingCandidate[] = [];
+  const rows = stops.map(({ venueId: id, venueName: name, listedPint }) => {
+    const venue = venues.get(id);
+    if (!venue) return <li key={id}>{name}: journey time unknown</li>;
+    if (!londonDestination(id, venue)) return <li key={id}>{name}: outside London coverage</li>;
+    const route = routes?.get(id);
+    const journeys = route?.minutes ?? origins.map((area) => walkFrom(area, venue));
+    const average = Math.ceil(journeys.reduce((sum, value) => sum + value, 0) / journeys.length);
+    if (venue.id === id) candidates.push({ id, name, venue, listedPint, journeys, source: route ? "route" : "walk-estimate" });
+    const label = route ? "Route (" + [...new Set(route.modes)].join(", ") + ")"
+      : routes ? "Walking estimate" : "";
+    return <li key={id}>{name}: {label ? label + ", " : ""}longest {Math.max(...journeys)} min, average {average} min</li>;
+  });
+  return <>
+    <ul aria-label="Journey comparison">{rows}</ul>
+    {[...venues.values()].includes(null) && <button type="button" className="planCollab__quiet" onClick={retryVenues}>Retry missing pubs</button>}
+    {candidates.length > 0 && <>
+      <p className="matchGroupPrefs__intro">Check trips leaving now. The planner receives area centres and pub locations. Routes can include walking. Step-free entry describes the pub only.</p>
+      <button type="button" className="planCollab__quiet" disabled={checking} onClick={() => void checkRoutes()}>
+        {checking ? "Checking routes…" : routes ? "Check routes again" : "Check public transport"}
+      </button>
+      {routes && routes.size < candidates.length && <p role="status">Some routes are unavailable. Walking estimates are marked above.</p>}
+      <MeetingPicks candidates={candidates} needs={needs} count={origins.length} retryPrefs={retryPrefs} />
+    </>}
+  </>;
 }
 
-export default function FairMeetingOrigins({ stops }: Props) {
+export default function FairMeetingOrigins(props: Props) {
+  const { accountRevision } = useAuth();
+  return <Comparison key={accountRevision} {...props} />;
+}
+
+function Comparison({ stops, needs, retryPrefs }: Props) {
   const [enabled, setEnabled] = useState(false);
   const [choice, setChoice] = useState("");
   const [areaSlugs, setAreaSlugs] = useState<string[]>([]);
+  const origins = useMemo(() => AREAS.filter((area) => areaSlugs.includes(area.slug)), [areaSlugs]);
   const [read, setRead] = useState<StopRead | null>(null);
-  const stopKey = stops.map((stop) => stop.venueId).join("\n");
+  const [attempt, setAttempt] = useState(0);
+  const unique = [...new Map(stops.map((stop) => [stop.venueId, stop])).values()];
+  const stopKey = unique.map((stop) => stop.venueId).join("\n");
+  const supported = unique.every((stop) => usesLondonPriceIndex(stop.venueId));
 
-  // Pub locations are read only while the comparison is on. Switching it off,
-  // a changed stop list or an unmount aborts the read. An answer is held with
-  // the stop list it was read for, so a late or stale answer never paints.
   useEffect(() => {
-    if (!enabled || !stopKey) return;
+    if (!enabled || !stopKey || !supported) return;
     const controller = new AbortController();
-    void readStopPoints(stopKey.split("\n"), controller.signal).then((next) => {
-      if (!controller.signal.aborted) setRead({ key: stopKey, points: next });
+    void readMeetingVenues(stopKey.split("\n"), AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)])).then((venues) => {
+      if (!controller.signal.aborted) setRead({ key: stopKey, venues });
     });
     return () => controller.abort();
-  }, [enabled, stopKey]);
+  }, [enabled, stopKey, attempt, supported]);
 
   if (stops.length === 0) return null;
-
-  const points = read?.key === stopKey ? read.points : null;
-  const origins = areaSlugs
-    .map((slug) => AREAS.find((area) => area.slug === slug))
-    .filter((area): area is NightArea => Boolean(area));
-  const located = points !== null && stops.every((stop) => points.has(stop.venueId));
-  const rows: JourneyRow[] = stops.map((stop) => ({
-    venueId: stop.venueId,
-    venueName: stop.venueName,
-    journey: journeyFrom(points?.get(stop.venueId), origins),
-  }));
+  if (!supported) return <p className="matchGroupPrefs__status">Journey comparison is available for London Plans only.</p>;
+  const venues = read?.key === stopKey ? read.venues : null;
 
   function toggle() {
     // Either way, start from nothing: no area and no located pub carries over.
@@ -196,8 +160,10 @@ export default function FairMeetingOrigins({ stops }: Props) {
             <>
               <ChosenAreas areas={origins} onRemove={(slug) => setAreaSlugs((current) => current.filter((held) => held !== slug))} />
               <p className="matchGroupPrefs__status">{BASIS_NOTE}</p>
-              {located ? (
-                <JourneyComparison rows={rows} />
+              {venues ? (
+                <JourneyComparison key={stopKey} stops={unique} origins={origins}
+                  venues={venues} needs={needs} retryPrefs={retryPrefs}
+                  retryVenues={() => { setRead(null); setAttempt((n) => n + 1); }} />
               ) : (
                 <p className="matchGroupPrefs__status" role="status">Finding the pubs on this plan.</p>
               )}
