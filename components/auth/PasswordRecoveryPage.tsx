@@ -26,10 +26,10 @@ function disposeFinisher(pending: ReturnType<typeof createPasswordRecoveryFinish
 
 /** A finished install proves who the guest is, here and in the tab that asked for this link. A failed one proves nothing. */
 async function installHere(
-  session: Session, current: () => boolean, baseline: Parameters<typeof installRecoveredSession>[2],
+  session: Session, current: () => boolean, baseline: Parameters<typeof installRecoveredSession>[2], linkOpenedAt: number | null,
 ): ReturnType<typeof installRecoveredSession> {
   const token = session.access_token;
-  const takeBack = await noteResetSignIn(safeLocalStorage(), safeSessionStorage(), session);
+  const takeBack = await noteResetSignIn(safeLocalStorage(), safeSessionStorage(), session, linkOpenedAt);
   let installed: Awaited<ReturnType<typeof installRecoveredSession>> | null = null;
   try {
     return installed = await installRecoveredSession(session, current, baseline);
@@ -90,6 +90,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
   const [confirm, setConfirm] = useState("");
   const [visible, setVisible] = useState(false);
   const token = useRef<string | null>(null);
+  const linkOpenedAt = useRef<number | null>(null);
   const captured = useRef(false);
   const markedReady = useRef(false);
   const mounted = useRef(false);
@@ -115,6 +116,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
     const capture = () => {
       if (!reset) return;
       token.current = recoveryToken(window.location.hash);
+      linkOpenedAt.current = token.current ? Date.now() : null;
       disposeFinisher(finisher.current);
       finisher.current = null;
       operation.current = null;
@@ -176,6 +178,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
     const owner = Symbol();
     operation.current = owner;
     const operationToken = token.current;
+    const openedAt = linkOpenedAt.current;
     const ownsOperation = () => mounted.current && operation.current === owner && token.current === operationToken;
     const baseline = reset ? captureRecoverySessionBaseline() : null;
     if (reset && !baseline) {
@@ -218,7 +221,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
           return;
         }
         if (accountSignal.aborted) throw new Error();
-        const installed = await installHere(result.session, () => ownsOperation() && !accountSignal.aborted, baseline);
+        const installed = await installHere(result.session, () => ownsOperation() && !accountSignal.aborted, baseline, openedAt);
         if (!ownsOperation()) return;
         if (installed === "unavailable") {
           clearRecovery();
