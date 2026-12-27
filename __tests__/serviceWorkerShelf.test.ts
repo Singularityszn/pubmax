@@ -211,7 +211,48 @@ describe("a return visit to the map", () => {
     expect(await visit.response).toBe(live);
   });
 
-  it.each(["/?_authCallback=1", "/?src=poster"])("never replaces %s with home or saves it as home", async (path) => {
+  it("serves live home even when the cache is still listing build files", async () => {
+    const network = stalledNetwork();
+    const { listeners, fakeCaches } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/", home()]], [ASSETS]: homeFiles },
+      pendingResponse: network.pending,
+    });
+    const open = fakeCaches.open;
+    const assets = await open(ASSETS);
+    const listing = Promise.withResolvers<Request[]>();
+    const keys = vi.fn(() => listing.promise);
+    fakeCaches.open = async (name) => name === ASSETS ? { ...assets, keys } : open(name);
+    const visit = navigate(listeners.get("fetch")!, "/");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(keys).toHaveBeenCalled();
+    const live = home("new release");
+    network.resolve(live);
+    const answered = await settledWithin(visit.response!, 0);
+    listing.resolve(await assets.keys());
+    expect(answered).toBe(true);
+    expect(await visit.response).toBe(live);
+  });
+
+  it("falls back after four seconds for campaign tags without storing the tagged response", async () => {
+    const page = home();
+    const network = stalledNetwork();
+    const { listeners, records } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/", page]], [ASSETS]: homeFiles },
+      pendingResponse: network.pending,
+    });
+    const visit = navigate(listeners.get("fetch")!, "/?utm_source=fixture&utm_medium=qr");
+    expect(await settledWithin(visit.response!, TIMEOUT_MS - 1)).toBe(false);
+    expect(await settledWithin(visit.response!, 1)).toBe(true);
+    expect(await visit.response).toBe(page);
+    network.resolve(home("campaign"));
+    await Promise.all(visit.lifetime);
+    expect(records.get(SHELF)?.get("https://pubmaxxing.com/")?.response).toBe(page);
+  });
+
+  it.each([
+    "/?_authCallback=1", "/?src=poster", "/?utm_source=fixture&src=poster",
+    "/?utm_source=fixture&code=one", "/?utm_unknown=value",
+  ])("never replaces %s with home or saves it as home", async (path) => {
     const page = home();
     const network = stalledNetwork();
     const { listeners, records } = rolloutWorkerHarness({

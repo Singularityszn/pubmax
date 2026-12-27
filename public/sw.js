@@ -301,6 +301,10 @@ async function migrateCacheFamily({
   }
 }
 
+function cannotShareShell(response) {
+  return response.redirected || /private|no-store/i.test(response.headers.get("cache-control") || "");
+}
+
 async function matchCacheFamily(currentName, request, options) {
   const requestUrl = new URL(
     typeof request === "string" ? request : request.url,
@@ -320,8 +324,7 @@ async function matchCacheFamily(currentName, request, options) {
       : names;
   for (const name of candidates) {
     const response = await (await caches.open(name)).match(request, options);
-    if (response && currentName === SHELL_CACHE && requestUrl.pathname === "/" &&
-        (response.redirected || /private|no-store/i.test(response.headers.get("cache-control") || ""))) continue;
+    if (response && currentName === SHELL_CACHE && requestUrl.pathname === "/" && cannotShareShell(response)) continue;
     if (response) return response;
   }
   return undefined;
@@ -550,7 +553,10 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     if (sameOrigin && url.pathname === "/" &&
         (request.cache === "no-store" || request.headers?.has("authorization"))) return;
-    event.respondWith(handleNavigation(event, request, url));
+    const network = navigationNetworkResponse(event, request);
+    const answer = handleNavigation(event, request, url, network);
+    // A slow cache read must never hold up live home HTML. A failed request still takes the offline ladder.
+    event.respondWith(url.pathname === "/" ? Promise.race([answer, network.catch(() => answer)]) : answer);
     return;
   }
 
@@ -719,9 +725,7 @@ async function cachePutBestEffort(cache, request, response) {
 }
 
 async function navigationNetworkResponse(event, request) {
-  const preloaded = await event.preloadResponse;
-  if (preloaded) return preloaded;
-  return fetch(request);
+  return await event.preloadResponse || fetch(request);
 }
 
 function shelveNavigation(request, url, response) {
@@ -730,9 +734,8 @@ function shelveNavigation(request, url, response) {
   if (response.ok && isEligibleShellCacheUrl(url)) {
     if (url.pathname === "/" && url.search) return undefined;
     if ((url.pathname === "/app-entry" || url.pathname === "/") && (
-      response.status !== 200 || response.redirected ||
-      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
-      /no-store|private/i.test(response.headers.get("cache-control") || "")
+      response.status !== 200 || cannotShareShell(response) ||
+      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "")
     )) return undefined;
     let copy = response.clone();
     if (url.pathname === "/app-entry") {
@@ -770,8 +773,7 @@ function shelvedShellAgeMs(response, now) {
   return Math.max(0, now - date) + (Number.isFinite(age) && age > 0 ? age * 1000 : 0);
 }
 
-async function handleNavigation(event, request, url) {
-  const network = navigationNetworkResponse(event, request);
+async function handleNavigation(event, request, url, network) {
   // Registered before any await so the copy is cloned before the page reads
   // the body, and so a live answer that lands after a shelved answer still
   // refreshes the shelf.

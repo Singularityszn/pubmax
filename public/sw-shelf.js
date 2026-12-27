@@ -61,6 +61,9 @@
 
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
+  // The campaign keys read by lib/posthogClient.ts. Other queries may need a
+  // server redirect (notably src=poster in proxy.ts) or a sign-in callback.
+  const CAMPAIGN_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
 
   function create(deps) {
     async function freshHome(url) {
@@ -99,7 +102,7 @@
         shelved?.ok && deps.ageMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
     }
 
-    async function afterStall(network) {
+    async function waitForStall(network) {
       let timer;
       const timedOut = await Promise.race([
         network.then(() => false, () => false),
@@ -181,8 +184,11 @@
       async earlyAnswer(url, network) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
         if (scope.navigator?.onLine === false) return;
-        // A poster redirect or a sign-in callback can arrive after the timeout.
-        if (url.pathname === "/" && url.search) return;
+        if (url.pathname === "/" && url.search &&
+            (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;
+        // Both the build-file check and the ordinary fallback use one deadline.
+        let deadline;
+        const afterStall = (request) => deadline ??= waitForStall(request);
         let failed = false;
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
@@ -192,12 +198,21 @@
           if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
           return undefined;
         }
-        if (url.pathname === "/map" || url.href === scope.location.origin + "/") {
-          const shelved = url.pathname === "/"
-            ? await Promise.race([freshHome(url), network.then(() => undefined)])
-            : await freshShelf(url);
+        const home = url.href === scope.location.origin + "/";
+        async function completeShell() {
+          const shelved = home ? await freshHome(url) : await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
           if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) return shelved;
+        }
+        if (home) {
+          const stalled = afterStall(network);
+          const quick = await Promise.race([completeShell().catch(() => undefined), stalled.then(() => undefined)]);
+          if (quick) return quick;
+          failed = true;
+          if (!(await stalled)) return;
+        } else if (url.pathname === "/map") {
+          const quick = await completeShell();
+          if (quick) return quick;
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
         return freshShelf(url);
