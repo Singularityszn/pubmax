@@ -2783,7 +2783,7 @@ function PlanComposerForm({
     intakeBase: PlanIntakeDraft = planIntake,
     context?: Partial<NightContext>,
     firstPint?: string,
-    automatic = false,
+    attempt: "generate" | "handoff_generate" | null = "generate",
   ) {
     // Pass the updated intake directly because React has not rendered it yet.
     const areaSynced = syncPlanIntakeAreaFromQuery(intakeBase, query, acceptedCityId);
@@ -2799,7 +2799,7 @@ function PlanComposerForm({
     setConciergeQuery(query);
     setExplicitNightContext({ ...(context ?? explicitNightContext), stopCount });
     updatePlanIntake(skippedIntake);
-    sortWithConcierge(query, skippedIntake, context, firstPint, automatic);
+    sortWithConcierge(query, skippedIntake, context, firstPint, attempt);
   }
 
   useEffect(() => {
@@ -2817,7 +2817,7 @@ function PlanComposerForm({
       const firstPint = timedPal.current?.start;
       markPlanLink(handoffAsk, "sent");
       if (firstPint) setStartTime(firstPint);
-      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint, true);
+      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint, "handoff_generate");
     });
     // submitFromEntry is intentionally excluded: it is recreated on render,
     // while this effect must run only when the URL handoff changes.
@@ -3216,13 +3216,13 @@ function PlanComposerForm({
     intakeOverride?: PlanIntakeDraft,
     context: Partial<NightContext> = requestContext,
     firstPint?: string,
-    automatic = false,
+    attempt: "generate" | "handoff_generate" | null = "generate",
   ) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal || activityRef.current !== "idle") return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAnsweredAccountSignal()]);
     if (signal.aborted) return;
-    trackEvent("plan_step", { step: automatic ? "handoff_generate" : "generate" });
+    if (attempt) trackEvent("plan_step", { step: attempt });
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
     if (!request) return trackEvent("plan_step", { step: "generation_blocked" });
     const { query, intake, submittedContext } = request;
@@ -3988,6 +3988,12 @@ function PlanComposerForm({
   }
 
   function findNightPubs() {
+    if (findWhenRead) return;
+    trackEvent("plan_step", { step: "generate" });
+    continueNightSearch();
+  }
+
+  function continueNightSearch() {
     startOwnCrawl();
     clearNightMessage();
     // The pub list says which area the start pub is in.
@@ -3996,7 +4002,6 @@ function PlanComposerForm({
     if (waiting) return;
     const nightArea = stops[0] ? venueNightArea(venueById.get(stops[0].venueId), acceptedCityId) : nightStartArea?.slug ?? null;
     if (stops[0] && !nightArea && !night.description.trim()) {
-      trackEvent("plan_step", { step: "generate" });
       trackEvent("plan_step", { step: "generation_blocked" });
       setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
       return;
@@ -4005,10 +4010,10 @@ function PlanComposerForm({
     submitFromEntry(night.description.trim(), undefined, planNightIntake(night), {
       nightArea,
       ...(hasDrink ? { drinkCategory, drinkServing, zeroProof, beerId } : {}),
-    });
+    }, undefined, null);
   }
 
-  const findNightPubsNow = useEffectEvent(findNightPubs);
+  const findNightPubsNow = useEffectEvent(continueNightSearch);
   useEffect(() => {
     if (findWhenRead && venueIndexStatus !== "reading") void Promise.resolve().then(findNightPubsNow);
   }, [findWhenRead, venueIndexStatus]);
