@@ -43,14 +43,20 @@ export function matchNights(published: readonly Pick<OperatorProposal, "type" | 
   return nights;
 }
 
+/** The stay of a request that keeps an area. Null with no area, and once the stay is over. */
+export function activeHold(request: OperatorTableRequest, now: number): TableHold | null {
+  const hold = request.areaId && keepsArea(request.outcome) ? tableHold(request.date, request.time, request.fixture !== null) : null;
+  return hold && hold.until > now ? hold : null;
+}
+
 export type AreaHold = TableHold & { requestId: string; areaId: string; name: string; partySize: number };
 
 /** The areas a pub is keeping, now or later before `end`. Soonest first. A hold whose stay is over is gone. */
 export function areaHolds(requests: readonly OperatorTableRequest[], now: number, end: number): AreaHold[] {
   return requests
     .flatMap((request): AreaHold[] => {
-      const hold = request.areaId && keepsArea(request.outcome) ? tableHold(request.date, request.time, request.fixture !== null) : null;
-      return hold && hold.until > now && hold.from < end
+      const hold = activeHold(request, now);
+      return hold && hold.from < end
         ? [{ ...hold, requestId: request.id, areaId: request.areaId!, name: request.name, partySize: request.partySize }]
         : [];
     })

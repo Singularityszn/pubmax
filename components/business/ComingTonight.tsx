@@ -4,7 +4,7 @@ import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { TableInbox } from "@/components/business/useTableInbox";
 import { Button } from "@/components/ui/button";
 import { isTonight, type TonightRead } from "@/lib/businessTonight";
-import { tableHold } from "@/lib/tableHolds";
+import { activeHold } from "@/lib/tableHolds";
 import type { VenueArea } from "@/lib/venueAreas";
 import { londonClockLabel } from "@/lib/londonHour";
 import { formatSummonTime } from "@/lib/summonMates";
@@ -29,7 +29,7 @@ export default function ComingTonight({ venueId, inbox, areas }: { venueId: stri
     .filter((request) => request.outcome === "accepted" && isTonight(request.date, request.time, inbox.at))
     .map((request): Row => {
       const area = areas.find((row) => row.id === request.areaId);
-      const stay = area ? tableHold(request.date, request.time, request.fixture !== null) : null;
+      const stay = area ? activeHold(request, inbox.at) : null;
       return {
         key: request.id,
         time: request.time,

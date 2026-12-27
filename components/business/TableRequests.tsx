@@ -9,7 +9,7 @@ import type { BusinessPub } from "@/lib/businessPubs";
 import { londonClockLabel, londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
-import { keepsArea, tableHold } from "@/lib/tableHolds";
+import { activeHold, keepsArea, tableHold } from "@/lib/tableHolds";
 import { TABLE_REQUESTS_LIVE, tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 import type { VenueArea } from "@/lib/venueAreas";
 
@@ -57,6 +57,7 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok && response.status !== 409) return false;
+      setAnswered((held) => [...held, request.id]);
       if (response.ok) {
         change((held) => ({ ...held, requests: held.requests.map((row) => (row.id === request.id ? { ...row, areaId } : row)) }));
       }
@@ -71,11 +72,11 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
 
 type Listed = { pub: BusinessPub; inbox: TableInbox; answers: TableAnswers; areas: readonly VenueArea[] };
 
-/** Groups whose time has come. Shown only while there is one to answer for. */
+/** Groups whose time has come. Shown while there is one to answer for, or one that still keeps an area. */
 export function DidTheyCome({ pub, inbox, answers, areas }: Listed) {
   const oldest = londonDayKey(inbox.at - ASK_FOR_DAYS * DAY_MS);
   const asking = inbox.requests.filter((request) => request.due && request.date >= oldest
-    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
+    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "accepted" || activeHold(request, inbox.at) !== null));
   return asking.length > 0 ? (
     <section className="businessRequests" aria-labelledby="business-came">
       <h2 id="business-came">Did they come?</h2>
