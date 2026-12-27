@@ -20,6 +20,27 @@ const first: UkPriceBundleRow = {
   category: "wine", drinkLabel: "Azumbre Verdejo", servingSize: "unknown", priceGbp: 8, priceColumn: 1, menuOnly: true,
 };
 
+it("keeps equal-priced spirits from one maker apart without repeating one pour", () => {
+  const quote = (category: string, drinkLabel = "Ramsbury") => ({
+    ...first, drinkLabel, category, priceGbp: 4, priceColumn: undefined, servingSize: "Not stated",
+  });
+  const gin = quote("gin");
+  const vodka = quote("vodka");
+  const render = (rows: UkPriceBundleRow[]) => renderToStaticMarkup(createElement(DrinkPricesSection, {
+    prices: { status: "ready", rows },
+  }));
+  for (const pair of [[gin, vodka], [vodka, gin]]) {
+    const page = render([...pair, ...pair]);
+    expect(page.match(/£4\.00/g)).toHaveLength(2);
+    expect(page).toContain("Gin");
+    expect(page).toContain("Vodka");
+    expect(page.match(/id="drink-[0-9a-f]+"/g)).toHaveLength(1);
+  }
+  for (const pair of [[quote("alcohol-free"), quote("cocktail")], [quote("shot"), vodka]]) {
+    expect(render(pair).match(/£4\.00/g)).toHaveLength(1);
+  }
+});
+
 it("keeps wine flights, paired pours and large format bottles off price comparisons", () => {
   const sizes = ["3 x 100ml, one category per person", "50cl", "100ml", "Magnum", "Jereboam"];
   const menu = sizes.map((servingSize) => ({ ...first, priceColumn: undefined, servingSize }));
