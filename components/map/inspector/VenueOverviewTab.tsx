@@ -95,7 +95,7 @@ import { lazyPanel } from "@/components/map/lazyPanel";
 import PubDatedDeals from "@/components/operators/PubDatedDeals";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
 import PubRewards from "@/components/pubs/PubRewards";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind, isPubVenueKind, venueKindNoun } from "@/lib/venueKindFilters";
 
 import { cuisineTagsForVenue } from "@/lib/cuisineTags";
 import type { CityId } from "@/lib/cities";
@@ -1301,7 +1301,7 @@ export default function VenueOverviewTab({
         />
         {gettingHome}
       </OverviewFold>
-      {isPubVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h3" /> : null}
+      {isBusinessVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h3" /> : null}
       <OverviewFold foldKey="pub" venueKind={venue.kind} compact={phonePrice}>
         <p className="venueAddress">{readableVenueAddress(venue.address)}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
@@ -1323,7 +1323,7 @@ export default function VenueOverviewTab({
           where="details"
         />
         {/* "From the pub" and the quiet "Run this pub?" door: one row. */}
-        <VenueFromThePub venueId={venue.id} venueName={venue.name} offerClaim={isPubVenueKind(venue.kind)} />
+        <VenueFromThePub venueId={venue.id} venueName={venue.name} claimNoun={isBusinessVenueKind(venue.kind) ? venueKindNoun(venue.kind) : null} />
         <CityPlaceStrip
           venueId={venue.id}
           venueName={venue.name}

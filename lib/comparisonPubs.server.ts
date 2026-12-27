@@ -12,7 +12,7 @@ import { currencyForVenueId } from "@/lib/formatGbp";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
-import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind, isNonPublicVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { LngLat } from "@/lib/walkRoute";
@@ -44,9 +44,18 @@ function isCurrentPubId(id: string) {
   return canonicalBundledVenueId(id) === id && !isVerifiedClosedVenue(id);
 }
 
-export function isComparisonPub(lookup: ComparisonLookup): lookup is FoundPub {
+function isCurrentListing(lookup: ComparisonLookup): lookup is FoundPub {
   return lookup.status === "found" && lookup.venue?.id === lookup.canonicalId
-    && !lookup.venue.retired && isCurrentPubId(lookup.canonicalId) && isPublicRankablePub(lookup.venue);
+    && !lookup.venue.retired && isCurrentPubId(lookup.canonicalId);
+}
+
+export function isComparisonPub(lookup: ComparisonLookup): lookup is FoundPub {
+  return isCurrentListing(lookup) && isPublicRankablePub(lookup.venue);
+}
+
+/** A pub or bar on the UK and Irish map that its operator can claim and run in PubMaxx for Business. */
+export function isBusinessVenue(lookup: ComparisonLookup): lookup is FoundPub {
+  return isCurrentListing(lookup) && isBusinessVenueKind(lookup.venue.kind) && !isNonPublicVenue(lookup.venue);
 }
 
 export function comparisonMapHref({ id, lat, lng }: VenueRef) {
@@ -101,7 +110,7 @@ export async function searchComparisonPubs(query: string, limit: number, scope: 
   const lookups = await comparisonPubs(national.hits.map((hit) => hit.id));
   if (scope === "business" && lookups.some((row) => row.status === "unavailable")) throw new Error("Pub search unavailable");
   const extra = lookups.flatMap((lookup) => {
-    if (!isComparisonPub(lookup) || seen.has(lookup.canonicalId)) return [];
+    if (!(scope === "business" ? isBusinessVenue : isComparisonPub)(lookup) || seen.has(lookup.canonicalId)) return [];
     seen.add(lookup.canonicalId);
     return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || branches.get(lookup.canonicalId) || lookup.venue.borough }];
   });

@@ -73,23 +73,23 @@ function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
 export default function VenueFromThePub({
   venueId,
   venueName,
-  offerClaim,
+  claimNoun,
 }: {
   venueId: string;
   venueName: string;
-  /** Offer the "Run this pub?" door. A pub offers it; a venue of another kind does not. */
-  offerClaim: boolean;
+  /** What the "Run this pub?" door calls the venue. Null for a kind that has no business page. */
+  claimNoun: string | null;
 }) {
   const { configured } = useAuth();
   const facts = useOperatorFacts(venueId).filter((fact) => !isDatedOffer(fact));
   // The panel needs sign-in, so a deployment without it offers no door.
-  const door = offerClaim && configured;
+  const door = claimNoun !== null && configured;
   if (facts.length === 0 && !door) return null;
 
   return (
     <div className="venueFromThePub">
       <FromThePubFacts facts={facts} />
-      {door ? <OperatorRailPanel venueId={venueId} venueName={venueName} /> : null}
+      {door ? <OperatorRailPanel venueId={venueId} venueName={venueName} venueNoun={claimNoun} /> : null}
     </div>
   );
 }

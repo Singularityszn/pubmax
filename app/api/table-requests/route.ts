@@ -42,9 +42,9 @@ import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
+import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind } from "@/lib/venueKindFilters";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 assertServerEnv();
@@ -106,8 +106,8 @@ async function requestedPub(
       }),
     };
   }
-  if (lookup.status !== "found" || lookup.venue.retired || !isPubVenueKind(lookup.venue.kind)
-    || (national && !isComparisonPub(lookup))) {
+  if (lookup.status !== "found" || lookup.venue.retired || !isBusinessVenueKind(lookup.venue.kind)
+    || (national && !isBusinessVenue(lookup))) {
     return {
       ok: false,
       response: publicApiError("Pick a pub from the map.", "INVALID_TABLE_REQUEST", 400, {
