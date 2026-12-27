@@ -31,6 +31,24 @@ it("matches the drinks menu below the Birmingham bar's own branch URL", () => {
   expect(publish({ ...bar, website: bar.website + "/" }).rows).toHaveLength(1);
 });
 
+it("matches a Slug & Lettuce menu to the same mapped branch after the bars path was added", () => {
+  const website = "https://www.slugandlettuce.co.uk/manchester-piccadilly";
+  const piccadilly = { ...bar, website, name: "Slug & Lettuce" };
+  const sourceUrl = "https://www.slugandlettuce.co.uk/bars/manchester-piccadilly/menus";
+  const row = { ...facts, name: piccadilly.name, sourceUrl, host: "slugandlettuce.co.uk" };
+  for (const mapped of [website, website + "/", website.replace("/manchester", "/bars/manchester")]) {
+    expect(publish({ ...piccadilly, website: mapped }, row).rows).toMatchObject([{ sourceUrl }]);
+  }
+  expect(publish({ ...piccadilly, lat: 52.3 }, row).rows).toEqual([]);
+  expect(publish(piccadilly, { ...row, venueId: "venue-uk-w56396185" }).rows).toEqual([]);
+  expect(publish(piccadilly, { ...row, name: "Former tenant" }).rows).toEqual([]);
+  expect(publish({ ...piccadilly, website: "https://example.org/manchester-piccadilly" }, row).rows).toEqual([]);
+  const neighbour = { ...piccadilly, name: "Slug & Lettuce Manchester" };
+  expect(publish(neighbour, {
+    ...row, name: neighbour.name, sourceUrl: sourceUrl.replace("piccadilly", "deansgate"),
+  }).rows).toEqual([]);
+});
+
 it("refuses sibling menus and a different host even when the venue name matches", () => {
   for (const path of ["leeds", "birmingham-east", "birmingham/other-city"]) {
     const sourceUrl = facts.sourceUrl.replace("birmingham", path);

@@ -15,7 +15,7 @@ import {
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import {
-  addBarMenuIdentities, addReviewedTwinOwners, baseRefForPrice, ownBarDrinksMenu,
+  addBarMenuIdentities, addReviewedTwinOwners, barMenuMatch, baseRefForPrice,
   redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId,
 } from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
@@ -366,7 +366,8 @@ export function osmPubIdentities(snapshotPubs) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
-  if (ownBarDrinksMenu(row, snapshot.bar)) return false;
+  const matchedBar = barMenuMatch(row, snapshot.bar);
+  if (matchedBar !== null) return !matchedBar;
   // A merged building can use the surviving pub’s exact URL, never a
   // sibling URL or a branch name inferred from the town.
   const identity = snapshot.twinWebsite === row.sourceUrl && row.venueId === ukBaseVenueId(row.osmId)
