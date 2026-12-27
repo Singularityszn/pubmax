@@ -35,6 +35,8 @@ type NewLine = Omit<OrderLine, "received">;
 export type PubOrdersStore = {
   /** Open orders, newest first, then the newest closed ones. */
   list(venueId: string): Promise<SupplierOrder[]>;
+  /** The order this pub saved with that attempt key, or null. */
+  saved(venueId: string, key: string): Promise<string | null>;
   /**
    * Saves a draft order and answers its id. `key` names the attempt: the same key answers the order it saved before.
    * Null when the pub holds SUPPLIER_ORDERS_OPEN_MAX open orders.
@@ -73,6 +75,9 @@ const memoryStore: PubOrdersStore = {
   async list(venueId) {
     return shown((await seenOrders(venueId)).map(({ id, supplier, status, lines, revision, createdAt, sentAt, closedAt }) =>
       ({ id, supplier, status, lines: lines.map((line) => ({ ...line })), revision, createdAt, sentAt, closedAt })));
+  },
+  async saved(venueId, key) {
+    return (await seenOrders(venueId)).find((row) => row.key === key)?.id ?? null;
   },
   async create(venueId, accountId, supplier, lines, key) {
     const { writers } = await pubRows(venueId);
@@ -141,6 +146,9 @@ const durableStore: PubOrdersStore = {
       from().in("status", ["received", "cancelled"]).order("closed_at", { ascending: false }).limit(SUPPLIER_ORDERS_CLOSED_SHOWN),
     ]);
     return shown([...rows(open), ...rows(closed)].map((row) => order(row as Row)));
+  },
+  async saved(venueId, key) {
+    return rows<{ id: string }>(await visible(admin().from("pub_supplier_orders").select("id").eq("key", key), await pubRows(venueId)).limit(1))[0]?.id ?? null;
   },
   async create(venueId, accountId, supplier, lines, key) {
     const { ids, writers } = await pubRows(venueId);

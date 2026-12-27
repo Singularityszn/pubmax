@@ -23,21 +23,27 @@ export async function readBusinessOrders(venueId: string): Promise<BusinessOrder
  * the items of an order draft, or lines the pub chose. Each line is copied
  * with its name and pack as they are now, so a later change to the list does
  * not change a saved order. `rawKey` names the attempt: the same key sent
- * again answers the order the first try saved.
+ * again answers the order the first try saved, also when the stock list has
+ * changed since. "twice" when two of the lines are one product.
  */
 export async function saveOrder(
   venueId: string, accountId: string, rawSupplier: unknown, rawLines: unknown, rawKey: unknown,
-): Promise<{ id: string } | "invalid" | "full"> {
+): Promise<{ id: string } | "invalid" | "twice" | "full"> {
   const supplier = cleanOrderSupplier(rawSupplier);
   const asked = cleanOrderRequest(rawLines);
   const key = cleanAttemptKey(rawKey);
   if (supplier === undefined || !asked || !key) return "invalid";
+  // The attempt comes first: a saved order does not depend on the stock list as it is now.
+  const before = await pubOrdersStore().saved(venueId, key);
+  if (before) return { id: before };
   const stock = await pubStockStore().read(venueId);
   const lines = asked.map(({ id, packs }) => {
     const line = stock.find((row) => row.id === id);
     return line ? { lineKey: stockLineKey(line.name, line.pack), name: line.name, pack: line.pack, ordered: packs } : null;
   });
   if (lines.includes(null)) return "invalid";
+  // Two of the pub's stock lines can hold one product, each kept by another member of staff. An order names a product once.
+  if (new Set(lines.map((line) => line?.lineKey)).size < lines.length) return "twice";
   const id = await pubOrdersStore().create(venueId, accountId, supplier, lines.filter((line) => line !== null), key);
   return id ? { id } : "full";
 }

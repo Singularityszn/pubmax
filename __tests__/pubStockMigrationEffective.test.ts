@@ -66,8 +66,9 @@ const STOUT = { line_key: "stout|11 gal keg", name: "Stout", pack: "11 gal keg",
 const MILD = { line_key: "mild|9 gal firkin", name: "Mild", pack: "9 gal firkin", ordered: 1, received: null };
 let orderAttempt = 0;
 /** The order's id, or an empty string when the function saved none. Each call is a new attempt unless it names a key. */
-const order = (lines: unknown = [STOUT, MILD], by = STAFF, writers: string[] | null = TEAM, max: number | null = 100, key = `order-attempt-${(orderAttempt += 1)}`) => asServiceRole(
-  `select public.add_pub_supplier_order('${PUB}', array['${PUB}'], ${writersOf(writers)}, '${by}', 'Fennel & Hart', '${JSON.stringify(lines)}'::jsonb, '${key}', ${max ?? "null"})`);
+const orderCall = (lines: unknown = [STOUT, MILD], by = STAFF, writers: string[] | null = TEAM, max: number | null = 100, key = `order-attempt-${(orderAttempt += 1)}`, ids = [PUB]) =>
+  `select public.add_pub_supplier_order('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', 'Fennel & Hart', '${JSON.stringify(lines)}'::jsonb, '${key}', ${max ?? "null"})`;
+const order = (...call: Parameters<typeof orderCall>) => asServiceRole(orderCall(...call));
 /** `received` is the map of packs, or raw JSON text when the test sends something that is not one. */
 const moveOrder = (id: string, to: string, revision: number, received: Record<string, number> | string | null = null, by = STAFF, writers: string[] | null = TEAM) => asServiceRole(
   `select public.move_pub_supplier_order('${PUB}', array['${PUB}'], ${writersOf(writers)}, '${by}', '${id}', '${to}', ${revision}, ${
@@ -358,6 +359,21 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(order([STOUT], STAFF, TEAM, null))).toBe("");
     pg.sql(`delete from public.pub_supplier_orders where id <> '${id}'`);
 
+    // One server saves an order and has not committed it. Another sends the same attempt with the pub's ids in the other order.
+    // It waits, then answers the same order: the lock does not depend on the order of the ids.
+    const first = await hold(orderCall([STOUT], STAFF, TEAM, 100, "order-key-0002", [PUB, "venue-crown-old"]), "service_role", "commit", pg);
+    const again = pg.sqlAsync(`set application_name = 'order_save_waits'; ${order([STOUT], CELLAR, TEAM, 100, "order-key-0002", ["venue-crown-old", PUB])}`);
+    void again.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'order_save_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+    } finally {
+      await first.finish();
+    }
+    expect(await again).toBe(first.said);
+    expect(pg.sql("select count(*) from public.pub_supplier_orders where key = 'order-key-0002'")).toBe("1");
+    pg.sql(`delete from public.pub_supplier_orders where id <> '${id}'`);
+
     for (const refused of [asServiceRole("update public.pub_supplier_orders set status = 'received', closed_at = now()"),
       asServiceRole("delete from public.pub_supplier_orders"),
       asServiceRole(`insert into public.pub_supplier_orders (venue_id, written_by, supplier, lines, key) values ('${PUB}', '${STAFF}', 'Fennel & Hart', '${JSON.stringify([STOUT])}'::jsonb, 'direct-insert')`)]) {
@@ -459,9 +475,37 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(holds([STAFF])).toBe(before);
   });
 
+  it("delivers to the line of the product the pub uses, and a delivery leaves only with its stock line (0342)", () => {
+    const both = [STAFF, NEXT];
+    const line = (by: string) => pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${by}'`));
+    const landedOn = (id: string) => pg.sql(`select s.written_by from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`);
+    // An earlier keeper of Stout runs the pub again, so two lines of Stout are readable. That line is the older row. The landlord's line was counted last.
+    expect(pg.sql(`select (select created_at from public.pub_stock_lines where id = '${line(NEXT)}') < (select created_at from public.pub_stock_lines where id = '${line(STAFF)}')`)).toBe("t");
+    const first = pg.sql(order([STOUT], STAFF, both));
+    expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 2 }, STAFF, both))).toBe("saved");
+    expect(landedOn(first)).toBe(STAFF);
+    // The other line is counted. It is the one in use now, and the next delivery goes there.
+    expect(Number(pg.sql(count(line(NEXT), 5, NEXT, both)))).toBeGreaterThan(0);
+    const second = pg.sql(order([STOUT], STAFF, both));
+    expect(pg.sql(moveOrder(second, "received", 1, { "stout|11 gal keg": 1 }, STAFF, both))).toBe("saved");
+    expect(landedOn(second)).toBe(NEXT);
+
+    // A delivery belongs to its stock line. The account that keeps that line is deleted: the line leaves, and the delivery on it.
+    // The order stays, and so does the delivery on the line that another account keeps.
+    pg.sql(`delete from auth.users where id = '${NEXT}'`);
+    expect(landedOn(second)).toBe("");
+    expect(pg.sql(`select status from public.pub_supplier_orders where id = '${second}'`)).toBe("received");
+    expect(landedOn(first)).toBe(STAFF);
+  });
+
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { stockNotReady } = await import("@/lib/pubStockStore");
     const { ordersNotReady } = await import("@/lib/pubOrdersStore");
+    // The 0340 rollback run alone raises and changes nothing: with the orders table there, every receive would lose the table it writes to.
+    const alone = await pg.attempt(`\\i ${resolve(MIGRATIONS, "rollback/20261227190000_0340_pub_stock_moves_rollback.sql")}`);
+    expect(alone.ok).toBe(false);
+    expect(alone.said).toContain("Roll back 0342 first");
+    expect(pg.sql(asServiceRole("select (select count(*) from public.pub_stock_moves) > 0 and (select count(counted_seq) from public.pub_stock_lines) > 0"))).toBe("t");
     // 0342 goes first. The deliveries it added stay in the stock record.
     pg.applyFile(resolve(MIGRATIONS, "rollback/20261227210000_0342_pub_supplier_orders_rollback.sql"));
     expect(ordersNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_supplier_orders"))))).toBe(true);

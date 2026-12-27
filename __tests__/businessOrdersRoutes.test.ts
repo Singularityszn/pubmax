@@ -193,6 +193,53 @@ describe("a pub's supplier orders", () => {
     }
   });
 
+  it("answers a saved order again after one of its stock lines is removed, and never lets a hand move take an order's key", async () => {
+    state.caller = "alice";
+    const { guinness, best } = await stocked();
+    const order = { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: guinness, packs: 2 }, { id: best, packs: 1 }], key: "order-saturday-1" };
+    const first = await send(POST, "POST", order);
+    const { id } = (await first.json()) as { id: string };
+    // The reply was lost. Before the phone tries again, a member of staff removes one of the order's stock lines.
+    expect(await pubStockStore().remove(PUB, best)).toBe(true);
+    const again = await send(POST, "POST", order);
+    expect(again.status).toBe(201);
+    expect(await again.json()).toEqual({ id });
+    expect((await read()).orders).toHaveLength(1);
+    // A new attempt for a line the list no longer holds is still refused.
+    expect((await send(POST, "POST", { ...order, key: "order-saturday-2" })).status).toBe(400);
+
+    // A delivery typed by hand cannot take the key of this order's delivery, so the receive books it.
+    const stock = await import("@/app/api/business/stock/route");
+    const byHand = await stock.POST(new Request(URL, { method: "POST", body: JSON.stringify({ venueId: PUB, id: guinness, move: { kind: "delivery", tenths: 20, key: `order:${id}` } }) }));
+    expect(byHand.status).toBe(400);
+    expect((await patch({ id, revision: 1, received: [{ lineKey: GUINNESS, packs: 2 }, { lineKey: BEST, packs: 1 }] })).status).toBe(200);
+    expect(await onHand()).toEqual({ Guinness: 24 });
+    expect(await pubStockStore().moves(guinness, 5)).toMatchObject([{ kind: "delivery", tenths: 20, orderId: id }, { kind: "count", tenths: 4 }]);
+  });
+
+  it("delivers to the line of a product the pub uses, and refuses an order that names both lines of one product", async () => {
+    // Alice keeps Guinness, counted at 0.4. She stops running the pub, and Dana starts the list again and counts 3.0. Then Alice runs it again too.
+    const { guinness: old } = await stocked();
+    await revoke("alice", PUB);
+    await verify("dana", PUB);
+    await pubStockStore().add(PUB, "dana", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 30, tied: false }]);
+    const used = (await pubStockStore().read(PUB))[0]!.id;
+    await pubStockStore().count(PUB, "dana", used, 30);
+    await verify("alice", PUB);
+    state.caller = "dana";
+
+    // An order names a product once. Two lines of one product say why, not that the pub is full.
+    const twice = await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: old, packs: 1 }, { id: used, packs: 1 }] });
+    expect(twice.status).toBe(400);
+    expect(await twice.json()).toMatchObject({ code: "INVALID_ORDER", error: "Two of those lines are the same product. Order it once." });
+
+    // Two kegs arrive. They land on the line counted last, not on the older line.
+    const { id } = (await (await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: old, packs: 2 }] })).json()) as { id: string };
+    expect((await patch({ id, revision: 1, received: [{ lineKey: GUINNESS, packs: 2 }] })).status).toBe(200);
+    const held = Object.fromEntries((await pubStockStore().read(PUB)).filter((line) => line.name === "Guinness").map((line) => [line.id, line.onHandTenths]));
+    expect(held).toEqual({ [old]: 4, [used]: 50 });
+  });
+
   it("keeps several orders at once, cancels one, and holds a pub at its limit of open orders", async () => {
     state.caller = "alice";
     const { guinness, best } = await stocked();

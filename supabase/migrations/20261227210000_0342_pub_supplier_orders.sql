@@ -12,7 +12,9 @@
 -- THE ROWS LEAVE WITH THE ACCOUNT. `written_by` keys to the auth user with ON
 -- DELETE CASCADE, so deleting an account deletes every order it wrote. The
 -- deliveries an order added to the stock record belong to their stock lines
--- (0340), so they stay and what the pub holds does not change.
+-- (0340). A delivery stays while another account keeps its stock line, and
+-- what the pub holds does not change. A stock line the deleted account kept
+-- itself leaves with that account, and its deliveries with it.
 begin;
 
 -- Whole packs from `p_min` to 999 as a number, or null when `p_value` is not
@@ -91,6 +93,7 @@ create function public.add_pub_supplier_order(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_id uuid;
+  v_venue text;
 begin
   if (p_venue_id = any (p_venue_ids)) is not true or (p_written_by = any (p_writers)) is not true
     or p_key is null or public.pub_supplier_order_lines_ok(p_lines) is not true then
@@ -100,8 +103,11 @@ begin
   if exists (select 1 from jsonb_array_elements(p_lines) as l(line) where jsonb_typeof(l.line->'received') <> 'null') then
     return null;
   end if;
-  -- One pub's open orders grow one request at a time, under any id the pub has had.
-  perform pg_advisory_xact_lock(hashtextextended(p_venue_ids[1], 342));
+  -- One pub's open orders grow one request at a time. Every id the pub has had is locked, in one order,
+  -- so two callers that list the ids in a different order still wait for each other.
+  for v_venue in select distinct v.id from unnest(p_venue_ids) as v(id) order by v.id loop
+    perform pg_advisory_xact_lock(hashtextextended(v_venue, 342));
+  end loop;
   select o.id into v_id from public.pub_supplier_orders o
     where o.venue_id = any (p_venue_ids) and o.written_by = any (p_writers) and o.key = p_key;
   if v_id is not null then
@@ -127,7 +133,9 @@ end $$;
 -- To receive, `p_received` maps each line_key of the order, and nothing else,
 -- to the whole packs that arrived. The same transaction saves them on the
 -- order and adds one `delivery` move with the order's id for each line that
--- got any, when the pub's stock list still holds that line.
+-- got any, when the pub's stock list still holds that line. When two lines the
+-- pub reads hold the product, the delivery goes to the one in use: the line
+-- counted last, and the oldest when none is counted (the rule of 0340).
 --
 -- THE SAME CHANGE SENT AGAIN ANSWERS 'saved'. When the order is already in
 -- `p_to`, one revision after the one the caller read, and for a receive holds
@@ -180,15 +188,18 @@ begin
   end if;
 
   if p_to = 'received' then
-    -- A pub's stock changes one request at a time (0340). The delivery goes to the pub's oldest line of the product.
-    perform pg_advisory_xact_lock(hashtextextended(p_venue_ids[1], 340));
+    -- A stock line changes one request at a time (0340): each line a delivery may go to is locked first, in one order.
+    perform 1 from public.pub_stock_lines s
+      where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
+        and s.line_key in (select l.line->>'line_key' from jsonb_array_elements(v_lines) as l(line))
+      order by s.id for update;
     insert into public.pub_stock_moves (line_id, written_by, kind, tenths, order_id, key)
       select distinct on (l.place) s.id, p_written_by, 'delivery', (l.line->>'received')::integer * 10, v_order.id, 'order:' || v_order.id
       from jsonb_array_elements(v_lines) with ordinality as l(line, place)
       join public.pub_stock_lines s
         on s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers) and s.line_key = l.line->>'line_key'
       where (l.line->>'received')::integer > 0
-      order by l.place, s.created_at, s.id;
+      order by l.place, s.counted_at desc nulls last, s.created_at, s.id;
   end if;
 
   update public.pub_supplier_orders o set

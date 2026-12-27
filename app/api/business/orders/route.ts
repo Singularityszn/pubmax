@@ -71,6 +71,7 @@ export async function POST(request: Request): Promise<Response> {
   return change(request, async (venueId, { supplier, lines, key }, accountId) => {
     const saved = await saveOrder(venueId, accountId, supplier, lines, key);
     if (saved === "invalid") return INVALID_ORDER();
+    if (saved === "twice") return publicApiError("Two of those lines are the same product. Order it once.", "INVALID_ORDER", 400);
     if (saved === "full") return publicApiError(`A pub holds ${SUPPLIER_ORDERS_OPEN_MAX} open orders. Receive or cancel one first.`, "ORDERS_FULL", 400);
     return jsonNoStore(saved, { status: 201 });
   });
