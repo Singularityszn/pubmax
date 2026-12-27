@@ -78,6 +78,18 @@ function checkSource(pack: BranchMenuPack, sourceId: string) {
   return { index, checker, readAt };
 }
 
+function checkOutlet(
+  branch: Outlet, refs: Set<number>, venues: Set<string>, readAt: number, checker: boolean,
+) {
+  const { venueRef, venueId, venueName, observedAt } = branch;
+  requireFact(Number.isSafeInteger(venueRef) && venueRef > 0 && !refs.has(venueRef) &&
+    venueId?.trim() && !venues.has(venueId) && venueName?.trim() && branch.publisherName?.trim() &&
+    branch.postcode?.trim() && isValidObservedAt(observedAt, readAt), "branch " + venueRef);
+  if (checker) requireFact(isPintcheckerReceipt(branch, readAt), "Pintchecker receipt " + venueRef);
+  venues.add(venueId);
+  refs.add(venueRef);
+}
+
 /** Each publisher uses the same operator reference. The index has no branch links. */
 export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOnly = false): BranchPrice[] {
   const { index, checker, readAt } = checkSource(pack, sourceId);
@@ -88,12 +100,7 @@ export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOn
   const rows: BranchPrice[] = [];
   for (const branch of pack.branches) {
     const { venueRef, venueId, venueName, observedAt, prices } = branch;
-    requireFact(Number.isSafeInteger(venueRef) && venueRef > 0 && !refs.has(venueRef) &&
-      venueId?.trim() && !venues.has(venueId) && venueName?.trim() && branch.publisherName?.trim() &&
-      branch.postcode?.trim() && isValidObservedAt(observedAt, readAt), "branch " + venueRef);
-    if (checker) requireFact(isPintcheckerReceipt(branch, readAt), "Pintchecker receipt " + venueRef);
-    venues.add(venueId);
-    refs.add(venueRef);
+    checkOutlet(branch, refs, venues, readAt, checker);
     if (curatedOnly && venueId.startsWith("venue-uk-")) continue;
     const path = checker ? "/venue/" + venueRef : "?venue=" + venueRef;
     const sourceUrl = openDataSourceUrl(sourceId, index ? "/" : path).href;
