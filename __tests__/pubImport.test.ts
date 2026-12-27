@@ -36,6 +36,13 @@ describe("the cells of a sheet", () => {
     }
     expect(readStockSheet(decodeSheetBytes(new Uint8Array([0xff, 0xfe, ...Buffer.from("Item\tSupplier\tPack\r\nGuinness\tFennel & Hart\t11 gal keg", "utf16le")]))).lines
       .map((line) => line.name)).toEqual(["Guinness"]);
+    // UTF-16 with no mark: every other byte is zero, which no other sheet has.
+    const unmarked = "Item\tSupplier\tPack\r\nJ\u00e4germeister\tMatthew Clark\t70 cl bottle";
+    for (const encoding of ["utf16le", "utf16be"] as const) {
+      const bytes = Buffer.from(unmarked, "utf16le");
+      if (encoding === "utf16be") bytes.swap16();
+      expect(readSheetText(decodeSheetBytes(new Uint8Array(bytes))), encoding).toEqual(readSheetText(unmarked));
+    }
   });
 
   it("reads a CSV file with a byte-order mark, quoted commas and blank lines, in commas or semicolons", () => {

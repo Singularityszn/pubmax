@@ -5,7 +5,7 @@
 // produced it, and a save sends that request again. A request that failed or
 // was overtaken leaves no trace.
 
-import type { BusinessImport, ImportMapping } from "@/lib/pubImport";
+import type { BusinessImport, ImportMapping, StockLineRead } from "@/lib/pubImport";
 
 /** What the operator knows that the sheet does not say. */
 export type ImportAnswersSent = { mapping?: ImportMapping; supplier?: string };
@@ -62,3 +62,41 @@ export function transitionImport(state: ImportFlow, event: ImportFlowEvent): Imp
     }
   }
 }
+
+/** True from the moment a save goes out. Its answer may never come, so the list is read again whatever was asked after it. */
+export const listMayHaveChanged = (flow: ImportFlow): boolean => flow.phase === "saved" || (flow.phase !== "open" && flow.saveTried);
+
+/** An answer of the import, and not a page or an empty body that came back with a 200. */
+export function isImportAnswer(body: unknown): body is BusinessImport {
+  const answer = body as Partial<BusinessImport> | null;
+  return typeof answer === "object" && answer !== null && Array.isArray(answer.lines) && Array.isArray(answer.problems) && Array.isArray(answer.missing);
+}
+
+/**
+ * The columns after one change. A part of a line that still needs its column is left out until the operator names it:
+ * a column sent as null says "not on my sheet".
+ */
+export function remapped(read: Pick<BusinessImport, "mapping" | "missing">, answered: ImportMapping | undefined, field: string, column: number | null): ImportMapping {
+  const held = answered ?? Object.fromEntries(Object.entries(read.mapping).filter(([key]) => !read.missing.includes(key)));
+  return { ...held, [field]: column };
+}
+
+type Folded<Line> = { line: Line; /** A new line the list has no room for. A save leaves it out. */ noRoom: boolean };
+/**
+ * The lines in the order the screen lists them. `always` is never folded away: a line the pub holds that takes the
+ * sheet's count, and a new line the list has no room for. `first` and `more` are the lines that land as the sheet says
+ * or stay as they are, split at the fold.
+ */
+export function foldLines<Line extends Pick<StockLineRead, "onList" | "countLands">>(
+  lines: readonly Line[], fits: number, shown: number,
+): { always: Folded<Line>[]; first: Folded<Line>[]; more: Folded<Line>[] } {
+  let fresh = 0;
+  const marked = lines.map((line) => ({ line, noRoom: !line.onList && (fresh += 1) > fits }));
+  const always = marked.filter(({ line, noRoom }) => noRoom || (line.onList && line.countLands));
+  const rest = marked.filter((entry) => !always.includes(entry));
+  return { always, first: rest.slice(0, shown), more: rest.slice(shown) };
+}
+
+/** True from the close of a sheet that may have saved until a read of the list ends after it: a line may hold a count this screen has not read. */
+export const listIsBehind = (sheetClosedAt: number | null, listReadAt: number | null): boolean =>
+  sheetClosedAt !== null && (listReadAt === null || listReadAt <= sheetClosedAt);

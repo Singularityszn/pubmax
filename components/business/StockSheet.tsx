@@ -5,18 +5,20 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
-import { IMPORT_OPEN, transitionImport, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
+import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_SHEET, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
+import { foldLines, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, remapped, transitionImport, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
-import { decodeSheetBytes } from "@/lib/sheetText";
+import { decodeSheetBytes, isSheetText } from "@/lib/sheetText";
 
 const NOT_READ = "We could not read that. Try again.";
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. Bringing a sheet in again never adds a line twice. */
 const SAVE_NOT_HEARD = "We did not hear back. Try again: a line that did save is not added twice.";
 const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["par", "Par"], ["count", "In stock"], ["tied", "From your landlord"]] as const;
-/** Enough lines to see that each column landed in the right place. The rest open on request. */
+/** Enough lines to see that each column landed in the right place. The rest open on request, but never a line a save changes or leaves out. */
 const SHOWN = 3;
+/** Enough of a file to tell a sheet from a picture. */
+const HEAD_BYTES = 4096;
 
 const count = (many: number, one: string) => `${many} ${one}${many === 1 ? "" : "s"}`;
 const packs = (tenths: number) => `${formatTenths(tenths)} ${tenths === 10 ? "pack" : "packs"}`;
@@ -49,20 +51,67 @@ function checkedSummary(read: BusinessImport): { words: string[]; bringIn: strin
   };
 }
 
+/** The first step: paste the rows, or choose a file. */
+function PasteBox({ text, busy, error, onType, onCheck, onFile, onCancel }: {
+  text: string; busy: boolean; error: string | null;
+  onType: (text: string) => void; onCheck: () => void; onFile: (file: File | undefined) => void; onCancel: () => void;
+}) {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <form className="businessSheet" onSubmit={(event) => { event.preventDefault(); onCheck(); }}>
+      <label className="businessField">
+        Paste your list
+        <textarea value={text} onChange={(event) => onType(event.target.value)} required rows={6} autoFocus
+          placeholder={"Item\tSupplier\tPack\tPar\tIn stock"} />
+      </label>
+      <p>Copy the rows from your spreadsheet, headings and all.</p>
+      <input ref={picker} type="file" accept=".csv,.tsv,.txt,text/csv" hidden aria-label="CSV file"
+        onChange={(event) => { onFile(event.target.files?.[0]); event.target.value = ""; }} />
+      <div className="businessActions">
+        <Button shape="pill" type="submit" variant="secondary" size="large" disabled={busy}>{busy ? "Reading…" : "Check it"}</Button>
+        <button type="button" className="businessLink" disabled={busy} onClick={() => picker.current?.click()}>Choose a CSV file</button>
+        <button type="button" className="businessLink" onClick={onCancel}>Cancel</button>
+      </div>
+      {error ? <p role="alert">{error}</p> : null}
+    </form>
+  );
+}
+
+/** The lines a save would take. A line it changes or leaves out comes first and is never folded away. */
+function LinesReady({ lines, fits }: { lines: (StockLineRead & { row: number })[]; fits: number }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [allShown, setAllShown] = useState(false);
+  const folded = foldLines(lines, fits, SHOWN);
+  useEffect(() => {
+    if (allShown) list.current?.focus();
+  }, [allShown]);
+  return (
+    <ul ref={list} aria-label="Lines ready" tabIndex={-1}>
+      {[...folded.always, ...folded.first, ...(allShown ? folded.more : [])].map(({ line, noRoom }) => (
+        <li key={line.row}>
+          <span>{line.name}</span>
+          {line.onList ? <small>On your list</small> : null}
+          <p>{line.supplier} · {line.pack} · {noRoom ? "Your list has no room for it" : lineNote(line)}</p>
+        </li>
+      ))}
+      {folded.more.length > 0 && !allShown ? (
+        <li><button type="button" className="businessLink" onClick={() => setAllShown(true)}>and {folded.more.length} more</button></li>
+      ) : null}
+    </ul>
+  );
+}
+
 /**
  * Paste a stock list or choose a CSV file, check what it reads as, then save. Nothing is saved before the
  * operator brings the lines in. The list above is read again on Done, so nothing moves while the answer is read.
  */
 export default function StockSheet({ venueId, onClose }: { venueId: string; onClose: (listMayHaveChanged: boolean) => void }) {
-  const picker = useRef<HTMLInputElement>(null);
   const summaryLine = useRef<HTMLParagraphElement>(null);
-  const linesList = useRef<HTMLUListElement>(null);
   const asks = useRef(0);
   const [flow, send] = useReducer(transitionImport, IMPORT_OPEN);
   const [text, setText] = useState("");
   /** Once open, the columns stay open while the operator corrects them. */
   const [columnsOpen, setColumnsOpen] = useState(false);
-  const [allShown, setAllShown] = useState(false);
   /** What is typed in the supplier box and not yet applied. Null shows the supplier the answer was read with. */
   const [supplierTyped, setSupplierTyped] = useState<string | null>(null);
   const busy = flow.phase === "asking";
@@ -72,9 +121,6 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   useEffect(() => {
     if (step !== "open") summaryLine.current?.focus();
   }, [step]);
-  useEffect(() => {
-    if (allShown) linesList.current?.focus();
-  }, [allShown]);
 
   async function ask(sheet: string, answers: ImportAnswersSent, confirm = false) {
     if (flow.phase === "saved" || (flow.phase === "asking" && flow.request.confirm)) return;
@@ -86,9 +132,12 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ venueId, kind: "stock", text: sheet, ...answers, confirm }),
       }, { requiresIdentity: true });
-      const body = await response.json().catch(() => ({})) as BusinessImport;
-      if (response.ok) send({ type: "answered", ask: id, read: body });
-      else send({ type: "failed", ask: id, message: errorMessageFrom(body, confirm ? NOT_SAVED : NOT_READ) });
+      if (response.ok) {
+        // A 200 that is not the import's own answer is no answer. It goes to the catch, which keeps what is on screen.
+        const body: unknown = await response.json();
+        if (!isImportAnswer(body)) throw new Error("The answer is not an import.");
+        send({ type: "answered", ask: id, read: body });
+      } else send({ type: "failed", ask: id, message: errorMessageFrom(await response.json().catch(() => ({})), confirm ? NOT_SAVED : NOT_READ) });
     } catch {
       send({ type: "failed", ask: id, message: confirm ? SAVE_NOT_HEARD : NOT_READ });
     }
@@ -99,6 +148,8 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   async function choose(file: File | undefined) {
     if (!file) return;
     if (/\.(xlsx?|numbers|ods)$/i.test(file.name)) return send({ type: "refused", message: "Save that sheet as a CSV file first, or copy its rows and paste them here." });
+    // A picture is told that it is not a sheet, not that it is too big.
+    if (!isSheetText(decodeSheetBytes(new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer())))) return send({ type: "refused", message: NOT_A_SHEET });
     if (file.size > 3 * IMPORT_TEXT_MAX) return send({ type: "refused", message: IMPORT_TOO_BIG });
     const sheet = decodeSheetBytes(new Uint8Array(await file.arrayBuffer()));
     setText(sheet);
@@ -109,22 +160,8 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   const read = flow.phase === "saved" ? flow.read : shown?.read;
   if (!read) {
     return (
-      <form className="businessSheet" onSubmit={(event) => { event.preventDefault(); void ask(text, {}); }}>
-        <label className="businessField">
-          Paste your list
-          <textarea value={text} onChange={(event) => setText(event.target.value)} required rows={6} autoFocus
-            placeholder={"Item\tSupplier\tPack\tPar\tIn stock"} />
-        </label>
-        <p>Copy the rows from your spreadsheet, headings and all.</p>
-        <input ref={picker} type="file" accept=".csv,.tsv,.txt,text/csv" hidden aria-label="CSV file"
-          onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ""; }} />
-        <div className="businessActions">
-          <Button shape="pill" type="submit" variant="secondary" size="large" disabled={busy}>{busy ? "Reading…" : "Check it"}</Button>
-          <button type="button" className="businessLink" disabled={busy} onClick={() => picker.current?.click()}>Choose a CSV file</button>
-          <button type="button" className="businessLink" onClick={() => onClose(false)}>Cancel</button>
-        </div>
-        {flow.phase === "open" && flow.error ? <p role="alert">{flow.error}</p> : null}
-      </form>
+      <PasteBox text={text} busy={busy} error={flow.phase === "open" ? flow.error : null} onType={setText}
+        onCheck={() => void ask(text, {})} onFile={(file) => void choose(file)} onCancel={() => onClose(false)} />
     );
   }
 
@@ -141,23 +178,15 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : "", saved.unfinished ? "We could not finish, so a count may be missing. Look at your list." : "",
   ] : checked.words;
   const remap = (field: string, column: string) =>
-    void ask(from.text, { ...from.answers, mapping: { ...(from.answers.mapping ?? read.mapping), [field]: column === "" ? null : Number(column) } });
+    void ask(from.text, { ...from.answers, mapping: remapped(read, from.answers.mapping, field, column === "" ? null : Number(column)) });
+  /** The column a field shows: the operator's answer, or "choose" while the sheet could be read two ways, or what the sheet was read with. */
+  const columnOf = (field: string) => (chosen.mapping && field in chosen.mapping ? chosen.mapping[field] ?? ""
+    : read.missing.includes(field) ? "choose" : read.mapping[field] ?? "");
   return (
     <div className="businessSheet">
       <p ref={summaryLine} role="status" tabIndex={-1}>{summary.filter(Boolean).join(" ")}</p>
       {!saved && lines.length > 0 ? (
-        <ul ref={linesList} aria-label="Lines ready" tabIndex={-1}>
-          {lines.slice(0, allShown ? lines.length : SHOWN).map((line) => (
-            <li key={line.row}>
-              <span>{line.name}</span>
-              {line.onList ? <small>On your list</small> : null}
-              <p>{line.supplier} · {line.pack} · {lineNote(line)}</p>
-            </li>
-          ))}
-          {lines.length > SHOWN && !allShown ? (
-            <li><button type="button" className="businessLink" onClick={() => setAllShown(true)}>and {lines.length - SHOWN} more</button></li>
-          ) : null}
-        </ul>
+        <LinesReady lines={lines} fits={read.list?.fits ?? lines.length} />
       ) : null}
       {read.problems.length > 0 ? (
         <>
@@ -179,7 +208,8 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
             {FIELDS.map(([field, label]) => (
               <label key={field} className="businessField">
                 {label}
-                <select value={(chosen.mapping ?? read.mapping)[field] ?? ""} disabled={busy} onChange={(event) => remap(field, event.target.value)}>
+                <select value={columnOf(field)} disabled={busy} onChange={(event) => remap(field, event.target.value)}>
+                  {columnOf(field) === "choose" ? <option value="choose" disabled>Choose a column</option> : null}
                   <option value="">Not on my sheet</option>
                   {read.columns.map((heading, at) => (
                     <option key={at} value={at}>{read.headed && heading ? heading : `Column ${at + 1}${heading ? `: ${heading}` : ""}`}</option>
@@ -205,7 +235,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
           </Button>
         ) : null}
         <button type="button" className="businessLink" disabled={saving}
-          onClick={() => onClose(flow.phase === "saved" || (flow.phase === "checked" && flow.saveTried))}>{saved ? "Done" : "Cancel"}</button>
+          onClick={() => onClose(listMayHaveChanged(flow))}>{saved ? "Done" : "Cancel"}</button>
       </div>
       {flow.phase === "checked" && flow.error ? <p role="alert">{flow.error}</p> : null}
     </div>

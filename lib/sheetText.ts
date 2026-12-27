@@ -91,12 +91,30 @@ export function readSheetText(text: string, separator?: string): string[][] {
 }
 
 /**
- * A file's bytes as text. Excel saves "Unicode Text" as UTF-16 with a
- * byte-order mark, and "CSV" as Windows-1252 on Windows. Bytes that are not
+ * UTF-16 with no byte-order mark: in a sheet of mostly Latin text one byte of each pair is zero, always on the same
+ * side, and the other side never is. A picture or a workbook has zeros on both sides, so it is never read this way.
+ */
+function unmarkedUtf16(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
+  const pairs = Math.min(bytes.length, 2000) >> 1;
+  if (pairs < 2 || bytes.length % 2 === 1) return null;
+  let first = 0;
+  let second = 0;
+  for (let pair = 0; pair < pairs; pair += 1) {
+    if (bytes[2 * pair] === 0) first += 1;
+    if (bytes[2 * pair + 1] === 0) second += 1;
+  }
+  if (first === 0 && second * 10 >= pairs * 9) return "utf-16le";
+  return second === 0 && first * 10 >= pairs * 9 ? "utf-16be" : null;
+}
+
+/**
+ * A file's bytes as text. Excel saves "Unicode Text" as UTF-16, with a
+ * byte-order mark or without one, and "CSV" as Windows-1252 on Windows. Bytes that are not
  * UTF-8 are read as Windows-1252, which gives every byte a character.
  */
 export function decodeSheetBytes(bytes: Uint8Array): string {
-  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
+  const marked = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
+  const utf16 = marked ?? unmarkedUtf16(bytes);
   if (utf16) return new TextDecoder(utf16).decode(bytes);
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);

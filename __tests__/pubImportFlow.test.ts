@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { BusinessImport } from "@/lib/pubImport";
-import { IMPORT_OPEN, transitionImport, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
+import type { StockLineRead } from "@/lib/pubImport";
+import { foldLines, IMPORT_OPEN, isImportAnswer, listIsBehind, listMayHaveChanged, remapped, transitionImport, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
 
 const answer = (saved: BusinessImport["saved"] = null) =>
   ({ kind: "stock", headed: true, columns: [], mapping: {}, missing: [], rowCount: 1, lines: [], problems: [], list: null, reading: null, saved }) as BusinessImport;
@@ -50,5 +51,41 @@ describe("the steps of bringing a sheet in", () => {
     ["a save with nothing on screen", IMPORT_OPEN, { type: "asked", ask: 1, request: save }],
   ])("%s changes nothing", (_name, state, event) => {
     expect(transitionImport(state, event)).toBe(state);
+  });
+
+  it("knows the list may have changed from the moment a save goes out, whatever is asked after it", () => {
+    const changingAfterLostSave: ImportFlow = { phase: "asking", ask: 4, request: changed, shown: checked.shown, saveTried: true };
+    expect([IMPORT_OPEN, asking, checked, changing].map(listMayHaveChanged)).toEqual([false, false, false, false]);
+    expect([saving, unsure, changingAfterLostSave, saved].map(listMayHaveChanged)).toEqual([true, true, true, true]);
+  });
+
+  it("takes only an answer of the import as an answer", () => {
+    expect(isImportAnswer(preview)).toBe(true);
+    for (const body of [{}, null, "ok", [], { lines: [] }, { lines: [], problems: [], missing: "name" }]) expect(isImportAnswer(body), JSON.stringify(body)).toBe(false);
+  });
+
+  it("leaves a part of a line that still needs its column unsaid, so a change to another column does not answer it", () => {
+    const read = { mapping: { name: 0, supplier: 1, pack: 2, par: null, count: null, tied: null }, missing: ["count"] };
+    expect(remapped(read, undefined, "par", 5)).toEqual({ name: 0, supplier: 1, pack: 2, par: 5, tied: null });
+    expect(remapped(read, undefined, "count", null)).toEqual({ name: 0, supplier: 1, pack: 2, par: null, tied: null, count: null });
+    expect(remapped(read, { name: 0, par: 5 }, "count", 4)).toEqual({ name: 0, par: 5, count: 4 });
+  });
+
+  it("asks before every removal from the close of a sheet that may have saved until the list is read again", () => {
+    expect(listIsBehind(null, 50)).toBe(false);
+    expect([listIsBehind(100, 50), listIsBehind(100, 100), listIsBehind(100, null)]).toEqual([true, true, true]);
+    expect(listIsBehind(100, 101)).toBe(false);
+  });
+
+  it("never folds away a held line that takes a count or a new line the list has no room for", () => {
+    const line = (row: number, onList: boolean, countLands: boolean) => ({ row, name: `Ale ${row}`, onList, countLands }) as StockLineRead & { row: number };
+    const lines = [line(2, false, true), line(3, true, false), line(4, false, false), line(5, false, false), line(6, true, true), line(7, false, false), line(8, false, false)];
+    // The list has room for three of the five new lines: rows 2, 4 and 5. Rows 7 and 8 are refused at the save.
+    const folded = foldLines(lines, 3, 3);
+    expect(folded.always.map((entry) => [entry.line.row, entry.noRoom])).toEqual([[6, false], [7, true], [8, true]]);
+    expect(folded.first.map((entry) => entry.line.row)).toEqual([2, 3, 4]);
+    expect(folded.more.map((entry) => entry.line.row)).toEqual([5]);
+    // With room for every line, the fold holds only lines that land as the sheet says or stay as they are.
+    expect(foldLines(lines, 5, 3).always.map((entry) => entry.line.row)).toEqual([6]);
   });
 });

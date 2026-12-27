@@ -7,14 +7,20 @@ import { changeStock } from "@/components/business/stockChange";
 import StockSheet from "@/components/business/StockSheet";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { listIsBehind } from "@/lib/pubImportFlow";
 import { formatTenths, readTypedTenths, type BusinessStock, type StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
 
 const NOT_SAVED = "That did not save. Try again.";
 
-/** The lines the pub keeps in stock: add one, start from its invoices, change or remove one. */
-export default function StockList({ venueId, stock, onChanged }: { venueId: string; stock: BusinessStock; onChanged: () => void }) {
+/**
+ * The lines the pub keeps in stock: add one, start from its invoices, change or remove one.
+ * `readAt` is when the list on screen was read, or null when the last read failed.
+ */
+export default function StockList({ venueId, stock, readAt, onChanged }: { venueId: string; stock: BusinessStock; readAt: number | null; onChanged: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  /** When a sheet closed that may have saved a count onto a line. */
+  const [sheetClosedAt, setSheetClosedAt] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bringIn = useRef<HTMLButtonElement>(null);
@@ -43,9 +49,12 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
     return Boolean(response?.ok);
   }
 
-  /** A line with a record of counts, deliveries or waste loses it for good, so the pub says yes once first. */
+  /**
+   * A line with a record of counts, deliveries or waste loses it for good, so the pub says yes once first. After a
+   * sheet, until the list is read again, any line may hold a count this screen has not read, so every removal asks.
+   */
   async function remove(line: StockLine): Promise<boolean> {
-    if (line.lastMove > 0 && !window.confirm(`Remove ${line.name}? Its counts, deliveries and waste go too. Cancel to keep it.`)) return false;
+    if ((line.lastMove > 0 || listIsBehind(sheetClosedAt, readAt)) && !window.confirm(`Remove ${line.name}? Its counts, deliveries and waste go too. Cancel to keep it.`)) return false;
     return send("DELETE", { id: line.id });
   }
 
@@ -70,7 +79,14 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
           )))}
         </ul>
       ) : null}
-      {open === "new" ? form(null) : open === "sheet" ? <StockSheet venueId={venueId} onClose={(listMayHaveChanged) => { setOpen(null); if (listMayHaveChanged) onChanged(); }} /> : (
+      {open === "new" ? form(null) : open === "sheet" ? (
+        <StockSheet venueId={venueId} onClose={(listMayHaveChanged) => {
+          setOpen(null);
+          if (!listMayHaveChanged) return;
+          setSheetClosedAt(Date.now());
+          onChanged();
+        }} />
+      ) : (
         <div className="businessStockStart">
           {stock.fromInvoices > 0 ? (
             <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void send("POST", { fromInvoices: true })}>

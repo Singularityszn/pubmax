@@ -19,7 +19,7 @@ const SAVE_AFTER_MS = 500;
 
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
 export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
-  const { data, failed, refresh, change } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
+  const { data, at, failed, refresh, change } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   useEffect(() => {
     // Another phone may have counted or taken a delivery while this page was out of sight.
     const onShow = () => { if (!document.hidden) refresh(); };
@@ -48,7 +48,7 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
           <StockOrders lines={data.lines} pubName={pubName} />
         </>
       ) : null}
-      <StockList venueId={venueId} stock={data} onChanged={refresh} />
+      <StockList venueId={venueId} stock={data} readAt={failed ? null : at} onChanged={refresh} />
     </div>
   );
 }
