@@ -29,13 +29,39 @@ function separatorOf(text: string): string {
   return semicolons > commas ? ";" : ",";
 }
 
-/** One pass over the text. `plainQuoteAt` is a quote to read as a plain character. Answers where a quote opened and never closed, or -1. */
-function readCells(source: string, separator: string, plainQuoteAt: number): { rows: string[][]; unclosedAt: number } {
+/**
+ * Where the quoted cell that opens at `at` closes, or -1 when that quote is a plain character.
+ * A CELL OF SEVERAL LINES CLOSES ITS QUOTE AT THE END OF THE CELL. A quote that would close only at a quote in the
+ * middle of a later row never opened a cell, so it cannot swallow the rows between them.
+ * The search stops at the first quote that is not doubled, so a sheet of quotes is still read in one pass.
+ */
+function closeOf(source: string, at: number, separator: string): number {
+  let crossedLine = false;
+  for (let close = at + 1; close < source.length; close += 1) {
+    const char = source[close];
+    if (char === "\n") crossedLine = true;
+    if (char !== '"') continue;
+    if (source[close + 1] === '"') { close += 1; continue; }
+    if (!crossedLine) return close;
+    let after = close + 1;
+    while (source[after] === " ") after += 1;
+    return after >= source.length || source[after] === separator || source[after] === "\n" ? close : -1;
+  }
+  return -1;
+}
+
+/**
+ * Every row of pasted cells or of a CSV file, each cell trimmed. A blank line
+ * is a row with no cells, so a row keeps the number the pub sees in its sheet.
+ * A quote opens a quoted cell only at the start of a cell. Anywhere else it is a quote.
+ */
+export function readSheetText(text: string, separator?: string): string[][] {
+  const source = text.replace(BYTE_ORDER_MARK, "").replace(/\r\n?/g, "\n");
+  const by = separator ?? separatorOf(source);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
-  let openedAt = -1;
-  /** True while the cell holds nothing but spaces. A quote opens a quoted cell only then. Anywhere else it is a quote. */
+  /** True while the cell holds nothing but spaces. */
   let blank = true;
   const endCell = () => {
     // The mark `sheetCsv` puts in front of a cell so it does not run as a formula.
@@ -50,37 +76,16 @@ function readCells(source: string, separator: string, plainQuoteAt: number): { r
   };
   for (let at = 0; at < source.length; at += 1) {
     const char = source[at]!;
-    if (openedAt !== -1) {
-      if (char !== '"') cell += char;
-      else if (source[at + 1] === '"') { cell += '"'; at += 1; }
-      else openedAt = -1;
-    } else if (char === '"' && blank && at !== plainQuoteAt) {
-      openedAt = at;
-      blank = false;
-      cell = "";
-    } else if (char === separator) endCell();
-    else if (char === "\n") endRow();
-    else {
-      cell += char;
-      blank &&= char === " ";
-    }
+    const close = char === '"' && blank ? closeOf(source, at, by) : -1;
+    if (close !== -1) {
+      cell = source.slice(at + 1, close).replace(/""/g, '"');
+      at = close;
+    } else if (char === by) { endCell(); continue; }
+    else if (char === "\n") { endRow(); continue; }
+    else cell += char;
+    blank &&= char === " ";
   }
   endRow();
-  return { rows, unclosedAt: openedAt };
-}
-
-/**
- * Every row of pasted cells or of a CSV file, each cell trimmed. A blank line
- * is a row with no cells, so a row keeps the number the pub sees in its sheet.
- * A quote that never closes is a plain character, so it cannot swallow the rows after it.
- */
-export function readSheetText(text: string, separator?: string): string[][] {
-  const source = text.replace(BYTE_ORDER_MARK, "").replace(/\r\n?/g, "\n");
-  const by = separator ?? separatorOf(source);
-  let read = readCells(source, by, -1);
-  // Every quote after one that never closed is doubled, so the second pass closes each quote it opens.
-  if (read.unclosedAt !== -1) read = readCells(source, by, read.unclosedAt);
-  const { rows } = read;
   while (rows.length > 0 && rows[rows.length - 1]!.length === 0) rows.pop();
   return rows;
 }
@@ -98,6 +103,17 @@ export function decodeSheetBytes(bytes: Uint8Array): string {
   } catch {
     return new TextDecoder("windows-1252").decode(bytes);
   }
+}
+
+/** False when the text is a picture, a workbook or another file read as text: it holds bytes no sheet has. */
+export function isSheetText(text: string): boolean {
+  let controls = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const code = text.charCodeAt(at);
+    if (code === 0) return false;
+    if (code < 32 && code !== 9 && code !== 10 && code !== 13) controls += 1;
+  }
+  return controls * 100 <= text.length;
 }
 
 function csvCell(value: string): string {

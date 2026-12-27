@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { againstList, readCostSheet, readSheetDay, readStockSheet } from "@/lib/pubImport";
-import { decodeSheetBytes, readSheetText, sheetCsv } from "@/lib/sheetText";
+import { decodeSheetBytes, isSheetText, readSheetText, sheetCsv } from "@/lib/sheetText";
 
 const TODAY = "2026-12-27";
 const tabbed = (rows: string[][]) => rows.map((row) => row.join("\t")).join("\r\n");
@@ -62,6 +62,22 @@ describe("the cells of a sheet", () => {
     expect(readSheetText('Item,Pack\n"Guinness,keg\nMadri,keg\nPizza base,""\nPeroni,case')).toEqual([
       ["Item", "Pack"], ['"Guinness', "keg"], ["Madri", "keg"], ["Pizza base", ""], ["Peroni", "case"],
     ]);
+  });
+
+  it("keeps every row when two cells open a quote that never closes on its own row", () => {
+    expect(readSheetText('Item,Supplier,Pack\n"Old Hen,Greene King,firkin\nMadri,Molson Coors,11 gal keg\nPeroni,Matthew Clark,24 x 330 ml\n"Late Red,Fuller\'s,firkin\nDoom Bar,Sharp\'s,firkin')).toEqual([
+      ["Item", "Supplier", "Pack"], ['"Old Hen', "Greene King", "firkin"], ["Madri", "Molson Coors", "11 gal keg"], ["Peroni", "Matthew Clark", "24 x 330 ml"],
+      ['"Late Red', "Fuller's", "firkin"], ["Doom Bar", "Sharp's", "firkin"],
+    ]);
+    // A cell of two lines still reads as one cell: its quote closes at the end of the cell.
+    expect(readSheetText('Item,Note\n"Old Hen\nbest bitter",cask\nMadri,keg')).toEqual([["Item", "Note"], ["Old Hen\nbest bitter", "cask"], ["Madri", "keg"]]);
+  });
+
+  it("says when the text is a picture or another file, not a sheet", () => {
+    expect(isSheetText("Item\tSupplier\tPack\r\nGuinness\tFennel & Hart\t11 gal keg\r\n")).toBe(true);
+    // A PNG, and UTF-16 with no mark, as they read when taken for Windows text.
+    expect(isSheetText("\u2030PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0002\u0000\u0008\u0006")).toBe(false);
+    expect(isSheetText("I\u0000t\u0000e\u0000m\u0000,\u0000P\u0000a\u0000c\u0000k\u0000")).toBe(false);
   });
 
   it("steps through a cell of quotes once, however many it holds", () => {
@@ -161,11 +177,29 @@ describe("a stock list from a sheet", () => {
       { row: 7, name: "Tonic", reason: "This row has no supplier." },
       { row: 8, name: "", reason: "This row has no name." },
       { row: 9, name: "House red", reason: "This row has no pack." },
-      { row: 10, name: "Carling", reason: '"0" is not a par. Write packs like 2 or 2.5.' },
+      { row: 10, name: "Carling", reason: "Par is at least 0.1." },
       { row: 11, name: "Madri", reason: "Write yes or no under tied." },
       { row: 12, name: "Stella", reason: '"0.25" is not a count. Write packs like 2 or 2.5.' },
       { row: 13, name: "Total", reason: "This row has no pack." },
     ]);
+  });
+
+  it("asks when two columns could be one part of a line, and never takes a code for a name or a number for a pack", () => {
+    // A column of codes is not a name.
+    const coded = readStockSheet(tabbed([["Item", "Description", "Supplier", "Pack"], ["104422", "Guinness", "Fennel & Hart", "11 gal keg"]]));
+    expect(coded).toMatchObject({ missing: [], mapping: { name: 1 } });
+    expect(coded.lines.map((line) => line.name)).toEqual(["Guinness"]);
+    // Two columns of words: the pub says which is the name.
+    expect(readStockSheet(tabbed([["Item", "Description", "Supplier", "Pack"], ["GUI-11", "Guinness", "Fennel & Hart", "11 gal keg"]])))
+      .toMatchObject({ missing: ["name"], lines: [] });
+    // "Stock" may be what the till expects and "Count" what is on the shelf.
+    const two = tabbed([["Item", "Supplier", "Pack", "Stock", "Count"], ["Guinness", "Fennel & Hart", "11 gal keg", "7", "3"]]);
+    expect(readStockSheet(two)).toMatchObject({ missing: ["count"], mapping: { count: null }, lines: [] });
+    expect(readStockSheet(two, { mapping: { count: 4 } }).lines.map((line) => line.countTenths)).toEqual([30]);
+    // A pack is words, as on the form. A bare number came from another column.
+    const packs = readStockSheet(tabbed([["Item", "Supplier", "Pack"], ["Limes", "Brakes", "each"], ["Peroni", "Matthew Clark", "12"]]));
+    expect(packs.lines.map((line) => [line.name, line.pack])).toEqual([["Limes", "each"]]);
+    expect(packs.problems).toEqual([{ row: 3, name: "Peroni", reason: '"12" is not a pack. Write it like 11 gal keg, 70 cl bottle or 24 x 330 ml.' }]);
   });
 
   it("says which column it could not find, and reads the sheet once the caller names it", () => {
@@ -221,7 +255,10 @@ describe("supplier costs from a sheet", () => {
       const read = readCostSheet(`${head},${heading}\n${row},6.90`, TODAY);
       expect(read, heading).toMatchObject({ missing: ["packCost"], lines: [] });
     }
-    expect(readCostSheet(`${head},Price\n${row},41.40`, TODAY, { mapping: { packCost: 5 } }).lines.map((line) => line.costPence)).toEqual([8280]);
+    // The pub names the column. The pack holds six, so it also says what the price is for.
+    expect(readCostSheet(`${head},Price\n${row},41.40`, TODAY, { mapping: { packCost: 5 } })).toMatchObject({ missing: ["costPer"], lines: [] });
+    expect(readCostSheet(`${head},Price\n${row},41.40`, TODAY, { mapping: { packCost: 5 }, costPer: "pack" }).lines.map((line) => line.costPence)).toEqual([8280]);
+    expect(readCostSheet(`${head},Price\n${row},6.90`, TODAY, { mapping: { packCost: 5 }, costPer: "unit" }).lines.map((line) => line.costPence)).toEqual([8280]);
   });
 
   it("reads a pub's own price list: a cost is for one pack, times the quantity when the sheet has one", () => {
@@ -234,6 +271,97 @@ describe("supplier costs from a sheet", () => {
     expect(readCostSheet(counted, TODAY).lines[0]).toMatchObject({ quantity: 3, costPence: 42750, invoiceDate: "2026-12-01" });
     // A price with VAT inside is not a cost, so the sheet has none.
     expect(readCostSheet(tabbed([["Date", "Item", "Supplier", "Pack", "Price inc VAT"], ["01/12/26", "Guinness", "Fennel & Hart", "11 gal keg", "171.00"]]), TODAY).missing).toEqual(["packCost"]);
+  });
+
+  const stored = (rows: string[], answers = {}) => readCostSheet(rows.join("\n"), TODAY, answers).lines.map((line) => [line.pack, line.quantity, line.costPence]);
+  const reasons = (rows: string[], answers = {}) => readCostSheet(rows.join("\n"), TODAY, answers).problems.map((problem) => problem.reason);
+  const missing = (rows: string[], answers = {}) => readCostSheet(rows.join("\n"), TODAY, answers).missing;
+
+  it("reads the column that names the pack as the pack cost, in any column order", () => {
+    expect(stored(["Product,Supplier,Pack,Case price,Unit price,Date", "Peroni,Matthew Clark,24 x 330ml,25.20,1.05,01/12/2026"])).toEqual([["24 x 330ml", 1, 2520]]);
+    expect(stored(["Product,Supplier,Pack,Unit cost,Case cost,Date", "Peroni,Matthew Clark,24 x 330ml,1.05,25.20,01/12/2026"])).toEqual([["24 x 330ml", 1, 2520]]);
+    expect(stored(["Product,Supplier,Pack,Cost,Case cost,Date", "Peroni,Matthew Clark,24 x 330ml,1.05,25.20,01/12/2026"])).toEqual([["24 x 330ml", 1, 2520]]);
+    expect(stored(["Product,Supplier,Pack,Qty,Case price,Unit price,Date", "Peroni,Matthew Clark,24 x 330ml,3,25.20,1.05,01/12/2026"])).toEqual([["24 x 330ml", 3, 7560]]);
+  });
+
+  it("asks what a cost is for when its heading does not say and a pack holds more than one", () => {
+    const sheet = ["Product,Supplier,Pack,Unit price,Date", "Peroni,Matthew Clark,24 x 330ml,1.05,01/12/2026", "Guinness,Fennel & Hart,11 gal keg,142.50,01/12/2026"];
+    expect(readCostSheet(sheet.join("\n"), TODAY)).toMatchObject({ missing: ["costPer"], lines: [] });
+    expect(stored(sheet, { costPer: "unit" })).toEqual([["24 x 330ml", 1, 2520], ["11 gal keg", 1, 14250]]);
+    expect(stored(sheet, { costPer: "pack" })).toEqual([["24 x 330ml", 1, 105], ["11 gal keg", 1, 14250]]);
+    // A pack of one reads one way.
+    expect(stored(sheet.slice(0, 1).concat(sheet.slice(2)))).toEqual([["11 gal keg", 1, 14250]]);
+    // A heading that names the bottle is for one bottle, and the pack states how many.
+    expect(stored(["Product,Supplier,Pack,Bottle price,Date", "Peroni,Matthew Clark,24 x 330ml,1.05,01/12/2026"])).toEqual([["24 x 330ml", 1, 2520]]);
+  });
+
+  it("refuses a row whose total is not the quantity times the cost, and lets a total settle what the cost is for", () => {
+    const head = "Date,Supplier,Product,Pack,Qty,Unit cost,Total";
+    expect(reasons([head, "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,142.50,342.00"]))
+      .toEqual(["2 at 142.50 comes to 285.00, but the total says 342.00. Check which is right."]);
+    expect(stored([head, "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,142.50,342.00"])).toEqual([]);
+    expect(stored([head, "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,142.50,285.00"])).toEqual([["11 gal keg", 2, 28500]]);
+    // Two cases of 24 at 1.05 a bottle: the total says which the cost is.
+    expect(stored([head, "01/12/2026,Matthew Clark,Peroni,24 x 330ml,2,1.05,50.40"])).toEqual([["24 x 330ml", 2, 5040]]);
+    expect(stored([head, "01/12/2026,Matthew Clark,Peroni,24 x 330ml,2,25.20,50.40"])).toEqual([["24 x 330ml", 2, 5040]]);
+    expect(reasons([head, "01/12/2026,Matthew Clark,Peroni,24 x 330ml,2,1.05,"])).toEqual(["Say whether this cost is for the pack or for one of the 24 in it."]);
+  });
+
+  it("reads a heading of two rows, and never picks between two cost columns the headings do not tell apart", () => {
+    const merged = readCostSheet(["Item,Supplier,Pack,Qty,Cost,,Date", ",,,,inc VAT,ex VAT,", "Guinness,Fennel,11 gal keg,2,171.00,142.50,01/12/2026"].join("\n"), TODAY);
+    expect(merged).toMatchObject({ missing: [], problems: [], columns: ["Item", "Supplier", "Pack", "Qty", "Cost inc VAT", "Cost ex VAT", "Date"], mapping: { packCost: 5 } });
+    expect(merged.lines.map((line) => line.costPence)).toEqual([28500]);
+    expect(missing(["Item,Supplier,Pack,Qty,Cost,Cost,Date", "Guinness,Fennel,11 gal keg,2,171.00,142.50,01/12/2026"])).toEqual(["packCost"]);
+    // A row of words under the headings that are not headings stays a row.
+    expect(reasons(["Item,Supplier,Pack,Cost,Date", "Draught,,,,", "Guinness,Fennel,11 gal keg,142.50,01/12/2026"])).toEqual(["This row has no supplier."]);
+  });
+
+  it("reads the number in a case as part of the pack, not as how many were bought", () => {
+    expect(stored(["Product,Supplier,Size,Units,Case price,Date", "Peroni,Matthew Clark,330ml,24,25.20,01/12/2026"])).toEqual([["24 x 330ml", 1, 2520]]);
+    expect(stored(["Product,Supplier,Size,Case qty,Case cost,Date", "Peroni,Matthew Clark,330ml,24,25.20,01/12/2026"])).toEqual([["24 x 330ml", 1, 2520]]);
+    expect(stored(["Product,Supplier,Size,Qty,Per case,Case cost,Date", "Peroni,Matthew Clark,330ml,3,24,25.20,01/12/2026"])).toEqual([["24 x 330ml", 3, 7560]]);
+    // A case price with no number in the case is not a cost for one bottle.
+    expect(reasons(["Product,Supplier,Size,Case cost,Date", "Peroni,Matthew Clark,330ml,25.20,01/12/2026"]))
+      .toEqual(["A case price needs the number in the case. Write the pack like 24 x 330 ml."]);
+    // The pack and the column disagree.
+    expect(reasons(["Product,Supplier,Pack,Units,Case price,Date", "Peroni,Matthew Clark,24 x 330ml,12,25.20,01/12/2026"]))
+      .toEqual(["The pack says 24 and the sheet says 12 in a pack. Correct one of them."]);
+    // "Units" beside a bare cost may be how many were bought or how many are in a pack.
+    const bare = ["Product,Supplier,Pack,Units,Cost,Date", "Guinness,Fennel & Hart,11 gal keg,2,142.50,01/12/2026"];
+    expect(missing(bare)).toEqual(["quantity"]);
+    expect(stored(bare, { mapping: { quantity: 3 } })).toEqual([["11 gal keg", 2, 28500]]);
+  });
+
+  it("takes VAT off a cost only at the rate the caller gives, and says what it stores", () => {
+    const sheet = ["Date,Supplier,Product,Pack,Cost inc VAT", "01/12/2026,Fennel & Hart,Guinness,11 gal keg,171.00"];
+    // A column that says VAT is inside is never chosen without the pub.
+    expect(missing(sheet)).toEqual(["packCost"]);
+    expect(readCostSheet(sheet.join("\n"), TODAY, { mapping: { packCost: 4 } })).toMatchObject({ missing: ["vatPercent"], lines: [] });
+    const net = readCostSheet(sheet.join("\n"), TODAY, { mapping: { packCost: 4 }, vatPercent: 20 });
+    expect(net.lines.map((line) => line.costPence)).toEqual([14250]);
+    expect(net.reading).toEqual({ costPer: "pack", total: false, vatPercentOff: 20, dayOrder: "dmy", daySure: false });
+    // The caller may say the heading is wrong and the cost has no VAT in it.
+    expect(stored(sheet, { mapping: { packCost: 4 }, vatPercent: 0 })).toEqual([["11 gal keg", 1, 17100]]);
+    // A bare total beside a VAT column, named by hand, is asked too.
+    const total = ["Date,Supplier,Product,Pack,Qty,VAT,Total", "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,57.00,342.00"];
+    expect(missing(total, { mapping: { total: 6 } })).toEqual(["vatPercent"]);
+    expect(stored(total, { mapping: { total: 6 }, vatPercent: 20 })).toEqual([["11 gal keg", 2, 28500]]);
+    expect(missing(sheet, { mapping: { packCost: 4 }, vatPercent: 120 })).toEqual(["vatPercent"]);
+  });
+
+  it("says which day order it used, and whether the sheet settles it", () => {
+    const head = "Date,Supplier,Product,Pack,Quantity,Total ex VAT";
+    const reading = (...days: string[]) => readCostSheet([head, ...days.map((day) => `${day},Fennel & Hart,Guinness ${day},11 gal keg,1,142.50`)].join("\n"), TODAY).reading;
+    expect(reading("03/12/2026", "05/11/2026")).toMatchObject({ dayOrder: "dmy", daySure: false });
+    expect(reading("03/12/2026", "25/11/2026")).toMatchObject({ dayOrder: "dmy", daySure: true });
+    expect(reading("2026-12-03", "3 Dec 2026", "05/05/2026")).toMatchObject({ dayOrder: "dmy", daySure: true });
+    expect(readCostSheet([head, "03/12/2026,Fennel & Hart,Guinness,11 gal keg,1,142.50"].join("\n"), TODAY, { dayOrder: "mdy" }).reading).toMatchObject({ dayOrder: "mdy", daySure: true });
+  });
+
+  it("reads a row that is on the sheet twice as one line", () => {
+    const sheet = ["Date,Supplier,Product,Pack,Quantity,Total ex VAT", "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", "01/12/2026,Fennel & Hart,guinness,11 GAL keg,2,285.00", "02/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00"];
+    expect(stored(sheet)).toEqual([["11 gal keg", 2, 28500], ["11 gal keg", 2, 28500]]);
+    expect(readCostSheet(sheet.join("\n"), TODAY).problems).toEqual([{ row: 3, name: "guinness", reason: "This is on your sheet twice." }]);
   });
 
   it("refuses a row whose pack, quantity, cost or date does not read", () => {

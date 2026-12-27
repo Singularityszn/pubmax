@@ -195,6 +195,40 @@ describe("a pub's sheet, in and out", () => {
     ]);
   });
 
+  it("stores a cost line once when two people bring the same sheet in at once", async () => {
+    state.caller = "alice";
+    const sheet = ["Date,Supplier,Product,Pack,Qty,Net", "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", "02/12/2026,Molson Coors,Madri,11 gal keg,1,120.00"].join("\n");
+    const both = await Promise.all([1, 2].map(async () => (await (await bring({ venueId: PUB, kind: "costs", text: sheet, confirm: true })).json()).saved.added as number));
+    expect((await pubCostsStore().read(PUB)).lines.map((line) => line.product)).toEqual(["Madri", "Guinness"]);
+    // The two are not both told that they added the lines.
+    expect(both[0]! + both[1]!).toBe(2);
+  });
+
+  it("carries what the pub says about a cost column to the reader, and answers what it will store", async () => {
+    state.caller = "alice";
+    const gross = "Date,Supplier,Product,Pack,Cost inc VAT\n01/12/2026,Matthew Clark,Peroni,24 x 330 ml,1.26";
+    const asked = await (await bring({ venueId: PUB, kind: "costs", text: gross, mapping: { packCost: 4 } })).json();
+    expect(asked).toMatchObject({ missing: ["costPer", "vatPercent"], lines: [], saved: null });
+    const said = { venueId: PUB, kind: "costs", text: gross, mapping: { packCost: 4 }, costPer: "unit", vatPercent: 20 };
+    const preview = await (await bring(said)).json();
+    expect(preview.reading).toEqual({ costPer: "unit", total: false, vatPercentOff: 20, dayOrder: "dmy", daySure: false });
+    expect(preview.lines).toMatchObject([{ pack: "24 x 330 ml", quantity: 1, costPence: 2520 }]);
+    expect((await pubCostsStore().read(PUB)).lines).toEqual([]);
+    expect((await bring({ ...said, confirm: true })).status).toBe(201);
+    expect((await pubCostsStore().read(PUB)).lines.map((line) => line.costPence)).toEqual([2520]);
+    // A stock list has no costs to read.
+    expect((await (await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET })).json()).reading).toBeNull();
+  });
+
+  it("says that a picture or a workbook is not a sheet it can read", async () => {
+    state.caller = "alice";
+    for (const text of ["\u2030PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0002", "PK\u0003\u0004\u0014\u0000\u0006\u0000xl/workbook.xml", "I\u0000t\u0000e\u0000m\u0000,\u0000P\u0000a\u0000c\u0000k\u0000"]) {
+      const refused = await bring({ venueId: PUB, kind: "stock", text });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ code: "NOT_A_SHEET", error: "That file is not a sheet we can read. Save it as CSV, or copy the cells and paste them here." });
+    }
+  });
+
   it("gives each list as a file that goes back in as the same list", async () => {
     state.caller = "alice";
     await bring({ venueId: PUB, kind: "stock", text: `${STOCK_SHEET}\r\n=cmd|' /C calc'!A0\t@Fennel\t+1 crate\t1\t2\t`, confirm: true });

@@ -6,7 +6,7 @@ import type { BusinessImport } from "@/lib/pubImport";
 import { IMPORT_OPEN, transitionImport, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
 
 const answer = (saved: BusinessImport["saved"] = null) =>
-  ({ kind: "stock", headed: true, columns: [], mapping: {}, missing: [], rowCount: 1, lines: [], problems: [], list: null, saved }) as BusinessImport;
+  ({ kind: "stock", headed: true, columns: [], mapping: {}, missing: [], rowCount: 1, lines: [], problems: [], list: null, reading: null, saved }) as BusinessImport;
 const first: ImportRequest = { text: "sheet", answers: {}, confirm: false };
 const changed: ImportRequest = { text: "sheet", answers: { mapping: { pack: 3 } }, confirm: false };
 const save: ImportRequest = { ...first, confirm: true };

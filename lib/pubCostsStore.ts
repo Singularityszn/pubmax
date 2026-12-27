@@ -34,8 +34,8 @@ type Settings = { draughtLossPercent: number | null; spiritMeasureMl: SpiritMeas
 export type PubCostsStore = {
   /** Lines come newest invoice first. */
   read(venueId: string): Promise<PubCosts>;
-  /** False when the lines would take the pub past COST_LINES_HELD_MAX. It adds none of them then. */
-  addLines(venueId: string, accountId: string, lines: readonly CostLineInput[]): Promise<boolean>;
+  /** The ids of the new lines. Null when the lines would take the pub past COST_LINES_HELD_MAX: it adds none of them then. */
+  addLines(venueId: string, accountId: string, lines: readonly CostLineInput[]): Promise<string[] | null>;
   /** False when this pub holds no such line. */
   removeLine(venueId: string, id: string): Promise<boolean>;
   /** Null takes the cost off the drink. False when the pub already links DRINK_LINKS_MAX other drinks. */
@@ -96,9 +96,10 @@ const memoryStore: PubCostsStore = {
     };
   },
   async addLines(venueId, accountId, lines) {
-    if (held.lines.filter(await seenBy(venueId)).length + lines.length > COST_LINES_HELD_MAX) return false;
-    for (const line of lines) held.lines.push({ ...line, id: randomUUID(), venueId, writtenBy: accountId, at: clock += 1 });
-    return true;
+    if (held.lines.filter(await seenBy(venueId)).length + lines.length > COST_LINES_HELD_MAX) return null;
+    const added = lines.map((line) => ({ ...line, id: randomUUID(), venueId, writtenBy: accountId, at: clock += 1 }));
+    held.lines.push(...added);
+    return added.map((line) => line.id);
   },
   async removeLine(venueId, id) {
     const seen = await seenBy(venueId);
@@ -200,13 +201,12 @@ const durableStore: PubCostsStore = {
   async addLines(venueId, accountId, lines) {
     const { count, error } = await visible(admin().from("pub_cost_lines").select("id", { count: "exact", head: true }), await pubRows(venueId));
     if (error || count === null) throw new Error(error?.message ?? "no count of cost lines");
-    if (count + lines.length > COST_LINES_HELD_MAX) return false;
-    done(await admin().from("pub_cost_lines").insert(lines.map((line) => ({
+    if (count + lines.length > COST_LINES_HELD_MAX) return null;
+    return rows(await admin().from("pub_cost_lines").insert(lines.map((line) => ({
       venue_id: venueId, written_by: accountId, supplier: line.supplier, product: line.product, pack: line.pack,
       product_key: productKey(line.product, line.pack), quantity: line.quantity,
       cost_pence: line.costPence, invoice_date: line.invoiceDate,
-    }))));
-    return true;
+    }))).select("id")).map((row) => row.id);
   },
   async removeLine(venueId, id) {
     return rows(await visible(admin().from("pub_cost_lines").delete().eq("id", id), await pubRows(venueId)).select("id")).length > 0;
