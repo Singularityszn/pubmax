@@ -18,8 +18,8 @@ import { homeJsonLd } from "@/lib/siteJsonLd";
 // page itself says, because a referral link (/r/<code>) lands on /#referral=…
 // and so previews this head. The description also appears on the share card
 // and keeps its heritage count derived from the cited records.
-const HOME_CARD_URL = "/api/home-card?v=prices-20261223";
-const HOME_TITLE = "Cheap pints, pubs and bars in London";
+const HOME_CARD_URL = "/api/home-card?v=uk-20261227";
+const HOME_TITLE = "Find the cheapest drink in the UK";
 const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 
 // The homepage owns its title, description, canonical URL and share card.
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
         height: 630,
         // No count here: this string is static metadata, so a figure typed in
         // would rot while the card's own figures are derived per render.
-        alt: "PUBMAXX. London pub map with prices for pints, coffee, tea and soft drinks",
+        alt: "PUBMAXX. UK pub map with prices for pints, coffee, tea and soft drinks",
       },
     ],
   },

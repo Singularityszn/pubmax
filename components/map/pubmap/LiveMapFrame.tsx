@@ -1,5 +1,6 @@
 "use client";
 
+import { BudgetContext, mapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
@@ -7,6 +8,7 @@ import { pintBudgetForControls } from "@/lib/mapSearchView";
 import { mapFiltersNeedVenueFacts, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import type { UkBasePub } from "@/lib/ukBasePubs";
+import { hasNationalWalk } from "@/lib/ukNationalBrowse";
 import { UK_BOUNDS } from "@/components/map/canvas/mapBounds";
 import MapFallbackCard from "@/components/map/MapFallbackCard";
 import { selectMapFallbackPubs } from "@/lib/mapFallbackVenues";
@@ -34,17 +36,13 @@ const NO_COFFEE_PILOT_CAFES: readonly CoffeePilotCafe[] = [];
 // How many pubs the shell lists where the map would be. Same number the
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
+// Declared out here: the build inlines the loader into LiveMapFrame, where a
+// function written in place keeps that first render, and its map, for the session.
+function MapCanvasSkeleton() {
+  return <div className="mapCanvasWrap mapCanvasSkeleton" aria-hidden="true" data-map-canvas="loading" />;
+}
 function loadPubMapCanvas() {
-  return dynamic(loadMapCanvas, {
-    ssr: false,
-    loading: () => (
-      <div
-        className="mapCanvasWrap mapCanvasSkeleton"
-        aria-hidden="true"
-        data-map-canvas="loading"
-      />
-    ),
-  });
+  return dynamic(loadMapCanvas, { ssr: false, loading: MapCanvasSkeleton });
 }
 // A readiness retry needs a fresh component and boundary. A module failure
 // instead needs a document reload to clear the bundler's rejected import.
@@ -149,8 +147,10 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   const baseSuspended = priceBanded.narrowed || mapFiltersSuspendUkBasePubs(effectiveMapFilters);
   const maxBasePrice = experienceLens === "all" && !mapDrinkLensCategory ? pintBudgetForControls(effectiveMapFilters, "base") : null;
   const selected = app.selectedBasePub;
-  const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected) && app.controls.onUkBasePubClick ? {
-    local: !!selected || recoveryView.zoom >= PIN_MIN_ZOOM,
+  const sharedWalk = model.session.arrival.limitedCoverage && hasNationalWalk(new URLSearchParams(arrivalSearch));
+  const firstStop = sharedWalk ? app.controls.route[0] : undefined;
+  const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected || sharedWalk) && app.controls.onUkBasePubClick ? {
+    local: !!selected || (sharedWalk ? !!firstStop : recoveryView.zoom >= PIN_MIN_ZOOM),
     enabled: !baseSuspended && !spoonsValueLane && !favoritePint && !namedServingBudget && experienceLens === "all"
       && !activeLensPrices && !mapFiltersNeedVenueFacts(filters),
     savedIds: savedOnly ? savedIds : null,
@@ -299,6 +299,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   }
 
   return (
+    <BudgetContext value={mapBudget(renderedBasePubs)}>
     <main id="main" className={app.className}>
       {app.navigation}
       {app.list}
@@ -306,8 +307,8 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         {app.notice}
         <MapRecoveryProvider value={{
           uk, venues: kindVisibleMapVenues, input: mapVenueListInput,
-          center: selected ? [selected.lng, selected.lat] : recoveryView.center,
-          centerLabel: selected ? "the selected pub" : recoveryView.centerLabel,
+          center: selected ? [selected.lng, selected.lat] : firstStop ? [firstStop.longitude, firstStop.latitude] : recoveryView.center,
+          centerLabel: selected ? "the selected pub" : firstStop ? "the first stop" : recoveryView.centerLabel,
           ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: app.controls.onVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
           {renderMapLoadingChrome()}{renderMapCanvas()}
           {app.overlays}
@@ -315,5 +316,6 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       </section>
       {app.panels}
     </main>
+    </BudgetContext>
   );
 }

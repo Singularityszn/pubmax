@@ -213,7 +213,7 @@ export function useMapPriceInputs(
     logIntentPrice,
     hasReactiveLogIntent,
     hasCategoryPriceIntent,
-  } = useMapLogRequest(searchParams);
+  } = useMapLogRequest(searchParams, setFilters);
   const [mapListOpenRequested, setMapListOpen] = useState(() => mapListOpenFromSearch(currentSearch()));
   // From 1024px the list beside the map IS the venue list (MapSplitList), so
   // the floating List view never opens over the map there.

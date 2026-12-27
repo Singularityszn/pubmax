@@ -238,9 +238,9 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     try {
       const response = await fetchPlanSeat(endpoint, {
         method, credentials: "same-origin", cache: "no-store", signal: request.signal,
-        headers: { authorization: `Bearer ${memberToken}`, "content-type": "application/json" },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ symbol, note, expectedRouteRevision: view.routeRevision, expectedArrivalId: view.arrivalId }),
-      });
+      }, { seat: memberToken });
       const body: unknown = await response.json();
       if (request.signal.aborted || !alive.current || serial !== generation.current) return;
       if (!response.ok) throw new Error(errorMessageFrom(body, "The table sign was not saved. Try again."));

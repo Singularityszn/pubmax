@@ -1,3 +1,6 @@
+/** The `/map` document title. The map opens on London and covers the UK. */
+export const MAP_TITLE = "UK pub map with drink prices";
+
 /**
  * What one map is called, decided once. A place arrival names itself, an
  * explicit UK browse is the country, and everything else is the city. The held

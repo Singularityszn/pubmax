@@ -29,7 +29,7 @@ async function readWrap(owner: Owner, month: string) {
   const benchmark = wrappedBenchmark(month, edition);
   const [london, tags] = await Promise.all([
     benchmark ? readCityVenueIndex(getCity("london")) : null,
-    visits.length ? pintDropWithTagsStore().diarySummaries(owner.accountId, visits.map((entry) => entry.id)) : new Map<string, PintDropWithSummary>(),
+    visits.length ? pintDropWithTagsStore().diarySummaries(owner.accountId, visits) : new Map<string, PintDropWithSummary>(),
   ]);
   const companyDays = visits.filter((entry) => entry.withNames?.trim() || tags.get(entry.id)?.approved.length)
     .map((entry) => entry.visitedOn);

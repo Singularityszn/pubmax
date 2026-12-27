@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/events/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryAnalyticsReceipts } from "@/lib/analyticsReceiptStore";
+import {
+  completionLoopEventTokens, crewCommittedEventToken, planAcceptedEventTokens, planDraftSavedEventToken,
+} from "@/lib/verifiedAnalytics.server";
 
 const VITEST_PLAN_SIGNING_SECRET = process.env.PLAN_IDEMPOTENCY_SECRET;
 
@@ -30,6 +33,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -39,6 +44,53 @@ afterEach(() => {
 });
 
 describe("POST /api/events", () => {
+  it("forwards a verified group night once per outcome, even when the browser resends it", async () => {
+    vi.stubEnv("POSTHOG_PROJECT_API_KEY", "phc_test_project");
+    const capture = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", capture);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const at = new Date().toISOString();
+    const planId = "private-night";
+    const outcomes = [
+      {
+        name: "plan_draft_saved",
+        props: { stops: 1, grounded: true, anchored: true, routeReady: false, source: "tonight" },
+        deliveryToken: planDraftSavedEventToken({ planId, savedAt: at, source: "tonight" }),
+      },
+      {
+        name: "plan_accepted",
+        props: { stops: 3, grounded: true, anchored: true, routeReady: true, source: "near" },
+        deliveryToken: planAcceptedEventTokens({ planId, acceptedAt: at, anchored: true, source: "near" }).planAccepted,
+      },
+      {
+        name: "crew_committed",
+        props: { source: "shared-plan", participants: 2, routeReady: true },
+        deliveryToken: crewCommittedEventToken({ planId, nightKey: at.slice(0, 10), committedAt: at, participants: 2, routeReady: true }),
+      },
+      {
+        name: "plan_completed",
+        props: { ending: "get_home", crewNight: true },
+        deliveryToken: completionLoopEventTokens({ completionId: "private-ending", completedAt: at, ending: "get_home", crewNight: true }).planCompleted,
+      },
+    ];
+    const ids = new Set<string>();
+    for (const outcome of outcomes) {
+      const body = JSON.stringify({ ...outcome, path: "/plan", anonymousId: "$posthog_cookieless", analyticsConsent: true });
+      const first = await POST(post(body));
+      expect(first.headers.get("x-analytics-delivery"), outcome.name).toBe("delivered");
+      const replay = await POST(post(body));
+      expect(replay.headers.get("x-analytics-delivery")).toBe("delivered");
+      expect(capture).toHaveBeenCalledTimes(1);
+      const payload = JSON.parse(capture.mock.calls[0]![1].body);
+      expect(payload).toMatchObject({ event: outcome.name, properties: outcome.props });
+      expect(payload.properties.$insert_id).toEqual(expect.any(String));
+      ids.add(payload.properties.$insert_id);
+      expect(JSON.stringify(payload)).not.toMatch(/private-night|private-ending|deliveryToken/);
+      capture.mockClear();
+    }
+    expect(ids.size).toBe(outcomes.length);
+  });
+
   it("drops the 121st event from the same IP within a minute (204, no log)", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const body = JSON.stringify({

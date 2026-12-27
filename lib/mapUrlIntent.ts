@@ -23,6 +23,12 @@ export function hasMapLogIntent(query: MapIntentQuery): boolean {
   return new URLSearchParams(normalized).get("log") === "1";
 }
 
+/** A log request that names no drink asks for a pint. The open map then leaves its own drink behind. */
+export function isPintLogRequest(query: MapIntentQuery): boolean {
+  const params = typeof query === "string" ? new URLSearchParams(query) : query;
+  return hasMapLogIntent(query) && params.get("drink") === null;
+}
+
 // Trusted-handoff arrival markers not already recognised by
 // hasCrawlArrivalParams: the planner deep link (plan=1), the accepted-handoff
 // sentinel (accept=1), and the fixed acceptance source (src=<source>).
