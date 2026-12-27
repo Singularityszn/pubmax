@@ -168,6 +168,22 @@ describe("place-based pub search", () => {
       }
     });
 
+  it("carries a round through a headcount reply and keeps a tighter pint limit", async () => {
+    const { refineRoutedAskQuery } = await import("@/lib/ask/router");
+    const prior = "Quiet pub near Camden, a round for £20 and pints under £4";
+    state.venues = [
+      venue({ id: "fits", name: "Fits", ...CAMDEN_TOWN, cheapestPrice: 3.99 }),
+      venue({ id: "over", name: "Over", ...CAMDEN_TOWN, cheapestPrice: 4.50 }),
+    ];
+    for (const reply of ["Four of us", "4"]) {
+      const query = refineRoutedAskQuery(reply, prior);
+      const result = await runAskTool("search_venues", {}, ctx({ query }));
+      expect(result.cards.map((c) => c.venueId)).toEqual(["fits"]);
+      expect(result.cards[0]?.note).toContain("4 pints £15.96");
+    }
+    expect(refineRoutedAskQuery("Pubs near Bank", prior)).not.toContain("£20");
+  });
+
   it("prices one listed pint each for the whole round and keeps conversation a preference", async () => {
     const soho = { area: "Soho", lat: 51.5136, lng: -0.136 };
     state.venues = [

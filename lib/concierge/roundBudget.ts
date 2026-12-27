@@ -19,8 +19,19 @@ export function roundAmount(text: string): number | undefined {
   return /\b(?:under|below)\b/i.test(match[0]) ? pence - 1 : pence;
 }
 
-export function roundClarification(round: RoundBudget | undefined, query: string, namedDrink: boolean): string | null {
+export function withRoundHeadcount(reply: string, prior?: string): string {
+  if (!prior || roundAmount(prior) === undefined) return reply;
+  const count = reply.trim().match(/^(?:for |there are |we are |we're )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|twelve)(?: of us| people| mates| pax)?[.!]?$/i);
+  return count ? `${count[1]} of us, ${prior}` : reply;
+}
+
+export function withoutRoundAmount(text: string): string {
+  return text.replace(ROUND_FIRST, " ").replace(PRICE_FIRST, " ");
+}
+
+export function roundClarification(round: RoundBudget | undefined, query: string, namedDrink: boolean, beer?: string): string | null {
   if (!round) return null;
+  if (beer) return round.people ? null : "How many people are in the round?";
   if (namedDrink || NON_PINT_DRINK_RE.test(query) || /\b(?:round of (?!pints?\b|beers?\b)|ciders?|halves|bottles?|cans|mocktails?|mixed round|softs?)\b/i.test(query)) {
     return "For specific drinks, compare your order in Plan. Choose each drink and serving to check the total.";
   }

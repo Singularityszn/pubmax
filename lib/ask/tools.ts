@@ -1,7 +1,8 @@
-import { roundClarification, roundLine, roundTotal } from "@/lib/concierge/roundBudget";
+import { roundLine, roundTotal } from "@/lib/concierge/roundBudget";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
-// Night OS Ask tool registry (ADR 0014). Server-only handlers with typed I/O
-// and provenance. No tool invents a price.
+import { visitPicks } from "./visitPicks.server";
+import { timedOffers } from "./timedOffers.server";
+import { searchPints } from "./searchPints.server";
 
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
@@ -69,11 +70,7 @@ import { requirementContext } from "@/lib/ask/requirementContext.server";
 import { isAskToolName, type AskCard, type AskProposal, type AskToolName } from "@/lib/ask/types";
 import { CONCIERGE_TOOL_DEFINITIONS } from "@/lib/ask/conciergeTools";
 import {
-  toolCheapestPintNear,
-  toolFindDesk,
-  toolReportOccupancy,
-  toolTonightNow,
-  toolVenueDrinks,
+  toolCheapestPintNear, toolFindDesk, toolReportOccupancy, toolTonightNow, toolVenueDrinks,
 } from "@/lib/ask/conciergeTools.server";
 import { uniqueExactVenueNameMatch } from "@/lib/ask/venueResolution";
 import { matchVenueByName } from "@/lib/ask/venueResolution.server";
@@ -93,11 +90,7 @@ import type {
   AskToolResult,
 } from "@/lib/ask/toolContract";
 
-export type {
-  AskToolArgs,
-  AskToolContext,
-  AskToolResult,
-} from "@/lib/ask/toolContract";
+export type { AskToolArgs, AskToolContext, AskToolResult } from "@/lib/ask/toolContract";
 
 function str(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -175,14 +168,13 @@ async function toolSearchVenues(
     const otherCity = otherCityToolResult("search_venues", intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const exclude = ctx.excludeVenueIds;
-    const venues = loadedVenues.filter((venue) => !exclude?.has(venue.id));
-    const ceiling = intent.maxPintPrice;
+    const available = loadedVenues.filter((venue) => !exclude?.has(venue.id));
+
     const requiresPintPrice = resolveAskPriceIntent(query).kind === "pint";
-    const requirements = venueRequirementsInText(query);
+    const { named, ceiling, venues, requirements, clarify, byPrice } = await searchPints(available, query, intent, ctx);
     const round = intent.round;
-    const clarify = roundClarification(round, query, requirements.some((item) => item.kind === "drink"));
     if (clarify) return { ok: true, tool: "search_venues", data: { intent }, cards: [], proposals: [], provenance: [], answerHint: clarify };
-    const context = await requirementContext(requirements, ctx, query);
+    const context = await requirementContext(requirements, ctx, query, named);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     // A model often rewrites the ask and drops the place, so the person's own words are read too.
     const place = reader ? { ...reader, name: "you", station: false }
@@ -213,7 +205,9 @@ async function toolSearchVenues(
     const moods = intent.mood.filter((mood) => mood !== "quiet"); // No record rates quietness.
     const ranked = place
       ? distanceCandidates
-        .sort((a, b) => moodsMissing(a.venue, moods) - moodsMissing(b.venue, moods) || (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
+        .sort((a, b) => (byPrice ? (comparablePint(a.venue) ?? Infinity) - (comparablePint(b.venue) ?? Infinity) : 0)
+          || moodsMissing(a.venue, moods) - moodsMissing(b.venue, moods)
+          || (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
         .slice(0, limit)
         .map((row) => ({ venue: row.venue, score: 0, reasons: moods.length ? rankConciergeVenues([row.venue], rankingIntent, rankOptions)[0]?.reasons ?? [] : (intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
           nearAreaNote: reader ? `${walkMinutesFromKm(row.directKm)} min walk` : useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
@@ -232,11 +226,11 @@ async function toolSearchVenues(
       rankingIntent,
       { ...rankOptions, limit: 1 },
     ).length > 0;
-    const cards = ranked.map((row) => {
+    const cards = await visitPicks(ranked.map((row) => {
       const note = requirements.length ? requirementNote(row, requirements, row.evidence, context.now) : rankedNote(row);
       const total = roundLine(round, comparablePint(row.venue));
       return venueCard(row.venue, [total, note].filter(Boolean).join(" · "));
-    });
+    }), query, ctx.now);
     const proposals: AskProposal[] = cards.filter((c) => c.venueId).slice(0, 3).map((c) => ({
       id: proposalId("open", c.venueId),
       kind: "open_venue",
@@ -268,7 +262,7 @@ async function toolSearchVenues(
       provenance: [directoryProvenance()],
       cards,
       proposals,
-      answerHint:
+      answerHint: named ? (cards.length ? `Listed pints of ${named.beer.label}.` : `I couldn’t match a listed pint of ${named.beer.label} to those choices. Try a wider area or a higher limit.`) :
         requirements.length && (cards.length < limit || coverageGaps.length)
           ? requirementScarcityLine({ requirements, found: cards.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
@@ -323,6 +317,8 @@ async function toolWhatsOn(
     degraded: true,
   });
   try {
+    const timed = timedOffers(query, detected, ctx);
+    if (timed) return timed;
     const { rows, asOf, readStatus } = await loadWhatsOn(
       {
         ...(detected.kind ? { kind: detected.kind } : {}),

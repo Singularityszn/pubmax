@@ -62,7 +62,7 @@ const WEEKDAYS: Record<string, number> = {
 
 function detectArea(text: string): string | undefined {
   const match = text.match(
-    /\b(?:near|around|in|at)\s+([\p{L}][\p{L}' .-]*?)(?=\s+(?:tonight|today|tomorrow|this|for|on|at|under|with)\b|\s*,|[.!?;]|$)/iu,
+    /\b(?:near|around|in|at)\s+([\p{L}][\p{L}' .-]*?)(?=\s+(?:tonight|today|tomorrow|this|for|on|at|under|with|right now|now|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\s*,|[.!?;]|$)/iu,
   );
   const area = match?.[1]?.trim().replace(/\s+/g, " ");
   if (!area || NON_AREA.test(area)) return undefined;

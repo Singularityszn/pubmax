@@ -1,8 +1,9 @@
 "use client";
 
 import PalVisitNotes from "@/components/pal/PalVisitNotes";
-import { roundAmount } from "@/lib/concierge/roundBudget";
-import { QUIET_TERMS } from "@/lib/concierge/quietTerms";
+import { PalPubChoices } from "./PalPubChoices";
+import { withRoundHeadcount } from "@/lib/concierge/roundBudget";
+import { SEAT_TERMS, QUIET_TERMS } from "@/lib/concierge/quietTerms";
 import {
   useCallback,
   useEffect,
@@ -963,10 +964,10 @@ function PalChatBody({ owner }: { owner: string }) {
               );
             }
             const { answer, locality, proposals, recall } = entry;
-            const question = entries.slice(0, entryIndex).findLast((row) => row.kind === "user");
-            const tablePartySize = question?.kind === "user"
-              ? tableRequestPartySizeInText(question.text)
-              : null;
+            const questions = entries.slice(0, entryIndex).filter((row) => row.kind === "user");
+            const question = questions.at(-1);
+            const request = withRoundHeadcount(question?.text ?? "", questions.at(-2)?.text);
+            const tablePartySize = question ? tableRequestPartySizeInText(question.text) : null;
             const drafts = proposals.filter(isPalDraft);
             const cards = drafts.length ? answer.cards.filter((card) => !isPalDraftStopCard(card)) : answer.cards;
             const actions = proposals.filter((proposal) => !isPalDraft(proposal) && (proposal.kind !== "open_venue"
@@ -1050,15 +1051,15 @@ function PalChatBody({ owner }: { owner: string }) {
                         onOpen={openVenue}
                         knownVenueIds={knownVenueIds}
                         locality={locality}
-                        showVisits={Boolean(question && QUIET_TERMS.test(question.text))}
+                        showVisits={QUIET_TERMS.test(request) || SEAT_TERMS.test(request)}
                         tablePartySize={tablePartySize}
                         tableVenueIds={tableVenueIds}
                       />
                     ))}
                   </ul>
                 ) : null}
-                {question && roundAmount(question.text) !== undefined && answer.toolsUsed?.includes("search_venues") ? (
-                  <Button asChild variant="ghost"><Link href="/plan#compare-pubs" prefetch={false}>Compare a mixed round</Link></Button>
+                {!drafts.length && answer.toolsUsed?.includes("search_venues") ? (
+                  <PalPubChoices cards={cards} query={request} owner={owner} />
                 ) : null}
                 {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} /> : null}
               </div>

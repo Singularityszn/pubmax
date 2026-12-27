@@ -2,7 +2,7 @@
 // read a free-text night request.
 
 import { QUIET_TERMS } from "@/lib/concierge/quietTerms";
-import { roundAmount } from "@/lib/concierge/roundBudget";
+import { roundAmount, withoutRoundAmount } from "@/lib/concierge/roundBudget";
 import { CONCIERGE_MOODS, type ConciergeIntent, type ConciergeMood } from "@/lib/concierge/rank";
 import placeNames from "@/lib/ask/placeNames.generated.json";
 import { hasSportsIntent } from "@/lib/concierge/sportsIntent";
@@ -73,7 +73,9 @@ export function conciergeConstraintsInText(
   const area = deterministicAreaInText(text, knownAreas);
   const total = roundAmount(text);
   const round = total === undefined ? undefined : { pence: total, people: parsedGroup && parsedGroup <= 20 ? parsedGroup : null };
-  const explicitBudget = round?.people ? Math.floor(round.pence / round.people) / 100 : extractExplicitBudget(text);
+  const pintLimit = round ? roundPintLimit(withoutRoundAmount(text)) : extractExplicitBudget(text);
+  const explicitBudget = round?.people
+    ? Math.min(Math.floor(round.pence / round.people) / 100, pintLimit ?? Infinity) : pintLimit;
   const maxPintPrice = explicitBudget !== undefined
     ? explicitBudget
     : /\b(?:not pricey|cheap(?:est)?|budget|inexpensive|affordable)\b/i.test(text)
@@ -122,6 +124,11 @@ const BUDGET_PATTERNS: readonly RegExp[] = [
   // "6 quid or less", "6 quid max"
   new RegExp(`${BUDGET_FIGURE}\\s*(?:quid|pounds?)\\s*(?:or less|max)\\b`, "i"),
 ];
+
+export function roundPintLimit(text: string) {
+  const strict = text.match(/\b(?:under|below|less than)\s*(?:£\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:quid|pounds?))/i);
+  return strict ? (Math.round(Number(strict[1] ?? strict[2]) * 100) - 1) / 100 : extractExplicitBudget(text);
+}
 
 export function extractExplicitBudget(text: string): number | undefined {
   let explicitBudget: string | undefined;
