@@ -15,6 +15,19 @@ const REVIEWED_NAMES = new Map([
   ["node/461058563", { tagged: "Derelict", name: "Lion" }],
 ]);
 
+// These two menus give the trading name at the same address. A new
+// operator, address or corrected OSM name takes precedence.
+const BAR_SPELLINGS = new Map([
+  ["node/4513906045", {
+    tagged: "Cup & Caric", name: "Cup & Craic", website: "https://www.irishtavernncl.co.uk/",
+    address: "25, Collingwood Street, Newcastle upon Tyne, NE1 1JE",
+  }],
+  ["node/9604226192", {
+    tagged: "Frederico", name: "Federico", website: "https://www.federicowinebar.com/",
+    address: "50, Pall Mall, Manchester, M2 1AQ",
+  }],
+]);
+
 // OSM gives no name tag at these exact points. A change to the point,
 // address or supporting tag restores the usual unnamed pin.
 // https://gatehousetyldesley.co.uk/ confirms the former point on Cherington Drive.
@@ -76,6 +89,9 @@ export function publishedOsmName(place) {
     const verified = reviewedAt(place);
     if (verified?.source === place.nameEvidence) return verified.name;
   }
+  const bar = BAR_SPELLINGS.get(place?.osmId);
+  if (bar && place.amenity === "bar" && bar.tagged === tagged &&
+    bar.address === place.address && bar.website === place.website) return bar.name;
   const review = REVIEWED_NAMES.get(place?.osmId);
   return review?.tagged === tagged ? review.name : tagged;
 }
