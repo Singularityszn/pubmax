@@ -33,27 +33,13 @@ import ExtraPhotosEditor, {
 } from "@/components/social/ExtraPhotosEditor";
 import ReviewStars from "@/components/social/ReviewStars";
 
-import { changedTagHandles, postTagHandles, rebasedTagHandles } from "./composerTags";
+import { changedTagHandles, postTagHandles } from "./composerTags";
+import { draftHasChanges, initialDraft, narrowerAudience, restoreDraft, type Draft } from "./composerDraft";
 import SocialVideoEditor from "./SocialVideoEditor";
 
+const STALE_DRAFT = "This post changed. Copy any words you want to keep before loading the latest post.";
+
 type VenueChoice = { id: string; name: string; borough: string };
-type Draft = {
-  requestKey: string;
-  body: string;
-  altText: string;
-  area: string;
-  venueId: string | null;
-  venueName: string;
-  visibility: SocialPostDTO["visibility"];
-  kind: SocialPostDTO["kind"];
-  hashtags: string;
-  tagHandles: string;
-  baseTagHandles?: string;
-  /** The author's own score for the picked pub. Absent on drafts saved before scores. */
-  rating?: number | null;
-  /** Readers see "a PUBMAXXER". New posts only; absent on older drafts. */
-  nameHidden?: boolean;
-};
 type DraftChannelMessage = {
   key?: string;
   type?: "hello" | "present";
@@ -64,56 +50,6 @@ function isAbortError(cause: unknown): boolean {
     cause !== null &&
     "name" in cause &&
     cause.name === "AbortError";
-}
-
-function narrowerAudience(a: Draft["visibility"], b: Draft["visibility"]) {
-  if (a === "private" || b === "private") return "private";
-  return a === "friends" || b === "friends" ? "friends" : "public";
-}
-
-function initialDraft(post?: SocialPostDTO): Draft {
-  return {
-    requestKey:
-      globalThis.crypto?.randomUUID?.() ??
-      `draft-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    body: post?.body ?? "",
-    altText: post?.photo?.altText ?? "",
-    area: post?.area ?? "",
-    venueId: post?.venueId ?? null,
-    venueName: post?.venueName ?? "",
-    visibility: post?.visibility ?? "friends",
-    kind: post?.kind ?? "standard",
-    hashtags: post?.hashtags.join(" ") ?? "",
-    tagHandles: postTagHandles(post),
-    baseTagHandles: postTagHandles(post),
-    rating: null,
-    nameHidden: false,
-  };
-}
-
-function draftHasChanges(
-  draft: Draft,
-  post: SocialPostDTO | undefined,
-  photo: File | null,
-  removePhoto: boolean,
-  video: File | null,
-): boolean {
-  return Boolean(
-    photo ||
-      video ||
-      removePhoto ||
-      draft.body !== (post?.body ?? "") ||
-      draft.altText !== (post?.photo?.altText ?? "") ||
-      draft.area !== (post?.area ?? "") ||
-      draft.venueId !== (post?.venueId ?? null) ||
-      draft.venueName !== (post?.venueName ?? "") ||
-      draft.visibility !== (post?.visibility ?? "friends") ||
-      draft.kind !== (post?.kind ?? "standard") ||
-      draft.hashtags !== (post?.hashtags.join(" ") ?? "") ||
-      draft.tagHandles !== postTagHandles(post) ||
-      (draft.rating ?? null) !== null ||
-      draft.nameHidden === true
-  );
 }
 
 function PhotoEditor({
@@ -527,6 +463,10 @@ export default function SocialComposer({
   const venueListId = useId();
   const composerId = `social-composer-title-${post?.id ?? "new"}`;
 
+  const hasDraftChanges = draftHasChanges(draft, basePost, photo, removePhoto, video);
+  const restoredDraft = useRef<Draft | null>(null);
+  const previousPhoto = useRef<File | null>(null);
+
   function closeComposer() {
     setOpen(false);
   }
@@ -538,12 +478,16 @@ export default function SocialComposer({
         basePost.area === post.area && basePost.venueId === post.venueId &&
         postTagHandles(basePost) === postTagHandles(post);
       // Keep the old version for conflicting content so the server still checks the draft.
-      if (!hasDraftChanges || onlyAudienceChanged) {
+      if (!conflict && (!hasDraftChanges || onlyAudienceChanged)) {
         initialPostRef.current = post;
         setBasePost(post);
         setMutationVersion(post.mutationVersion);
         setConflict(false);
         setFeedback(null);
+      } else {
+        setConflict(true);
+        setFeedbackIsStatus(false);
+        setFeedback(STALE_DRAFT);
       }
       setDraft(hasDraftChanges
         ? { ...draft, visibility: narrowerAudience(draft.visibility, post.visibility) }
@@ -564,11 +508,16 @@ export default function SocialComposer({
     }));
   }
 
-  async function clearDraft() {
+  function forgetStoredDraft() {
     if (draftSaveTimerRef.current !== null) window.clearTimeout(draftSaveTimerRef.current);
     draftSaveTimerRef.current = null;
+    previousPhoto.current = null;
     localStorage.removeItem(draftKey);
-    await saveSocialDraftPhoto(draftKey, null).catch(() => undefined);
+    void saveSocialDraftPhoto(draftKey, null).catch(() => undefined);
+  }
+
+  function clearDraft() {
+    forgetStoredDraft();
     setDraft(initialDraft(initialPostRef.current));
     setPhoto(null);
     setVideo(null);
@@ -600,31 +549,15 @@ export default function SocialComposer({
   useEffect(() => {
     let active = true;
     const restore = async () => {
-      let nextDraft = initialDraft(initialPostRef.current);
-      try {
-        const saved = localStorage.getItem(draftKey);
-        if (saved) {
-          // A draft saved before the Comments setting left the composer may
-          // still carry its key. A post has no comments yet, so it is dropped.
-          const { baseMutationVersion, ...restored } = JSON.parse(saved) as Partial<Draft> & {
-            commentPolicy?: unknown; baseMutationVersion?: number;
-          };
-          delete restored.commentPolicy;
-          nextDraft = { ...nextDraft, ...restored };
-          const savedPost = initialPostRef.current;
-          if (savedPost) {
-            nextDraft.tagHandles = rebasedTagHandles({ ...nextDraft, baseTagHandles: restored.baseTagHandles }, savedPost);
-            nextDraft.baseTagHandles = postTagHandles(savedPost);
-          }
-          if (savedPost && savedPost.mutationVersion !== baseMutationVersion) {
-            nextDraft.visibility = narrowerAudience(nextDraft.visibility, savedPost.visibility);
-          }
-        }
-      } catch {
-        // Ignore invalid local draft.
-      }
+      const { draft: nextDraft, stale } = restoreDraft(draftKey, initialPostRef.current);
       const savedPhoto = await readSocialDraftPhoto(draftKey).catch(() => null);
       if (!active) return;
+      if (stale) {
+        setConflict(true);
+        setFeedback(STALE_DRAFT);
+      }
+      restoredDraft.current = nextDraft;
+      previousPhoto.current = savedPhoto;
       setDraft(nextDraft);
       setPhoto(savedPhoto);
       setDraftReady(true);
@@ -636,7 +569,11 @@ export default function SocialComposer({
   }, [draftKey]);
 
   useEffect(() => {
-    if (!draftReady) return;
+    if (!draftReady || conflict || (editing && draft === restoredDraft.current && photo === previousPhoto.current)) return;
+    if (editing && !hasDraftChanges) {
+      localStorage.removeItem(draftKey);
+      return;
+    }
     const timer = window.setTimeout(() => {
       draftSaveTimerRef.current = null;
       const saved = editing ? { ...draft, baseMutationVersion: mutationVersion } : draft;
@@ -647,13 +584,14 @@ export default function SocialComposer({
       window.clearTimeout(timer);
       if (draftSaveTimerRef.current === timer) draftSaveTimerRef.current = null;
     };
-  }, [draft, draftKey, draftReady, editing, mutationVersion]);
+  }, [draft, draftKey, draftReady, editing, mutationVersion, hasDraftChanges, conflict, photo]);
 
   useEffect(() => {
-    if (draftReady) {
+    if (draftReady && !conflict && photo !== previousPhoto.current) {
+      previousPhoto.current = photo;
       void saveSocialDraftPhoto(draftKey, photo).catch(() => undefined);
     }
-  }, [draftKey, draftReady, photo]);
+  }, [draftKey, draftReady, photo, conflict]);
 
   useEffect(() => {
     const url = photo ? URL.createObjectURL(photo) : null;
@@ -700,13 +638,13 @@ export default function SocialComposer({
   }, [open]);
 
   useEffect(() => {
-    if (!feedback) return;
+    if (!open || !feedback) return;
     window.requestAnimationFrame(() => {
       if (!feedbackIsStatus) feedbackRef.current?.focus();
       // "nearest" stops with the message under the sticky header.
       feedbackRef.current?.scrollIntoView({ block: "center" });
     });
-  }, [feedback, feedbackIsStatus]);
+  }, [feedback, feedbackIsStatus, open]);
 
   useEffect(() => {
     if (!open || typeof BroadcastChannel === "undefined") return;
@@ -757,6 +695,7 @@ export default function SocialComposer({
         post?: SocialPostDTO;
       }>(`/api/social/posts/${post.id}`, { cache: "no-store" }, { requiresIdentity: true });
       if (response.ok && value.post) {
+        forgetStoredDraft();
         initialPostRef.current = value.post;
         setBasePost(value.post);
         setDraft(initialDraft(value.post));
@@ -779,10 +718,10 @@ export default function SocialComposer({
   }
 
   async function submit() {
+    if (conflict) return;
     setBusy(true);
     setFeedback(null);
     setFeedbackIsStatus(false);
-    setConflict(false);
     const media = await prepareNewPostMedia({
       editing, photo, extraPhotos, video, videoDuration, stagedVideo: stagedVideoRef.current,
       onUploading: () => { setFeedbackIsStatus(true); setFeedback("Uploading your video…"); },
@@ -850,8 +789,7 @@ export default function SocialComposer({
         }
         throw new Error(errorMessageFrom(result, "Couldn't save that post."));
       }
-      localStorage.removeItem(draftKey);
-      void saveSocialDraftPhoto(draftKey, null);
+      forgetStoredDraft();
       const savedPost = editing ? result.post ?? basePost : undefined;
       initialPostRef.current = savedPost;
       setBasePost(savedPost);
@@ -895,14 +833,6 @@ export default function SocialComposer({
     (basePost?.photo && !removePhoto
       ? `/api/social/media/${basePost.photo.mediaId}`
       : null);
-  const hasDraftChanges = draftHasChanges(
-    draft,
-    basePost,
-    photo,
-    removePhoto,
-    video,
-  );
-
   return (
     <>
       {/* The compose door is /social's one primary action (docs/design/
@@ -941,7 +871,7 @@ export default function SocialComposer({
               <button
                 type="button"
                 disabled={
-                  busy || Boolean(unsentPhotos) ||
+                  busy || conflict || Boolean(unsentPhotos) ||
                   (needsBody && !draft.body.trim()) ||
                   Boolean(attachedPhoto && !draft.altText.trim())
                 }
