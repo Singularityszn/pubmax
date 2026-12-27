@@ -6,6 +6,7 @@ import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import type { DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { nearbyAreaSuffix, pricedLandingCountLabel } from "@/lib/pricedLanding";
+import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { formatPrice } from "@/lib/venues";
 
 type Landing = AreaLanding | DrinkBrandAreaLanding | DrinkBrandPlaceLanding | CityPintLanding;
@@ -31,12 +32,23 @@ function areaPintAnswer(landing: Landing): CheapestAnswer {
   });
 }
 
+// The ranked list can be truncated. Its visible rows are not the median sample.
+function areaMedianText(landing: Landing): string | null {
+  if (!("areaEstimate" in landing) || landing.areaEstimate?.basis !== "area_median") return null;
+  const estimate = landing.areaEstimate;
+  const figure = priceStandingFigure(priceStandingFor({ estimate }));
+  return figure ? `The median ${landing.brandLabel} price across ${estimate.sampleSize} pubs is ${figure}.` : null;
+}
+
 export function areaPintDescription(landing: Landing) {
+  const typical = areaMedianText(landing);
+  if (typical) return `${areaPintAnswer(landing).text} ${typical}`;
   const count = pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length);
   return `${areaPintAnswer(landing).text} ${count} with listed prices ${placeWords(landing, true)}.`;
 }
 
 export default function AreaPintAnswer({ landing }: { landing: Landing }) {
+  const typical = areaMedianText(landing);
   const drinks = "brandLabel" in landing ? `${landing.brandLabel} pints` : "pint prices";
   return (
     <>
@@ -44,7 +56,7 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
         <CheapestAnswerText answer={areaPintAnswer(landing)} />
       </p>
       <p className="drinkBrandDirectory__summary">
-        {landing.totalPricedVenues} pubs with listed {drinks}.
+        {typical ?? `${landing.totalPricedVenues} pubs with listed ${drinks}.`}
         {"averageGbp" in landing && landing.averageGbp !== null ? ` The average is ${formatPrice(landing.averageGbp)}.` : null}
       </p>
     </>
@@ -55,6 +67,7 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
 export function areaPintFaq(landing: Landing): { question: string; answer: string }[] {
   const drink = "brandLabel" in landing ? `${landing.brandLabel} pint` : "pint";
   const place = placeWords(landing, false);
+  const typical = areaMedianText(landing);
   const median = "medianGbp" in landing ? landing.medianGbp : null;
   const average = "averageGbp" in landing ? landing.averageGbp : null;
   return [
@@ -63,6 +76,10 @@ export function areaPintFaq(landing: Landing): { question: string; answer: strin
       question: `How many pubs ${place} list a ${drink} price?`,
       answer: `${landing.totalPricedVenues} pubs ${placeWords(landing, true)} have a listed ${drink} price on PUBMAXX.`,
     },
+    ...(typical && "brandLabel" in landing ? [{
+      question: `How much is a pint of ${landing.brandLabel} ${place}?`,
+      answer: `${typical} Each pub contributes its lowest listed price for this beer.`,
+    }] : []),
     ...(median === null
       ? []
       : [{

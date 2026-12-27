@@ -1,7 +1,6 @@
 // One rule, two copies: planBeaconLocation in lib/planBeacon.ts and the
-// location block of plan_table_beacon (0213). For every Plan status, both
-// sides of the night's end and each shape of the latest action, the database
-// read and the TypeScript rule must name the same arrival, stop and next stop.
+// location block of plan_table_beacon (0213). The database read and the
+// TypeScript rule must name the same arrival, stop and next stop.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -39,8 +38,14 @@ const ACTIONS: Record<string, Action[]> = {
   ],
 };
 const WINDOWS = { "inside the night": -1 * HOUR, "after the night's end": -9 * HOUR } as const;
-const CASES = PLANNED_NIGHT_STATUSES.flatMap((status) => Object.keys(WINDOWS).flatMap((window) =>
-  Object.keys(ACTIONS).map((actions) => [status, window as keyof typeof WINDOWS, actions] as const)));
+// A finished or closed Plan answers before it reads the actions, so one live status covers every action shape.
+type Case = [status: PlannedNightStatus, window: keyof typeof WINDOWS, actions: string];
+const CASES: Case[] = [
+  ...Object.keys(ACTIONS).map((actions): Case => ["active", "inside the night", actions]),
+  ...PLANNED_NIGHT_STATUSES.filter((status) => status !== "active")
+    .map((status): Case => [status, "inside the night", "arrived at the first stop"]),
+  ["active", "after the night's end", "arrived at the first stop"],
+];
 
 let session: PostgresSession | null = null;
 function db() { if (!session) throw new Error("The test database is not running."); return session; }

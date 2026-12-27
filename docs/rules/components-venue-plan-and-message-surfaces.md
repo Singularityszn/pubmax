@@ -28,7 +28,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
 <a id="the-venue-sheet-has-one-action-card-and-it-spends-the-sheet-s-one-coral"></a>
 
-- **THE VENUE SHEET HAS ONE ACTION CARD.** The [venue sheet guide](../../README.md#venue-sheet-actions) owns its actions and their placement. The card keeps one primary crawl action at every width, regardless of price freshness. The table request uses the same sign-in and handle gates as before. The card reads the same price lane as the sheet. The phone card sits below the scroll body and above the safe area. The drawer pins the card below its header on screens taller than 500px. On shorter screens it scrolls with the sheet and follows the pub name. Tests cover the same price lane, the single crawl action, and the phone action layout.
+- **THE VENUE SHEET HAS ONE ACTION CARD.** The [venue sheet guide](../../README.md#venue-sheet-actions) owns its actions and their placement. The card keeps one primary crawl action at every width, regardless of price freshness. The card reads the same price lane as the sheet. The phone card sits below the scroll body and above the safe area. The drawer pins the card below its header on screens taller than 500px. On shorter screens it scrolls with the sheet and follows the pub name. Tests cover the same price lane, the single crawl action, and the phone action layout.
 
 <a id="plan-opens-on-one-describe-first-question-not-the-wizard"></a>
 

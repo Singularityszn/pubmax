@@ -166,6 +166,30 @@ Everywhere else the corroboration threshold above still holds. `mapPintOf`
 The [community price policy](../rules/lib-prices-trust-and-drinks.md#what-a-community-price-is-allowed-to-move-is-a-policy-not-an-implementation-deta)
 owns the current rule.
 
+## Amendment, 25 December 2026: a price the pub sends and we approve
+
+**Status:** Accepted by the captain.
+
+**What changed.** A verified pub sends a price and a moderator approves it.
+The pub's cheapest pint then drives the map alone. The review replaces the
+second submitter. `savePubPint` (`lib/savePubPint.server.ts`) saves the pint
+as the pub's own report, under the actor `pub:<venue id>`.
+
+- The pub's price for a drink replaces our listed price for that drink. The
+  pin shows the cheapest pint left. If the pub raises our cheapest pint, the
+  next cheapest listed pint takes the pin.
+- A listing we read later does not replace the pub's price. The pub changes it
+  by sending a new one.
+- Two drinkers who agree on a newer price take the pin back. An older pair,
+  or a lone newer drinker, does not. The pub never counts as one of the two.
+- Declining an approved price restores the figure that stood before it.
+- A half, a bottle, wine or a soft drink never sets the pint. It shows on the
+  pub's menu only.
+- The pub's report is never worded as a drinker's log.
+
+Payment has no part in this. A pub on any plan, or none, gets the same map
+treatment for an approved price.
+
 ## Alternatives Considered
 
 **Auto-trust single reports.** Rejected. A single submission from one

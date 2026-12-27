@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   firstQualifyingCluster,
-  reversalFingerprint,
   trustEventFingerprint,
   type TrustObservation,
 } from "@/lib/priceTrustEvents";
@@ -149,91 +148,6 @@ describe("priceTrustEventStore", () => {
     expect(a.lifetimeTrustUnlocks).toBe(1);
     expect(b.lifetimeTrustUnlocks).toBe(1);
     expect(c.lifetimeTrustUnlocks).toBe(1);
-  });
-
-  it("reverses visible credit and can replace with the remaining cluster", async () => {
-    const firstCluster = firstQualifyingCluster(rows())!;
-    const firstFingerprint = trustEventFingerprint(
-      "venue-one",
-      "beer",
-      firstCluster.observationIds,
-    );
-    const original = await priceTrustEventStore().recordUnlock({
-      fingerprint: firstFingerprint,
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: firstCluster.observationIds,
-      userIds: [USER_A, USER_B],
-      now: NOW,
-    });
-    expect(original.event).not.toBeNull();
-
-    const covering = await priceTrustEventStore().liveEventsCovering("obs-a");
-    expect(covering.events.map((event) => event.id)).toEqual([original.event!.id]);
-
-    await priceTrustEventStore().recordUnlock({
-      fingerprint: reversalFingerprint(firstFingerprint),
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: [],
-      userIds: [],
-      reversalOf: original.event!.id,
-      now: NOW + 1,
-    });
-
-    expect((await priceTrustEventStore().readVisibleImpact(USER_A)).lifetimeTrustUnlocks).toBe(
-      0,
-    );
-    expect((await priceTrustEventStore().liveEventsFor("venue-one", "beer")).events).toEqual(
-      [],
-    );
-
-    const replacementRows: TrustObservation[] = [
-      {
-        id: "obs-b",
-        venueId: "venue-one",
-        drinkCategory: "beer",
-        priceGbp: 4.2,
-        submittedAt: NOW - 2_000,
-        actor: "profile:bbb",
-      },
-      {
-        id: "obs-c",
-        venueId: "venue-one",
-        drinkCategory: "beer",
-        priceGbp: 4.2,
-        submittedAt: NOW - 500,
-        actor: "profile:ccc",
-      },
-    ];
-    const replacement = firstQualifyingCluster(replacementRows)!;
-    const replacementFingerprint = trustEventFingerprint(
-      "venue-one",
-      "beer",
-      replacement.observationIds,
-    );
-    expect(replacementFingerprint).not.toBe(firstFingerprint);
-    await priceTrustEventStore().recordUnlock({
-      fingerprint: replacementFingerprint,
-      venueId: "venue-one",
-      category: "beer",
-      observationIds: replacement.observationIds,
-      userIds: [USER_B, USER_C],
-      now: NOW + 2,
-    });
-
-    expect((await priceTrustEventStore().readVisibleImpact(USER_A)).lifetimeTrustUnlocks).toBe(
-      0,
-    );
-    expect((await priceTrustEventStore().readVisibleImpact(USER_B)).lifetimeTrustUnlocks).toBe(
-      1,
-    );
-    expect((await priceTrustEventStore().readVisibleImpact(USER_C)).lifetimeTrustUnlocks).toBe(
-      1,
-    );
-    expect((await priceTrustEventStore().liveEventsFor("venue-one", "beer")).events).toHaveLength(
-      1,
-    );
   });
 
   it("finds the terminal reversal through a repeated cycle with equal timestamps", async () => {

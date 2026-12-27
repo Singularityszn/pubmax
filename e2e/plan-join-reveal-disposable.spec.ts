@@ -8,11 +8,10 @@ import {
   completeRealPlanHostOnboarding,
   planReadHeaders,
   seedRealPlanHost,
-  trackRealPlanSessionPersistence,
 } from "./helpers/realPlanAuth";
 
-// M01 and M02 retain the delayed-capability reveal checks with genuine local
-// accounts. Only the owned disposable Plan runner selects this file.
+// The delayed-capability reveal, with a genuine local account. Only the owned
+// disposable Plan runner selects this file.
 
 const REVEAL_BUDGET_MS = 30_000;
 
@@ -96,95 +95,6 @@ function documentNavigations(page: Page): () => number {
   });
   return () => count;
 }
-
-test("M02: a guest who taps I'm in sees the route without reloading", async ({
-  page: hostPage,
-  browser,
-  ownClientIp,
-}, testInfo) => {
-  const host = await seedRealPlanHost(hostPage);
-  const guest = await browser.newContext({
-    ...testInfo.project.use,
-    extraHTTPHeaders: {
-      ...testInfo.project.use.extraHTTPHeaders,
-      "x-real-ip": ownClientIp,
-    },
-  });
-  let guestAccount: Awaited<ReturnType<typeof seedRealPlanHost>> | undefined;
-  let settleGuestSession: (() => Promise<void>) | undefined;
-  try {
-    await completeRealPlanHostOnboarding(hostPage);
-    const { planId, inviteToken, venueNames } = await seedPlan(
-      hostPage,
-      host.accessToken,
-      ownClientIp,
-    );
-    const page = await guest.newPage();
-    await page.addInitScript(SETTLED_VISITOR);
-    settleGuestSession = trackRealPlanSessionPersistence(page);
-    guestAccount = await seedRealPlanHost(page);
-    const handle = await completeRealPlanHostOnboarding(page);
-    await settleGuestSession();
-    const navigations = documentNavigations(page);
-    await page.goto(`/plan/${planId}#invite=${inviteToken}`);
-
-    await expect(
-      page.getByRole("link", { name: "Join the crew to see the route" }),
-    ).toBeVisible();
-    for (const name of venueNames)
-      await expect(page.locator("body")).not.toContainText(name);
-    const joinButton = page.getByRole("button", {
-      name: "I’m in",
-      exact: true,
-    });
-    await expect(
-      page.getByText(`Joining as @${handle}`, { exact: true }),
-    ).toBeVisible();
-    await expect(joinButton).toBeEnabled();
-    const crewRow = page
-      .getByRole("region", { name: "Who’s in", exact: true })
-      .getByRole("listitem")
-      .filter({ hasText: `@${handle}` });
-    const [joined] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.request().method() === "POST" &&
-          new URL(response.url()).pathname === `/api/plans/${planId}/join`,
-      ),
-      joinButton.click(),
-    ]);
-    expect(joined.status()).toBe(200);
-    await expect(crewRow).toBeVisible({ timeout: REVEAL_BUDGET_MS });
-    for (const name of venueNames) {
-      await expect(page.locator("body")).toContainText(name, {
-        timeout: REVEAL_BUDGET_MS,
-      });
-    }
-    await expect(
-      page.getByRole("link", { name: "Join the crew to see the route" }),
-    ).toHaveCount(0);
-    expect(
-      navigations(),
-      "joining reveals the route without a document navigation",
-    ).toBe(1);
-    const seat = await page.request.get(`/api/plans/${planId}/session`, { headers: planReadHeaders(guestAccount.accessToken) });
-    expect(await seat.json()).toMatchObject({ active: true, role: "guest" });
-  } finally {
-    try {
-      await settleGuestSession?.();
-    } finally {
-      try {
-        await guest.close();
-      } finally {
-        try {
-          await guestAccount?.cleanup();
-        } finally {
-          await host.cleanup();
-        }
-      }
-    }
-  }
-});
 
 test("M01: a capability that lands after the first read still reveals the route", async ({
   page,

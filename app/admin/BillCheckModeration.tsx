@@ -15,7 +15,7 @@ import { useState } from "react";
 
 import { adminAlert, adminStatus, type AdminNotice } from "@/lib/adminNotice";
 import { BILL_MISMATCH_QUEUE_TITLE, type ModeratorBillCheck } from "@/lib/billCheck";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 import type { AdminRequest } from "./VenueSubmissionModeration";
 
@@ -109,7 +109,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
             </div>
             <p className="admin-meta">
               <span>
-                Sent: <strong className="admin-bill-sent">{formatGbp(row.priceGbp)}</strong>
+                Sent: <strong className="admin-bill-sent">{formatMoney(row.priceGbp, currencyForVenueId(row.venueId))}</strong>
               </span>
               {row.drop ? <span>@{row.drop.handle}</span> : null}
               {!row.drop && row.submittedDrink ? <span>{row.submittedDrink}</span> : null}
@@ -125,7 +125,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
                 {row.lines.map((line, index) => (
                   <li key={`${line.name}-${index}`}>
                     <span>{line.name}</span>
-                    <span>{formatGbp(line.priceGbp)}</span>
+                    <span>{formatMoney(line.priceGbp, currencyForVenueId(row.venueId))}</span>
                   </li>
                 ))}
               </ul>

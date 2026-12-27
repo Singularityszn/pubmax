@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
+import { isMapPostcodeDistrict } from "@/lib/mapSearchRecovery";
 import { addPubHref } from "@/lib/venueSubmissions";
 
 function missHint(postcode: boolean, areaNames: readonly string[]): string {
   const areas = areaNames.join(" or ");
   if (postcode) {
     return areas
-      ? `Postcode lookup is not available here. Search for a nearby named area, such as ${areas}.`
-      : "Postcode lookup is not available here. Search for a pub by name.";
+      ? `Try a full postcode or Eircode, or a named area such as ${areas}.`
+      : "Try a full postcode, Eircode or pub name.";
   }
   return areas
     ? `Try ${areas}. Clear search to see every venue.`
@@ -19,7 +20,10 @@ export default function MapSearchMissRecovery({ query, areaNames, onChooseArea }
   areaNames: readonly string[];
   onChooseArea: () => void;
 }) {
-  const postcode = isMapPostcodeQuery(query);
+  if (pubPostalCode(query)) {
+    return <p className="mapSearchSuggestEmptyHint">No pub listed at that code. Try a pub or town name.</p>;
+  }
+  const postcode = isMapPostcodeDistrict(query);
   return <>
     <p className="mapSearchSuggestEmptyHint">{missHint(postcode, areaNames)}</p>
     {postcode ? areaNames.length > 0 && (
@@ -43,7 +47,7 @@ export function MapSearchPostcodeRecovery({ query, areaNames, hasResults, statio
   onChooseArea: () => void;
 }) {
   if (stationsLoading && !hasResults) return <p className="mapSearchSuggestEmpty" role="status">Searching stations…</p>;
-  if (busy || !hasResults || !isMapPostcodeQuery(query)) return null;
+  if (busy || !hasResults || !isMapPostcodeDistrict(query)) return null;
   return <div className="mapSearchSuggestEmpty" role="presentation">
     <MapSearchMissRecovery query={query} areaNames={areaNames} onChooseArea={onChooseArea} />
   </div>;

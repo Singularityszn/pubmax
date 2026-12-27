@@ -653,7 +653,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         {canEditByHand && !showSuggestions ? (
           <PlanSavedStopEditor night={state} lockedFirstVenueId={state.plan.anchorVenueId} swapVenueId={swapVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={planCityId(state) ?? undefined}
-            allowPintPrices={planUsesPintPrices(drink)}
+            drink={drink}
             onChange={updateManualStops} />
         ) : <ol className="planSummary__editStops">
           {planStopsAhead(state, draftStops).map((stop, index) => (

@@ -26,11 +26,10 @@
  * of makes `startPostgres` throw, so a green run means the proofs really ran.
  */
 import { execFile, execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { startHarnessCluster } from "../../scripts/rls/postgresCluster.mjs";
+import { startMigratedCluster } from "../../scripts/rls/migratedDatabase.mjs";
+import { type HarnessCluster, startHarnessCluster } from "../../scripts/rls/postgresCluster.mjs";
 import { postgresSkipReason } from "../../scripts/rls/postgresHost.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -109,144 +108,128 @@ export async function startPostgres(
     maxConnections: options.maxConnections,
   });
   try {
-    const { psql, port } = cluster;
-    const connectionArgs = ["-h", "127.0.0.1", "-p", String(port), "-U", "postgres"];
-
     const database = options.database ?? "postgres";
     if (database !== "postgres") {
       execFileSync(
-        psql,
+        cluster.psql,
         [
-          ...connectionArgs,
-          "-d",
-          "postgres",
-          "-v",
-          "ON_ERROR_STOP=1",
-          "-c",
-          `create database ${database}`,
+          "-h", "127.0.0.1", "-p", String(cluster.port), "-U", "postgres", "-d", "postgres",
+          "-v", "ON_ERROR_STOP=1", "-c", `create database ${database}`,
         ],
         { stdio: "pipe" },
       );
     }
-    const databaseArgs = [...connectionArgs, "-d", database, "-v", "ON_ERROR_STOP=1"];
-
-    const run = (args: string[]): string =>
-      tidy(
-        execFileSync(psql, [...databaseArgs, ...args], {
-          encoding: "utf8",
-          stdio: ["pipe", "pipe", "pipe"],
-        }),
-      );
-
-    const sql = (statement: string): string => run(["-q", "-t", "-A", "-c", statement]);
-
-    const sqlAsync = async (statement: string): Promise<string> => {
-      const { stdout } = await execFileAsync(
-        psql,
-        [...databaseArgs, "-q", "-t", "-A", "-c", statement],
-        { encoding: "utf8" },
-      );
-      return tidy(stdout);
-    };
-
-    const attempt = async (statement: string): Promise<PostgresAttempt> => {
-      try {
-        await execFileAsync(
-          psql,
-          [...databaseArgs, ...VERBOSE, "-q", "-t", "-A", "-c", statement],
-          { encoding: "utf8" },
-        );
-        return { ok: true, said: "" };
-      } catch (error) {
-        const said =
-          typeof error === "object" && error !== null && "stderr" in error
-            ? String((error as { stderr?: unknown }).stderr ?? "")
-            : String(error);
-        return { ok: false, said };
-      }
-    };
-
-    const concurrentResults = (statements: readonly string[]): Promise<string[]> =>
-      Promise.all(statements.map((statement) => sqlAsync(statement)));
-
-    const concurrent = async (statements: readonly string[]): Promise<void> => {
-      await concurrentResults(statements);
-    };
-
-    const expectRefusal = (statement: string): string => {
-      try {
-        run([...VERBOSE, "-q", "-t", "-A", "-c", statement]);
-      } catch (error) {
-        const shell = error as { stderr?: Buffer | string };
-        return String(shell.stderr ?? error);
-      }
-      throw new Error(`PostgreSQL accepted a statement it had to refuse: ${statement}`);
-    };
-
-    const applyFile = (path: string): void => {
-      run(["-f", path]);
-    };
-
-    const applyFileTransactional = (path: string): void => {
-      run(["-1", "-f", path]);
-    };
-
-    const stop = async (): Promise<void> => {
-      cluster.stop();
-    };
-
-    return {
-      psql,
-      port,
-      database,
-      connectionArgs,
-      databaseArgs,
-      run,
-      sql,
-      sqlAsync,
-      attempt,
-      concurrent,
-      concurrentResults,
-      expectRefusal,
-      applyFile,
-      applyFileTransactional,
-      stop,
-    };
+    return sessionOn(cluster, database);
   } catch (error) {
     cluster.stop();
     throw error;
   }
 }
 
+function sessionOn(cluster: HarnessCluster, database: string): PostgresSession {
+  const { psql, port } = cluster;
+  const connectionArgs = ["-h", "127.0.0.1", "-p", String(port), "-U", "postgres"];
+  const databaseArgs = [...connectionArgs, "-d", database, "-v", "ON_ERROR_STOP=1"];
+
+  const run = (args: string[]): string =>
+    tidy(
+      execFileSync(psql, [...databaseArgs, ...args], {
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+      }),
+    );
+
+  const sql = (statement: string): string => run(["-q", "-t", "-A", "-c", statement]);
+
+  const sqlAsync = async (statement: string): Promise<string> => {
+    const { stdout } = await execFileAsync(
+      psql,
+      [...databaseArgs, "-q", "-t", "-A", "-c", statement],
+      { encoding: "utf8" },
+    );
+    return tidy(stdout);
+  };
+
+  const attempt = async (statement: string): Promise<PostgresAttempt> => {
+    try {
+      await execFileAsync(
+        psql,
+        [...databaseArgs, ...VERBOSE, "-q", "-t", "-A", "-c", statement],
+        { encoding: "utf8" },
+      );
+      return { ok: true, said: "" };
+    } catch (error) {
+      const said =
+        typeof error === "object" && error !== null && "stderr" in error
+          ? String((error as { stderr?: unknown }).stderr ?? "")
+          : String(error);
+      return { ok: false, said };
+    }
+  };
+
+  const concurrentResults = (statements: readonly string[]): Promise<string[]> =>
+    Promise.all(statements.map((statement) => sqlAsync(statement)));
+
+  const concurrent = async (statements: readonly string[]): Promise<void> => {
+    await concurrentResults(statements);
+  };
+
+  const expectRefusal = (statement: string): string => {
+    try {
+      run([...VERBOSE, "-q", "-t", "-A", "-c", statement]);
+    } catch (error) {
+      const shell = error as { stderr?: Buffer | string };
+      return String(shell.stderr ?? error);
+    }
+    throw new Error(`PostgreSQL accepted a statement it had to refuse: ${statement}`);
+  };
+
+  const applyFile = (path: string): void => {
+    run(["-f", path]);
+  };
+
+  const applyFileTransactional = (path: string): void => {
+    run(["-1", "-f", path]);
+  };
+
+  const stop = async (): Promise<void> => {
+    cluster.stop();
+  };
+
+  return {
+    psql,
+    port,
+    database,
+    connectionArgs,
+    databaseArgs,
+    run,
+    sql,
+    sqlAsync,
+    attempt,
+    concurrent,
+    concurrentResults,
+    expectRefusal,
+    applyFile,
+    applyFileTransactional,
+    stop,
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* The migrated cluster                                                */
 /* ------------------------------------------------------------------ */
-
-const SESSION_FIXTURE = join(process.cwd(), "scripts/rls/session-fixture.sql");
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
 
 /**
  * A cluster holding the Supabase stand-in (`scripts/rls/session-fixture.sql`)
  * and EVERY forward migration in production order, so a proof reads the
  * function bodies, grants and policies production holds today rather than a
- * hand-built shape.
+ * hand-built shape. A proof on it never becomes spent.
  */
 export async function startMigratedPostgres(
   options: StartPostgresOptions = {},
 ): Promise<PostgresSession> {
-  const session = await startPostgres(options);
-  try {
-    session.applyFile(SESSION_FIXTURE);
-    for (const name of readdirSync(MIGRATIONS)
-      .filter((candidate) => candidate.endsWith(".sql"))
-      .sort()) {
-      session.applyFile(join(MIGRATIONS, name));
-    }
-    return session;
-  } catch (error) {
-    await session.stop();
-    throw error;
-  }
+  const cluster = await startMigratedCluster(options);
+  return sessionOn(cluster, cluster.database);
 }
 
 /**

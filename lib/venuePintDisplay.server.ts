@@ -3,7 +3,7 @@ import "server-only";
 import { basePubPrice } from "@/lib/basePubPrice";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
-import { canReplaceEstimate, drivesMap, mapPintOf } from "@/lib/communityPrice";
+import { canReplaceEstimate, isCorroborated, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
@@ -21,19 +21,25 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 export type VenuePintDisplay = {
   priceGbp: number;
   estimated: boolean;
-  /** ISO time of the drinker's log. Present only when the price comes from one. */
+  /** ISO time of the report, from a drinker or the pub. Present only when the price comes from one. */
   loggedAt?: string;
   /** Present only when a second person confirmed that log. */
   confirmed?: true;
+  /** Present only when the pub sent the price itself. */
+  fromPub?: true;
 };
 
 /**
  * `heldLogs` is for a page that many people view: it takes the logged prices from a copy up to a minute old, and
  * rejects when they cannot be read. Without it they are read now, and the listed prices still answer when that fails.
+ * `onFailedRead` takes the place of the rejection: it reports logs or a price list that cannot be read, and the prices
+ * that were read still answer.
  */
+export type PintDisplayOptions = { heldLogs?: boolean; onFailedRead?: () => void };
+
 export async function readVenuePintDisplays(
   venues: readonly SlimVenue[],
-  { heldLogs = false }: { heldLogs?: boolean } = {},
+  { heldLogs = false, onFailedRead }: PintDisplayOptions = {},
 ): Promise<Map<string, VenuePintDisplay>> {
   const displays = new Map<string, VenuePintDisplay>();
   if (venues.length === 0) return displays;
@@ -45,7 +51,10 @@ export async function readVenuePintDisplays(
     (heldLogs ? heldPricedDropsByVenue : publicPricedDropsByVenue)(ids).catch(() => null),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now).catch(() => null),
   ]);
-  if (heldLogs && (!drops || !community || community.degraded)) throw new Error("Logged pint prices unavailable");
+  const logsFailed = !drops || !community || community.degraded;
+  if (onFailedRead) {
+    if (logsFailed || bundle.status === "unavailable") onFailedRead();
+  } else if (heldLogs && logsFailed) throw new Error("Logged pint prices unavailable");
   const beerByVenue = new Map(community?.prices.map((price) => [price.venueId, price]));
   const pins = venues.map((slim) => {
     const pin = slimVenueToPin(slim);
@@ -63,12 +72,12 @@ export async function readVenuePintDisplays(
     const beer = beerByVenue.get(venue.id);
     const mapBeer = beer ? mapPintOf(beer, () => canReplaceEstimate(venue, trust.latestContributorPrice, index)) : null;
     const logged = mapBeer && (trust.latestContributorAt ?? 0) <= mapBeer.submittedAt
-      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt, confirmed: drivesMap(mapBeer) }
-      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt, confirmed: true };
+      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt, confirmed: isCorroborated(mapBeer), fromPub: mapBeer.fromPub }
+      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt, confirmed: true, fromPub: undefined };
     const lane = venuePriceLane(venue, logged.priceGbp, null, venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
-    if (estimated && (!drops || !community || community.degraded)) continue;
+    if (estimated && logsFailed) continue;
     const priceGbp = estimated
       ? priceStandingFor({ estimate: lane.estimate }).priceGbp
       : venuePriceLaneObservedGbp(lane);
@@ -77,7 +86,7 @@ export async function readVenuePintDisplays(
         priceGbp,
         estimated,
         ...(lane.lane === "contributor" && logged.at !== null
-          ? { loggedAt: new Date(logged.at).toISOString(), ...(logged.confirmed ? { confirmed: true as const } : {}) } : {}),
+          ? { loggedAt: new Date(logged.at).toISOString(), ...(logged.confirmed ? { confirmed: true as const } : {}), ...(logged.fromPub ? { fromPub: true as const } : {}) } : {}),
       });
     }
   }
@@ -109,7 +118,7 @@ async function readHeldLogs(venueId: string) {
 export async function readVenueReport(venueId: string): Promise<readonly number[]> {
   const { rows, drop } = await readHeldLogs(venueId);
   const inRecord = [drop.provisionalContributorPrice, ...(drop.disputedPrices?.prices ?? [])];
-  return rows.map((row) => row.priceGbp).filter((priceGbp) => !inRecord.includes(priceGbp));
+  return rows.filter((row) => !row.fromPub).map((row) => row.priceGbp).filter((priceGbp) => !inRecord.includes(priceGbp));
 }
 
 /** What drinkers logged at a pub of the UK layer, in the order of its sheet. The page prints it below a different price. */
@@ -122,13 +131,13 @@ export async function readBasePubLog(pub: UkBasePub): Promise<readonly number[]>
     presence: "absent",
     readsAnswered: true,
   });
-  return note ? [note.priceGbp] : dropNote ?? (lead.kind === "logged" ? [lead.priceGbp] : []);
+  return note ? [note.priceGbp] : dropNote ?? (lead.kind === "logged" && !lead.report?.fromPub ? [lead.priceGbp] : []);
 }
 
 /** The price of one curated pub by its id. Null when the map shows none. */
 export async function readVenuePintDisplay(
   venueId: string,
-  options?: { heldLogs?: boolean },
+  options?: PintDisplayOptions,
 ): Promise<VenuePintDisplay | null> {
   const pin = await lookupCanonicalVenue(venueId);
   if (pin.status === "unavailable") throw new Error("Venue index unavailable");

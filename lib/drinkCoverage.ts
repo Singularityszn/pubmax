@@ -18,7 +18,9 @@ export function mapDrinkCoverage(
   const pubs = new Map(venues.filter(isPubVenue).map((venue) => [venue.id, venue]));
   const greyPubIds: string[] = [];
   for (const venue of pubs.values()) {
-    const coloured = category === "beer" ? typeof venue.cheapestPrice === "number" && Number.isFinite(venue.cheapestPrice) : prices?.has(venue.id);
+    const coloured = category === "beer" && !prices
+      ? typeof venue.cheapestPrice === "number" && Number.isFinite(venue.cheapestPrice)
+      : prices?.has(venue.id);
     if (!coloured) greyPubIds.push(venue.id);
   }
   return { count: pubs.size - greyPubIds.length, total: pubs.size, status, greyPubIds };

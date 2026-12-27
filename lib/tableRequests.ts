@@ -184,7 +184,9 @@ export function tableRequestKey(value: unknown): string | null {
   return typeof value === "string" && /^[A-Za-z0-9-]{16,128}$/.test(value) ? value : null;
 }
 
-export const TABLE_REQUEST_ACTION_LABEL = "Ask for a table";
+/** Off until a pub has joined to answer requests. Off, every door says "coming soon" and the route sends nothing. */
+export const TABLE_REQUESTS_LIVE: boolean = false;
+export const TABLE_REQUEST_ACTION_LABEL = TABLE_REQUESTS_LIVE ? "Ask for a table" : "Tables coming soon";
 export const TABLE_REQUEST_SEND_LABEL = "Send request";
 export const TABLE_REQUEST_FREE_LINE =
   "For a crew of 6 to 20. Free. PUBMAXX takes no booking and no payment, and the pub replies to you.";

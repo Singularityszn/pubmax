@@ -16,6 +16,7 @@ import {
   type CommunityPriceMapReach,
 } from "@/lib/communityPrice";
 import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import type { DrinkCategory } from "@/lib/drinks";
 import { pintComposerReturn, pintDoorPrice, priceFormReturn } from "@/lib/heldPriceDoor";
 import { isUkBaseId } from "@/lib/ukBasePubs";
@@ -39,6 +40,7 @@ type VenuePriceEntryPanelProps = {
   authLoading: boolean;
   baselinePriceGbp?: number | null;
   replaceEstimate?: boolean;
+  currency?: PriceCurrency;
   latestPintDropAt?: number | null;
   mapReach?: CommunityPriceMapReach;
   focusRequest?: number;
@@ -99,6 +101,7 @@ export default function VenuePriceEntryPanel({
   authLoading,
   baselinePriceGbp = null,
   replaceEstimate = false,
+  currency = "GBP",
   latestPintDropAt = null,
   mapReach = "paint",
   focusRequest = 0,
@@ -145,7 +148,7 @@ export default function VenuePriceEntryPanel({
   const here = typeof window === "undefined" ? "/map" : `${window.location.pathname}${window.location.search}`;
   const returnTo = pintComposer ? pintComposerReturn(venueId, pintDoorPrice(held), here) : priceFormReturn(venueId, here);
   const heldCard = held && (!open || (canSubmitPrice && (!held.fromToday || fromComposer)))
-    ? <HeldPriceCard held={held} returnTo={returnTo} logHref={canSubmitPrice ? returnTo as Route : undefined} onRemove={focusAfterRemove} />
+    ? <HeldPriceCard held={held} returnTo={returnTo} logHref={canSubmitPrice ? returnTo as Route : undefined} onRemove={focusAfterRemove} currency={currency} />
     : null;
 
   const priceEntry = !open ? null : canSubmitPrice ? (
@@ -156,6 +159,7 @@ export default function VenuePriceEntryPanel({
       communityPrices={communityPrices}
       baselinePriceGbp={baselinePriceGbp}
       replaceEstimate={replaceEstimate}
+      currency={currency}
       latestPintDropAt={latestPintDropAt}
       mapReach={mapReach}
       focusRequest={focusRequest}
@@ -189,6 +193,7 @@ export default function VenuePriceEntryPanel({
       held={held}
       owner={user?.id ?? null}
       returnTo={returnTo}
+      currency={currency}
     />
   ) : null;
 

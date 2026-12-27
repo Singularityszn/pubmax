@@ -50,6 +50,7 @@ import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { formatPrice, type Venue } from "@/lib/venues";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
 import { type PlacesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
@@ -78,6 +79,7 @@ const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
   priceRequested?: boolean;
+  onExpand?: () => void;
   onPlan?: () => boolean;
   inPlan?: boolean;
   communityPrices: CommunityPricesState;
@@ -283,7 +285,7 @@ function NoPriceLead({
   return null;
 }
 
-function BaseListedPint({ listed, placeNoun, area, note }: { listed: ListedPriceInput; placeNoun: string; area: ReturnType<typeof priceBandAreaForVenue>; note: ReactNode }) {
+function BaseListedPint({ listed, placeNoun, area, note, currency = "GBP" }: { listed: ListedPriceInput; placeNoun: string; area: ReturnType<typeof priceBandAreaForVenue>; note: ReactNode; currency?: PriceCurrency }) {
   const decision = priceStandingFor({ listed });
   return (
     <>
@@ -291,7 +293,7 @@ function BaseListedPint({ listed, placeNoun, area, note }: { listed: ListedPrice
         We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-        <TrustPill decision={decision} area={area} />
+        <TrustPill decision={decision} area={area} currency={currency} />
         <ListedPriceLine listed={listed} />
         {note}
       </div>
@@ -375,8 +377,8 @@ function menuInView(menu: { id: string; drinks: Drink[] } | null, id: string, le
   return category ? menu.drinks.filter((drink) => drink.category === category) : menu.drinks;
 }
 
-function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
-  pub: UkBasePub; drinks: Drink[]; open: boolean; onToggle: () => void;
+function PublishedBaseMenu({ pub, drinks, open, onToggle, currency = "GBP" }: {
+  pub: UkBasePub; drinks: Drink[]; open: boolean; onToggle: () => void; currency?: PriceCurrency;
 }) {
   if (drinks.length === 0) return null;
   return (
@@ -385,8 +387,8 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
         {open ? "Hide drinks menu" : "Drinks menu"}
       </Button>
       <div id="base-pub-drinks">
-        {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} /> : null}
-        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} place={pub} venueName={pub.name} /> : null}
+        {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} currency={currency} /> : null}
+        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} place={pub} venueName={pub.name} currency={currency} /> : null}
       </div>
     </div>
   );
@@ -400,6 +402,7 @@ function supportsInvitation(pub: UkBasePub): boolean {
 export default function UnverifiedPubSheet({
   pub,
   priceRequested = false,
+  onExpand,
   onPlan,
   inPlan,
   communityPrices,
@@ -417,7 +420,7 @@ export default function UnverifiedPubSheet({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuOpen = openMenuId === pub.id;
   const [inviteId, setInviteId] = useState<string | null>(null);
-  const expandVenue = useContext(VenueSheetExpandContext);
+  const expandVenue = useContext(VenueSheetExpandContext) ?? onExpand;
   const canInvite = supportsInvitation(pub);
   const inviteOpen = canInvite && inviteId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
@@ -447,15 +450,16 @@ export default function UnverifiedPubSheet({
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
   // colour and its own sentence cannot come from two readings.
   const baseBandArea = priceBandAreaForVenue(pub.id, pub);
-  const basePriceBand = lead.kind === "logged" && (lead.report?.drinkCategory ?? "beer") === "beer"
+  const currency: PriceCurrency = pub.currency ?? "GBP";
+  const basePriceBand = currency === "GBP" && lead.kind === "logged" && (lead.report?.drinkCategory ?? "beer") === "beer"
     ? priceBand(lead.priceGbp, baseBandArea) : null;
   const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
   const hasMenu = menuDrinks.length > 0;
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
-  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} />
-    : dropNote ? <small>{loggedPricesSentence(dropNote)}</small> : null;
+  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} currency={currency} />
+    : dropNote ? <small>{loggedPricesSentence(dropNote, undefined, currency)}</small> : null;
   const tag = sheetTag(lead.kind !== "none" || Boolean(loggedNote), hasMenu, readStatus);
 
   const priceEntry = (
@@ -469,6 +473,7 @@ export default function UnverifiedPubSheet({
       showSignInGate
       focusSignIn={priceRequested}
       authLoading={authLoading}
+      currency={currency}
       mapReach="mark"
       laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
     />
@@ -527,21 +532,21 @@ export default function UnverifiedPubSheet({
               // this pub's own town (review finding F-21).
               title={basePriceBand ? priceBandNote(basePriceBand, baseBandArea) : undefined}
             >
-              {formatPrice(lead.priceGbp)}
+              {formatPrice(lead.priceGbp, currency)}
             </PriceBadge>
             {lead.report ? <CommunityPriceReport price={lead.report} communityPrices={communityPrices} venueName={pub.name} /> : null}
             {loggedNote}
           </div>
         </>
       ) : lead.kind === "listed" && !menuOpen ? (
-        <BaseListedPint listed={lead.listed} placeNoun={placeNoun} area={baseBandArea} note={loggedNote} />
+        <BaseListedPint listed={lead.listed} placeNoun={placeNoun} area={baseBandArea} note={loggedNote} currency={currency} />
       ) : lead.kind === "estimate" || (loggedNote && lead.kind === "none") ? (
         <>
           {lead.kind === "none" && readStatus === "degraded" ? (
             <p className="unverifiedPubLead">We could not read every price here just now. You can still add tonight&rsquo;s price below.</p>
           ) : null}
           <div className="contributorPrice">
-            {lead.kind === "estimate" ? <TrustPill decision={priceStandingFor({ estimate: lead.estimate })} area={baseBandArea} />
+            {lead.kind === "estimate" ? <TrustPill decision={priceStandingFor({ estimate: lead.estimate })} area={baseBandArea} currency={currency} />
               : readStatus === "ready" || readStatus === "degraded" ? null : <span role="status">{PRICE_PENDING_LINE}</span>}
             {loggedNote}
           </div>
@@ -556,7 +561,16 @@ export default function UnverifiedPubSheet({
         />
       )}
 
-      <PublishedBaseMenu pub={pub} drinks={menuDrinks} open={menuOpen} onToggle={() => setOpenMenuId(menuOpen ? null : pub.id)} />
+      <PublishedBaseMenu
+        pub={pub}
+        drinks={menuDrinks}
+        open={menuOpen}
+        onToggle={() => {
+          if (!menuOpen) expandVenue?.();
+          setOpenMenuId(menuOpen ? null : pub.id);
+        }}
+        currency={currency}
+      />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
       <VenuePlacesDetails venue={detailVenue} websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />

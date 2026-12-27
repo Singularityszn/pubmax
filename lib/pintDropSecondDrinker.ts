@@ -15,7 +15,7 @@
 // Nothing here derives a figure either: the seed is the figure the pub's lane
 // already prints, handed through unchanged.
 
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import { joinPriceFigures } from "@/lib/pintDropAgreement";
 import type { PintDropConfirmation } from "@/lib/pintDropConfirmationRecord";
 
@@ -130,11 +130,12 @@ export function parseConfirmationOutcome(value: unknown): PintDropConfirmationOu
 export function confirmationOutcomeLine(
   outcome: PintDropConfirmationOutcome | null,
   priceGbp: number | null,
+  currency: PriceCurrency = "GBP",
 ): string | null {
   if (!outcome) return null;
   const figure =
     typeof priceGbp === "number" && Number.isFinite(priceGbp)
-      ? formatGbp(priceGbp)
+      ? formatMoney(priceGbp, currency)
       : "this price";
   switch (outcome.status) {
     case "confirmed":
@@ -143,7 +144,7 @@ export function confirmationOutcomeLine(
     case "same_reporter":
       return "Price saved.";
     case "price_disagrees":
-      return `Price saved. Drinkers here paid ${joinPriceFigures(outcome.prices)}.`;
+      return `Price saved. Drinkers here paid ${joinPriceFigures(outcome.prices, currency)}.`;
     default:
       return null;
   }

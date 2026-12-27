@@ -16,6 +16,7 @@ import {
   type ProfileVisibilityProjection,
 } from "@/lib/profileVisibility";
 import {
+  isProfileTombstoned,
   profileStore,
   publicProfileFromRecord,
   type ProfileRecord,
@@ -51,6 +52,14 @@ import {
  */
 
 type VerifyCaller = (request: Request) => Promise<string | null>;
+
+function ownsProfile(viewer: string, profile: Pick<ProfileRecord, "userId">): boolean {
+  return Boolean(viewer) && viewer === profile.userId?.trim();
+}
+
+function followRelation(viewerFollowing: boolean, followsViewer: boolean): ProfileViewerRelation {
+  return isMutual(resolveFollowRelation({ viewerFollowing, followsViewer })) ? "mate" : "stranger";
+}
 
 export type ResolveProfileProjectionInput = {
   request: Request;
@@ -92,8 +101,7 @@ async function resolveViewerRelation(input: {
   // typed proves nothing (the messaging-channel finding F-1 is the same rule),
   // and `getHandleByUserId` answers off `profiles.user_id`, so a match there is
   // evidence from the ownership column rather than from a word.
-  const owner = input.profile.userId?.trim() || null;
-  if (owner && viewer === owner) return "owner";
+  if (ownsProfile(viewer, input.profile)) return "owner";
 
   let viewerHandle = "";
   try {
@@ -111,9 +119,7 @@ async function resolveViewerRelation(input: {
       input.follows.isFollowing(viewerHandle, input.profile.handle),
       input.follows.isFollowing(input.profile.handle, viewerHandle),
     ]);
-    return isMutual(resolveFollowRelation({ viewerFollowing, followsViewer }))
-      ? "mate"
-      : "stranger";
+    return followRelation(viewerFollowing, followsViewer);
   } catch {
     return "stranger";
   }
@@ -158,12 +164,80 @@ export async function resolveProfileProjection({
 }
 
 /**
- * True when `handle` is a private account and this request's caller is neither
+ * True when the account is private and this request's caller is neither
  * its owner nor a mate, so nothing filed under it may be answered. Throws when
  * the profile cannot be read: a row nobody could check is not a public one.
  */
-export async function profileHiddenFromCaller(request: Request, handle: string): Promise<boolean> {
-  const profile = await profileStore().getByHandle(handle);
+export async function profileHiddenFromCaller(request: Request, subject: string | ProfileRecord): Promise<boolean> {
+  const profile = typeof subject === "string" ? await profileStore().getByHandle(subject) : subject;
   if (!accountIsPrivate(profile?.visibility)) return false;
   return (await resolveProfileProjection({ request, profile })).projection === "limited";
+}
+
+/** Only owners with a readable profile can contribute a row. A failed profile
+ * read throws, while a failed viewer or relationship check grants no access. */
+export async function readableProfileHandles(request: Request, handles: readonly string[]): Promise<Set<string>> {
+  const owners = [...new Set(handles)];
+  const readable = new Set<string>();
+  if (owners.length === 0) return readable;
+  if (owners.length === 1) {
+    const owner = owners[0]!;
+    if (!(await profileHiddenFromCaller(request, owner))) readable.add(owner);
+    return readable;
+  }
+
+  const profiles = profileStore();
+  const access = await profiles.getAccessByHandles(owners);
+  const restricted = [];
+  for (const handle of owners) {
+    const profile = access.get(handle);
+    if (!profile || isProfileTombstoned(profile)) continue;
+    if (accountIsPrivate(profile.visibility)) restricted.push(profile);
+    else readable.add(handle);
+  }
+  if (!restricted.length) return readable;
+  const viewer = (await callerUserId(request).catch(() => null))?.trim();
+  if (!viewer) return readable;
+  const others = [];
+  for (const profile of restricted) {
+    if (ownsProfile(viewer, profile)) readable.add(profile.handle);
+    else others.push(profile.handle);
+  }
+  if (!others.length) return readable;
+  const viewerHandle = normalizeHandle(await profiles.getHandleByUserId(viewer).catch(() => null));
+  if (!viewerHandle) return readable;
+  await addMutualOwners(viewerHandle, others, readable);
+  return readable;
+}
+
+async function addMutualOwners(viewerHandle: string, owners: string[], readable: Set<string>): Promise<void> {
+  const follows = followStore();
+  async function check(batch: string[]): Promise<boolean> {
+    const edges = await follows.edgesWith(viewerHandle, batch).catch(() => null);
+    if (!edges) return false;
+    for (const handle of batch) {
+      const relation = followRelation(edges.following.has(handle), edges.followers.has(handle));
+      if (profileProjectionKind({ visibility: "private", relation }) === "full") readable.add(handle);
+    }
+    return true;
+  }
+
+  // One request can isolate one failing owner in a full batch. If both
+  // halves fail, stop splitting even when more batches are still to come.
+  const batchSize = 100;
+  let splitsLeft = Math.ceil(Math.log2(batchSize));
+  for (let at = 0; at < owners.length; at += batchSize) {
+    let batch = owners.slice(at, at + batchSize);
+    if (await check(batch)) continue;
+    while (batch.length > 1 && splitsLeft > 0) {
+      splitsLeft -= 1;
+      const mid = Math.floor(batch.length / 2);
+      const left = batch.slice(0, mid);
+      const right = batch.slice(mid);
+      const [leftOk, rightOk] = await Promise.all([check(left), check(right)]);
+      if (!leftOk && !rightOk) splitsLeft = 0;
+      if (leftOk === rightOk) break;
+      batch = leftOk ? right : left;
+    }
+  }
 }

@@ -71,9 +71,9 @@ export const PLACES_SEARCH_LABEL = "Find a town";
 export const PLACES_SEARCH_PLACEHOLDER = "Search a town";
 
 /** The section under the head: a town lookup and the UK map. */
-export const PLACES_UK_TITLE = "Pubs elsewhere in the UK";
+export const PLACES_UK_TITLE = "Find pubs in the UK and Ireland";
 export const PLACES_UK_LINE =
-  "Find a town to browse the pubs on the map. Price coverage varies by place.";
+  "Enter a town name to open its map.";
 
 /** The city guides the list links, so the guides' "Places" crumb lands on them. */
 export const PLACES_CITY_GUIDES_TITLE = "Cheapest pints by city";
@@ -99,8 +99,8 @@ export const PLACES_AREAS_KICKER = "Inside the city";
  * a city for. Areas are the panel's business, and a row carrying two marks makes
  * the list unreadable at 320px.
  */
-export const PLACES_PRICES_LISTED_PILL = "Prices listed";
-export const PLACES_PRICES_COMING_PILL = "Prices coming";
+const PLACES_PRICES_LISTED_PILL = "Prices listed";
+const PLACES_PRICES_COMING_PILL = "Prices coming";
 export const PLACES_AREAS_COMING_PILL = "Areas coming";
 
 export type PlacesCityRow = {
@@ -225,7 +225,7 @@ export function placesTownLookupPending(
  * the heading.
  */
 export function placesTownSearchUnavailableLine(): string {
-  return `${TOWN_SEARCH_UNAVAILABLE_LEAD} ${PLACES_SHOW_ALL_LABEL}, or browse the UK map.`;
+  return `${TOWN_SEARCH_UNAVAILABLE_LEAD} ${PLACES_SHOW_ALL_LABEL}, or browse the map.`;
 }
 
 /** The one line a search that matched nothing prints. */

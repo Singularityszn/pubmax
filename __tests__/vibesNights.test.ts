@@ -8,6 +8,8 @@ import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { readVibesNights } from "@/lib/vibesNights.server";
 import * as planCovers from "@/lib/planCoverStore";
+import { memoryPlans } from "@/lib/planMemory.server";
+import * as plans from "@/lib/planStore";
 
 const NOW = Date.parse("2026-12-10T14:00:00Z");
 const HOST = "00000000-0000-4000-8000-000000000001";
@@ -68,5 +70,18 @@ describe("Vibes account nights", () => {
     expect(await readVibesNights(HOST, false, NOW)).toMatchObject([{ id, mates: ["verified-guest"] }]);
     expect(await readVibesNights(GUEST, true, NOW)).toEqual([]);
     expect(await readVibesNights(GUEST, true, NOW + 2 * 86_400_000)).toMatchObject([{ id }]);
+  });
+
+  it("reads in full only the nights that can be in the asked period, and never drops one it cannot date", async () => {
+    const [tonight, ended, undated] = [await plan(), await plan("2026-12-03T19:00:00Z"), await plan()];
+    memoryPlans.get(undated)!.plan.startTime = "undated";
+    const read = vi.spyOn(plans, "planStateResult");
+    const readIds = () => new Set(read.mock.calls.map(([id]) => id));
+    const upcoming = await readVibesNights(HOST, false, NOW);
+    expect(new Set(upcoming.map((night) => night.id))).toEqual(new Set([tonight, undated]));
+    expect(readIds()).toEqual(new Set([tonight, undated]));
+    read.mockClear();
+    expect(await readVibesNights(HOST, true, NOW)).toMatchObject([{ id: ended }]);
+    expect(readIds()).toEqual(new Set([ended, undated]));
   });
 });

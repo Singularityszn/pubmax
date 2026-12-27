@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { CommunityPrice } from "@/lib/communityPrice";
 
 const sources = vi.hoisted(() => ({ drops: vi.fn(), community: vi.fn() }));
-vi.mock("@/lib/publicPintDropPrices.server", () => ({ publicPricedDropsByVenue: sources.drops }));
+vi.mock("@/lib/publicPintDropPrices.server", () => ({ heldPricedDropsByVenue: sources.drops }));
 vi.mock("@/lib/communityPriceStore", () => ({ readCommunityPriceCategoryIndex: sources.community }));
 
 import { readLoggedPintVenueIds } from "@/lib/loggedPintPresence.server";
@@ -40,4 +40,7 @@ it.each([
 it("rejects when a read failed, so nothing claims that no price exists", async () => {
   sources.community.mockResolvedValue({ prices: [], degraded: true });
   await expect(readLoggedPintVenueIds(["pub"])).rejects.toThrow("unavailable");
+  sources.community.mockResolvedValue({ prices: [], degraded: false });
+  sources.drops.mockRejectedValue(new Error("Pint Drops unanswered"));
+  await expect(readLoggedPintVenueIds(["pub"])).rejects.toThrow("unanswered");
 });

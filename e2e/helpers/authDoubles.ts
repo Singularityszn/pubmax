@@ -499,9 +499,13 @@ export async function signInForPlanner(
   return installAuthDoubles(page, options);
 }
 
-/** Seed the browser as if the account key had signed in before the first load. */
+/**
+ * Seed the browser as if the account key had signed in before the first load.
+ * It opens a page that runs none of the app. A signed-out app page can mark the
+ * tab as a guest's, and the account's arrival then clears the Plan in that tab.
+ */
 export async function seedSignedIn(page: Page, key: AccountKey, userId?: string): Promise<void> {
-  await page.goto("/today");
+  await page.goto("/robots.txt");
   await addSessionHint(page, page.url(), key, userId);
   await page.evaluate(
     ({ whichKey, value }) => window.localStorage.setItem(whichKey, value),

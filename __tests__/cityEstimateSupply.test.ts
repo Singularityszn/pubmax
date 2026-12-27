@@ -76,6 +76,12 @@ describe("the estimate basis a city would need", () => {
       const body = readJson(`public${manifest.urlPrefix}${shard.id}.json`);
       for (const pub of parseUkBaseShard(body, manifest.estimateComputedAt)) {
         if (pub.curatedVenueId || pub.kind === "bar") continue;
+        // The estimate engine prices UK pubs in pounds. An Irish pub shows a
+        // listed euro price or no price, never a sterling estimate.
+        if (pub.currency === "EUR") {
+          expect(pub.estimate, pub.id).toBeUndefined();
+          continue;
+        }
         pubs++;
         expect(pub.listedPint ?? pub.estimate, pub.id).toBeDefined();
       }

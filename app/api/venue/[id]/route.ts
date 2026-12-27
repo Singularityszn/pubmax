@@ -20,12 +20,14 @@ import { applyListedPint } from "@/lib/slimListedPints";
 import { publicApiError } from "@/lib/apiError";
 
 import { canGroupGetIn, estimateBusyness, resolveBookingOption } from "@/lib/busyness";
-import { isLimited } from "@/lib/pintDrops";
+import { applyE2ERateLimitAllowance } from "@/lib/e2eRateLimitAllowance";
+import { isRateLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
+import { heldPubPrices, withPubSentDrinks } from "@/lib/pubSentPrices.server";
 import { VENUE_DETAIL_INCLUDE_RETIRED_PARAM } from "@/lib/prefetchVenue";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueAmenityStatus, type Venue, type VenuePrice } from "@/lib/venues";
@@ -35,11 +37,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await params;
-  const ipHash = hashIp(clientIp(request));
-  if (
-    (await isLimited(`venue-detail:${ipHash}`, `venue-detail:${ipHash}`, 120, undefined, { read: true })) ||
-    (await isLimited("venue-detail:global", "venue-detail:global", 1200, undefined, { read: true }))
-  ) {
+  // Per instance and with no global budget, for the reasons in harvest-overlay/route.ts.
+  if (isRateLimited(`venue-detail:${hashIp(clientIp(request))}`, Date.now(), applyE2ERateLimitAllowance(120), 60_000)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
   const lookup = await lookupVenueDetail(id);
@@ -59,7 +58,10 @@ export async function GET(
   // request. A read that FAILED contributes nothing here and is not an empty
   // answer either: the sheet falls through to the lanes it always had, which is
   // what it did before this field existed.
-  const bundle = await ukPriceBundleRowsFor(venue.id);
+  const [bundle, sentPrices] = await Promise.all([
+    ukPriceBundleRowsFor(venue.id),
+    heldPubPrices(venue.id).catch(() => []),
+  ]);
   const bundlePrices =
     bundle.status === "unavailable"
       ? null
@@ -73,6 +75,7 @@ export async function GET(
   // (lib/venueMenu.ts), and a pack the server could not read publishes null
   // rather than an empty answer.
   const priceUpdates = await curatedVenuePriceUpdatesFor(venue);
+  if (priceUpdates) priceUpdates.drink = withPubSentDrinks(venue, sentPrices, priceUpdates.drink);
 
   // THE STATUS IS THE ONLY AMENITY ANSWER ON THE WIRE. The ten amenity columns
   // carry yes-shaped values and blanks over 3,760 rows, so `Venue.amenities`

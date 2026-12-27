@@ -3,7 +3,7 @@ import "server-only";
 import { mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
-import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
+import { heldPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 
 /**
@@ -13,7 +13,7 @@ import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 export async function readLoggedPintVenueIds(venueIds: readonly string[]): Promise<Set<string>> {
   const now = Date.now();
   const [drops, community] = await Promise.all([
-    publicPricedDropsByVenue(venueIds),
+    heldPricedDropsByVenue(venueIds),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now),
   ]);
   if (community.degraded) throw new Error("Logged pint prices unavailable");

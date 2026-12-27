@@ -64,7 +64,7 @@ export function cityChooserResultContext(
   return result.kind === "uncovered" && result.context ? result.context : null;
 }
 
-export const PLACE_INDEX_PENDING_LINE = "Looking across the UK pub map…";
+export const PLACE_INDEX_PENDING_LINE = "Looking for towns…";
 
 /**
  * What a failed place-index read says, before a surface names its own way back.

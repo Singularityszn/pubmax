@@ -5,6 +5,7 @@ import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { usePriceEvidenceMission } from "@/components/nearme/usePriceEvidenceMission";
 import type { CommunityPriceMapReach } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
+import type { PriceCurrency } from "@/lib/formatGbp";
 
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
 
@@ -18,6 +19,7 @@ export default function VenueSheetPriceEntry({
   focusSignIn,
   authLoading,
   baselinePriceGbp,
+  currency,
   latestPintDropAt,
   focusRequest,
   includeSignals,
@@ -34,6 +36,7 @@ export default function VenueSheetPriceEntry({
   focusSignIn: boolean;
   authLoading: boolean;
   baselinePriceGbp?: number | null;
+  currency?: PriceCurrency;
   latestPintDropAt?: number | null;
   focusRequest?: number;
   includeSignals?: boolean;
@@ -58,6 +61,7 @@ export default function VenueSheetPriceEntry({
       focusSignIn={focusSignIn}
       authLoading={authLoading}
       baselinePriceGbp={baselinePriceGbp}
+      currency={currency}
       latestPintDropAt={latestPintDropAt}
       focusRequest={focusRequest}
       includeSignals={includeSignals}

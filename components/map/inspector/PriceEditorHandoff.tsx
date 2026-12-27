@@ -26,7 +26,7 @@ function sameOwner(a: Owner, b: Owner) {
 
 const priceFields = {
   id: true, venueId: true, drinkCategory: true, priceGbp: true, submittedAt: true,
-  source: true, accountVerified: true, pending: true, corroborations: true,
+  source: true, accountVerified: true, fromPub: true, pending: true, corroborations: true,
 } satisfies Record<Exclude<keyof CommunityPrice, "confirmed" | "mapCandidate">, true>;
 
 function samePrice(a: CommunityPrice | undefined, b: CommunityPrice | undefined): boolean {
@@ -38,6 +38,7 @@ function samePrice(a: CommunityPrice | undefined, b: CommunityPrice | undefined)
     a.mapCandidate?.submittedAt === b.mapCandidate?.submittedAt &&
     a.mapCandidate?.corroborations === b.mapCandidate?.corroborations &&
     a.mapCandidate?.accountVerified === b.mapCandidate?.accountVerified &&
+    a.mapCandidate?.fromPub === b.mapCandidate?.fromPub &&
     Boolean(a.mapCandidate) === Boolean(b.mapCandidate) && samePrice(a.confirmed, b.confirmed);
 }
 

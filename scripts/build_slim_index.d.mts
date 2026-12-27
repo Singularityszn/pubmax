@@ -1,3 +1,4 @@
+import type { UkPriceBundleRow } from "../lib/ukPriceBundle";
 import type { LegacyPriceEvidenceRow } from "../lib/legacyPriceEvidence.mjs";
 
 export function buildSlimPriceEvidence(
@@ -69,7 +70,7 @@ export function typeRelativePriceBands<
   },
 >(rows: readonly T[]): Map<string, 0 | 1 | 2>;
 
-export function bundleSlimHints(bundle: unknown): {
+export function parsedBundleSlimHints(bundle: readonly UkPriceBundleRow[] | null): {
   softDrinkSubtypes: Map<string, Set<string>>;
   recordedPintVenueIds: Set<string> | null;
 };

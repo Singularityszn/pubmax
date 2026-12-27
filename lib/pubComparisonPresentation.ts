@@ -1,12 +1,13 @@
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 import { cleanPollOptions, POLL_OPTION_MAX, type MessagePollWrite } from "@/lib/messagePoll";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
 export type PubChoice = Pick<PubComparisonResultVenue, "id" | "name" | "address" | "borough">
   & Partial<Pick<PubComparisonResultVenue, "totalPence" | "items">>;
 
-export function comparisonMoney(pence: number): string {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+export function comparisonMoney(pence: number, venueId: string): string {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: currencyForVenueId(venueId) }).format(pence / 100);
 }
 
 export function pubReplySummary([onlyFirst, onlySecond, either, neither]: readonly [number, number, number, number]) {

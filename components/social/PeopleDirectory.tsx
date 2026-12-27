@@ -344,6 +344,7 @@ export default function PeopleDirectory({
               <li key={person.id} className="peopleDir__card">
                 <Link
                   className="peopleDir__identity"
+                  prefetch={false}
                   href={`/u/${encodeURIComponent(person.handle)}`}
                 >
                   <span className="peopleDir__avatar" aria-hidden="true">

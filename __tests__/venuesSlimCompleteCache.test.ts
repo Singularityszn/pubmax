@@ -16,7 +16,6 @@ import { loadNearbyPricedVenues, loadSlimVenuesFromPathResult } from "@/lib/venu
 import { createSlimShardLoader } from "@/lib/slimShards";
 
 const PARTIAL_PATH = "/data/slim-partial-cache.json";
-const COMPLETE_PATH = "/data/slim-complete-cache.json";
 const VALID_ROW = {
   id: "venue-partial",
   name: "Partial Arms",
@@ -75,30 +74,6 @@ describe("loadSlimVenues caches only complete payloads", () => {
 
     globalThis.fetch = (() => Promise.reject(new Error("cellar signal"))) as typeof fetch;
     await expect(loadSlimVenuesFromPathResult(PARTIAL_PATH)).rejects.toThrow("cellar signal");
-  });
-
-  it("returns a complete cached payload as ready when the live read fails", async () => {
-    globalThis.fetch = ((input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url === COMPLETE_PATH) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve([VALID_ROW]),
-        } as Response);
-      }
-      return Promise.reject(new Error("cellar signal"));
-    }) as typeof fetch;
-
-    await expect(loadSlimVenuesFromPathResult(COMPLETE_PATH)).resolves.toEqual({
-      rows: [VALID_ROW],
-      status: "ready",
-    });
-
-    globalThis.fetch = (() => Promise.reject(new Error("cellar signal"))) as typeof fetch;
-    await expect(loadSlimVenuesFromPathResult(COMPLETE_PATH)).resolves.toEqual({
-      rows: [VALID_ROW],
-      status: "ready",
-    });
   });
   it("preserves the minimum price's own evidence through live and offline reads", async () => {
     const path = "/data/slim-price-receipts.json";

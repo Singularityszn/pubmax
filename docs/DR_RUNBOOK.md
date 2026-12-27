@@ -79,12 +79,15 @@ Names only. The values never go in any repository.
 | Where | Name | Value |
 | --- | --- | --- |
 | `pubmax` repository secret | `SUPABASE_ACCESS_TOKEN` | Exists already for the migration ledger. It must allow the Management API `database_write` permission, which the temporary-login request needs. A classic personal access token does. |
-| `pubmax` repository secret | `RECOVERY_REPO_DEPLOY_KEY` | New. The private half of an SSH key pair. Add the public half to `pubmaxx-recovery`, Settings, Deploy keys, with **Allow write access**. |
-| `pubmax` repository secret | `PUBMAX_BACKUP_DB_URL` | New. Always a secret, never a plain variable. The password-free session-pooler URL: `postgres://postgres.iankajxliutqogqkmvdg@<pooler host>:5432/postgres`, where the pooler host comes from the dashboard, Connect, Session pooler. GitHub runners have no IPv6, so the direct host does not work. |
+| `pubmax` repository secret | `RECOVERY_REPO_TOKEN` | A fine-grained GitHub token for **only** `Singularityszn/pubmaxx-recovery`. Grant **Contents: Read and write**. Keep the default metadata access. |
+| `pubmax` repository secret | `PUBMAX_BACKUP_DB_URL` | Always a secret, never a plain variable. The password-free session-pooler URL: `postgres://postgres.iankajxliutqogqkmvdg@<pooler host>:5432/postgres`, where the pooler host comes from the dashboard, Connect, Session pooler. GitHub runners have no IPv6, so the direct host does not work. |
 
-Make the deploy key with `ssh-keygen -t ed25519 -N '' -C pubmax-db-backup -f recovery_key`,
-then delete both files once the two halves are stored. Run the workflow once by
-hand and check that `backups/db/<UTC timestamp>/` appears on the `db-backups` branch.
+Keep deploy keys disabled. Select the organisation as the resource owner and
+choose only the recovery repository. Set a reminder to renew the token before
+it expires. Save the token in the application repository as an Actions secret.
+Run **Database backup** manually. Check the new folder under `backups/db/` on
+`db-backups` and verify its checksums and decryption as described in section 2.
+Set `PUBMAX_ALERT_WEBHOOK_URL` for scheduled failure alerts.
 
 #### The decrypt key
 
@@ -221,7 +224,7 @@ Use when data is lost or corrupt. The target is either the production project
 
 1. Stop the writers. Set the freeze in [`OPS_FREEZE_RUNBOOK.md`](OPS_FREEZE_RUNBOOK.md) so nothing writes while you restore, then redeploy.
 2. Pick the newest dump that predates the damage, and decrypt it:
-   - `git clone --branch db-backups git@github.com:Singularityszn/pubmaxx-recovery.git` and `cd` into `backups/db/<timestamp>/`.
+   - `git clone --branch db-backups https://github.com/Singularityszn/pubmaxx-recovery.git` and `cd` into `backups/db/<timestamp>/`.
    - `cat pubmax-<timestamp>.dump.age.part* > pubmax-<timestamp>.dump.age`, then `shasum -a 256 -c SHA256SUMS`. Every line must say OK.
    - `age --decrypt --identity <key file> --output pubmax.dump pubmax-<timestamp>.dump.age`. The key is the private age key from the password manager. It needs age 1.3 or newer. Delete the key file and the decrypted dump when the restore is done.
    - Check it: `pg_restore --list pubmax.dump | head`.
@@ -297,7 +300,7 @@ For signing-key effects on pending Pint Drop and Round retries, see the [creatio
 | 5 | Paid vendor keys: `ELEVENLABS_API_KEY`, `ANTHROPIC_API_KEY`, `TYPESAFE_API_KEY`, `OPENAI_API_KEY`, `ELEVENLABS_LLM_SHARED_SECRET` | Money. Set a monthly cap in each vendor dashboard as well | None for users. |
 | 6 | Push and mail: `APNS_PRIVATE_KEY`, `FCM_PRIVATE_KEY`, `VAPID_PRIVATE_KEY`, `RESEND_API_KEY` | Sends as the app | Rotating `VAPID_PRIVATE_KEY` drops every web push subscription. |
 | 7 | Data vendors: `TAVILY_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `TICKETMASTER_API_KEY`, `GOOGLE_PLACES_API_KEY` and the rest in `.env.example` | Quota only | None. |
-| 8 | `SUPABASE_ACCESS_TOKEN` (ledger check and `cli-read-only` backup login), `RECOVERY_REPO_DEPLOY_KEY`, GitHub personal tokens, the Vercel token, `PUBMAX_ALERT_WEBHOOK_URL` | Operator access | Re-create in the vendor, update the environment that runs the backup and the repository secret. |
+| 8 | `SUPABASE_ACCESS_TOKEN` (ledger check and `cli-read-only` backup login), `RECOVERY_REPO_TOKEN`, GitHub personal tokens, the Vercel token, `PUBMAX_ALERT_WEBHOOK_URL` | Operator access | Re-create in the vendor, update the environment that runs the backup and the repository secret. |
 
 ### If it was committed
 

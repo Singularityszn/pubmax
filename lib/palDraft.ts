@@ -49,6 +49,7 @@ function routeFrom(record: Record<string, unknown>): AskDraftRoute {
 
 export function palDraftFieldsFrom(record: Record<string, unknown>): Omit<AskDraftProposal, "id" | "kind" | "label" | "query"> {
   const pintLimitGbp = amount(record.pintLimitGbp);
+  const routeBudgetPence = amount(record.routeBudgetPence);
   const history = Array.isArray(record.history)
     ? record.history.filter(isRecord).map(routeFrom).filter((route) => route.stopIds.length > 0).slice(-MAX_UNDO)
     : [];
@@ -56,6 +57,9 @@ export function palDraftFieldsFrom(record: Record<string, unknown>): Omit<AskDra
   return {
     ...routeFrom(record),
     ...(pintLimitGbp !== null ? { pintLimitGbp } : {}),
+    ...(routeBudgetPence !== null && Number.isSafeInteger(routeBudgetPence) ? { routeBudgetPence } : {}),
+    ...(record.showPints === false ? { showPints: false } : {}),
+    ...(text(record.beerId) ? { beerId: text(record.beerId) } : {}),
     ...(history.length ? { history } : {}),
     ...(shownIds.length ? { shownIds } : {}),
   };
@@ -87,7 +91,7 @@ export function isPalDraftStopCard(card: PalCard): boolean {
 
 /** What the Pal says above a draft. The list under it names the pubs, so the sentence does not. */
 export function palDraftMessage(message: string): string {
-  return message.replace(/^Proposed draft: .*?\. (?=Open in Plan to keep these pubs\.)/, "Here's a draft. Swap any stop you don't fancy. ");
+  return message.replace(/^Proposed draft: .*?\. Open in Plan to (?:check the route|keep these pubs)\./, "Here's a draft. Swap any stop you don't fancy. Open in Plan to check the route.");
 }
 
 /** Take the server's new route, keeping the old one for Undo. Null when it is not a swap of that one stop. */

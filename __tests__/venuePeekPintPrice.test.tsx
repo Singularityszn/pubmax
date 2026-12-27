@@ -4,12 +4,22 @@ import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { compareDrinkFor } from "@/components/map/VenueCompareDrink";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import { PRICE_PENDING_LINE, venuePriceLane } from "@/lib/venuePriceLane";
 import { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import { slimVenueToPin } from "@/lib/slimPins";
 
 type Props = ComponentProps<typeof VenuePeekPintPrice>;
+
+it("does not send someone from a different pint to a regular Peroni comparison", () => {
+  const map = { brand: null, laneLabel: "Pint", namesBeers: true };
+  const venue = { cheapestPint: "Peroni GF" };
+  expect(compareDrinkFor(venue, map)).toEqual({ brandId: null, label: "pint" });
+  const brand = { brandId: "peroni", label: "Peroni" };
+  expect(compareDrinkFor({ cheapestPint: "Peroni Nastro Azzurro" }, map)).toEqual(brand);
+  expect(compareDrinkFor(venue, { ...map, brand })).toEqual(brand);
+});
 
 const NOW = "2026-10-10T12:00:00.000Z";
 const estimate = {
@@ -280,8 +290,24 @@ describe("other action-card prices omit attribution", () => {
     await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
       venue, beer: { id: "guinness", label: "Guinness" }, checking: false, compact,
     })));
-    expect(host.textContent).toBe("£4.20");
-    expect(host.querySelector("a, time, small")).toBeNull();
+    expect(host.textContent).toBe("£4.20Guinness, pint");
+    expect(host.querySelector("a, time")).toBeNull();
+    expect(host.querySelector("small")?.textContent).toBe("Guinness, pint");
+  });
+
+  it("does not call a Camden Pale Ale a Camden Hells pint", async () => {
+    const venue = {
+      ...slimVenueToPin({
+        id: "favourite-miss", name: "The Scottish Stores", lat: 51.53, lng: -0.11,
+        borough: "Islington", cheapestPrice: 6.5, kind: "pub",
+      }),
+      cheapestPint: "Camden Pale Ale", priceSource: "Menu", priceObservedAt: NOW,
+    };
+    await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
+      venue, beer: { id: "camden-hells", label: "Camden Hells" }, checking: false, compact: false,
+    })));
+    expect(host.textContent).toBe("Camden Hells price unavailable");
+    expect(host.textContent).not.toContain("£6.50");
   });
 
   it.each([true, false])("names the exact menu serving from the budget pin with compact=%s", async (compact) => {

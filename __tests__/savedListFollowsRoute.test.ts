@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 import { GET, POST } from "@/app/api/saved-pubs/list-follows/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
-import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { __resetMemoryProfiles, memoryProfileStore, profileStore, type ProfileRecord } from "@/lib/profileStore";
 import {
   __resetMemorySavedListFollows,
   __resetMemorySavedPubs,
@@ -209,6 +209,27 @@ describe("POST /api/saved-pubs/list-follows", () => {
     }
     expect(last!.status).toBe(429);
     expect(await last!.json()).toEqual({ error: "Too many list follows, slow down.", code: "RATE_LIMITED", retryable: true });
+  });
+
+  it("refuses a stranger's follow on a private account, but lets a follower unfollow", async () => {
+    const row = { id: "private-owner", handle: "quietkev", userId: "owner", visibility: "private" } as ProfileRecord;
+    const profile = vi.spyOn(profileStore(), "getByHandle").mockImplementation(
+      async (handle) => (handle === "quietkev" ? row : null),
+    );
+    try {
+      const follow = await post({ follower: "ken", owner: "quietkev", listType: "Date Night" });
+      expect(follow.status).toBe(403);
+      expect(await follow.json()).toMatchObject({ code: "PRIVATE_ACCOUNT" });
+      expect(await savedListFollowsStore().isFollowingList("ken", "quietkev", "Date Night")).toBe(false);
+
+      await savedListFollowsStore().followList("reader", "quietkev", "Date Night");
+      const unfollow = await post({ follower: "reader", owner: "quietkev", listType: "Date Night", action: "unfollow" });
+      expect(unfollow.status).toBe(200);
+      expect(await unfollow.json()).toEqual({ following: false, counts: { followers: null, savedPubs: null } });
+      expect(await savedListFollowsStore().isFollowingList("reader", "quietkev", "Date Night")).toBe(false);
+    } finally {
+      profile.mockRestore();
+    }
   });
 
   it("403s when the follower handle is linked and the caller is anonymous", async () => {

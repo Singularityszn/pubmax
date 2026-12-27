@@ -20,13 +20,11 @@ export type CheckStep = {
   readonly env?: Record<string, string>;
 };
 
-export declare function importGraph(
+export declare function importGraphs(
   files: readonly string[],
   readText: (path: string) => string,
   resolverCandidates?: readonly string[],
-): Map<string, Set<string>>;
-
-export declare const runtimeImportGraph: typeof importGraph;
+): { importers: Map<string, Set<string>>; runtimeImporters: Map<string, Set<string>> };
 
 export declare function testCandidates(
   sources: readonly string[],

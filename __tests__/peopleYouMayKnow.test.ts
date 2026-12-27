@@ -25,20 +25,22 @@ function deps(overrides: Partial<MayKnowDeps> & { privateHandles?: string[] } = 
   const mutuals = (handle: string) => following(handle).filter((other) => followers(handle).includes(other));
   const { privateHandles = [], ...rest } = overrides;
   return {
-    viewerHandle: async () => "me",
+    viewerProfile: async () => ({ id: "p-me", handle: "me" }) as ProfileRecord,
     follows: {
       listFollowing: async (handle) => following(handle),
       listFollowers: async (handle) => followers(handle),
       mutualsAmong: async (handles) => new Map(handles.map((handle) => [handle, mutuals(handle)])),
     },
     withdrawn: async () => new Set(),
-    profile: async (handle) =>
-      ({
+    profiles: async (handles) => new Map(handles.map((handle) => [
+      handle,
+      {
         id: `p-${handle}`,
         handle,
         visibility: privateHandles.includes(handle) ? "private" : "public",
-      }) as ProfileRecord,
-    blocked: async () => false,
+      } as ProfileRecord,
+    ])),
+    blocksBetween: async () => () => false,
     ...rest,
   };
 }
@@ -65,17 +67,17 @@ describe("rankMayKnow", () => {
 
 describe("readPeopleYouMayKnow", () => {
   it("refuses a caller with no handle", async () => {
-    const result = await readPeopleYouMayKnow(request(), deps({ viewerHandle: async () => null }));
+    const result = await readPeopleYouMayKnow(request(), deps({ viewerProfile: async () => null }));
     expect(result).toMatchObject({ ok: false, status: 401 });
   });
 
-  it("leaves out private, withdrawn and blocked accounts, and a block it cannot check", async () => {
+  it("leaves out private, withdrawn and blocked accounts", async () => {
     const result = await readPeopleYouMayKnow(
       request(),
       deps({
         privateHandles: ["cat"],
         withdrawn: async (handles) => new Set(handles.filter((handle) => handle === "eve")),
-        blocked: async (_viewer, other) => other.handle === "fay",
+        blocksBetween: async () => (_viewer, other) => other === "p-fay",
       }),
     );
     expect(result).toEqual({ ok: true, people: [] });
@@ -90,16 +92,29 @@ describe("readPeopleYouMayKnow", () => {
     expect(result.ok && result.people[0]?.via).toEqual(["amy"]);
   });
 
+  it("checks the next group for withdrawals before filling the last place", async () => {
+    const mates = Array.from({ length: 33 }, (_, index) => `mate${String(index).padStart(2, "0")}`);
+    const hidden = new Set(["mate00", "mate30"]);
+    const result = await readPeopleYouMayKnow(request(), deps({
+      follows: {
+        listFollowing: async () => [...mates].reverse(),
+        listFollowers: async () => mates,
+        mutualsAmong: async (handles) => new Map(handles.map((mate) => [mate, ["cat"]])),
+      },
+      withdrawn: async (handles) => new Set(handles.filter((handle) => hidden.has(handle))),
+    }));
+    expect(result.ok && result.people[0]?.via).toEqual([...mates.slice(1, 30), "mate31"]);
+  });
+
   it.each([
-    ["me", "amy"],
-    ["amy", "me"],
+    ["p-me", "p-amy"],
+    ["p-amy", "p-me"],
   ])("does not suggest through a block from %s to %s", async (blocker, blocked) => {
     const result = await readPeopleYouMayKnow(
       request(),
       deps({
-        blocked: async (first, second) =>
-          (first.handle === blocker && second.handle === blocked) ||
-          (second.handle === blocker && first.handle === blocked),
+        blocksBetween: async () => (first, second) =>
+          (first === blocker && second === blocked) || (second === blocker && first === blocked),
       }),
     );
     expect(result).toEqual({
@@ -111,15 +126,11 @@ describe("readPeopleYouMayKnow", () => {
     });
   });
 
-  it.each(["blocked", "unavailable"])("removes %s shared links before ranking", async (state) => {
+  it("removes blocked shared links before ranking", async () => {
     const result = await readPeopleYouMayKnow(
       request(),
       deps({
-        blocked: async (first, second) => {
-          if (first.handle !== "amy" || !["cat", "eve"].includes(second.handle)) return false;
-          if (state === "unavailable") throw new Error("down");
-          return true;
-        },
+        blocksBetween: async () => (first, second) => first === "p-amy" && ["p-cat", "p-eve"].includes(second),
       }),
     );
     expect(result).toEqual({

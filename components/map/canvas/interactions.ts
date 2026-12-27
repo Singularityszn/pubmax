@@ -54,7 +54,7 @@ type ClickDeps = {
 // label comes first there, and it is not a price, so that card names none.
 function drawnPinPrice(labels: readonly unknown[]): string | null {
   const drawn = labels.find((label) => typeof label === "string" && label !== "");
-  return typeof drawn === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(drawn) ? drawn : null;
+  return typeof drawn === "string" && /^[£€]\d+(?:\.\d{2})?(?: |$)/.test(drawn) ? drawn : null;
 }
 
 function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {

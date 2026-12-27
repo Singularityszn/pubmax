@@ -18,6 +18,7 @@ import type { NearPriceTrustItem } from "@/lib/nearPriceTrust";
 import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
 import { pintShareMetadata } from "@/lib/pintShare";
 import { readPintCard } from "@/lib/pintShare.server";
+import * as pintDropPrices from "@/lib/publicPintDropPrices.server";
 import { searchPubPages } from "@/lib/searchPubPages.server";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -105,12 +106,12 @@ describe("readPintCard", () => {
     expect((await readPintCard("venue-sy8k64")).venue).not.toBeNull();
   });
 
-  it("answers nothing for an unknown, malformed or unreadable id", async () => {
-    const nothing = { venue: null, priceGbp: null };
+  it("answers nothing for an unknown or malformed id, and reports an unreadable one", async () => {
+    const nothing = { venue: null, priceGbp: null, failed: false };
     expect(await readPintCard("venue-gone")).toEqual(nothing);
     expect(await readPintCard("../../etc")).toEqual(nothing);
     lookupVenueDetail.mockRejectedValueOnce(new Error("disk"));
-    expect(await readPintCard(BOHEMIA)).toEqual(nothing);
+    expect(await readPintCard(BOHEMIA)).toEqual({ ...nothing, failed: true });
   });
 });
 
@@ -129,11 +130,13 @@ describe("pintShareMetadata", () => {
 });
 
 describe("GET /api/pint-card", () => {
-  async function picture(query: string, ip: string) {
+  const KEPT = "public, max-age=0, s-maxage=3600, stale-while-revalidate=3600";
+
+  async function picture(query: string, ip: string, cacheControl = KEPT) {
     const response = await pintCard(new Request(`http://localhost/api/pint-card?${query}`, { headers: { "x-forwarded-for": ip } }));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=3600, stale-while-revalidate=3600");
+    expect(response.headers.get("cache-control")).toBe(cacheControl);
     return Buffer.from(await response.arrayBuffer());
   }
 
@@ -146,5 +149,15 @@ describe("GET /api/pint-card", () => {
   it("draws the plain poster for an unknown pub or no id, never an error", async () => {
     const poster = await picture("", "198.51.100.72");
     expect(poster.equals(await picture("venue=venue-gone", "198.51.100.73"))).toBe(true);
+  });
+
+  it("keeps no card from a failed read, and still draws the listed price when the logs fail", async () => {
+    const listed = await picture(`venue=${BOHEMIA}`, "198.51.100.74");
+    vi.spyOn(pintDropPrices, "heldPricedDropsByVenue").mockRejectedValueOnce(new Error("Read failed"));
+    expect(listed.equals(await picture(`venue=${BOHEMIA}`, "198.51.100.75", "no-store"))).toBe(true);
+
+    const poster = await picture("", "198.51.100.76");
+    lookupVenueDetail.mockResolvedValueOnce({ status: "unavailable" });
+    expect(poster.equals(await picture(`venue=${BOHEMIA}`, "198.51.100.77", "no-store"))).toBe(true);
   });
 });

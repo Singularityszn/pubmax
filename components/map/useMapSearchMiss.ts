@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 
 import { trackEvent } from "@/lib/analytics";
 
-export const NO_RESULTS_MESSAGE = "Nothing matching that. Try a pub name or an area.";
 export const UNREAD_SEARCH_SUBJECT = "every pub";
 const NO_RESULTS_ANNOUNCE_DELAY_MS = 300;
 
@@ -15,6 +14,7 @@ const NO_RESULTS_ANNOUNCE_DELAY_MS = 300;
  * read every pub list is not a miss: it says so, and analytics skips it.
  */
 export function useMapSearchMiss({
+  pints,
   showPanel,
   trimmed,
   deferredTrimmed,
@@ -23,6 +23,7 @@ export function useMapSearchMiss({
   hasResults,
   readFailed,
 }: {
+  pints: boolean;
   showPanel: boolean;
   trimmed: string;
   deferredTrimmed: string;
@@ -30,7 +31,7 @@ export function useMapSearchMiss({
   searchIndexLoading: boolean;
   hasResults: boolean;
   readFailed: boolean;
-}): { showEmptyLine: boolean; liveAnnouncement: string } {
+}) {
   const [announcedQuery, setAnnouncedQuery] = useState("");
   const lastAnnouncedQuery = useRef("");
   const showEmptyLine =
@@ -60,7 +61,8 @@ export function useMapSearchMiss({
     return () => window.clearTimeout(timer);
   }, [hasResults, miss, readFailed, showEmptyLine, trimmed.length]);
 
-  const message = readFailed ? `We couldn't check ${UNREAD_SEARCH_SUBJECT}.` : NO_RESULTS_MESSAGE;
+  const missText = pints ? "Nothing matching that. Try a pub, an area or a drink." : "Nothing matching that. Try a pub name or an area.";
+  const message = readFailed ? `We couldn't check ${UNREAD_SEARCH_SUBJECT}.` : missText;
   const liveAnnouncement = showEmptyLine && announcedQuery === miss ? message : "";
-  return { showEmptyLine, liveAnnouncement };
+  return { showEmptyLine, liveAnnouncement, message };
 }

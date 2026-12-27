@@ -4,12 +4,6 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 test.use({ serviceWorkers: "block" });
 
-const VIEWPORTS = [
-  { width: 320, height: 568 },
-  { width: 390, height: 844 },
-  { width: 430, height: 932 },
-] as const;
-
 test("city changes retain one map", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -66,29 +60,27 @@ async function denyLocation(page: Page) {
   return () => requests;
 }
 
-for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px first visit leaves location to the reader`, async ({ page }) => {
-    const requests = await denyLocation(page);
-    await page.addInitScript(() => {
-      localStorage.setItem("pubmax-tour-v1-done", "1");
-      localStorage.setItem("pubmax_onboarding_dismissed", "1");
-      sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    });
-    await page.setViewportSize(viewport);
-    await installDeterministicMapBasemap(page);
-    await page.goto("/map/manchester");
-    await expectMapLoadingFrameReleased(page);
-    const locate = await mobileMapShellControl(page, "nearMe");
-    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-    await expect(page.locator(".mapArrivalCard, .fairPintCard")).toHaveCount(0);
-    expect(requests()).toBe(0);
-
-    await locate.click();
-    await expect.poll(requests).toBe(1);
-    const problem = page.locator(".exploreMapDock").getByRole("alert");
-    await expect(problem).toBeVisible();
-    await problem.getByRole("button", { name: "Pick an area" }).click();
-    await expect(page.locator('.mobileSheetPortal[data-sheet-kind="choose-area"]')).toBeVisible();
+test("a first visit leaves location to the reader", async ({ page }) => {
+  const requests = await denyLocation(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("pubmax-tour-v1-done", "1");
+    localStorage.setItem("pubmax_onboarding_dismissed", "1");
+    sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
-}
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installDeterministicMapBasemap(page);
+  await page.goto("/map/manchester");
+  await expectMapLoadingFrameReleased(page);
+  const locate = await mobileMapShellControl(page, "nearMe");
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await expect(page.locator(".mapArrivalCard, .fairPintCard")).toHaveCount(0);
+  expect(requests()).toBe(0);
+
+  await locate.click();
+  await expect.poll(requests).toBe(1);
+  const problem = page.locator(".exploreMapDock").getByRole("alert");
+  await expect(problem).toBeVisible();
+  await problem.getByRole("button", { name: "Pick an area" }).click();
+  await expect(page.locator('.mobileSheetPortal[data-sheet-kind="choose-area"]')).toBeVisible();
+});

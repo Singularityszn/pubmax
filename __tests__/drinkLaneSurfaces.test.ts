@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import VenueDrinkPrices from "@/components/map/VenueDrinkPrices";
+import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
@@ -91,5 +92,24 @@ describe("VenueDrinkPrices", () => {
     // One row per drink, and no combined or averaged figure anywhere.
     expect(html.match(/£12\.00/g)).toHaveLength(1);
     expect(html.match(/£6\.20/g)).toHaveLength(1);
+  });
+});
+
+describe("VenuePriceSubmit", () => {
+  it("shows euros and euro quick-add chips for an Irish venue", () => {
+    const html = renderToStaticMarkup(
+      createElement(VenuePriceSubmit, {
+        venueId: "venue-ie-r3",
+        venueName: "The Crown",
+        communityPrices,
+        currency: "EUR",
+      }),
+    );
+    expect(html).toContain(
+      'aria-label="Price of a beer at The Crown, in euros"',
+    );
+    expect(html).toContain("€5.00");
+    expect(html).toContain("Up to €30 a drink");
+    expect(html).not.toContain("£");
   });
 });

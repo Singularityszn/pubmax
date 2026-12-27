@@ -301,7 +301,7 @@ export function AnswerCard({
           <Link<string>
             prefetch={false}
             href={venueTableRequestUrl(card.venueId, tablePartySize)}
-            aria-label={`Ask ${card.title} for a table`}
+            aria-label={`${TABLE_REQUEST_ACTION_LABEL} at ${card.title}`}
           >
             {TABLE_REQUEST_ACTION_LABEL}
           </Link>

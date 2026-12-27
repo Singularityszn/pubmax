@@ -2,8 +2,7 @@
 // filters whose evidence exists only after detail hydrates.
 
 import type { PintCapSignals } from "@/lib/comparableVenuePint";
-import { haversineKm } from "@/lib/haversine";
-import { readMapSearchView } from "@/lib/mapSearchView";
+import { inSearchArea, readMapSearchView } from "@/lib/mapSearchView";
 import { anyAccessibilityFilterActive } from "@/lib/venueAccessibility";
 import { filterVenues, initialFilters, type Filters, type Venue } from "@/lib/venues";
 
@@ -47,10 +46,7 @@ export function filterMapVenues(
   const search = readMapSearchView(filters.query);
   if (!search.nameText) return run("");
   const { area } = search;
-  if (area) {
-    return run("").filter((venue) =>
-      haversineKm([venue.longitude, venue.latitude], [area.centre.lng, area.centre.lat]) <= area.radiusKm);
-  }
+  if (area) return run("").filter((venue) => inSearchArea([venue.longitude, venue.latitude], area));
   const whole = run(search.text);
   if (search.nameText === search.text) return whole;
   const kept = new Set(whole.map((venue) => venue.id));

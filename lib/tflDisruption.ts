@@ -223,11 +223,10 @@ const KIND_RANK: Record<MaterialKind, number> = {
 };
 
 /**
- * The line statuses in a TfL body, or null when the body is not the list TfL
- * answers. A malformed body (an object, an error page parsed as JSON, a list
- * with nulls in it) makes the Tube notice quietly absent, never a crash.
+ * Return null for a non-array response. Keep only object rows so a null entry
+ * cannot hide a valid closure. Each caller must check the fields it uses.
  */
-function lineStatusesFromBody(body: unknown): RawLineStatus[] | null {
+export function lineStatusesFromBody(body: unknown): RawLineStatus[] | null {
   if (!Array.isArray(body)) return null;
   return body.filter(isRecord) as RawLineStatus[];
 }

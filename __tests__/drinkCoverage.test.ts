@@ -73,6 +73,12 @@ describe("public drink coverage", () => {
   it("never counts a demo menu as public coverage", () => {
     expect(listedDrinkCoverage(venues, updates.map((row) => ({ ...row, lane: "demo" })))).toMatchObject({ counts: { coffee: 0 } });
   });
+  it("counts a named pint only at the loaded pubs with a price for it", () => {
+    const other = venues[1]!.id;
+    const prices = new Map([[other, { venueId: other, category: "beer" as const, categoryLabel: "Guinness", priceGbp: 5, source: "listed-menu" as const }]]);
+    expect(mapDrinkCoverage(venues, "beer", prices, "ready").greyPubIds).toEqual([first.id]);
+    expect(mapDrinkCoverage(venues, "beer", null, "ready").greyPubIds).toEqual([other]);
+  });
   it("counts map prices only for loaded pubs, without treating a partial read as complete", () => {
     const result = mapDrinkCoverage(venues, "coffee", new Map([
       [first.id, { venueId: first.id, category: "coffee", categoryLabel: "Coffee", priceGbp: 3, source: "community" }],

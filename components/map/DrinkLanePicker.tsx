@@ -14,6 +14,7 @@ import TwentyBuysChip from "@/components/map/twentyBuys/TwentyBuysChip";
 import { GlassWater, X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
+import { findBrand } from "@/lib/drinkBrands";
 import { MAP_DRINK_PICKS, mapDrinkPickLane, type MapDrinkPick, type MapDrinkPickOption } from "@/lib/drinkLanes";
 import {
   drinkLensCoverageNote,
@@ -77,6 +78,7 @@ const HOME_PAGE_ORDERED_DRINK_LANES = [
  */
 export default function DrinkLanePicker({
   lane,
+  pintBrand,
   status = "ready",
   coverage,
   variant = "panel",
@@ -87,6 +89,7 @@ export default function DrinkLanePicker({
   onClose,
 }: {
   lane: MapDrinkPick;
+  pintBrand?: string;
   /** How complete the selected lane's cross-venue read was, for the note. */
   status?: CategoryPriceIndexStatus;
   coverage?: MapDrinkCoverage;
@@ -130,6 +133,7 @@ export default function DrinkLanePicker({
     };
   }, [wantsTaps, TapHandles]);
 
+  const pintLabel = lane === "beer" && pintBrand ? findBrand(pintBrand)?.brand.label : undefined;
   const active = HOME_PAGE_ORDERED_DRINK_LANES.find((option) => option.pick === lane);
   // A lane still loading, or one we could not read, must not be worded as a
   // settled map. The default pint lane has no cross-venue index to report on.
@@ -203,9 +207,9 @@ export default function DrinkLanePicker({
       ) : null}
       {twentyBuys && lane !== "tea" ? <TwentyBuysChip drink={mapDrinkPickLane(lane)} /> : null}
       <p className="drinkLanePickerNote">
-        {active?.isDefault
+        {active?.isDefault && !pintLabel
           ? "Pin colours follow the cheapest pint on record."
-          : `Pin colours follow ${active?.noun ?? "drink"} prices. Pubs without a price stay grey.`}
+          : `Pin colours follow ${pintLabel ?? active?.noun ?? "drink"} prices. Pubs without a price stay grey.`}
       </p>
       {coverage ? <DrinkCoverage category={lane} coverage={coverage} /> : null}
       {!coverage && note ? (

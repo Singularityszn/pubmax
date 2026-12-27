@@ -166,6 +166,7 @@ function buildBaseScratch(): string {
     join(ROOT, "data", "priced_index_excluded_venues.json"),
     join(scratchRoot, "data", "priced_index_excluded_venues.json"),
   );
+  cpSync(join(ROOT, "data", "pint_index_league.json"), join(scratchRoot, "data", "pint_index_league.json"));
   // The UK overview leaves out a closed pub's pint, so its check reads both closure lists.
   for (const file of ["venue_kind_corrections.json", "confirmed_pub_closures.json", "places_verification/closed_pubs.json"]) {
     cpSync(join(ROOT, "data", file), join(scratchRoot, "data", file));
@@ -309,12 +310,12 @@ function writeScratchFile(
 type DatasetResult = { id: string; ok: boolean; required: boolean };
 
 /**
- * Runs only the named dataset checks of the scratch copy, in this process. The
- * spawned smoke cases below keep the full run, its exit code and its summary.
+ * Runs only the named dataset checks of the scratch copy, in this process. One
+ * spawned case keeps the exit code. The validate-data step in CI is the clean full run.
  */
 async function validateInProcess(
   scriptsDir: string,
-  ids?: string[],
+  ids: string[],
 ): Promise<{ ok: boolean; stdout: string }> {
   const lines: string[] = [];
   const log = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
@@ -325,23 +326,16 @@ async function validateInProcess(
       validateDatasets: (ids?: string[]) => DatasetResult[];
     };
     const results = script.validateDatasets(ids);
-    if (ids) expect(results.map((result) => result.id)).toEqual(ids);
+    expect(results.map((result) => result.id)).toEqual(ids);
     return { ok: results.every((result) => result.ok || !result.required), stdout: lines.join("\n") };
   } finally {
     log.mockRestore();
   }
 }
 
-function runValidate(
-  scriptsDir: string,
-  env: Partial<NodeJS.ProcessEnv> = {},
-): { code: number; stdout: string } {
+function runValidate(scriptsDir: string): { code: number; stdout: string } {
   try {
-    const stdout = execFileSync("node", ["validate-data.mjs"], {
-      cwd: scriptsDir,
-      encoding: "utf8",
-      env: { ...process.env, ...env },
-    });
+    const stdout = execFileSync("node", ["validate-data.mjs"], { cwd: scriptsDir, encoding: "utf8" });
     return { code: 0, stdout };
   } catch (err) {
     const e = err as { status: number; stdout: string };
@@ -461,23 +455,13 @@ afterEach(() => {
 });
 
 describe("validate-data.mjs full run", () => {
-  it("passes a clean scratch tree with no drink_price_updates files present", () => {
-    const scriptsDir = setupScratch({});
-    const { code, stdout } = runValidate(scriptsDir);
-    expect(code).toBe(0);
-    expect(stdout).toContain("SKIP public/data/drink_price_updates/: no .json files present");
-    expect(stdout).toContain("PASS public/data/venues_slim.json");
-    expect(stdout).toContain("PASS data/generated/venue_details.jsonl");
-    expect(stdout).toContain("DATA VALIDATION PASSED");
-  });
-
-  it("still hard-fails with a one-line named error and no raw stack trace when a REQUIRED artifact is missing", async () => {
+  it("still hard-fails with a one-line named error and no raw stack trace when a REQUIRED artifact is missing", () => {
     const scriptsDir = setupScratch({});
     rmSync(join(scriptsDir, "..", "public", "data", "pint_prices_app_dataset.json"));
 
-    const { ok, stdout } = await validateInProcess(scriptsDir);
+    const { code, stdout } = runValidate(scriptsDir);
 
-    expect(ok).toBe(false);
+    expect(code).toBe(1);
     expect(stdout).toContain("FAIL public/data/pint_prices_app_dataset.json:");
     // No raw stack trace: a stack frame line looks like "    at ...".
     expect(stdout).not.toMatch(/^\s+at .+/m);
@@ -487,9 +471,7 @@ describe("validate-data.mjs full run", () => {
     // cursorreview.md F14: the missing optional heritage seed must degrade
     // only its own famous_venues_seed check, never skip or shadow validation
     // of any other artifact. late_food_evidence.json runs late in
-    // DATASET_RUNS, so a defect there is the strongest proof the run did not
-    // stop early: every dataset between the missing heritage seed and this
-    // one still had to execute for its own FAIL line to appear too.
+    // DATASET_RUNS, so its own FAIL line proves the run did not stop early.
     const scriptsDir = setupScratch({});
     rmSync(join(scriptsDir, "..", "data", "famous_venues"), { recursive: true, force: true });
     const snapshotPath = join(scriptsDir, "..", "public", "data", "late_food_evidence.json");
@@ -497,7 +479,9 @@ describe("validate-data.mjs full run", () => {
     snapshot.snapshotId = "";
     writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
 
-    const { ok, stdout } = await validateInProcess(scriptsDir);
+    const { ok, stdout } = await validateInProcess(scriptsDir, [
+      "venues_slim", "venue_details", "late_food_evidence",
+    ]);
 
     expect(ok).toBe(false);
     expect(stdout).toContain("WARN famous_venues_seed:");
@@ -510,7 +494,13 @@ describe("validate-data.mjs full run", () => {
 });
 
 describe("validate-data.mjs drink-price-update extension", () => {
-  it("validates an official-publisher Pint Index source without relying on empty coverage", async () => {
+  it("skips the check when no drink-price-update file is present", async () => {
+    const { ok, stdout } = await validateInProcess(setupScratch({}), DRINK_UPDATES);
+    expect(ok).toBe(true);
+    expect(stdout).toContain("SKIP public/data/drink_price_updates/: no .json files present");
+  });
+
+  it("validates an official-publisher Pint Index source and refuses a league file it did not produce", async () => {
     const scriptsDir = setupScratch({});
     const snapshotPath = join(scriptsDir, "..", "public", "data", "pint_index_snapshot.json");
     const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
@@ -538,6 +528,14 @@ describe("validate-data.mjs drink-price-update extension", () => {
       sourceId: "official-pub-1",
     }];
     writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
+    const stale = await validateInProcess(scriptsDir, ["pint_index_snapshot"]);
+    expect(stale.ok).toBe(false);
+    expect(stale.stdout).toContain("data/pint_index_league.json does not match this snapshot");
+
+    writeScratchFile(join(scriptsDir, "..", "data", "pint_index_league.json"), JSON.stringify({
+      snapshotId: snapshot.snapshotId,
+      rows: [{ slug: "hackney", name: "Hackney", averageGbp: 6 }],
+    }), "utf8");
     const { ok, stdout } = await validateInProcess(scriptsDir, ["pint_index_snapshot"]);
     expect(ok).toBe(true);
     expect(stdout).toContain("PASS public/data/pint_index_snapshot.json: 1 public observations");

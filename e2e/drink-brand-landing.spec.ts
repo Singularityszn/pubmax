@@ -137,7 +137,7 @@ test.describe("Guinness landing cross-surface journey", () => {
     const filtersSheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]:visible');
     await expect(filtersSheet).toBeVisible();
     await expect(
-      filtersSheet.locator('select[aria-label="Favourite pint or beer brand"]'),
+      filtersSheet.getByRole("combobox", { name: "Compare a pint" }),
     ).toHaveValue(BRAND_SLUG);
     await filtersSheet.locator(".surfaceNavHome").click();
     await expect(filtersSheet).toHaveCount(0);
@@ -164,6 +164,8 @@ test.describe("Guinness landing cross-surface journey", () => {
       .getByRole("textbox", { name: "What did it cost?" });
     await expect(price).toBeInViewport();
     await expect(price).toBeEditable();
+    await expect(price).toHaveValue("");
+    await expect(mobileVenueSheet(page).getByRole("textbox", { name: "Drink", exact: true })).toHaveValue(BRAND);
     await expect(page).toHaveURL((url) =>
       url.pathname === "/map" &&
       url.searchParams.get("sel") === namedVenueId &&

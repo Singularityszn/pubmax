@@ -151,6 +151,15 @@ describe("invite share image privacy", () => {
 });
 
 describe("invite link metadata privacy", () => {
+  it("retires the pub, time and cover when the host calls off the night", async () => {
+    store.state.mockResolvedValue({ ok: true, plan: { ...plan, plan: { ...plan.plan, status: "abandoned" } } });
+    const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
+    expect(metadata.title).toBe("This plan was cancelled");
+    expect(await imageText()).toContain("This plan was cancelled");
+    expect(reads.venue).not.toHaveBeenCalled();
+    expect(covers.read).not.toHaveBeenCalled();
+  });
+
   it("uses the image facts in Open Graph and Twitter metadata", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {

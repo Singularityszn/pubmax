@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import PendingLink from "@/components/nav/PendingLink";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { formatPence } from "@/lib/formatGbp";
+import { comparisonBeerName } from "@/lib/beers";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import {
   comparisonDrinkKey, comparisonEvidenceEligible, PUB_COMPARISON_MAX_QUANTITY,
@@ -62,6 +63,7 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
           </option>
         ))}
       </select>
+      <ChevronDown aria-hidden="true" size={16} />
     </label> : null}
     <ul>{pubs.map((venue) => (
       <li key={venue.id}>
@@ -114,38 +116,48 @@ function PintResults({ venueId, name, quantity }: { venueId: string; name: strin
   </SampleSkeleton>;
 }
 
-function ListedPints({ venueId }: { venueId: string }) {
+type PintChoice = { venueId: string; preferred?: string };
+
+function pintKey(drinkLabel: string) {
+  return comparisonDrinkKey({ category: "beer", serving: "pint", drinkLabel });
+}
+
+function ListedPints({ venueId, preferred }: PintChoice) {
   const { catalogue, error, retry } = usePubComparisonCatalogue(venueId);
   if (error) return <div role="alert"><p>{error}</p>
     <Button type="button" variant="secondary" onClick={retry}>Try again</Button>
   </div>;
   if (!catalogue) return <p role="status">Checking the drinks list…</p>;
   const names = catalogue.drinks.filter(({ category, serving, drinkLabel, key }) =>
-    key === comparisonDrinkKey({ category: "beer", serving: "pint", drinkLabel })
+    key === pintKey(drinkLabel)
     && listedBeerPintRow({ category, servingSize: serving, drinkLabel })).map((row) => row.drinkLabel);
   const pub = catalogue.venues[0];
   if (!pub || !names.length) return <p role="status">{catalogue.coverage === "partial"
     ? "Some prices could not be checked." : "No named pints listed here yet."}</p>;
-  return <BeerChoices venueId={pub.id} names={names} />;
+  return <BeerChoices venueId={pub.id} names={names} preferred={preferred} />;
 }
 
-function BeerChoices({ venueId, names }: { venueId: string; names: string[] }) {
+function BeerChoices({ venueId, names, preferred }: PintChoice & { names: string[] }) {
   const [quantity, setQuantity] = useState(1);
-  const [name, setName] = useState("");
-  const selected = names.includes(name) ? name : "";
+  const [choice, setChoice] = useState<string | null>(null);
+  const options = new Map(names.map((name) => [pintKey(name), name]));
+  const name = choice ?? (preferred && options.get(pintKey(preferred)));
+  const selected = name && names.includes(name) ? name : "";
   return (
     <>
       <div className="nearbyPints__choices">
         <label>Beer
-          <select value={selected} onChange={(event) => setName(event.target.value)}>
+          <select value={selected} onChange={(event) => setChoice(event.target.value)}>
             <option value="">Choose a beer</option>
-            {names.map((label) => <option key={label} value={label}>{label}</option>)}
+            {Array.from(options, ([key, label]) => <option key={key} value={label}>{comparisonBeerName(label)}</option>)}
           </select>
+          <ChevronDown aria-hidden="true" size={16} />
         </label>
         <label>Pints
           <select value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}>
             {Array.from({ length: PUB_COMPARISON_MAX_QUANTITY }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
           </select>
+          <ChevronDown aria-hidden="true" size={16} />
         </label>
       </div>
       {selected ? <PintResults key={selected} venueId={venueId} name={selected} quantity={quantity} /> : null}
@@ -153,11 +165,13 @@ function BeerChoices({ venueId, names }: { venueId: string; names: string[] }) {
   );
 }
 
-export default function NearbyPints({ venueId, rows }: { venueId: string; rows: PubPintRow[] | null }) {
+export default function NearbyPints({ venueId, rows, preferred }: PintChoice & { rows: PubPintRow[] | null }) {
   const [visited, setVisited] = useState(false);
   const choices = rows?.filter((row) => row.receipt.publisher && namedComparisonDrinkKey(row.name)
     && listedBeerPintRow({ category: "beer", servingSize: "pint", drinkLabel: row.name }));
-  if (choices?.length === 0) return null;
+  if (!preferred && choices?.length === 0) return null;
+  // A named price can come from a menu update outside the pin's local rows.
+  const hasSelection = !preferred || choices?.some((row) => pintKey(row.name) === pintKey(preferred));
   return <details className="nearbyPints" onToggle={(event) => {
     if (event.currentTarget.open && !visited) {
       setVisited(true);
@@ -166,7 +180,9 @@ export default function NearbyPints({ venueId, rows }: { venueId: string; rows: 
   }}>
     <summary><ArrowLeftRight size={18} aria-hidden="true" />Compare nearby pints</summary>
     {visited ? <section aria-label="Nearby pint comparison">
-      {choices ? <BeerChoices venueId={venueId} names={choices.map((row) => row.name)} /> : <ListedPints venueId={venueId} />}
+      {choices && hasSelection
+        ? <BeerChoices venueId={venueId} preferred={preferred} names={choices.map((row) => row.name)} />
+        : <ListedPints venueId={venueId} preferred={preferred} />}
     </section> : null}
   </details>;
 }

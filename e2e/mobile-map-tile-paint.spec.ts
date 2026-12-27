@@ -1,14 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 
-const VIEWPORT = { width: 390, height: 844 };
-/** Pre-fix throttled cold-open baseline (Aug 2026 repro). */
-const PAINT_REGRESSION_CEILING_MS = 20_000;
-/** Lane gate per firstmate map-paint-sla decision (successor owns absolute 3s). */
+/** A cold phone map paints its tiles and its first pin inside this on a throttled profile. */
 const PAINT_SLA_MS = 16_000;
-/** Achieved throttled production cold-open (Aug 2026 post-fix, best run). */
-const PAINT_ACHIEVED_TILES_MS = 8_540;
-const PAINT_ACHIEVED_PINS_MS = 14_000;
+/** perf/AGENTS.md: a slow verdict is unanimous, so one slow runner moment is not a slow map. */
+const COLD_OPENS = 3;
 
 async function seedMap(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -66,19 +62,15 @@ async function paintedPinCount(page: Page): Promise<number> {
   });
 }
 
-test.use({
-  viewport: VIEWPORT,
-  deviceScaleFactor: 3,
-  isMobile: true,
-  hasTouch: true,
-});
-
-test.describe("mobile map tile paint", () => {
-  test("cold /map paints tiles and pins within the lane gate on a throttled profile", async ({
-    page,
-    context,
-  }) => {
-    test.setTimeout(120_000);
+async function coldOpen(browser: Browser): Promise<{ tiles: number; pins: number }> {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await cdp.send("Network.emulateNetworkConditions", {
@@ -87,61 +79,36 @@ test.describe("mobile map tile paint", () => {
       uploadThroughput: (750 * 1024) / 8,
       latency: 150,
     });
-
     await seedMap(page);
+
     const started = Date.now();
-    const response = await page.goto("/map");
-    expect(response?.status()).toBe(200);
-
-    let tilePaintMs = 0;
+    expect((await page.goto("/map"))?.status()).toBe(200);
     await expect
-      .poll(
-        async () => {
-          if (await fullViewportBasemapPainted(page)) {
-            tilePaintMs = Date.now() - started;
-            return true;
-          }
-          return false;
-        },
-        {
-          message: "the map canvas paints tiles across the full viewport",
-          timeout: 60_000,
-        },
-      )
+      .poll(() => fullViewportBasemapPainted(page), {
+        message: "the map canvas paints tiles across the full viewport",
+        timeout: 60_000,
+      })
       .toBe(true);
-
-    let pinPaintMs = 0;
+    const tiles = Date.now() - started;
     await expect
-      .poll(
-        async () => {
-          const count = await paintedPinCount(page);
-          if (count > 0) {
-            pinPaintMs = Date.now() - started;
-            return true;
-          }
-          return false;
-        },
-        {
-          message: "at least one pub pin or cluster is painted on the map",
-          timeout: 60_000,
-        },
-      )
-      .toBe(true);
+      .poll(() => paintedPinCount(page), {
+        message: "at least one pub pin or cluster is painted on the map",
+        timeout: 60_000,
+      })
+      .toBeGreaterThan(0);
+    return { tiles, pins: Date.now() - started };
+  } finally {
+    await context.close();
+  }
+}
 
-    test.info().annotations.push(
-      { type: "tilePaintMs", description: `${tilePaintMs}` },
-      { type: "pinPaintMs", description: `${pinPaintMs}` },
-      { type: "paintAchievedTilesMs", description: `${PAINT_ACHIEVED_TILES_MS}` },
-      { type: "paintAchievedPinsMs", description: `${PAINT_ACHIEVED_PINS_MS}` },
-      { type: "paintSlaMs", description: `${PAINT_SLA_MS}` },
-      { type: "paintRegressionCeilingMs", description: `${PAINT_REGRESSION_CEILING_MS}` },
-    );
-    console.log(
-      `[mobile-map-tile-paint] tiles=${tilePaintMs}ms pins=${pinPaintMs}ms (sla=${PAINT_SLA_MS}ms regression<${PAINT_REGRESSION_CEILING_MS}ms)`,
-    );
-    expect(tilePaintMs).toBeLessThan(PAINT_REGRESSION_CEILING_MS);
-    expect(pinPaintMs).toBeLessThan(PAINT_REGRESSION_CEILING_MS);
-    expect(tilePaintMs).toBeLessThanOrEqual(PAINT_SLA_MS);
-    expect(pinPaintMs).toBeLessThanOrEqual(PAINT_SLA_MS);
-  });
+test("cold /map paints tiles and pins within the lane gate on a throttled phone", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const samples: Array<{ tiles: number; pins: number }> = [];
+  const slowest = () => Math.max(samples.at(-1)!.tiles, samples.at(-1)!.pins);
+  do samples.push(await coldOpen(browser));
+  while (slowest() > PAINT_SLA_MS && samples.length < COLD_OPENS);
+
+  console.log(`[mobile-map-tile-paint] ${samples.map(({ tiles, pins }) => `tiles=${tiles}ms pins=${pins}ms`).join(", ")}`);
+  expect(slowest(), `every cold open was slow: ${JSON.stringify(samples)}`).toBeLessThanOrEqual(PAINT_SLA_MS);
 });

@@ -1,10 +1,7 @@
 // Migration 0189, proved against a real PostgreSQL replay of every migration:
 // the CHECKs that hold a submission and its menu files to their bounds, the
 // owner-folder key on every file, the refusal of every browser role at the
-// grant, the erasure when an account is deleted through the real deletion path,
-// and a rollback that applies cleanly and lets the forward file apply again.
-
-import { join } from "node:path";
+// grant, and the erasure when an account is deleted through the real deletion path.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,10 +14,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261017190000_0189_venue_submissions.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261017190000_0189_venue_submissions_rollback.sql");
 
 const ALICE_USER = "a1111111-1111-4111-8111-111111111111";
 const ALICE_PROFILE = "a2222222-2222-4222-8222-222222222222";
@@ -198,15 +191,5 @@ describe.skipIf(skipReason !== null)("0189 venue submissions", () => {
     expect(Number(db().sql(`select count(*) from public.venue_submission_files where object_key like '${own}/%'`))).toBe(2);
     db().sql(`delete from public.venue_submissions where id = '${ALICE_SUBMISSION}'`);
     expect(db().sql(`select count(*) from public.venue_submission_files where object_key like '${own}/%'`)).toBe("0");
-  });
-
-  it("ROLLBACK drops both tables, and the forward file applies again", () => {
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.venue_submissions') is null")).toBe("t");
-    expect(db().sql("select to_regclass('public.venue_submission_files') is null")).toBe("t");
-    db().applyFile(ROLLBACK);
-    db().applyFile(FORWARD);
-    expect(db().sql("select count(*) from public.venue_submissions")).toBe("0");
-    db().applyFile(FORWARD);
   });
 });

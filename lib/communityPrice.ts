@@ -25,7 +25,7 @@ import {
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
 import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import type { Venue } from "@/lib/venues";
@@ -85,6 +85,8 @@ export type CommunityPriceMapCandidate = {
   corroborations: number;
   /** Set when nothing here is corroborated and this is the newest report of an account. */
   accountVerified?: true;
+  /** Set when this is the price the pub sent and a moderator approved. */
+  fromPub?: true;
 };
 
 /** One community-submitted price observation, as stored and as returned. */
@@ -106,6 +108,8 @@ export type CommunityPrice = {
   source: "community";
   /** Set by the server only when this observation belongs to an account. */
   accountVerified?: true;
+  /** Set by the server only for the price the pub sent and a moderator approved. */
+  fromPub?: true;
   /** Set only on the client's optimistic entry until the server answers for it. */
   pending?: true;
   /** On a pending entry: the confirmed row it covers, which the map keeps reading. */
@@ -148,12 +152,12 @@ export function submitCategoryLabel(category: DrinkCategory): string {
 }
 
 /** Parse a number from a JSON body or a form field; null when not a number. */
-function readNumber(value: unknown): number | null {
+function readNumber(value: unknown, currency: PriceCurrency): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string") {
-    // Tolerate what a phone keypad produces: "£4.20", " 4.20", "4,20".
-    const cleaned = value.replace(/[£\s]/g, "").replace(",", ".");
-    if (cleaned === "") return null;
+    const text = value.trim().replace(",", ".");
+    const cleaned = text.startsWith(currencySymbol(currency)) ? text.slice(1).trimStart() : text;
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) return null;
     const parsed = Number(cleaned);
     return Number.isFinite(parsed) ? parsed : null;
   }
@@ -209,24 +213,28 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
     return { ok: false, error: "Pick what you're drinking." };
   }
 
-  const parsed = readNumber(raw.priceGbp);
+  const currency = currencyForVenueId(venueId);
+  const parsed = readNumber(raw.priceGbp, currency);
   if (parsed === null) {
+    if (typeof raw.priceGbp === "string" && /[€£]/.test(raw.priceGbp)) {
+      return { ok: false, error: "Use this pub’s currency, like " + formatMoney(4.2, currency) + "." };
+    }
     return { ok: false, error: "Type tonight's price, like 4.20." };
   }
   if (parsed < COMMUNITY_PRICE_MIN_GBP) {
-    // A sub-£1 entry is almost always a dropped digit (£4.50 typed as £0.45),
+    // A sub-unit entry is almost always a dropped digit (4.50 typed as 0.45),
     // so offer the ×10 reading back when it lands inside the envelope.
     const likely = roundToPennies(parsed * 10);
     const hint =
       likely >= COMMUNITY_PRICE_MIN_GBP && likely <= COMMUNITY_PRICE_MAX_GBP
-        ? ` Did you mean ${formatGbp(likely)}?`
+        ? ` Did you mean ${formatMoney(likely, currency)}?`
         : "";
-    return { ok: false, error: `Under £${COMMUNITY_PRICE_MIN_GBP} isn't a pub price.${hint}` };
+    return { ok: false, error: `Under ${formatMoney(COMMUNITY_PRICE_MIN_GBP, currency).replace(".00", "")} isn't a pub price.${hint}` };
   }
   if (parsed > COMMUNITY_PRICE_MAX_GBP) {
     return {
       ok: false,
-      error: `£${COMMUNITY_PRICE_MAX_GBP} is our ceiling for one drink. Double-check that one?`,
+      error: `${formatMoney(COMMUNITY_PRICE_MAX_GBP, currency).replace(".00", "")} is our ceiling for one drink. Double-check that one?`,
     };
   }
 
@@ -332,7 +340,8 @@ export function submitterBucket(actor: string | null): string {
  * How many INDEPENDENT submitters back `reference`, counting whoever logged it.
  * Only rows for the same drink category that agree within the shared tolerance
  * count; a contributor who reported a different figure is not corroborating this
- * one, it is contradicting it.
+ * one, it is contradicting it. The pub is not an independent drinker, so its own
+ * report backs no drinker's and no drinker's backs it.
  */
 export function countCorroborations(
   rows: readonly CommunityPriceAgreementRow[],
@@ -340,7 +349,7 @@ export function countCorroborations(
 ): number {
   const submitters = new Set<string>();
   for (const row of rows) {
-    if (row.drinkCategory !== reference.drinkCategory) continue;
+    if (row.drinkCategory !== reference.drinkCategory || isPubActor(row.actor) !== isPubActor(reference.actor)) continue;
     if (!agreesWithinTolerance(reference.priceGbp, row.priceGbp)) continue;
     submitters.add(submitterBucket(row.actor));
   }
@@ -365,12 +374,13 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   now: number = Date.now(),
 ): { row: T; corroborations: number } | null {
   const counts = new Map<T, number>();
-  const categories = new Map<CommunityPriceAgreementRow["drinkCategory"], T[]>();
+  const categories = new Map<string, T[]>();
   for (const row of rows) {
     if (!Number.isFinite(row.priceGbp)) continue;
-    const category = categories.get(row.drinkCategory) ?? [];
+    const key = `${row.drinkCategory}${isPubActor(row.actor) ? ":pub" : ""}`;
+    const category = categories.get(key) ?? [];
     category.push(row);
-    categories.set(row.drinkCategory, category);
+    categories.set(key, category);
   }
   for (const category of categories.values()) {
     category.sort((a, b) => pennies(a.priceGbp) - pennies(b.priceGbp));
@@ -410,14 +420,34 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   return best ? { row: best, corroborations: bestCount } : null;
 }
 
+const PUB_ACTOR_PREFIX = "pub:";
+
+/** The submitter of a pub's own approved price. Only lib/savePubPint.server.ts writes one. */
+export function pubActor(venueId: string): string {
+  return `${PUB_ACTOR_PREFIX}${venueId}`;
+}
+
+export function isPubActor(actor: string | null): boolean {
+  return actor?.startsWith(PUB_ACTOR_PREFIX) ?? false;
+}
+
 /**
- * A corroborated community price drives the map, whatever its age.
+ * A corroborated community price drives the map, whatever its age. So does the
+ * price a pub sent, because a moderator approved it (ADR 0010).
  * `mapPintOf` also admits an account report for a venue with no recorded price.
  */
 export function drivesMap(
-  price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
+  price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "fromPub">,
 ): boolean {
-  return isCorroborated(price);
+  return price.fromPub === true || isCorroborated(price);
+}
+
+/** The two marks a price can carry, copied from a row or an API payload that may hold neither. */
+export function priceMarks(price: { accountVerified?: unknown; fromPub?: unknown }): Pick<CommunityPrice, "accountVerified" | "fromPub"> {
+  return {
+    ...(price.accountVerified === true ? { accountVerified: true } : {}),
+    ...(price.fromPub === true ? { fromPub: true } : {}),
+  };
 }
 
 /**
@@ -438,7 +468,7 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
     submittedAt: candidate.submittedAt,
     source: "community",
     corroborations: candidate.corroborations,
-    ...(candidate.accountVerified ? { accountVerified: true as const } : {}),
+    ...priceMarks(candidate),
   };
 }
 
@@ -514,7 +544,7 @@ export function mapPintOf(
  * three fields the gate reads, so a sheet row and a full record can both ask it.
  */
 function mapCandidateDrivesMap(
-  price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "mapCandidate">,
+  price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "mapCandidate" | "fromPub">,
 ): boolean {
   return drivesMap(price.mapCandidate ?? price);
 }
@@ -619,7 +649,7 @@ export function priceBucket(price: number | null, area?: PriceBandArea): number 
 export function marksMapProvisionally(
   price: Pick<
     CommunityPrice,
-    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending"
+    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending" | "fromPub"
   >,
   replacesEstimate: () => boolean = () => false,
 ): boolean {

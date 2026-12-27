@@ -102,7 +102,7 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
   const fallbackVenueId = canonicalStops.at(-1)?.venueId ?? null;
   const [{ pints, lastTrain, pintUnread }, venues] = await Promise.all([
     resolveFinalPint(completion.finalPintDropId, completion.terminalVenueId, fallbackVenueId, venueNames),
-    loadInviteStops(canonicalStops),
+    loadInviteStops(canonicalStops, state.context),
   ]);
 
   const view = composeRecapFromCompletion({

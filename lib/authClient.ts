@@ -65,6 +65,11 @@ export function nativeSessionInstallationPending(session: Session | null): boole
   return !!session && !!nativeInstallation && sameNativeTokens(session, nativeInstallation.session);
 }
 
+/** True while a native sign-in, a password reset or a lost-session recovery installs its session. */
+export function sessionInstallationInFlight(): boolean {
+  return nativeInstallation !== null || recoveryInstallation !== null;
+}
+
 export function discardCancelledNativeSessionInstallation(): void {
   const pending = nativeInstallation;
   if (!pending || pending.current() || pending.auth !== cached?.auth || !canonicalStorage) return;

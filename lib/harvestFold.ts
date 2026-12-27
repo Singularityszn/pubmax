@@ -440,7 +440,7 @@ export function canonicalOsmId(value: string): string | null {
     if (id === "0") return null;
     return `${kind.toLowerCase()}/${id}`;
   }
-  const venue = raw.match(/^(?:venue-uk-|venue-osm-)?([nwr])(\d+)$/i);
+  const venue = raw.match(/^(?:venue-(?:uk|ie)-|venue-osm-)?([nwr])(\d+)$/i);
   if (venue) {
     const [, letter = "", digits = ""] = venue;
     const kind = letter.toLowerCase();

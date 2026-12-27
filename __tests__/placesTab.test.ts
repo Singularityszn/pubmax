@@ -1,19 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
-import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
 import {
-  PLACES_KICKER,
   PLACES_PATH,
-  PLACES_PRICES_COMING_PILL,
-  PLACES_PRICES_LISTED_PILL,
-  PLACES_SET_CITY_LABEL,
-  PLACES_TITLE,
-  PLACES_UK_TITLE,
-  PLACES_WAITLIST_LABEL,
   filterPlacesCityRows,
   placesCityRows,
   placesShouldSearchTowns,
@@ -35,12 +24,6 @@ vi.mock("@/components/nav/SiteNavMore", () => ({
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 
 type WindowLike = { localStorage: Storage };
-
-function installWindow(): void {
-  (globalThis as { window?: WindowLike }).window = {
-    localStorage: memoryStorage(),
-  };
-}
 
 function clearWindow(): void {
   delete (globalThis as { window?: WindowLike }).window;
@@ -111,65 +94,4 @@ describe("Places is the one indexable city list", () => {
     expect(metadata.alternates?.canonical).toBe(PLACES_PATH);
   });
 
-});
-
-// ---------------------------------------------------------------------------
-// Rendered surface
-// ---------------------------------------------------------------------------
-
-describe("Places screen", () => {
-  beforeEach(() => {
-    installWindow();
-  });
-
-  it("renders the kicker above the heading, and one primary action per screen", async () => {
-    const { default: PlacesClient } = await import("@/app/places/PlacesClient");
-
-    const list = renderToStaticMarkup(createElement(PlacesClient, { cityId: null }));
-    // The Screen primitive paints the kicker, then the heading, then the ONE
-    // primary. Order is the assertion, because that order is the contract.
-    const kickerAt = list.indexOf(`class="kicker"`);
-    const titleAt = list.indexOf("screenTitle");
-    const primaryAt = list.indexOf("data-primary-action");
-    expect(kickerAt).toBeGreaterThan(-1);
-    expect(titleAt).toBeGreaterThan(kickerAt);
-    expect(primaryAt).toBeGreaterThan(titleAt);
-    expect(list).toContain(PLACES_KICKER);
-    expect(list).toContain(PLACES_TITLE);
-    // Exactly one painted action per screen, counted the way coreUiAudit does.
-    expect(list.match(/data-primary-action/g)?.length).toBe(1);
-    // London keeps the first door and the city request sits
-    // beside that door. No city search field, no one-row city list, and no
-    // other city named. This does not claim that other cities have no prices.
-    expect(list).toContain("London first.");
-    expect(list).toContain("Price coverage varies by place.");
-    expect(list).not.toContain("the one city with listed pint prices");
-    expect(list).not.toContain("without prices yet");
-    expect(list).toMatch(/href="\/places\?city=london"[^>]*>Open London<\/a>/);
-    expect(list).not.toContain("Manchester");
-    expect(list).not.toContain(PLACES_PRICES_COMING_PILL);
-    expect(list).not.toContain(PLACES_PRICES_LISTED_PILL);
-    expect(list).not.toContain("Find a city");
-    expect(list).toMatch(/class="screenSecondary"><a[^>]*href="mailto:hello@pubmaxxing.com\?subject=City%20request"/);
-    expect(list).toContain(PLACES_WAITLIST_LABEL);
-    expect(list).toContain(PLACES_UK_TITLE);
-    expect(list).toContain("mailto:hello@pubmaxxing.com?subject=City%20request");
-
-    // A city guide's "Places" crumb lands here, so the list links every guide
-    // that exists, under its own heading and without a second painted action.
-    const withGuides = renderToStaticMarkup(createElement(PlacesClient, {
-      cityId: null,
-      cityGuides: [{ href: cityLandingRoute("manchester"), name: "Manchester", pricedPubs: 52 }],
-    }));
-    expect(withGuides).toMatch(/href="\/places\/manchester"[^>]*>[\s\S]*Manchester[\s\S]*52 pubs with listed pint prices/);
-    expect(withGuides.match(/data-primary-action/g)?.length).toBe(1);
-
-    const panel = renderToStaticMarkup(
-      createElement(PlacesClient, { cityId: "manchester" as const }),
-    );
-    expect(panel).toContain(PLACES_SET_CITY_LABEL);
-    expect(panel.match(/data-primary-action/g)?.length).toBe(1);
-    expect(panel).toContain("Price coverage varies by place.");
-    expect(panel).toContain("Where to drink in Manchester");
-  });
 });

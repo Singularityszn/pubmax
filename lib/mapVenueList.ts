@@ -2,7 +2,7 @@ import { drinkNounInSentence } from "@/lib/drinkBrands";
 import type { MapListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { pintCapQualification, type PintCapQualification } from "@/lib/pintCapMatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { formatGbp, formatPence } from "@/lib/formatGbp";
+import { formatGbp, formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
@@ -24,7 +24,7 @@ import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import { CITY_PUBS_REACH_KM } from "@/lib/mapPriceAreas";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
@@ -101,6 +101,22 @@ export type UkBasePubListRow = {
   distanceKm?: number;
   pub: UkBasePub;
 };
+
+export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
+  return rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
+}
+
+/** Compare in one currency. A pound limit never qualifies a euro price. */
+export function basePintSearchRows(rows: readonly UkBasePubListRow[], maxPence: number | null) {
+  const euros = onlyEuroPubs(rows);
+  if (euros && maxPence !== null) return [];
+  return rows.flatMap((row) => {
+    if (!euros && row.rankGbp == null) return [];
+    const amount = basePubPint(row.pub)?.[0];
+    if (amount == null || !isPublicRankablePub(row.pub) || (maxPence !== null && amount > maxPence)) return [];
+    return [{ row, amount }];
+  }).sort((a, b) => a.amount - b.amount).slice(0, 6).map(({ row }) => row);
+}
 
 export type UkBasePubListModel = {
   rows: UkBasePubListRow[];
@@ -402,7 +418,7 @@ function sortMapVenueListRowsCheapest(
  * with it.
  */
 function figureRank(row: LogNearbyCandidate): number {
-  return row.priceLabel.includes("£") ? 0 : 1;
+  return row.priceLabel.includes("£") || row.priceLabel.includes("€") ? 0 : 1;
 }
 
 /** The cheapest order between two priced entries: price, then name, then id. */
@@ -462,8 +478,8 @@ export function buildUkBasePubListModel(
     return {
       id: pub.id,
       name: pub.name,
-      priceLabel: pint ? formatPence(pint[0]) : pub.mapEstimateLabel ?? `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
-      rankGbp: pint ? pint[0] / 100 : null,
+      priceLabel: pint ? formatMoneyPence(pint[0], pub.currency ?? "GBP") : pub.mapEstimateLabel ?? `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
+      rankGbp: pint ? poundFigureFor(pub.id, pint[0] / 100) : null,
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,
     };

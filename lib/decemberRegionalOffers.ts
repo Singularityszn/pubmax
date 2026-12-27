@@ -257,7 +257,7 @@ export const decemberRegionalOffers: PubOffer[] = [
     title: "£5 pints",
     terms: "All pints until 7pm on regular opening days. The bar usually opens at 4pm.",
     windows: [
-      { days: [2, 3, 4, 5, 6], start: "16:00", end: "19:00" },
+      { pintDeal: true, days: [2, 3, 4, 5, 6], start: "16:00", end: "19:00" },
       {
         days: [5, 6],
         start: "16:00",

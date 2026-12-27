@@ -1,5 +1,5 @@
 // Build runtime files and the freshness stamp from committed observations only. No network or new observation dates.
-import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { canonicalOsmId } from "../lib/harvestFold.ts";
@@ -7,21 +7,32 @@ import { unambiguousPlacesRecords } from "../lib/placesIdentity.ts";
 import { isHarvestableOperatorUrl } from "../lib/harvest/sourcePolicy.ts";
 import { PLACES_ENRICHMENT_STAMP, placesEnrichmentStamp, readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 
-async function removeIfPresent(file) {
+function removeIfPresent(file) {
   try {
-    await unlink(file);
+    unlinkSync(file);
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
 }
 
-async function writeAtomic(file, content) {
+function writeAtomic(file, content) {
+  const bytes = Buffer.from(content);
+  const current = lstatSync(file, { throwIfNoEntry: false });
+  if (current?.isFile() && current.size === bytes.length) {
+    try {
+      if (readFileSync(file).equals(bytes)) return;
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+    }
+  }
+
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, content, { flag: "wx" });
-    await rename(temporary, file);
-  } finally {
-    await removeIfPresent(temporary);
+    writeFileSync(temporary, bytes, { flag: "wx" });
+    renameSync(temporary, file);
+  } catch (error) {
+    removeIfPresent(temporary);
+    throw error;
   }
 }
 
@@ -35,7 +46,7 @@ for (const row of records) {
     throw new Error("Invalid Places enrichment identity");
   }
 }
-const rejected = JSON.parse(await readFile(new URL("../data/places_identity_rejections.json", import.meta.url), "utf8"));
+const rejected = JSON.parse(readFileSync(new URL("../data/places_identity_rejections.json", import.meta.url), "utf8"));
 if (rejected.version !== 1 || !Array.isArray(rejected.rows) || rejected.rows.some((row) =>
   typeof row?.venueId !== "string" || !canonicalOsmId(row.venueId) || typeof row.googlePlaceId !== "string" || !/^[A-Za-z0-9_-]{10,}$/.test(row.googlePlaceId) || typeof row.reason !== "string" || !row.reason.trim())) {
   throw new Error("Invalid Places identity rejection");
@@ -60,7 +71,7 @@ for (const row of safeRecords) {
   grouped.set(key, existing);
 }
 const directory = path.join(root, "data/generated/places_enrichment");
-await mkdir(directory, { recursive: true });
+mkdirSync(directory, { recursive: true });
 for (const [key, rows] of grouped) {
   for (const row of rows) {
     const website = row.websiteUri;
@@ -69,11 +80,11 @@ for (const [key, rows] of grouped) {
     }
   }
   const file = path.join(directory, `${key.replace("/", "-")}.json`);
-  await writeAtomic(file, `${JSON.stringify(rows)}\n`);
+  writeAtomic(file, `${JSON.stringify(rows)}\n`);
 }
-for (const name of await readdir(directory)) {
-  if (/^(node|way|relation)-\d+\.json$/.test(name) && !grouped.has(name.slice(0, -5).replace("-", "/"))) await removeIfPresent(path.join(directory, name));
+for (const name of readdirSync(directory)) {
+  if (/^(node|way|relation)-\d+\.json$/.test(name) && !grouped.has(name.slice(0, -5).replace("-", "/"))) removeIfPresent(path.join(directory, name));
 }
 const stamp = path.join(root, PLACES_ENRICHMENT_STAMP);
-await writeAtomic(stamp, `${JSON.stringify(placesEnrichmentStamp(packs), null, 2)}\n`);
+writeAtomic(stamp, `${JSON.stringify(placesEnrichmentStamp(packs), null, 2)}\n`);
 console.log(`Places enrichment runtime files: ${grouped.size} identities, ${records.length} records`);

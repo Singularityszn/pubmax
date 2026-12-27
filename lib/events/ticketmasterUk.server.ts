@@ -3,7 +3,7 @@ import "server-only";
 // Ticketmaster Discovery for the whole UK, for the What's-On cron.
 //
 // The request-time lane (lib/events/ticketmaster.ts) asks for one page of one
-// city inside an 8s budget. The cron makes one countryCode=GB query over the
+// city inside a 3s budget. The cron makes one countryCode=GB query over the
 // window it is given (today and the next 14 days) and keeps every row with a
 // point. The store files each row under its city.
 //

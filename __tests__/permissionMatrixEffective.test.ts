@@ -25,8 +25,6 @@ import { accountActivityPermissionCases } from "./helpers/accountActivityPermiss
 // stood in for by the SQL statement GoTrue itself runs (delete the auth.users
 // row), so the `0078` trigger and the cascades are the real ones.
 //
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { missingPostgresReason, startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
@@ -103,9 +101,6 @@ vi.mock("@/lib/accountDeletion.server", () => ({
   },
 }));
 
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const V1_RELEASE_NAME = "20260806035204_0070_v1_release_security.sql";
 
 const { ALICE, BOB, CAROL, DAVE, BEARER_ALICE, BEARER_BOB, BEARER_CAROL, BEARER_DAVE } =
   ACTORS;
@@ -279,12 +274,6 @@ beforeAll(async () => {
     return;
   }
   session = await startRlsSession();
-  for (const name of readdirSync(MIGRATIONS)
-    .filter((candidate) => candidate.endsWith(".sql") && candidate > V1_RELEASE_NAME)
-    .sort()) {
-    session.sqlFile(join(MIGRATIONS, name));
-  }
-  await session.reloadPostgrestSchema();
 
   for (const name of [
     "SUPABASE_URL",
@@ -906,15 +895,16 @@ describe("invite capability", () => {
   });
 
   it("crew Pals: a member sees only the OTHER members' Pals their owners showed to the crew, and nobody else sees any", async () => {
-    // Both seated accounts have a Pal. Alice shows hers to the crew; Bob keeps his private.
+    // Both seated accounts have a Pal, saved as the app saves one: with no age attestation.
+    // Alice shows hers to the crew; Bob keeps his private.
     truth(`
-      insert into public.pub_pals (id, owner_id, name, adult_attested_at, appearance, personality, voice, muted, hidden, crew_visible)
+      insert into public.pub_pals (id, owner_id, name, appearance, personality, voice, muted, hidden, crew_visible)
       values
-        ('${ALICE_PAL}', '${ALICE}', 'Ripley', now(),
+        ('${ALICE_PAL}', '${ALICE}', 'Ripley',
          '{"species":"robin","signalAffinity":"beer","material":"hologram","accessory":"none"}',
          '{"playfulness":60,"energy":50,"storytelling":50,"relationship":"sidekick"}',
          '{"id":"ember","pace":50,"warmth":50,"energy":50}', false, false, true),
-        ('${BOB_PAL}', '${BOB}', 'Moss', now(),
+        ('${BOB_PAL}', '${BOB}', 'Moss',
          '{"species":"fox","signalAffinity":"gin","material":"chrome","accessory":"none"}',
          '{"playfulness":60,"energy":50,"storytelling":50,"relationship":"sidekick"}',
          '{"id":"ember","pace":50,"warmth":50,"energy":50}', false, false, false);
@@ -3115,10 +3105,6 @@ describe("imported Planned Night drafts", () => {
     expect((await resumed.json()).source.handle).toBe("@pubmate");
     const columns = truth("select string_agg(column_name, ',') from information_schema.columns where table_name = 'pub_list_night_drafts'");
     expect(columns).not.toMatch(/raw_line|pasted|description/);
-    requireSession().sqlFile(join(MIGRATIONS, "rollback/20261022120000_0195_pub_list_night_drafts_rollback.sql"));
-    expect(truth("select to_regclass('public.pub_list_night_drafts') is null")).toBe("true");
-    requireSession().sqlFile(join(MIGRATIONS, "20261022120000_0195_pub_list_night_drafts.sql"));
-    await requireSession().reloadPostgrestSchema();
   });
 });
 

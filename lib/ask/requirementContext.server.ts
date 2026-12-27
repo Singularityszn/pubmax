@@ -5,11 +5,13 @@ import type { AskToolContext } from "@/lib/ask/toolContract";
 import {
   venuePricedDrinks,
   venueQuizListings,
+  type PricedDrink,
   type RequirementContext,
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
 import { detectWhatsOnIntent, filterRowsByWeekday } from "@/lib/concierge/whatsOn";
 import { londonDayKey } from "@/lib/londonHour";
+import type { PlanBeer } from "@/lib/planBeer.server";
 import { filterOutListings } from "@/lib/outListings";
 import { loadWebsiteAmenitiesByVenue } from "@/lib/pubWebsiteAmenityEvidence.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
@@ -41,17 +43,31 @@ async function quizListings(query: string, now: number) {
   return venueQuizListings(matching, now);
 }
 
+function listedPlanDrinks(named: PlanBeer): Map<string, PricedDrink[]> {
+  const drinks = new Map<string, PricedDrink[]>();
+  for (const [id, price] of named.prices) {
+    const { source } = price;
+    if (source?.observedAt && price.pence !== null) {
+      drinks.set(id, [{ name: named.beer.label, source: source.label, observedAt: source.observedAt }]);
+    }
+  }
+  return drinks;
+}
+
 export async function requirementContext(
   requirements: readonly VenueRequirement[],
   ctx: AskToolContext,
   query: string,
+  named?: PlanBeer | null,
 ): Promise<RequirementContext> {
   const now = ctx.now ?? Date.now();
   const asks = (kind: VenueRequirement["kind"]) => requirements.some((requirement) => requirement.kind === kind);
   const [quizEvidence, pricedDrinks, websiteAmenities] = await Promise.all([
     asks("quiz") ? quizListings(query, now).catch(() => null) : new Map(),
     asks("drink") && ctx.cityId === "london"
-      ? getPricedVenues().then((venues) => venuePricedDrinks(venues, now), () => null)
+      ? named
+        ? listedPlanDrinks(named)
+        : getPricedVenues().then((venues) => venuePricedDrinks(venues, now), () => null)
       : asks("drink") ? null : new Map(),
     (asks("darts") || asks("pool")) && ctx.cityId === "london"
       ? loadWebsiteAmenitiesByVenue().catch(() => null)

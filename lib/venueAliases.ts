@@ -51,13 +51,23 @@ export type CanonicalVenueIdLookup =
   | { status: "resolved"; venueId: string }
   | { status: "unavailable" };
 
-let cached: AliasMaps | null = null;
-let resolvers: { people?: VenueAliasResolver; published?: VenueAliasResolver } = {};
-let loggedFailure = "";
-let aliasPaths = VENUE_ALIAS_FILES.map((file) =>
-  path.join(/* turbopackIgnore: true */ process.cwd(), file),
-);
-let joinedPath: string | null = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_JOINED_IDS_FILE);
+/** Share the current read, but keep only a successful result for later callers. */
+function cacheReady<T extends AliasLoadResult | VenueAliasResolver>(read: () => Promise<T>) {
+  let ready: T | undefined;
+  let pending: Promise<T> | undefined;
+  return async () => {
+    if (ready) return ready;
+    if (pending) return pending;
+    try {
+      pending = read();
+      const result = await pending;
+      if (result.status === "ready") ready = result;
+      return result;
+    } finally {
+      pending = undefined;
+    }
+  };
+}
 
 async function readAliasDoc(file: string): Promise<AliasDoc> {
   const doc = JSON.parse(
@@ -65,14 +75,6 @@ async function readAliasDoc(file: string): Promise<AliasDoc> {
   ) as AliasDoc;
   if (!doc?.aliases || typeof doc.aliases !== "object") throw new Error(`No aliases in ${path.basename(file)}`);
   return doc;
-}
-
-/** One log for each fault, because a page can ask for hundreds of ids. */
-function reportUnread(files: "aliases" | "joined pins", error: unknown): { status: "unavailable" } {
-  const message = `${files}: ${error instanceof Error ? error.message : String(error)}`;
-  if (message !== loggedFailure) log("error", "venue_aliases.read_failed", { error: message });
-  loggedFailure = message;
-  return { status: "unavailable" };
 }
 
 function retiredVenueFrom(id: string, value: unknown): RetiredVenue | null {
@@ -96,50 +98,60 @@ async function readJoinedPairs(file: string): Promise<AliasPairs> {
   });
 }
 
-async function loadAliases(): Promise<AliasLoadResult> {
-  if (cached) return { status: "ready", ...cached };
+async function readAliases(aliasPaths: readonly string[]): Promise<AliasLoadResult> {
   const pairs: AliasPairs = [];
   const retired = new Map<string, RetiredVenue>();
-  try {
-    for (const file of aliasPaths) {
-      const doc = await readAliasDoc(file);
-      for (const [from, to] of Object.entries(doc.aliases ?? {})) {
-        // Skip self-maps and non-string targets so a bad row can't create a
-        // cycle or resolve an id to a non-id.
-        if (typeof to === "string" && to && from !== to) pairs.push([from, to]);
-      }
-      for (const [id, value] of Object.entries(doc.retired ?? {})) {
-        const venue = retiredVenueFrom(id, value);
-        if (venue) retired.set(id, venue);
-      }
+  for (const file of aliasPaths) {
+    const doc = await readAliasDoc(file);
+    for (const [from, to] of Object.entries(doc.aliases ?? {})) {
+      // Skip self-maps and non-string targets so a bad row can't create a
+      // cycle or resolve an id to a non-id.
+      if (typeof to === "string" && to && from !== to) pairs.push([from, to]);
     }
-    // One map across all three files, each id pointing at the end of its chain
-    // (A -> B -> C reads A -> C). A cycle throws, so it degrades like a corrupt file.
-    const maps = { pairs, aliases: flattenVenueAliasChains(pairs), retired };
-    // Cache only a successful load. A file that's missing/corrupt now but
-    // created/repaired later must be picked up on the next call — never poison
-    // the cache with an empty map from a transient failure.
-    cached = maps;
-    return { status: "ready", ...maps };
-  } catch (error) {
-    // Cache no failure, so the next call can retry the alias read.
-    return reportUnread("aliases", error);
+    for (const [id, value] of Object.entries(doc.retired ?? {})) {
+      const venue = retiredVenueFrom(id, value);
+      if (venue) retired.set(id, venue);
+    }
   }
+  return { status: "ready", pairs, aliases: flattenVenueAliasChains(pairs), retired };
 }
 
-/** The aliases with the joined pins. A fault in the joins leaves the aliases of listed data readable. */
-async function loadPeopleAliases(): Promise<AliasLoadResult> {
-  const loaded = await loadAliases();
-  if (loaded.status === "unavailable" || !joinedPath) return loaded;
-  try {
-    return { ...loaded, aliases: flattenVenueAliasChains([...await readJoinedPairs(joinedPath), ...loaded.pairs]) };
-  } catch (error) {
-    return reportUnread("joined pins", error);
+// A reset replaces the readers so an older load can finish only in its own cache.
+function createAliasReaders(
+  aliasPaths = VENUE_ALIAS_FILES.map((file) => path.join(/* turbopackIgnore: true */ process.cwd(), file)),
+  joinedPath: string | null = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_JOINED_IDS_FILE),
+) {
+  let loggedFailure = "";
+  function reportUnread(files: "aliases" | "joined pins", error: unknown): { status: "unavailable" } {
+    const message = `${files}: ${error instanceof Error ? error.message : String(error)}`;
+    if (message !== loggedFailure) log("error", "venue_aliases.read_failed", { error: message });
+    loggedFailure = message;
+    return { status: "unavailable" };
   }
+
+  const aliases = cacheReady(() => readAliases(aliasPaths).catch((error) => reportUnread("aliases", error)));
+
+  async function loadPeopleAliases(): Promise<AliasLoadResult> {
+    const loaded = await aliases();
+    if (loaded.status === "unavailable" || !joinedPath) return loaded;
+    try {
+      return { ...loaded, aliases: flattenVenueAliasChains([...await readJoinedPairs(joinedPath), ...loaded.pairs]) };
+    } catch (error) {
+      return reportUnread("joined pins", error);
+    }
+  }
+
+  return {
+    aliases,
+    people: cacheReady(async () => resolverFrom(await loadPeopleAliases())),
+    published: cacheReady(async () => resolverFrom(await aliases())),
+  };
 }
+
+let readers = createAliasReaders();
 
 export async function lookupCanonicalVenueId(id: string): Promise<CanonicalVenueIdLookup> {
-  const result = await loadAliases();
+  const result = await readers.aliases();
   if (result.status === "unavailable") return result;
   return { status: "resolved", venueId: result.aliases.get(id) ?? id };
 }
@@ -196,20 +208,13 @@ export async function requireVenueAliasResolver(options?: { joined?: boolean }):
  * the pub. A reader of listed prices or map data passes `joined: false`,
  * because the pin and the venue publish their own rows.
  */
-export async function loadVenueAliasResolver({ joined = true }: { joined?: boolean } = {}): Promise<VenueAliasResolver> {
-  const kind = joined ? "people" : "published";
-  const held = resolvers[kind];
-  if (held) return held;
-  const result = await (joined ? loadPeopleAliases() : loadAliases());
-  if (result.status === "unavailable") return resolverFrom("unavailable", new Map(), new Map());
-  return (resolvers[kind] = resolverFrom("ready", result.aliases, result.retired));
+export function loadVenueAliasResolver({ joined = true }: { joined?: boolean } = {}): Promise<VenueAliasResolver> {
+  return joined ? readers.people() : readers.published();
 }
 
-function resolverFrom(
-  status: VenueAliasResolver["status"],
-  aliases: ReadonlyMap<string, string>,
-  retired: ReadonlyMap<string, RetiredVenue>,
-): VenueAliasResolver {
+function resolverFrom(result: AliasLoadResult): VenueAliasResolver {
+  const aliases = result.status === "ready" ? result.aliases : new Map<string, string>();
+  const retired = result.status === "ready" ? result.retired : new Map<string, RetiredVenue>();
   const formerIds = new Map<string, string[]>();
   for (const [from, to] of aliases) {
     const list = formerIds.get(to);
@@ -218,7 +223,7 @@ function resolverFrom(
   }
   const canonical = (id: string) => aliases.get(id) ?? id;
   return {
-    status,
+    status: result.status,
     canonical,
     storedIds(id) {
       const current = canonical(id);
@@ -236,13 +241,7 @@ export function resetVenueAliasesForTests(): void {
     Boolean(process.env.VITEST) ||
     Boolean(process.env.VITEST_WORKER_ID)
   ) {
-    cached = null;
-    resolvers = {};
-    loggedFailure = "";
-    aliasPaths = VENUE_ALIAS_FILES.map((file) =>
-      path.join(/* turbopackIgnore: true */ process.cwd(), file),
-    );
-    joinedPath = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_JOINED_IDS_FILE);
+    readers = createAliasReaders();
   }
 }
 
@@ -252,10 +251,6 @@ export function setVenueAliasesPathForTests(file: string | string[], joinedFile:
     Boolean(process.env.VITEST) ||
     Boolean(process.env.VITEST_WORKER_ID)
   ) {
-    cached = null;
-    resolvers = {};
-    loggedFailure = "";
-    aliasPaths = Array.isArray(file) ? file : [file];
-    joinedPath = joinedFile;
+    readers = createAliasReaders(Array.isArray(file) ? file : [file], joinedFile);
   }
 }
