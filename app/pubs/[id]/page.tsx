@@ -433,7 +433,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const { pint, choices } = page;
   if (!pint) return {
     title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
-    description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
+    description: `See prices for ${choices} at ${pub.name} in ${area}, London${postcode ? ` ${postcode}` : ""}. Find the pub and nearby stops on the map.`,
   };
   const [{ rows }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));

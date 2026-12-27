@@ -123,16 +123,20 @@ const stationGuide = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { searchTitle, answer, pubs, places } = await stationGuide(slug);
+  const { searchTitle, answer, pubs, places, further, nextStations, borough } = await stationGuide(slug);
   const first = pubs[0];
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
-  return infoPageMetadata(
-    `/stations/${slug}`,
-    searchTitle,
-    !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
-  );
+  const nearby = places[0];
+  const beyond = further[0];
+  const next = nextStations[0];
+  const alternative = nearby ? `Find ${nearby.venue.name} on the map.`
+    : beyond ? `See listed pints further out at ${beyond.venue.name}.`
+    : next ? `Compare listed pints near ${next.station.name} station.`
+    : borough ? `Explore pub prices across ${borough}.`
+    : "Compare pint prices across London.";
+  return infoPageMetadata(`/stations/${slug}`, searchTitle, first ? `${answer}${distance}` : `${answer} ${alternative}`);
 }
 
 function stationDistance(metres: number) {
