@@ -8,7 +8,8 @@ import VenueImage from "@/components/media/VenueImage";
 import PriceBadge from "@/components/PriceBadge";
 import RecapKeep from "@/components/plan/RecapKeep";
 import { NightScreen } from "@/components/plan/nightScreen";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
+import { planCurrency } from "@/lib/planRouteView";
 import { NO_PRICE_YET } from "@/lib/planStopDrinkPrice";
 import type { KeptNight } from "@/lib/planKeptNight.server";
 import type { PendingPlanRecap } from "@/lib/planRecap";
@@ -29,6 +30,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
   title: string; night: RecapNight; blank: PendingPlanRecap; kept: KeptNight | null; onRetry: () => void;
 }) {
   const been = night.stops.filter((stop) => stop.visited);
+  const currency = planCurrency(been);
   const missed = night.stops.filter((stop) => !stop.visited);
   const pictures = been.filter((stop) => stop.imageUrl).slice(0, 3);
   const pick = night.drink === "Pints" ? "Pint" : night.drink;
@@ -76,13 +78,13 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
                 <span className="recapNight__words"><strong>{stop.venueName}</strong><span>{pick}</span></span>
                 {stop.pickPence === null
                   ? <span className="nightScreen__soft">{NO_PRICE_YET}</span>
-                  : <PriceBadge size="compact">{formatPence(stop.pickPence)}</PriceBadge>}
+                  : <PriceBadge size="compact">{formatMoneyPence(stop.pickPence, currencyForVenueId(stop.venueId))}</PriceBadge>}
               </li>
             ))}
           </ol>
           <div className="recapNight__bill">
             <span className="recapNight__words"><strong>The plan&rsquo;s picks</strong><span>Prices listed now, not what you paid.</span></span>
-            {night.picksPence === null ? null : <strong className="recapNight__sum">{formatPence(night.picksPence)}</strong>}
+            {night.picksPence === null || !currency ? null : <strong className="recapNight__sum">{formatMoneyPence(night.picksPence, currency)}</strong>}
           </div>
         </>
       ) : null}

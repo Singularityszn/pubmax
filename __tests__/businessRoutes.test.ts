@@ -23,9 +23,11 @@ vi.mock("@/lib/venueIndex", async (importOriginal) => {
 import { GET as readPrices } from "@/app/api/business/prices/route";
 import { GET as readPubs } from "@/app/api/business/pubs/route";
 import { GET as readSummary } from "@/app/api/business/summary/route";
-import { PATCH as answerRequest } from "@/app/api/table-requests/route";
+import { GET as tableRequests, PATCH as answerRequest } from "@/app/api/table-requests/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
-import { priceCorrection } from "@/lib/businessPrices";
+import { GET as searchPubs } from "@/app/api/venue-search/route";
+import { POST as fileClaim } from "@/app/api/venue-operators/claim/route";
+import { priceCorrection, readTypedPrice } from "@/lib/businessPrices";
 import { summariseBusiness, type VenueCountRow } from "@/lib/businessSummary";
 import { drivesMap, mapCandidateOf, pubActor } from "@/lib/communityPrice";
 import {
@@ -81,6 +83,33 @@ describe("PubMaxx for Business reads", () => {
       { venueId: "venue-crown", name: "The Crown", area: "Camden", state: "verified" },
       { venueId: "venue-lamb", name: "The Lamb", area: "Camden", state: "pending" },
     ]));
+  });
+
+  it("finds the same Belfast and Dublin branches in claim search and after a pending claim", async () => {
+    state.caller = "alice";
+    const submit = (venueId: string) => fileClaim(new Request("https://pubmaxxing.com/api/venue-operators/claim", {
+      method: "POST", body: JSON.stringify({ venueId, evidenceKind: "document", evidenceNote: "Lease on file" }),
+    }));
+    for (const [query, id, code] of [
+      ["Belfast Empire", "venue-uk-w480852126", "BT7 1JQ"],
+      ["Temple Bar Dublin", "venue-ie-w294962764", "D02 N725"],
+    ] as const) {
+      const result = await searchPubs(new Request("https://pubmaxxing.com/api/venue-search?scope=business&q=" + encodeURIComponent(query)));
+      const [match] = (await result.json()).venues;
+      expect(match).toMatchObject({ id, area: expect.stringContaining(code) });
+      expect((await submit(id)).status).toBe(201);
+      await expect((await pubs()).json()).resolves.toMatchObject({
+        pubs: expect.arrayContaining([{ venueId: id, name: match.name, area: match.area, state: "pending" }]),
+      });
+      expect((await summary(id)).status).toBe(403);
+      const inbox = () => tableRequests(new Request("https://pubmaxxing.com/api/table-requests?venueId=" + id));
+      expect((await inbox()).status).toBe(403);
+      await claim("alice", id, "verified");
+      expect((await inbox()).status).toBe(200);
+    }
+    expect((await submit("venue-ie-w999999999999")).status).toBe(400);
+    state.caller = "bob";
+    expect((await (await pubs()).json()).pubs).toEqual([]);
   });
 
   it("gives figures to a verified operator and answers everyone else alike", async () => {
@@ -178,6 +207,30 @@ describe("Prices a pub sends", () => {
       drinks: expect.arrayContaining([{ field, price: 6.2 }]), sent: [{ field, price: 6.2, status: "accepted" }],
     });
     expect(await readLoggedPints()).toMatchObject([{ venueId: pub, publisher: PUB_SENT_SOURCE, confirmed: true }]);
+  });
+
+  it("keeps a Dublin price in euros from editing through approval, and rejects a pound correction", async () => {
+    const venueId = "venue-ie-w294962764";
+    const field = "Guinness, pint";
+    const send = (body: string) => propose(new Request("https://pubmaxxing.com/api/operator-proposals", {
+      method: "POST", body: JSON.stringify({ venueId, type: "correction", payload: { field, body } }),
+    }));
+    const prices = async () => (await readPrices(new Request("https://pubmaxxing.com/api/business/prices?venueId=" + venueId))).json();
+    await claim("alice", venueId, "verified");
+    state.caller = "alice";
+    expect((await prices()).drinks).toContainEqual({ field, price: 8.63 });
+    expect(readTypedPrice("€6.20", "EUR")).toBe(6.2);
+    expect(readTypedPrice("€6,20", "EUR")).toBe(6.2);
+    expect(readTypedPrice("£6.20", "EUR")).toBeNull();
+    expect(readTypedPrice("€6.20", "GBP")).toBeNull();
+    expect((await send("£6.20")).status).toBe(400);
+    const response = await send(priceCorrection(field, 6.2, "EUR").payload.body);
+    expect(response.status).toBe(201);
+    const { proposal } = await response.json();
+    expect((await prices()).sent).toEqual([{ field, price: 6.2, status: "pending" }]);
+    expect((await decide("accept", proposal.id)).status).toBe(200);
+    expect((await prices()).drinks).toContainEqual({ field, price: 6.2 });
+    expect(await readLoggedPints()).toMatchObject([{ venueId, price: 6.2, confirmed: true }]);
   });
 
   it("puts the pub's cheapest approved pint on the map until two newer drinkers agree on another", async () => {

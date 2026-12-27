@@ -1,3 +1,5 @@
+import type { Session } from "@supabase/supabase-js";
+
 export type AuthSessionTransitionTracker = {
   update: (event: string | null, nextUserId: string | null) => boolean;
   currentUserId: () => string | null;
@@ -32,4 +34,28 @@ export function createAuthSessionTransitionTracker(): AuthSessionTransitionTrack
       return currentUserId;
     },
   };
+}
+
+/**
+ * A refresh or the first read changes nothing about who this is. Any other event
+ * may have (a new password, another sign-in), so the page's shared identity read
+ * is dropped and the next surface asks again.
+ */
+export function mayChangeIdentity(event: string): boolean {
+  return event !== "TOKEN_REFRESHED" && event !== "INITIAL_SESSION";
+}
+
+/**
+ * True when a SIGNED_IN brings exactly the session this tab already installed.
+ *
+ * supabase-js announces the stored session again each time a tab loads or comes
+ * to the front, and posts that to every other tab. A new token, another account
+ * or a changed user record is news, so it answers false.
+ */
+export function repeatsInstalledSession(event: string, next: Session | null, installed: Session | null): boolean {
+  return event === "SIGNED_IN" && next !== null && installed !== null
+    && next.user.id === installed.user.id
+    && next.access_token === installed.access_token
+    && next.refresh_token === installed.refresh_token
+    && JSON.stringify(next.user) === JSON.stringify(installed.user);
 }

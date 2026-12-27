@@ -28,6 +28,8 @@ import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWay, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { parseUkBaseRestoreResponse } from "@/lib/ukBasePubById";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { directVenueImageUrl } from "@/lib/venueImages";
@@ -79,7 +81,11 @@ function planStartInWords(startTime: string): string | null {
 
 type Cover = { imageUrl: string; kind: string; point: { lat: number; lng: number } | null };
 
-function coverFromVenueBody(body: unknown): Cover | null {
+function coverFromVenueBody(body: unknown, id: string): Cover | null {
+  if (isNationalBaseVenueId(id)) {
+    const pub = parseUkBaseRestoreResponse(body, id);
+    return pub && pub.id === id ? { imageUrl: "", kind: pub.kind, point: { lat: pub.lat, lng: pub.lng } } : null;
+  }
   if (!body || typeof body !== "object") return null;
   const venue = (body as { venue?: unknown }).venue;
   if (!venue || typeof venue !== "object") return null;
@@ -106,10 +112,10 @@ function usePlanCover(venueId: string | null): Cover | null | undefined {
     if (!venueId) return;
     const controller = new AbortController();
     void loadSurfaceJson<unknown>(
-      `/api/venue/${encodeURIComponent(venueId)}`,
+      `/api/${isNationalBaseVenueId(venueId) ? "uk-base" : "venue"}/${encodeURIComponent(venueId)}`,
       { signal: controller.signal, validate: () => true },
       (body) => {
-        const value = coverFromVenueBody(body);
+        const value = coverFromVenueBody(body, venueId);
         setCover({ venueId, value });
       },
     ).then((outcome) => {
@@ -257,7 +263,9 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
   const firstStop = orderedStops[0] ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
-  const directionCover = usePlanCover(openStop && !openStop.closure ? openStop.venueId : null);
+  const directionId = openStop && !openStop.closure ? openStop.venueId : null;
+  const laterCover = usePlanCover(directionId === firstStop?.venueId ? null : directionId);
+  const directionCover = directionId === firstStop?.venueId ? cover : laterCover;
   const [hostCover, setHostCover] = useState<{ planId: string; hasCover: boolean } | null>(null);
   const hasHostCover = hostCover?.planId === planId ? hostCover.hasCover : null;
 

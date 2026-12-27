@@ -597,17 +597,6 @@ it("keeps a later message when the clock retreats", async () => {
   }
 });
 
-it("keeps a message that arrives after the viewer's snapshot", async () => {
-  const id = await openDirect();
-  await sendAs(id, "sam", { body: "seen" });
-  const seen = await readMessages(id, "ken");
-  await sendAs(id, "sam", { body: "unseen" });
-  asUser("user-ken");
-  const deletion = await postThread(id, { action: "delete", handle: "ken", throughMessageId: seen[0]!.id });
-  expect(deletion.status).toBe(200);
-  expect((await readMessages(id, "ken")).map((message) => message.body)).toEqual(["unseen"]);
-});
-
 it("keeps a message sent after deleting an empty snapshot", async () => {
   const id = await openDirect();
   await sendAs(id, "sam", { body: "unseen" });

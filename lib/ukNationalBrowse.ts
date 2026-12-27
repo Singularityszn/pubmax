@@ -2,6 +2,8 @@
 // Below UK_BASE_MIN_ZOOM the map shows count bubbles, not pubs (payload
 // contract); the banner must say pubs load on zoom, never that the country has none.
 
+import { isNationalPubLinkId } from "@/lib/cityVenueIds";
+
 const UK_NATIONAL_PARAM = "uk";
 const UK_NATIONAL_PARAM_VALUE = "1";
 
@@ -28,11 +30,11 @@ export const UK_NATIONAL_MAP_HREF = `/map?${UK_NATIONAL_PARAM}=${UK_NATIONAL_PAR
 export const UK_TOWN_SEARCH_HREF = "/places";
 
 export const UK_NATIONAL_BROWSE_COPY = {
-  title: "Pubs across the UK",
+  title: "Pubs across the UK and Ireland",
   body: "Zoom in to load pubs on the map. Prices show where available.",
 } as const;
 
-export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK";
+export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK and Ireland";
 
 /** Below the pin zoom the map draws no count bubbles while pubs or bars are off. */
 export function hiddenOverviewCopy(hidden: readonly string[]) {
@@ -43,10 +45,21 @@ export function hiddenOverviewCopy(hidden: readonly string[]) {
     : { title: "Bars are hidden", body: "Zoom in to see pubs.", action: "Show bars" };
 }
 
+export function hasNationalWalk(params: URLSearchParams): boolean {
+  return params.get("mode") === "build"
+    && (params.get("pubs") ?? "").split(",").some((id) => isNationalPubLinkId(id.trim()));
+}
+
+export function hasNationalMapTarget(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return isNationalPubLinkId(params.get("sel") ?? "") || hasNationalWalk(params);
+}
+
 export function isUkNationalBrowse(search: string | URLSearchParams): boolean {
   const params =
     typeof search === "string"
       ? new URLSearchParams(search.startsWith("?") ? search.slice(1) : search)
       : search;
-  return params.get(UK_NATIONAL_PARAM) === UK_NATIONAL_PARAM_VALUE;
+  // A shared walk needs its own camera fit, even if the sender was browsing the national map.
+  return params.get(UK_NATIONAL_PARAM) === UK_NATIONAL_PARAM_VALUE && !hasNationalWalk(params);
 }

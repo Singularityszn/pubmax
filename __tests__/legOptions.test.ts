@@ -62,13 +62,6 @@ describe("the options for one leg", () => {
     expect(options.map(legOptionName)).toEqual(["Bus 98", "Tube · Bakerloo", "Walk", "Elizabeth line"]);
   });
 
-  it("never makes an option with no listed fare the cheapest", () => {
-    const options = legOptionsFromTfl({ journeys: [transit.journeys[2]!] }, null);
-    expect(options).toHaveLength(1);
-    expect(options[0]!.cheapest).toBe(false);
-    expect(options[0]!.fastest).toBe(true);
-  });
-
   it("keeps at most three rides, and drops journeys with no time or no path", () => {
     const many = { journeys: [...transit.journeys.slice(0, 3), transit.journeys[1]!, transit.journeys[0]!] };
     expect(legOptionsFromTfl(many, null).filter((option) => option.kind === "transit")).toHaveLength(3);

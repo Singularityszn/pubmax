@@ -1,3 +1,4 @@
+import { poundFigureFor } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { filterVenuesForExperienceLens, type MapExperienceLens, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { pintPinBucket } from "@/lib/mapPinPrice";
@@ -80,7 +81,7 @@ export function pintsUnderFilters(
   return points.filter((point) => {
     if (filters.loaded.has(point.id)) return matchingIds.has(point.id);
     return unloadedMayPass &&
-      (filters.maxPrice === null || (comparablePint(point) ?? Infinity) <= filters.maxPrice) &&
+      (filters.maxPrice === null || (poundFigureFor(point.id, comparablePint(point)) ?? Infinity) <= filters.maxPrice) &&
       (!filters.savedIds || filters.savedIds.has(point.id));
   });
 }

@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { categoryLabel } from "@/lib/drinks";
 import { DRINK_MEASURE_LABEL } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoney } from "@/lib/formatGbp";
 import { adminAlert, adminStatus, type AdminNotice } from "@/lib/adminNotice";
 import {
   VENUE_SUBMISSION_REVIEWER_NOTE_MAX,
@@ -192,7 +192,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
                 {row.prices.map((price, index) => (
                   <li key={index}>
                     {categoryLabel(price.drinkCategory)}
-                    {price.drinkName ? ` (${price.drinkName})` : ""}: {formatGbp(price.priceGbp)},{" "}
+                    {price.drinkName ? ` (${price.drinkName})` : ""}: {price.priceEur !== undefined ? formatMoney(price.priceEur, "EUR") : formatMoney(price.priceGbp, "GBP")},{" "}
                     {DRINK_MEASURE_LABEL[price.measure].toLowerCase()}
                   </li>
                 ))}

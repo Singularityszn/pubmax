@@ -17,7 +17,7 @@ import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import {
   holdsOffer,
   isShortDetour,
@@ -259,6 +259,7 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
   ], [offer, target.stop, beerId]);
   const { estimates, loadingVenueIds } = usePlanRoutePriceEstimates(priced, cityIdFromVenueId(target.stop.venueId) ?? "london", pints && !beerId);
   const [was, now] = priced.map((stop) => ({
+    currency: currencyForVenueId(stop.venueId),
     pence: planStopDrinkPence(stop, drink) ?? estimates.get(stop.venueId) ?? null,
     loading: loadingVenueIds.has(stop.venueId),
     walk: stopWalk(target, stop.venueId, points),
@@ -266,13 +267,13 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
   const unit = pints && !beerId ? "a pint" : `· ${planDrinkName(drink)}`;
   const side = target.from ? `from stop ${target.from.index + 1}` : target.to ? `to stop ${target.to.index + 1}` : "";
   const facts = (row: typeof was) => <small>
-    {row?.loading ? "Checking the price…" : typeof row?.pence === "number" ? `${formatPence(row.pence)} ${unit}` : NO_PRICE_YET}
+    {row?.loading ? "Checking the price…" : typeof row?.pence === "number" ? `${formatMoneyPence(row.pence, row.currency)} ${unit}` : NO_PRICE_YET}
     {row?.walk ? <><br />About {row.walk.leg} min {side}</> : null}
   </small>;
   const differences: string[] = [];
-  if (typeof was?.pence === "number" && typeof now?.pence === "number") {
+  if (typeof was?.pence === "number" && typeof now?.pence === "number" && now.currency === was.currency) {
     const more = now.pence - was.pence;
-    differences.push(more === 0 ? "Same price" : `${formatPence(Math.abs(more))} ${more > 0 ? "more" : "less"} a drink`);
+    differences.push(more === 0 ? "Same price" : `${formatMoneyPence(Math.abs(more), now.currency)} ${more > 0 ? "more" : "less"} a drink`);
   }
   if (was?.walk && now?.walk) {
     const more = now.walk.total - was.walk.total;

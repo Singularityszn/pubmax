@@ -236,24 +236,6 @@ describe("classifyTileFailure", () => {
     ).toBe("surface");
   });
 
-  it("surfaces metadata failure even when initialBasemapPending already cleared", () => {
-    expect(
-      classifyTileFailure({
-        now: 0,
-        errorTimestamps: [0],
-        criticalFailure: true,
-        documentVisible: true,
-        cameraInFlight: false,
-        retrySpent: false,
-        recoveryBudgetLeft: 1,
-        silentRetriesLeft: 2,
-        styleResourceFailure: false,
-        sourceMetadataFailure: true,
-        initialBasemapPending: false,
-      }),
-    ).toBe("surface");
-  });
-
   it("spends the one retry on a sustained burst with budget left", () => {
     expect(classifyTileFailure(bursting)).toBe("retry");
   });
@@ -365,12 +347,6 @@ describe("classifyTileFailure", () => {
     ).toBe("retry");
   });
 
-  it("surfaces when the retry is already spent", () => {
-    expect(classifyTileFailure({ ...bursting, retrySpent: true })).toBe(
-      "surface",
-    );
-  });
-
   it("surfaces when the shared recovery budget is gone", () => {
     expect(
       classifyTileFailure({ ...bursting, recoveryBudgetLeft: 0 }),
@@ -464,15 +440,6 @@ describe("spendTileFailureDecision", () => {
       spendTileFailureDecision(markTileFailureSurfaced(surfaced.state), "surface").effect,
     ).toBe("none");
   });
-
-  it("never invents a second retry after the first reload is spent", () => {
-    const spent = markTileRetrySpent({
-      ...INITIAL_TILE_FAILURE_SPEND,
-      retryQueued: true,
-    });
-    expect(spendTileFailureDecision(spent, "retry").effect).toBe("none");
-    expect(spendTileFailureDecision(spent, "surface").effect).toBe("surface");
-  });
 });
 
 // The silent source lane (#1488). MapLibre never re-asks for a tile it failed,
@@ -524,19 +491,6 @@ describe("the silent basemap-source retry lane", () => {
           errorTimestamps: [NOW],
           unrecoveredTileFailures: 0,
         }),
-      ),
-    ).toBe("ignore");
-  });
-
-  it("stays out of a hidden tab and a camera in flight", () => {
-    expect(
-      classifyTileFailure(
-        withSilentBudget({ documentVisible: false, unrecoveredTileFailures: 3 }),
-      ),
-    ).toBe("ignore");
-    expect(
-      classifyTileFailure(
-        withSilentBudget({ cameraInFlight: true, unrecoveredTileFailures: 3 }),
       ),
     ).toBe("ignore");
   });

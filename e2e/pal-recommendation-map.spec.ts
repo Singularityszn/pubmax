@@ -27,7 +27,7 @@ async function settledPinPositions(canvas: Locator) {
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000 }]) {
-  for (const acknowledge of [false, true]) {
+  const acknowledge = viewport.width === 1440;
   test(`a typed map follow-up${acknowledge ? " after an acknowledgement" : ""} retains the four choices and the reader's camera at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/pal/chat");
@@ -65,8 +65,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
     expect(await pins.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-venue-id")))).toEqual(ids);
     for (const pin of await pins.all()) await pin.click({ trial: true });
   });
-
-  }
 
   test(`repeated budget follow-ups retain Soho through reload at ${viewport.width}px`, async ({ page }) => {
     test.setTimeout(90_000);

@@ -1,19 +1,25 @@
 "use client";
 
-import { startTransition } from "react";
+import Link from "next/link";
+import { startTransition, useId } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { samePathWithQuery } from "@/lib/appLink";
+import { UK_TOWN_SEARCH_HREF } from "@/lib/ukNationalBrowse";
 import type { NearArea } from "@/lib/nearAreas.server";
 import { CENTRAL_PATCH, NIGHT_PATCHES } from "@/lib/nightPatches";
 
 export default function NearAreaPicker({ areas, value, onChoose }: { areas: NearArea[]; value: string; onChoose: () => void }) {
+  const id = useId();
   const router = useRouter();
   const pathname = usePathname();
   return (
-    <label className="nmnAreaPicker">
-      <span>Town or area</span>
-      <select className="uiChip" value={value} onChange={(event) => {
+    <div className="nmnAreaPicker">
+      <label htmlFor={id}>Town or area</label>
+      <Link className="nmnFirstRunLink" href={`${UK_TOWN_SEARCH_HREF}#places-uk-title`} prefetch={false}>
+        Find a town
+      </Link>
+      <select id={id} className="uiChip" value={value} onChange={(event) => {
         if (!pathname) return;
         const params = new URLSearchParams(window.location.search);
         params.delete("locate");
@@ -34,6 +40,6 @@ export default function NearAreaPicker({ areas, value, onChoose }: { areas: Near
           {areas.map(({ slug, label }) => <option key={slug} value={slug}>{label}</option>)}
         </optgroup>
       </select>
-    </label>
+    </div>
   );
 }

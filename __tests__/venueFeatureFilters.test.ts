@@ -9,6 +9,7 @@ import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import { slimVenueToPin } from "@/lib/slimPins";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { buildVenueFeatureHints } from "@/scripts/lib/venueFeatureHints.mjs";
+import { londonOsmCandidates } from "@/lib/outerLondonOwnership.mjs";
 
 const pin = (id: string, extras: Partial<Venue> = {}) => ({ ...slimVenueToPin({
   id, name: id, lat: 51.5, lng: -0.1, cheapestPrice: null, borough: "London",
@@ -62,9 +63,16 @@ describe("feature hint source join", () => {
   const venues = [{ id: "venue-a", name: "The Anchor", lat: 51.5, lng: -0.1 }];
   const pubs = [{ osmId: "node/1", curatedRef: { source: "curated-london-slim", id: "venue-a" } }];
   it("keeps a stated no and rejects ambiguous OSM matches", () => {
-    expect(buildVenueFeatureHints(venues, pubs, [{ osmId: "node/1", readOn: "2026-10-05", outdoorSeating: "no" }], []).get("venue-a")?.outdoorSeating?.[0]).toBe(false);
+    const single = buildVenueFeatureHints(venues, londonOsmCandidates(venues, pubs), [
+      { osmId: "node/1", readOn: "2026-10-05", outdoorSeating: "no" },
+    ], []);
+    expect(single.get("venue-a")?.outdoorSeating?.[0]).toBe(false);
     const duplicate = [...pubs, { ...pubs[0], osmId: "node/2" }];
-    expect(buildVenueFeatureHints(venues, duplicate, [{ osmId: "node/1", readOn: "2026-10-05", outdoorSeating: "yes" }, { osmId: "node/2", readOn: "2026-10-05", beerGarden: "yes" }], []).size).toBe(0);
+    const ambiguous = buildVenueFeatureHints(venues, londonOsmCandidates(venues, duplicate), [
+      { osmId: "node/1", readOn: "2026-10-05", outdoorSeating: "yes" },
+      { osmId: "node/2", readOn: "2026-10-05", beerGarden: "yes" },
+    ], []);
+    expect(ambiguous.size).toBe(0);
   });
 });
 

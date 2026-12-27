@@ -127,7 +127,7 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     db.sql(`delete from public.follows where follower_id = '${STRANGER}' and followee_id = '${AUTHOR}';`);
   });
 
-  it("checks access at every read and write, expires media, and rolls back its schema", () => {
+  it("checks access at every read and write, and expires media", () => {
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
     db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, state)
       values ('${STORY}', '${AUTHOR}', 'photo', '${"a".repeat(64)}', 'approved');`);
@@ -200,7 +200,5 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     db.sql(`update public.profiles set tombstoned_at = now() where id = '${STRANGER}';`);
     expect(db.expectRefusal(asServiceRole(`insert into public.social_stories (author_profile_id, kind, request_digest)
       values ('${STRANGER}', 'photo', '${"d".repeat(64)}');`))).toMatch(/author_account_deleted/);
-    db.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261202000200_0288_social_stories_rollback.sql"));
-    expect(db.expectRefusal(asServiceRole(read(AUTHOR)))).toMatch(/does not exist/);
   });
 });

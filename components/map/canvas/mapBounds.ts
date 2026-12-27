@@ -1,3 +1,4 @@
+import { UK_AND_IRELAND_BOUNDS } from "@/lib/pubMapBounds.mjs";
 import type * as maplibregl from "maplibre-gl";
 
 type Box = [[number, number], [number, number]];
@@ -9,12 +10,7 @@ export const UK_BOUNDS: Box = [
   [1.9, 61],
 ];
 
-// The box once the map has settled: the UK and the whole Republic of Ireland,
-// whose west coast reaches about 10.45° W.
-export const UK_AND_IRELAND_BOUNDS: Box = [
-  [-10.8, 49.8],
-  [1.9, 61],
-];
+export { UK_AND_IRELAND_BOUNDS };
 
 /**
  * The box a map opens inside. An opening inside the UK box keeps it, so every

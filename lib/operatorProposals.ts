@@ -15,6 +15,7 @@
 //
 // The impure dual-backend store lives in lib/operatorProposalsStore.ts.
 
+import { correctionPrice } from "@/lib/businessPrices";
 import { cleanText, readString } from "@/lib/textClean";
 
 export type OperatorProposalType = "correction" | "event" | "offer" | "response";
@@ -213,6 +214,9 @@ export function validateOperatorProposal(
   const payload = cleanPayload(rawPayload, type);
   if (!payloadComplete(type, payload)) {
     return { ok: false, error: INCOMPLETE_MESSAGE[type] };
+  }
+  if (type === "correction" && /^[£€]\s*[\d.,]+$/.test(payload.body ?? "") && correctionPrice(payload, venueId) === null) {
+    return { ok: false, error: "Check the amount and use the pub’s currency." };
   }
   // A date that was sent and is not a real day is refused, never dropped: the
   // operator meant a night, and a proposal without it would read as standing.

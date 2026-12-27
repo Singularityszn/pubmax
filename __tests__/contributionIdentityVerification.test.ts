@@ -28,14 +28,6 @@ vi.mock("@/lib/privateIdentityStore", () => ({
   }),
 }));
 
-vi.mock("@/lib/identityHandleStore", () => ({
-  identityHandleStore: () => ({
-    resolve: async () => {
-      throw new Error("handle lookup should not run");
-    },
-  }),
-}));
-
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 
 const request = new Request("http://localhost/api/contribution");

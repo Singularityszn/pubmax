@@ -25,7 +25,7 @@ export default function UkNationalBrowseBanner({
 
   const hiddenCopy = hidden ? hiddenOverviewCopy(hidden.kinds) : null;
   const copy = hiddenCopy ?? UK_NATIONAL_BROWSE_COPY;
-  const label = hiddenCopy ? "Hidden venue types" : "UK pub map";
+  const label = hiddenCopy ? "Hidden venue types" : "UK and Ireland pub map";
 
   const words = (
     <span className="ukPlaceArrivalCopy">

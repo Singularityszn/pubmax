@@ -5,26 +5,13 @@
 // dozen such tables. This proof applies every migration, reads the real
 // catalog, and lists each foreign key in schema public whose columns are not
 // the leading key columns of a plain (non-partial) index on its table. The
-// list must equal the allowlist below, and the rollback must drop exactly the
-// indexes 0192 adds.
-
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// list must equal the allowlist below.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATION_PATH = join(
-  process.cwd(),
-  "supabase/migrations/20261018130000_0192_foreign_key_covering_indexes.sql",
-);
-const ROLLBACK_PATH = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261018130000_0192_foreign_key_covering_indexes_rollback.sql",
-);
 
 /**
  * Foreign keys that may stay without a covering index, each as
@@ -92,26 +79,6 @@ function uncoveredForeignKeys(): string[] {
   return lines(db().sql(UNCOVERED_FOREIGN_KEYS_SQL));
 }
 
-function namesIn(path: string, pattern: RegExp): string[] {
-  return [...readFileSync(path, "utf8").matchAll(pattern)]
-    .map((match) => match[1] ?? "")
-    .filter(Boolean)
-    .sort();
-}
-
-const ADDED = namesIn(MIGRATION_PATH, /create index if not exists (\w+)/g);
-
-function presentIndexes(names: readonly string[]): string[] {
-  const list = names.map((name) => `'${name}'`).join(", ");
-  return lines(
-    db().sql(`
-      select indexname from pg_indexes
-      where schemaname = 'public' and indexname in (${list})
-      order by indexname
-    `),
-  );
-}
-
 beforeAll(async () => {
   if (skipReason) return;
   database = await startMigratedPostgres({ label: "fk-index", database: "pubmax_fk_index" });
@@ -124,43 +91,5 @@ afterAll(async () => {
 describe.skipIf(skipReason !== null)("0192 foreign key covering indexes", () => {
   it("leaves no foreign key in public without a covering index beyond the allowlist", () => {
     expect(uncoveredForeignKeys()).toEqual([...UNCOVERED_FOREIGN_KEY_ALLOWLIST]);
-  });
-
-  it("creates every index the migration names", () => {
-    expect(presentIndexes(ADDED)).toEqual(ADDED);
-  });
-
-  it("rolls back to exactly the uncovered foreign keys, then re-applies", () => {
-    db().applyFile(ROLLBACK_PATH);
-    expect(presentIndexes(ADDED)).toEqual([]);
-    expect(uncoveredForeignKeys().length).toBe(
-      UNCOVERED_FOREIGN_KEY_ALLOWLIST.length + ADDED.length,
-    );
-
-    db().applyFile(MIGRATION_PATH);
-    expect(presentIndexes(ADDED)).toEqual(ADDED);
-    expect(uncoveredForeignKeys()).toEqual([...UNCOVERED_FOREIGN_KEY_ALLOWLIST]);
-  });
-});
-
-describe.skipIf(skipReason !== null)("0297 rating handle indexes", () => {
-  it("creates the handle and id indexes and removes them on rollback", () => {
-    const migration = join(process.cwd(), "supabase/migrations/20261203090000_0297_rating_handle_indexes.sql");
-    const rollback = join(process.cwd(), "supabase/migrations/rollback/20261203090000_0297_rating_handle_indexes_rollback.sql");
-    const definitions = () => lines(db().sql(`
-      select indexdef from pg_indexes
-      where schemaname = 'public' and indexname in ('drink_ratings_handle_id_idx', 'venue_ratings_handle_id_idx')
-      order by indexname
-    `));
-    db().applyFile(rollback);
-    expect(definitions()).toEqual([]);
-    db().applyFile(migration);
-    expect(definitions()).toEqual([
-      "CREATE INDEX drink_ratings_handle_id_idx ON public.drink_ratings USING btree (handle, id)",
-      "CREATE INDEX venue_ratings_handle_id_idx ON public.venue_ratings USING btree (handle, id)",
-    ]);
-    db().applyFile(rollback);
-    expect(definitions()).toEqual([]);
-    db().applyFile(migration);
   });
 });

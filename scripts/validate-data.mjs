@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { validateLateFoodEvidence } from "./lib/validateLateFoodEvidence.mjs";
 import { priceDatasetErrors } from "./lib/priceDatasetValidation.mjs";
+import { inPubMapBounds } from "../lib/pubMapBounds.mjs";
 import { buildUkBaseOverview, readUkBaseOverviewSources, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
 import { COFFEE_PILOT_FILE, coffeePilotProblems, shoreditchCafeNames } from "./lib/coffeePilotRows.mjs";
 import { canonicalObservationsPayload } from "../lib/pintIndexCanonical.mjs";
@@ -2076,11 +2077,8 @@ function validateUkPlaceIndex() {
       isPublishableUkPlaceName(row[0]) &&
       row[0] === displayUkPlaceName(row[0]) &&
       Number.isFinite(row[1]) &&
-      row[1] >= 49.8 &&
-      row[1] <= 61 &&
       Number.isFinite(row[2]) &&
-      row[2] >= -8.7 &&
-      row[2] <= 1.9 &&
+      inPubMapBounds(row[1], row[2]) &&
       kinds.has(row[3]) &&
       (row.length === 4 || typeof row[4] === "string");
     if (!valid) {

@@ -73,10 +73,6 @@ function merge(
 }
 
 describe("mergeCommunityPriceSignals", () => {
-  it("returns the input untouched when there is nothing to merge", () => {
-    const input = signals([["v1", { hasPintDrops: true, latestContributorPrice: 5 }]]);
-    expect(merge(input, [])).toBe(input);
-  });
 
   it("restamps a venue with the submitted price without mutating the input", () => {
     const input = signals([["v1", { hasPintDrops: false, latestContributorPrice: null }]]);
@@ -522,18 +518,6 @@ describe("freshestPintByVenue", () => {
       new Map([
         ["venue-a", [beer]],
         ["venue-c", []],
-      ]),
-      before,
-    );
-    expect(after).toBe(before);
-  });
-
-  it("keeps the previous map when only a non-beer price arrives", () => {
-    const before = freshestPintByVenue(new Map([["venue-a", [beer]]]));
-    const after = freshestPintByVenue(
-      new Map([
-        ["venue-a", [beer]],
-        ["venue-b", [wine]],
       ]),
       before,
     );

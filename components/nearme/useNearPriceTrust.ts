@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { CRAWL_PINT_DROP_SOURCE, PUB_SENT_SOURCE } from "@/lib/crawlPriceEvidence";
@@ -20,7 +21,8 @@ export type NearPriceTrustRequest = {
 const MAX_TRUST_IDS = 5;
 
 export function buildNearPriceTrustUrl(cards: readonly NearMeCard[]): string | null {
-  const ids = [...new Set(cards.map((card) => card.id.trim()).filter(Boolean))]
+  // National prices travel with the pin. This endpoint only reads the city index.
+  const ids = [...new Set(cards.map((card) => card.id.trim()).filter((id) => id && !isNationalBaseVenueId(id)))]
     .slice(0, MAX_TRUST_IDS);
   if (ids.length === 0) return null;
   const params = new URLSearchParams();

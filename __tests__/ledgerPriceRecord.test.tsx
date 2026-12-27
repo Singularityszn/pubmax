@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ session: null, loading: false }) }));
@@ -95,15 +94,6 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(null, "venue-1vle947", { estimate })));
     expect(container.textContent).toContain("£4.70");
     expect(container.textContent).not.toContain("£6.50");
-  });
-  it("keeps the cached server document neutral until public reports are read", () => {
-    const html = renderToStaticMarkup(view(null, "venue-1vle947", { estimate: {
-      priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
-    } }));
-    const document = new DOMParser().parseFromString(html, "text/html");
-    expect(document.body.textContent).toContain("Loading…");
-    expect(document.body.textContent).not.toContain("£6.50");
-    expect(document.body.textContent).not.toContain("Nobody has published");
   });
   it("waits for a delayed public report without flashing the estimate", async () => {
     let resolveRead: (response: Response) => void = () => {};

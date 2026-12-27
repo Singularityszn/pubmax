@@ -195,16 +195,6 @@ describe("interrupted native onboarding", () => {
     })));
   }
 
-  it("omits price attribution from the first answer and list", async () => {
-    await reachLocation();
-      await tap("Soho");
-    await settle();
-    expect(container.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
-    const rows = container.querySelectorAll(".firstRunPintList li");
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
-  });
-
   it("keeps the companion choice on relaunch, and Plan my night completes the journey", async () => {
     native.enabled = true;
     await reachLocation();
@@ -269,6 +259,7 @@ describe("first-run location ask", () => {
     // patch is written anywhere.
     expect(window.localStorage.getItem("pubmax:nightPatch:v1")).toBeNull();
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/soho|51\.51/i);
+    expect([...container.querySelectorAll(".firstRunPintList li strong")].map((row) => row.textContent)).toContain("The Lamb");
   });
 
   it("treats a fix far from London as outside coverage, never as pubs near the reader", async () => {

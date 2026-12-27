@@ -10,7 +10,7 @@ import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import {
   isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
 } from "@/lib/nearMeLocation";
-import { nearMePlace, OUTSIDE_UK_COPY } from "@/lib/nearMePlace";
+import { nearMePlace, OUTSIDE_MAP_COPY } from "@/lib/nearMePlace";
 import { isMobileViewport } from "@/lib/usePhoneLayout";
 import { initialFilters } from "@/lib/venues";
 
@@ -90,7 +90,7 @@ export function useNearMeRequests({
     return request;
   }, [setNearbyError, setNearbyLoading, setPendingNearMeRequest]);
 
-  /** True when this map cannot answer from `fix`: another city's map does, or the reader is outside the UK. */
+  /** True when this map cannot answer from `fix`: another city's map does, or the reader is outside the map. */
   const answeredElsewhere = useCallback((fix: NearMeFix, request: NearMeRequest, refuse: (message: string) => void,
     { tapped = true, crawlStops = null }: { tapped?: boolean; crawlStops?: number | null } = {}) => {
     const place = nearMePlace(fix);
@@ -100,9 +100,9 @@ export function useNearMeRequests({
       request.finish();
       return true;
     }
-    if (place === "outside-uk") {
+    if (place === "outside-map") {
       request.finish();
-      refuse(OUTSIDE_UK_COPY);
+      refuse(OUTSIDE_MAP_COPY);
       return true;
     }
     const go = () => {

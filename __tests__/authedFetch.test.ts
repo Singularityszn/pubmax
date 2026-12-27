@@ -590,10 +590,13 @@ describe("authedFetch (Wave I2)", () => {
   });
 
   it("keeps signed-out action behaviour anonymous", async () => {
+    vi.useFakeTimers();
     vi.mocked(getAccessToken).mockResolvedValue(null);
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
 
-    await authedActionFetch("/api/referrals/invite-link", { method: "POST" }, { requiresIdentity: true });
+    const request = authedActionFetch("/api/referrals/invite-link", { method: "POST" }, { requiresIdentity: true });
+    await vi.advanceTimersByTimeAsync(2_100);
+    await request;
 
     const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).get("authorization")).toBeNull();

@@ -170,6 +170,7 @@ describe("Pub Pal fence without TypeSafe key", () => {
     "Which route to Soho can I drive?",
     "Which route to Elephant and Castle can I drive?",
     "Which route to Soho and also can I drive?",
+    "How many pints can I have in Soho before driving home?",
   ])("hands a personal driving question to transport without inferring consumption: %s", async (query) => {
     const neutral = { fenced: true, sobrietyOnly: false };
     await expect(resolvePubPalFenceIntent(query)).resolves.toEqual(neutral);

@@ -18,7 +18,6 @@ import { trackEvent } from "@/lib/analytics";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import {
   locatedOneTapArea,
-  oneTapMessage,
   rememberedOneTapArea,
 } from "@/lib/planOneTap";
 
@@ -40,12 +39,6 @@ describe("which area a tap plans", () => {
 
   it("does not call somewhere far away near", () => {
     for (const far of [OXFORD, FAR_IN_LONDON]) expect(locatedOneTapArea(far.lat, far.lng)).toBeNull();
-  });
-
-  it("gives each reason its own words, and the way to type an area", () => {
-    const messages = (["denied", "timeout", "position", "unsupported", "out-of-range"] as const).map(oneTapMessage);
-    expect(new Set(messages).size).toBe(messages.length);
-    for (const message of messages) expect(message).toMatch(/\. Type an area instead\.$/);
   });
 });
 

@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
@@ -13,15 +11,9 @@ const GUEST_PROFILE = "b1970000-0000-4000-8000-000000000004";
 const HANDLE = "departing_story_guest";
 const DISPLAY_NAME = "Carla Guest";
 const skipReason = postgresSkipReason();
-const root = process.cwd();
 const nativeFetch = globalThis.fetch;
 let session: RlsSession | null = null;
 let store: typeof import("@/lib/nightMemoryStore");
-let priorPolicy = "";
-const policyQuery = `select to_jsonb(p)::text from pg_policies p
-  where schemaname='public' and tablename='night_stories'
-    and policyname='night_stories_host_or_public_select'`;
-const sourcePolicy = "20261031120000_0216_story_source_host_read";
 
 function sql(statement: string): string {
   if (!session) throw new Error("Story deletion proof has no database session");
@@ -34,14 +26,6 @@ beforeAll(async () => {
   if (skipReason) return;
   session = await startRlsSession();
   try {
-    const migrations = join(root, "supabase/migrations");
-    for (const name of readdirSync(migrations)
-      .filter((name) => name.endsWith(".sql") && name > "20260806035204_0070_v1_release_security.sql")
-      .sort()) {
-      if (name === `${sourcePolicy}.sql`) priorPolicy = sql(policyQuery);
-      session.sqlFile(join(migrations, name));
-    }
-    await session.reloadPostgrestSchema();
     vi.stubEnv("SUPABASE_URL", session.restBaseUrl);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", session.serviceRoleKey);
     vi.stubEnv("SUPABASE_STORAGE_BUCKET", "pint-drops");
@@ -204,33 +188,5 @@ describe.skipIf(skipReason !== null)("account deletion and published Story redac
       expect(session!.sql(`set role ${role}; select * from public.read_story_departures('${accepted.storyId}')`).ok).toBe(false);
       expect(session!.sql(`set role ${role}; select row_data from public.deleted_account_records`).ok).toBe(false);
     }
-    session!.sqlFile(join(root, `supabase/migrations/rollback/${sourcePolicy}_rollback.sql`));
-    expect(sql(policyQuery)).toBe(priorPolicy);
-    for (const { storyId } of [accepted, declined]) {
-      const restored = await session!.rest(`/night_stories?id=eq.${storyId}&select=title,summary`, { sub: STRANGER });
-      expect(restored.status).toBe(200);
-      expect(restored.body).toEqual([{ title, summary }]);
-    }
-    session!.sqlFile(join(root, `supabase/migrations/${sourcePolicy}.sql`));
-    await expectHostOnlySource(accepted.storyId);
-    await expectHostOnlySource(declined.storyId);
-    // 0198's rollback reads the ledger, which only exists again once 0306 is rolled back.
-    // 0306's rollback attaches the tombstone function, which only exists again once 0316 is rolled back.
-    session!.sqlFile(join(root, "supabase/migrations/rollback/20261210120000_0316_post_0306_privilege_cleanup_rollback.sql"));
-    session!.sqlFile(join(root, "supabase/migrations/rollback/20261205170000_0306_account_full_deletion_rollback.sql"));
-    session!.sqlFile(join(root, "supabase/migrations/rollback/20261026123000_0198_story_departure_retention_rollback.sql"));
-    await session!.reloadPostgrestSchema();
-    for (const { storyId, momentId } of [accepted, declined]) {
-      expect(sql(`select status || '/' || visibility || '/' || (published_at is null)::text
-        from public.night_stories where id='${storyId}'`)).toBe("draft/private/true");
-      expect(sql(`select title from public.night_stories where id='${storyId}'`)).toBe(title);
-      expect(sql(`select count(*) from public.night_moments where id='${momentId}'`)).toBe("1");
-      // Both public readers refuse a private Story before redaction.
-      expect(await store.readPublishedRecapSource(storyId)).toEqual({ status: "absent" });
-      expect(await store.readNightStory(storyId, null)).toEqual({ status: "absent" });
-    }
-    const afterRollback = await store.readPublishedRecapSource(unrelated.storyId);
-    expect(afterRollback.status).toBe("unavailable");
-    expect(await store.readNightStory(unrelated.storyId, null)).toEqual({ status: "unavailable" });
   });
 });

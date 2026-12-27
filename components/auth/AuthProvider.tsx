@@ -70,7 +70,7 @@ import {
   type AuthCallbackSessionResult,
   type PreparedAuthCallbackSession,
 } from "@/lib/authCallbackClient";
-import { captureRecoverySessionBaseline, discardCancelledNativeSessionInstallation, ensureSupabaseBrowser, ensureSupabaseBrowserForSession, finishNativeSessionInstallation, hasStoredBrowserSession, ignoreStaleRecoverySessionEvent, installNativeSession, installResumedSession, isAuthConfigured, nativeSessionInstallationPending } from "@/lib/authClient";
+import { captureRecoverySessionBaseline, discardCancelledNativeSessionInstallation, ensureSupabaseBrowser, ensureSupabaseBrowserForSession, finishNativeSessionInstallation, hasStoredBrowserSession, ignoreStaleRecoverySessionEvent, installNativeSession, installResumedSession, isAuthConfigured, nativeSessionInstallationPending, sessionInstallationInFlight } from "@/lib/authClient";
 import { authClientTurn, type AuthClientTurn } from "@/lib/authClientTurn";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { loadAuthClientWithRetry } from "@/lib/authClientLoad";
@@ -82,7 +82,7 @@ import {
   type AuthStartResult,
   type SocialAuthProviderAvailability,
 } from "@/lib/authProviderAvailability";
-import { createAuthSessionTransitionTracker } from "@/lib/authSessionTransition";
+import { createAuthSessionTransitionTracker, mayChangeIdentity, repeatsInstalledSession } from "@/lib/authSessionTransition";
 import {
   bindDeviceAccountOwner,
   clearDepartedTabSession,
@@ -286,6 +286,7 @@ export function AuthProvider({
   );
   const providerAccountSignal = readProviderAccountSignal();
   const [session, setSession] = useState<Session | null>(null);
+  const installedSession = useRef<Session | null>(null);
   // Who the app may say this is. "unknown" is not "nobody": a signed-in account
   // whose canonical handle has not come back yet must render neutral rather
   // than fall back to whatever the device had cached, because that cache is
@@ -397,6 +398,7 @@ export function AuthProvider({
         rejectedContributionAuthRef.current = null;
         setRejectedContributionAuth(null);
       }
+      installedSession.current = nextSession;
       setSession(nextSession);
       return signedIn;
     },
@@ -583,6 +585,7 @@ export function AuthProvider({
     let active = true;
     let subscription: { unsubscribe: () => void } | null = null;
     let clientLoadInFlight = true;
+    let confirmingCallback = false;
     let bootstrapRetryPending = false;
     let retrySessionBootstrap: (() => void) | null = null;
     // Session restoration is additive; it must never hold the anonymous app or
@@ -773,25 +776,29 @@ export function AuthProvider({
         lostSessionRecovery.current = recovery;
       };
       let returningAttempt: string | null = null;
+      const sessionChanging = () => clientLoadInFlight || confirmingCallback || accountActionInFlight.current > 0 || !!sessionBootstrapInFlight.current ||
+        sessionRestoreInFlight.current || !!lostSessionRecovery.current || lostSessionUserId.current !== null || sessionInstallationInFlight();
+      // A hidden tab hears its own repeat when it comes to the front, and asks then: another device may have set a password or a handle.
+      const readRepeat = (event: string, next: Session | null) => {
+        const repeated = !sessionChanging() && repeatsInstalledSession(event, next, installedSession.current);
+        const unseen = repeated && document.visibilityState === "hidden";
+        return { repeated, unseen, heldSession: unseen ? installedSession.current : next };
+      };
       const handleAuthEvent = guestPlanCheckedFirst((event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
+        const { repeated, unseen, heldSession } = readRepeat(event, nextSession);
         // Nobody here asked for this SIGNED_OUT, so the cookie decides whether the session has ended.
         const undecided = event === "SIGNED_OUT" && !nextSession && accountActionInFlight.current === 0 && (!!previousUserId || readProviderAuthState("supabase") !== "signed-out");
         if (nextSession) {
           sessionRecoveryVersion.current += 1;
           lostSessionUserId.current = null;
         }
-        // A refresh or the first read changes nothing about who this is. Any
-        // other event may have (a new password, another sign-in), so the page's
-        // shared identity read is dropped and the next surface asks again.
-        if (event !== "TOKEN_REFRESHED" && event !== "INITIAL_SESSION") {
-          forgetCurrentIdentityRead();
-        }
+        if (mayChangeIdentity(event) && !unseen) forgetCurrentIdentityRead();
         // Read the shared owner before updateSession binds it in this tab.
         const priorOwner = event === "SIGNED_IN" ? deviceAccountOwner(browserLocalStorage()) : null;
-        const signedIn = updateSession(nextSession ?? null, event, undecided);
+        const signedIn = updateSession(heldSession ?? null, event, undecided);
         if (undecided) {
           if (previousUserId) recoverLostSession(previousUserId);
           else if (!sessionRestoreInFlight.current && !hasStoredBrowserSession(browserLocalStorage())) retryBootstrap();
@@ -836,7 +843,7 @@ export function AuthProvider({
             const version = sessionRecoveryVersion.current;
             const persist = () => {
               if (active && version === sessionRecoveryVersion.current) {
-                void browserResumePersistence.persist(nextSession, browserLocalStorage(), event === "INITIAL_SESSION");
+                void browserResumePersistence.persist(nextSession, browserLocalStorage(), event === "INITIAL_SESSION" || repeated);
               }
             };
             if (lostSessionRecovery.current) void lostSessionRecovery.current.then(persist);
@@ -1070,9 +1077,10 @@ export function AuthProvider({
           setAuthCallbackConfirmation({
             label: prepared.identity.label,
             confirm: () => {
+              confirmingCallback = true;
               void prepared.confirm().then((confirmed) => {
                 finishCallbackExchange(confirmed, captured);
-              });
+              }).finally(() => { confirmingCallback = false; });
             },
           });
         }

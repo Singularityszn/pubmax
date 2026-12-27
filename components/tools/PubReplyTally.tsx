@@ -42,7 +42,7 @@ function CheckOrder({ id, items }: { id: string; items: NonNullable<PubChoice["i
       }
       const complete = pub.items.every(item => item.status === "matched" && !item.substituted);
       setResult(complete && pub.totalPence !== null
-        ? `${firstChoicesOnly ? "First choices" : "Your order"} here: ${comparisonMoney(pub.totalPence)}.`
+        ? `${firstChoicesOnly ? "First choices" : "Your order"} here: ${comparisonMoney(pub.totalPence, pub.id)}.`
         : firstChoicesOnly ? "No price for all first choices here." : "No price for the full order here.");
     } catch {
       if (current.current === controller) setResult("Couldn’t check your order. Try again.");

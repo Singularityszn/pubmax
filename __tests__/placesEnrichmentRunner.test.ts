@@ -62,9 +62,13 @@ function fixture(name: string) {
 +`.replace(/^\+/gm, ""));
   return dir;
 }
+const CLOCK = "2026-12-15T12:00:00.000Z";
+let runs = 0;
 function run(dir: string, args: string[], fail = "none", env: Record<string, string> = {}) {
+  runs += 1;
+  const startedAt = new Date(Date.parse(CLOCK) + runs * 60_000).toISOString();
   return spawnSync(process.execPath, ["--import", "tsx", "--import", "./boundary.mjs", "scripts/enrich_google_places.mjs", ...args], {
-    cwd: dir, encoding: "utf8", env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, GOOGLE_PLACES_API_KEY: "fixture-key", FIXTURE_FAIL: fail, ...env },
+    cwd: dir, encoding: "utf8", env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, GOOGLE_PLACES_API_KEY: "fixture-key", FIXTURE_FAIL: fail, FIXTURE_CLOCK: startedAt, FIXTURE_CLOCK_STEP: "1000", ...env },
   });
 }
 
@@ -133,7 +137,7 @@ function stale(dir: string) {
   age(path.join(dir, "data/places_enrichment.json"), OLD);
 }
 
-const MONTH = new Date().toISOString().slice(0, 7);
+const MONTH = CLOCK.slice(0, 7);
 const editPack = (dir: string, edit: (body: { spend: Record<string, unknown> }) => void) => {
   const file = path.join(dir, "data/places_enrichment.json");
   const body = JSON.parse(readFileSync(file, "utf8"));

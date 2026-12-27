@@ -12,6 +12,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  vi.useFakeTimers();
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
   clearSurfaceCache();
@@ -28,11 +29,12 @@ afterEach(() => {
   container.remove();
   clearSurfaceCache();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function renderArea(viewedArea: string | null, allowCitywideStatus = true) {
   await act(async () => root.render(createElement(CityStatusBanner, { cityId: "london", viewedArea, allowCitywideStatus })));
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(450); });
 }
 
 it("keeps Kingston news out of an unrelated viewed area", async () => {

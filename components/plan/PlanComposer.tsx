@@ -26,7 +26,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
-import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
+import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
 import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit, type RouteNightLink } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
@@ -38,7 +38,7 @@ import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/l
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
-import { totalPlanPricePence } from "@/lib/planPerHead";
+import { planCostPerHead } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
@@ -67,7 +67,6 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import type { PlanAreaPricedCounts } from "@/lib/planAreaPubs";
@@ -75,7 +74,7 @@ import { moveItem } from "@/lib/planStopReorder";
 import { nearestNeighbourOrder, routeWalkMinutes } from "@/lib/planAddMorePubs";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
 import {
-  measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeStopPricePence, routeSummaryLine, type MeasuredLegMinutes,
+  measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeSummaryLine, type MeasuredLegMinutes,
 } from "@/lib/planRouteView";
 import { ROUTED_WALK_TRANSPORT_BASIS } from "@/lib/routeLegs";
 import type { WalkLegDistance } from "@/lib/walkRoute";
@@ -117,12 +116,11 @@ import {
 import { cleanDryRoundPrices, dryRoundFromSearch, type DryRoundStopPrices } from "@/lib/dryRound";
 import {
   offeredPlanPubs,
-  planVenueOptions,
   type PlanVenueOption,
 } from "@/lib/planVenueOptions";
 import { cleanNightContext, cleanNightContextPatch, inferNightContext, type NightContext } from "@/lib/nightPlanning";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
-import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
+import { loadPlanVenueOptions, nationalStopKey } from "@/components/plan/loadPlanVenueOptions";
 import type { ZonePintIndex } from "@/lib/zones";
 import PlanDrinkSelect from "@/components/plan/PlanDrinkSelect";
 import { planBeerNamesChanged } from "@/lib/planPriceLimits";
@@ -2474,21 +2472,18 @@ function PlanComposerForm({
   // submit(), which names what is missing and moves focus to it. Only a request
   // in flight really disables it.
   const lockBusy = submitting || sorting;
-  const nightForm = building && !pickingOwn && stops.length <= 1 && planCityHasAreas(acceptedCityId);
+  const nationalStops = nationalStopKey(stops);
+  const hasCityStops = Boolean(nationalStops && planDraftCityId({ stops }));
+  const nightForm = !nationalStops && building && !pickingOwn && stops.length <= 1 && planCityHasAreas(acceptedCityId);
   const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
     if (!venueIndexVisible) return;
     let active = true;
-    fetch(planComposerVenueIndexPath(acceptedCityId))
-      .then((response) => {
-        if (!response.ok) throw new Error(`Venue index read failed with ${response.status}`);
-        return response.json();
-      })
-      .then((rows: unknown) => {
+    loadPlanVenueOptions(acceptedCityId, nationalStops, hasCityStops)
+      .then(({ venues: nextVenues, zones }) => {
         if (!active) return;
-        const nextVenues = planVenueOptions(rows);
         setVenues(nextVenues);
-        setZoneIndex(zonePintIndexFromSlimPayload(rows, new Date().toISOString()));
+        setZoneIndex(zones);
         setVenueIndexStatus("read");
         const allowedVenueId = liveHeldVenueId.current;
         setStops((current) => {
@@ -2509,7 +2504,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, hasCityStops, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
@@ -3077,6 +3072,8 @@ function PlanComposerForm({
     pendingDraftSave.current = true;
     if (manualMapArrival && heldVenueId && next[0]?.venueId !== heldVenueId) dropAcceptance();
     startOwnCrawl();
+    const city = planDraftCityId({ stops: next });
+    if (city && city !== acceptedCityId) choosePlanCity(city);
     setStops(next);
     setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
       ? { ...anchor, outcome: "route" }
@@ -4030,7 +4027,7 @@ function PlanComposerForm({
     </PlanMoreDoor>
   );
   const nightMessage = error ? <PlanComposerErrorNotice message={error} /> : conciergeNote || areaMismatch ? <p id="plan-route-status" className="planNight__error" role="status">{areaMismatch?.message ?? conciergeNote}</p> : null;
-  const perHead = summaryStops.length && summaryStops.every((stop) => routeStopPricePence(stop) !== null) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null;
+  const perHead = planCostPerHead(summaryStops);
   const sheet = (
     <PlanCreateSheet
       meetName={stops[0]?.venueName ?? null}
@@ -4051,7 +4048,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={pricedVenues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
+          venues={pricedVenues} areaCityId={nationalStops ? undefined : acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {

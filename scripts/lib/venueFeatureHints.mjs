@@ -1,23 +1,23 @@
 import { withReviewedOwners } from "../../lib/reviewedSeparatePubs.mjs";
 import { addRedrawnPubKeys } from "../../lib/osmPubFactsFile.mjs";
 import { canonicalOsmId } from "../../lib/harvestFold.ts";
-import { outerLondonOwnerForPub } from "../../lib/outerLondonOwnership.mjs";
+import { londonOsmOwner } from "../../lib/outerLondonOwnership.mjs";
 import { flattenVenueAliasChains } from "../../lib/venueAliasesFile.mjs";
 
 const positiveOutdoor = new Set(["yes", "garden", "sidewalk", "pavement", "terrace"]);
 const validDate = (value) => typeof value === "string" && Number.isFinite(Date.parse(value)) && Date.parse(value) <= Date.now();
 
-/** Mirrors the existing detail identity join. Ambiguous identities state no feature. */
-export function buildVenueFeatureHints(venues, pubs, facts, places, siteFacts = [], venueAliases = {}) {
+/** Ambiguous identities state no feature. */
+export function buildVenueFeatureHints(venues, candidates, facts, places, siteFacts = [], venueAliases = {}) {
   const aliases = flattenVenueAliasChains(Object.entries(venueAliases));
   const resolvedAliases = Object.fromEntries(aliases);
   const ids = new Set(venues.map((venue) => venue.id));
   const osmIdsByVenue = new Map();
-  for (const pub of pubs) {
-    const owner = pub.curatedRef?.source === "curated-london-slim" ? pub.curatedRef.id
-      : pub.curatedRef?.source === "outer-london-osm-seed" ? outerLondonOwnerForPub(pub, venues, resolvedAliases) : null;
+  const hasVenue = (id) => ids.has(id);
+  for (const candidate of candidates) {
+    const owner = londonOsmOwner(candidate, resolvedAliases, hasVenue);
     const id = aliases.get(owner) ?? owner;
-    const key = canonicalOsmId(pub.osmId ?? "");
+    const key = canonicalOsmId(candidate[0]);
     if (!ids.has(id) || !key) continue;
     const keys = osmIdsByVenue.get(id) ?? new Set();
     keys.add(key);

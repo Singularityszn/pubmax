@@ -2,6 +2,7 @@
 // cheapest listed pint first, and the route a "Suggest a route" tap makes. Pure,
 // so the cards, the small map, the list and the tests agree.
 
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
 import type { NightArea } from "@/lib/nightAreas";
@@ -109,7 +110,9 @@ export function planNightAround(first: PlanVenueOption, pubs: readonly PlanVenue
   const close = (left: PlanVenueOption, right: PlanVenueOption) =>
     legMinutes(pubsKm(left, right)) <= NIGHT_AROUND_WALK_MINUTES && !clashes(left, right);
   const pence = (pub: PlanVenueOption) => (byPrice ? pub.listedPint?.pence : undefined) ?? Number.MAX_SAFE_INTEGER;
-  const near = pubs.filter((pub) => pub.lat !== undefined && pub.lng !== undefined && close(first, pub))
+  const currency = currencyForVenueId(first.id);
+  const near = pubs.filter((pub) => (!byPrice || currencyForVenueId(pub.id) === currency)
+    && pub.lat !== undefined && pub.lng !== undefined && close(first, pub))
     .sort((left, right) => pence(left) - pence(right) || pubsKm(first, left) - pubsKm(first, right));
   for (const [index, pick] of near.entries()) {
     const other = near.slice(index + 1).find((pub) => close(pick, pub));

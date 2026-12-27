@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
         return publicApiError("Proposal not found.", "NOT_FOUND", 404);
       }
       const decided = result.outcome === "accepted" ? result.proposal : await operatorProposalsStore().find(id);
-      const pricedVenueId = decided?.type === "correction" && correctionPrice(decided.payload) !== null ? decided.venueId : null;
+      const pricedVenueId = decided?.type === "correction" && correctionPrice(decided.payload, decided.venueId) !== null ? decided.venueId : null;
       // The same decision again finishes a price that did not save the first time.
       if (result.outcome === "conflict" && (!pricedVenueId || decided?.status !== status)) {
         return publicApiError("This proposal was already decided.", "CONFLICT", 409);

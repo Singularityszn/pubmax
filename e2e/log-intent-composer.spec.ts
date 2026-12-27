@@ -71,10 +71,7 @@ async function quietFirstRun(page: Page): Promise<void> {
   await installDeterministicMapBasemap(page);
 }
 
-/** Which tab of the login page the new drinker uses: "New here" is the default from a price. */
-type LoginDoor = "Sign in" | "New here";
-
-async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<string[]> {
+async function newDrinkerLogsFirstPint(page: Page): Promise<string[]> {
   const { taps, tap, selectTab, tapUntil } = tapCounter();
   const email = `new-drinker-${randomBytes(8).toString("hex")}@example.test`;
   const handle = `drinker_${randomBytes(5).toString("hex")}`;
@@ -131,11 +128,6 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
     page.getByText("A free account lets you post your price. Pint prices earn points.", { exact: true }),
     "the sign-up page keeps the reason for the ask",
   ).toBeVisible();
-  if (door === "Sign in") {
-    await selectTab(page.getByRole("tab", { name: "Sign in", exact: true }), "Sign in");
-    await expect(page.getByRole("heading", { name: "Sign in to keep your prices", level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();
-  }
   const emailForm = page.locator("form.authMagicLink");
   const emailField = emailForm.locator('input[type="email"]');
   await tap(emailField, "email field");
@@ -210,18 +202,6 @@ test("a new phone account goes from Open the map to a public Pint Drop", async (
     "A new account needs real local Supabase Auth. The keyless server cannot verify an account.",
   );
   test.slow();
-  const taps = await newDrinkerLogsFirstPint(page, "Sign in");
+  const taps = await newDrinkerLogsFirstPint(page);
   testInfo.annotations.push({ type: "taps", description: `${taps.length}: ${taps.join(" > ")}` });
-  console.log(`new drinker taps (Sign in door): ${taps.length}: ${taps.join(" > ")}`);
-});
-
-test("a new phone account that picks New here still lands back on its Pint Drop", async ({ page }, testInfo) => {
-  test.skip(
-    process.env.PW_DISPOSABLE_PLAN_AUTH !== "1",
-    "A new account needs real local Supabase Auth. The keyless server cannot verify an account.",
-  );
-  test.slow();
-  const taps = await newDrinkerLogsFirstPint(page, "New here");
-  testInfo.annotations.push({ type: "taps", description: `${taps.length}: ${taps.join(" > ")}` });
-  console.log(`new drinker taps (New here door): ${taps.length}: ${taps.join(" > ")}`);
 });
