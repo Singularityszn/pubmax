@@ -56,13 +56,14 @@ export function commandPolicy(workflows, check) {
   check("ci.yml / freshness", "each merge group cancels the runs of replaced groups and cannot fail on it", () => {
     const job = all["ci.yml"].jobs.freshness;
     const cancel = job.steps.find((entry) => entry.name === "Cancel the runs of replaced merge groups");
-    // The script arrives with the checkout, and the job that needs no other job gets a runner first.
+    // The script arrives with the checkout, and the job waits for no other job.
     assert.equal(job.steps.indexOf(cancel), 1);
     assert.equal(job.needs, undefined);
     assert.deepEqual(job.permissions, { contents: "read", actions: "write" });
     assert.equal(cancel.if, "github.event_name == 'merge_group'");
-    // The required check never fails because the cancel failed.
+    // The required check never fails because the cancel failed or hung.
     assert.equal(cancel["continue-on-error"], true);
+    assert.equal(cancel["timeout-minutes"], 3);
     assert.deepEqual(cancel.env, { GH_TOKEN: "${{ github.token }}" });
     assert.equal(cancel.run, "scripts/ci/cancel-replaced-queue-runs.sh");
   });
