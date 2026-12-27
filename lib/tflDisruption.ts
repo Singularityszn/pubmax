@@ -10,13 +10,12 @@
 // material to say, the caller renders nothing.
 //
 // Split, like lib/tfl.ts: the pure filtering/mapping/copy logic lives here and
-// is unit-tested on fixtures (no network). Only fetchLineStatuses() touches the
-// wire, and it uses the same keyless api.tfl.gov.uk style, with a sensible
-// server-side revalidate so we never fetch per render.
+// is unit-tested on fixtures (no network). The fetch is in
+// lib/tflLineStatusRead.server.ts, so client code that imports a label helper
+// from here takes no server code with it.
 
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
-import { discardBody } from "@/lib/responseBody";
 import { isRecord } from "@/lib/isRecord";
 import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 
@@ -401,70 +400,4 @@ export function disruptionForPatch(
     kind: top.kind,
     line: describeDisruption(top),
   };
-}
-
-// ---------------------------------------------------------------------------
-// Fetch (the only impure part). Keyless TfL Line Status for the modes a
-// Londoner heading home uses, one call for every line, cached server-side.
-// ---------------------------------------------------------------------------
-
-const TFL_HOST = "api.tfl.gov.uk";
-// Modes whose lines appear in the relevance table. Do not add detail=true: the
-// plain answer already carries every field read here, and the detailed one adds
-// megabytes of stop and route lists that the Next data cache refuses to store.
-const STATUS_MODES = "tube,dlr,elizabeth-line,overground";
-// Revalidate cadence: line status genuinely moves, but not minute to minute for a
-// "will this reshape my night" glance. Five minutes keeps it live-feeling while
-// the Next data cache means we never hit TfL per render.
-const DISRUPTION_REVALIDATE_SECONDS = 300;
-const CALL_TIMEOUT_MS = 9000;
-// While a refresh fails or is still running, the Next data cache answers with
-// the last stored answer, however old. A live notice must not outlive TfL's
-// word by more than this.
-const STATUS_MAX_AGE_MS = 2 * DISRUPTION_REVALIDATE_SECONDS * 1000;
-
-// TfL stamps each answer with the time it gave it, and the stored copy keeps
-// that stamp. An answer with no readable stamp counts as too old.
-function answeredRecently(res: Response, nowMs: number): boolean {
-  const answeredAt = Date.parse(res.headers.get("date") ?? "");
-  return Number.isFinite(answeredAt) && nowMs - answeredAt <= STATUS_MAX_AGE_MS;
-}
-
-function statusUrl(): string {
-  const base = `https://${TFL_HOST}/Line/Mode/${STATUS_MODES}/Status`;
-  const key = process.env.TFL_APP_KEY;
-  return key ? `${base}?app_key=${encodeURIComponent(key)}` : base;
-}
-
-/**
- * Fetch TfL Line Status for the night modes, revalidated server-side. When a
- * refresh fails (network, timeout, non-2xx), the data cache returns the last
- * stored answer if one exists, so this returns that answer until it is older
- * than STATUS_MAX_AGE_MS. After that, and on any failure with nothing stored,
- * it returns null: the surface renders nothing, never an error. Never throws.
- */
-export async function fetchLineStatuses(): Promise<RawLineStatus[] | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
-  try {
-    const res = await fetch(statusUrl(), {
-      signal: controller.signal,
-      headers: {
-        accept: "application/json",
-        "user-agent": "PubMaxxing/1.0 (+https://pubmaxxing.com)",
-      },
-      // Next data cache: shared across requests, refreshed every 5 min. This is
-      // what makes the layer server-side-with-revalidate rather than per-render.
-      next: { revalidate: DISRUPTION_REVALIDATE_SECONDS },
-    });
-    if (!res.ok || !answeredRecently(res, Date.now())) {
-      discardBody(res);
-      return null;
-    }
-    return lineStatusesFromBody(await res.json());
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }
