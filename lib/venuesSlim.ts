@@ -24,6 +24,7 @@ import type { FoodCategory } from "@/lib/food";
 import { offlineCache } from "@/lib/offlineCache";
 import type { VenueFilterHints, VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import type { ShardManifest } from "@/lib/slimShardManifest";
 import { normalizeRows } from "@/lib/normalizeSlimVenues";
 import type { FairPintEvidence } from "@/lib/fairPint";
 import {
@@ -228,6 +229,45 @@ export function normalizedRowsFromPayload(
   return { rows, complete: rows.length === payloadRows.length };
 }
 
+/** Read the same cells from the uncompressed rows used to build them. */
+export async function loadSlimGridPack(
+  path: string,
+  manifest: ShardManifest,
+): Promise<Map<string, SlimVenue[]> | null> {
+  const { grid, revision, priceDatasetDigest, shards } = manifest;
+  if (!grid || !revision || !priceDatasetDigest) return null;
+  const data = await readSlimPayload(path, { bypassEarlyWarm: true });
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  // Only whole-index readers infer hasRecordedPrice from the bundle summary.
+  // A cell carries just the flags explicitly present on each row.
+  const payload = normalizedRowsFromPayload({ ...data, bundlePricesChecked: false }, revision, priceDatasetDigest);
+  if (!payload?.complete) return null;
+
+  const buckets = new Map<string, SlimVenue[]>();
+  const ids = new Set<string>();
+  for (const row of payload.rows) {
+    if (ids.has(row.id)) return null;
+    ids.add(row.id);
+    const lat = Math.floor((row.lat - grid.originLat) / grid.latStep);
+    const lon = Math.floor((row.lng - grid.originLon) / grid.lonStep);
+    const key = `${lat},${lon}`;
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(row);
+    else buckets.set(key, [row]);
+  }
+  const cells = new Map<string, SlimVenue[]>();
+  for (const shard of shards) {
+    const lat = Math.round((shard.bbox[1] - grid.originLat) / grid.latStep);
+    const lon = Math.round((shard.bbox[0] - grid.originLon) / grid.lonStep);
+    const key = `${lat},${lon}`;
+    const rows = buckets.get(key);
+    if (!rows || rows.length !== shard.count || cells.has(shard.url)) return null;
+    buckets.delete(key);
+    cells.set(shard.url, omitClosedCuratedVenues(rows));
+  }
+  return buckets.size === 0 ? cells : null;
+}
+
 /**
  * A payload refused ONLY for its revision: well formed, complete and non-empty
  * under any revision but the expected one. Null for anything else wrong with it.
@@ -364,6 +404,13 @@ function offlineSnapshotIdentity(data: unknown): {
   return { revision, digest };
 }
 
+export function mirrorSlimRows(path: string, rows: SlimVenue[], revision?: string, digest?: string) {
+  const stored = revision || digest
+    ? { ...(revision ? { revision } : {}), ...(digest ? { d: digest } : {}), rows }
+    : rows;
+  void offlineCache.set(offlineKeyForPath(path), stored);
+}
+
 async function loadSlimVenuesFromPathUnshared(
   path: string,
   options: SlimVenueLoadOptions = {},
@@ -418,10 +465,7 @@ async function loadSlimVenuesFromPathUnshared(
     if (complete && rows.length > 0) {
       const existing = digest ? null : await offlineCache.get<{ d?: unknown }>(offlineKey);
       if (digest || !existing?.d) {
-        const stored = revision || digest
-          ? { ...(revision ? { revision } : {}), ...(digest ? { d: digest } : {}), rows }
-          : rows;
-        void offlineCache.set(offlineKey, stored);
+        mirrorSlimRows(path, rows, revision, digest);
       }
     }
     return {

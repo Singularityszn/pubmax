@@ -99,6 +99,7 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     const decoded: SlimVenue[] = [];
     const payloads = new Map<string, unknown>();
     payloads.set("/data/venues_slim.manifest.json", manifest);
+    payloads.set("/data/venues_slim.json", canonical);
     expect(manifest.revision).toBe(revision);
     for (const shard of manifest.shards) {
       const raw = text(shard.url);
@@ -120,13 +121,26 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     expect(new Set(decoded.map((row) => row.id)).size).toBe(expected.length);
 
     // Exercise the map's browser consumer at the actual network boundary.
+    const requests: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      requests.push(input);
       const payload = payloads.get(new URL(input, "https://pubmaxxing.com").pathname);
       return new Response(JSON.stringify(payload), { status: payload ? 200 : 404 });
     }));
     const loader = createSlimShardLoader("london", { bypassInFlight: true });
     const bounds = { west: -0.55, south: 51.26, east: 0.3, north: 51.72 };
     const loaded = await loader.inBounds(bounds);
+    expect(requests.slice(1)).toEqual([`/data/venues_slim.json?v=${revision}`]);
+    expect(loader.rowsDelivered(bounds)).toBe(true);
+    expect(await loader.inBounds(bounds)).toEqual([]);
+    // A distinct fetch isolates the fallback from the shared spatial read cache.
+    const serve = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: string) => serve(input));
+    payloads.set("/data/venues_slim.json", { ...canonical, d: "abcdefghijklmnopqrstuv" });
+    requests.length = 0;
+    const cells = createSlimShardLoader("london");
+    expect(loaded).toEqual(await cells.inBounds(bounds));
+    expect(requests).toHaveLength(2 + manifest.shards.length);
     expect(loader.coverageComplete(bounds)).toBe(true);
     const closed = expectedClosedIds();
     const visibleExpected = expected.filter((row) => !closed.has(row.id));
