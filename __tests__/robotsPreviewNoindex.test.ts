@@ -62,6 +62,20 @@ describe("search crawlers use the public/private policy", () => {
       expect(robotsAllows(rules, path).allowed, `${agent} ${path}`).toBe(false);
     }
   });
+
+  it.each(["Googlebot", "Bingbot", "Twitterbot"])("keeps only the search indexers off action addresses (%s)", (agent) => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    const parsed = parseRobotsTxt(resolveRobots(robots()));
+    const selected = parsed.groups.get(agent.toLowerCase()) ?? parsed.groups.get("*");
+    const rules = { groups: new Map([["*", selected!]]), sitemaps: parsed.sitemaps };
+    const indexer = agent !== "Twitterbot";
+    for (const path of ["/map?sel=venue-eltcmh", "/map/glasgow?sel=venue-glw-1b7qd04", "/login?from=%2Fpubs", "/plan?build=1", "/moment?returnTo=%2Fpubs"]) {
+      expect(robotsAllows(rules, path).allowed, `${agent} ${path}`).toBe(!indexer);
+    }
+    for (const path of ["/map", "/map/glasgow", "/login", "/plan", "/map-first-paint-init.js?v=1"]) {
+      expect(robotsAllows(rules, path).allowed, `${agent} ${path}`).toBe(true);
+    }
+  });
 });
 
 describe("preview deployments must not be indexable", () => {
