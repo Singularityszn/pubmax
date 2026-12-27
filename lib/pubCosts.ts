@@ -8,11 +8,13 @@
 // page, an export, analytics or another pub's screen.
 
 import type { PriceCurrency } from "@/lib/formatGbp";
-import { packFromWords, servingCostPence, servingFromField } from "@/lib/packMaths";
+import { packFromWords, servingCostPence, servingFromField, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanText } from "@/lib/textClean";
 
 /** VAT inside a selling price. An invoice cost has none. */
 export const VAT_PERCENT: Record<PriceCurrency, number> = { GBP: 20, EUR: 23 };
+/** The spirit single a pub pours until it says otherwise: 25 ml in the UK, 35.5 ml in Ireland. */
+export const SPIRIT_MEASURE_ML: Record<PriceCurrency, SpiritMeasureMl> = { GBP: 25, EUR: 35.5 };
 
 export const COST_LINES_MAX = 40;
 const SUPPLIER_MAX = 80;
@@ -159,6 +161,7 @@ export type BusinessCosts = {
   /** False until the cost tables exist. The screen then says costs are not ready. */
   ready: boolean;
   draughtLossPercent: number;
+  spiritMeasureMl: SpiritMeasureMl;
   products: CostProduct[];
   drinks: CostedDrink[];
 };
@@ -169,11 +172,12 @@ export function costedDrinks(
   links: readonly DrinkCostLink[],
   products: readonly CostProduct[],
   draughtLossPercent: number,
+  spiritMeasureMl: SpiritMeasureMl,
   currency: PriceCurrency,
 ): CostedDrink[] {
   const rows = drinks.map(({ field, price }): CostedDrink => {
     const none = { field, price, product: null, draught: false, margin: null };
-    const serving = servingFromField(field);
+    const serving = servingFromField(field, spiritMeasureMl);
     if (!serving) return { ...none, gap: "no_size" };
     const product = products.find((row) => row.key === links.find((link) => link.field === field)?.productKey);
     const pack = product ? packFromWords(product.pack) : null;
