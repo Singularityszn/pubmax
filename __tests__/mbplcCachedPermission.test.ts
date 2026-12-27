@@ -35,6 +35,10 @@ function makeFixture() {
     join(root, "scripts/firecrawl_mbplc_prices.mjs"),
   );
   copyFileSync(
+    join(process.cwd(), "scripts/lib/menuPriceFile.mjs"),
+    join(root, "scripts/lib/menuPriceFile.mjs"),
+  );
+  copyFileSync(
     join(process.cwd(), "scripts/lib/harvestMenuCache.mjs"),
     join(root, "scripts/lib/harvestMenuCache.mjs"),
   );

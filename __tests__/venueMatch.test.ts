@@ -55,6 +55,8 @@ describe("harvest venue matching", () => {
       },
     };
 
-    expect(mergeDrinkUpdates([existing], [refreshed])).toEqual([refreshed]);
+    const glass = { ...existing, drinkName: "Riesling", category: "wine", servingSize: "125ml" };
+    const bottle = { ...glass, priceGbp: 35, servingSize: "750ml" };
+    expect(mergeDrinkUpdates([existing, glass, bottle], [refreshed])).toEqual([refreshed, glass, bottle]);
   });
 });
