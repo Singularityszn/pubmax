@@ -146,7 +146,7 @@ and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
 The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
-on **Plan a night** on a borough or station guide. The page path tells them apart.
+on **Plan a night** on an area, borough or station guide. The page path tells them apart.
 
 The `pub_meet_clicked` event counts a tap on **Meet here tonight** on a pub page. It counts
 every tap, including one that goes to sign-in and one that the listed hours refuse. It carries no
