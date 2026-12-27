@@ -16,6 +16,26 @@ HTML cacheability remains a security decision, not a deployment toggle. The
 [CSP and caching decision brief](https://github.com/Singularityszn/pubmax/blob/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/evidence/csp-vs-caching.md) owns the options
 and pending captain decision.
 
+## Log suspected bots without challenging visitors
+
+This change is independent of a site release. Merging the PR does not publish a firewall rule.
+The project is `chengdu` (pubmaxxing.com). Use the signed-in Vercel CLI with
+`--project prj_FAC09rdCxDiGujUHeDOeZ04JLymc` for the checks below.
+
+1. Run `vercel firewall diff` with the project flag. Stop if someone else has staged changes.
+2. Run `npm run firewall:bot-log:draft`. It stages only Bot Protection in Log mode.
+3. Check the project diff again. Confirm the only change is Bot Protection set to Log.
+   A firewall publish applies the entire draft. Leave publication to the captain.
+4. After publication, filter Firewall Traffic by Bot Protection. Compare matches on
+   map reads, search crawlers, link previews and uptime checks with ordinary visits.
+   Log mode does not block requests. Normal usage still counts.
+
+To undo this change after publication, stage the same command with `--action off`
+in place of `--action log` and review the diff before publication.
+Do not use a blanket AI denial or enable metered rate limits for this check.
+See [Bot Management](https://vercel.com/docs/bot-management) and
+[Firewall pricing](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing).
+
 ## Environment variables
 
 Set these in the Vercel project (Settings → Environment Variables).
