@@ -39,16 +39,17 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     setClosed({ said });
   });
   // A tap can land before the account has answered. It waits for the answer, so nobody taps twice.
-  const answered = viewer.signedOut || (viewer.signedIn && (identityResolved || identityUnavailable));
+  const answered = viewer.signedOut || identityUnavailable || (viewer.signedIn && identityResolved);
 
   function go() {
     refused.current = false;
-    if (!requireAccount()) return setPhase(refused.current ? "idle" : "leaving");
-    if (!user || !identityResolved) {
+    // The account could not be read. The read runs again, and the button comes back with a way to retry.
+    if (identityUnavailable || (viewer.signedIn && !user)) {
       retryIdentity();
       setPhase("idle");
       return setClosed({ said: "Couldn’t check your account. Tap Meet here tonight to retry." });
     }
+    if (!requireAccount()) return setPhase(refused.current ? "idle" : "leaving");
     if (!handle) {
       setPhase("leaving");
       // The name claim hands people back to a planner address only: this pub, loaded in the planner.
@@ -64,8 +65,9 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     });
   }
   const goOnAnswer = useEffectEvent(go);
+  // The answer moves the tap on. That sets state, so it runs from a microtask, not the effect body.
   useEffect(() => {
-    if (phase === "asked" && answered) goOnAnswer();
+    if (phase === "asked" && answered) void Promise.resolve().then(() => goOnAnswer());
   }, [answered, phase]);
 
   // A page that the Back button restores from sign-in is still this page: the button must work again.

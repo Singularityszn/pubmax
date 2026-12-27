@@ -39,8 +39,8 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(!refused);
   const [problem, setProblem] = useState("");
+  const [kept, setKept] = useState(false);
   const leftEarly = useRef(false);
-  const madeHere = useRef(!draft.planId);
   const [mine] = useState(() => ({}));
 
   async function make() {
@@ -48,7 +48,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     const result = await (body ? invite(body) : { ok: false as const, message: FAILED });
     // Closed before the link was ready: the night was never shown, so it is not kept.
     if (leftEarly.current) {
-      if (result.ok && madeHere.current && latest === mine) void cancel();
+      if (result.ok && result.made && latest === mine) void cancel();
       return;
     }
     setBusy(false);
@@ -88,15 +88,20 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     if (result.ok) return onClose({ said: "Plan cancelled." });
     setBusy(false);
     setProblem(result.message);
+    setKept(result.kept === true);
   }
   return (
     <NightShareSheet
       title={TITLE} heading={pub.name} when={when} line="Who’s in?" text={repeatNightInviteText(pub.name, draft.startTime)}
       link={link} problem={problem} busy={busy} surface="meet_here"
-      more={link ? <button type="button" className="nightAction" disabled={busy} onClick={() => void callOff()}>Cancel this plan</button> : null}
+      more={link && !draft.shared && !kept ? <button type="button" className="nightAction" disabled={busy} onClick={() => void callOff()}>Cancel this plan</button> : null}
       onRetry={retry}
       onShared={(said) => { markShared(); onClose({ said, planId: draft.planId ?? undefined }); }}
-      onClose={() => { leftEarly.current = busy && !link; onClose(null); }}
+      onClose={() => {
+        leftEarly.current = busy && !link;
+        // The night is live once its link shows. The page keeps the way back to it.
+        onClose(link && draft.planId ? { said: "Plan saved.", planId: draft.planId } : null);
+      }}
     />
   );
 }
