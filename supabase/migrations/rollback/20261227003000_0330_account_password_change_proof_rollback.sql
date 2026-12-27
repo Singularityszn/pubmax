@@ -1,4 +1,4 @@
--- Rollback 0329: permit owner-bound GoTrue password updates without an app proof.
+-- Rollback 0330: permit owner-bound GoTrue password updates without an app proof.
 --
 -- COST. A copied valid session can again set an attacker-selected password
 -- directly through GoTrue, bypass the current-password check, and use that

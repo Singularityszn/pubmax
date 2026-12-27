@@ -9495,15 +9495,6 @@ export type Database = {
         };
         Returns: boolean;
       };
-      authorize_account_password_change: {
-        Args: {
-          p_user_id: string;
-          p_session_id: string | null;
-          p_purpose: string;
-          p_mutation_id: string;
-        };
-        Returns: Json;
-      };
       account_push_targets: {
         Args: {
           p_user_ids: string[] | null;
@@ -9704,6 +9695,15 @@ export type Database = {
           p_expected_revision: number | null;
           p_idempotency_key: string | null;
           p_payload_digest: string | null;
+        };
+        Returns: Json;
+      };
+      authorize_account_password_change: {
+        Args: {
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_purpose: string | null;
+          p_mutation_id: string | null;
         };
         Returns: Json;
       };

@@ -1,4 +1,4 @@
--- 0329: a password mutation spends one server-issued proof.
+-- 0330: a password mutation spends one server-issued proof.
 -- Captain applies. Agents ship SQL only.
 --
 -- A browser session can call GoTrue's user endpoint directly. The old account
