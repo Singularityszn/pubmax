@@ -6,6 +6,7 @@ export const musicHall = {
   id: "venue-uk-n6979189202", osmId: "node/6979189202",
   name: "Brighton Music Hall", address: "127-131, King's Road Arches, Brighton, BN1 2FN",
   shortAddress: "127-131 King’s Road Arches, BN1\u00a02FN",
+  city: "Brighton", publisher: "brightonmusichall.co.uk",
   postcode: "BN1 2FN", website: "https://www.brightonmusichall.co.uk/",
   lat: 50.8207325, lng: -0.1466374,
   checkedAt: "2026-12-27T03:36:42.245Z",
@@ -16,17 +17,35 @@ export const oculist = {
   id: "venue-uk-n1528989426", osmId: "node/1528989426",
   name: "Oculist", address: "2, Boyces Street, Brighton, BN1 1AN",
   shortAddress: "2 Boyce’s Street, BN1\u00a01AN",
-  postcode: "BN1 1AN", website: "https://www.oculist.pub/",
+  city: "Brighton", postcode: "BN1 1AN", website: "https://www.oculist.pub/",
   lat: 50.8222527, lng: -0.1439719,
   weekly: "https://www.oculist.pub/drinks-deals-brighton",
   students: "https://www.oculist.pub/student-drinks-deals-brighton",
 } as const;
 
-export const reviewedClubs = [musicHall, oculist] as const;
+// The club at numbers 3-5 and the pub at number 6 have separate menus.
+export const roxy = {
+  id: "venue-uk-n2993795433", osmId: "node/2993795433",
+  name: "The Roxy", address: "3-5, Rathbone Place, London, W1T 1HJ",
+  shortAddress: "3-5 Rathbone Place, W1T\u00a01HJ",
+  city: "London", postcode: "W1T 1HJ", website: "https://theroxy.co.uk/",
+  lat: 51.5166249, lng: -0.1330659,
+  checkedAt: "2026-12-27T04:45:47.903Z", publisher: "theroxy.co.uk",
+  menu: "https://www.theroxy.co.uk/food-and-drink",
+} as const;
+
+export const reviewedClubs = [musicHall, oculist, roxy] as const;
+export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
+const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
+
+export function isClubMenuSource(url: unknown) {
+  return menuUrls.has(url);
+}
 
 export function reviewedBaseClub(id: unknown) {
   if (id === musicHall.id) return musicHall;
   if (id === oculist.id) return oculist;
+  if (id === roxy.id) return roxy;
   return undefined;
 }
 
@@ -45,10 +64,12 @@ export function restoreClub(row: Record<string, unknown>): UkBasePub | null {
 // The operator page is specific to this branch. A forwarded id, a different
 // serving or a price with no restriction must not supply a pub comparison.
 export function isClubMenuPrice(row: Record<string, unknown>): boolean {
-  if (row.venueId !== musicHall.id || row.name !== musicHall.name || row.sourceUrl !== musicHall.menu ||
-      row.publisher !== "brightonmusichall.co.uk" || row.lane !== "site-harvest" ||
+  const club = reviewedBaseClub(row.venueId);
+  if (!club || !("menu" in club) || row.name !== club.name || row.sourceUrl !== club.menu ||
+      row.publisher !== club.publisher || row.lane !== "site-harvest" ||
       row.menuOnly !== true || row.priceColumn !== undefined) return false;
   const size = row.servingSize;
+  if (club === roxy) return roxyServing(row.category, size);
   switch (row.category) {
     case "beer":
     case "other":
@@ -63,6 +84,25 @@ export function isClubMenuPrice(row: Record<string, unknown>): boolean {
       return size === "Can" || size === "Not stated";
     case "alcohol-free":
       return size === "Not stated";
+    default:
+      return false;
+  }
+}
+
+function roxyServing(category: unknown, size: unknown): boolean {
+  switch (category) {
+    case "beer":
+      return size === "Pint" || size === "Half pint" || size === "Bottle";
+    case "other":
+      return size === "Bottle";
+    case "wine":
+      return size === "Bottle" || size === "Glass" || size === "Not stated";
+    case "cocktail":
+      return size === "Cocktail" || size === "Pitcher" || size === "Not stated";
+    case "alcohol-free":
+      return size === "Mocktail" || size === "Double with regular mixer" || size === "Not stated";
+    case "vodka":
+      return size === "25ml single with mixer" || size === "50ml double with mixer";
     default:
       return false;
   }

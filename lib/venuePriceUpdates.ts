@@ -1,4 +1,4 @@
-import { musicHall } from "@/lib/ukBaseClubs";
+import { musicHall, roxy } from "@/lib/ukBaseClubs";
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
@@ -104,6 +104,9 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 
 function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
+  if (row.venueId === roxy.id && row.sourceUrl === roxy.menu && row.menuOnly && row.servingSize === "Mocktail") {
+    return ["PINEAPPLE+CARAMEL DAIQUIRI", "ROMCOM", "PINK LADY", "ANYTIME SOUR", "STRAWBERRY BUBBLE"].includes(label);
+  }
   // These menus use the same names for alcohol-free drinks as other bars use for cocktails.
   if (row.menuOnly && row.servingSize === "Not stated") {
     if (row.venueId === "venue-uk-n1436096930" && row.sourceUrl === "https://hinterland.bar/food-drink") {

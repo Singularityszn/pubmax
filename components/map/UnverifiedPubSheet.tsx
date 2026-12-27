@@ -24,8 +24,8 @@ import VenueHygiene from "@/components/map/VenueHygiene";
 import VenueListedBuilding from "@/components/map/VenueListedBuilding";
 import VenueWikidataHistory from "@/components/map/VenueWikidataHistory";
 import VenueSheetPriceEntry from "@/components/map/inspector/VenueSheetPriceEntry";
-import { musicHall, reviewedBaseClub } from "@/lib/ukBaseClubs";
-import { MusicHallMenuNote } from "@/components/drinks/MusicHallMenuNote";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { ClubMenuNote } from "@/components/drinks/ClubMenuNote";
 import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import VenueDealPrices from "@/components/map/VenueDealPrices";
 import DealPriceComposer from "@/components/map/DealPriceComposer";
@@ -407,6 +407,7 @@ function ClubSheet({ pub, experienceLens = "all", drinkLensCategory = null, onEx
   const expand = useContext(VenueSheetExpandContext) ?? onExpand;
   const { menu } = useBaseSheetEvidence(pub.id);
   const drinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
+  const club = reviewedBaseClub(pub.id);
   const venue = slimVenueToPin({
     id: pub.id, name: pub.name, kind: "club", lat: pub.lat, lng: pub.lng, borough: "", cheapestPrice: null,
   });
@@ -414,9 +415,9 @@ function ClubSheet({ pub, experienceLens = "all", drinkLensCategory = null, onEx
   return (
     <div className="unverifiedPub clubSheet">
       <div className="unverifiedPubHead">
-        <span className="unverifiedPubTag">Club · Brighton</span>
+        <span className="unverifiedPubTag">{club ? `Club · ${club.city}` : "Club"}</span>
         <UnverifiedPubName pub={pub} />
-        <p className="unverifiedPubAddress"><MapPin size={14} aria-hidden="true" />{reviewedBaseClub(pub.id)?.shortAddress ?? pub.address}</p>
+        <p className="unverifiedPubAddress"><MapPin size={14} aria-hidden="true" />{club?.shortAddress ?? pub.address}</p>
       </div>
       <div className="unverifiedPubActions" aria-label="Club actions">
         <Button variant="secondary" asChild>
@@ -436,7 +437,7 @@ function ClubSheet({ pub, experienceLens = "all", drinkLensCategory = null, onEx
         </Button>
       </div>
       {currentShareFeedback && <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p>}
-      {pub.id === musicHall.id && <p className="unverifiedPubSource"><MusicHallMenuNote /></p>}
+      {club && "menu" in club && <p className="unverifiedPubSource"><ClubMenuNote club={club} /></p>}
       <PublishedBaseMenu pub={pub} drinks={drinks} open={open} onToggle={() => {
         if (!open) expand?.();
         setOpen(!open);

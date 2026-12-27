@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isClubMenuPrice, musicHall, reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { isBranchBeerMenu, isOperatorMenuOnlyServing, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
@@ -525,7 +525,7 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 }
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
-  const clubPrice = reviewedBaseClub(row.venueId) || row.sourceUrl === musicHall.menu;
+  const clubPrice = reviewedBaseClub(row.venueId) || isClubMenuSource(row.sourceUrl);
   if (row.menuOnly === undefined) return !clubPrice;
   if (row.menuOnly !== true || row.standing !== "listed" ||
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;

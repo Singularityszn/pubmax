@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { musicHall, oculist, reviewedClubs } from "@/lib/ukBaseClubs";
+import { musicHall, oculist, reviewedClubs, roxy } from "@/lib/ukBaseClubs";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
@@ -12,8 +12,8 @@ import { reviewedClubRows } from "../scripts/lib/reviewedClubRows";
 const venues = JSON.parse(readFileSync("data/osm/uk/uk_osm_venues_drink.json", "utf8")).venues as Record<string, unknown>[];
 const sources = venues.filter((row) => reviewedClubs.some((club) => club.osmId === row.osmId));
 
-it("selects only the two reviewed nightclub objects and stops if the evidence changes", () => {
-  expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([musicHall.osmId, oculist.osmId]);
+it("selects only the three reviewed nightclub objects and stops if the evidence changes", () => {
+  expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([musicHall.osmId, oculist.osmId, roxy.osmId]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },
     { operator: "Different operator" }, { address: "2 Boyces Street" }, { website: "https://example.org/" },
@@ -58,6 +58,18 @@ it("serves all 40 drinks without a pint pin, and no ordinary menu for Oculist", 
   expect(other.drinkMenu).toBeUndefined();
 });
 
+it("shows The Roxy's 62 servings only on its own menu", async () => {
+  const { listedPrice, drinkMenu } = await readHarvestOverlayPrices(roxy.id, []);
+  expect(listedPrice).toBeUndefined();
+  expect(drinkMenu).toHaveLength(62);
+  expect(drinkMenu?.every((row) => row.provenance.menuOnly)).toBe(true);
+  expect(drinkMenu?.filter((row) => row.servingSize === "Pint")).toHaveLength(3);
+  expect(drinkMenu?.filter((row) => row.servingSize === "Half pint")).toHaveLength(3);
+  expect(drinkMenu?.some((row) => row.name === "Guinness" && row.priceGbp === 7.6 && row.servingSize === "Pint")).toBe(true);
+  expect(drinkMenu?.some((row) => row.name === "Guinness" && row.priceGbp === 5.7 && row.servingSize === "Half pint")).toBe(true);
+  expect(await readPintCard(roxy.id)).toEqual({ venue: null, priceGbp: null, failed: false });
+});
+
 it("keeps the club off pint share cards even with a direct link", async () => {
   expect(await readPintCard(musicHall.id)).toEqual({ venue: null, priceGbp: null, failed: false });
 });
@@ -67,7 +79,7 @@ it("keeps each club on its own live map object, separate from its nearest pub", 
     expect(await lookupUkBasePub(id)).toMatchObject({ status: "ready", pub: { id, name, kind: "club", address, curatedVenueId: "" } });
     expect((await resolveWritableVenueId(id, { pubsOnly: true })).ok).toBe(false);
   }
-  for (const [id, name] of [["venue-uk-n4886571920", "The East Wing"], ["venue-uk-n416683903", "The Bright Helm"]] as const) {
+  for (const [id, name] of [["venue-uk-n4886571920", "The East Wing"], ["venue-uk-n416683903", "The Bright Helm"], ["venue-uk-w244772119", "Black Horse"]] as const) {
     const result = await lookupUkBasePub(id);
     expect(result).toMatchObject({ status: "ready", pub: { id, name } });
     if (result.status === "ready") expect(result.pub.kind).not.toBe("club");

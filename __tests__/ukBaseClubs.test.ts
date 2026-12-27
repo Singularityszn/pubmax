@@ -85,6 +85,30 @@ describe("UK club locations", () => {
   });
 });
 
+it("keeps The Roxy's menu in London, apart from both Brighton and the pub next door", () => {
+  const roxy = {
+    ...pint, venueId: "venue-uk-n2993795433", name: "The Roxy", publisher: "theroxy.co.uk",
+    sourceUrl: "https://www.theroxy.co.uk/food-and-drink", observedAt: "2026-12-27T04:45:47.903Z",
+    drinkLabel: "Camden Hells Lager", priceGbp: 7.3,
+  };
+  const half = { ...roxy, servingSize: "Half pint", priceGbp: 5.1 };
+  const zero = { ...roxy, category: "alcohol-free", drinkLabel: "ROMCOM", servingSize: "Mocktail", priceGbp: 7 };
+  const club = parseUkPriceBundleRows([roxy, half, zero]);
+  expect(club).toEqual([roxy, half, zero]);
+  expect(venueDisplayMenuUpdates(club).map((row) => row.priceGbp)).toEqual([7.3, 5.1, 7]);
+  expect(namedBundleMenuUpdates(club)).toEqual([]);
+  expect(club.some(isBeerPintBundleRow)).toBe(false);
+  expect(currentBaseListedPint(club)).toBeNull();
+  expect(parseUkPriceBundleRows([
+    { ...roxy, sourceUrl: pint.sourceUrl }, { ...pint, sourceUrl: roxy.sourceUrl },
+    { ...roxy, publisher: pint.publisher }, { ...roxy, name: "Black Horse" },
+    { ...roxy, venueId: "venue-uk-w244772119", menuOnly: undefined },
+    { ...roxy, venueId: hall.id }, { ...roxy, menuOnly: undefined }, { ...roxy, priceColumn: 1 },
+    { ...roxy, servingSize: "4 pint pitcher" }, { ...roxy, category: "wine", servingSize: "Pint" },
+  ])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...zero, venueId: hall.id }, { ...zero, sourceUrl: pint.sourceUrl }])).toEqual([]);
+});
+
 it("preserves the operator's alternatives, cans, and zero-alcohol rum punch", () => {
   const coffee = { ...pint, category: "coffee", servingSize: "Not stated" };
   const cans = { ...pint, category: "soft-drink", servingSize: "Can" };

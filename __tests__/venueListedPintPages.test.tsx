@@ -73,11 +73,13 @@ describe("the pint price on a pub page is the price on the map", () => {
     };
   }
 
-  it("shows the two club pages without a pub claim or a pint card", async () => {
-    for (const id of ["venue-uk-n6979189202", "venue-uk-n1528989426"]) {
+  it("shows the reviewed club pages without a pub claim or a pint card", async () => {
+    for (const [id, city] of [
+      ["venue-uk-n6979189202", "Brighton"], ["venue-uk-n1528989426", "Brighton"], ["venue-uk-n2993795433", "London"],
+    ] as const) {
       const details = await pubPage(id, "Googlebot/2.1");
       expect(details).toMatchObject({ heading: null, prices: [], searches: false, schema: undefined });
-      expect(details.description).toContain("Brighton");
+      expect(details.description).toContain(city);
       const metadata = await pubMetadata({ params: Promise.resolve({ id }) });
       expect(metadata.openGraph?.images).toBeUndefined();
     }
