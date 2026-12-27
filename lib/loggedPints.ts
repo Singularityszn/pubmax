@@ -19,6 +19,11 @@ export function withLoggedPints(venues: SlimVenue[], logged: readonly NearPriceT
   });
 }
 
+/** City pubs at the pint a Plan prints. As for the UK layer (lib/nationalPlanPub.ts), a single unconfirmed log does not replace a price. */
+export function withPlanPints(venues: SlimVenue[], logged: readonly NearPriceTrustItem[]): SlimVenue[] {
+  return withLoggedPints(venues, logged.filter((pint) => pint.confirmed));
+}
+
 type BaseLoggedPint = Pick<NearPriceTrustItem, "venueId" | "price" | "observedAt" | "confirmed">;
 
 /** The logged pints of the UK layer that the open map read with a sheet or with the reader's own log. */
