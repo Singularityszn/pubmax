@@ -50,25 +50,49 @@ afterAll(() => {
 });
 
 describe("isLimited durable timeout", () => {
-  it("bounds the durable RPC with an abort signal and degrades when it fires", async () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("refuses a late admission in strict mode without emitting a fallback alert", async () => {
+    process.env.RATE_LIMIT_STRICT = "1";
+    const { isLimited } = await loadPintDrops();
+    const controller = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    const late = Promise.withResolvers<{ data: boolean; error: null }>();
+    rpc.mockReturnValue({ abortSignal: () => late.promise });
+    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const verdict = isLimited("local:t", "durable:t", 8, 60_000);
+    controller.abort(new DOMException("deadline", "TimeoutError"));
+    late.resolve({ data: false, error: null });
+    expect(await verdict).toBe(true);
+    expect(failOpenRecords(logs)).toHaveLength(0);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(errors.mock.calls[0]?.[0]))).toMatchObject({ event: "rate_limit.fail_closed", timedOut: true });
+  });
+
+  it("uses the fallback at the deadline even when the transport returns a late refusal", async () => {
     const { isLimited, RATE_LIMIT_RPC_TIMEOUT_MS } = await loadPintDrops();
-    let captured: AbortSignal | undefined;
-    rpc.mockImplementation(() => ({
-      abortSignal(signal: AbortSignal) {
-        captured = signal;
-        // A hung database answers only through the abort.
-        return Promise.resolve({ data: null, error: { message: "AbortError: signal timed out" } });
-      },
-    }));
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    const late = Promise.withResolvers<{ data: boolean; error: null }>();
+    const abortSignal = vi.fn(() => late.promise);
+    rpc.mockReturnValue({ abortSignal });
+    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await isLimited("local:t", "durable:t", 8, 60_000);
+    const verdict = isLimited("local:t", "durable:t", 8, 60_000);
+    expect(RATE_LIMIT_RPC_TIMEOUT_MS).toBe(2_500);
+    expect(timeout).toHaveBeenCalledWith(RATE_LIMIT_RPC_TIMEOUT_MS);
+    expect(abortSignal).toHaveBeenCalledWith(controller.signal);
+    controller.abort(new DOMException("deadline", "TimeoutError"));
+    late.resolve({ data: true, error: null });
 
-    expect(captured).toBeInstanceOf(AbortSignal);
-    expect(RATE_LIMIT_RPC_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
-    expect(failOpenRecords(logSpy)[0]).toMatchObject({ reason: "error", mode: "degraded" });
-    vi.restoreAllMocks();
+    expect(await verdict).toBe(false);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(failOpenRecords(logs)).toMatchObject([{
+      reason: "error", mode: "degraded", timedOut: true, durationMs: expect.any(Number),
+    }]);
+    expect(errors).not.toHaveBeenCalled();
   });
 });
 

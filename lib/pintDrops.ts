@@ -55,6 +55,7 @@ import { londonDayKey } from "@/lib/pintContributions";
 import { applyE2ERateLimitAllowance } from "@/lib/e2eRateLimitAllowance";
 import {
   checkRateLimitDurableDetailed,
+  type RateLimitDurableDetailed,
   isSupabaseConfigured,
 } from "@/lib/supabase";
 import { log } from "@/lib/log";
@@ -316,8 +317,7 @@ export const RATE_LIMIT_RPC_TIMEOUT_MS = 2_500;
  *     RATE_LIMIT_STRICT=1 → treat as limited (429) instead of opening wider
  *
  * No Supabase → in-memory at the normal limit (demo unchanged). A real boolean
- * durable verdict is used as-is. `checkRateLimitDurableDetailed` logs the
- * downgrade loudly.
+ * durable verdict is used as-is. Only this caller knows which fallback ran.
  */
 async function takeRateLimit(
   localKey: string,
@@ -343,38 +343,35 @@ async function takeRateLimit(
     return local(limit);
   }
 
-  const { verdict, reason } = await checkRateLimitDurableDetailed(
-    durableKey,
-    limit,
-    windowMs,
-    AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS), { silent: opts?.failClosed === true && opts.silent === true },
-  );
+  const start = performance.now();
+  const signal = AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS);
+  // The transport can ignore cancellation. Stop waiting even then, without replaying the charge.
+  const deadline = Promise.withResolvers<RateLimitDurableDetailed>();
+  const expire = () => deadline.resolve({ verdict: null, reason: "error" });
+  signal.addEventListener("abort", expire, { once: true });
+  const { verdict, reason } = await Promise.race([
+    checkRateLimitDurableDetailed(durableKey, limit, windowMs, signal, { silent: true }),
+    deadline.promise,
+  ]).finally(() => signal.removeEventListener("abort", expire));
   if (typeof verdict === "boolean") {
     if (!verdict) admitted?.(() => refundRateLimitHit(durableKey));
     return verdict;
   }
 
-  // Supabase IS configured but the durable check could not answer. For
-  // cost-sensitive callers (paid LLM spend) fail CLOSED rather than falling
-  // back to a scriptable per-instance budget during a misconfig/outage.
-  if (opts?.failClosed) return true;
-
-  // Transient outage or missing RPC — tighten (or refuse under STRICT).
-  if (reason === "error" || reason === "missing-rpc") {
-    if (process.env.RATE_LIMIT_STRICT === "1") return true;
-    // Fail-open (degraded): the durable limiter is unreachable, so we drop to a
-    // per-instance in-memory budget, tightened to DEGRADED_RATE_LIMIT unless the
-    // caller is a read (a shared read key would lock out every client). This is an alertable event — on Vercel each cold-start
-    // instance gets a fresh budget, so the effective cap is looser than intended
-    // exactly during an outage. No PII: only the reason, mode, and numeric caps.
-    const cap = opts?.read ? limit : Math.min(limit, DEGRADED_RATE_LIMIT);
-    warnRateLimitFailOpen(reason, "degraded", cap, windowMs);
-    return local(cap);
+  const degraded = reason === "error" || reason === "missing-rpc";
+  const details = {
+    reason: reason ?? "unknown", timedOut: signal.aborted,
+    durationMs: Math.round(performance.now() - start), windowMs,
+  };
+  if (opts?.failClosed || (degraded && process.env.RATE_LIMIT_STRICT === "1")) {
+    if (!(opts?.failClosed && opts.silent)) log("error", "rate_limit.fail_closed", details);
+    return true;
   }
 
-  // no-client / unknown → full in-memory budget (fail-open wide).
-  warnRateLimitFailOpen(reason ?? "unknown", "full", limit, windowMs);
-  return local(limit);
+  // A shared read key would lock every reader out at the degraded write cap.
+  const cap = degraded && !opts?.read ? Math.min(limit, DEGRADED_RATE_LIMIT) : limit;
+  log("warn", "rate_limit.fail_open", { ...details, mode: degraded ? "degraded" : "full", effectiveLimit: cap });
+  return local(cap);
 }
 
 export async function isLimited(
@@ -421,24 +418,6 @@ export async function reserveRateLimit(
       return false;
     },
   };
-}
-
-/**
- * Emit ONE structured WARN whenever the durable limiter fails open to the
- * in-memory budget. Distinct from the `console.error` in
- * `checkRateLimitDurableDetailed` (which reports *why* the RPC broke): this line
- * records the *decision* — that we opened the budget and to what mode — so an
- * operator can alert on `event:"rate_limit.fail_open"` in the Vercel runtime log
- * drain (ADR 0007: Vercel owns runtime-log evidence). No key, IP, or handle is
- * logged — the shared logger would redact them anyway, but they never reach it.
- */
-function warnRateLimitFailOpen(
-  reason: string,
-  mode: "degraded" | "full",
-  effectiveLimit: number,
-  windowMs: number,
-): void {
-  log("warn", "rate_limit.fail_open", { reason, mode, effectiveLimit, windowMs });
 }
 
 export function addPintDrop(drop: PintDrop): void {
