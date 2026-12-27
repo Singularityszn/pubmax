@@ -45,7 +45,11 @@ export function planEndLabel(startInput: string, stopCount: number, walkMinutes:
   if (!parts || stopCount < 1) return null;
   const end = parts.hour * 60 + parts.minute + stopCount * MINUTES_AT_EACH_PUB + (walkMinutes ?? 0);
   const rounded = Math.ceil(end / 5) * 5;
-  return `About ${clock(Math.floor(rounded / 60) % 24, rounded % 60)}`;
+  const time = clock(Math.floor(rounded / 60) % 24, rounded % 60);
+  const days = Math.floor(rounded / (24 * 60));
+  if (!days) return `About ${time}`;
+  const finish = calendarDay(parts, days);
+  return `About ${time}, ${dayWords(finish.getUTCFullYear(), finish.getUTCMonth() + 1, finish.getUTCDate())}`;
 }
 
 function calendarDay(today: NonNullable<ReturnType<typeof londonToday>>, offset: number): Date {

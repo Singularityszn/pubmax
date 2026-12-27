@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
 
@@ -24,7 +24,7 @@ const RIVER = "#6687a7";
 const sans = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
 
 export async function GET() {
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

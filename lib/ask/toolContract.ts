@@ -9,6 +9,7 @@ import type { LatLngPoint } from "@/lib/geo";
 import type { AskCard, AskMenuEvidence, AskProposal, AskSource, AskToolName } from "@/lib/ask/types";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
+import type { PalTasteFit } from "@/lib/palTasteFit";
 
 export type AskPriceEvidence = {
   cardKey: string;
@@ -60,6 +61,12 @@ export type AskToolContext = {
    * requests redirected to cheapest_pint_near. A model cannot supply this set.
    */
   excludeVenueIds?: ReadonlySet<string>;
+  /**
+   * The signed-in asker's own taste read, for search_venues ranking. A model
+   * cannot supply it. A read already running that never rejects: the search
+   * awaits it only when it ranks, so it costs the ask no wait of its own.
+   */
+  tasteFit?: Promise<PalTasteFit | null>;
   /** Set only when the ask is about where the reader is (lib/ask/readerPlace.ts). */
   nearReader?: LatLngPoint;
 };

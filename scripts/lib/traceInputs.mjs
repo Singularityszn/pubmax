@@ -1,6 +1,6 @@
 /**
  * Preload for a data builder (`node --import`): records every file it reads, with the state each file
- * had before the read. `__tests__/helpers/buildOnce.ts` skips the next build while none of them changed.
+ * had before the read. `scripts/lib/buildOnce.ts` skips the next build while none of them changed.
  */
 import fs from "node:fs";
 import { registerHooks, syncBuiltinESMExports } from "node:module";

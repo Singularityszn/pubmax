@@ -1,3 +1,4 @@
+import { stationDisplayName } from "@/lib/stationSearch";
 import { median } from "@/lib/zones";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -85,22 +86,22 @@ const stationGuide = cache(async (slug: string) => {
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
   const hasPubs = places.some(({ venue }) => venue.kind !== "bar");
   const kind = !first && hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
-  const plainTitle = `${kind} near ${station.name} station`;
+  const plainTitle = `${kind} near ${stationDisplayName(station.name)}`;
   const title = first ? `${plainTitle}, cheapest pints first` : plainTitle;
   const { cheapest, stale } = stationPintAnswer(station, first);
   const searchTitle = first?.evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
   const answer = cheapest
     ? `${cheapest.text}${stale ? " Check this older price at the bar." : ""}`
-    : `We have no listed pint prices within 1 km of ${station.name} station yet.`;
+    : `We have no listed pint prices within 1 km of ${stationDisplayName(station.name)} yet.`;
   const typical = median(pubs.map((row) => row.price));
   const faq = cheapest ? [
-    { question: `What is the cheapest pint near ${station.name} station?`, answer: cheapest.text },
+    { question: `What is the cheapest pint near ${stationDisplayName(station.name)}?`, answer: cheapest.text },
     {
-      question: `How many pubs near ${station.name} station list a pint price?`,
-      answer: `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} within 1 km of ${station.name} station ${pubs.length === 1 ? "has" : "have"} a listed pint price on PUBMAXX.`,
+      question: `How many pubs near ${stationDisplayName(station.name)} list a pint price?`,
+      answer: `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} within 1 km of ${stationDisplayName(station.name)} ${pubs.length === 1 ? "has" : "have"} a listed pint price on PUBMAXX.`,
     },
     ...(typical === null || pubs.length < 3 ? [] : [{
-      question: `How much is a pint near ${station.name} station?`,
+      question: `How much is a pint near ${stationDisplayName(station.name)}?`,
       answer: `The middle price is ${formatPrice(typical)}, from the cheapest listed pint at each of ${pubs.length} pubs within 1 km.`,
     }]),
   ] : [];
@@ -152,7 +153,7 @@ export default async function StationPage({ params }: Props) {
         { name: "London stations", path: "/stations" },
         { name: title, path: `/stations/${slug}` },
       ],
-      listName: `Listed pint prices near ${station.name} station`,
+      listName: `Listed pint prices near ${stationDisplayName(station.name)}`,
       rows: pubs.map(({ venue, evidence }, index) => ({
         rank: index + 1,
         venueId: venue.id,
@@ -203,7 +204,7 @@ export default async function StationPage({ params }: Props) {
       </section>}
       {further.length > 0 && <section className="boroughSection" aria-labelledby="further-out">
         <h2 id="further-out">Listed pints further out</h2>
-        <p>These pubs are more than 1 km from {station.name} station.</p>
+        <p>These pubs are more than 1 km from {stationDisplayName(station.name)}.</p>
         <RowList label="Listed pints further out" className="boroughRows listingRead">
           {further.map(({ venue, price, distanceMetres, evidence }) => <RowListItem key={venue.id}
             href={`/pubs/${encodeURIComponent(venue.id)}` as Route} title={venue.name}
@@ -217,7 +218,7 @@ export default async function StationPage({ params }: Props) {
         <h2 id="next-stations">Stations nearby</h2>
         <RowList label="Stations nearby" className="boroughRows listingRead">
           {nextStations.map(({ station: next, distanceMetres, pubCount }) => <RowListItem key={next.name}
-            href={`/stations/${stationSlug(next.name)}` as Route} title={`Pubs near ${next.name} station`}
+            href={`/stations/${stationSlug(next.name)}` as Route} title={`Pubs near ${stationDisplayName(next.name)}`}
             meta={`${stationDistance(distanceMetres)} straight line · ${pubCount} ${pubCount === 1 ? "pub" : "pubs"} with a listed pint`} />)}
         </RowList>
       </section>}
