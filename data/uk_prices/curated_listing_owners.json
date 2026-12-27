@@ -600,7 +600,10 @@
     "venue-mcr-kfotkk": "/pubs/the-vine-inn",
     "venue-mcr-46zuaa": "/pubs/the-wharf",
     "venue-mcr-j2lbwc": "/pubs/bakers-vaults",
-    "venue-mcr-2emoeo": "/pubs/salutation-boundary-hulme"
+    "venue-mcr-2emoeo": "/pubs/salutation-boundary-hulme",
+    "venue-mcr-15zw9wr": "/pubs/lamb-hotel-eccles",
+    "venue-mcr-1m53n95": "/pubs/smithfield-market-tavern",
+    "venue-mcr-1lpsej7": "/pubs/the-rat-and-pigeon"
   },
   "cheapestpint-uk": {
     "venue-pl5dbu": "venue-uk-w416068944"
@@ -6067,6 +6070,42 @@
       "listedPoint": [
         53.7561517,
         -1.6198253000000002
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/mulligans-of-bingley-11-chapel-lane-bingley": {
+      "venueId": "venue-uk-w1566338656",
+      "venueName": "Mulligans",
+      "osmId": "way/1566338656",
+      "receiptSha256": "5754a0652091711bcadec98b649c7b12f45f74c0f534ce4afc2c74d6e90ff850",
+      "publisherName": "Mulligans Of Bingley",
+      "address": "11a, Chapel Lane, Bingley, BD16 2NG",
+      "sourceAddress": "11 Chapel Lane, Bingley",
+      "distanceMetres": 8,
+      "osmPoint": [
+        53.8475888,
+        -1.8368583
+      ],
+      "listedPoint": [
+        53.847646,
+        -1.8369212
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-sloop-inn-old-liverpool-road-warrington": {
+      "venueId": "venue-uk-w1009173539",
+      "venueName": "The Sloop Inn",
+      "osmId": "way/1009173539",
+      "receiptSha256": "4bc432ce78829560ea19312508be8d641655c1b0caf9eb3a23b0ef46230ce66f",
+      "publisherName": "The Sloop Inn",
+      "address": "Liverpool Road, Warrington, WA5 1DP",
+      "sourceAddress": "Old Liverpool Road, Warrington",
+      "distanceMetres": 11,
+      "osmPoint": [
+        53.3838436,
+        -2.6247923
+      ],
+      "listedPoint": [
+        53.3838939,
+        -2.6246431
       ]
     }
   },

@@ -1122,6 +1122,86 @@
       "priceGbp": 6.5,
       "observedAt": "2026-10-09",
       "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-15zw9wr",
+      "sourceUrl": "https://thepubexchange.com/pubs/lamb-hotel-eccles",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-15zw9wr",
+      "sourceUrl": "https://thepubexchange.com/pubs/lamb-hotel-eccles",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1m53n95",
+      "sourceUrl": "https://thepubexchange.com/pubs/smithfield-market-tavern",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2024-11-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1m53n95",
+      "sourceUrl": "https://thepubexchange.com/pubs/smithfield-market-tavern",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2024-11-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n705885656",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-man-and-scythe",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n705885656",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-man-and-scythe",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1lpsej7",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-rat-and-pigeon",
+      "category": "beer",
+      "drinkLabel": "Pigeon Pilsner",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-11-05",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n6879476930",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-white-hart-caerleon-newport",
+      "category": "beer",
+      "drinkLabel": "Moretti",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
     }
   ]
 }

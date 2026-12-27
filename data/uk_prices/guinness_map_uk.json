@@ -5568,6 +5568,50 @@
         "zero": false,
         "at": "2026-08-03T20:45:48.741Z"
       }
+    },
+    {
+      "venueId": "venue-uk-w1566338656",
+      "venueName": "Mulligans",
+      "osmId": "way/1566338656",
+      "receiptSha256": "5754a0652091711bcadec98b649c7b12f45f74c0f534ce4afc2c74d6e90ff850",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/mulligans-of-bingley-11-chapel-lane-bingley",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.4,
+      "currency": "GBP",
+      "observedAt": "2026-03-03T11:27:22.557Z",
+      "readAt": "2026-12-25T21:48:13.170Z",
+      "checkedAge": "Reported 2026-03-03T11:27:22.557Z",
+      "evidence": {
+        "display": "£5.40 a pint",
+        "price": 5.4,
+        "zero": false,
+        "at": "2026-03-03T11:27:22.557Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-w1009173539",
+      "venueName": "The Sloop Inn",
+      "osmId": "way/1009173539",
+      "receiptSha256": "4bc432ce78829560ea19312508be8d641655c1b0caf9eb3a23b0ef46230ce66f",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-sloop-inn-old-liverpool-road-warrington",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.25,
+      "currency": "GBP",
+      "observedAt": "2026-05-30T16:20:04.825Z",
+      "readAt": "2026-12-25T21:49:34.692Z",
+      "checkedAge": "Reported 2026-05-30T16:20:04.825Z",
+      "evidence": {
+        "display": "£4.25 a pint",
+        "price": 4.25,
+        "zero": false,
+        "at": "2026-05-30T16:20:04.825Z"
+      }
     }
   ]
 }
