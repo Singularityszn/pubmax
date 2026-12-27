@@ -18,7 +18,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // component fetched at mount (battle test M04): "New link" in the rotate
 // control below used to leave this href pointing at the retired token.
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { INVITE_MATES_RETURN_PARAM, ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
@@ -217,10 +217,9 @@ export default function PlanInviteNextStep({
         </Link>
       ) : null}
       {canInvite ? (
-        <>
-          <PlanTimeVote key={`${userId}:${planId}:${inviteToken}`} ballot={ballot} startTime={memberPlan.plan.startTime} />
+        <Fragment key={`${userId ?? "guest"}:${planId}:${inviteToken}`}>
+          <PlanTimeVote ballot={ballot} startTime={memberPlan.plan.startTime} />
           <PlanInviteMates
-            key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
             state={memberPlan}
             inviteToken={inviteToken}
             link={toAbsoluteUrl(relativeUrl)}
@@ -228,7 +227,7 @@ export default function PlanInviteNextStep({
             voting={!!ballot.options}
             onOpenChange={setInvitingMates}
           />
-        </>
+        </Fragment>
       ) : null}
       {inviteToken ? (
         <a
