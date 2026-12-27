@@ -27,7 +27,7 @@
  *       → cache-first, kept and trimmed the same way
  *   navigations
  *       → bare /app-entry: a fresh, self-contained launch document at once
- *       → plain /map: a fresh shelf whose build files are held, at once
+ *       → bare / and plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
  *         → route-specific offline fallback (README.md, "Offline pages")
@@ -302,6 +302,10 @@ async function migrateCacheFamily({
   }
 }
 
+function cannotShareShell(response) {
+  return response.redirected || /private|no-store/i.test(response.headers.get("cache-control") || "");
+}
+
 async function matchCacheFamily(currentName, request, options) {
   const requestUrl = new URL(
     typeof request === "string" ? request : request.url,
@@ -321,6 +325,7 @@ async function matchCacheFamily(currentName, request, options) {
       : names;
   for (const name of candidates) {
     const response = await (await caches.open(name)).match(request, options);
+    if (response && currentName === SHELL_CACHE && requestUrl.pathname === "/" && cannotShareShell(response)) continue;
     if (response) return response;
   }
   return undefined;
@@ -548,7 +553,12 @@ self.addEventListener("fetch", (event) => {
 
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {
-    event.respondWith(handleNavigation(event, request, url));
+    if (sameOrigin && url.pathname === "/" &&
+        (request.cache === "no-store" || request.headers?.has("authorization"))) return;
+    const network = navigationNetworkResponse(event, request);
+    const answer = handleNavigation(event, request, url, network);
+    // A slow cache read must never hold up live home HTML. A failed request still takes the offline ladder.
+    event.respondWith(url.pathname === "/" ? Promise.race([answer, network.catch(() => answer)]) : answer);
     return;
   }
 
@@ -717,19 +727,17 @@ async function cachePutBestEffort(cache, request, response) {
 }
 
 async function navigationNetworkResponse(event, request) {
-  const preloaded = await event.preloadResponse;
-  if (preloaded) return preloaded;
-  return fetch(request);
+  return await event.preloadResponse || fetch(request);
 }
 
 function shelveNavigation(request, url, response) {
   // Keep the shell copies fresh so the offline fallback is the latest deploy
   // this browser has seen — but only for the pages we deliberately shelve.
   if (response.ok && isEligibleShellCacheUrl(url)) {
-    if (url.pathname === "/app-entry" && (
-      response.status !== 200 || response.redirected ||
-      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
-      /no-store|private/i.test(response.headers.get("cache-control") || "")
+    if (url.pathname === "/" && url.search) return undefined;
+    if ((url.pathname === "/app-entry" || url.pathname === "/") && (
+      response.status !== 200 || cannotShareShell(response) ||
+      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "")
     )) return undefined;
     const copy = stampShelved(response.clone());
     const twin = isMapDocumentTwinUrl(url);
@@ -762,8 +770,7 @@ function servedAgeMs(response, now) {
   return Math.max(0, now - date) + (Number.isFinite(age) && age > 0 ? age * 1000 : 0);
 }
 
-async function handleNavigation(event, request, url) {
-  const network = navigationNetworkResponse(event, request);
+async function handleNavigation(event, request, url, network) {
   // Registered before any await so the copy is cloned before the page reads
   // the body, and so a live answer that lands after a shelved answer still
   // refreshes the shelf.

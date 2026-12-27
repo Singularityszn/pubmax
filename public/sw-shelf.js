@@ -21,8 +21,8 @@
  *    HTTP cache lost is asked of the new deploy, and a failed lazy chunk takes
  *    the one-shot reload in lib/deploymentSkewRecovery.ts. The document
  *    renders per deploy, not per visitor (app/map/page.tsx).
- *  - "/" answers only after the network stalls. "/" redirects
- *    some queries in proxy.ts, and the shelf keys it by path alone.
+ *  - Bare "/" can use the same shortcut for this build's public home page.
+ *    Its own script decides where to go. Queries can redirect in proxy.ts.
  *  - A /map document twin (a town, a share card) renders per request, so no
  *    CDN copy bounds its shelf's age. It always waits for the network.
  */
@@ -89,8 +89,27 @@
 
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
+  // The campaign keys read by lib/posthogClient.ts. Other queries may need a
+  // server redirect (notably src=poster in proxy.ts) or a sign-in callback.
+  const CAMPAIGN_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
 
   function create(deps) {
+    async function freshHome(url) {
+      const version = new URL(scope.location.href).searchParams.get("v");
+      if (!version || scope.registration.waiting || scope.registration.installing) return;
+      const response = await freshShelf(url);
+      if (!response || response.status !== 200 || response.redirected) return;
+      if (response.url && response.url !== url.href) return;
+      const policy = response.headers.get("cache-control") || "";
+      if (!/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
+          !/(?:^|,)\s*(?:public|s-maxage=3600)\s*(?:,|$)/i.test(policy) ||
+          /no-cache/i.test(policy)) return;
+      // Activation can carry a complete page and its files over from an older build.
+      const html = await response.clone().text();
+      if (/<html\b[^>]*\sdata-dpl-id="([^"]+)"/i.exec(html)?.[1] === version &&
+          html.trimEnd().endsWith("</html>")) return response;
+    }
+
     async function missingAssetUrls(named) {
       const held = new Set();
       for (const name of await deps.assetCacheNames()) {
@@ -125,7 +144,7 @@
       return shelved;
     }
 
-    async function afterStall(network) {
+    async function waitForStall(network) {
       let timer;
       const timedOut = await Promise.race([
         network.then(() => false, () => false),
@@ -214,6 +233,11 @@
       async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
         if (scope.navigator?.onLine === false) return;
+        if (url.pathname === "/" && url.search &&
+            (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;
+        // Both the build-file check and the ordinary fallback use one deadline.
+        let deadline;
+        const afterStall = (request) => deadline ??= waitForStall(request);
         let failed = false;
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
@@ -222,12 +246,23 @@
           if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
           return undefined;
         }
-        if (url.pathname === "/map") {
-          const shelved = await freshShelf(url);
+        const home = url.href === scope.location.origin + "/";
+        async function completeShell() {
+          const shelved = home ? await freshHome(url) : await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
           if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) {
             return watched(shelved, named, url, page);
           }
+        }
+        if (home) {
+          const stalled = afterStall(network);
+          const quick = await Promise.race([completeShell().catch(() => undefined), stalled.then(() => undefined)]);
+          if (quick) return quick;
+          failed = true;
+          if (!(await stalled)) return;
+        } else if (url.pathname === "/map") {
+          const quick = await completeShell();
+          if (quick) return quick;
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
         const late = await freshShelf(url);
