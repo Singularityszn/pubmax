@@ -1,6 +1,9 @@
 // A pub's tabs: only its verified operator reads or changes them, many stay
-// open at once, a change from a stale phone loses nothing, and a pub with no
-// tabs table yet reads as not ready.
+// open at once, a change from a stale phone loses nothing, an attempt that
+// arrives twice is written once, and a pub with no tabs table yet reads as not
+// ready.
+
+import { randomUUID } from "node:crypto";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,13 +40,14 @@ async function revoke(accountId: string, venueId: string) {
 }
 const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`));
 const tabs = async (venueId = PUB) => await (await read(venueId)).json() as BusinessTabs;
+/** Sends one attempt. A body that names no key gets a new one, as a phone makes for each attempt. */
 const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
-  handler(new Request(URL, { method, body: JSON.stringify(body) }));
+  handler(new Request(URL, { method, body: JSON.stringify({ key: randomUUID(), ...body }) }));
 const open = async (label: string, venueId = PUB) => (await (await send(POST, "POST", { venueId, label })).json() as { tab: Tab }).tab;
-const change = (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, venueId = PUB) =>
-  send(PATCH, "PATCH", { venueId, id: tab.id, revision: tab.revision, change: asked });
-const changed = async (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>) => {
-  const response = await change(tab, asked);
+const change = (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, venueId = PUB, key: string = randomUUID()) =>
+  send(PATCH, "PATCH", { venueId, key, id: tab.id, revision: tab.revision, change: asked });
+const changed = async (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, key?: string) => {
+  const response = await change(tab, asked, PUB, key);
   expect(response.status).toBe(200);
   return (await response.json() as { tab: Tab }).tab;
 };
@@ -153,6 +157,50 @@ describe("a pub's tabs", () => {
     }
   });
 
+  it("writes an attempt that arrives twice once, whatever another phone did between the two sends", async () => {
+    state.caller = "alice";
+    await verify("staff", PUB);
+    // The reply to the open is lost, and the phone asks again with the same key.
+    const opening = randomUUID();
+    const first = await send(POST, "POST", { venueId: PUB, key: opening, label: "Table 4" });
+    const second = await send(POST, "POST", { venueId: PUB, key: opening.toUpperCase(), label: "Table 4" });
+    expect([first.status, second.status]).toEqual([201, 201]);
+    const seen = (await first.json() as { tab: Tab }).tab;
+    expect((await second.json() as { tab: Tab }).tab).toEqual(seen);
+    expect((await tabs()).open).toEqual([seen]);
+
+    // A round goes on and its reply is lost. Another member of staff adds wine. Then the first phone sends its round again.
+    const round = randomUUID();
+    await changed(seen, { type: "add", lines: [GUINNESS] }, round);
+    state.caller = "staff";
+    const both = await changed({ id: seen.id, revision: 1 }, { type: "add", lines: [WINE] });
+    state.caller = "alice";
+    expect(await changed(seen, { type: "add", lines: [GUINNESS] }, round)).toEqual(both);
+    expect((await tabs()).open).toEqual([{ ...both, revision: 2, lines: [GUINNESS, WINE], totalPence: 1990 }]);
+
+    // A change that lost to another phone took nothing. The phone sends the same round, with the same key, on the tab it was handed.
+    const lost = randomUUID();
+    expect((await change(seen, { type: "add", lines: [WINE] }, PUB, lost)).status).toBe(409);
+    const three = await changed(both, { type: "add", lines: [WINE] }, lost);
+    expect(three.lines).toEqual([GUINNESS, { ...WINE, quantity: 2 }]);
+
+    // A close that arrives twice closes once. The repeat answers the closed tab, not "no longer open", and the night counts it once.
+    const closing = randomUUID();
+    const closed = await changed(three, { type: "close" }, closing);
+    expect(await changed(three, { type: "close" }, closing)).toEqual(closed);
+    expect((await tabs()).night).toMatchObject({ tabs: 1, takingsPence: 2740 });
+
+    // An attempt with no key, or a key that is not a uuid, is refused before anything is written.
+    for (const key of [undefined, "", "table-4", 7, null]) {
+      for (const sent of [send(POST, "POST", { venueId: PUB, key, label: "Bar" }), send(PATCH, "PATCH", { venueId: PUB, key, id: seen.id, revision: 0, change: { type: "void" } })]) {
+        const refused = await sent;
+        expect(refused.status).toBe(400);
+        expect(await refused.json()).toMatchObject({ code: "INVALID_TAB_KEY" });
+      }
+    }
+    expect(await tabs()).toMatchObject({ open: [], closed: [closed] });
+  });
+
   it("refuses a tab with no place, a change it cannot read and a tab past the limit", async () => {
     state.caller = "alice";
     for (const label of ["", "   ", 4, undefined]) expect(await (await send(POST, "POST", { venueId: PUB, label })).json()).toMatchObject({ code: "INVALID_TAB_LABEL" });
@@ -165,7 +213,7 @@ describe("a pub's tabs", () => {
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: "table-4", revision: 0, change: { type: "close" } })).status).toBe(404);
     expect((await tabs()).open).toEqual([tab]);
 
-    for (let at = 1; at < TABS_OPEN_MAX; at += 1) await pubTabsStore().open(PUB, "alice", `Table ${at}`);
+    for (let at = 1; at < TABS_OPEN_MAX; at += 1) await pubTabsStore().open(PUB, "alice", `Table ${at}`, randomUUID());
     expect(await (await send(POST, "POST", { venueId: PUB, label: "One more" })).json()).toMatchObject({ code: "TABS_FULL" });
     // A closed tab leaves room for the next one.
     await changed(tab, { type: "close" });

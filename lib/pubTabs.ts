@@ -19,6 +19,7 @@ const FIELD_MAX = 60;
 const QUANTITY_MAX = 999;
 const UNIT_PENCE_MAX = 50_000;
 const NIGHT_STARTS_MS = 5 * 60 * 60 * 1000;
+const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type TabStatus = "open" | "closed" | "void";
 /** `field` is the drink and its serving, as the pub's price list and recipes name it. */
@@ -60,6 +61,16 @@ const whole = (value: unknown, min: number, max: number): value is number =>
 /** The place a tab is for, or "" when none was typed. */
 export function cleanTabLabel(value: unknown): string {
   return cleanText(value, TAB_LABEL_MAX);
+}
+
+/**
+ * The key of one attempt to open or change a tab, or null. The phone makes a
+ * uuid once for each attempt and sends it again on every retry, so an attempt
+ * that arrives twice is written once.
+ */
+export function cleanTabKey(value: unknown): string | null {
+  const key = typeof value === "string" ? value.toLowerCase() : "";
+  return KEY.test(key) ? key : null;
 }
 
 function cleanTabLine(raw: unknown): TabLine | null {
@@ -159,7 +170,13 @@ export function nightTotals(tabs: readonly TabState[]): NightTotals {
   return { tabs: closed.length, drinks, takingsPence: drinks.reduce((sum, drink) => sum + drink.pence, 0) };
 }
 
-/** When this trading night began: the last 05:00 on the London clock, so a tab closed after midnight still belongs to tonight. */
+/**
+ * When this trading night began: the last 05:00 on the London clock, so a tab
+ * closed after midnight still belongs to tonight. The clocks change before
+ * 05:00, so the first step can land an hour off 05:00, and the second step
+ * puts it on 05:00 with the offset of that morning.
+ */
 export function tradingNightStart(now: Date): Date {
-  return new Date(now.getTime() - ((londonMsSinceMidnight(now) - NIGHT_STARTS_MS + LONDON_DAY_MS) % LONDON_DAY_MS));
+  const near = now.getTime() - ((londonMsSinceMidnight(now) - NIGHT_STARTS_MS + LONDON_DAY_MS) % LONDON_DAY_MS);
+  return new Date(near + NIGHT_STARTS_MS - londonMsSinceMidnight(new Date(near)));
 }

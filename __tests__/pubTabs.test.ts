@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { changeTab, cleanTabChange, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
+import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
 
 const GUINNESS: TabLine = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
 const HALF: TabLine = { field: "Guinness, half", name: "Guinness", quantity: 1, unitPence: 320 };
@@ -102,5 +102,20 @@ describe("what a tab comes to and what the pub sold", () => {
     expect(start("2026-12-28T05:00:00.000Z")).toBe("2026-12-28T05:00:00.000Z");
     expect(start("2026-07-11T22:00:00.000Z")).toBe("2026-07-11T04:00:00.000Z");
     expect(start("2026-07-12T03:59:59.000Z")).toBe("2026-07-11T04:00:00.000Z");
+  });
+
+  it("starts the night at 05:00 as the clock read then, on the nights the clocks change", () => {
+    const start = (now: string) => tradingNightStart(new Date(now)).toISOString();
+    // 28 Mar 2027, clocks forward at 01:00 GMT. The night began on Saturday at 05:00 GMT.
+    for (const now of ["2027-03-28T00:30:00.000Z", "2027-03-28T01:30:00.000Z", "2027-03-28T03:59:59.000Z"]) expect(start(now)).toBe("2027-03-27T05:00:00.000Z");
+    expect(start("2027-03-28T04:00:00.000Z")).toBe("2027-03-28T04:00:00.000Z");
+    // 31 Oct 2027, clocks back at 02:00 BST. The night began on Saturday at 05:00 BST, and it is an hour longer.
+    for (const now of ["2027-10-31T00:30:00.000Z", "2027-10-31T01:30:00.000Z", "2027-10-31T04:59:59.000Z"]) expect(start(now)).toBe("2027-10-30T04:00:00.000Z");
+    expect(start("2027-10-31T05:00:00.000Z")).toBe("2027-10-31T05:00:00.000Z");
+  });
+
+  it("reads the key of an attempt only when it is a uuid", () => {
+    expect(cleanTabKey("A3410000-0000-4000-8000-00000000000F")).toBe("a3410000-0000-4000-8000-00000000000f");
+    for (const value of ["", "table-4", " a3410000-0000-4000-8000-00000000000f", 7, null, undefined, {}]) expect(cleanTabKey(value)).toBeNull();
   });
 });

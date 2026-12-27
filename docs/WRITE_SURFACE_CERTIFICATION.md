@@ -1030,7 +1030,15 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   server role cannot write the table. `change_pub_tab` (0341) is the one way a
   tab changes: it checks the tab is open at the revision the caller read. A
   caller with an old revision gets 409 `TAB_CHANGED` and the tab as it stands.
-  `closed` and `void` are final.
+  `closed` and `void` are final. The table checks each line again
+  (`pub_tab_lines_valid`): exactly a drink, a name, a whole quantity and a
+  price in pence within the same limits, and no other key.
+- **Idempotency:** every `POST` and `PATCH` carries `key`, a uuid the phone
+  makes once for each attempt and sends again on every retry. A tab keeps the
+  key that opened it and the keys of its latest 32 changes. A key the pub
+  already took answers the tab as it stands and writes nothing, also when
+  another phone changed the tab between the two sends. A request with no key
+  answers 400 `INVALID_TAB_KEY`.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because several staff can share one account on a busy night.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses

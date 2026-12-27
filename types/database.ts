@@ -5510,6 +5510,8 @@ export type Database = {
           source: string;
           lines: Json;
           revision: number;
+          open_key: string;
+          change_keys: string[];
           opened_at: string;
           closed_at: string | null;
         };
@@ -5522,6 +5524,8 @@ export type Database = {
           source?: string;
           lines?: Json;
           revision?: number;
+          open_key: string;
+          change_keys?: string[];
           opened_at?: string;
           closed_at?: string | null;
         };
@@ -5534,6 +5538,8 @@ export type Database = {
           source?: string;
           lines?: Json;
           revision?: number;
+          open_key?: string;
+          change_keys?: string[];
           opened_at?: string;
           closed_at?: string | null;
         };
@@ -9989,6 +9995,7 @@ export type Database = {
           p_revision: number | null;
           p_status: string | null;
           p_lines: Json;
+          p_key: string | null;
         };
         Returns: Json;
       };
@@ -11337,6 +11344,7 @@ export type Database = {
           p_written_by: string | null;
           p_label: string | null;
           p_max: number | null;
+          p_key: string | null;
         };
         Returns: Database["public"]["Tables"]["pub_tabs"]["Row"][];
         SetofOptions: {
@@ -11631,6 +11639,12 @@ export type Database = {
       prune_expired_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      pub_tab_lines_valid: {
+        Args: {
+          p_lines: Json;
+        };
+        Returns: boolean;
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;

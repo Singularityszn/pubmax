@@ -1,12 +1,15 @@
 // A pub's tabs: what each table and the bar has ordered, for its verified operator only.
-//   GET   ?venueId=                          -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
-//   POST  { venueId, label }                 -> 201 { tab }        opens a tab for a place in the pub
-//   PATCH { venueId, id, revision, change }  -> 200 { tab }
+//   GET   ?venueId=                               -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
+//   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
+//   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
 //           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab
 //           | { type: "close" } | { type: "void" }
+// `key` is a uuid the phone makes once for each attempt and sends again on every retry. An attempt that
+// arrives twice is written once: the repeat answers the tab as it stands, like the first answer did.
 // A change names the revision it read. When another phone changed the tab first, or the tab is no longer
 // open, the answer is 409 TAB_CHANGED with the tab as it stands in `details.tab`, and nothing is written.
+// The phone then sends the same change with the same key at the revision it was handed.
 // A tab names a place, never a drinker. No route here takes a payment.
 // Before migration 0341 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
 
@@ -16,7 +19,7 @@ import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { changeBusinessTab, readBusinessTabs, withTotal } from "@/lib/businessTabs.server";
 import { log } from "@/lib/log";
-import { cleanTabChange, cleanTabLabel, TAB_LABEL_MAX, TABS_OPEN_MAX } from "@/lib/pubTabs";
+import { cleanTabChange, cleanTabKey, cleanTabLabel, TAB_LABEL_MAX, TABS_OPEN_MAX } from "@/lib/pubTabs";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -50,7 +53,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-async function change(request: Request, act: (venueId: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
+async function change(request: Request, act: (venueId: string, key: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
   const caller = await businessCaller(request, "business-tabs-change", CHANGES_A_MINUTE);
   if (!caller.ok) return caller.response;
   let body: Body;
@@ -61,18 +64,20 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
   }
   const pub = await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
+  const key = cleanTabKey(body.key);
+  if (!key) return publicApiError("Send the key of this attempt.", "INVALID_TAB_KEY", 400);
   try {
-    return await act(pub.venueId, body, caller.accountId);
+    return await act(pub.venueId, key, body, caller.accountId);
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return change(request, async (venueId, body, accountId) => {
+  return change(request, async (venueId, key, body, accountId) => {
     const label = cleanTabLabel(body.label);
     if (!label) return publicApiError(`Name the table or the place, in ${TAB_LABEL_MAX} characters or fewer.`, "INVALID_TAB_LABEL", 400);
-    const tab = await pubTabsStore().open(venueId, accountId, label);
+    const tab = await pubTabsStore().open(venueId, accountId, label, key);
     return tab
       ? jsonNoStore({ tab: withTotal(tab) }, { status: 201 })
       : publicApiError(`A pub keeps ${TABS_OPEN_MAX} tabs open. Close one first.`, "TABS_FULL", 400);
@@ -80,15 +85,16 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id, revision, change: asked }) => {
+  return change(request, async (venueId, key, { id, revision, change: asked }) => {
     if (typeof id !== "string" || !TAB_ID.test(id)) return NO_TAB();
     const wanted = cleanTabChange(asked);
     if (!wanted || typeof revision !== "number" || !Number.isInteger(revision) || revision < 0 || revision > REVISION_MAX) {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
-    const answer = await changeBusinessTab(venueId, id, revision, wanted);
+    const answer = await changeBusinessTab(venueId, id, revision, key, wanted);
     switch (answer.outcome) {
       case "saved":
+      case "repeated":
         return jsonNoStore({ tab: answer.tab });
       case "conflict":
         return publicApiError(

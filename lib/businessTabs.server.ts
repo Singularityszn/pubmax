@@ -5,7 +5,7 @@ import { changeTab, nightTotals, tabTotalPence, tradingNightStart, type Business
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 
 type TabWithTotal = BusinessTabs["open"][number];
-type TabOutcome = { outcome: "saved" | "conflict"; tab: TabWithTotal } | { outcome: "missing" | "refused" };
+type TabOutcome = { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal } | { outcome: "missing" | "refused" };
 
 export const withTotal = (tab: Tab): TabWithTotal => ({ ...tab, totalPence: tabTotalPence(tab.lines) });
 
@@ -29,11 +29,11 @@ export async function readBusinessTabs(venueId: string, now: Date = new Date()):
   };
 }
 
-/** One change to one tab, for the caller that read it at `revision`. The answers are the store's. */
-export async function changeBusinessTab(venueId: string, id: string, revision: number, change: TabChange): Promise<TabOutcome> {
-  const answer = await pubTabsStore().change(venueId, id, revision, (tab) => changeTab(tab, change));
-  // THE STOCK SEAM. `saved` with a closed tab happens once for each tab. Here the stock ledger's
-  // `appendStockMoves(venueId, accountId, moves)` will take the `sale` moves for `drinksSold([answer.tab])`,
-  // one for each ingredient in the pub's recipes. Not wired yet.
+/** One change to one tab, for the caller that read it at `revision`. `key` names the attempt. The answers are the store's. */
+export async function changeBusinessTab(venueId: string, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
+  const answer = await pubTabsStore().change(venueId, id, revision, key, (tab) => changeTab(tab, change));
+  // THE STOCK SEAM. `saved` with a closed tab happens once for each tab, and a retry answers `repeated`.
+  // Here the stock ledger's `appendStockMoves(venueId, accountId, moves)` will take the `sale` moves for
+  // `drinksSold([answer.tab])`, one for each ingredient in the pub's recipes. Not wired yet.
   return "tab" in answer ? { outcome: answer.outcome, tab: withTotal(answer.tab) } : answer;
 }
