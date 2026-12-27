@@ -153,8 +153,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
 }
 
 /** The head of the Feed, in the Beli Ledger order: search, Log a pub visit, the section tabs, stories, then the ask row. */
-export default function SocialFeedLead({ ticketRef, compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, canRank, rankUnavailableReason, claimHandleHref }: {
-  ticketRef: (target: HTMLDivElement | null) => void;
+export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, canRank, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
   tabs: ReactElement;
   stories?: ReactNode;
@@ -185,7 +184,7 @@ export default function SocialFeedLead({ ticketRef, compose, tabs, stories, view
   }
 
   return (
-    <div className="socialFeedLead">
+    <div className="socialFeedLead" data-network={canRank && viewerHandle ? "true" : undefined}>
       <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
         <Search size={19} aria-hidden="true" />
         <input
@@ -197,7 +196,6 @@ export default function SocialFeedLead({ ticketRef, compose, tabs, stories, view
         />
       </form>
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
-      {canRank && viewerHandle ? <div ref={ticketRef} className="socialFirstStop" /> : null}
       <PubRankCompareModal canRank={canRank} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
       {tabs}
       {stories}

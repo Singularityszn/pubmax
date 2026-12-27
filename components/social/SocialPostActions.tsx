@@ -11,6 +11,8 @@ import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { SOCIAL_REPORT_REASONS, SOCIAL_REPORT_REASON_LABELS, type SocialReportReason } from "@/lib/socialInteractions";
 
+type Preview = { handle: string; body: string };
+
 type Summary = {
   cheered: boolean;
   saved: boolean;
@@ -32,17 +34,20 @@ const summaryListeners = new Set<SummaryListener>();
 export default function SocialPostActions({
   postId,
   reactionRef,
+  previewComment = false,
   commentsLocked = false,
   shareable = false,
   thread,
 }: {
   postId: string;
   reactionRef?: Ref<SocialPostReactionActions>;
+  previewComment?: boolean;
   commentsLocked?: boolean;
   shareable?: boolean;
   /** What the comment sheet shows above the comments. */
   thread?: ReactNode;
 }) {
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [summaryError, setSummaryError] = useState(false);
   const [summaryAttempt, setSummaryAttempt] = useState(0);
@@ -65,7 +70,7 @@ export default function SocialPostActions({
     const read = () => {
       if (started || controller.signal.aborted) return;
       started = true;
-      void authedFetch(`/api/social/interactions?view=summary&postId=${encodeURIComponent(postId)}`, {
+      void authedFetch(`/api/social/interactions?view=summary&postId=${encodeURIComponent(postId)}${previewComment ? "&preview=1" : ""}`, {
         credentials: "same-origin",
         signal: controller.signal,
       }, { requiresIdentity: true })
@@ -76,13 +81,16 @@ export default function SocialPostActions({
           }
           return response.json();
         })
-        .then((body: { summary?: Summary } | null) => {
+        .then((body: { summary?: Summary; preview?: Preview } | null) => {
           const value = body?.summary;
           if (!value || typeof value.cheered !== "boolean" || typeof value.saved !== "boolean" ||
             !Number.isSafeInteger(value.cheerCount) || value.cheerCount < 0) {
             throw new Error("Reactions unavailable");
           }
-          if (!controller.signal.aborted) setSummary(value);
+          if (controller.signal.aborted) return;
+          setSummary(value);
+          const comment = body?.preview;
+          setPreview(comment?.handle && comment.body ? comment : null);
         })
         .catch(() => {
           if (!controller.signal.aborted) setSummaryError(true);
@@ -103,7 +111,7 @@ export default function SocialPostActions({
       observer?.disconnect();
       controller.abort();
     };
-  }, [postId, summaryAttempt]);
+  }, [postId, summaryAttempt, previewComment]);
 
   useEffect(() => {
     const listener: SummaryListener = (changedId, changed) => {
@@ -223,6 +231,11 @@ export default function SocialPostActions({
           <Flag size={20} aria-hidden="true" />
         </button>
       </div>
+      {previewComment && preview ? (
+        <button type="button" className="socialPostReply" onClick={event => openComments(event.currentTarget)} aria-haspopup="dialog">
+          <span><strong>@{preview.handle}</strong> {preview.body}</span>
+        </button>
+      ) : null}
       {summaryError ? (
         <div role="alert">
           <p>Reactions could not load.</p>
@@ -241,7 +254,10 @@ export default function SocialPostActions({
       ) : null}
       {notice ? <p className="socialPostActions__notice" role="status">{notice}</p> : null}
       {commentsMounted ? (
-        <SocialCommentsSheet open={commentsOpen} opener={commentsOpener} onClose={() => setCommentsOpen(false)}>
+        <SocialCommentsSheet open={commentsOpen} opener={commentsOpener} onClose={() => {
+          setCommentsOpen(false);
+          if (previewComment) { setPreview(null); setSummaryAttempt(attempt => attempt + 1); }
+        }}>
           <SocialPostComments id={commentsId} postId={postId} writable={!commentsLocked} lead={thread} />
         </SocialCommentsSheet>
       ) : null}

@@ -347,3 +347,47 @@
   outline: 2px solid var(--river);
   outline-offset: -4px;
 }
+
+.socialPostReply {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-inline-start: 2px solid var(--line);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.socialPostReply span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.socialFeed .socialPostScore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: auto;
+  height: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.socialFeed .socialPostScore svg { color: var(--ink); }
+.socialFeed .socialPostMeta__line { overflow-wrap: anywhere; }
+.socialFeed .socialPostCard:not([data-has-media]) .socialPostBody {
+  margin-block: var(--space-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}

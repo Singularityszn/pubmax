@@ -364,7 +364,7 @@
   display: none;
 }
 
-.socialFirstStop:not(:empty) + .socialRankCard {
+.socialFeedLead[data-network] .socialRankCard {
   min-height: 44px;
   justify-content: center;
   gap: var(--space-2);
@@ -375,17 +375,64 @@
   color: var(--color-text);
 }
 
-.socialFirstStop:not(:empty) + .socialRankCard .socialRankCardDisc {
+.socialFeedLead[data-network] .socialRankCard .socialRankCardDisc {
   width: auto;
   height: auto;
   background: transparent;
   color: inherit;
 }
 
-.socialFirstStop:not(:empty) + .socialRankCard b {
+.socialFeedLead[data-network] .socialRankCard b {
   font-size: var(--text-sm);
 }
 
-.socialFirstStop:not(:empty) + .socialRankCard small {
+.socialFeedLead[data-network] .socialRankCard small {
   display: none;
+}
+
+.socialFeedLead[data-network] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.socialFeedLead[data-network] > :not(.socialFeedSearch, .socialRankCard) {
+  grid-column: 1 / -1;
+}
+
+.socialFeedLead[data-network] .socialFeedSearch {
+  padding-inline: var(--space-3);
+  gap: var(--space-1);
+  min-height: 44px;
+}
+
+.socialFeedLead[data-network] .socialAskRow {
+  padding-bottom: var(--space-2);
+}
+
+.socialFeedLead[data-network]:has(.socialStories__rings > li:only-child) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.socialFeedLead[data-network]:has(.socialStories__rings > li:only-child) .socialFeedSearch {
+  grid-column: 1 / 3;
+}
+
+.socialFeedLead[data-network] > .socialStories:has(.socialStories__rings > li:only-child) {
+  grid-column: 1;
+}
+
+.socialFeedLead[data-network] .socialStories:has(.socialStories__rings > li:only-child) + .socialAskRow {
+  grid-column: 2 / -1;
+  padding: 0;
+  border: 0;
+}
+
+.socialFeedLead[data-network] .socialStories:has(.socialStories__rings > li:only-child) + .socialAskRow .socialAskAvatar {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .socialFeedLead[data-network] .socialRankCardDisc { display: none; }
+  .socialFeedLead[data-network] .socialRankCardText { max-width: 12ch; }
 }

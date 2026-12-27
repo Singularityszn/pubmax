@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, Star } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { Fragment, useRef, type ReactNode, type Ref } from "react";
@@ -92,13 +92,14 @@ function PostTags({ hashtags }: { hashtags: string[] }) {
 }
 
 /** The row under a post: a reader's cheers and comments. */
-function PostActionRow({ post, interactive, reactionRef }: {
+function PostActionRow({ post, interactive, reactionRef, previewComment }: {
+  previewComment: boolean;
   post: SocialPostCardPost;
   interactive: boolean;
   reactionRef: Ref<SocialPostReactionActions>;
 }) {
   return interactive ? (
-    <SocialPostActions postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
+    <SocialPostActions previewComment={previewComment} postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
       shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")}
       thread={<SocialPostThreadLead post={post} />} />
   ) : null;
@@ -189,17 +190,17 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
     ? cityAwareMapPath(cityIdFromVenueId(exactVenueId), new URLSearchParams({ mode: "build", plan: "1", pubs: exactVenueId })) : null;
   const score = review ? (
     <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
-      {formatSocialReviewRating(review.rating)}
+      {lane ? <Star size={15} fill="currentColor" aria-hidden="true" /> : null}{formatSocialReviewRating(review.rating)}
     </span>
   ) : null;
   const ticket = exactVenueId && venueName ? <SocialPubTicket post={post} onMedia={hasMedia} /> : null;
   const words = (
     <>
-      {post.body ? <p className="socialPostBody">{review ? <><b>Notes:</b> {post.body}</> : post.body}</p> : null}
+      {post.body ? <p className="socialPostBody">{post.body}</p> : null}
       <PostTags hashtags={post.hashtags} />
     </>
   );
-  const actions = <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />;
+  const actions = <PostActionRow previewComment={Boolean(lane)} post={post} interactive={interactive} reactionRef={reactionRef} />;
   return (
     <article className="socialPostCard" data-has-media={hasMedia ? "true" : undefined}>
       <PostHeader post={post} area={area} venueId={exactVenueId} venueName={venueName} score={hasMedia ? null : score} />
