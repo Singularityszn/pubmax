@@ -50,7 +50,7 @@ export default async function PlanRecapPage({ params }: Props) {
   if (read.status === "unavailable") {
     return <PlanReadUnavailable href={`/plan/${id}/recap`} title="We could not load this recap" />;
   }
-  if (read.status === "absent") notFound();
+  if (read.status !== "found") notFound();
 
   return (
     <main id="main" className="recapPage recapPage--night">

@@ -19,10 +19,11 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // control below used to leave this href pointing at the retired token.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { INVITE_MATES_RETURN_PARAM, ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
+import GuestPlanInvitation, { GuestPlanKeyLost } from "@/components/plan/GuestPlanInvitation";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink, {
@@ -30,6 +31,7 @@ import PlanHostInviteLink, {
 } from "@/components/plan/PlanHostInviteLink";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
+import { isGuestHost } from "@/lib/guestPlan";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import {
@@ -85,14 +87,13 @@ export default function PlanInviteNextStep({
   initialVibeSlug,
   closed,
 }: PlanInviteNextStepProps) {
-  const { signedIn } = useViewerSession();
+  const { signedIn, signedOut } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
   const { user, accountRevision } = useAuth();
   const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareError, setShareError] = useState("");
-  const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError);
   const [invitingMates, setInvitingMates] = useState(false);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const inviteEvent = planInviteTokenEvent(planId);
@@ -117,6 +118,9 @@ export default function PlanInviteNextStep({
     () => "|0|",
   );
   const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+  const guestHost = isGuestHost({ signedOut, role });
+  const accountHost = signedIn && role === "host";
+  const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError, false, role === "host");
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
   const shareText = fullStart && fullStart !== "Time to be confirmed" && startClock
@@ -182,14 +186,6 @@ export default function PlanInviteNextStep({
     }
   }, [inviteToken, relativeUrl, shareText, requireAccount, userId, planId]);
 
-  const resume = () => {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has(INVITE_MATES_RETURN_PARAM)) return openWhatsApp(true);
-    url.searchParams.delete(INVITE_MATES_RETURN_PARAM);
-    window.history.replaceState(window.history.state, "", url);
-    setInvitingMates(true);
-  };
-
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
   // once; the host link component below used to print the same sentence a
@@ -197,9 +193,11 @@ export default function PlanInviteNextStep({
   if (!memberToken && sessionCheckedPlanId === planId) {
     return (
       <div className="planInviteNext" id="share">
-        <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-          {closed ? "Only the crew can share this plan." : NOT_IN_CREW_LINE}
-        </p>
+        <GuestPlanKeyLost planId={planId}>
+          <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
+            {closed ? "Only the crew can share this plan." : NOT_IN_CREW_LINE}
+          </p>
+        </GuestPlanKeyLost>
       </div>
     );
   }
@@ -207,13 +205,13 @@ export default function PlanInviteNextStep({
   return (
     <div className="planInviteNext" id="share">
       {dialog}
-      <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={resume} />
-      {!closed && signedIn && role === "host" ? (
+      <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={() => openWhatsApp(true)} />
+      {!closed && accountHost ? (
         <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
           Plan saved. My crawls
         </Link>
       ) : null}
-      {!closed && role === "host" && inviteToken && memberPlan ? (
+      {!closed && accountHost && inviteToken && memberPlan ? (
         <PlanInviteMates
           key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
           state={memberPlan}
@@ -226,7 +224,7 @@ export default function PlanInviteNextStep({
       {inviteToken ? (
         <a
           className="planInviteNext__whatsapp"
-          href={signedIn ? whatsappShareHref(shareText, toAbsoluteUrl(relativeUrl)) : `/login?from=${encodeURIComponent(`/plan/${planId}#share`)}`}
+          href={signedIn || guestHost ? whatsappShareHref(shareText, toAbsoluteUrl(relativeUrl)) : `/login?from=${encodeURIComponent(`/plan/${planId}#share`)}`}
           onClick={(event) => {
             event.preventDefault();
             openWhatsApp();
@@ -241,7 +239,7 @@ export default function PlanInviteNextStep({
           {!memberToken ? "Restoring your invite tools…" : "Preparing your WhatsApp invite…"}
         </p>
       ) : null}
-      {signedIn && role === "host" ? (
+      {accountHost ? (
         <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
       ) : null}
       {shareError ? (
@@ -250,6 +248,7 @@ export default function PlanInviteNextStep({
         </p>
       ) : null}
       <PlanHostInviteLink planId={planId} />
+      {guestHost ? <GuestPlanInvitation planId={planId} /> : null}
       <button
         type="button"
         className="planInviteNext__more"
@@ -267,6 +266,7 @@ export default function PlanInviteNextStep({
           initialVibeSlug={slug}
           inviteToken={inviteToken}
           allowRecovery={recoveringOwner}
+          host={role === "host"}
         />
       ) : null}
     </div>

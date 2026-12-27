@@ -51,7 +51,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
   await expect(page.getByRole("button", { name: `Start at ${venueName}`, exact: true })).toBeVisible();
   await pickOwnPubs(page);
-  await expect(page.getByText("Sign in to save and share.")).toBeVisible();
   // The header Sign in keeps this tab's guest Plan through the sign-in.
   await page.locator(".authUserNav .authCompactTrigger:visible").click();
   await expect(page).toHaveURL(/\/login\?/);

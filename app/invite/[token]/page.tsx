@@ -11,7 +11,7 @@ import { readPlanShortlist } from "@/lib/planShortlistStore";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { readPlanCover } from "@/lib/planCoverStore";
-import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
+import { planStateResult, planStore, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
@@ -188,7 +188,11 @@ export default async function PlanInvitePage({ params }: PageProps) {
   const stateResult = await readInvitePlan(lookup.planId);
   if (!stateResult.ok) return <InviteUnavailable />;
   if (!stateResult.plan) {
-    return (await followCrawl(lookup.planId, token)) === "unavailable" ? <InviteUnavailable /> : <ClosedInvite />;
+    if ((await followCrawl(lookup.planId, token)) === "unavailable") return <InviteUnavailable />;
+    // A Plan that no account took closes a few days after its night (lib/guestPlan.ts). Its link says so.
+    return (await planStore().read(lookup.planId)).status === "expired"
+      ? <ClosedInvite title="This invite link has expired" message="The night has been and gone. Ask the person who sent it for a new plan." />
+      : <ClosedInvite />;
   }
 
   const state = stateResult.plan;

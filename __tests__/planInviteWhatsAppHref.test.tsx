@@ -15,6 +15,7 @@ const viewer = vi.hoisted(() => ({
   state: "signed-out" as "signed-out" | "authenticated" | "unresolved" | "unavailable",
   socialProviders: { google: false, apple: false, microsoft: false },
   accountRevision: 0,
+  role: "host" as "host" | "guest",
   push: vi.fn(),
 }));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
@@ -52,7 +53,7 @@ vi.mock("@/lib/planSessionCapability", () => ({
   parsePlanCapabilitySnapshot: () => ({
     token: "member-token",
     collaborationAuthorized: true,
-    role: "host",
+    role: viewer.role,
   }),
   planCapabilityEvent: (planId: string) => `pubmax:plan-capability:${planId}`,
   readPlanCapabilitySnapshot: () => "member-token|1|host",
@@ -85,6 +86,7 @@ import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
@@ -115,6 +117,7 @@ beforeEach(async () => {
   viewer.state = "signed-out";
   viewer.socialProviders = { google: false, apple: false, microsoft: false };
   viewer.accountRevision = 0;
+  viewer.role = "host";
   window.history.replaceState({}, "", `/plan/${PLAN}#share`);
   localStorage.clear();
   sessionStorage.clear();
@@ -167,8 +170,29 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(viewer.push).not.toHaveBeenCalled();
   });
-  it.each(["signin", "signup", "claim"])("resumes a guest's Send in the same tab once after %s", async (door) => {
+  it("lets a host with no account send at once, and offers the account only after the link is out", async () => {
     viewer.user = null;
+    rememberGuestPlan(PLAN);
+    await renderShare();
+    const open = vi.fn().mockReturnValue({} as Window);
+    vi.stubGlobal("open", open);
+    const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!;
+    expect(sharedPayload(anchor.href)).toContain(`https://pubmaxxing.com/invite/${TOKEN}`);
+    expect(container.querySelector(".planInviteNext__ask")).toBeNull();
+    act(() => anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(viewer.push).not.toHaveBeenCalled();
+    expect(container.querySelector(".planInviteNext__ask a")?.getAttribute("href")).toBe(`/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`);
+
+    await act(async () => container.querySelector<HTMLButtonElement>(".planInviteNext__ask button")!.click());
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await renderShare();
+    expect(container.querySelector(".planInviteNext__ask")).toBeNull();
+  });
+  it.each(["signin", "signup", "claim"])("resumes a crew guest's Send in the same tab once after %s", async (door) => {
+    viewer.user = null;
+    viewer.role = "guest";
     await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
     const open = vi.fn();
     vi.stubGlobal("open", open);
@@ -227,8 +251,8 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
 });
 
 function SignInFixture() {
-  const { requireAccount, dialog } = usePlanActionSignIn("save", () => {});
-  return createElement(Fragment, null, createElement("button", { onClick: requireAccount }, "Save fixture"), dialog);
+  const { requireAccount, dialog } = usePlanActionSignIn("send", () => {});
+  return createElement(Fragment, null, createElement("button", { onClick: requireAccount }, "Send fixture"), dialog);
 }
 
 describe("the open Plan sign-in dialog follows the viewer session", () => {
@@ -423,38 +447,12 @@ describe("inviting particular mates", () => {
     expect(sends[0]!.body).toContain("Friday 9 January at 8:30pm");
   });
 
-  it("comes back from sign-in to the sheet, with nothing sent", async () => {
+  it("keeps the mates door from a host with no account: there it is a sign-in wall in front of the link", async () => {
     viewer.user = null;
     viewer.state = "signed-out";
-    viewer.socialProviders = { google: true, apple: true, microsoft: false };
     await renderMember();
-    await press("Invite mates");
-    const signIn = container.querySelector('[role="dialog"][aria-label="Invite your mates"]');
-    expect(signIn?.textContent).toContain("One quick pint");
-    expect(signIn?.textContent).toContain("Friday 9 January at 7:30pm");
-    expect(signIn?.textContent).toContain("The Crown");
-    expect(signIn?.textContent).toContain("Your free account keeps the plan and shows you who’s coming.");
-    await press("Keep planning");
-    expect(container.querySelector('[role="dialog"][aria-label="Invite your mates"]')).toBeNull();
-    expect(viewer.push).not.toHaveBeenCalled();
-    expect(sends).toEqual([]);
-
-    await press("Invite mates");
-    await press("More sign-in options");
-    const from = new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from")!;
-    const returnUrl = new URL(from, location.origin);
-    expect(returnUrl.searchParams.get("mates")).toBe("1");
-    expect(returnUrl.hash).toBe("#share");
-    viewer.user = { id: "host" };
-    viewer.state = "authenticated";
-    bindDeviceAccountOwner("host", localStorage, sessionStorage);
-    window.history.replaceState({}, "", from);
-    await renderMember();
-    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
-    expect(container.querySelector("dialog")?.textContent).toContain("One quick pint");
-    expect(openExternalTab).not.toHaveBeenCalled();
-    expect(sends).toEqual([]);
-    expect(location.search).toBe("");
+    expect(sharedPayload(container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.href)).toContain(`/invite/${TOKEN}`);
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Invite mates");
   });
 
   it("shows an accessible QR code and copies or shares the invite message with its absolute link", async () => {

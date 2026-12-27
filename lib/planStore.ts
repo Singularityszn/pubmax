@@ -14,6 +14,7 @@ import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
 import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
 import { completionFromRow, memberFromRow, planFromRow, stopFromRow } from "@/lib/planRows";
 import { selectStore } from "@/lib/storeBackend";
+import { unexpiredPlanRead } from "@/lib/guestPlanExpiry.server";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
@@ -63,8 +64,7 @@ type PlanCreateOptions = {
  */
 export type PlanReadResult =
   | { status: "found"; state: PlanState }
-  | { status: "absent" }
-  | { status: "unavailable" };
+  | { status: "absent" | "expired" | "unavailable" };
 
 export type PlanStore = {
   create(input: CreatePlanInput, options?: PlanCreateOptions): Promise<PlanCreateResult>;
@@ -310,7 +310,7 @@ export const supabasePlanStore: PlanStore = {
     if (!isPlanId(id)) return { status: "absent" };
     try {
       const state = await readSupabasePlanState(id, null);
-      return state ? { status: "found", state } : { status: "absent" };
+      return state ? await unexpiredPlanRead(state) : { status: "absent" };
     } catch (error) {
       console.error("[plans] read failed:", error instanceof Error ? error.message : error);
       return { status: "unavailable" };
@@ -683,7 +683,7 @@ export const memoryPlanStore: PlanStore = {
   async read(id) {
     if (!isPlanId(id)) return { status: "absent" };
     const plan = memoryPlans.get(id);
-    return plan ? { status: "found", state: await publicValidatedState(plan) } : { status: "absent" };
+    return plan ? unexpiredPlanRead(await publicValidatedState(plan)) : { status: "absent" };
   },
   async get(id) {
     const result = await this.read(id);
@@ -1164,8 +1164,8 @@ export async function planStateResult(id: string): Promise<PlanStateLookupResult
       .maybeSingle();
     if (error) return { ok: false, error: "error" };
     if (!data) return { ok: true, plan: null };
-    const plan = await supabasePlanStore.get(id);
-    return plan ? { ok: true, plan } : { ok: false, error: "error" };
+    const read = await supabasePlanStore.read(id);
+    return read.status === "unavailable" ? { ok: false, error: "error" } : { ok: true, plan: read.status === "found" ? read.state : null };
   } catch {
     return { ok: false, error: "error" };
   }

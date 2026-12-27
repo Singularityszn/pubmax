@@ -61,7 +61,7 @@ export function signInReason(from: string | null, pubName: string | null = null)
     return { ask: "shortlist", title: "Sign in to make a shortlist", lead: "Pick up to three pubs. Your mates vote from the link you send." };
   }
   if (under(pathname, ["/plan"])) {
-    return { ask: "plan", title: "Sign in to save your plan", lead: "You’ll get a link for your mates. They can open it without an account." };
+    return { ask: "plan", title: "Sign in to keep your plan", lead: "Your free account keeps the plan and shows you who’s coming." };
   }
   if (under(pathname, ["/crawls", "/p"])) {
     return { ask: "crawl", title: "Sign in to send your plan", lead: `Your mates get a link. They don't need the app. ${ONCE}` };

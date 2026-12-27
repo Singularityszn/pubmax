@@ -74,7 +74,7 @@ describe("account claim RPC failures", () => {
     supabase.rpc.mockReset();
     supabase.maybeSingleResults = [];
     supabase.queryCalls = [];
-    vi.spyOn(supabasePlanStore, "get").mockResolvedValue(STATE);
+    vi.spyOn(supabasePlanStore, "read").mockResolvedValue({ status: "found", state: STATE });
   });
 
   afterEach(() => {

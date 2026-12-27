@@ -97,7 +97,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // either way, so the unfurl says the neutral thing and the page below says
   // the honest one.
   if (read.status === "unavailable") return { title: "Plan", robots: PLAN_INVITE_ROBOTS };
-  if (read.status === "absent") return { title: "Plan not found", robots: PLAN_INVITE_ROBOTS };
+  if (read.status !== "found") return { title: "Plan not found", robots: PLAN_INVITE_ROBOTS };
   const state = read.state;
   if ((await readShortlist(id)).status !== "missing") {
     return { title: "Group night", robots: PLAN_INVITE_ROBOTS };
@@ -163,7 +163,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   // was over (PlanAstra, section 2.4). The two answers are now two surfaces,
   // and this one offers the way back rather than a way onward.
   if (read.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
-  if (read.status === "absent") notFound();
+  if (read.status !== "found") notFound();
   const state = read.state;
   const shortlist = await readShortlist(id);
   if (shortlist.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;

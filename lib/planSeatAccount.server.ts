@@ -2,8 +2,8 @@ import "server-only";
 
 // A Plan seat that an account claimed acts only for that account. The seat
 // cookie lasts 30 days and is shared by everyone on one device, so it proves
-// the device and never the person. An unclaimed seat, from before a Plan
-// needed an account, still acts for whoever holds its capability.
+// the device and never the person. An unclaimed seat, such as the host of a
+// Plan saved with no account, still acts for whoever holds its capability.
 
 import { publicApiError } from "@/lib/apiError";
 import { authReadCredentialFromHeader, verifyAuthReadCredential } from "@/lib/authReadCredential.server";

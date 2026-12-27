@@ -115,7 +115,9 @@ export default function DeferredShellExtras() {
 
   const signedIn = Boolean(user);
   useEffect(() => {
-    if (signedIn) void finishFirstRunJoin();
+    if (!signedIn) return;
+    void finishFirstRunJoin();
+    void import("@/lib/guestPlanClaim").then((claim) => claim.claimGuestPlans(), () => undefined);
   }, [signedIn]);
 
   const outbox = (

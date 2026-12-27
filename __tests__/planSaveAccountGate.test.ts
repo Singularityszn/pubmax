@@ -16,25 +16,52 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 });
 
 import { POST as CREATE } from "@/app/api/plans/route";
-import { __resetMemoryPlans, memoryPlanHostUserId } from "@/lib/planStore";
+import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
+import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
+import { GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlan";
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+import { __resetMemoryPlans, memoryPlanHostUserId, planStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
-function save(headers: Record<string, string>, creatorName = "@bank_host", key = `plan-save-${crypto.randomUUID()}`) {
+function save(headers: Record<string, string>, creatorName = "@bank_host", key = `plan-save-${crypto.randomUUID()}`, startTime = "2026-07-11T17:30:00.000Z") {
   return CREATE(new Request("http://localhost/api/plans", {
     method: "POST",
     headers: { "idempotency-key": key, ...headers },
     body: JSON.stringify({
       title: "Friday near Bank",
-      startTime: "2026-07-11T17:30:00.000Z",
+      startTime,
       creatorName,
       stops: [{ venueId: "venue-xjf3n0" }, { venueId: "venue-16pnwmm" }],
     }),
   }));
 }
 
+const DAY_MS = 24 * 60 * 60_000;
+const at = (id: string) => ({ params: Promise.resolve({ id }) });
+/** The cookies a browser keeps from an answer, as the header it sends back. */
+const kept = (response: Response) => response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
+
+/** A Plan saved with no account, and the cookies of the browser that saved it. */
+async function guestSave(cookie = "", key?: string, startTime?: string) {
+  const response = await save(cookie ? { cookie } : {}, "", key, startTime);
+  const body = await response.clone().json() as { plan?: { plan: { id: string }; crew: Array<{ name: string }> }; memberToken?: string; code?: string };
+  return { response, body, id: body.plan?.plan.id ?? "", cookie: kept(response) };
+}
+
+function cancel(id: string, headers: Record<string, string>) {
+  return PATCH(new Request(`http://localhost/api/plans/${id}`, {
+    method: "PATCH", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ status: "abandoned" }),
+  }), at(id));
+}
+
+function claimFor(id: string, headers: Record<string, string>) {
+  return CLAIM(new Request(`http://localhost/api/plans/${id}/session`, { method: "PUT", headers }), at(id));
+}
+
 beforeEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   claim.fails = false;
   __resetPintDrops();
@@ -43,7 +70,6 @@ beforeEach(() => {
 });
 
 it.each([
-  ["signed out", {}, 401, "UNAUTHENTICATED"],
   ["signed in without a handle", signedInAs("user-no-handle"), 403, "HANDLE_REQUIRED"],
   ["unable to check the sign-in", AUTH_UNAVAILABLE_HEADERS, 503, undefined],
 ])("refuses to save a Plan %s", async (_name, headers, status, code) => {
@@ -101,4 +127,103 @@ it("replays the same Plan when the host renamed their handle between a refused s
   expect(retried.status).toBe(201);
   const { plan } = await retried.json() as { plan: { plan: { id: string } } };
   expect(memoryPlanHostUserId(plan.plan.id)).toBe("user-bank_host");
+});
+
+it("saves a Plan with no account, stores no name, and keeps the seat's secret in cookies that scripts cannot read", async () => {
+  const saved = await guestSave();
+  expect(saved.response.status).toBe(201);
+  expect(saved.body.plan?.crew[0]?.name).toBe("Your host");
+  expect(memoryPlanHostUserId(saved.id)).toBeNull();
+  expect(saved.body.memberToken).toBe(PLAN_HTTP_ONLY_SESSION);
+  const cookies = saved.response.headers.getSetCookie();
+  expect(cookies.map((cookie) => cookie.split("=")[0]).sort()).toEqual(["pubmax_guest", `pubmax_plan_member_${saved.id}`]);
+  for (const cookie of cookies) {
+    expect(cookie).toContain("HttpOnly");
+    expect(JSON.stringify(saved.body)).not.toContain(decodeURIComponent(cookie.split(";")[0]!.split("=")[1]!));
+  }
+});
+
+it("lets only the browser that saved a Plan with no account change it", async () => {
+  const key = `plan-save-${crypto.randomUUID()}`;
+  const saved = await guestSave("", key);
+
+  // Another browser knows the Plan, and even the request key, and still holds no seat.
+  const other = await guestSave("", key);
+  expect(other.id).not.toBe(saved.id);
+  const strangers: Array<Record<string, string>> = [{}, { cookie: other.cookie }, { authorization: `Bearer ${key}` }];
+  for (const headers of strangers) {
+    expect((await cancel(saved.id, headers)).ok).toBe(false);
+  }
+  expect((await planStore().get(saved.id))?.plan.status).toBe("draft");
+
+  // The same browser sending the same request again gets its own Plan back, and uses no new place.
+  expect((await guestSave(saved.cookie, key)).id).toBe(saved.id);
+  expect((await cancel(saved.id, { cookie: saved.cookie })).status).toBe(200);
+  expect((await planStore().get(saved.id))?.plan.status).toBe("abandoned");
+});
+
+it("gives the Plan to the first account that signs in on that browser, once, and then the cookie alone changes nothing", async () => {
+  const saved = await guestSave();
+  const first = signedInAs("user-first");
+  expect((await claimFor(saved.id, signedInAs("user-elsewhere"))).status).toBe(403);
+  expect(memoryPlanHostUserId(saved.id)).toBeNull();
+
+  const claimed = await claimFor(saved.id, { ...first, cookie: saved.cookie });
+  expect(await claimed.json()).toEqual({ claimed: true, role: "host" });
+  expect(memoryPlanHostUserId(saved.id)).toBe("user-first");
+
+  expect(await (await claimFor(saved.id, { ...first, cookie: saved.cookie })).json()).toEqual({ claimed: false, role: "host" });
+  expect((await claimFor(saved.id, { ...signedInAs("user-second"), cookie: saved.cookie })).status).toBe(409);
+  expect(memoryPlanHostUserId(saved.id)).toBe("user-first");
+  const signedOut = await cancel(saved.id, { cookie: saved.cookie });
+  expect(signedOut.status).toBe(401);
+  expect((await signedOut.json()).code).toBe("PLAN_SIGN_IN_REQUIRED");
+});
+
+it("caps Plans with no account for one browser and for one address, and charges only a new Plan", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-04T12:00:00.000Z"));
+  // The route's own limit of saves a minute is a different rule, so each save here has its own minute.
+  const nextMinute = () => vi.setSystemTime(Date.now() + 61_000);
+  const browser = await guestSave();
+  const deviceCookie = browser.cookie.split("; ").find((cookie) => cookie.startsWith("pubmax_guest="))!;
+  for (let saves = 1; saves < GUEST_PLAN_DEVICE_LIMIT; saves += 1) {
+    nextMinute();
+    expect((await guestSave(deviceCookie)).response.status).toBe(201);
+  }
+  nextMinute();
+  const key = `plan-save-${crypto.randomUUID()}`;
+  const refused = await guestSave(deviceCookie, key);
+  expect(refused.response.status).toBe(429);
+  expect(refused.body.code).toBe("PLAN_GUEST_RATE_LIMITED");
+  expect(refused.response.headers.get("set-cookie")).toBeNull();
+
+  // A refused save uses no place. Other browsers on the address fill the hour.
+  for (let saves = GUEST_PLAN_DEVICE_LIMIT; saves < GUEST_PLAN_ADDRESS_LIMIT; saves += 1) {
+    nextMinute();
+    expect((await guestSave("", undefined, "not a time")).response.status).toBe(400);
+    expect((await guestSave()).response.status).toBe(201);
+  }
+  nextMinute();
+  expect((await guestSave()).body.code).toBe("PLAN_GUEST_RATE_LIMITED");
+  expect((await save(await accountWithHandle("bank_host"))).status).toBe(201);
+});
+
+it("stops answering for a Plan that no account took, a few days after its night", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const saved = new Date("2027-01-04T12:00:00.000Z");
+  vi.setSystemTime(saved);
+  const night = saved.getTime() + 2 * DAY_MS;
+  const unclaimed = await guestSave("", undefined, new Date(night).toISOString());
+  vi.setSystemTime(Date.now() + 61_000);
+  const taken = await guestSave("", undefined, new Date(night).toISOString());
+  expect((await claimFor(taken.id, { ...signedInAs("user-first"), cookie: taken.cookie })).status).toBe(200);
+
+  vi.setSystemTime(night + GUEST_PLAN_LIFE_DAYS * DAY_MS);
+  expect((await planStore().read(unclaimed.id)).status).toBe("found");
+
+  vi.setSystemTime(night + GUEST_PLAN_LIFE_DAYS * DAY_MS + 1);
+  expect((await planStore().read(unclaimed.id)).status).toBe("expired");
+  expect((await READ(new Request(`http://localhost/api/plans/${unclaimed.id}`, { headers: { cookie: unclaimed.cookie } }), at(unclaimed.id))).status).toBe(404);
+  expect((await planStore().read(taken.id)).status).toBe("found");
 });

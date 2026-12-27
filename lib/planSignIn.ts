@@ -3,6 +3,7 @@ import {
   AUTH_ATTEMPT_TTL_MS, linkOf, linkOpenedAt, linkSignedIn, noteLinkSignIn, noteOpenedLink, notePlanOf, noteShownPlanOf, shownPlanOf, tabAskedFor, tabOpenedLink, tabVisits, sameLink, tokenUserId, type AskedLink,
 } from "@/lib/guestPlanProof";
 import { cyrb53 } from "@/lib/cyrb53";
+import { markGuestPlanShared, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
@@ -599,11 +600,14 @@ export function releasePlanActionForHandleClaim(session: DraftStorage | null, us
   advanceContinuation(session, userId, { type: "claiming_handle", userId });
 }
 
-export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {
-  if (userId) advanceContinuation(session, userId, { type: "saved", userId, planId });
+/** `guestSave` is a save with no account. The browser then remembers the Plan, to offer an account once its link is out. */
+export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string, guestSave = false): void {
+  if (guestSave) rememberGuestPlan(planId);
+  else if (userId) advanceContinuation(session, userId, { type: "saved", userId, planId });
 }
 
 export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, planId: string): boolean {
+  if (!userId) markGuestPlanShared(planId);
   if (!userId || !advanceContinuation(session, userId, { type: "shared", userId, planId })) return false;
   try {
     if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));

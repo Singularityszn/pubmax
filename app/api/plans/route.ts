@@ -1,5 +1,5 @@
 import { jsonNoStore } from "@/lib/apiResponses";
-import { planSaveAccount, type InviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
+import { planSaveHost, type PlanSaveHost } from "@/lib/guestPlanHost.server";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
@@ -81,15 +81,17 @@ function createEventTokens(input: {
 /**
  * A saved Plan's host seat belongs to the verified account. A failed claim is a
  * retryable refusal with no capability: the same request key replays the Plan
- * and claims the seat again, so no Plan is handed out without its host.
+ * and claims the seat again, so no Plan is handed out without its host. With no
+ * account the seat stays unclaimed, and its cookie is the only way to change the Plan.
  */
 async function hostSession(
   request: Request,
-  host: InviteRsvpAccount,
+  host: PlanSaveHost,
   planId: string,
   memberToken: string,
   created: Response,
 ): Promise<Response> {
+  if (!host.userId) return attachPlanMemberSession(created, request, planId, memberToken);
   const identity = await planMemberIdentityResult(planId, memberToken);
   const claim = identity.ok && identity.identity
     ? await claimPlanMembership(planId, identity.identity.memberId, host.userId)
@@ -117,7 +119,7 @@ function parseShortlistInput(input: unknown, startTime: unknown) {
 
 async function createShortlist(
   request: Request,
-  host: InviteRsvpAccount,
+  host: PlanSaveHost,
   input: unknown,
   startTime: unknown,
   rawTitle: unknown,
@@ -175,8 +177,12 @@ export async function POST(request: Request): Promise<Response> {
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { failClosed: true })) {
     return publicApiError("Too many Plans, slow down.", "PLAN_CREATE_RATE_LIMITED", 429, { retryable: true });
   }
-  const host = await planSaveAccount(request);
-  if ("response" in host) return host.response;
+  const saver = await planSaveHost(request);
+  if ("response" in saver) return saver.response;
+  return saver.host.settle(await createPlan(request, saver.host));
+}
+
+async function createPlan(request: Request, host: PlanSaveHost): Promise<Response> {
   let body: Record<string, unknown>;
   try {
     body = await boundedJson(request) as Record<string, unknown>;
@@ -191,13 +197,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
-  if ("shortlist" in body) return createShortlist(request, host.account, body.shortlist, body.startTime, body.title, idempotencyKey);
-  return createClassicPlan(request, host.account, body, idempotencyKey);
+  if (!("shortlist" in body)) return createClassicPlan(request, host, body, idempotencyKey);
+  if (!host.userId) return publicApiError("Sign in to start a vote.", "UNAUTHENTICATED", 401);
+  return createShortlist(request, host, body.shortlist, body.startTime, body.title, idempotencyKey);
 }
 
 async function createClassicPlan(
   request: Request,
-  host: InviteRsvpAccount,
+  host: PlanSaveHost,
   body: Record<string, unknown>,
   idempotencyKey: string,
 ): Promise<Response> {
@@ -261,7 +268,7 @@ async function createClassicPlan(
   }
   const result = await planStore().create(
     { ...body, stops, creatorName: host.displayName },
-    { idempotencyKey, idempotencyStops, idempotencyCreator: host.userId, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
+    { ...host.idempotency(idempotencyKey), idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
   );
   if (!result.ok) {
     return publicApiError(
@@ -305,7 +312,7 @@ async function createClassicPlan(
     result.memberToken,
     jsonNoStore({
       plan: result.plan,
-      memberToken: result.memberToken,
+      memberToken: host.bodyToken(result.memberToken),
       role: result.role,
       created: result.created,
       // The signature binds the accepted venue ids to a server-generated

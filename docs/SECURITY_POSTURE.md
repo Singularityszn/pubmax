@@ -102,7 +102,15 @@ Plans have two different invite tokens. Do not treat one as the other.
 - **Limits:** 30 requests per minute per IP on the invite and redeem routes.
 - **Blast radius:** One Plan only, and one redemption. The invite expires at the Plan's end or after its TTL (5 minutes to 7 days), whichever comes first.
 
-**Tests:** `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. No test pins the numbers 10 per 10 minutes on the league join route.
+**Plans saved with no account (`lib/guestPlan.ts`):**
+- **Who may change one:** Only the browser that saved it. The host seat's secret is an HMAC of the server secret, the random id in the `pubmax_guest` cookie and the request key. The seat cookie and the id cookie are both HttpOnly, so no script, URL, log or page holds the secret. The share link is a different token and opens no host route.
+- **Claim:** The first verified account that sends the seat cookie takes the seat and the Plan (`PUT /api/plans/[id]/session`). After that the cookie acts only with that account (`lib/planSeatAccount.server.ts`). An account on another device has no cookie and gets 403.
+- **Limits:** 5 new Plans a day for one browser and 20 an hour for one address (`lib/guestPlanHost.server.ts`), after the 8 saves a minute for one address. A cleared cookie resets the browser limit, so the address limit is the real cap.
+- **Life:** A Plan that no account takes stops answering 3 days after its night (`lib/guestPlanExpiry.server.ts`). The row stays in the table. No job deletes it yet.
+- **Stored:** No name, email, address or account. The host seat is named "Your host".
+- **Blast radius:** One Plan. An unclaimed Plan is in no public list, earns nobody points and is not indexed.
+
+**Tests:** `__tests__/planSaveAccountGate.test.ts` proves the browser rule, the single claim, both limits and the expiry for a Plan saved with no account. `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. No test pins the numbers 10 per 10 minutes on the league join route.
 
 **Rule:** Do not shrink the alphabet, the code length, the token length or a join rate limit, and do not store a one-use collaboration invite token unhashed, without updating this section and its math.
 

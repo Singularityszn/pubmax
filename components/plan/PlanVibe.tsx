@@ -176,7 +176,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
  * one door and one capability. The invite page draws its own share card, so
  * the plan page's ?vibe= stamp no longer rides this link.
  */
-export function PlanInviteShareBar({ planId, title, text, inviteToken, allowRecovery = false }: {
+export function PlanInviteShareBar({ planId, title, text, inviteToken, allowRecovery = false, host = false }: {
   planId: string;
   title: string;
   text: string;
@@ -184,10 +184,12 @@ export function PlanInviteShareBar({ planId, title, text, inviteToken, allowReco
   /** Classic multi-use invite — required so ShareBar guests can join the crew. */
   inviteToken: string | null;
   allowRecovery?: boolean;
+  /** This viewer hosts the Plan, so they may share it with no account. */
+  host?: boolean;
 }) {
-  const requireAccount = usePlanActionAccount(undefined, undefined, allowRecovery);
+  const requireAccount = usePlanActionAccount(undefined, undefined, allowRecovery, host);
   const [signInError, setSignInError] = useState("");
-  const { requireAccount: requireSendAccount, dialog } = usePlanActionSignIn("send", setSignInError, allowRecovery);
+  const { requireAccount: requireSendAccount, dialog } = usePlanActionSignIn("send", setSignInError, allowRecovery, host);
   const { user } = useAuth();
   // Without an invite token, omit the bar rather than share a bare plan UUID
   // that can no longer join after invite-only enforcement.
