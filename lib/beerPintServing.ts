@@ -1,4 +1,5 @@
-import { isBoardBeerPint, isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isBoardBeerPint } from "@/lib/boardBeerPint.mjs";
 import { isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
