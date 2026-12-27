@@ -1218,6 +1218,15 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **A pub's own dated deal shows at once:** an `offer` that carries `onDate`
+  is accepted in the create request, by the same `decide` a moderator calls,
+  with the note `pub:published` (`publishesAtOnce` in `lib/operatorProposals.ts`;
+  ADR 0011, 27 December 2026 amendment). It publishes one operator fact and
+  nothing else: no price row, no pin, no ranking. A price, a correction, a
+  response, an event and a deal with no day still wait for review. If the
+  publication fails, the proposal stays `pending`. The pending queue also lists
+  each such deal that is on now or to come, and a moderator's decline takes it
+  down. The pub takes it down itself through `DELETE app/api/business/nights`.
 - **Approved price:** a decision on a drink price also saves or hides the pub's
   own row in the community price store (`lib/savePubPint.server.ts`). That write
   follows the decision and is not in its transaction. If it fails, the route

@@ -1044,6 +1044,10 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     [loadOperators, operatorClaims, retryWithFreshSession],
   );
 
+  // A deal a pub published itself comes with the queue and is already showing.
+  const publishedDeals = operatorProposals.filter((p) => p.status === "accepted");
+  const pendingProposals = operatorProposals.filter((p) => p.status !== "accepted");
+
   const decideOperatorProposal = useCallback(
     async (id: string, action: "accept" | "decline", note?: string) => {
       setOperatorActionIds(withRow(id));
@@ -1761,15 +1765,26 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             </div>
           )}
 
+          {publishedDeals.length > 0 ? (
+            <>
+              <h3 className="admin-section">Showing now, sent by the pub</h3>
+              <div className="admin-list">
+                {publishedDeals.map((p) => (
+                  <OperatorProposalCard key={p.id} proposal={p} busy={operatorActionIds.has(p.id)} onDecide={(id, action, note) => void decideOperatorProposal(id, action, note)} />
+                ))}
+              </div>
+            </>
+          ) : null}
+
           <h3 className="admin-section">Pending proposals</h3>
-          {operatorProposals.length === 0 ? (
+          {pendingProposals.length === 0 ? (
             <EmptyQueue state={queueStates.operatorProposals} subject="pending proposals" busy={operatorLoading} onRetry={() => void loadOperators()}>
               <strong>No pending proposals</strong>
               <span>Proposals from approved pub operators land here for review before they show.</span>
             </EmptyQueue>
           ) : (
             <div className="admin-list">
-              {operatorProposals.map((p) => (
+              {pendingProposals.map((p) => (
                 <OperatorProposalCard key={p.id} proposal={p} busy={operatorActionIds.has(p.id)} onDecide={(id, action, note) => void decideOperatorProposal(id, action, note)} />
               ))}
             </div>

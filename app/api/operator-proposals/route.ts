@@ -1,9 +1,12 @@
 // Operator proposals (Wayfinder 3.5) — the propose + review seam.
 //
 //   POST { venueId, type, payload }                    → 201 { proposal } (verified operator)
+//        A deal the pub dated for one day is published at once and comes back `accepted`
+//        (ADR 0011, 27 December 2026 amendment). Everything else comes back `pending`.
 //   POST { action: "accept", id, note? }               → 200 { ok, materialized, fact } (moderator)
 //   POST { action: "decline", id, note? }              → 200 { ok }              (moderator)
 //   GET  ?status=pending|accepted|declined             → 200 { proposals }       (moderator; each with the pub's name)
+//        The pending queue also carries each deal a pub published itself that is on now or to come.
 //
 // Moderation storage, status guards and failure responses are documented in
 // docs/WRITE_SURFACE_CERTIFICATION.md#appapioperator-proposals--reviewed-operator-proposals-route-69.
@@ -35,11 +38,17 @@ import { callerAuthIdentity } from "@/lib/authServer";
 import { correctionPrice } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
-import { toPublicOperatorFact } from "@/lib/operatorFacts";
+import { operatorServiceDay, toPublicOperatorFact } from "@/lib/operatorFacts";
 import {
   isOperatorProposalStatus,
   proposalServedValue,
+  PUB_PUBLISHED_NOTE,
+  publishesAtOnce,
+  pubPublishedDeals,
+  toOperatorProposalDTO,
   validateOperatorProposal,
+  type OperatorProposalDTO,
+  type OperatorProposalFields,
 } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { isLimited } from "@/lib/pintDrops";
@@ -56,6 +65,26 @@ assertServerEnv();
 const PROPOSAL_LIMIT = 20;
 /** A decline's reason is shown to the pub, so it stays one short line. */
 const MAX_DECISION_NOTE = 200;
+
+/**
+ * Keep what the pub sent. Its own dated deal then goes out through the same accept a moderator makes.
+ * A deal that does not publish stays in review.
+ */
+async function fileProposal(fields: OperatorProposalFields): Promise<OperatorProposalDTO> {
+  const store = operatorProposalsStore();
+  const proposal = await store.create(fields);
+  if (!publishesAtOnce(fields)) return proposal;
+  try {
+    const decided = await store.decide(proposal.id, "accepted", PUB_PUBLISHED_NOTE);
+    if (decided.outcome === "accepted") return toOperatorProposalDTO(decided.proposal);
+  } catch (err) {
+    log("error", "operator_proposals.publish_failed", {
+      route: "POST /api/operator-proposals",
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+  return proposal;
+}
 
 function decisionNote(value: unknown): string | undefined {
   return readString(value)?.trim().slice(0, MAX_DECISION_NOTE);
@@ -158,8 +187,7 @@ export async function POST(request: Request): Promise<Response> {
     const result = validateOperatorProposal(input, identity.id);
     if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
     if (fixture) result.fields.payload.screening = fixture.key;
-    const proposal = await operatorProposalsStore().create(result.fields);
-    return jsonNoStore({ proposal }, { status: 201 });
+    return jsonNoStore({ proposal: await fileProposal(result.fields) }, { status: 201 });
   } catch (err) {
     log("error", "operator_proposals.create_failed", {
       route: "POST /api/operator-proposals",
@@ -183,7 +211,9 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const nameOf = venueNameReader();
-    const proposals = await Promise.all((await operatorProposalsStore().listForReview(status))
+    const store = operatorProposalsStore();
+    const live = status === "pending" ? pubPublishedDeals(await store.listForReview("accepted"), operatorServiceDay(Date.now())) : [];
+    const proposals = await Promise.all([...live, ...await store.listForReview(status)]
       .map(async (proposal) => ({ ...proposal, venueName: await nameOf(proposal.venueId) })));
     return jsonNoStore({ proposals }, { status: 200 });
   } catch (err) {

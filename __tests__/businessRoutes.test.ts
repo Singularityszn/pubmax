@@ -200,7 +200,7 @@ describe("What a pub puts on", () => {
     const onDate = londonDayKey(Date.now() + 86_400_000);
     const deal = await file({ type: "offer", payload: { title: "£4 pints of bitter", body: "5pm to 7pm", onDate, oneDay: true } });
     const price = await file(priceCorrection("Estrella, pint", 6.2));
-    expect((await decide("accept", deal)).status).toBe(200);
+    // The pub's own dated deal shows at once, with no accept.
     expect(await nights()).toMatchObject([{ id: deal, kind: "deal", state: "live", why: null }]);
     expect(await shown()).toEqual([deal]);
 

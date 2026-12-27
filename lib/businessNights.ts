@@ -66,7 +66,8 @@ function sentNight(proposal: OperatorProposal, serviceDay: string): SentNight | 
     detail: (proposal.type === "offer" ? body : startsAt) ?? null,
     onDate: onDate ?? null,
     state,
-    why: state === "withdrawn" && isPubEndReason(pubReason) ? PUB_END_REASONS[pubReason] : state === "declined" ? note : null,
+    // A note of the pub's own is a key, never words for a reader.
+    why: state === "withdrawn" && isPubEndReason(pubReason) ? PUB_END_REASONS[pubReason] : state === "declined" && pubReason === null ? note : null,
   };
 }
 

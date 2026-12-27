@@ -104,6 +104,23 @@ export function toOperatorProposalDTO(p: OperatorProposal): OperatorProposalDTO 
   };
 }
 
+/** The note on a deal the pub published itself. Nobody read it before it showed. */
+export const PUB_PUBLISHED_NOTE = "pub:published";
+
+/**
+ * A verified pub's own deal for one day shows at once (ADR 0011, 27 December 2026 amendment).
+ * Nothing else does: a price, a correction, a response, an event and a deal with no day wait for review.
+ */
+export function publishesAtOnce({ type, payload }: Pick<OperatorProposalFields, "type" | "payload">): boolean {
+  return type === "offer" && Boolean(payload.onDate);
+}
+
+/** Deals that pubs published themselves and that are on now or to come: what a moderator reads after the fact. */
+export function pubPublishedDeals(proposals: readonly OperatorProposal[], serviceDay: string): OperatorProposal[] {
+  return proposals.filter(({ status, reviewerNote, payload }) =>
+    status === "accepted" && reviewerNote === PUB_PUBLISHED_NOTE && (payload.onDate ?? "") >= serviceDay);
+}
+
 function isOperatorProposalType(v: unknown): v is OperatorProposalType {
   return typeof v === "string" && (OPERATOR_PROPOSAL_TYPES as readonly string[]).includes(v);
 }
