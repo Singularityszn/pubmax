@@ -22,7 +22,9 @@
 // supported phone can see at the opening pitch with its padded camera
 // (lib/phoneOpeningFrame.ts), or the largest supported computer can see, at each
 // picture's own picture pixels per world pixel. `--only=phone` or `--only=wide`
-// captures one of the two and keeps the other. The app's TypeScript modules are served to the page
+// captures one of the two and keeps the other. `--only=soft` captures nothing
+// and needs no server: it rewrites the soft copies from the committed pictures.
+// The app's TypeScript modules are served to the page
 // through Playwright's router, transpiled by the repo's own `typescript`, so
 // this needs no bundler. Each picture is re-encoded as WebP through sharp at
 // the highest quality that fits MAX_BYTES.
@@ -59,6 +61,7 @@ import { PHONE_OPENING_OFFSET_Y } from "../lib/phoneOpeningFrame.ts";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const IMAGE_DIR = join(ROOT, "public", "landing", "map-opening");
 const META_PATH = join(ROOT, "lib", "mapOpeningSnapshot.json");
+const SOFT_CSS_PATH = join(ROOT, "components", "map", "mapOpeningGroundSoft.css");
 
 /**
  * Picture pixels per world pixel, and the ceiling each picture is encoded
@@ -81,6 +84,15 @@ const PICTURES = [
   },
 ];
 const QUALITIES = [72, 66, 60, 54, 50, 46, 42, 38];
+/**
+ * The soft copy of each picture, which the stylesheet carries so the first
+ * frame draws it under the picture while the picture is still on the wire.
+ * Each is blurred by `blur` of its own pixels before it is encoded: the browser
+ * stretches it 10 to 20 times, and an unblurred or harder squeezed one showed
+ * its pixel grid and WebP blocks at that size, most of all the dark ones.
+ * `maxBytes` keeps each under 1.5 KB of stylesheet once it is base64.
+ */
+const SOFT = { pixels: 8000, blur: 1.6, maxBytes: 1050, qualities: [92, 88, 84, 80, 76, 72, 68] };
 /** A page that loads the app's global CSS and little else. */
 const TOKEN_PAGE = "/privacy";
 const MODULE_PREFIX = "/__map-opening-snapshot/";
@@ -93,7 +105,7 @@ function argument(name) {
 }
 
 const baseUrl = (argument("base-url") ?? process.env.BASE ?? "").replace(/\/$/, "");
-if (!baseUrl) {
+if (!baseUrl && argument("only") !== "soft") {
   console.error("Pass --base-url=http://127.0.0.1:<port>, a production server of this tree.");
   process.exit(2);
 }
@@ -231,6 +243,41 @@ async function encode(png, width, height, maxBytes) {
   throw new Error("unreachable");
 }
 
+async function softPicture(webp, name) {
+  const { width, height } = await sharp(webp).metadata();
+  const softWidth = Math.round(Math.sqrt((SOFT.pixels * width) / height));
+  const softHeight = Math.round((softWidth * height) / width);
+  // sharp resizes before it blurs in one pipeline, whatever the call order.
+  const blurred = await sharp(webp).blur((SOFT.blur * width) / softWidth).png().toBuffer();
+  for (const quality of SOFT.qualities) {
+    const soft = await sharp(blurred)
+      .resize(softWidth, softHeight, { fit: "fill", kernel: "cubic" })
+      .webp({ quality, effort: 6, smartSubsample: true, smartDeblock: true })
+      .toBuffer();
+    if (soft.length <= SOFT.maxBytes) {
+      console.log(`[snapshot] ${name} soft: ${softWidth}x${softHeight}, WebP q${quality}, ${soft.length} bytes`);
+      return soft;
+    }
+  }
+  throw new Error(`${name}: no soft copy fits ${SOFT.maxBytes} bytes`);
+}
+
+/** Every soft copy, made from the picture files the metadata names, so the two cannot show different ground. */
+async function writeSoftGround(meta) {
+  const rules = [];
+  for (const [selector, { images }] of [[".mapOpeningGroundPicture", meta], [".mapOpeningGroundPicture[data-wide]", meta.wide]]) {
+    const declarations = [];
+    for (const theme of ["light", "dark"]) {
+      const soft = await softPicture(readFileSync(join(ROOT, "public", images[theme].path)), images[theme].path);
+      declarations.push(`  --ground-soft-${theme}: url("data:image/webp;base64,${soft.toString("base64")}");`);
+    }
+    rules.push(`${selector} {\n${declarations.join("\n")}\n}`);
+  }
+  const header = "/* Written by scripts/build_map_opening_snapshot.mjs from the pictures in public/landing/map-opening. Do not edit. */";
+  await writeFile(SOFT_CSS_PATH, `${header}\n${rules.join("\n\n")}\n`);
+  console.log(`[snapshot] wrote ${relative(ROOT, SOFT_CSS_PATH)}`);
+}
+
 async function capturePicture(browser, { name, suffix, viewport, offsetY, turn, pixelRatio, maxBytes }) {
   const camera = MAP_OPENING_PREVIEW_CAMERA;
   const ground = openingGroundRect(camera.pitch, viewport, MAP_OPENING_SNAPSHOT_MARGIN_PX, offsetY, turn);
@@ -293,9 +340,8 @@ async function capturePicture(browser, { name, suffix, viewport, offsetY, turn, 
   return { attribution, picture: { ground, maxViewport: { ...viewport }, pixelRatio, images, capturedOn: new Date().toISOString().slice(0, 10) } };
 }
 
-async function main() {
+async function captureMeta(only) {
   const camera = MAP_OPENING_PREVIEW_CAMERA;
-  const only = argument("only");
   const committed = only ? JSON.parse(readFileSync(META_PATH, "utf8")) : {};
   const pictures = { phone: committed, wide: committed.wide };
   let { attribution } = committed;
@@ -331,6 +377,13 @@ async function main() {
   };
   await writeFile(META_PATH, `${JSON.stringify(meta, null, 2)}\n`);
   console.log(`[snapshot] wrote ${relative(ROOT, META_PATH)}`);
+  return meta;
+}
+
+async function main() {
+  const only = argument("only");
+  const meta = only === "soft" ? JSON.parse(readFileSync(META_PATH, "utf8")) : await captureMeta(only);
+  await writeSoftGround(meta);
 }
 
 await main();

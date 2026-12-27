@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import postcss, { type Rule } from "postcss";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
@@ -97,6 +98,42 @@ describe("the committed opening basemap picture", () => {
     // lays it at world scale.
     expect(width).toBe(Math.round(picture.ground.width * picture.pixelRatio));
     expect(height).toBe(Math.round(picture.ground.height * picture.pixelRatio));
+  });
+
+  it.each(PICTURES)("keeps a soft copy of the $name $theme picture in the stylesheet, of the same ground", async ({ name, picture, theme }) => {
+    let url = "";
+    postcss.parse(readFileSync(join(ROOT, "components", "map", "mapOpeningGroundSoft.css"), "utf8"))
+      .walkDecls(`--ground-soft-${theme}`, (declaration) => {
+        if ((declaration.parent as Rule).selector.includes("[data-wide]") === (name === "wide")) url = declaration.value;
+      });
+    // Under 1.5 KB of stylesheet each: the first frame waits for it.
+    expect(url.length, REGENERATE).toBeGreaterThan(0);
+    expect(url.length, REGENERATE).toBeLessThan(1460);
+    const soft = Buffer.from(url.slice(url.indexOf(",") + 1, url.lastIndexOf('"')), "base64");
+    const { format, width = 0, height = 0 } = await sharp(soft).metadata();
+    expect(format).toBe("webp");
+    // The same shape, because it is stretched over the same box as the picture.
+    const image = picture.images[theme];
+    expect(Math.abs(height - (width * image.height) / image.width), REGENERATE).toBeLessThanOrEqual(0.5);
+    // The same ground: brought to the same softness, the two agree in tone and in where the river and parks lie.
+    const [copy, original] = await Promise.all(
+      [soft, readFileSync(join(ROOT, "public", image.path))].map(async (bytes) => {
+        const small = await sharp(bytes).resize(width, height, { fit: "fill" }).png().toBuffer();
+        return sharp(small).blur(2).greyscale().raw().toBuffer();
+      }),
+    );
+    const mean = (pixels: Buffer) => pixels.reduce((sum, value) => sum + value, 0) / pixels.length;
+    const [copyMean, originalMean] = [mean(copy), mean(original)];
+    let both = 0;
+    let copySpread = 0;
+    let originalSpread = 0;
+    copy.forEach((value, index) => {
+      both += (value - copyMean) * (original[index] - originalMean);
+      copySpread += (value - copyMean) ** 2;
+      originalSpread += (original[index] - originalMean) ** 2;
+    });
+    expect(Math.abs(copyMean - originalMean), REGENERATE).toBeLessThan(4);
+    expect(both / Math.sqrt(copySpread * originalSpread), REGENERATE).toBeGreaterThan(0.9);
   });
 
   it("names each picture with its own content hash, so a regenerated one is never served from cache", () => {

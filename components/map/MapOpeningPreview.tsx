@@ -21,6 +21,7 @@ import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
 import { BASEMAP_DRAWN_EVENT, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
 
 import "./mapOpeningPreview.css";
+import "./mapOpeningGroundSoft.css";
 
 // THE OPENING PRICES, DRAWN BY THE DOCUMENT (lib/mapOpeningPreview.ts owns the
 // why). The discs ship in the prerendered /map HTML and show from the first
