@@ -72,13 +72,11 @@ describe("typed Pub Pal chat on Claude, with the real turn store", () => {
   });
 
   it("answers a follow-up without the earlier ask's cards", async () => {
-    let round = 0;
-    const client = scriptedClient(async () => {
-      round += 1;
-      if (round === 1) return callTool("tu_1", "pubs in Soho");
-      if (round === 2) return say("The Crown in Soho.");
-      return say("Camden is quieter tonight, I have nothing listed there.");
-    });
+    // The Soho ask ends on its stored card, so the follow-up is the only ask that gets a reply in words.
+    const client = scriptedClient(async (body) =>
+      String(body.messages[0]!.content).includes("Camden")
+        ? say("Camden is quieter tonight, I have nothing listed there.")
+        : callTool("tu_1", "pubs in Soho"));
     const runTool = async (_name: string, _args: Record<string, unknown>, conversationId: string) => {
       await appendPubPalToolTurn(conversationId, { cards: [SOHO_CARD], toolsUsed: ["search_venues"] });
       return { ok: true, answerHint: "1 sourced result(s)." };

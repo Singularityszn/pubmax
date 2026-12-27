@@ -2,8 +2,7 @@ import "server-only";
 
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { askRequestClauses, routeAskDeterministically } from "@/lib/ask/router";
-import { isAskToolName } from "@/lib/ask/types";
+import { routeAskDeterministically } from "@/lib/ask/router";
 import {
   CLAUDE_DEFAULT_MODEL,
   claudeApiKey,
@@ -134,15 +133,21 @@ function toolResultText(result: Record<string, unknown>): string {
   return text.length > TOOL_RESULT_CHAR_LIMIT ? text.slice(0, TOOL_RESULT_CHAR_LIMIT) : text;
 }
 
+// Ways a person joins a second request to the first. A pub name ("Lamb and
+// Flag") or a comma before a detail matches too, and that turn only keeps the
+// model call it had.
+const SECOND_REQUEST_RE =
+  /[;,&+\n…]|\s[-–—]\s|[!?]\s*[^\s!?.]|\.\s+\S|\b(?:and|or|then|plus|also|as well|after that|before that|afterwards|on the way|followed by|along with)\b|\btoo\W*$/i;
+
 /**
  * The person reads the turn row, never the model's reply, so a later model
- * call can only run more tools. It is worth its wait only while the ask holds
- * more requests, by its clauses or by the records router, than the records
- * tools the model has run.
+ * call can only run more tools. The turn may end without it only when the ask
+ * reads as one request and every tool the records router names for it has
+ * answered. Any doubt keeps the call.
  */
-function askHasRequestLeft(query: string, toolsRun: ReadonlySet<string>): boolean {
-  const records = [...toolsRun].filter(isAskToolName).length;
-  return records < Math.max(1, askRequestClauses(query).length, routeAskDeterministically(query).length);
+function askIsAnswered(query: string, answered: ReadonlySet<string>): boolean {
+  const routed = routeAskDeterministically(query);
+  return !SECOND_REQUEST_RE.test(query) && routed.length > 0 && routed.every(({ name }) => answered.has(name));
 }
 
 function replyText(message: Anthropic.Message): string {
@@ -222,7 +227,7 @@ export async function runPalClaudeChatTurn(
 
   try {
     const messages: Anthropic.MessageParam[] = [{ role: "user", content: userText }];
-    const toolsRun = new Set<string>();
+    const answered = new Set<string>();
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       if (abort.signal.aborted) return failed("TIMEOUT");
       const call = startModelCall({ route: TRACE_ROUTE, model, provider: "anthropic" });
@@ -271,10 +276,7 @@ export async function runPalClaudeChatTurn(
       // The whole assistant turn goes back, thinking blocks included.
       messages.push({ role: "assistant", content: message.content });
       let unanswered = false;
-      for (const use of toolUses) {
-        input.onTool?.(use.name);
-        toolsRun.add(use.name);
-      }
+      for (const use of toolUses) input.onTool?.(use.name);
       const results = await Promise.all(
         toolUses.map(async (use): Promise<Anthropic.ToolResultBlockParam> => {
           const args =
@@ -287,6 +289,7 @@ export async function runPalClaudeChatTurn(
               beforePalChatDeadline(deadline, () => runTool(use.name, args, conversationId)),
             );
             if (result.ok === false) unanswered = true;
+            else answered.add(use.name);
             const content = toolResultText(result);
             return { type: "tool_result", tool_use_id: use.id, content };
           } catch (error) {
@@ -303,9 +306,9 @@ export async function runPalClaudeChatTurn(
       );
       // The tools wrote the answer to the turn row, so the turn ends here
       // without a model reply that nobody reads. A tool that failed or said
-      // it could not answer, an ask with a request left, and a round that
-      // left nothing all go back to the model.
-      if (!unanswered && !askHasRequestLeft(query, toolsRun)) {
+      // it could not answer, an ask that may hold another request, and a
+      // round that left nothing all go back to the model.
+      if (!unanswered && askIsAnswered(query, answered)) {
         const turn = await readTurn();
         if (turn && (turn.cards.length > 0 || turn.hints.length > 0 || turn.proposals.length > 0)) {
           return await answerFrom(turn);

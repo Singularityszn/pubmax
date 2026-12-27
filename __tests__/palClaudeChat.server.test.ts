@@ -151,19 +151,25 @@ describe("runPalClaudeChatTurn", () => {
   });
 
   it.each([
-    ["the tools left nothing in the row", "a quiet pub in Soho", { ok: true }, { cards: [], toolsUsed: [] }],
-    ["a tool said it could not answer", "a quiet pub in Soho", { ok: false, answerHint: "I couldn't load listed venue options." }, {}],
-    ["the ask has a second request", "a quiet pub in Soho and how do I get there from Camden", { ok: true }, {}],
-  ])("sends every result back in one message and asks the model again when %s", async (_label, query, result, stored) => {
+    ["the tools left nothing in the row", "a quiet pub in Soho", ["search_venues"], "", { cards: [], toolsUsed: [] }],
+    ["a tool said it could not answer", "a quiet pub in Soho", ["search_venues"], "search_venues", {}],
+    ["the ask may join a second request", "find me a pub in Soho, I like stout", ["search_venues"], "", {}],
+    ["the records router reads the ask as another tool's", "a pub in Soho to watch the football tonight", ["search_venues"], "", {}],
+    ["the ask's own tool could not answer before another did", "a pub in Soho to watch the football tonight", ["whats_on", "search_venues"], "whats_on", {}],
+  ])("sends every result back in one message and asks the model again when %s", async (_label, query, tools, failing, stored) => {
     storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, query, ...stored });
     const { client, bodies } = fakeClient([
-      { content: [toolUse("tu_1", "search_venues", { query })], stop_reason: "tool_use" },
+      ...tools.map((name, round) => ({ content: [toolUse(`tu_${round + 1}`, name, { query })], stop_reason: "tool_use" as const })),
       { content: [text("The Crown is your quiet one.")], stop_reason: "end_turn" },
     ]);
 
-    const outcome = await runPalClaudeChatTurn({ query, ownerId: OWNER }, undefined, { client, runTool: async () => result });
+    const outcome = await runPalClaudeChatTurn({ query, ownerId: OWNER }, undefined, {
+      client,
+      runTool: async (name) => ({ ok: name !== failing }),
+    });
 
     expect(outcome.ok).toBe(true);
+    expect(bodies).toHaveLength(tools.length + 1);
     const second = bodies[1]!.messages;
     expect(second.map((message) => message.role)).toEqual(["user", "assistant", "user"]);
     expect(second[2]!.content).toEqual([
@@ -247,16 +253,20 @@ describe("runPalClaudeChatTurn", () => {
   });
 
   describe.each([["no tool evidence", false], ["tool evidence", true]] as const)("with %s", (_label, withTool) => {
+    // With a tool, the ask holds a second request, so the model is asked for the reply under test.
+    const query = withTool ? "a quiet pub in Soho, then one in Camden" : "a quiet pub in Soho";
     async function turnWithReply(reply: string) {
-      const { client } = fakeClient([
+      const { client, bodies } = fakeClient([
         ...(withTool ? [{ content: [toolUse("tu_1", "search_venues", { query: "quiet pub in Soho" })], stop_reason: "tool_use" as const }] : []),
         { content: [text(reply)], stop_reason: "end_turn", deltas: [`${reply} `, "Enjoy it. "] },
       ]);
-      return runPalClaudeChatTurn(
-        { query: "a quiet pub in Soho", ownerId: OWNER },
+      const outcome = await runPalClaudeChatTurn(
+        { query, ownerId: OWNER },
         undefined,
         { client, runTool: async () => ({ ok: true, cards: storedTurn.cards }) },
       );
+      expect(bodies).toHaveLength(withTool ? 2 : 1);
+      return outcome;
     }
 
     it.each(INVENTED_VENUE_REPLIES)("keeps %j out of the answer", async (reply) => {
