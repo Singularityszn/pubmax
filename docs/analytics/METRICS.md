@@ -364,3 +364,20 @@ PostHog reads the same days from the warehouse view `analytics_export.account_ac
 `venue_daily_counts` (migration 0325) holds one total for each pub, London day and signal: `opened`, `directions`, `menu`, `booking` and `shared`. They count the pub's own map card, sheet and page, its card in the pub list and the meeting invite. Directions from a Plan, crew, guide or Near list are not counted. These are actions, never people. One page load adds at most one to each signal of a pub, so a reload counts again. The pub's own staff count too. A script can inflate a total up to the event route's rate limit, so never charge a pub by these figures.
 
 The first `count_day` in the table is the day counting began. Never report an earlier day as zero. Off choices, Do Not Track, blockers and known bots add nothing. Plans, saves and table requests have their own tables, so they are not counted here. Rows are kept for 25 months.
+
+### Did someone act on a linked pub?
+
+Use [Plan arrivals](plan-arrivals.sql) as a PostHog SQL insight on Plans & invitations.
+Select complete UTC days and exclude test accounts. Each anonymous visitor-day with
+`plan_pub_added` counts once. The app can add a linked pub without a tap.
+
+- **Recorded Plan action** counts a pub or map handoff in the 30 minutes before the
+  first add, or a recorded planner action in the 30 minutes after it.
+- **Search link only, possible automation** isolates a single Plan page view from
+  the listed Google or Bing domains and a linked pub load. Only automatic adds
+  and web vitals can accompany it. A person can also leave this way.
+- **Unconfirmed arrival** keeps the remaining adds visible.
+
+This diagnostic covers PostHog Regular traffic. Keep all three rows in the report.
+Use recorded actions to study intent. A missing event cannot prove abandonment.
+Daily identifiers reset at midnight, so the windows end at the day boundary.
