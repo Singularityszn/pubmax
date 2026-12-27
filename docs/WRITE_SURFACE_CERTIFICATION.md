@@ -1045,7 +1045,16 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   money. Each row records the operator account that opened it and names no
   other person. A pub reads a row only while that account is one of its
   verified operators (`lib/pubRows.server.ts`). The tabs an account opened
-  leave with that account (ON DELETE CASCADE). A closed tab moves no stock yet.
+  leave with that account (ON DELETE CASCADE).
+- **Stock:** a close books what the tab sold on the pub's stock record (0340)
+  through `appendStockMoves`: one `sale` move for each product, under the key
+  `tab:<tab id>:sale`. `lib/tabSales.ts` works the amounts out from the pub's
+  recipes with the pack arithmetic its profit uses. A drink with no recipe
+  books nothing. A stock line books one move for a key, so a sale is booked
+  once. `mark_pub_tab_stock_booked` (0344) then stamps the tab. A stock write
+  that fails never fails the close: the tab stays unstamped, and the next read
+  of the pub's tabs books it again with the same keys. A void books nothing.
+  Before 0344 nothing is booked.
 - **Validation:** `lib/pubTabs.ts` owns the limits and the one transition.
   A label is 24 characters or fewer. A line is a drink, a quantity from 1 to
   999 and a unit price in whole pence, kept as it was when the line was added.

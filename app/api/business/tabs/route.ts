@@ -12,6 +12,8 @@
 // open, the answer is 409 TAB_CHANGED with the tab as it stands in `details.tab`, and nothing is written.
 // The phone then sends the same change with the same key at the revision it was handed.
 // A tab names a place, never a drinker. No route here takes a payment.
+// A close books what the tab sold on the pub's stock record, once. A stock write that fails never fails the close:
+// the next read of the tabs finishes it. A void books nothing.
 // Before migration 0341 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
@@ -49,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(caller.accountId, asked.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
-    const tabs = await readBusinessTabs(pub.venueId);
+    const tabs = await readBusinessTabs(pub.venueId, caller.accountId);
     return jsonNoStore(asked.get("tabs") === "open" ? { ...tabs, closed: [] } : tabs);
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
@@ -88,13 +90,13 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, key, { id, revision, change: asked }) => {
+  return change(request, async (venueId, key, { id, revision, change: asked }, accountId) => {
     if (typeof id !== "string" || !TAB_ID.test(id)) return NO_TAB();
     const wanted = cleanTabChange(asked);
     if (!wanted || typeof revision !== "number" || !Number.isInteger(revision) || revision < 0 || revision > REVISION_MAX) {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
-    const answer = await changeBusinessTab(venueId, id, revision, key, wanted);
+    const answer = await changeBusinessTab(venueId, accountId, id, revision, key, wanted);
     switch (answer.outcome) {
       case "saved":
       case "repeated":

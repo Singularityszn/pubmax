@@ -225,11 +225,21 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(ALICE, "verified");
       const back = await read(actors.BEARER_ALICE);
       expect(back.open).toMatchObject([now]);
+      // The costs case linked one pint on her price list to her keg of Zed stout, and the stock case put that keg on her list.
+      const poured = truth(`select field from public.pub_drink_costs where venue_id = '${PUB}' and written_by = '${ALICE}'`);
+      const pints = await change(actors.BEARER_ALICE, now, { type: "add", lines: [{ field: poured, name: poured, quantity: 10, unitPence: 610 }] });
+      expect(pints.status).toBe(200);
+      const full = ((await pints.json()) as { tab: Tab }).tab;
       // A close that is sent twice closes the tab once, and the night counts it once.
       const closing = crypto.randomUUID();
-      for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, now, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
-      expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("3:closed");
-      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 3 * 610 });
+      for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, full, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
+      expect(truth(`select revision || ':' || status || ':' || (stock_booked_at is not null) from public.pub_tabs where id = '${hers.id}'`)).toBe("4:closed:true");
+      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 13 * 610 });
+      // Ten pints are 5,680 ml of an 11 gallon keg that gives 43,985.92 ml after her 12% loss: 1.291 tenths of a keg.
+      // The pub's record holds that sale once, on her line and under her account. The drinks with no recipe took nothing.
+      expect(truth(`select string_agg(m.kind || ':' || m.tenths || ':' || m.key || ':' || m.written_by || ':' || s.written_by, ',')
+        from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.kind = 'sale'`))
+        .toBe(`sale:-1.291:tab:${hers.id}:sale:${ALICE}:${ALICE}`);
     });
 
     it("clears its rows", () => {

@@ -5571,6 +5571,7 @@ export type Database = {
           change_keys: string[];
           opened_at: string;
           closed_at: string | null;
+          stock_booked_at: string | null;
         };
         Insert: {
           id?: string;
@@ -5585,6 +5586,7 @@ export type Database = {
           change_keys?: string[];
           opened_at?: string;
           closed_at?: string | null;
+          stock_booked_at?: string | null;
         };
         Update: {
           id?: string;
@@ -5599,6 +5601,7 @@ export type Database = {
           change_keys?: string[];
           opened_at?: string;
           closed_at?: string | null;
+          stock_booked_at?: string | null;
         };
         Relationships: [
           {
@@ -11179,6 +11182,14 @@ export type Database = {
           occurrence_key: string;
           going_count: number;
         }[];
+      };
+      mark_pub_tab_stock_booked: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_id: string | null;
+        };
+        Returns: undefined;
       };
       mark_social_notification_read: {
         Args: {

@@ -1,7 +1,7 @@
 // A pub's tabs: only its verified operator reads or changes them, many stay
 // open at once, a change from a stale phone loses nothing, an attempt that
-// arrives twice is written once, and a pub with no tabs table yet reads as not
-// ready.
+// arrives twice is written once, a closed tab's sale goes on the stock record
+// once, and a pub with no tabs table yet reads as not ready.
 
 import { randomUUID } from "node:crypto";
 
@@ -18,6 +18,9 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { productKey } from "@/lib/pubCosts";
+import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -57,6 +60,8 @@ beforeEach(async () => {
   __resetPintDrops();
   __resetVenueOperators();
   __resetPubTabs();
+  __resetPubCosts();
+  __resetPubStock();
   await verify("alice", PUB);
   await verify("bob", RIVAL);
 });
@@ -267,5 +272,80 @@ describe("a pub's tabs", () => {
       expect(refused.status).toBe(503);
       expect(await refused.json()).toMatchObject({ code: "TABS_NOT_READY" });
     }
+  });
+});
+
+describe("a closed tab and the pub's stock", () => {
+  const KEG = { name: "Guinness", supplier: "Diageo", pack: "50 L keg", parTenths: 20, tied: false };
+  const ROUND = { ...GUINNESS, quantity: 50 };
+  /** Fifty pints are 28,400 ml of a keg that gives 47,500 ml after its 5% loss: 5.979 tenths of a keg. */
+  const SALE = -5.979;
+  /** The pub holds ten kegs and pours its Guinness from them. Answers the id of the stock line. */
+  async function stocked(): Promise<string> {
+    await pubStockStore().add(PUB, "alice", [KEG]);
+    const [line] = await pubStockStore().read(PUB);
+    await pubStockStore().count(PUB, "alice", line!.id, 100);
+    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, productKey(KEG.name, KEG.pack));
+    return line!.id;
+  }
+  const sales = async (lineId: string) => (await pubStockStore().moves(lineId, 50)).filter((move) => move.kind === "sale").map((move) => move.tenths);
+  const round = async (label: string) => await changed(await open(label), { type: "add", lines: [ROUND] });
+
+  it("books each closed tab once, however often the close arrives, and a void books nothing", async () => {
+    state.caller = "alice";
+    const line = await stocked();
+    const first = await round("Table 4");
+    const key = randomUUID();
+    const closed = await changed(first, { type: "close" }, key);
+    expect(closed).not.toHaveProperty("stockDue");
+    expect(await sales(line)).toEqual([SALE]);
+    // The same close arrives again, and the screen reads the tabs: nothing more is booked.
+    expect(await changed(first, { type: "close" }, key)).toEqual(closed);
+    expect((await tabs()).closed[0]).toEqual(closed);
+    expect(await sales(line)).toEqual([SALE]);
+
+    // A second tab pours the same keg: its sale is its own move. A void tab takes nothing.
+    await changed(await round("Bar"), { type: "close" });
+    await changed(await round("Garden"), { type: "void" });
+    await tabs();
+    expect(await sales(line)).toEqual([SALE, SALE]);
+    expect((await pubStockStore().read(PUB))[0]!.onHandTenths).toBe(88);
+  });
+
+  it("closes the tab when the stock write fails, and the next read finishes the sale once", async () => {
+    state.caller = "alice";
+    const line = await stocked();
+    const tab = await round("Table 4");
+    const move = vi.spyOn(pubStockStore(), "move").mockRejectedValueOnce(new Error("the stock record did not answer"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect((await changed(tab, { type: "close" })).status).toBe("closed");
+    expect(await sales(line)).toEqual([]);
+    // Staff on another phone read the tabs. That read books the sale, and the reads after it book nothing.
+    state.caller = "staff";
+    await verify("staff", PUB);
+    expect((await tabs()).night.takingsPence).toBe(31_000);
+    await tabs();
+    expect(await sales(line)).toEqual([SALE]);
+    expect(move).toHaveBeenCalledTimes(2);
+  });
+
+  it("closes as before for a pub with no stock list or no ingredients table, and does not ask again", async () => {
+    state.caller = "alice";
+    const move = vi.spyOn(pubStockStore(), "move");
+    // No stock list: the record takes the move for no line.
+    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, productKey(KEG.name, KEG.pack));
+    await changed(await round("Table 4"), { type: "close" });
+    await tabs();
+    expect(move).toHaveBeenCalledTimes(1);
+
+    // Before migration 0343 the pub's recipes cannot be read in full, so nothing is booked.
+    const line = await stocked();
+    const costs = await pubCostsStore().read(PUB);
+    vi.spyOn(pubCostsStore(), "read").mockResolvedValue({ ...costs, specs: null });
+    await changed(await round("Bar"), { type: "close" });
+    vi.restoreAllMocks();
+    await tabs();
+    expect(await sales(line)).toEqual([]);
   });
 });
