@@ -43,7 +43,7 @@ const FIELDS = {
 export type ImportKind = keyof typeof FIELDS;
 export const IMPORT_KINDS = Object.keys(FIELDS) as ImportKind[];
 /** The column each field is read from, counted from 0, or null when the sheet has none. */
-type ImportMapping = Record<string, number | null>;
+export type ImportMapping = Record<string, number | null>;
 export type ImportProblem = { row: number; name: string; reason: string };
 export type StockImportLine = StockLineInput & { countTenths: number | null };
 export type SheetRead<Line> = {
@@ -59,6 +59,9 @@ export type SheetRead<Line> = {
   lines: (Line & { row: number })[];
   problems: ImportProblem[];
 };
+export type ImportSaved = { added: number; alreadyThere: number; refused: number };
+/** What the import route answers. `saved` is null until the operator confirms. */
+export type BusinessImport = SheetRead<StockImportLine | CostLineInput> & { kind: ImportKind; saved: ImportSaved | null };
 /** What the caller knows that the sheet does not say: a corrected column, or one supplier or invoice date for every row. */
 export type ImportAnswers = { mapping?: unknown; supplier?: unknown; date?: unknown };
 

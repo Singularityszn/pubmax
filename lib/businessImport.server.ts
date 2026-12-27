@@ -10,7 +10,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import type { CostLineInput } from "@/lib/pubCosts";
 import {
   IMPORT_ROWS_MAX, readCostSheet, readStockSheet,
-  type ImportAnswers, type ImportKind, type ImportProblem, type SheetRead, type StockImportLine,
+  type BusinessImport, type ImportAnswers, type ImportKind, type ImportProblem, type ImportSaved, type SheetRead, type StockImportLine,
 } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
@@ -18,8 +18,6 @@ import { pubStockStore } from "@/lib/pubStockStore";
 /** Counts saved together, so a full list takes a few round trips. */
 const COUNTS_AT_ONCE = 10;
 
-type ImportSaved = { added: number; alreadyThere: number; refused: number };
-export type BusinessImport = SheetRead<StockImportLine | CostLineInput> & { kind: ImportKind; saved: ImportSaved | null };
 export type ImportRefusal = "too_many_rows" | "nothing_to_save" | "cost_list_full";
 
 type Saved<Line> = { lines: (Line & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };

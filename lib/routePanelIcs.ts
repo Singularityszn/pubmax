@@ -1,7 +1,10 @@
-// Trigger a client-side .ics download via a blob URL. Kept tiny + SSR-guarded.
+// Trigger a client-side download via a blob URL. Kept tiny + SSR-guarded.
 export function downloadIcs(filename: string, contents: string): void {
+  downloadBlob(filename, new Blob([contents], { type: "text/calendar;charset=utf-8" }));
+}
+
+export function downloadBlob(filename: string, blob: Blob): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
-  const blob = new Blob([contents], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

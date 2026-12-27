@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 
+import ListDownload from "@/components/business/ListDownload";
 import { changeStock } from "@/components/business/stockChange";
+import StockSheet from "@/components/business/StockSheet";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { formatTenths, readTypedTenths, type BusinessStock, type StockLine } from "@/lib/pubStock";
@@ -50,7 +52,7 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
           )))}
         </ul>
       ) : null}
-      {open === "new" ? form(null) : (
+      {open === "new" ? form(null) : open === "sheet" ? <StockSheet venueId={venueId} onClose={(saved) => { setOpen(null); if (saved) onChanged(); }} /> : (
         <div className="businessStockStart">
           {stock.fromInvoices > 0 ? (
             <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void send("POST", { fromInvoices: true })}>
@@ -58,6 +60,8 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
             </Button>
           ) : null}
           <button type="button" className="businessLink" onClick={() => { setError(null); setOpen("new"); }}>Add a line</button>
+          <button type="button" className="businessLink" onClick={() => { setError(null); setOpen("sheet"); }}>Bring in your list</button>
+          {stock.lines.length > 0 || stock.fromInvoices > 0 ? <ListDownload venueId={venueId} /> : null}
           {error && open === null ? <p role="alert">{error}</p> : null}
         </div>
       )}
