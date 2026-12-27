@@ -305,7 +305,7 @@ export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInp
 }
 
 /** Fewer pubs than this is not a comparison, so the screen shows none. */
-export const NEARBY_PRICES_MIN_PUBS = 3;
+const NEARBY_PRICES_MIN_PUBS = 3;
 export type NearbyDrinkPrice = { field: string; pubs: number; middlePence: number };
 
 function middle(sorted: readonly number[]): number {
