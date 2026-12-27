@@ -403,15 +403,21 @@ let guestProvedAt = -1;
 /** The price form that was open through this account change holds the account's own typing, so it is not reset. */
 export const guestKeepsOpenForm = (accountRevision: number): boolean => guestProvedAt === accountRevision;
 
+// The account change that the bind last answered. A token refresh binds again with no account change, and resets no form.
+let boundAt = -1;
+
 /**
- * An account arrives in a guest's tab. Notes the arrival when the open price form stays, and returns whether a typed
- * price goes: for an account that proved nothing, and when the tab could not store it, so no copy can come back.
- * A later event for the same account finds no guest, because the bind removes the tab's record.
+ * An account arrives in this tab. Notes the arrival when the open price form stays, and returns whether a typed price
+ * goes: for an account that proved nothing, and when the tab could not store it, so no copy can come back.
+ * An old stamp of another account, or of an account that no longer owns the device, keeps nothing: the sweep takes the draft.
  */
 function openPriceGoesAt(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, tabOwner: string | null): boolean {
-  if (tabOwner !== null || !isGuestTab(session)) return false;
-  const stays = guestProvedToBe(local, session, userId) && !holdsUnstoredWork(session, "price");
-  if (stays) guestProvedAt = readProviderAccountRevision();
+  const revision = readProviderAccountRevision();
+  if (boundAt === revision) return false;
+  boundAt = revision;
+  const draftStays = tabOwner === null || (tabOwner === userId && readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === userId);
+  const stays = draftStays && guestProvedToBe(local, session, userId) && !holdsUnstoredWork(session, "price");
+  if (stays) guestProvedAt = revision;
   return !stays && holdsTypedWork("price");
 }
 
