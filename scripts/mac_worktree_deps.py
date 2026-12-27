@@ -98,6 +98,6 @@ if __name__ == "__main__":
         try:
             setup()
         except (OSError, subprocess.CalledProcessError) as error:
-            print(f"Pubmax: {error}. {INSTALL}", file=sys.stderr)
+            print(f"Pubmax: {error}\n{INSTALL}", file=sys.stderr)
             if direct:
                 sys.exit(1)
