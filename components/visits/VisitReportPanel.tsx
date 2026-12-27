@@ -7,6 +7,8 @@
 import { NOISE_LABELS } from "@/lib/noiseNote";
 import { Fragment, useEffect, useState } from "react";
 
+import ContributionLink from "@/components/social/ContributionLink";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
   useAccountScopedDraft,
@@ -202,7 +204,7 @@ function visitWeekdayLabel(day: string): string {
 const NOISE_SAMPLE_LIMITS =
   "Each is one person's account of that day, not a live reading, and it doesn't say what time they were there.";
 
-function reportDetails(report: VisitReportDTO): string[] {
+function reportDetails(report: Pick<VisitReportDTO, "busyness" | "noise" | "seating" | "serviceWait">): string[] {
   return [
     report.busyness
       ? `Crowd: ${BUSYNESS_LABELS[report.busyness].toLowerCase()}`
@@ -357,6 +359,7 @@ function VenueVisitReports({
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "error";
     text: string;
+    visit?: { body: string; revision: number };
   } | null>(null);
   const composerAuth = accountComposerAuth(
     user?.id ?? null,
@@ -414,6 +417,7 @@ function VenueVisitReports({
       if (!sameAccountAuth(auth, composerAuth)) {
         return { status: "sign_in_required" };
       }
+      const revision = readProviderAccountRevision();
       setSaving(true);
       try {
         const result = await postVisitReport(
@@ -442,6 +446,10 @@ function VenueVisitReports({
         setFeedback({
           kind: "ok",
           text: "Saved. Your visit is on this pub's page.",
+          visit: {
+            revision,
+            body: [`Visited ${visitDayLabel(visitedAt)}`, ...reportDetails(composerFields)].join(" · "),
+          },
         });
       } catch (error) {
         setFeedback({
@@ -696,6 +704,8 @@ function VenueVisitReports({
           {feedback.text}
         </p>
       ) : null}
+      {feedback?.visit ? <ContributionLink revision={feedback.visit.revision}
+        seed={{ body: feedback.visit.body, venueId, venueName }} /> : null}
       {contributionGateDialog}
     </section>
   );
