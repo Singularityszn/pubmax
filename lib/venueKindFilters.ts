@@ -41,6 +41,11 @@ export function isPubVenueKind(kind: VenueKind | undefined): boolean {
   return kind === undefined || kind === "pub";
 }
 
+/** The kinds whose operator can run a PubMaxx for Business page. Restaurants are not open yet. */
+export function isBusinessVenueKind(kind: VenueKind | undefined): boolean {
+  return isPubVenueKind(kind) || kind === "bar";
+}
+
 export function isPubVenue(venue: Venue): boolean {
   return isPubVenueKind(venue.kind);
 }

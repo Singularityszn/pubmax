@@ -115,6 +115,20 @@ describe("PubMaxx for Business reads", () => {
     expect((await (await pubs()).json()).pubs).toEqual([]);
   });
 
+  it("lets the operator of a bar claim it and read its table requests, in London and on the UK map", async () => {
+    state.caller = "alice";
+    // Lotus Bar in Lambeth, then Horatio's Bar in Brighton.
+    for (const id of ["venue-1etf22r", "venue-uk-w139324651"]) {
+      const filed = await fileClaim(new Request("https://pubmaxxing.com/api/venue-operators/claim", {
+        method: "POST", body: JSON.stringify({ venueId: id, evidenceKind: "phone", evidenceNote: "Ring the bar" }),
+      }));
+      expect(filed.status).toBe(201);
+      expect((await (await pubs()).json()).pubs).toContainEqual(expect.objectContaining({ venueId: id, state: "pending" }));
+      await claim("alice", id, "verified");
+      expect((await tableRequests(new Request("https://pubmaxxing.com/api/table-requests?venueId=" + id))).status).toBe(200);
+    }
+  });
+
   it("gives figures to a verified operator and answers everyone else alike", async () => {
     await claim("alice", "venue-crown", "verified");
     await claim("bob", "venue-crown");

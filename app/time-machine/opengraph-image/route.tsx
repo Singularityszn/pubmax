@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import {
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
         ? `No pub has a dated record from ${year}.`
         : `${pubCountLabel(rows.length)} with a dated record in ${year}`;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>

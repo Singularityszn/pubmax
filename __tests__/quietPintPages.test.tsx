@@ -12,7 +12,8 @@ vi.mock("@/lib/venueMenuEnrichment", () => ({ loadVenueMenuEnrichmentIndex: asyn
 vi.mock("@/app/today/todayDaytime.server", () => ({
   loadTodayCoffeePilot: async () => [], loadTodayDeskPack: async () => ({ status: "empty" }),
 }));
-vi.mock("@/lib/tflDisruption", () => ({ fetchLineStatuses: async () => [], disruptionForPatch: () => null }));
+vi.mock("@/lib/tflDisruption", () => ({ disruptionForPatch: () => null }));
+vi.mock("@/lib/tflLineStatusRead.server", () => ({ fetchLineStatuses: async () => [] }));
 vi.mock("@/app/today/TodayClient", () => ({ default: () => null }));
 
 

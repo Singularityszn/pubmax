@@ -7,39 +7,29 @@
 //
 // WHAT SHOWS. Only what GET /api/operator-facts answers, which is published
 // facts alone: a pending or declined proposal never reaches it. Each item says
-// its kind (event, offer, correction, response) and the day the pub said it,
-// and a dated event or offer says its night too.
+// its kind (offer, correction, response) and the day the pub said it. A quiz
+// or event and a deal for one day are not here: each shows once, open, above
+// the pub's listed deals (PubWhatsOn.tsx).
 //
 // Operator-fact separation follows
 // docs/rules/lib-venues-areas-listings-and-nights.md.
 // A read that fails renders nothing rather than an empty block.
-//
-// The read waits for the sheet's last phase (lib/useStaggeredRead.ts): this row
-// sits in a closed fold, so it must never join the first burst.
 
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
+import { useOperatorFacts } from "@/components/operators/useOperatorFacts";
 import {
   FROM_THE_PUB_LABEL,
+  isPubNight,
   OPERATOR_FACT_KIND_LABEL,
   operatorFactAddedLine,
   operatorFactHeadline,
-  operatorFactOnDay,
   type PublicOperatorFact,
 } from "@/lib/operatorFacts";
-import { discardBody } from "@/lib/responseBody";
-import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
 import "./venueFromThePub.css";
-
-type FactsRead = { venueId: string; facts: PublicOperatorFact[] };
-
-function readFacts(body: unknown): PublicOperatorFact[] {
-  const facts = (body as { facts?: unknown } | null)?.facts;
-  return Array.isArray(facts) ? (facts as PublicOperatorFact[]) : [];
-}
 
 /** The labelled block itself. Exported for the tests; renders nothing with no facts. */
 function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
@@ -53,20 +43,12 @@ function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
       <ul className="venueFromThePubList">
         {facts.map((fact) => {
           const headline = operatorFactHeadline(fact);
-          const onDay = operatorFactOnDay(fact.onDate);
           return (
             <li key={fact.id} className="venueFromThePubItem" data-operator-fact-kind={fact.kind}>
               <p className="venueFromThePubMeta">
                 <span className="venueFromThePubKind">{OPERATOR_FACT_KIND_LABEL[fact.kind]}</span>
-                {onDay && fact.onDate ? (
-                  <>
-                    {" · "}
-                    <time dateTime={fact.onDate}>{onDay}</time>
-                  </>
-                ) : null}
               </p>
               {headline ? <p className="venueFromThePubTitle">{headline}</p> : null}
-              {fact.when ? <p className="venueFromThePubWhen">{fact.when}</p> : null}
               {fact.body ? <p className="venueFromThePubBody">{fact.body}</p> : null}
               <p className="venueFromThePubAdded">
                 <time dateTime={fact.publishedAt}>{operatorFactAddedLine(fact)}</time>
@@ -82,49 +64,23 @@ function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
 export default function VenueFromThePub({
   venueId,
   venueName,
-  offerClaim,
+  claimNoun,
 }: {
   venueId: string;
   venueName: string;
-  /** Offer the "Run this pub?" door. A pub offers it; a venue of another kind does not. */
-  offerClaim: boolean;
+  /** What the "Run this pub?" door calls the venue. Null for a kind that has no business page. */
+  claimNoun: string | null;
 }) {
   const { configured } = useAuth();
-  const ready = useStaggeredRead(3, venueId);
-  const [read, setRead] = useState<FactsRead | null>(null);
-
-  useEffect(() => {
-    if (!ready || !venueId) return;
-    const controller = new AbortController();
-    fetch(`/api/operator-facts?venueId=${encodeURIComponent(venueId)}`, {
-      signal: controller.signal,
-      headers: { accept: "application/json" },
-    })
-      .then((res) => {
-        if (!res.ok) {
-          discardBody(res);
-          return null;
-        }
-        return res.json() as Promise<unknown>;
-      })
-      .then((body) => {
-        if (body !== null) setRead({ venueId, facts: readFacts(body) });
-      })
-      .catch(() => {
-        // No block rather than a broken one.
-      });
-    return () => controller.abort();
-  }, [ready, venueId]);
-
-  const facts = read && read.venueId === venueId ? read.facts : [];
+  const facts = useOperatorFacts(venueId).filter((fact) => !isPubNight(fact));
   // The panel needs sign-in, so a deployment without it offers no door.
-  const door = offerClaim && configured;
+  const door = claimNoun !== null && configured;
   if (facts.length === 0 && !door) return null;
 
   return (
     <div className="venueFromThePub">
       <FromThePubFacts facts={facts} />
-      {door ? <OperatorRailPanel venueId={venueId} venueName={venueName} /> : null}
+      {door ? <OperatorRailPanel venueId={venueId} venueName={venueName} venueNoun={claimNoun} /> : null}
     </div>
   );
 }

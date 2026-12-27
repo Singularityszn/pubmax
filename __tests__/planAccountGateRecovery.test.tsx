@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, use } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -216,6 +216,27 @@ it("lets a pub open on a later visit after its first lookup failed", async () =>
     await visit(path);
     expect(read).toHaveBeenCalledTimes(2);
     expect(host.textContent).toBe("Plan");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+    history.replaceState(null, "", "/plan");
+  }
+});
+
+it("keeps the arrival's record after the address loses its request, so the pub list can still correct the name", async () => {
+  const { default: PlanPubReturn, PlanArrivedPub } = await import("@/components/plan/PlanPubReturn");
+  const Seen = () => use(PlanArrivedPub)?.name ?? "no record";
+  history.replaceState(null, "", "/plan?build=1&via=pub&add=venue-a&addCity=london");
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ venue: { id: "venue-a", name: "The Arms" } })));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const render = () => act(async () => { root.render(createElement(PlanPubReturn, null, createElement(Seen))); });
+  try {
+    await render();
+    expect(host.textContent).toBe("The Arms");
+    history.replaceState(null, "", "/plan?build=1");
+    await render();
+    expect(host.textContent).toBe("The Arms");
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

@@ -23,7 +23,8 @@ type TflGetOptions = {
  * a caller budgeting its own attempts must not spend one on it.
  */
 export type TflOutcome<T> =
-  | { ok: true; data: T }
+  /** `ageSeconds` is how long TfL's cache has held this answer, when TfL says. */
+  | { ok: true; data: T; ageSeconds?: number }
   | { ok: false; retryable: boolean };
 
 function withKey(url: URL): string {
@@ -75,7 +76,12 @@ export async function tflFetch<T>(
           "user-agent": "PubMaxxing/1.0 (+https://pubmaxxing.com)",
         },
       });
-      if (response.ok) return { ok: true, data: (await response.json()) as T };
+      if (response.ok) {
+        const age = response.headers.get("age");
+        const ageSeconds = age !== null && /^\d+$/.test(age.trim()) ? Number(age) : undefined;
+        const data = (await response.json()) as T;
+        return ageSeconds === undefined ? { ok: true, data } : { ok: true, data, ageSeconds };
+      }
       if (response.status !== 429 && response.status < 500) {
         return { ok: false, retryable: false };
       }
