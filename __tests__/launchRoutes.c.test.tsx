@@ -60,6 +60,26 @@ vi.mock("@/components/auth/useViewerSession", () => ({
     unresolved: false,
   }),
 }));
+// A build ships these three packs. Without the build, each reads every UK price on demand,
+// which takes far longer than the page under test, so the pages get a small pack here.
+vi.mock("@/lib/embedBadge.server", () => ({ readBadge: async () => null }));
+vi.mock("@/lib/searchPubPages.server", () => ({ searchPubPages: async () => new Map() }));
+vi.mock("@/lib/pintIndexFigures.server", async () => {
+  const { DRINK_CATEGORIES } = await import("@/lib/drinks");
+  const counts = Object.fromEntries(DRINK_CATEGORIES.map((category) => [category, 1]));
+  return {
+    loadPintIndexFigures: async () => ({
+      pricedPubs: { coverage: { total: 2, pricedPubs: 1, counts }, status: "ready" },
+      arrivals: [{ id: "venue-soho-1", borough: "Westminster", priceGbp: 4.5 }],
+      seedPubs: [],
+      regions: [{
+        city: "manchester",
+        displayName: "Manchester",
+        pubs: [{ id: "venue-manchester-1", name: "The Briton's Protection", priceGbp: 4.2, pintName: "Bitter", publisher: null, observedOn: "2026-12-20" }],
+      }],
+    }),
+  };
+});
 
 const SEARCH = vi.hoisted(() => ({ current: "" }));
 
