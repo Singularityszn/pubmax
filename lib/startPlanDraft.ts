@@ -24,20 +24,21 @@ function clearOlderPlanHalves(session: Storage | null): void {
   session?.removeItem(PLANNING_INTENT_STORAGE_KEY);
 }
 
-/** Puts these London pubs in the planner, in order. A plan already started is replaced only when the reader agrees.
+/** Puts these pubs in the planner, in order. A plan already started is replaced only when the reader agrees.
  * "withheld": a signed-out owner's plan could not be moved, so nothing is written and /plan says why. */
-export function startPlanDraft(stops: readonly PlanDraftStop[], confirmReplace: () => boolean): "started" | "kept" | "unsaved" | "withheld" {
+export function startPlanDraft(stops: readonly PlanDraftStop[], confirmReplace: () => boolean, startTime = ""): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
   const session = safeSessionStorage();
-  if (planInProgress()) {
-    if (!confirmReplace()) return "kept";
-    clearPersistedPlanDrafts({ planDraft: session });
-    clearOlderPlanHalves(session);
-  }
-  return writePlanDraftEnvelope({
-    title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+  const replacing = planInProgress();
+  if (replacing && !confirmReplace()) return "kept";
+  const written = writePlanDraftEnvelope({
+    title: planNightTitle(startTime, null, stops[0]?.name) ?? "",
+    creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
-  }, "manual", session).v2 ? "started" : "unsaved";
+  }, "manual", session);
+  if (!written.v2) return "unsaved";
+  if (replacing) clearOlderPlanHalves(session);
+  return "started";
 }
 
 /** The latest answers this device holds. The tab's own copy is missing in a new tab. */

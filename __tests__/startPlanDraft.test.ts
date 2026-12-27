@@ -98,3 +98,15 @@ it("drops the old suggested place name when replacing London stops with Dublin p
   carryMapPlan(picked, { cityId: "london", answer: "replace" });
   expect(readPlanDraftEnvelope(sessionStorage)?.draft.title).toBe("");
 });
+
+it("keeps the chosen one-pub meeting time, and leaves existing work alone on cancellation", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  savePlan("Other pub");
+  const stop = [{ id: "venue-1yd70c7", name: "The Lamb" }];
+  expect(startPlanDraft(stop, () => false, "2026-12-27T19:45")).toBe("kept");
+  expect(savedStops()).toEqual(["Other pub"]);
+  expect(startPlanDraft(stop, () => true, "2026-12-27T19:45")).toBe("started");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+    title: "Sunday at The Lamb", startTime: "2026-12-27T19:45", stops: [{ venueId: "venue-1yd70c7" }],
+  });
+});
