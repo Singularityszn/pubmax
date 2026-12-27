@@ -9,7 +9,7 @@ import type { HostedInput } from "@/lib/hostedOutingsHttp.server";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import type { Json } from "@/types/database";
 
-type Loaded = OutingRecord & { actor: string | null; version: number; returning: number };
+type Loaded = OutingRecord & { actor: string | null; version: number; previousLeads: string[] };
 type Command = Extract<HostedInput, { kind: "event" | "registration" }>;
 type Operation = "create" | "commit" | "load" | "forget" | "subscription" | "home" | "calendar" | "purge"
   | "publisher" | "publish" | "revokePublisher";
@@ -68,7 +68,7 @@ async function change(user: string, input: Command) {
   if (input.kind === "event" && !isOwner && info.date.visibility === "private"
       && input.invitation !== info.invitation && (input.invitation || !recognised)) return null;
   const original = JSON.parse(JSON.stringify({ info, guests }));
-  const date = createOutings(Date.now, [saved]);
+  const date = createOutings(Date.now, [saved], saved.previousLeads);
   const view = input.kind === "registration"
     ? date.registration(actor, id, input.key, input.action)
     : date.run(actor, id, input.invitation || (recognised ? info.invitation : ""), input.action);
@@ -79,7 +79,6 @@ async function change(user: string, input: Command) {
     const accepted = await call<boolean>("commit", user, { id, actor, version, blocks: saved.blocks, ...next });
     if (!accepted) return { stale: true };
   }
-  if (view.roster && isOwner) view.roster.returning = saved.returning;
   return view;
 }
 

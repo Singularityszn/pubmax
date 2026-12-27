@@ -70,6 +70,49 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
         }
       } finally { vi.unstubAllEnvs(); }
     });
+    it("counts returning leads on the first scan and never shows the host's totals to a guest", async () => {
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const { BEARER_ALICE: host, BEARER_BOB: guest, BEARER_CAROL: other } = actors;
+      const post = (bearer: string, body: Record<string, unknown>) => POST(request("/api/vibes/nights", { bearer, body }));
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now");
+      try {
+        for (const week of [0, 1]) {
+          clock.mockReturnValue(now + week * 7 * 86400000);
+          const creation = await post(host, { kind: "create", nonce: randomUUID(), fields: {
+            title: "Sunday walk", organiser: "Walking club", visibility: "public", format: "walk", capacity: 4, weeks: 1,
+            hideGuests: true, start: londonDateTimeInputFromIso(new Date(Date.now() + 2400000).toISOString()),
+            finish: "", fallback: "", after: "", meetingPoint: "Private", question: "", targetPence: 0,
+          } });
+          const { id, date } = await creation.json() as OutingView;
+          const run = async (user: string, action: Record<string, unknown>) =>
+            (await post(user, { kind: "event", id, invitation: "", action })).json() as Promise<OutingView>;
+          const join = { type: "register", names: ["Pat"], standby: false, source: "link" };
+          await run(guest, join);
+          await run(guest, { ...join, source: "page" });
+          const party = (await run(host, { type: "read" })).roster!.parties.find(p => !p.owner)!;
+          await run(host, { type: "approve", id: party.id });
+          await run(other, { ...join, source: "page" });
+          await run(other, { type: "withdraw" });
+          const code = (await run(guest, { type: "read" })).me!.codes[0];
+          const scan = { type: "scan", code, start: date.start };
+          const first = await run(host, scan);
+          expect(first.result).toBe("attended");
+          expect(first.roster!.returning).toBe(week);
+          expect(first.roster!.sources).toEqual([
+            { source: "link", replies: 1, confirmed: 1, arrivals: 1, returning: week },
+            { source: "page", replies: 0, confirmed: 0, arrivals: 0, returning: 0 },
+            { source: "embed", replies: 0, confirmed: 0, arrivals: 0, returning: 0 },
+          ]);
+          expect((await run(host, scan)).roster!.totals.arrived).toBe(1);
+          expect((await run(other, { type: "read" })).roster).toBeNull();
+        }
+      } finally {
+        clock.mockRestore();
+        vi.unstubAllEnvs();
+      }
+    });
     it("keeps a private party on one account, serialises the last seats and revokes door access", async () => {
       vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
       const { POST } = await import("@/app/api/vibes/nights/route");

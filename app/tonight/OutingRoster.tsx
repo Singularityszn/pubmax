@@ -105,11 +105,14 @@ export function HostTools({ event, send, account }: Props & { account: boolean }
       </li>;
     })}</ul>}
     <details><summary>Invitations and attendance</summary><div className="outingStack">
-      {owner && <p>{roster.returning} returning guests checked in with their own code.</p>}
-      {["link", "page", "embed"].map((source) => {
-        const from = parties.filter((p) => p.source === source);
-        return <p key={source}>{source === "link" ? "Invitation" : source === "embed" ? "Registration link" : "Event page"} · {from.length} replies · {from.reduce((n, p) => n + p.arrived, 0)} arrivals</p>;
-      })}
+      {roster.sources && <>
+        <p>Active replies by first source. We count each party once. Page views are unavailable.</p>
+        {roster.sources.map(row => <div key={row.source}>
+          <strong>{row.source === "link" ? "Invitation" : row.source === "embed" ? "Registration link" : "Event page"}</strong>
+          <p>{row.replies === 1 ? "1 reply" : `${row.replies} replies`} · {row.confirmed} confirmed · {row.arrivals} checked in · {row.returning} returning</p>
+        </div>)}
+        <p>Returning guests checked in with their own code at this event and an earlier one still on file.</p>
+      </>}
       {owner && date.visibility === "public" && <div className="outingStack">
         <Button variant="secondary" onClick={() => send({ type: "registration", enabled: !event.integration })}>
           {event.integration ? "Revoke registration link" : "Create registration link"}

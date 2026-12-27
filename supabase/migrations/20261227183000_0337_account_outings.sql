@@ -215,13 +215,13 @@ begin
       'blocks',pubmax_private.outing_blocks(d.id),
       'actor',(select member_id from pubmax_private.outing_guests where outing_id=d.id and user_id=p_user),
       'guests',(select jsonb_agg(payload order by position) from pubmax_private.outing_guests where outing_id=d.id),
-      'returning',case when c.owner_id=p_user and d.info #>> '{date,cancelled}'='false' then
-        (select count(*) from pubmax_private.outing_guests g where g.outing_id=d.id and g.user_id<>p_user
-          and g.payload #>> '{party,seats,0,arrived}' is not null and exists (
+      'previousLeads',case when c.owner_id=p_user and d.info #>> '{date,cancelled}'='false' then
+        (select coalesce(jsonb_agg(g.member_id),'[]') from pubmax_private.outing_guests g
+          where g.outing_id=d.id and g.user_id<>p_user and exists (
             select from pubmax_private.outing_guests old join pubmax_private.outing_dates prior on prior.id=old.outing_id
             where old.user_id=g.user_id and prior.club_id=c.id and prior.expires_at>now()
             and prior.expires_at-interval '30 days' <= d.starts_at and prior.info #>> '{date,cancelled}'='false'
-            and old.payload #>> '{party,seats,0,arrived}' is not null)) else 0 end)
+            and old.payload #>> '{party,seats,0,arrived}' is not null)) else '[]'::jsonb end)
       into v_result from pubmax_private.outing_dates d join pubmax_private.outing_clubs c on c.id=d.club_id
       where d.id=v_id and d.expires_at>now();
     return v_result;

@@ -78,7 +78,20 @@ function card(entry: Entry) {
   return { id, title, start, finish, format, visibility, cancelled, revision, club: host, organiser: entry.fields.organiser };
 }
 
-function summary(entry: Entry, actor: string, now: number, result: string, returning = 0) {
+function attendance(entry: Entry, returning: Set<string>) {
+  const parties = entry.night.host(entry.owner)!.parties.filter(p => p.id !== entry.owner && isActive(p.status));
+  return (["link", "page", "embed"] as const).map(source => {
+    const replies = parties.filter(p => entry.people.get(p.id)?.source === source);
+    return {
+      source, replies: replies.length,
+      confirmed: replies.reduce((n, p) => n + (p.status === "confirmed" ? p.size : 0), 0),
+      arrivals: replies.reduce((n, p) => n + p.arrived, 0),
+      returning: replies.filter(p => p.leadArrived && returning.has(p.id)).length,
+    };
+  });
+}
+
+function summary(entry: Entry, actor: string, now: number, result: string, returning = new Set<string>()) {
   const { night, date, people, fields, owner, activities } = entry;
   const { manage, scan } = night.permissions(actor);
   const member = night.guest(actor);
@@ -93,7 +106,8 @@ function summary(entry: Entry, actor: string, now: number, result: string, retur
   }, { names: !fields.hideGuests, count: !fields.hideGuests, activity: false },
   { role: "member", state: active ? "active" : "left" }, "event");
   const roster = manage ? {
-    returning,
+    returning: returning.size,
+    sources: owner === actor ? attendance(entry, returning) : null,
     scheduled: entry.scheduled,
     minutesUntilStart: (Date.parse(date.start) - now) / 60000,
     eligible: members.filter(p => entry.reminders.has(p.id) && entry.delivered.get(p.id) !== date.revision).length,
@@ -322,7 +336,7 @@ function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<
   return entry;
 }
 
-export function createOutings(clock: () => number, saved: OutingRecord[] = []) {
+export function createOutings(clock: () => number, saved: OutingRecord[] = [], previousLeads: readonly string[] = []) {
   const prepare = trialFloor(clock);
   const entries = new Map<string, Entry>();
   const attempts = new Map<string, string>();
@@ -359,17 +373,17 @@ export function createOutings(clock: () => number, saved: OutingRecord[] = []) {
     const now = clock();
     const result = update(entry, actor, parsed.data, now);
     if (result === null) return null;
-    return summary(entry, actor, now, result, entry.owner === actor ? returning(entry) : 0);
+    return summary(entry, actor, now, result, entry.owner === actor ? returning(entry) : undefined);
   }
   function returning(entry: Entry) {
     const arrived = entry.night.host(entry.owner)!.parties.filter((p) => p.id !== entry.owner && p.leadArrived);
-    if (!arrived.length || entry.date.cancelled) return 0;
-    const previous = new Set<string>();
+    if (!arrived.length || entry.date.cancelled) return new Set<string>();
+    const previous = new Set(previousLeads);
     for (const old of entries.values()) {
       if (old.date.host !== entry.date.host || old.date.cancelled || endOf(old.date) > Date.parse(entry.date.start)) continue;
       for (const party of old.night.host(old.owner)!.parties) if (party.leadArrived) previous.add(party.id);
     }
-    return arrived.filter(({ id }) => previous.has(id)).length;
+    return new Set(arrived.filter(({ id }) => previous.has(id)).map(p => p.id));
   }
   function registration(actor: string, id: string, key: string, input: unknown) {
     const entry = entries.get(id);
