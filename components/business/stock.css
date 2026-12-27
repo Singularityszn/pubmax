@@ -111,6 +111,11 @@
   gap: var(--space-2) var(--space-6);
 }
 
+/* Copy is a short word: it still gets a full-size target. */
+.businessOrderSend > .businessLink {
+  min-width: 44px;
+}
+
 /* Name and Change on one line. Where it comes from and its par take the line below. */
 .businessStockList li {
   grid-template-columns: minmax(0, 1fr) auto;
