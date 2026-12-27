@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import { londonMapCard } from "@/lib/londonMapCard";
 
 import { getCity, parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
@@ -86,7 +86,7 @@ export async function GET(request: Request) {
   const priceBandCounts = await readOgCityPriceBandCounts(cityId);
   const waveLayers = buildOgMapCardWaveLayers(priceBandCounts);
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

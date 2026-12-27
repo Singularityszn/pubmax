@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { useBusinessRead } from "@/components/business/useBusinessRead";
+import type { DueTableRequest, TableInbox } from "@/components/business/useTableInbox";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessPub } from "@/lib/businessPubs";
@@ -11,39 +11,23 @@ import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
 import { TABLE_REQUESTS_LIVE, tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 
-const REFRESH_MS = 20_000;
 /** A night the pub has not answered for leaves the page after a week. */
 const ASK_FOR_DAYS = 7;
 const DAY_MS = 86_400_000;
 
-const londonClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/London" });
-
 const requestDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
-type Inbox = { status: "ready" | "degraded"; requests: OperatorTableRequest[] };
 type Answer = (request: OperatorTableRequest, to: TableRequestOutcome) => Promise<boolean>;
 
-export default function TableRequests({ pub }: { pub: BusinessPub }) {
-  const { data, at, failed, refresh, change } = useBusinessRead<Inbox>(
-    `/api/table-requests?venueId=${encodeURIComponent(pub.venueId)}`, REFRESH_MS, true);
+export default function TableRequests({ pub, inbox }: { pub: BusinessPub; inbox: TableInbox }) {
+  const { data, at, failed, refresh, change, requests } = inbox;
   // A request answered on this screen stays in view, so a wrong tap can be put right.
   const [answered, setAnswered] = useState<readonly string[]>([]);
-  const now = `${londonDayKey(at)} ${londonClock.format(at)}`;
   const oldest = londonDayKey(at - ASK_FOR_DAYS * DAY_MS);
   const ready = data?.status === "ready";
-  const requests = (data?.requests ?? [])
-    .map((request) => ({ ...request, due: `${request.date} ${request.time}` <= now }))
-    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   const asking = requests.filter((request) => request.due && request.date >= oldest
     && (answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
   const coming = requests.filter((request) => !request.due);
-  const waiting = coming.filter((request) => request.outcome === null).length;
-  // The tab shows this count, and the desktop app reads it to give an alert (desktop/src/main.rs).
-  useEffect(() => {
-    const plain = document.title;
-    if (waiting > 0) document.title = `(${waiting}) ${plain}`;
-    return () => { document.title = plain; };
-  }, [waiting]);
 
   const answer: Answer = async (request, to) => {
     try {
@@ -57,7 +41,7 @@ export default function TableRequests({ pub }: { pub: BusinessPub }) {
       if (!response.ok && response.status !== 409) return false;
       setAnswered((held) => [...held, request.id]);
       if (response.ok) {
-        change((inbox) => ({ ...inbox, requests: inbox.requests.map((row) => (row.id === request.id ? { ...row, outcome: to } : row)) }));
+        change((held) => ({ ...held, requests: held.requests.map((row) => (row.id === request.id ? { ...row, outcome: to } : row)) }));
       }
       refresh();
       return true;
@@ -109,7 +93,7 @@ const SAID: Record<TableRequestOutcome, string> = {
 
 function RequestRow({ pub, request, onAnswer }: {
   pub: BusinessPub;
-  request: OperatorTableRequest & { due: boolean };
+  request: DueTableRequest;
   onAnswer: Answer;
 }) {
   const [changing, setChanging] = useState(false);

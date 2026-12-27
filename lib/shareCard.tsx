@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import type { ReactNode } from "react";
 
 import { loadOgFonts, OG_SIZE } from "@/lib/ogBrand";
@@ -92,7 +92,7 @@ export function PricePin({ children }: { children: string }) {
 }
 
 export function shareCard(children: ReactNode, headers: Record<string, string>) {
-  return new ImageResponse(
+  return sharePicture(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: "56px 64px", background: NIGHT.ground, fontFamily: "Space Grotesk" }}>
       <Streets />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex", background: "linear-gradient(90deg, #0d322b 38%, rgba(13,50,43,0) 88%)" }} />

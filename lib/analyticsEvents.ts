@@ -45,7 +45,7 @@ export const ANALYTICS_EVENTS = {
   pub_cheaper_clicked: [],
   pub_guide_clicked: [],
   pub_directions_clicked: [],
-  pub_plan_clicked: [],
+  pub_plan_clicked: [], pub_meet_clicked: [],
   map_pin_plan_shown: [],
   map_pin_plan_selected: [],
   plan_sign_in_shown: [],
@@ -477,7 +477,7 @@ const CONTENT_SHARE_CHANNELS = ["copy", "native", "whatsapp", "x", "sms", "insta
 export type ContentShareChannel = (typeof CONTENT_SHARE_CHANNELS)[number];
 const CONTENT_SHARE_SURFACES = [
   "plan", "recap", "poster", "tonight", "pint", "receipt", "been", "year", "other",
-  "summon", "venue", "noise", "guide", "crew", "add_link", "bingo", "round",
+  "summon", "venue", "noise", "guide", "crew", "add_link", "bingo", "round", "meet_here",
 ] as const;
 export type ContentShareSurface = (typeof CONTENT_SHARE_SURFACES)[number];
 const ERROR_SHOWN_SURFACES = [

@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { loadPublicPintIndexSnapshot } from "@/lib/pintIndexSnapshot.server";
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
@@ -12,7 +12,7 @@ export const contentType = "image/png";
 export default async function Image() {
   const snapshot = await loadPublicPintIndexSnapshot();
   const count = snapshot?.observations.length ?? 0;
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
         <Wordmark />
