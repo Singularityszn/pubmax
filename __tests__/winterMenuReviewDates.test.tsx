@@ -3,10 +3,18 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/PubHappyHour";
+import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it("dates the Railway Inn mocktail image separately from its older winter page", async () => {
+  const venueId = "venue-uk-w328764736";
+  const branch = untimedBranchOffers(venueId);
+  expect(branch).toBeDefined();
+  // The map sheet loads this branch from a numbered offer pack.
+  vi.stubGlobal("fetch", async (url: string) => /^\/data\/offers\/\d+\.json(?:\?|$)/.test(url)
+    ? Response.json({ [venueId]: { branch } })
+    : new Response(null, { status: 404 }));
   vi.useFakeTimers();
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -14,7 +22,7 @@ it("dates the Railway Inn mocktail image separately from its older winter page",
   const mocktails = "https://www.therailwaywesterfield.co.uk/wp-content/uploads/2026/11/Christmas-Mocktail-Menu_1.jpg";
   async function visit(date: string) {
     vi.setSystemTime(new Date(date));
-    await act(async () => root.render(<PubHappyHour key={date} venueId="venue-uk-w328764736" />));
+    await act(async () => root.render(<PubHappyHour key={date} venueId={venueId} />));
     await act(async () => { vi.advanceTimersByTime(1); });
   }
   try {
@@ -34,5 +42,6 @@ it("dates the Railway Inn mocktail image separately from its older winter page",
   } finally {
     await act(async () => root.unmount());
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   }
 });
