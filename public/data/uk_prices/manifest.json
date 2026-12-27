@@ -1,25 +1,25 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-27T04:42:41.000Z",
-  "sourceDateEpoch": 1798346561,
+  "generatedAt": "2026-12-27T06:01:15.000Z",
+  "sourceDateEpoch": 1798351275,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 717182,
-    "venues": 40175,
+    "rows": 717329,
+    "venues": 40176,
     "byStanding": {
-      "listed": 678683,
+      "listed": 678830,
       "estimate": 38499
     },
     "byLane": {
-      "listing-site": 347954,
-      "site-harvest": 329563,
+      "listing-site": 347959,
+      "site-harvest": 329705,
       "estimate": 38499,
       "drink-price-update": 1166
     }
   },
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
-    "site-harvest: 315045 region scrape row(s) read",
+    "site-harvest: 315187 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 476 Pint Prices row(s) considered",
     "listing-site: 297050 Spooners row(s) considered",
@@ -35,7 +35,7 @@
     "listing-site: 91 PinPint row(s) considered",
     "listing-site: 483 UniPints row(s) considered",
     "listing-site: 1348 WhoozGot row(s) considered",
-    "listing-site: 6419 Guinndex row(s) considered",
+    "listing-site: 6424 Guinndex row(s) considered",
     "listing-site: 3836 PubWatch UK row(s) considered",
     "listing-site: 3210 PubWatch UK row(s) considered",
     "listing-site: 1664 PubWatch UK row(s) considered",
