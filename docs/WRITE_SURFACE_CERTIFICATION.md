@@ -958,14 +958,18 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
 - **Routes / methods:** `POST app/api/business/costs/read` reads one photo of
   a supplier invoice and answers proposed lines. `POST app/api/business/costs`
-  saves the lines the operator confirmed. `PATCH` links a drink to a cost or
-  sets the draught waste. `DELETE` removes one line.
+  saves the lines the operator confirmed. `PATCH` links a drink to a cost, or
+  sets the draught waste or the spirit measure. `DELETE` removes one line.
 - **What they write:** the read writes nothing and keeps no photo. The other
-  three write one pub's private cost rows (0332). No row names a person. No
-  cost reaches the map, a public page, an export, analytics or another pub.
+  three write one pub's private cost rows (0332). Each row records the
+  operator account that wrote it and names no other person. A pub reads a row
+  only while that account is one of its verified operators
+  (`lib/pubRows.server.ts`). No cost reaches the map, a public page, an
+  export, analytics or another pub.
 - **Validation:** `lib/pubCosts.ts` owns the limits. `cleanCostLine` refuses a
   line with a missing part or a pack `lib/packMaths.ts` cannot read, and one
-  bad line refuses the whole save. A link must name a cost the pub confirmed.
+  bad line refuses the whole save. A link must name a cost the pub confirmed
+  and a drink on its list. A pub holds at most 3,000 lines and 500 links.
 - **Rate limit (boundary):** `isLimited` per account: 30 changes a minute, and
   6 reads a minute plus 20 an hour, both read limits failing CLOSED. The paid
   ceiling, lane `invoice-read`, is spent last.
