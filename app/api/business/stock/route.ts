@@ -3,21 +3,24 @@
 //   GET    ?venueId=&line=                    -> 200 { ready, moves }   one line's newest moves
 //   POST   { venueId, line }                  -> 201 { added }   one line
 //   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
-//   POST   { venueId, id, move }              -> 201 {}          a delivery or waste: { kind, tenths, note? }
-//   PATCH  { venueId, id, countTenths }       -> 200 {}          a count, saved as the operator goes
+//   POST   { venueId, id, move }              -> 201 {}          a delivery or waste: { kind, tenths, note?, key }
+//   PATCH  { venueId, id, countTenths, seen? } -> 200 { lastMove }   a count, saved as the operator goes
 //   PATCH  { venueId, id, line }              -> 200 {}
 //   DELETE { venueId, id }                    -> 200 { removed }
 // We draft the order. The pub sends it: no route here contacts a supplier.
 // Before migration 0333 is applied a read answers `ready: false` and a write answers 503 STOCK_NOT_READY.
+// `move.key` names the attempt. The same key sent again answers 201 and books nothing more.
+// `seen` is the line's `lastMove` as the screen read it. When the line has moved since, the count is not saved and
+// the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`.
 // Before migration 0340 the list and its counts work, a line's moves read `ready: false` and a move answers 503 STOCK_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
-import { addStockFromInvoices, readBusinessStock, readStockMoves, recordStockMove } from "@/lib/businessStock.server";
+import { addStockFromInvoices, countStockLine, readBusinessStock, readStockMoves, recordStockMove } from "@/lib/businessStock.server";
 import { log } from "@/lib/log";
-import { cleanStockLine, cleanStockTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
+import { cleanSeenMove, cleanStockLine, cleanStockTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -33,7 +36,7 @@ type Body = Record<string, unknown>;
 const INVALID_LINE = () => publicApiError("Give the line a name, a supplier, a pack and a par.", "INVALID_STOCK_LINE", 400);
 const DUPLICATE = () => publicApiError("That is already on your list.", "DUPLICATE_STOCK_LINE", 409);
 const FULL = () => publicApiError(`A list holds ${STOCK_LINES_MAX} lines. Remove one first.`, "STOCK_LIST_FULL", 400);
-const INVALID_MOVE = () => publicApiError("Send a delivery or waste, and how many packs.", "INVALID_STOCK_MOVE", 400);
+const INVALID_MOVE = () => publicApiError("Send a delivery or waste, how many packs, and a key for the attempt.", "INVALID_STOCK_MOVE", 400);
 const NO_LINE = () => publicApiError("Choose a line.", "INVALID_REQUEST", 400);
 
 function failed(error: unknown, line: string): Response {
@@ -96,12 +99,17 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id, countTenths, line }, accountId) => {
+  return change(request, async (venueId, { id, countTenths, seen, line }, accountId) => {
     if (typeof id !== "string" || !LINE_ID.test(id)) return NO_LINE();
     if (line === undefined) {
       const count = cleanStockTenths(countTenths, 0);
-      if (count === null) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
-      return (await pubStockStore().count(venueId, accountId, id, count)) ? jsonNoStore({}) : NO_LINE();
+      const last = seen === undefined ? undefined : cleanSeenMove(seen);
+      if (count === null || last === null) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
+      const outcome = await countStockLine(venueId, accountId, id, count, last);
+      if (outcome === "missing") return NO_LINE();
+      return "stale" in outcome
+        ? publicApiError("That line has changed. Check the new figure.", "STOCK_CHANGED", 409, { details: { line: outcome.stale } })
+        : jsonNoStore(outcome);
     }
     const clean = cleanStockLine(line);
     if (!clean) return INVALID_LINE();

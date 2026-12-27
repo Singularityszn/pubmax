@@ -5461,6 +5461,7 @@ export type Database = {
           count_tenths: number | null;
           counted_at: string | null;
           created_at: string;
+          counted_seq: number | null;
         };
         Insert: {
           id?: string;
@@ -5475,6 +5476,7 @@ export type Database = {
           count_tenths?: number | null;
           counted_at?: string | null;
           created_at?: string;
+          counted_seq?: number | null;
         };
         Update: {
           id?: string;
@@ -5489,6 +5491,7 @@ export type Database = {
           count_tenths?: number | null;
           counted_at?: string | null;
           created_at?: string;
+          counted_seq?: number | null;
         };
         Relationships: [
           {
@@ -5504,40 +5507,47 @@ export type Database = {
         Row: {
           id: string;
           seq: number;
-          venue_id: string;
-          written_by: string;
-          line_key: string;
+          line_id: string;
+          written_by: string | null;
           kind: string;
           tenths: number;
           order_id: string | null;
           note: string | null;
+          key: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           seq?: number;
-          venue_id: string;
-          written_by: string;
-          line_key: string;
+          line_id: string;
+          written_by?: string | null;
           kind: string;
           tenths: number;
           order_id?: string | null;
           note?: string | null;
+          key?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           seq?: number;
-          venue_id?: string;
-          written_by?: string;
-          line_key?: string;
+          line_id?: string;
+          written_by?: string | null;
           kind?: string;
           tenths?: number;
           order_id?: string | null;
           note?: string | null;
+          key?: string | null;
           created_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "pub_stock_moves_line_id_fkey";
+            columns: ["line_id"];
+            isOneToOne: false;
+            referencedRelation: "pub_stock_lines";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "pub_stock_moves_written_by_fkey";
             columns: ["written_by"];
@@ -10360,8 +10370,10 @@ export type Database = {
           p_written_by: string | null;
           p_line_id: string | null;
           p_tenths: number | null;
+          p_seen?: number | null;
+          p_only_uncounted?: boolean | null;
         };
-        Returns: boolean;
+        Returns: number;
       };
       create_league: {
         Args: {
@@ -11635,6 +11647,7 @@ export type Database = {
           count_tenths: number;
           counted_at: string;
           moved: number;
+          last_move: number;
         }[];
       };
       public_contributor_leaderboard: {

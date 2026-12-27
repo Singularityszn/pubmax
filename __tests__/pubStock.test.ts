@@ -10,7 +10,7 @@ import {
 /** A line that holds `onHandTenths` now. The last count is not what an order reads. */
 const line = (id: string, patch: Partial<StockLine>): StockLine => ({
   id, name: id, supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false,
-  countTenths: patch.onHandTenths === undefined || patch.onHandTenths === null ? null : 99, countedAt: null, onHandTenths: null, ...patch,
+  countTenths: patch.onHandTenths === undefined || patch.onHandTenths === null ? null : 99, countedAt: null, onHandTenths: null, lastMove: 0, ...patch,
 });
 const moves = (...list: [StockMoveKind, number][]) => list.map(([kind, tenths]) => ({ kind, tenths }));
 
@@ -34,24 +34,30 @@ describe("what a line holds now", () => {
   });
 
   it("keeps a move only when its amount fits its kind", () => {
-    const move = (patch: Partial<StockMove>): StockMove => ({ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 20, ...patch });
+    const move = (patch: Partial<StockMove>): StockMove => ({ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 20, key: "tab:0007:1", ...patch });
     const order = "b3400000-0000-4000-8000-000000000001";
     expect(cleanStockMove(move({ orderId: order, note: " Two kegs  short " }))).toEqual(move({ orderId: order, note: "Two kegs short" }));
     expect(cleanStockMove(move({ kind: "sale", tenths: -0.11364 }))).toEqual(move({ kind: "sale", tenths: -0.114 }));
     expect(cleanStockMove(move({ kind: "correction", tenths: -3 }))).toEqual(move({ kind: "correction", tenths: -3 }));
     for (const bad of [move({ tenths: 0 }), move({ tenths: -1 }), move({ kind: "waste", tenths: 5 }), move({ kind: "sale", tenths: 1 }),
       move({ kind: "correction", tenths: 0 }), move({ tenths: 9991 }), move({ tenths: Number.NaN }), move({ lineKey: "" }),
-      move({ kind: "waste", tenths: -5, orderId: order }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 })]) {
+      move({ kind: "waste", tenths: -5, orderId: order }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 }),
+      // A key names one attempt: no key, a short one or one with a space is not a key.
+      move({ key: undefined as unknown as string }), move({ key: "short" }), move({ key: "two words here" }), move({ key: "k".repeat(121) })]) {
       expect(cleanStockMove(bad)).toBeNull();
     }
   });
 
   it("reads a delivery or waste typed by hand as whole tenths, and takes waste away", () => {
-    expect(handStockMove("guinness|11 gal keg", { kind: "delivery", tenths: 20 })).toEqual({ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 20 });
-    expect(handStockMove("guinness|11 gal keg", { kind: "waste", tenths: 5, note: "Fobbing" })).toEqual({ lineKey: "guinness|11 gal keg", kind: "waste", tenths: -5, note: "Fobbing" });
+    const LINE = { id: "a3330000-0000-4000-8000-000000000010", lineKey: "guinness|11 gal keg" };
+    const key = "0b6f6c1e-attempt";
+    expect(handStockMove(LINE, { kind: "delivery", tenths: 20, key })).toEqual({ lineKey: "guinness|11 gal keg", lineId: LINE.id, kind: "delivery", tenths: 20, key });
+    expect(handStockMove(LINE, { kind: "waste", tenths: 5, note: "Fobbing", key }))
+      .toEqual({ lineKey: "guinness|11 gal keg", lineId: LINE.id, kind: "waste", tenths: -5, note: "Fobbing", key });
+    expect(handStockMove(LINE, { kind: "delivery", tenths: 20 })).toBeNull();
     for (const bad of [{ kind: "sale", tenths: 5 }, { kind: "count", tenths: 5 }, { kind: "correction", tenths: 5 }, { kind: "waste", tenths: -5 },
       { kind: "delivery", tenths: 0 }, { kind: "delivery", tenths: 2.5 }, { kind: "delivery", tenths: "20" }, { kind: "delivery", tenths: 20, note: 7 }, null]) {
-      expect(handStockMove("guinness|11 gal keg", bad)).toBeNull();
+      expect(handStockMove(LINE, bad)).toBeNull();
     }
   });
 });
