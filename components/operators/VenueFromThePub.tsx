@@ -7,9 +7,9 @@
 //
 // WHAT SHOWS. Only what GET /api/operator-facts answers, which is published
 // facts alone: a pending or declined proposal never reaches it. Each item says
-// its kind (event, offer, correction, response) and the day the pub said it,
-// and a dated event says its night too. A deal for one day is not here: it
-// shows once, beside the pub's other deals (PubDatedDeals.tsx).
+// its kind (offer, correction, response) and the day the pub said it. A quiz
+// or event and a deal for one day are not here: each shows once, open, above
+// the pub's listed deals (PubWhatsOn.tsx).
 //
 // Operator-fact separation follows
 // docs/rules/lib-venues-areas-listings-and-nights.md.
@@ -22,11 +22,10 @@ import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
 import { useOperatorFacts } from "@/components/operators/useOperatorFacts";
 import {
   FROM_THE_PUB_LABEL,
-  isDatedOffer,
+  isPubNight,
   OPERATOR_FACT_KIND_LABEL,
   operatorFactAddedLine,
   operatorFactHeadline,
-  operatorFactOnDay,
   type PublicOperatorFact,
 } from "@/lib/operatorFacts";
 
@@ -44,20 +43,12 @@ function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
       <ul className="venueFromThePubList">
         {facts.map((fact) => {
           const headline = operatorFactHeadline(fact);
-          const onDay = operatorFactOnDay(fact.onDate);
           return (
             <li key={fact.id} className="venueFromThePubItem" data-operator-fact-kind={fact.kind}>
               <p className="venueFromThePubMeta">
                 <span className="venueFromThePubKind">{OPERATOR_FACT_KIND_LABEL[fact.kind]}</span>
-                {onDay && fact.onDate ? (
-                  <>
-                    {" · "}
-                    <time dateTime={fact.onDate}>{onDay}</time>
-                  </>
-                ) : null}
               </p>
               {headline ? <p className="venueFromThePubTitle">{headline}</p> : null}
-              {fact.when ? <p className="venueFromThePubWhen">{fact.when}</p> : null}
               {fact.body ? <p className="venueFromThePubBody">{fact.body}</p> : null}
               <p className="venueFromThePubAdded">
                 <time dateTime={fact.publishedAt}>{operatorFactAddedLine(fact)}</time>
@@ -81,7 +72,7 @@ export default function VenueFromThePub({
   claimNoun: string | null;
 }) {
   const { configured } = useAuth();
-  const facts = useOperatorFacts(venueId).filter((fact) => !isDatedOffer(fact));
+  const facts = useOperatorFacts(venueId).filter((fact) => !isPubNight(fact));
   // The panel needs sign-in, so a deployment without it offers no door.
   const door = claimNoun !== null && configured;
   if (facts.length === 0 && !door) return null;

@@ -24,7 +24,7 @@ import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
-import PubDatedDeals from "@/components/operators/PubDatedDeals";
+import PubWhatsOn from "@/components/operators/PubWhatsOn";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
@@ -258,7 +258,7 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 function PubDeals({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
   return <>
-    <PubDatedDeals venueId={venueId} />
+    <PubWhatsOn venueId={venueId} />
     {pub ? <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense> : null}
   </>;
 }
