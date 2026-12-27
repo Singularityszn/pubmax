@@ -16,7 +16,8 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
         const url = new URL(String(input));
         db.requests.push(url);
         const table = url.pathname.split("/").at(-1)!;
-        if (table === db.failedTable) {
+        const embedded = [...url.searchParams.keys()].map((column) => column.split(".")[0]);
+        if (table === db.failedTable || embedded.includes(db.failedTable)) {
           return Response.json({ message: "Storage unavailable" }, { status: 500 });
         }
         const rows = (db.rows[table] ?? []).filter((row) => {
@@ -45,6 +46,10 @@ import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.serve
 import { projectFollowActivity } from "@/lib/followActivity.server";
 import type { NotificationDTO } from "@/lib/notifications";
 
+// The follow edge a profile row carries, as the edge reads filter it.
+const followsViewer = { follows: { followee_id: "viewer-id" } };
+const mateOfViewer = { follows: { followee_id: "viewer-id", follower_id: "viewer-id" } };
+
 function follow(actorHandle: string): NotificationDTO {
   return { id: actorHandle, actorHandle, kind: "follow", createdAt: "2026-12-02T12:00:00Z", read: false };
 }
@@ -58,12 +63,11 @@ beforeEach(() => {
 
 it("projects 100 current and historical actors with at most two identity reads", async () => {
   const actors = Array.from({ length: 100 }, (_, index) => `actor${index}`);
-  db.rows.profiles.push(...actors.slice(0, 50).map((handle) => ({ id: handle, handle })));
   db.rows.profile_handle_aliases = actors.slice(50).map((handle) => ({
     handle, profile_id: handle, profiles: { handle: `${handle}_now` },
   }));
   const current = [...actors.slice(0, 50), ...actors.slice(50).map((handle) => `${handle}_now`)];
-  db.rows.follows = current.map((handle) => ({ followee_id: "viewer-id", follower: { handle } }));
+  db.rows.profiles.push(...current.map((handle) => ({ id: handle, handle, ...followsViewer })));
 
   const result = await projectFollowActivity("viewer", actors.map(follow));
 
@@ -72,17 +76,14 @@ it("projects 100 current and historical actors with at most two identity reads",
   );
   const identityReads = db.requests.filter((url) =>
     url.pathname.endsWith("/profile_handle_aliases") ||
-    (url.pathname.endsWith("/profiles") && url.searchParams.get("handle") !== "eq.viewer"));
+    (url.pathname.endsWith("/profiles") && url.searchParams.get("handle") !== "eq.viewer" &&
+      !url.searchParams.get("select")?.includes("follows")));
   expect(identityReads.length).toBeLessThanOrEqual(2);
 });
 
 it("prefers a current handle over a historical alias", async () => {
-  db.rows.profiles.push({ id: "sam-id", handle: "sam" });
+  db.rows.profiles.push({ id: "sam-id", handle: "sam", ...mateOfViewer });
   db.rows.profile_handle_aliases = [{ handle: "sam", profile_id: "other-id", profiles: { handle: "other" } }];
-  db.rows.follows = [
-    { followee_id: "viewer-id", follower: { handle: "sam" } },
-    { follower_id: "viewer-id", followee: { handle: "sam" } },
-  ];
 
   expect(await projectFollowActivity("viewer", [follow("sam")])).toEqual([
     { ...follow("sam"), followRelation: "mates" },
@@ -91,7 +92,7 @@ it("prefers a current handle over a historical alias", async () => {
 
 it.each(["outgoing", "incoming", "withdrawn"])("hides a renamed actor after %s exclusion", async (exclusion) => {
   db.rows.profile_handle_aliases = [{ handle: "sam", profiles: { handle: "sam2" } }];
-  db.rows.follows = [{ followee_id: "viewer-id", follower: { handle: "sam2" } }];
+  db.rows.profiles.push({ id: "sam-id", handle: "sam2", ...followsViewer });
   db.rows.social_blocks = exclusion === "withdrawn" ? [] : [{
     actor: { handle: "sam2" },
     [exclusion === "outgoing" ? "blocker_profile_id" : "blocked_profile_id"]: "viewer-id",
@@ -109,13 +110,8 @@ it.each([
 ])("keeps deleted follower history without actions ($renamed, $mutual)", async ({ renamed, mutual }) => {
   const handle = renamed ? "sam2" : "sam";
   const profile = { handle, tombstoned_at: "2026-12-02T13:00:00Z" };
-  if (renamed) {
-    db.rows.profile_handle_aliases = [{ handle: "sam", profiles: profile }];
-  } else {
-    db.rows.profiles.push({ id: "sam-id", ...profile });
-  }
-  db.rows.follows = [{ followee_id: "viewer-id", follower: { handle } }];
-  if (mutual) db.rows.follows.push({ follower_id: "viewer-id", followee: { handle } });
+  if (renamed) db.rows.profile_handle_aliases = [{ handle: "sam", profiles: profile }];
+  db.rows.profiles.push({ id: "sam-id", ...profile, ...(mutual ? mateOfViewer : followsViewer) });
 
   expect(await projectFollowActivity("viewer", [follow("sam")])).toEqual([
     { ...follow("sam"), actorHandle: handle },

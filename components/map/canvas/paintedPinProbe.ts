@@ -24,8 +24,8 @@ import { beginPubHitProbeTrace, finishPubHitProbeTrace, pubHitTrace, recordPubHi
 //   2. the projected centre is on the map canvas; symbol pins also pass a
 //      point re-query, which means the click router in `interactions.ts`
 //      resolves a pub there rather than a landmark card;
-//   3. nothing in the app chrome covers it, so the map canvas - not a topbar
-//      button - receives the tap.
+//   3. nothing in the app chrome or in a MapLibre control covers it, so the
+//      map - not a topbar button or the map credit - receives the tap.
 const PAINTED_MAP_PROBE_KEY = "__pubmaxPaintedMapTapPoints";
 // The same answer for the London venue-layer places (a pilot cafe, a
 // restaurant). They are not pubs, so they never join the pub answer above,
@@ -106,7 +106,9 @@ function markPrice(feature: maplibregl.MapGeoJSONFeature, kind: PaintedMapTapPoi
 function mapCanvasReceivesTap(
   ownerDocument: Document,
   canvas: HTMLCanvasElement,
-  mapContainer: HTMLElement,
+  // MapLibre listens here, so a marker inside it passes the tap to the map.
+  // A control is a sibling and keeps the tap.
+  canvasContainer: HTMLElement,
   x: number,
   y: number,
 ): boolean {
@@ -117,7 +119,7 @@ function mapCanvasReceivesTap(
   if (canvasIndex === -1) return false;
   for (const element of stack.slice(0, canvasIndex)) {
     if (!(element instanceof view.Element)) continue;
-    if (element === mapContainer || mapContainer.contains(element)) continue;
+    if (canvasContainer.contains(element)) continue;
     if (view.getComputedStyle(element).pointerEvents === "none") continue;
     return false;
   }
@@ -180,6 +182,7 @@ function paintedMapTapPoints(
   const rect = container.getBoundingClientRect();
   const ownerDocument = container.ownerDocument;
   const canvas = map.getCanvas();
+  const canvasContainer = map.getCanvasContainer();
 
   beginPubHitProbeTrace();
   // Pending source/style updates can replace collision winners between the
@@ -215,7 +218,7 @@ function paintedMapTapPoints(
       const x = rect.left + point.x;
       const y = rect.top + point.y;
       if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
-      if (!mapCanvasReceivesTap(ownerDocument, canvas, container, x, y)) continue;
+      if (!mapCanvasReceivesTap(ownerDocument, canvas, canvasContainer, x, y)) continue;
 
       const hits = map.queryRenderedFeatures(point, { layers: clickLayers });
       const target = resolveClickHit(hits);

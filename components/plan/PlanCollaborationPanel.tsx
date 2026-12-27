@@ -129,9 +129,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/invites`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
+        headers: { "content-type": "application/json", "idempotency-key": operationKey() },
         body: JSON.stringify({ expiresInMinutes: 1_440 }),
-      });
+      }, { seat: memberToken });
       const body = await response.json();
       if (!response.ok || !body?.token || !body?.invite) throw new Error(errorMessageFrom(body, "Could not create an invite."));
       const url = `${window.location.origin}/plan/${planId}#invite=${encodeURIComponent(body.token)}`;
@@ -167,8 +167,8 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/invites/${inviteId}`, {
         method: "DELETE",
-        headers: { authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
-      });
+        headers: { "idempotency-key": operationKey() },
+      }, { seat: memberToken });
       const body = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not revoke this invite."));
       if (invite?.value.id === inviteId) setInvite(null);
@@ -192,9 +192,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/constraints`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
+        headers: { "content-type": "application/json", "idempotency-key": operationKey() },
         body: JSON.stringify({ kind, priority, value: constraintValue }),
-      });
+      }, { seat: memberToken });
       const body = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not add that need."));
       announce("constraint");
@@ -212,9 +212,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/proposals`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
+        headers: { "content-type": "application/json", "idempotency-key": operationKey() },
         body: JSON.stringify({ reason: proposalReason, expectedRouteRevision: revision, stops: draftStops, resolvedConstraintIds: [] }),
-      });
+      }, { seat: memberToken });
       const body = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not send that route proposal."));
       announce("proposal");
@@ -234,9 +234,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/constraints/${resolutionConstraintId}/resolve`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
+        headers: { "content-type": "application/json", "idempotency-key": operationKey() },
         body: JSON.stringify({ evidence: { proposalId: proposal.id, routeRevision: proposal.expectedRouteRevision, sources } }),
-      });
+      }, { seat: memberToken });
       const body = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not check those sources."));
       announce("constraint");
@@ -257,9 +257,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/proposals/${proposalId}/${decision ? "decision" : "votes"}`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": key },
+        headers: { "content-type": "application/json", "idempotency-key": key },
         body: JSON.stringify(decision ? { decision: operation } : { value: operation }),
-      });
+      }, { seat: memberToken });
       const body = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(body, decision ? "The route was not changed." : "Could not record your vote."));
       proposalMutationKeys.current.delete(scope);

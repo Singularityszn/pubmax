@@ -157,6 +157,20 @@ describe("Social post store visibility and feeds", () => {
     });
   });
 
+  it("includes a follower’s public post once without granting friends or venue access", async () => {
+    const store = createMemorySocialPostStore({
+      relationships: async () => ({
+        followingProfileIds: new Set<string>(), followerProfileIds: new Set([alice.profileId]), mutualProfileIds: new Set<string>(),
+      }),
+    });
+    await store.create(alice, fields({ visibility: "public", venueId: "venue-1", body: "Public note" }));
+    await store.create(alice, fields({ visibility: "friends", body: "Mutuals only" }));
+    await store.create(alice, fields({ visibility: "private", body: "Private note" }));
+    await store.create(carol, fields({ visibility: "public", body: "No relationship" }));
+    const { posts } = await store.feed(bob, { lane: "following", limit: 10 });
+    expect(posts.map(post => [post.body, post.venueId])).toEqual([["Public note", null]]);
+  });
+
   it("returns discover, nearby, and following lanes newest-first with scoped cursors", async () => {
     let tick = Date.parse("2026-08-05T18:00:00.000Z");
     const store = createMemorySocialPostStore({

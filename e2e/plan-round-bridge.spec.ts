@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planWriteHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { expectHydrated } from "./helpers/streamedPage";
 
 type PlanCreateResponse = {
@@ -37,9 +37,8 @@ test("an active Plan starts a Round with its ordered stops", { tag: "@disposable
     const planId = body.plan.plan.id;
 
     const ready = await api.patch(`/api/plans/${planId}`, {
-      headers: { "x-real-ip": ownClientIp },
+      headers: planWriteHeaders(host.accessToken, body.memberToken, ownClientIp),
       data: {
-        memberToken: body.memberToken,
         status: "ready",
         context: {
           nightArea: "clapham",
@@ -52,8 +51,8 @@ test("an active Plan starts a Round with its ordered stops", { tag: "@disposable
     });
     expect(ready.ok()).toBeTruthy();
     const active = await api.patch(`/api/plans/${planId}`, {
-      headers: { "x-real-ip": ownClientIp },
-      data: { memberToken: body.memberToken, status: "active" },
+      headers: planWriteHeaders(host.accessToken, body.memberToken, ownClientIp),
+      data: { status: "active" },
     });
     expect(active.ok()).toBeTruthy();
 
@@ -103,8 +102,15 @@ test("an active Plan starts a Round with its ordered stops", { tag: "@disposable
     await expect(startRound).toBeEnabled();
     await page.getByLabel("Your handle").fill(handle);
     await expectHydrated(startRound);
-    await startRound.click();
-    await expect(page).toHaveURL(/\/rounds\/[A-Z0-9]{6}$/);
+    const [round] = await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST"
+        && new URL(response.url()).pathname === "/api/rounds"),
+      startRound.click(),
+    ]);
+    expect(round.status()).toBe(201);
+    const { code } = (await round.json()).round;
+    expect(code).toMatch(/^[A-Z0-9]{6}$/);
+    await page.waitForURL(`/rounds/${code}`);
 
     await expect(
       page.getByRole("heading", { name: "Active Plan bridge", exact: true }),

@@ -85,3 +85,16 @@ it("in a new tab, keeps the device's plan answers and never mixes two cities", (
     cityId: "manchester", stops: [{ venueName: "Manchester pub" }], requestIntake: { answers: { area: null, groupSize: 8 } },
   });
 });
+
+it("drops the old suggested place name when replacing London stops with Dublin pubs", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  writePlanDraftEnvelope({
+    cityId: "london", title: "Sunday in Piccadilly & Soho", startTime: "2026-12-27T19:00",
+    creatorName: "", conciergeQuery: "", entryMode: "manual", explicitNightContext: { nightArea: "piccadilly-soho" },
+    stops: [{ key: 1, venueId: "venue-1bz7oic", venueName: "The Harp" }],
+  }, "manual", sessionStorage);
+  const picked = [{ id: "venue-ie-n1300613610", name: "Dame Tavern" }];
+  expect(carryMapPlan(picked, { cityId: "london" })).toMatchObject({ status: "asks", canAdd: false });
+  carryMapPlan(picked, { cityId: "london", answer: "replace" });
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.title).toBe("");
+});

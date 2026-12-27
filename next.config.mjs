@@ -267,10 +267,9 @@ const nextConfig = {
   htmlLimitedBots: HTML_LIMITED_BOTS,
   typescript: {
     tsconfigPath: "./tsconfig.build.json",
-    // Only a Vercel build checks types. Any other build leaves it to the CI
-    // Typecheck (TypeScript 6) step, which checks every file this one does
-    // (docs/CI_RUNBOOK.md, "Build cache and type check").
-    ignoreBuildErrors: !process.env.VERCEL,
+    // build:vercel checks the same project with native TypeScript after next typegen.
+    // A direct Vercel build still needs the built-in check. CI checks local builds.
+    ignoreBuildErrors: !process.env.VERCEL || process.env.npm_lifecycle_event === "build:vercel",
   },
   // Checks next/link hrefs and router.push/replace/prefetch against the App
   // Router. A string built at runtime is typed `Route` where it is built, never

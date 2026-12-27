@@ -1,5 +1,5 @@
 import { extremeDescription, pintFactStats } from "@/lib/pintFacts";
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { boroughFromSlug, pubsInBorough } from "@/lib/boroughs";
@@ -104,7 +104,7 @@ export default async function Image({
   // frame ("City of London", "Kensington & Chelsea").
   const nameSize = name.length > 16 ? 54 : name.length > 11 ? 60 : 68;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell>
         {/* Header: wordmark lockup + edition kicker */}

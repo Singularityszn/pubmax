@@ -1,48 +1,77 @@
 name: Production uptime
 
-# Is the production site up? Asked every five minutes, the shortest interval
-# GitHub's scheduler allows (launch plan R3). scripts/ci/uptime-check.mjs reads
-# /api/health and /api/version on the canonical origin, PRODUCTION_SITE_ORIGIN
-# in lib/siteUrlConfig.mjs, so this file names no host of its own. A route that
-# fails is asked once more 30 seconds later, and the run fails only when a
+# Is the production site up? One long run asks every five minutes for five
+# hours, then starts the next run. GitHub starts a five-minute schedule hours
+# late, so the five-minute interval is kept inside the run and not by the
+# scheduler (launch plan R3). scripts/ci/uptime-check.mjs reads /api/health and
+# /api/version on the canonical origin, PRODUCTION_SITE_ORIGIN in
+# lib/siteUrlConfig.mjs, so this file names no host of its own. A route that
+# fails is asked once more 30 seconds later, and a check is down only when a
 # route failed both times.
 #
-# A failed scheduled run is what .github/workflows/alert-on-failure.yml posts
-# to the PUBMAX_ALERT_WEBHOOK_URL repository secret, so this workflow reads no
-# secret and sends none: the two routes are public and the check sends no
-# credential. A hand-dispatched run never alerts, because the person who
-# started it is watching it.
+# A down check fails the run at once. The failed run still starts the next
+# run, which waits five minutes and then checks again, so an outage alerts
+# about every five minutes. .github/workflows/alert-on-failure.yml posts a
+# failed run to the PUBMAX_ALERT_WEBHOOK_URL repository secret when the
+# schedule or a run before it started the run. This workflow reads no secret
+# and sends none: the two routes are public and the check sends no credential.
+# A run that a person starts never alerts, because that person is watching it.
+# The runs that follow it do.
 #
-# GitHub runs a schedule from the default branch only, and it can start a run
-# late or drop it when its queue is busy, most often at the top of the hour.
-# The minute offset keeps clear of that. docs/SOFT_LAUNCH_RUNBOOK.md section 8
-# is the runbook, and __tests__/uptimeMonitor.test.ts holds this file.
+# The schedule only restarts a watch that stopped. While a watch runs, a
+# scheduled run waits behind it in the concurrency group and the next scheduled
+# run replaces it. GitHub runs a schedule from the default branch only.
+#
+# To stop the watch, disable this workflow and then cancel the run. A cancelled
+# run does not start the next one. docs/SOFT_LAUNCH_RUNBOOK.md section 8 is the
+# runbook, and scripts/ci/workflow-ops-policy.mjs holds this file.
 
 on:
   schedule:
-    - cron: "2-57/5 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
+    inputs:
+      start_delay_seconds:
+        description: Seconds to wait before the first check. A run sets it for the run it starts.
+        type: string
+        default: "0"
 
 # Nothing at the workflow level; the one job below asks for what it uses.
 permissions: {}
 
 concurrency:
-  # One check at a time. A run still waiting when the next one is due is
+  # One watch at a time. A run still waiting when the next one is due is
   # replaced by it, and a replaced run ends as cancelled, which never alerts.
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
   check:
-    name: Check production answers
+    name: Watch production
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # GitHub stops a job at six hours. The watch ends well before that.
+    timeout-minutes: 330
     permissions:
       contents: read # check out the two files the check reads
+      actions: write # start the next run
     steps:
-      # Two files, not the whole tree: the full checkout is over a gigabyte and
-      # this runs 288 times a day. The test holds this list to every file the
-      # check imports.
+      # First, so that a run which fails early cannot start runs in a tight
+      # loop. A value that is not a plain number waits five minutes, and no
+      # value waits more than ten.
+      - name: Wait after the run before
+        env:
+          START_DELAY_SECONDS: ${{ inputs.start_delay_seconds || '0' }}
+        run: |
+          case "$START_DELAY_SECONDS" in
+            ''|*[!0-9]*) START_DELAY_SECONDS=300 ;;
+          esac
+          if [ "${#START_DELAY_SECONDS}" -gt 3 ] || [ "$START_DELAY_SECONDS" -gt 600 ]; then
+            START_DELAY_SECONDS=600
+          fi
+          sleep "$START_DELAY_SECONDS"
+
+      # Two files, not the whole tree: the full checkout is over a gigabyte.
+      # The policy holds this list to every file the check imports.
       - name: Checkout the check
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,5 +87,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check production answers
-        run: node scripts/ci/uptime-check.mjs
+      - name: Watch production
+        run: node scripts/ci/uptime-check.mjs --watch
+
+      # Runs after a down check too, so the watch never stops by itself. A
+      # cancelled run starts nothing: that is how a person stops the watch.
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run uptime.yml --ref "$GITHUB_REF_NAME" -f start_delay_seconds=300

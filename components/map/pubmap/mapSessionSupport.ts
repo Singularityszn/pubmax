@@ -1,12 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { readCanonicalSaved } from "@/lib/savedPubs";
 import { clearMapLogIntentSearch, hasMapLogIntent, mapLogIntentPrice } from "@/lib/mapLogIntent";
+import { isPintLogRequest } from "@/lib/mapUrlIntent";
 import { drinkLensPriceNoun, NO_ALCOHOL_LENS_PRICE_NOUN, type MapExperienceLens as MapExperienceLensValue } from "@/lib/mapExperienceLens";
 import { type DrinkCategory } from "@/lib/drinks";
-import { activeMapDrinkPick } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import type { Filters } from "@/lib/venues";
 import { type MapSurfaceState } from "@/components/map/pubmap/useMapSurfaceNavigation";
 import { currentSurface } from "@/lib/surfaceStack";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
@@ -59,7 +61,10 @@ function dropLogParamUnlessPricePicker(event: PopStateEvent): void {
   if (!holdsPricePicker(event.state)) dropLogParamFromUrl();
 }
 
-export function useMapLogRequest(searchParams: ReturnType<typeof useSearchParams>) {
+export function useMapLogRequest(
+  searchParams: ReturnType<typeof useSearchParams>,
+  setFilters: Dispatch<SetStateAction<Filters>>,
+) {
   const [logIntentFallbackVisible, setLogIntentFallbackVisible] = useState(false);
   // Dismiss the current request while Next's native-history adapter publishes
   // its cleared URL. A later contribution request re-arms the picker.
@@ -86,6 +91,13 @@ export function useMapLogRequest(searchParams: ReturnType<typeof useSearchParams
     hasMapLogIntent(searchParams),
     logIntentCleared,
   );
+  // The filter half of leaving the drink. useMapPlanCoordinator owns the plan
+  // half. If either kept the drink, the URL sync would write it back and the
+  // request would open that drink's form.
+  const pintRequested = hasReactiveLogIntent && isPintLogRequest(searchParams);
+  useEffect(() => {
+    if (pintRequested) setFilters((current) => applyDrinkLane(current, DEFAULT_DRINK_LANE));
+  }, [pintRequested, setFilters]);
   // The draft price passed to usePintDrops expires with its request.
   const logIntentPrice = hasReactiveLogIntent
     ? mapLogIntentPrice(searchParams)

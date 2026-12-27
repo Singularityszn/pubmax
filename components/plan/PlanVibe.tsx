@@ -109,9 +109,9 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/vibe-votes`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
+        headers: { "content-type": "application/json", "idempotency-key": operationKey() },
         body: JSON.stringify({ vibe: chip.id }),
-      });
+      }, { seat: memberToken });
       const body = await response.json().catch(() => null) as { ok?: unknown; tally?: unknown } | null;
       if (!response.ok) {
         // Quiet inline states, value first: the tally on screen stays the last

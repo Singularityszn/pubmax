@@ -1,4 +1,4 @@
-import { buildOnce } from "./buildOnce";
+import { buildOnce } from "@/scripts/lib/buildOnce";
 
 /** Match build-time venue evidence before any worker reads the real dataset. */
 export default function preparePlacesEnrichment(): void {
