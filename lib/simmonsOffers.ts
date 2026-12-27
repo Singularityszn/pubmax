@@ -19,6 +19,8 @@ type Branch = Pick<PubOffer, "venueId" | "name" | "area" | "address" | "lat" | "
   closed?: string[];
 };
 
+const guinnessHatchVenueId = "venue-1tftr0s";
+
 const branches: Branch[] = [
   {
     venueId: "venue-uk-n4360076798",
@@ -37,7 +39,7 @@ const branches: Branch[] = [
     closed: ["2026-12-24", "2026-12-26"],
   },
   {
-    venueId: "venue-uk-w279088481",
+    venueId: guinnessHatchVenueId,
     name: "Simmons Greek Street",
     area: "Greek Street",
     address: "7 Greek Street, London, W1D 4DF",
@@ -207,7 +209,6 @@ const branches: Branch[] = [
 // Saturday excludes lager. Bank and Monument also have conflicting weekday pint hours.
 const happyHourPrices =
   "£3.50 each for a selected bottled beer, a 175ml house wine or a house spirit with mixer. Wine bottles £14. Prosecco bottles £20.";
-const guinnessHatchVenueId = "venue-uk-w279088481";
 // Every branch closes on Christmas Day. New Year's Eve after 8pm is ticketed.
 const allBranchesClosed = ["2026-12-25", "2026-12-31"];
 
