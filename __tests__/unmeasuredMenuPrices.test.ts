@@ -41,8 +41,13 @@ it("keeps equal-priced spirits from one maker apart without repeating one pour",
   }
 });
 
-it("keeps measured drinks subject to service charges or minimum spend off comparison surfaces", () => {
+it("keeps measured drinks from samples or menus with required charges off comparison surfaces", () => {
   const cases = [
+    {
+      venueId: "venue-uk-w670306544", publisher: "thelittlemillinn.co.uk", servingSize: "175ml",
+      sourceUrl: "https://thelittlemillinn.co.uk/eat-drink",
+      notice: "sample wine list",
+    },
     {
       venueId: "venue-uk-n3357929212", publisher: "theritzlondon.com", servingSize: "175ml",
       sourceUrl: "https://www.theritzlondon.com/secret-garden-and-rivoli-bar-wine-and-spirits-menu",
@@ -68,7 +73,7 @@ it("keeps measured drinks subject to service charges or minimum spend off compar
     const list = renderToStaticMarkup(createElement(DrinkMenu, { venueId: menu.venueId, drinks }));
     for (const html of [page, list]) {
       expect(html).toContain(notice);
-      expect(html).toContain("12.5%");
+      if (menu.venueId !== "venue-uk-w670306544") expect(html).toContain("12.5%");
       expect(html).toContain(menu.servingSize);
       expect(html).toContain("£8.00");
     }
@@ -88,6 +93,20 @@ it("keeps wine flights, paired pours and large format bottles off price comparis
   expect(namedBundleMenuUpdates(parsed)).toEqual([]);
   expect(runtimeBundlePricesForCategory(parsed, "wine").listed).toBeNull();
   expect(parseUkPriceBundleRows(menu.map((row) => ({ ...row, category: "coffee" })))).toEqual([]);
+});
+
+it.each([
+  ["venue-uk-n14514322701", "10% service charge is optional"],
+  ["venue-uk-w1348086035", "The Snug at The Plough"],
+])("gives the extra menu terms at %s without increasing the printed price", (id, note) => {
+  const rows = [{ ...first, venueId: id, priceColumn: undefined, servingSize: "Not stated" }];
+  const drinks = applyDrinkPriceUpdatesToMenu(id, [], venueDisplayMenuUpdates(rows));
+  const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows } }));
+  const list = renderToStaticMarkup(createElement(DrinkMenu, { venueId: id, drinks }));
+  for (const html of [page, list]) {
+    expect(html).toContain(note);
+    expect(html).toContain("£8.00");
+  }
 });
 
 it("keeps separate prices with no stated size at the pub without creating a comparison", () => {
