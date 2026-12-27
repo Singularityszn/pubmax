@@ -22,6 +22,8 @@ it("checks current revision and permission before each reminder", () => {
   expect(deliveryPreview(job, event, [member, member], 65)).toEqual(["a"]);
   expect(deliveryPreview({ ...job, revision: 1 }, event, [member], 65)).toEqual([]);
   expect(deliveryPreview(job, event, [{ ...member, reply: "declined" }], 65)).toEqual([]);
+  expect(deliveryPreview(job, event, [member, { ...member, state: "left" }], 65)).toEqual([]);
+  expect(deliveryPreview(job, event, [{ ...member, channels: [] }, member], 65)).toEqual([]);
   expect(deliveryPreview(job, { ...event, cancelled: true }, [member], 65)).toEqual([]);
   expect(deliveryPreview({ ...job, channel: "email" }, event, [member], 65)).toEqual([]);
 });
