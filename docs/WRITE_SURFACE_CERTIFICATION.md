@@ -1022,7 +1022,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Route / methods:** `POST app/api/business/orders` saves a draft order for
   one supplier from lines of the pub's stock list. `PATCH` marks an order
   sent or cancelled, or receives it with the packs that arrived for each line.
-- **What they write:** one pub's private order rows (0341), and on a receive
+- **What they write:** one pub's private order rows (0342), and on a receive
   one `delivery` move for each line in the stock record (0340). An order
   names products, a supplier's name and the operator account that wrote it.
   It holds no supplier contact and names no drinker. A pub reads an order

@@ -1,5 +1,5 @@
 // A pub's orders to its suppliers - dual backend (process memory + Supabase,
-// migration 0341). Browser roles hold no grant, so every read and write comes
+// migration 0342). Browser roles hold no grant, so every read and write comes
 // through a route that has checked the caller runs the pub.
 //
 // A read answers only orders written by the pub's verified operators right now
@@ -41,7 +41,7 @@ export type PubOrdersStore = {
 };
 
 const missingTable = missingTables("pub_supplier_orders");
-/** True when a store error means migration 0341 is not applied yet. */
+/** True when a store error means migration 0342 is not applied yet. */
 export const ordersNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
 const newestFirst = (a: SupplierOrder, b: SupplierOrder) => b.createdAt.localeCompare(a.createdAt);

@@ -35,7 +35,7 @@ export type BusinessOrders = {
   orders: SupplierOrder[];
 };
 
-/** THE ONE TABLE OF MOVES. Migration 0341 holds the same table in `move_pub_supplier_order`. */
+/** THE ONE TABLE OF MOVES. Migration 0342 holds the same table in `move_pub_supplier_order`. */
 const MOVES: Record<OrderStatus, readonly OrderStatus[]> = {
   draft: ["sent", "received", "cancelled"],
   sent: ["received", "cancelled"],

@@ -4,7 +4,7 @@
 //   PATCH  { venueId, id, revision, status }           -> 200 {}               "sent" or "cancelled"
 //   PATCH  { venueId, id, revision, received: [{ lineKey, packs }] } -> 200 {} the packs that arrived, for every line
 // We never contact a supplier: the pub sends each order itself. Receiving an order adds its deliveries to the stock record.
-// Before migration 0341 is applied a read answers `ready: false` and a write answers 503 ORDERS_NOT_READY.
+// Before migration 0342 is applied a read answers `ready: false` and a write answers 503 ORDERS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -25,6 +25,7 @@ const CHANGES_A_MINUTE = 30;
 type Body = Record<string, unknown>;
 
 const INVALID_ORDER = () => publicApiError("Choose a supplier and how many packs of each line.", "INVALID_ORDER", 400);
+const INVALID_ARRIVAL = () => publicApiError("Say how many packs of each line arrived.", "INVALID_ORDER", 400);
 const NO_ORDER = () => publicApiError("Choose an order.", "INVALID_REQUEST", 400);
 
 function failed(error: unknown, line: string): Response {
@@ -78,6 +79,6 @@ export async function PATCH(request: Request): Promise<Response> {
     const outcome = await changeOrder(venueId, accountId, id, revision, { status, received });
     if (outcome === "saved") return jsonNoStore({});
     if (outcome === "conflict") return publicApiError("That order has changed. Load it again.", "ORDER_CHANGED", 409);
-    return outcome === "missing" ? NO_ORDER() : INVALID_ORDER();
+    return outcome === "missing" ? NO_ORDER() : received === undefined ? INVALID_ORDER() : INVALID_ARRIVAL();
   });
 }

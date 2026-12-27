@@ -1,4 +1,4 @@
--- Rollback for 0341. This removes every pub's supplier orders. The deliveries
+-- Rollback for 0342. This removes every pub's supplier orders. The deliveries
 -- that received orders added to the stock record stay, so what a pub holds
 -- does not change.
 begin;

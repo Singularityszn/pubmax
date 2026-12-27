@@ -8,7 +8,7 @@
 // functions. A count sets the line and adds its move together. What a line
 // has moved since its count is the same sum in SQL and in lib/pubStock.ts.
 //
-// Migration 0341: an order is saved and moved only through its two functions.
+// Migration 0342: an order is saved and moved only through its two functions.
 // A move checks the status and the revision, by the same table as
 // lib/pubOrders.ts, and receiving adds the deliveries once.
 
@@ -171,7 +171,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select count(*) || ':' || count(*) filter (where written_by = '" + STAFF + "') from public.pub_stock_moves")).toBe("8:8");
   });
 
-  it("saves an order only through its function, and holds a pub at its limit of open orders (0341)", async () => {
+  it("saves an order only through its function, and holds a pub at its limit of open orders (0342)", async () => {
     const id = pg.sql(order());
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(pg.sql(asServiceRole("select status || ':' || revision || ':' || jsonb_array_length(lines) || ':' || (sent_at is null) || ':' || (closed_at is null) from public.pub_supplier_orders")))
@@ -192,7 +192,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select count(*) from public.pub_supplier_orders")).toBe("1");
   });
 
-  it("moves an order by the same table as lib/pubOrders.ts, and only at the revision the caller read (0341)", async () => {
+  it("moves an order by the same table as lib/pubOrders.ts, and only at the revision the caller read (0342)", async () => {
     const { canMoveOrder } = await import("@/lib/pubOrders");
     const statuses = ["draft", "sent", "received", "cancelled"] as const;
     for (const from of statuses) {
@@ -214,7 +214,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(asServiceRole(`select status || ':' || revision || ':' || (sent_at is not null) || ':' || (closed_at is null) from public.pub_supplier_orders where id = '${id}'`))).toBe("sent:2:true:true");
   });
 
-  it("receives an order into the stock record once (0341)", () => {
+  it("receives an order into the stock record once (0342)", () => {
     const id = pg.sql(asServiceRole("select id from public.pub_supplier_orders where status = 'sent' and jsonb_array_length(lines) = 2"));
     const held = () => pg.sql(asServiceRole(`select (select count_tenths from public.pub_stock_lines where name = 'Stout')
       + coalesce((select moved from public.pub_stock_moved(array['${PUB}'], array['${TEAM.join("','")}']::uuid[])), 0)`));
@@ -246,7 +246,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(Number(held())).toBe(before + 20);
   });
 
-  it("gives a browser role none of the orders, and an order leaves with the account that wrote it (0341)", async () => {
+  it("gives a browser role none of the orders, and an order leaves with the account that wrote it (0342)", async () => {
     const orders = pg.sql("select count(*) from public.pub_supplier_orders");
     for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
       for (const statement of ["select * from public.pub_supplier_orders", "delete from public.pub_supplier_orders", "update public.pub_supplier_orders set revision = 9",
@@ -269,13 +269,13 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { stockNotReady } = await import("@/lib/pubStockStore");
     const { ordersNotReady } = await import("@/lib/pubOrdersStore");
-    // 0341 goes first. The deliveries it added stay in the stock record.
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227200000_0341_pub_supplier_orders_rollback.sql"));
+    // 0342 goes first. The deliveries it added stay in the stock record.
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227210000_0342_pub_supplier_orders_rollback.sql"));
     expect(ordersNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_supplier_orders"))))).toBe(true);
     expect(pg.expectRefusal(order())).toMatch(/add_pub_supplier_order.* does not exist/);
-    pg.applyFile(resolve(MIGRATIONS, "20261227200000_0341_pub_supplier_orders.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "20261227210000_0342_pub_supplier_orders.sql"));
     expect(pg.sql(asServiceRole("select count(*) from public.pub_supplier_orders"))).toBe("0");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227200000_0341_pub_supplier_orders_rollback.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227210000_0342_pub_supplier_orders_rollback.sql"));
     // Then 0340. The list keeps its last count, and a count still saves the way it did before the moves.
     pg.applyFile(resolve(MIGRATIONS, "rollback/20261227190000_0340_pub_stock_moves_rollback.sql"));
     expect(stockNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_stock_moves"))))).toBe(true);

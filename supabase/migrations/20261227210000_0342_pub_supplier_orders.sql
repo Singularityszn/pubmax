@@ -60,7 +60,7 @@ begin
     return null;
   end if;
   -- One pub's open orders grow one request at a time, under any id the pub has had.
-  perform pg_advisory_xact_lock(hashtextextended(p_venue_ids[1], 341));
+  perform pg_advisory_xact_lock(hashtextextended(p_venue_ids[1], 342));
   if (select count(*) from public.pub_supplier_orders o
     where o.venue_id = any (p_venue_ids) and o.written_by = any (p_writers) and o.status in ('draft', 'sent')) >= p_max_open then
     return null;

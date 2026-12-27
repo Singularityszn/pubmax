@@ -8,7 +8,7 @@ import { ordersNotReady, pubOrdersStore, type OrderChange } from "@/lib/pubOrder
 import { stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
 
-/** The pub's orders. THROWS when they cannot be read, except before migration 0341, which reads as not ready. */
+/** The pub's orders. THROWS when they cannot be read, except before migration 0342, which reads as not ready. */
 export async function readBusinessOrders(venueId: string): Promise<BusinessOrders> {
   try {
     return { ready: true, orders: await pubOrdersStore().list(venueId) };
