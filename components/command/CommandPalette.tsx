@@ -118,7 +118,8 @@ export default function CommandPalette({
               const held = { ...window.history.state, ...owned };
               // Next reads __NA as its own write and would not publish the request.
               delete held.__NA;
-              window.history.replaceState(held, "", href);
+              // The live address also holds the town and the pub, which the map cannot write back.
+              window.history.replaceState(held, "", mapDoorWithRoute(door, window.location.pathname + window.location.search));
             } else {
               window.history.pushState(owned, "", href);
             }
