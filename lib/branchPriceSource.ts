@@ -17,7 +17,8 @@ const menuSizes = new Map<string, readonly string[]>([
   ["coffee", ["Single", "Double"]],
   ["wine", [
     "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
-    "200ml bottle", "750ml bottle",
+    "200ml bottle", "750ml bottle", "Magnum", "Jereboam", "50cl", "100ml",
+    "3 x 100ml, one category per person",
   ]],
   ["alcohol-free", ["Each", "S", "D"]],
   ["gin", ["S", "D"]],

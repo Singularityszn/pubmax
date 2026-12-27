@@ -20,6 +20,17 @@ const first: UkPriceBundleRow = {
   category: "wine", drinkLabel: "Azumbre Verdejo", servingSize: "unknown", priceGbp: 8, priceColumn: 1, menuOnly: true,
 };
 
+it("keeps wine flights, paired pours and large format bottles off price comparisons", () => {
+  const sizes = ["3 x 100ml, one category per person", "50cl", "100ml", "Magnum", "Jereboam"];
+  const menu = sizes.map((servingSize) => ({ ...first, priceColumn: undefined, servingSize }));
+  const parsed = parseUkPriceBundleRows(menu);
+  expect(parsed).toHaveLength(sizes.length);
+  expect(venueDisplayMenuUpdates(parsed).map((row) => row.servingSize)).toEqual(sizes);
+  expect(namedBundleMenuUpdates(parsed)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(parsed, "wine").listed).toBeNull();
+  expect(parseUkPriceBundleRows(menu.map((row) => ({ ...row, category: "coffee" })))).toEqual([]);
+});
+
 it("keeps separate prices with no stated size at the pub without creating a comparison", () => {
   const rows = parseUkPriceBundleRows([first, { ...first, priceGbp: 36, priceColumn: 2 }]);
   expect(rows).toHaveLength(2);
