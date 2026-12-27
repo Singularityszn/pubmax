@@ -105,7 +105,7 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
   const club = reviewedBaseClub(row.venueId);
-  if (club && "edition" in club) return isClubMenuPrice(row);
+  if (club && "documentDate" in club) return isClubMenuPrice(row);
   if (row.venueId === roxy.id && row.sourceUrl === roxy.menu && row.menuOnly && row.servingSize === "Mocktail") {
     return ["PINEAPPLE+CARAMEL DAIQUIRI", "ROMCOM", "PINK LADY", "ANYTIME SOUR", "STRAWBERRY BUBBLE"].includes(label);
   }

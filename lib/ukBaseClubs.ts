@@ -1,3 +1,4 @@
+import { holborn, holbornServing } from "@/lib/holbornClubMenu";
 import { regionalClubMenus, regionalClubServing } from "@/lib/regionalClubMenus";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
@@ -35,7 +36,7 @@ export const roxy = {
   menu: "https://www.theroxy.co.uk/food-and-drink",
 } as const;
 
-export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus] as const;
+export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus, holborn] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
 
@@ -69,6 +70,7 @@ export function isClubMenuPrice(row: Record<string, unknown>): boolean {
       row.publisher !== club.publisher || row.lane !== "site-harvest" ||
       row.menuOnly !== true || row.priceColumn !== undefined) return false;
   const size = row.servingSize;
+  if (club === holborn) return holbornServing(row);
   if ("edition" in club) return regionalClubServing(club, row);
   if (club === roxy) return roxyServing(row.category, size);
   if (club !== musicHall) return false;

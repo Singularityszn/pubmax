@@ -49,11 +49,50 @@ it("keeps the nine Popworld menus and Rosies on their own branch and document da
   }
 });
 
+it("matches Lucky Voice to Holborn only while the raw map gaps and coordinates agree", () => {
+  const id = "venue-uk-n9712566017";
+  const osmId = "node/9712566017";
+  const snapshot = sources.find((v) => v.osmId === osmId);
+  expect(snapshot).toMatchObject({ name: "Lucky Voice", address: null, website: null, postcode: null });
+  const [branch] = reviewedClubRows(venues, [], new Set()).filter((v) => v.osmId === osmId);
+  expect(branch).toMatchObject({ name: "Lucky Voice Holborn", address: "84, Chancery Lane, London, WC2A 1DL" });
+  const row = {
+    venueId: id, osmId, name: "Lucky Voice Holborn", postcode: "WC2A 1DL", lat: 51.51583, lng: -0.11201,
+    menuOnly: true, sourceUrl: "https://www.luckyvoice.com/documents/6a0acdc819f14aa256a053a4",
+  };
+  expect(clubMenuMatch(row, snapshot!)).toBe(true);
+  for (const change of [
+    { name: "Lucky Voice Soho" }, { postcode: "WC2A 1DL" }, { address: "84 Chancery Lane" },
+    { website: "https://www.luckyvoice.com/bars/islington" }, { lat: 51.5159 },
+  ]) expect(clubMenuMatch(row, { ...snapshot, ...change })).toBe(false);
+  expect(clubMenuMatch({ ...row, osmId: "node/331880875" }, snapshot!)).toBe(false);
+  expect(clubMenuMatch({ ...row, postcode: "N1 1XS" }, snapshot!)).toBe(false);
+  expect(searchUkNationalPubs("WC2A 1DL", 8, undefined, true, "map").hits.map((hit) => hit.id)).toContain(id);
+});
+
+it("keeps Holborn sharing, mixer and single drink totals distinct on the club menu", async () => {
+  const { drinkMenu, listedPrice } = await readHarvestOverlayPrices("venue-uk-n9712566017", []);
+  expect(listedPrice).toBeUndefined();
+  expect(drinkMenu).toHaveLength(237);
+  expect(drinkMenu?.every((v) => v.provenance.menuOnly && v.provenance.observedAt === "2026-05-14")).toBe(true);
+  expect(drinkMenu?.filter((v) => v.servingSize === "6 shots")).toHaveLength(20);
+  expect(drinkMenu?.filter((v) => v.servingSize === "Bucket (8)")).toHaveLength(13);
+  expect(drinkMenu?.filter((v) => v.servingSize === "Mixer")).toHaveLength(4);
+  expect(drinkMenu).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: "Modelo", servingSize: "330ml", priceGbp: 6.3 }),
+    expect.objectContaining({ name: "Modelo", servingSize: "Bucket (8)", priceGbp: 45 }),
+    expect.objectContaining({ name: "Belvedere 10", servingSize: "Bottle", priceGbp: 590 }),
+    expect.objectContaining({ name: "Red Bull, Sugarfree & Flavours", servingSize: "Mixer", priceGbp: 3 }),
+    expect.objectContaining({ name: "Red Bull, Sugarfree & Flavours", servingSize: "Not stated", priceGbp: 4.5 }),
+    expect.objectContaining({ name: "Soda Pop", category: "alcohol-free", priceGbp: 9.95 }),
+  ]));
+});
+
 it("selects only the reviewed nightclub objects and stops if the evidence changes", () => {
   expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([
     musicHall.osmId, oculist.osmId, roxy.osmId,
     "way/32005713", "way/120290879", "node/253847604", "way/118215170", "way/120680604",
-    "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300",
+    "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300", "node/9712566017",
   ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },
