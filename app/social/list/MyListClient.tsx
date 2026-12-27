@@ -80,9 +80,9 @@ async function readTab<K extends MyListTab>(tab: K, handle: string, signal: Abor
 
 /** One read of the tab you are on, again when the account changes or you ask. */
 function useTabRead<K extends MyListTab>(tab: K, handle: string | null) {
-  const { accountRevision } = useAuth();
+  const { accountRevision, user } = useAuth();
   const [attempt, setAttempt] = useState(0);
-  const key = `${tab}:${handle}:${accountRevision}:${attempt}`;
+  const key = `${tab}:${handle}:${user?.id}:${accountRevision}:${attempt}`;
   const [result, setResult] = useState<{ key: string; read: Read<Lists[K]> } | null>(null);
   useEffect(() => {
     if (!handle) return;
@@ -310,7 +310,7 @@ export default function MyListClient({ tab, ranking = false, zoneIndex = null }:
       if (all.read.status !== "ready" || want.read.status !== "ready" || !ranked || !passport.body) {
         return <p className="myListNote" role="status">Reading your places.</p>;
       }
-      return <MyPlaces key={accountRevision} zoneIndex={zoneIndex} records={all.read.items} saved={want.read.items} ranked={ranked}
+      return <MyPlaces key={`${user.id}:${accountRevision}`} zoneIndex={zoneIndex} records={all.read.items} saved={want.read.items} ranked={ranked}
         visited={passport.body.venues} handle={handle} userId={user.id} />;
     }
     const current = tab === "been" ? been : tab === "want" ? want : crawls;

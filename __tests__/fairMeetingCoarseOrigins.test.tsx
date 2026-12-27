@@ -196,6 +196,10 @@ describe("fair meeting from broad starting areas", () => {
     expect(calls.filter((call) => call.url === "/api/citymcp/journey" && call.method === "POST")).toHaveLength(6);
     expect(host.textContent).toContain("longest 38 min, average 21 min");
     expect(host.textContent).toContain("Walking estimate");
+    await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    expect(host.textContent).not.toContain("longest 38 min");
+    await press("Check public transport");
+    expect(host.textContent).toContain("longest 38 min");
     await press("Remove Brixton");
     expect(host.textContent).not.toContain("longest 38 min");
     expect(calls.map((call) => call.url).join(" ")).not.toMatch(LEAKED_AREA);

@@ -3,9 +3,10 @@ import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { coarsenViewerPoint } from "@/lib/geo";
 import { haversineKm } from "@/lib/haversine";
 import type { NightArea } from "@/lib/nightAreas";
+import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { discardBody } from "@/lib/responseBody";
 import { legMinutes } from "@/lib/routeLegs";
-import { optimalJourney, parseJourneys, type JourneyPoint } from "@/lib/venueJourney";
+import { optimalJourney, parseJourneys, type JourneyPoint, type VenueJourney } from "@/lib/venueJourney";
 import type { Venue } from "@/lib/venues";
 
 export async function readMeetingVenues(ids: string[], signal: AbortSignal) {
@@ -32,6 +33,23 @@ export function walkFrom(area: NightArea, venue: Venue) {
   return Math.max(1, legMinutes(haversineKm([area.centre.lng, area.centre.lat], [venue.longitude, venue.latitude])));
 }
 
+// CityMCP can return TfL wall times without an offset, even on a traveller's phone set to a different zone.
+function journeyTime(value: string | undefined) {
+  if (!value) return null;
+  if (/(?:Z|[+-]\d\d:\d\d)$/i.test(value)) return Date.parse(value);
+  const parts = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::([0-5]\d)(?:\.\d+)?)?$/.exec(value);
+  const iso = parts && londonDateTimeInputToIso(parts[1]!);
+  return iso ? Date.parse(iso) + Number(parts?.[2] ?? 0) * 1000 : NaN;
+}
+
+function leavingNow(trip: VenueJourney, now: number) {
+  const start = journeyTime(trip.departureTime ?? trip.legs[0]?.departureTime) ?? now;
+  const end = journeyTime(trip.arrivalTime ?? trip.legs.at(-1)?.arrivalTime) ?? start + trip.durationMinutes * 60_000;
+  if (trip.durationMinutes <= 0 || !Number.isFinite(start) || !Number.isFinite(end) ||
+    start < Math.floor(now / 60_000) * 60_000 || end <= start || end <= now) return [];
+  return [{ ...trip, durationMinutes: Math.max(trip.durationMinutes, (end - now) / 60_000) }];
+}
+
 async function route(from: JourneyPoint, to: JourneyPoint, signal: AbortSignal) {
   const origin = coarsenViewerPoint(from);
   const stop = coarsenViewerPoint(to);
@@ -43,7 +61,8 @@ async function route(from: JourneyPoint, to: JourneyPoint, signal: AbortSignal) 
     });
     if (!res.ok) { discardBody(res); return null; }
     const body = await res.json();
-    const best = !body.error && optimalJourney(parseJourneys(body.journeys).filter((item) => item.durationMinutes > 0));
+    const now = Date.now();
+    const best = !body.error && optimalJourney(parseJourneys(body.journeys).flatMap((item) => leavingNow(item, now)));
     return best ? { minutes: Math.ceil(best.durationMinutes), modes: best.legs.map((leg) => leg.mode) } : null;
   } catch { return null; }
 }

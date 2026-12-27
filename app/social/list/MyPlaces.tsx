@@ -11,7 +11,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { diaryVisitedOnLabel, type DiaryEntryDTO } from "@/lib/diary";
-import { collectPlaces, savedPubVote, searchDiary } from "@/lib/outingPlaces";
+import { collectPlaces, diaryDishes, savedPubVote, searchDiary } from "@/lib/outingPlaces";
 import { normalizeHandle } from "@/lib/profileHandle";
 import type { BeenVenue } from "@/lib/profilePassport";
 import type { SavedPubDTO } from "@/lib/savedPubs";
@@ -81,7 +81,7 @@ export default function MyPlaces({ records, saved, ranked, visited, handle, user
   const [discover, setDiscover] = useState(false);
   const entries = records.entries.filter((entry) => entry.ownerUserId === userId);
   const { places, pending } = collectPlaces(saved.filter((row) => row.listType !== BEEN_HERE_LIST), entries, ranked, records.wanteds, visited);
-  const matches = new Set(searchDiary(entries, query).map((entry) => entry.id));
+  const matches = new Map(searchDiary(entries, query).map((entry) => [entry.id, entry]));
   const needle = normalizeSearchText(query);
   const been = new Set(visited.map((row) => canonicalBundledVenueId(row.venueId)));
   const shown = places.filter((row) => normalizeSearchText(row.venueName).includes(needle) || row.visits.some((visit) => matches.has(visit.id)));
@@ -101,7 +101,10 @@ export default function MyPlaces({ records, saved, ranked, visited, handle, user
           count ? `${count} ${count === 1 ? "visit" : "visits"}` : been.has(row.venueId) && "Been",
           row.rank && `Rank ${row.rank}`,
         ].filter(Boolean).join(" · ");
-        const dates = row.visits.filter((visit) => matches.has(visit.id)).map((visit) => diaryVisitedOnLabel(visit.visitedOn));
+        const dates = row.visits.flatMap((visit) => {
+          const entry = matches.get(visit.id);
+          return entry ? [[diaryVisitedOnLabel(visit.visitedOn), ...(needle ? diaryDishes(entry.review) : [])].join(" · ")] : [];
+        });
         return <PubRow zoneIndex={zoneIndex} key={row.venueId} venueId={row.venueId} href={venueMapUrl(row.venueId)} name={row.venueName}
           line={[line, ...dates].join(" · ")} />;
       })}

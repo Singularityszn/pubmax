@@ -58,6 +58,7 @@ it("finds only the matching visit by dish or private tag, without treating a dri
   expect(searchDiary(visits, "pie")).toEqual([visits[0]]);
   expect(searchDiary(visits, "#lunch")).toEqual([visits[1]]);
   expect(searchDiary(visits, "Lager")).toEqual([]);
+  expect(searchDiary([{ ...d, review: "Dish: \nprivate text" }], "private")).toEqual([]);
 });
 
 it("uses the current date and drops a muted venue even if the host changes", () => {

@@ -63,12 +63,16 @@ export function findDishes(visits: readonly DishVisit[], search: string, venueId
     [visit.dish, visit.venueName, ...visit.tags].some((value) => normalizeSearchText(value).includes(query)));
 }
 
+export function diaryDishes(review: string) {
+  return [...review.matchAll(/^Dish:[ \t]*(.+)$/gim)].map((match) => match[1]!.trim()).filter(Boolean);
+}
+
 /** Only explicit dish lines and hashtags in an owner's existing private review are indexed. */
 export function searchDiary<T extends Visit & { review: string }>(visits: readonly T[], search: string) {
   if (!search.trim()) return visits;
   const matches = findDishes(visits.map((visit) => ({
     id: visit.id, venueId: visit.venueId, venueName: visit.venueName, visitedOn: visit.visitedOn,
-    dish: [...visit.review.matchAll(/^Dish:\s*(.+)$/gim)].map((match) => match[1]).join(" "),
+    dish: diaryDishes(visit.review).join(" "),
     tags: visit.review.match(/#[\p{L}\p{N}_-]+/gu) ?? [],
   })), search);
   const ids = new Set(matches.map((visit) => visit.id));

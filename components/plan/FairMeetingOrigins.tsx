@@ -48,10 +48,26 @@ function JourneyComparison({ stops, origins, venues, needs, retryPrefs, retryVen
   const routes = answer?.origins === origins ? answer.routes : null;
   const checking = answer?.origins === origins && !answer.routes;
   const running = useRef<AbortController | null>(null);
-  useEffect(() => () => {
-    running.current?.abort();
-    running.current = null;
+  useEffect(() => {
+    const cancel = () => {
+      running.current?.abort();
+      running.current = null;
+    };
+    const expire = () => { cancel(); setAnswer(undefined); };
+    const onVisibility = () => { if (document.hidden) expire(); };
+    window.addEventListener("pagehide", expire);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancel();
+      window.removeEventListener("pagehide", expire);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [origins]);
+  useEffect(() => {
+    if (!routes) return;
+    const timer = window.setTimeout(() => setAnswer(undefined), 3 * 60_000);
+    return () => window.clearTimeout(timer);
+  }, [routes]);
 
   async function checkRoutes() {
     if (running.current) return;
@@ -92,8 +108,8 @@ function JourneyComparison({ stops, origins, venues, needs, retryPrefs, retryVen
 }
 
 export default function FairMeetingOrigins(props: Props) {
-  const { accountRevision } = useAuth();
-  return <Comparison key={accountRevision} {...props} />;
+  const { user, accountRevision } = useAuth();
+  return <Comparison key={`${user?.id}:${accountRevision}`} {...props} />;
 }
 
 function Comparison({ stops, needs, retryPrefs }: Props) {

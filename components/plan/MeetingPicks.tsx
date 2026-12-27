@@ -17,6 +17,7 @@ import { buildPalTaste } from "@/lib/palTaste";
 import { buildPalTasteFit, tasteFitScore, type PalTasteFit } from "@/lib/palTasteFit";
 import { palTasteAllowed, type PubPal } from "@/lib/pubPal";
 import { fetchSavedForHandle } from "@/lib/savedPubs";
+import { useLiveClock } from "@/lib/useLiveClock";
 import { isKnownStepFree } from "@/lib/venueAccessibility";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -56,11 +57,19 @@ function useMeetingTaste(enabled: boolean) {
     if (!enabled || !id || !handle) return;
     const controller = new AbortController();
     const check = () => setAttempt((n) => n + 1);
+    const resume = () => { if (!document.hidden) check(); };
     window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
     void readTaste(id, handle, AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]))
       .catch((): Taste => ({ kind: "unavailable" }))
       .then((taste) => { if (!controller.signal.aborted) setAnswer({ key, taste }); });
-    return () => { controller.abort(); window.removeEventListener("focus", check); };
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+    };
   }, [enabled, handle, id, key]);
   return { available: !!id && !!handle, taste: enabled && answer?.key === key ? answer.taste : null, retry: () => setAttempt((n) => n + 1) };
 }
@@ -132,16 +141,18 @@ export default function MeetingPicks({ candidates, needs, count, retryPrefs, nea
   nearby?: boolean;
   candidates: MeetingCandidate[]; needs: Needs | null; count: number; retryPrefs: () => void;
 }) {
+  const { user, accountRevision } = useAuth();
+  const account = `${user?.id}:${accountRevision}`;
+  return <AccountPicks key={account} candidates={candidates} needs={needs} count={count} retryPrefs={retryPrefs} nearby={nearby} />;
+}
+
+function AccountPicks({ candidates, needs, count, retryPrefs, nearby }: Parameters<typeof MeetingPicks>[0]) {
   const [enabled, setEnabled] = useState(false);
   const { available, taste, retry } = useMeetingTaste(enabled);
   const [budget, setBudget] = useState("");
   const [people, setPeople] = useState("");
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const refresh = () => setNow(Date.now());
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, []);
+  const [initial] = useState(() => Date.now());
+  const now = useLiveClock(60_000)?.getTime() ?? initial;
   const fit = taste?.kind === "read" ? taste.fit : null;
   const facts = needs ? candidates.map((row) => candidateFacts(row, needs, fit, now, budget, people)) : [];
   const choices = needs ? meetingChoices(facts, needs, fit ? { kind: "read", venueIds: fit.visited } : { kind: "off" }, count) : [];

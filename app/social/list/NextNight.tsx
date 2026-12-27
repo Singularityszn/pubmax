@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useOutListings } from "@/components/out/useOutListings";
 import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
@@ -9,14 +10,17 @@ import { activeCheckIns, type CheckIn } from "@/lib/checkIn";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { tryGetNightArea } from "@/lib/nightAreas";
+import { cleanNightProfileInput, DEFAULT_NIGHT_PROFILE_INPUT, nightProfileInput } from "@/lib/nightProfile";
 import { PRESENCE_TTL_MS } from "@/lib/nightWindows";
 import { outListingsHealth } from "@/lib/out/outStatus";
 import { filterOutListings, type OutDayWindow } from "@/lib/outListings";
 import { nightSuggestion } from "@/lib/outingPlaces";
 import { normalizeHandle } from "@/lib/profileHandle";
+import { discardBody } from "@/lib/responseBody";
+import { useSavedNightProfile } from "@/lib/useSavedNightProfile";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { dedupeRows, filterNotPast, isValidWhatsOnRow, normaliseEventTitle } from "@/lib/whatsOn";
+import { dedupeKey, dedupeRows, filterNotPast, isValidWhatsOnRow, normaliseEventTitle } from "@/lib/whatsOn";
 
 type Mute = { muted: ReadonlySet<string>; mute: (id: string) => void };
 const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" });
@@ -45,7 +49,7 @@ function ConfirmedDate({ day, saved, muted, mute, listings }: DateProps & { list
   const rows = dedupeRows(listings.filter((row) => isValidWhatsOnRow(row, now)));
   const events = filterNotPast(filterOutListings(rows, day, now), now)
     .flatMap((row) => row.venueId && row.startsAt ? [{
-      id: row.id, venueId: row.venueId, host: row.venueId, startsAt: Date.parse(row.startsAt),
+      id: dedupeKey(row), venueId: row.venueId, host: row.venueId, startsAt: Date.parse(row.startsAt),
       confirmed: row.confidence === "confirmed", visible: true, row,
     }] : []);
   const choice = nightSuggestion(events, { enabled: true, saved, muted, seen }, now);
@@ -82,7 +86,7 @@ function FriendsOut({ handle, muted, mute, retry }: Mute & { handle: string; ret
 function LiveFriends({ rows, handle, muted, mute }: Mute & { rows: CheckIn[]; handle: string }) {
   const [now, setNow] = useState(() => Date.now());
   const live = activeCheckIns(rows.filter((row) => row && typeof row.handle === "string" && normalizeHandle(row.handle)
-    && normalizeHandle(row.handle) !== handle && !muted.has(row.handle)), now);
+    && Date.parse(row.createdAt) <= now && normalizeHandle(row.handle) !== handle && !muted.has(normalizeHandle(row.handle))), now);
   const expiry = Math.min(...live.map((row) => Math.min(Date.parse(row.expiresAt), Date.parse(row.createdAt) + PRESENCE_TTL_MS)));
   useExpiry(expiry, setNow);
   if (!live.length) return <p role="status">No new check-ins from friends.</p>;
@@ -94,32 +98,94 @@ function LiveFriends({ rows, handle, muted, mute }: Mute & { rows: CheckIn[]; ha
   </RowList>;
 }
 
-export default function NextNight({ handle, saved }: { handle: string; saved: Set<string> }) {
+type Props = { handle: string; saved: Set<string> };
+const PLACE = "place:";
+
+export default function NextNight(props: Props) {
+  const { user, accountRevision } = useAuth();
+  if (!user) return null;
+  const account = `${user.id}:${accountRevision}`;
+  return <AccountUpdates key={account} account={account} {...props} />;
+}
+
+function AccountUpdates({ account, handle, saved }: Props & { account: string }) {
   const social = useSocialFriendsLaunch();
   const [dates, setDates] = useState(false);
   const [friends, setFriends] = useState(false);
   const [city, setCity] = useState<CityId>(cityIdFromVenueId([...saved][0] ?? "") ?? "london");
   const [day, setDay] = useState<OutDayWindow>("tonight");
-  const [muted, setMuted] = useState<Set<string>>(new Set());
+  const [quietFriends, setQuietFriends] = useState<Set<string>>(new Set());
   const [revision, setRevision] = useState(0);
   const refresh = () => setRevision((n) => n + 1);
-  const active = dates || friends;
+  const active = dates || (social && friends);
+  const { profile, status } = useSavedNightProfile(active ? `${account}:${revision}` : null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const write = useRef<AbortController | null>(null);
+  useEffect(() => () => write.current?.abort(), []);
   useEffect(() => {
     if (!active) return;
+    const resume = () => { if (!document.hidden) refresh(); };
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [active]);
-  const choices = { muted, mute: (id: string) => setMuted(new Set(muted).add(id)) };
+  const prefs = profile?.briefingPreferences ?? DEFAULT_NIGHT_PROFILE_INPUT.briefingPreferences;
+  const places = new Set(prefs.mutedTopics.filter((topic) => topic.startsWith(PLACE)).map((topic) => topic.slice(PLACE.length)));
+  async function saveMutes(id?: string) {
+    if (write.current || status !== "ready") return;
+    if (!id) setQuietFriends(new Set());
+    if (!id && !places.size) return;
+    const mutedTopics = id ? [...prefs.mutedTopics, PLACE + id] : prefs.mutedTopics.filter((topic) => !topic.startsWith(PLACE));
+    const input = cleanNightProfileInput({
+      ...(profile ? nightProfileInput(profile) : DEFAULT_NIGHT_PROFILE_INPUT),
+      briefingPreferences: { ...prefs, mutedTopics },
+    });
+    if (!input || mutedTopics.some((topic, i) => input.briefingPreferences.mutedTopics[i] !== topic)) {
+      setMessage("This place did not fit in your Night Profile. Your saved mutes are unchanged.");
+      return;
+    }
+    const controller = new AbortController();
+    write.current = controller;
+    setSaving(true);
+    setMessage("");
+    try {
+      const result = await authedActionFetch("/api/me/night-profile", {
+        method: "PUT", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]),
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ profile: input, expectedUpdatedAt: profile?.updatedAt ?? null }),
+      }, { requiresIdentity: true });
+      discardBody(result);
+      if (result.status === 409) setMessage("Your settings changed on another device. Check the latest mutes and try again.");
+      else if (!result.ok) throw new Error();
+    } catch {
+      if (!controller.signal.aborted) setMessage("We couldn’t confirm your mutes. Check them and try again.");
+    } finally {
+      write.current = null;
+      if (!controller.signal.aborted) { setSaving(false); refresh(); }
+    }
+  }
+  const ready = status === "ready" && !saving && !prefs.muteAll;
   return <details className="myPlacesSection" onToggle={(event) => {
     if (!event.currentTarget.open) { setFriends(false); setDates(false); }
   }}>
     <summary>Your next night</summary>
-    <p className="myListNote">Choose what to see here. Mutes last until you leave. Nothing is sent or shared.</p>
+    <p className="myListNote">Place mutes save to your Night Profile. Friend mutes last for this visit. No messages are sent.</p>
     <div className="myPlacesLinks">
       <label><input type="checkbox" checked={dates} onChange={(e) => setDates(e.target.checked)} /> Saved places</label>
       {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Friends out tonight</label>}
     </div>
-    {dates && (saved.size ? <>
+    {status === "loading" && <p role="status">Checking your mutes.</p>}
+    {status === "unavailable" && <ReadUnavailable subject="your mutes" onRetry={refresh} />}
+    {saving && <p role="status">Saving your mutes.</p>}
+    {active && message && <p role="status">{message}</p>}
+    {active && prefs.muteAll && <p role="status">Updates are muted in your Night Profile.</p>}
+    {ready && dates && (saved.size ? <>
       <div className="myPlacesLinks">
         <select aria-label="Event city" value={city} onChange={(e) => setCity(e.target.value as CityId)}>
           {listEnabledCities().map((item) => <option key={item.id} value={item.id}>{item.displayName}</option>)}
@@ -128,10 +194,12 @@ export default function NextNight({ handle, saved }: { handle: string; saved: Se
           <option value="tonight">Tonight</option><option value="tomorrow">Tomorrow</option><option value="weekend">Weekend</option>
         </select>
       </div>
-      <SavedDate key={`${city}:${day}:${revision}`} city={city} day={day} saved={saved} {...choices} />
+      <SavedDate key={`${city}:${day}:${revision}`} city={city} day={day} saved={saved} muted={places} mute={saveMutes} />
     </> : <p>Save a place to check its dates.</p>)}
-    {social && friends && <FriendsOut key={revision} handle={handle} {...choices} retry={refresh} />}
-    {active && <Button variant="ghost" onClick={refresh}>Refresh updates</Button>}
-    {muted.size > 0 && <Button variant="ghost" onClick={() => setMuted(new Set())}>Clear mutes</Button>}
+    {ready && social && friends && <FriendsOut key={revision} handle={handle} muted={quietFriends}
+      mute={(name) => setQuietFriends(new Set(quietFriends).add(normalizeHandle(name)))} retry={refresh} />}
+    {active && !saving && <Button variant="ghost" onClick={refresh}>Refresh updates</Button>}
+    {ready && (places.size > 0 || quietFriends.size > 0) &&
+      <Button variant="ghost" onClick={() => void saveMutes()}>Clear mutes</Button>}
   </details>;
 }

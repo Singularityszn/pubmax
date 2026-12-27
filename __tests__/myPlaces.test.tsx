@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import MyListClient from "@/app/social/list/MyListClient";
+import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
 
 const state = vi.hoisted(() => ({ user: "alice", read: vi.fn(), push: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
@@ -29,7 +30,8 @@ it("folds two saves, a ranking and two diary visits into one place and forgets i
     if (url.includes("rankings")) return Response.json({ entries: alice ? [{ ...a, place: 1, band: "loved", score: 9 }] : [] });
     if (url.includes("wanted")) return Response.json({ status: "ready", wanteds: alice ? [{ ...a, id: "w", status: "open" }] : [] });
     return Response.json({ status: "ready", entries: alice ? ["01", "02"].map((id) => ({
-      ...a, ownerUserId: "alice", visitedOn: "2026-01-" + id, id, review: "Private tasting note",
+      ...a, ownerUserId: "alice", visitedOn: "2026-01-" + id, id,
+      review: "Private tasting note\nDish: " + (id === "01" ? "Pie #lunch" : "Soup"),
     })) : [] });
   });
   const node = document.body.appendChild(document.createElement("div"));
@@ -39,9 +41,18 @@ it("folds two saves, a ranking and two diary visits into one place and forgets i
   expect(node.textContent).toContain("2 visits");
   expect(node.textContent).toContain("Rank 1");
   expect(node.textContent).not.toContain("Private tasting note");
+  const search = node.querySelector<HTMLInputElement>('input[placeholder="Find a place, dish or tag"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "#lunch");
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(node.querySelector('[aria-label="All places"]')?.textContent).toContain("Pie");
+  expect(node.querySelector('[aria-label="All places"]')?.textContent).not.toContain("Soup");
+  expect(node.textContent).not.toContain("Private tasting note");
   state.user = "bob";
   await act(async () => root.render(<MyListClient tab="all" />));
   expect(node.textContent).not.toContain("The Lamb");
+  expect(node.textContent).not.toContain("Pie");
   await act(async () => root.unmount());
 });
 
@@ -82,6 +93,13 @@ it("applies the same area, access and budget choices with Pal off, empty and on"
     expect(pubs()).toEqual(["The Oak"]);
     await toggle("Under £6");
     expect(pubs()).toEqual([]);
+    if (mode === "on") {
+      state.read.mockClear();
+      state.user = "bob";
+      await act(async () => root.render(<NearbyPubs key={mode} />));
+      expect(state.read).not.toHaveBeenCalled();
+      expect([...node.querySelectorAll("label")].find((l) => l.textContent?.includes("Use my Pal taste"))!.querySelector("input")!.checked).toBe(false);
+    }
   }
   venues.splice(0, venues.length, { id: "venue-mcr-a", name: "Northern Tap", lat: 53.481, lng: -2.241 });
   const select = node.querySelector("select")!;
@@ -92,6 +110,7 @@ it("applies the same area, access and budget choices with Pal off, empty and on"
 });
 
 it("only shows current opt-in updates, refreshes removed friends and moved dates, and honours mutes", async () => {
+  state.user = "alice";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-07T17:00:00Z"));
@@ -104,7 +123,22 @@ it("only shows current opt-in updates, refreshes removed friends and moved dates
   };
   let events = [event, { ...event, id: "b", sourceId: "event-b", title: "Unconfirmed", confidence: "listed" }];
   let checkIns = [{ handle: "bob", createdAt: "2026-11-07T16:50:00Z", expiresAt: "2026-11-07T19:00:00Z" }];
-  const read = async (url: string) => Response.json(url.startsWith("/api/out?") ? { status: "ready", events } : { checkIns });
+  let profile = { ...DEFAULT_NIGHT_PROFILE_INPUT,
+    briefingPreferences: { ...DEFAULT_NIGHT_PROFILE_INPUT.briefingPreferences, mutedTopics: ["music"] },
+    createdAt: event.observedAt, updatedAt: event.observedAt,
+  };
+  let conflict = false;
+  const read = async (url: string, init?: RequestInit) => {
+    if (url === "/api/me/night-profile") {
+      if (init?.method === "PUT") {
+        const update = JSON.parse(String(init.body));
+        if (conflict || update.expectedUpdatedAt !== profile.updatedAt) return new Response(null, { status: 409 });
+        profile = { ...profile, ...update.profile, updatedAt: new Date().toISOString() };
+      }
+      return Response.json({ profile });
+    }
+    return Response.json(url.startsWith("/api/out?") ? { status: "ready", events } : { checkIns });
+  };
   state.read.mockClear().mockImplementation(read);
   vi.stubGlobal("fetch", vi.fn(read));
   await act(async () => root.render(<NextNight saved={new Set(["venue-a"])} handle="alice" />));
@@ -122,13 +156,35 @@ it("only shows current opt-in updates, refreshes removed friends and moved dates
   events = [event];
   await press("Refresh updates");
   await press("Mute this place");
+  expect(profile.briefingPreferences.mutedTopics).toEqual(["music", "place:venue-a"]);
+  await act(async () => root.render(null));
+  await act(async () => root.render(<NextNight saved={new Set(["venue-a"])} handle="alice" />));
+  await act(async () => { node.querySelector("summary")!.click(); node.querySelector("input")!.click(); });
+  expect(node.textContent).not.toContain("Live music");
   await press("Refresh updates");
   expect(node.textContent).not.toContain("Live music");
+  conflict = true;
   await press("Clear mutes");
+  expect(node.textContent).not.toContain("Live music");
+  expect(node.textContent).toContain("another device");
+  conflict = false;
+  await press("Clear mutes");
+  expect(profile.briefingPreferences.mutedTopics).toEqual(["music"]);
+  expect(node.textContent).toContain("Live music");
+  profile.briefingPreferences.muteAll = true;
+  await press("Refresh updates");
+  expect(node.textContent).not.toContain("Live music");
+  profile.briefingPreferences.muteAll = false;
+  await press("Refresh updates");
   expect(node.textContent).toContain("Live music");
   events = [];
-  await press("Refresh updates");
+  await act(async () => { window.dispatchEvent(new Event("pageshow")); });
   expect(node.textContent).not.toContain("Live music");
+  state.user = "bob";
+  state.read.mockClear();
+  await act(async () => root.render(<NextNight saved={new Set(["venue-a"])} handle="bob" />));
+  expect(node.querySelector<HTMLInputElement>("input")!.checked).toBe(false);
+  expect(state.read).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
 
