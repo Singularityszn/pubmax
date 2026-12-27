@@ -1,7 +1,11 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
+import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
+import { canRunHostedOutings } from "@/lib/hostedAvailability.server";
+import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
+import { clientIp, hashIp, isSupabaseConfigured } from "@/lib/supabase";
 import { readVibesNights } from "@/lib/vibesNights.server";
 
 assertServerEnv();
@@ -9,6 +13,9 @@ assertServerEnv();
 export const runtime = "nodejs";
 
 export async function GET(request: Request): Promise<Response> {
+  const search = new URL(request.url).searchParams;
+  const club = search.get("calendar");
+  if (club !== null) return (await import("@/lib/hostedOutingsHttp.server")).publicHostFeed(club, search.get("subscription"));
   const userId = await callerUserId(request);
   if (!userId) return publicApiError("Sign in to see your nights.", "UNAUTHENTICATED", 401);
   try {
@@ -17,4 +24,22 @@ export async function GET(request: Request): Promise<Response> {
   } catch {
     return publicApiError("Could not read your nights.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
+}
+
+export async function POST(request: Request) {
+  if (!canRunHostedOutings()) {
+    return publicApiError("This invitation is unavailable. Ask the host for a new link.", "NOT_FOUND", 404);
+  }
+  if (isCrossSiteRequest(request) || !request.headers.get("content-type")?.startsWith("application/json")) {
+    return publicApiError("Request origin is not allowed.", "FORBIDDEN", 403);
+  }
+  try {
+    const key = "hosted-night:" + hashIp(clientIp(request));
+    if (await isLimited(key, key, 120, 60_000, { failClosed: isSupabaseConfigured() })) {
+      return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+    }
+  } catch {
+    return publicApiError("Could not load this night. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
+  }
+  return (await import("@/lib/hostedOutingsHttp.server")).hostedRequest(request);
 }

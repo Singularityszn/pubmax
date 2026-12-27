@@ -32,6 +32,7 @@ import {
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
 import { londonDayKey } from "@/lib/londonHour";
+import { keepsArea } from "@/lib/tableHolds";
 import {
   admin,
   createDualBackendStore,
@@ -39,6 +40,7 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
+import { venueAreasStore } from "@/lib/venueAreasStore";
 
 const TABLE = "table_requests";
 const STORE_TAG = "table-requests";
@@ -62,6 +64,11 @@ export type TableRequestsStore = {
   discard(id: string): Promise<boolean>;
   /** Record a pub's answer to a request it was sent. Null when the pub, the state or the day refuses it. THROWS on a hard failure. */
   answer(id: string, venueId: string, from: TableRequestOutcome | null, to: TableRequestOutcome, now?: number): Promise<TableRequest | null>;
+  /**
+   * Keep one of the pub's areas for a request it said yes to, or let it go with null. Null when the pub, the
+   * answer, the area or the area the tapper saw refuses it. THROWS on a hard failure.
+   */
+  hold(id: string, venueId: string, from: string | null, areaId: string | null): Promise<TableRequest | null>;
   /** Emailed requests for one pub under any of its ids, newest first. Fail-soft (degraded, []). */
   listEmailedForVenue(venueId: string): Promise<TableRequestsRead>;
   /** The requester's own stored requests, newest first (the account export). Fail-soft (degraded, []). */
@@ -88,6 +95,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       ...fields,
       id,
       outcome: null,
+      areaId: null,
       delivery: initial,
       revision: 0,
       createdAt: new Date(now).toISOString(),
@@ -122,6 +130,16 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
     if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
     const updated = { ...held, outcome: to };
+    byId.set(id, updated);
+    return { ...updated };
+  },
+
+  async hold(id, venueId, from, areaId) {
+    const held = byId.get(id);
+    if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || (held.areaId ?? null) !== from || areaId === from) return null;
+    if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
+    if (areaId !== null && !(await venueAreasStore().list(venueId)).areas.some((area) => area.id === areaId)) return null;
+    const updated = { ...held, areaId };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -204,6 +222,8 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     contactKind,
     contactValue,
     outcome: readOutcome(row.outcome),
+    // The column arrives with 0339. A row read before then has none.
+    ...("area_id" in row ? { areaId: readText(row.area_id) } : {}),
     createdAt,
     revision: revision as number,
     ...(delivery === "emailed" ? { delivery, deliveredAt: deliveredAt! } : { delivery, deliveredAt: null }),
@@ -320,6 +340,22 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
           p_venue_ids: await storedVenueIds(venueId),
           p_from: from,
           p_to: to,
+        });
+        if (error) throw new Error(error.message);
+        return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
+      },
+    });
+  },
+
+  async hold(id, venueId, from, areaId) {
+    return guard({
+      context: "hold",
+      run: async () => {
+        const { data, error } = await admin().rpc("hold_table_request", {
+          p_id: id,
+          p_venue_ids: await storedVenueIds(venueId),
+          p_from: from,
+          p_area_id: areaId,
         });
         if (error) throw new Error(error.message);
         return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;

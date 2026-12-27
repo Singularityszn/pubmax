@@ -5,7 +5,8 @@ import { verifyCallerAuth } from "@/lib/authServer";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
 import { listingOccurrenceSchema, listingRsvpStatusSchema } from "@/lib/listingRsvp";
-import { readListingRsvps, setListingRsvp } from "@/lib/listingRsvpStore";
+import { readListingNight } from "@/lib/listingNight.server";
+import { canAnswerListing, readListingRsvps, setListingRsvp } from "@/lib/listingRsvpStore";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
@@ -30,7 +31,16 @@ async function handle(request: Request, write: boolean): Promise<Response> {
       const summary = await setListingRsvp(userId, parsed.data.occurrence, parsed.data.status);
       return summary ? jsonNoStore({ summary }) : publicApiError("This listing is no longer available.", "NOT_FOUND", 404);
     }
-    const raw = new URL(request.url).searchParams.get("occurrences") ?? "";
+    const query = new URL(request.url).searchParams;
+    if (query.has("night")) {
+      const value = query.get("night") ?? "";
+      if (value.length > 4096) return publicApiError("Choose one listing.", "INVALID_REQUEST", 400);
+      const parsed = listingOccurrenceSchema.safeParse(JSON.parse(value));
+      if (!parsed.success) return publicApiError("Choose one listing.", "INVALID_REQUEST", 400);
+      if (!await canAnswerListing(parsed.data)) return publicApiError("This listing is no longer available.", "NOT_FOUND", 404);
+      return jsonNoStore(await readListingNight(request, userId, parsed.data), { headers: { "Cache-Control": "private, no-store" } });
+    }
+    const raw = query.get("occurrences") ?? "";
     if (raw.length > 16000) return publicApiError("Too many listings.", "INVALID_REQUEST", 400);
     const parsed = occurrencesSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) return publicApiError("Choose up to 30 listings.", "INVALID_REQUEST", 400);

@@ -26,6 +26,7 @@ import {
   joinMemoryPlanInviteRsvpMember,
   memoryPlanCrewUserIds,
   memoryPlanHostUserId,
+  memoryPlanCancelled,
   planAccountMemberToken,
   planIdempotencyDigest,
   planIdempotentUuid,
@@ -174,7 +175,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
       ...(userId ? { p_user_id: userId } : {}),
     });
     if (error) {
-      if (isForeignKeyViolation(error)) throw new UnknownPlanError(planId);
+      if (isForeignKeyViolation(error) || error.code === "PM338") throw new UnknownPlanError(planId);
       throw new Error(error.message);
     }
     const result = data && typeof data === "object" ? data as Record<string, unknown> : {};
@@ -257,6 +258,7 @@ const inviteRsvpMemory = inviteRsvpMemoryGlobal.__pubmaxPlanInviteRsvpMemory ??=
 };
 inviteRsvpMemory.rsvps ??= new Map();
 const memoryRsvps = inviteRsvpMemory.rsvps;
+export const hasMemoryInviteReplies = (id: string) => !!memoryRsvps.get(id)?.size;
 
 type MemoryRsvpRow = { id: string; displayName: string; status: RsvpStatus; createdAt: string; memberId?: string };
 type MemoryRsvpJoin = Extract<Awaited<ReturnType<typeof joinMemoryPlanInviteRsvpMember>>, { ok: true }>;
@@ -305,6 +307,7 @@ function memoryRsvpMembership(
 const memoryRsvpStore: PlanInviteRsvpStore = {
   async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
+    if (memoryPlanCancelled(planId)) throw new UnknownPlanError(planId);
     if (userId && memoryPlanHostUserId(planId) === userId) throw new PlanHostCannotRsvpError(planId);
     const byPlan = memoryRsvps.get(planId) ?? new Map();
     memoryRsvps.set(planId, byPlan);

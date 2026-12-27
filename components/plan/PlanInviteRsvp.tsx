@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
+import { nextNightAtPubHref } from "@/lib/nextNightAtPub";
 import { haptic } from "@/lib/nativeHaptics";
 import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
@@ -314,12 +315,14 @@ async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInv
 }
 
 export default function PlanInviteRsvp({
+  voting,
   token,
   planId,
   title,
   hostHandle,
   initialRsvp,
   anchorVenueId,
+  nextPub,
   onSaved,
   actions,
   pubs,
@@ -329,8 +332,10 @@ export default function PlanInviteRsvp({
   planId: string;
   title: string;
   hostHandle: string;
+  voting?: boolean | "loading";
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
+  nextPub?: { venueId: string; venueName: string };
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
@@ -399,6 +404,7 @@ export default function PlanInviteRsvp({
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
+  const nextNight = coming && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
 
   // The reply form leaves the page once it is sent, so focus goes to the answer.
   useEffect(() => {
@@ -547,12 +553,17 @@ export default function PlanInviteRsvp({
     if (replayMissing) dropPendingReplyFromAddress();
   }, [replayMissing]);
   useEffect(() => {
-    if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
+    if (!accountReady || pendingReplyHandled.current || !replayTapped || voting === "loading") return;
+    if (voting) {
+      pendingReplyHandled.current = true;
+      dropPendingReplyFromAddress();
+      return;
+    }
     const replay = captureInviteAccount(() => viewerId.current);
     if (!replay.same()) return;
     pendingReplyHandled.current = true;
     void submitRsvpRef.current(replayTapped, replay);
-  }, [accountReady, replayTapped]);
+  }, [accountReady, replayTapped, voting]);
 
   const openAccountDoor = useCallback(() => {
     let back = `/invite/${encodeURIComponent(token)}`;
@@ -626,8 +637,8 @@ export default function PlanInviteRsvp({
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
-      {coming ? actions : null}
-      {answered || isHost ? null : (
+      {coming && !voting ? actions : null}
+      {voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}
           guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor } : null}
@@ -662,8 +673,17 @@ export default function PlanInviteRsvp({
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
       ) : null}
-      {isGuest && coming ? (
-        <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+      {coming && (isGuest || nextNight) ? (
+        <div className="invite__actions">
+          {isGuest ? (
+            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+          ) : null}
+          {nextNight && nextPub ? (
+            <Link<string> className="inviteRsvp__textButton" prefetch={false} href={nextNight}>
+              Plan another night at {nextPub.venueName}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {offerAccount && isGuest && coming ? (
         <KeepNightSheet title={title} reply={replyHeading(answered)} onAccount={openAccountDoor} onClose={keepAsGuest} />

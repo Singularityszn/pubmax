@@ -35,6 +35,8 @@ import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
+import { venueAreaPermissionCases } from "./helpers/venueAreaPermissionCases";
+import { accountOutingPermissionCases } from "./helpers/accountOutingPermissionCases";
 import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
@@ -631,6 +633,8 @@ function planStopOrder(): string {
 
 listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
 addLinkInvitePermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
+venueAreaPermissionCases({ actors: ACTORS, truth, attemptAsRole, request, reloadSchema: () => requireSession().reloadPostgrestSchema() });
+accountOutingPermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
 
 describe("private Plan: read", () => {
   it("anonymous, user B, and a bare Supabase bearer all get the preview and never the route", async () => {
@@ -818,6 +822,100 @@ describe("private Plan: write", () => {
       truth(`select count(*) from public.plan_crew_members where plan_id = '${PLAN_ID}' and name = 'Intruder'`),
     ).toBe("0");
   });
+});
+
+it("only the host can cancel an unchanged repeat before guests reply", async () => {
+  const { PATCH } = await import("@/app/api/plans/[id]/route");
+  const id = "33333333-3333-4333-8333-333800000008";
+  const seat = "matrix-repeat-cancel-seat";
+  const token = "b".repeat(32);
+  const startTime = new Date(Date.now() + 3 * 86400000).toISOString();
+  const draft = { title: "The Lamb", startTime, venueIds: ["venue-a", "venue-b"], inviteToken: token };
+  const cancel = (edits = {}, readAs = ALICE) => PATCH(request(`/api/plans/${id}`, {
+    bearer: seat, readAs, body: { cancelRepeat: { ...draft, ...edits } },
+  }), context({ id }));
+  truth(`
+    insert into public.plans (id,title,start_time,status,owner_user_id,invite_token)
+      values ('${id}','The Lamb','${startTime}','ready','${ALICE}','${token}');
+    insert into public.plan_stops(plan_id,venue_id,venue_name,position) values
+      ('${id}','venue-a','The Lamb',0), ('${id}','venue-b','The Bell',1);
+    insert into public.plan_crew_members(plan_id,name,token_hash,user_id)
+      values ('${id}','Alice','${hashPlanMemberToken(seat)}','${ALICE}');
+  `);
+  try {
+    expect((await cancel({}, BOB)).ok).toBe(false);
+    for (const changed of [{ venueIds: ["venue-b", "venue-a"] }, { title: "Renamed" },
+      { startTime: new Date(Date.now() + 86400000).toISOString() }, { inviteToken: "c".repeat(32) }]) {
+      expect((await cancel(changed)).status).toBe(409);
+    }
+    truth(`insert into public.plan_invite_rsvps(plan_id,submitter_hash,display_name,status)
+      values ('${id}',repeat('a',64),'Sam','maybe')`);
+    expect((await cancel()).status).toBe(409);
+    expect(truth(`select status from public.plans where id='${id}'`)).toBe("ready");
+    truth(`delete from public.plan_invite_rsvps where plan_id='${id}'`);
+    expect((await cancel()).status).toBe(200);
+    expect(truth(`select status from public.plans where id='${id}'`)).toBe("abandoned");
+    const { POST } = await import("@/app/api/invite/[token]/rsvp/route");
+    for (const status of ["going", "maybe"]) {
+      const response = await POST(request(`/api/invite/${token}/rsvp`, {
+        bearer: BEARER_BOB, body: { status },
+      }), context({ token }));
+      expect(response.status, await response.clone().text()).toBe(404);
+    }
+    expect(truth(`select count(*) from public.plan_crew_members where plan_id='${id}'`)).toBe("1");
+    expect(truth(`select count(*) from public.plan_invite_rsvps where plan_id='${id}'`)).toBe("0");
+  } finally {
+    truth(`delete from public.plans where id='${id}'`);
+  }
+});
+
+it("Plan time votes belong to one signed-in invite holder and never grant attendance", async () => {
+  const { GET, POST } = await import("@/app/api/plans/[id]/shortlist/route");
+  const id = "33333333-3333-4333-8333-333800000007";
+  const seat = "matrix-time-vote-seat";
+  const token = "e".repeat(32);
+  const path = `/api/plans/${id}/shortlist?times=1`;
+  const ctx = context({ id });
+  truth(`
+    insert into public.plans (id,title,start_time,status,owner_user_id,invite_token)
+      values ('${id}','The Lamb',now()+interval '3 days','ready','${ALICE}','${token}');
+    insert into public.plan_stops(plan_id,venue_id,venue_name,position) values ('${id}','venue-1yd70c7','The Lamb',0);
+    insert into public.plan_crew_members(plan_id,name,token_hash,user_id)
+      values ('${id}','Alice','${hashPlanMemberToken(seat)}','${ALICE}');
+  `);
+  try {
+    const headers = { "x-plan-invite": token };
+    const host = (body: Record<string, unknown>) => POST(request(path, { bearer: seat, readAs: ALICE, body }), ctx);
+    const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0,10);
+    const opened = await host({ starts: [date + "T19:00", date + "T20:00"] });
+    expect(opened.status, await opened.clone().text()).toBe(200);
+    const choice = (await opened.json()).poll.options[1].label;
+    const body = { vote: 1, choice };
+    expect((await POST(request(path, { headers, body }), ctx)).status).toBe(401);
+    const vote = await POST(request(path, { bearer: BEARER_BOB, headers, body }), ctx);
+    expect(await vote.json()).toMatchObject({ poll: { viewerOptionIndex: 1, totalVotes: 1 } });
+    for (const bearer of [undefined, BEARER_ALICE, BEARER_BOB]) {
+      const view = await GET(request(path, { headers, bearer }), ctx);
+      const reply = await view.json();
+      expect(reply.poll.viewerOptionIndex).toBe(bearer === BEARER_BOB ? 1 : null);
+      expect(JSON.stringify(reply)).not.toContain(BOB);
+    }
+    for (const user of [null, ALICE, BOB]) {
+      const role = user ? "authenticated" : "anon";
+      for (const statement of [
+        "select count(*) from pubmax_private.plan_time_ballots", "select count(*) from pubmax_private.plan_time_polls",
+        "select public.plan_time_vote_atomic(null,null,null,null,null,'read',null,null,null)",
+        "select public.cancel_repeat_plan(null,null,null,null,null,null,null)",
+      ]) {
+        expect(attemptAsRole(role, user, statement).err).toMatch(/permission denied/i);
+      }
+    }
+    expect((await host({ confirm: 1, choice })).status).toBe(200);
+    expect(truth(`select count(*) from public.plan_crew_members where plan_id='${id}'`)).toBe("1");
+    expect(truth(`select count(*) from pubmax_private.plan_time_ballots where plan_id='${id}'`)).toBe("0");
+  } finally {
+    truth(`delete from public.plans where id='${id}'`);
+  }
 });
 
 describe("invite capability", () => {

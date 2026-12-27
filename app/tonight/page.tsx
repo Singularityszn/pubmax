@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import { parseCityId } from "@/lib/cities";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
@@ -10,6 +11,8 @@ import { WHATS_ON_LIVE_RENDER_DEADLINE_MS } from "@/lib/whatsOnStore";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
+import { canRunHostedOutings } from "@/lib/hostedAvailability.server";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export const metadata: Metadata = {
   title: "Vibes",
@@ -24,7 +27,23 @@ export const runtime = "nodejs";
 
 export default async function TonightPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await props?.searchParams;
+  const hostEnabled = canRunHostedOutings();
+  if (hostEnabled && typeof search?.gather === "string") {
+    const { default: HostedNights } = await import("./HostedNights");
+    return <HostedNights key={JSON.stringify([search.gather, search.club, search.registration])}
+      id={search.gather} club={typeof search.club === "string" ? search.club : undefined}
+      embedded={search.registration === "1"} account={isSupabaseConfigured()} />;
+  }
   const now = new Date().getTime();
+  if (search?.import === "1") {
+    const [{ default: ListingImport }, { publicVibesDates }] = await Promise.all([
+      import("./listing/[listingId]/ListingImport"), import("@/lib/publicVibesDates.server"),
+    ]);
+    return <main id="main" className="listingPage">
+      <ListingImport dates={await publicVibesDates(now)} />
+      <Link href="/tonight" prefetch={false}>Back to Vibes</Link>
+    </main>;
+  }
   // The browser asks /api/out after load, so a listing that only the live call
   // holds still arrives.
   const liveDeadline = {
@@ -40,5 +59,5 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   return <TonightClient place={place}
     city={typeof search?.city === "string" ? parseCityId(search.city) : null}
     to={search && isNightAreaSlug(search.to) ? search.to : null}
-    initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
+    initialListings={{ hostEnabled, whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
 }

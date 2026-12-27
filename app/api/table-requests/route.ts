@@ -7,6 +7,7 @@
 //        -> 200 { status, requests, brief }      the pub's verified operator alone
 //   PATCH { venueId, id, from, to }
 //        -> 200 { request }                      the pub's verified operator alone
+//   The area a pub keeps for a request is app/api/business/holds/route.ts.
 //
 // WHO MAY ASK: a signed-in account with a claimed handle, through the shared
 // contribution gate (resolveContributionIdentity), exactly as every other social write asks. The
@@ -15,8 +16,7 @@
 // the account's hourly budget fails CLOSED, and one pub has a budget of its
 // own.
 //
-// WHAT IT NEVER DOES. It never charges anything, holds no table and takes no
-// booking: a fee per seated group is a later decision under ADR 0011 and
+// WHAT IT NEVER DOES. It never charges anything and takes no booking: a fee per seated group is a later decision under ADR 0011 and
 // nothing here is built for it. It never echoes a contact: the answer names an
 // outcome and nothing else, so neither the operator's address nor the
 // person's own contact comes back. And it changes no rank, pin colour, price
@@ -31,6 +31,8 @@ import {
   type ContributionIdentityResolution,
 } from "@/lib/contributionIdentity.server";
 import { operatorBrief } from "@/lib/operatorBrief";
+import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
+import { matchAtTable, matchesShown } from "@/lib/tableHolds";
 import { visitReportsStore } from "@/lib/visitReportsStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -215,11 +217,14 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(identity.id, rawVenue);
   if (!pub.ok) return pub.response;
 
-  const [read, visits] = await Promise.all([
+  const [read, visits, published] = await Promise.all([
     tableRequestsStore().listEmailedForVenue(pub.venueId),
     visitReportsStore().readForVenue(pub.venueId).catch(() => null),
+    operatorProposalsStore().listAcceptedForVenue(pub.venueId),
   ]);
-  const requests = read.status === "ready" ? read.requests.map(toOperatorTableRequest) : [];
+  const matches = matchesShown(published);
+  const requests = read.status === "ready"
+    ? read.requests.map((request) => toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches))) : [];
   const brief = operatorBrief(
     read.status === "ready" ? requests : null,
     visits?.status === "ready" ? visits.reports : null,

@@ -37,7 +37,7 @@ import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.serv
 import { publicApiError } from "@/lib/apiError";
 import { contributionReadRefusalResponse } from "@/lib/contributionReadRefusal.server";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
-import { validateDiaryEntryCreate, validateDiaryEntryEdit, type DiaryEntryDTO } from "@/lib/diary";
+import { canLogDiaryVisit, validateDiaryEntryCreate, validateDiaryEntryEdit, type DiaryEntryDTO } from "@/lib/diary";
 import { diaryStore } from "@/lib/diaryStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -57,7 +57,6 @@ import {
   tellYourLotVisitBody,
 } from "@/lib/tellYourLot.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 export const runtime = "nodejs";
 
@@ -326,8 +325,12 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
   const venue = lookup?.status === "found" ? lookup.venue : null;
-  if (!venue || !isPubVenueKind(venue.kind)) {
+  if (!venue || !canLogDiaryVisit(venue.kind)) {
     return publicApiError("Pick a pub from the map.", "INVALID_DIARY_ENTRY", 400);
+  }
+
+  if (venue.kind === "restaurant" && (shareToLot || withHandles.length)) {
+    return publicApiError("Keep restaurant visits private.", "INVALID_DIARY_ENTRY", 400);
   }
 
   const result = validateDiaryEntryCreate({
@@ -349,7 +352,7 @@ export async function POST(request: Request): Promise<Response> {
     const created = await diaryStore().create(result.value);
     if (created.status === "duplicate") {
       return publicApiError(
-        "You already logged this pub for that day.",
+        venue.kind === "restaurant" ? "You already logged this restaurant for that day." : "You already logged this pub for that day.",
         "DIARY_ENTRY_EXISTS",
         409,
       );

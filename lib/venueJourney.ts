@@ -76,3 +76,55 @@ export function venueDirectionsUrl(
   }
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function optionalNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function parseLeg(value: unknown): VenueJourneyLeg | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const mode = optionalString(raw.mode);
+  if (!mode) return null;
+
+  const leg: VenueJourneyLeg = { mode };
+  const summary = optionalString(raw.summary);
+  const durationMinutes = optionalNumber(raw.durationMinutes);
+  const departureTime = optionalString(raw.departureTime);
+  const arrivalTime = optionalString(raw.arrivalTime);
+  if (summary) leg.summary = summary;
+  if (durationMinutes !== undefined) leg.durationMinutes = durationMinutes;
+  if (departureTime) leg.departureTime = departureTime;
+  if (arrivalTime) leg.arrivalTime = arrivalTime;
+  return leg;
+}
+
+export function parseJourneys(value: unknown): VenueJourney[] {
+  if (!Array.isArray(value)) return [];
+
+  const journeys: VenueJourney[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Record<string, unknown>;
+    const durationMinutes = optionalNumber(raw.durationMinutes);
+    if (durationMinutes === undefined || durationMinutes < 0 || !Array.isArray(raw.legs)) {
+      continue;
+    }
+    const legs = raw.legs
+      .map(parseLeg)
+      .filter((leg): leg is VenueJourneyLeg => leg !== null);
+    if (legs.length === 0) continue;
+
+    const journey: VenueJourney = { durationMinutes, legs };
+    const departureTime = optionalString(raw.departureTime);
+    const arrivalTime = optionalString(raw.arrivalTime);
+    if (departureTime) journey.departureTime = departureTime;
+    if (arrivalTime) journey.arrivalTime = arrivalTime;
+    journeys.push(journey);
+  }
+  return journeys;
+}

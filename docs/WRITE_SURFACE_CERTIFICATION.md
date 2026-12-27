@@ -30,7 +30,11 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/account`
 - `DELETE app/api/admin/session`
 - `DELETE app/api/auth/session`
+- `DELETE app/api/business/areas`
+- `PATCH app/api/business/areas`
+- `POST app/api/business/areas`
 - `POST app/api/business/code`
+- `PATCH app/api/business/holds`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -949,6 +953,36 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session and never from the body.
   The operator check is `isVerifiedOperator`. The operator's answer carries a
   total and never says who the guest is.
+
+### `app/api/business/areas` - the parts of a pub and their state
+
+- **Route / methods:** `POST` names an area, `PATCH` sets it to free, held or
+  full, and `DELETE` removes it. `GET ?venueId=` lists them.
+- **What they write:** a name, an optional seat count and one of three states
+  for a part of one pub. Nothing names a guest. Nothing here ranks, colours or
+  orders a venue.
+- **Validation:** `lib/venueAreas.ts` owns the states, the limits and the
+  transition. `add_venue_area` (0336) keeps twelve areas and one of each name
+  under one lock. `set_venue_area_state` changes a state only from the state
+  and revision the caller saw, so the second of two taps answers 409.
+- **Rate limit (boundary):** `isLimited` per account: 60 changes a minute.
+- **Auth stance:** the account comes from the session and never from the body.
+  The operator check is `isVerifiedOperator` for the pub in the request.
+
+### `app/api/business/holds` - the area a pub keeps for a table
+
+- **Route / method:** `PATCH` keeps one of the pub's areas for a table request,
+  moves it to another area, or lets it go with `to: null`.
+- **What it writes:** the id of one of the pub's own areas on one table request.
+  It stores no end time: `lib/tableHolds.ts` works out the stay (120 minutes,
+  180 on a night the pub shows a match) each time it is read. It sends the guest
+  nothing, takes no deposit and no card, and is not in the guest's export.
+- **Validation:** `hold_table_request` (0339) changes the area only on a request
+  this pub was sent and still expects (accepted or came), only to an area of
+  this pub, and only from the area the caller saw. Anything else answers 409.
+- **Rate limit (boundary):** `isLimited` per account: 60 changes a minute.
+- **Auth stance:** the account comes from the session and never from the body.
+  The operator check is `isVerifiedOperator` for the pub in the request.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 

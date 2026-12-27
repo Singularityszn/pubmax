@@ -1,13 +1,21 @@
 "use client";
 
+import ComingTonight from "@/components/business/ComingTonight";
 import GuestCode from "@/components/business/GuestCode";
-import TableRequests from "@/components/business/TableRequests";
+import TableRequests, { DidTheyCome, useTableAnswers } from "@/components/business/TableRequests";
+import TonightAreas from "@/components/business/TonightAreas";
+import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { TableInbox } from "@/components/business/useTableInbox";
 import type { BusinessPub } from "@/lib/businessPubs";
+import { londonServiceDay } from "@/lib/businessTonight";
+import { areaHolds } from "@/lib/tableHolds";
+import type { VenueAreasRead } from "@/lib/venueAreas";
 
 import "./businessTonight.css";
 
-/** What the bar needs during service: a guest's code, and who has asked for a table. */
+const AREAS_REFRESH_MS = 20_000;
+
+/** What the bar needs during service: a guest's code, who is coming, and where there is room. */
 export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
   pub: BusinessPub;
   inbox: TableInbox;
@@ -15,10 +23,22 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
   scanned: string;
   takesCodes: boolean;
 }) {
+  const answers = useTableAnswers(pub, inbox);
+  const areas = useBusinessRead<VenueAreasRead>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
+  const named = areas.data?.areas ?? [];
+  // A hold ends by the clock alone. Each read of the requests works it out again.
+  const holds = areaHolds(inbox.requests, inbox.at, Date.parse(londonServiceDay(inbox.at).end));
   return (
     <div className="businessTonight">
-      {takesCodes ? <GuestCode scanned={scanned} /> : null}
-      <TableRequests pub={pub} inbox={inbox} />
+      <div>
+        {takesCodes ? <GuestCode scanned={scanned} /> : null}
+        <DidTheyCome pub={pub} inbox={inbox} answers={answers} areas={named} />
+        <ComingTonight venueId={pub.venueId} inbox={inbox} areas={named} />
+      </div>
+      <div>
+        <TonightAreas venueId={pub.venueId} read={areas} holds={holds} now={inbox.at} />
+        <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} />
+      </div>
     </div>
   );
 }
