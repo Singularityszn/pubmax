@@ -208,7 +208,7 @@ const tasteMocks = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope }));
+vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope, palTasteFitForAsk: async () => null }));
 
 vi.mock("@/lib/ask/runAsk", async (importOriginal) => (await import("./helpers/palRecordsLookups")).trackPalRecordsLookups(await importOriginal<typeof import("@/lib/ask/runAsk")>()));
 

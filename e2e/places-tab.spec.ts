@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 //
 // Product owner, Oct 2026 UX audit: Places is a setting, not a tab. The primary
 // row is Map, Tonight, Plan, You; the picker is reached from the map's city
-// chip ("Search a UK town") and the footer's "Pick your city", and its list
+// chip ("Search a UK town") and the footer's city link, and its list
 // keeps London as the first planning door, with one city-request line.
 
 const PREFERRED_CITY_KEY = "pubmax:preferredCity:v1";
