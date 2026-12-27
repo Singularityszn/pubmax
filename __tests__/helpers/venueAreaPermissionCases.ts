@@ -95,9 +95,13 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       expect(response.status).toBe(200);
       const text = await response.text();
       const startsAt = new Date(truth(`select start_time from public.plans where id = '${PLAN}'`)).toISOString();
-      // Two live seats, the second stop. The draft and next week's Plan are not tonight.
-      expect(JSON.parse(text)).toEqual({ plans: [{ people: 2, startsAt, stop: 2 }] });
-      expect(text).not.toMatch(/zed|venue|e3300000|c5000000/i);
+      const { plans } = JSON.parse(text) as { plans: { people: number; startsAt: string; stop: number }[] };
+      // Two live seats, the second stop. The draft starts at the same moment and is not there.
+      expect(plans.filter((plan) => plan.startsAt === startsAt)).toEqual([{ people: 2, startsAt, stop: 2 }]);
+      // Next week's Plan is not tonight. Other cases in this file seed Plans of their own at this pub.
+      expect(plans.every((plan) => Date.parse(plan.startsAt) < Date.parse(startsAt) + 86_400_000)).toBe(true);
+      for (const plan of plans) expect(Object.keys(plan).sort()).toEqual(["people", "startsAt", "stop"]);
+      expect(text).not.toMatch(/zed|alice|venue|e3300000|c5000000/i);
     });
 
     it("says the areas are not ready while the table is absent, as on a deploy before 0330 is applied", async () => {
