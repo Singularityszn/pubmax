@@ -4,7 +4,7 @@
 
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
-import { parseLondonInput } from "@/lib/planIntake";
+import { LATE_PLAN_FINISH_HOUR, parseLondonInput } from "@/lib/planIntake";
 import { walkMinutesBetween, type MeasuredLegMinutes, type RouteViewStop } from "@/lib/planRouteView";
 import { legMinutes } from "@/lib/routeLegs";
 
@@ -127,10 +127,10 @@ export function planLongRouteNote(input: { walkMinutes: number; stopCount: numbe
   if (!start || input.stopCount < 2) return null;
   const startMinutes = start.hour * 60 + start.minute;
   const late = start.hour >= 23 || start.hour < 5;
-  const endMinutes = late ? 26 * 60 : 23 * 60;
+  const endMinutes = late ? (24 + LATE_PLAN_FINISH_HOUR) * 60 : 23 * 60;
   const available = endMinutes - (start.hour < 5 ? startMinutes + 24 * 60 : startMinutes);
   const needed = input.walkMinutes + input.stopCount * MINUTES_AT_EACH_PUB;
   if (needed <= available) return null;
   return `With about ${MINUTES_AT_EACH_PUB} min at each pub and ${hoursAndMinutes(input.walkMinutes)} on foot, this route needs ${hoursAndMinutes(needed)}. `
-    + `From ${clockLabel(start.hour, start.minute)} that runs past ${late ? "2 am" : "11 pm"}. Remove a stop or start earlier.`;
+    + `From ${clockLabel(start.hour, start.minute)} that runs past ${late ? clockLabel(LATE_PLAN_FINISH_HOUR, 0) : "11 pm"}. Remove a stop or start earlier.`;
 }

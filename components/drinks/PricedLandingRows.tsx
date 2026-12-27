@@ -25,10 +25,13 @@ export default function PricedLandingRows({
   rows,
   rowAction,
   compareRows = false,
+  pintBand = true,
 }: {
   rows: readonly PricedLandingRow[];
   rowAction?: (row: PricedLandingRow) => { href: Route; label: string };
   compareRows?: boolean;
+  /** The colour bands are cut from pint prices, so a list of another drink stays neutral. */
+  pintBand?: boolean;
 }) {
   return (
     <ol className="drinkBrandDirectory__list" role="list">
@@ -79,7 +82,7 @@ export default function PricedLandingRows({
             <PriceBadge
               variant="current"
               className="drinkBrandDirectory__price"
-              band={priceBand(row.priceGbp, priceBandAreaForVenue(row.venueId))}
+              band={pintBand ? priceBand(row.priceGbp, priceBandAreaForVenue(row.venueId)) : null}
             >
               {formatPrice(row.priceGbp)}
             </PriceBadge>

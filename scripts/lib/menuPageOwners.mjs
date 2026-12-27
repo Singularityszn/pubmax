@@ -24,7 +24,7 @@ const OSM_PUBS_PATH = join("data", "osm", "uk", "uk_osm_pubs.json");
 const PLACES_PATH = join("data", "places_enrichment.json");
 const OSM_TYPE_BY_PREFIX = { n: "node", w: "way", r: "relation" };
 
-/** Host and path of a pub page, without `www.`, query, a trailing `/menu` or slash. */
+/** Host and path of a pub page, without `www.`, query, a trailing `/menu`, `/drinks` or slash. */
 export function menuPageKey(url) {
   try {
     const parsed = new URL(url);
@@ -32,7 +32,7 @@ export function menuPageKey(url) {
     const path = parsed.pathname
       .toLowerCase()
       .replace(/\/+$/, "")
-      .replace(/\/menu$/, "");
+      .replace(/\/(?:menu|drinks)$/, "");
     return `${host}${path}`;
   } catch {
     return null;

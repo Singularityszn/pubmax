@@ -10,7 +10,7 @@ import Screen from "@/components/ui/screen";
 import CrawlReceiptGate from "@/components/wild/CrawlReceiptGate";
 import PintLineGate from "@/components/wild/PintLineGate";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, formatPence } from "@/lib/formatGbp";
 
 import {
   buildNamedRoute,
@@ -23,14 +23,16 @@ import {
   type NamedRouteSlug,
   type NamedRouteStop,
 } from "@/lib/namedRoutes";
+import { getCity } from "@/lib/cities";
+import { readCityVenueIndex } from "@/lib/venueIndex";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { wildCrawlFromNamedRoute } from "@/lib/wildPintLineRoute";
-import { missingStopsText } from "@/lib/wildPintLineCrawl";
+import { crawlRound, missingStopsText } from "@/lib/wildPintLineCrawl";
 
 import "@/components/listing/listing.css";
 
 // A named route page (SEO audit #2126, findings 15, 16 and 26): one curated
-// crawl, its stops in order, each stop's cheapest listed pint,
+// crawl, its stops in order, each stop's listed pint,
 // and the straight-line walk between stops. The
 // namespace is /routes; /crawls/[slug] belongs to user Crawl Stories.
 //
@@ -43,7 +45,7 @@ export const dynamic = "force-static";
 // The dataset changes only on a deploy, so an hour is the same quiet ceiling
 // the other SEO route shapes take.
 export const revalidate = 3600;
-// Only the four named routes render at all.
+// Only registered routes render.
 export const dynamicParams = false;
 
 export function generateStaticParams(): Array<{ slug: string }> {
@@ -96,17 +98,18 @@ function stopMeta(stop: NamedRouteStop) {
 export default async function NamedRoutePage({ params }: PageProps) {
   const { slug } = await params;
   if (!isNamedRouteSlug(slug)) notFound();
-  const venues = await loadGroupedVenues();
+  const [venues, listings] = await Promise.all([loadGroupedVenues(), readCityVenueIndex(getCity("london"))]);
   // A dataset we could not read is never held: the page throws, so ISR keeps
   // the last good copy (or holds nothing) and the next request reads again.
   // A cached page of empty stops would stand for the whole window.
-  if (venues.length === 0) throw new Error("venue dataset unavailable");
-  const route = buildNamedRoute(slug, venues);
+  if (!listings?.size || venues.length === 0) throw new Error("venue dataset unavailable");
+  const route = buildNamedRoute(slug, venues, listings);
   if (!route) notFound();
   const { crawl, stops, totalKm } = route;
   const stopCount = crawl.venueIds.length;
   // The same stops, prices and walks feed the diagram and the receipt.
   const wildCrawl = wildCrawlFromNamedRoute(route, venues, displayDrinkName);
+  const cost = crawlRound(wildCrawl.stops, 1, stopCount);
 
   return (
     <main id="main" className="routePage listingShell" data-pub-guide="">
@@ -115,7 +118,12 @@ export default async function NamedRoutePage({ params }: PageProps) {
       <Screen
         kicker="Pub crawl route"
         title={crawl.name}
-        lede={plainDashes(crawl.blurb)}
+        lede={<>
+          {plainDashes(crawl.blurb)}{" "}
+          {cost.pricedStops === stopCount && stopCount > 0
+            ? `One listed pint at each stop comes to ${formatPence(cost.eachPence)} per person.`
+            : null}
+        </>}
         primary={
           <Link<string> prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>
             Plan this crawl

@@ -29,6 +29,7 @@ vi.mock("@/lib/supabase", async () => {
 import {
   readSocialBlocksBetween,
   socialRelationshipBetweenProfiles,
+  socialRelationshipsWithProfiles,
   type SocialRelationshipServerDependencies,
 } from "@/lib/socialRelationships.server";
 
@@ -162,5 +163,36 @@ describe("stable Social relationships", () => {
     await expect(
       socialRelationshipBetweenProfiles(ALICE_PROFILE_ID, BOB_PROFILE_ID),
     ).resolves.toBe("unavailable");
+  });
+
+  it("answers a list as the scalar rule answers each pair, and gives no partial answer", async () => {
+    const DAVE_PROFILE_ID = "44444444-4444-4444-8444-444444444444";
+    const ERIN_PROFILE_ID = "55555555-5555-4555-8555-555555555555";
+    const others = [BOB_PROFILE_ID, CAROL_PROFILE_ID, DAVE_PROFILE_ID, ERIN_PROFILE_ID];
+    const graph = (follows: "ok" | "fail") => supabase.blockRead.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/social_blocks")) {
+        return Response.json([
+          { blocker_profile_id: ALICE_PROFILE_ID, blocked_profile_id: CAROL_PROFILE_ID },
+          { blocker_profile_id: DAVE_PROFILE_ID, blocked_profile_id: ALICE_PROFILE_ID },
+        ]);
+      }
+      if (follows === "fail") return Response.json({ message: "forbidden" }, { status: 403 });
+      return url.searchParams.get("follower_id") === `eq.${ALICE_PROFILE_ID}`
+        ? Response.json(others.map((followee_id) => ({ followee_id })))
+        : Response.json([BOB_PROFILE_ID, CAROL_PROFILE_ID, DAVE_PROFILE_ID].map((follower_id) => ({ follower_id })));
+    });
+
+    graph("ok");
+    const answer = await socialRelationshipsWithProfiles(ALICE_PROFILE_ID, others);
+    expect(answer === "unavailable" ? answer : Object.fromEntries(answer)).toEqual({
+      [BOB_PROFILE_ID]: "mutual",
+      [CAROL_PROFILE_ID]: "blocked",
+      [DAVE_PROFILE_ID]: "blocked",
+      [ERIN_PROFILE_ID]: "not_mutual",
+    });
+
+    graph("fail");
+    await expect(socialRelationshipsWithProfiles(ALICE_PROFILE_ID, others)).resolves.toBe("unavailable");
   });
 });

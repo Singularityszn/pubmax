@@ -1,9 +1,9 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 export const runtime = "nodejs";
 
 export function GET() {
-  return new ImageResponse(
+  return sharePicture(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", background: "#12100c", color: "#ece3d2", fontFamily: "Helvetica, Arial, sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

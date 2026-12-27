@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import EmptyState from "@/components/ui/empty-state";
 import { authedFetch } from "@/lib/authedFetch";
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import {
   PASSPORT_COPY,
   TASTE_COPY,
@@ -282,7 +283,7 @@ function RankedSection({ account, handle, onShown }: {
             <li key={entry.venueId} className="passportRow">
               <span className="passportPlace">{entry.place}</span>
               <Link<string> prefetch={false} href={venueMapUrl(entry.venueId)} className="passportRowName">
-                {entry.venueName || "A London pub"}
+                {entry.venueName || unresolvedVenueLabel(entry.venueId)}
               </Link>
             </li>
           ))}
@@ -370,7 +371,7 @@ function CompareColumn({ title, venues }: { title: string; venues: readonly Pass
           {shown.map((venue) => (
             <li key={venue.venueId} className="passportRow">
               <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
-                {venue.venueName || "A London pub"}
+                {venue.venueName || unresolvedVenueLabel(venue.venueId)}
               </Link>
             </li>
           ))}

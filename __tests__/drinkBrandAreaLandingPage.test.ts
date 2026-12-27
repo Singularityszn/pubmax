@@ -4,11 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/og", () => ({
-  ImageResponse: class ImageResponse {
-    element: unknown;
-
-    constructor(element: unknown) {
-      this.element = element;
+  ImageResponse: class extends Response {
+    constructor(element: ReactElement) {
+      super(renderToStaticMarkup(element));
     }
   },
 }));
@@ -128,9 +126,7 @@ describe("governed drink brand by Night Area landing page", () => {
     const response = await DrinkBrandAreaLandingImage({
       params: Promise.resolve({ slug: "clapham", brand: "guinness" }),
     });
-    const html = renderToStaticMarkup(
-      (response as unknown as { element: ReactElement }).element,
-    );
+    const html = await response.text();
 
     // The card draws each letter in its own box.
     expect(html.replace(/<[^>]+>/g, "")).toContain("CheapestGuinnesspintsinClapham");

@@ -6,6 +6,7 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import type { PlanState } from "@/lib/plan";
+import { isPlanInviteRsvpSummary } from "@/lib/planInvite";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { refreshPlanInviteToken } from "@/lib/planInviteTokenClient";
 import { fetchPlanSeat, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
@@ -15,6 +16,13 @@ import { crewIdempotencyKey } from "@/lib/socialCrewsUi";
 
 const FAILED = "Couldn’t make your invite. Try again.";
 const NOT_SAVED = "Couldn’t save that. Try again.";
+const NOT_CANCELLED = "Couldn’t cancel that. Try again.";
+const CHANGED = "You’ve changed this night since. Open your plan to edit it.";
+const REPLIED = "Friends have this night now. Open your plan to change it.";
+const NO_PLAN = { planId: null, shared: false, request: null };
+
+/** Cancels by Plan id, from any sheet in this tab: true once the night is called off. */
+const cancels = new Map<string, Promise<boolean>>();
 
 /** The next night as this tab holds it. It outlives a reload, so one tap never makes two Plans. */
 export type RepeatNightDraft = {
@@ -26,7 +34,32 @@ export type RepeatNightDraft = {
   request: { key: string; body: string } | null;
 };
 
-type Result<T> = ({ ok: true } & T) | { ok: false; message: string };
+/** `kept`: the refusal will not change, so the action that asked can go. */
+type Result<T> = ({ ok: true } & T) | { ok: false; message: string; kept?: true };
+
+async function readPlan(planId: string): Promise<(PlanState & { inviteToken?: unknown }) | null> {
+  await restorePlanCapability(planId);
+  const read = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
+  const current = await read.json().catch(() => null) as PlanState | null;
+  return read.ok && current?.plan && Array.isArray(current.stops) ? current : null;
+}
+
+/** The host has built this night up on its own page. A change or a cancel from here could drop their work. */
+function builtUp(current: PlanState, pub: RepeatPub): boolean {
+  return current.stops.length !== 1 || current.stops[0]?.venueId !== pub.venueId;
+}
+
+/** Why this night stays, or null when nobody else has it yet. It throws when the night or its replies cannot be read. */
+async function whyKept(planId: string, pub: RepeatPub): Promise<string | null> {
+  const current = await readPlan(planId);
+  if (!current || !Array.isArray(current.crew) || typeof current.inviteToken !== "string") throw new Error("Plan unread");
+  if (builtUp(current, pub)) return CHANGED;
+  if (current.crew.length > 1) return REPLIED;
+  const read = await fetch(`/api/invite/${encodeURIComponent(current.inviteToken)}/rsvp`, { cache: "no-store" });
+  const replies = await read.json().catch(() => null) as { summary?: unknown } | null;
+  if (!read.ok || !isPlanInviteRsvpSummary(replies?.summary)) throw new Error("Replies unread");
+  return replies.summary.guests.length ? REPLIED : null;
+}
 
 function readDraft(key: string): RepeatNightDraft | null {
   try {
@@ -43,6 +76,7 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     () => readDraft(storageKey) ?? { ...initial, planId: null, shared: false, request: null },
   );
   const held = useRef(draft);
+  const made = useRef(false);
 
   const save = useCallback((next: Partial<RepeatNightDraft>) => {
     held.current = { ...held.current, ...next };
@@ -54,12 +88,17 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     setDraft(held.current);
   }, [storageKey]);
 
-  /** Make the private Plan once, then answer with its invite link. */
-  const invite = useCallback(async (planBody: Record<string, unknown>): Promise<Result<{ url: string }>> => {
+  /** Make the private Plan once, then answer with its invite link. `made`: this sheet made the Plan. */
+  const invite = useCallback(async (planBody: Record<string, unknown>): Promise<Result<{ url: string; made: boolean }>> => {
     const signal = readProviderAccountSignal();
     try {
       let { planId } = held.current;
-      if (!planId) {
+      // A night on its way out is never shown again. Its cancel answers first, then a new Plan is made.
+      if (planId && await cancels.get(planId)) {
+        save(NO_PLAN);
+        planId = null;
+      }
+      while (!planId) {
         const body = JSON.stringify(planBody);
         const request = held.current.request?.body === body ? held.current.request : { key: crewIdempotencyKey("repeat"), body };
         save({ request });
@@ -73,16 +112,22 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
         if (signal.aborted) return { ok: false, message: FAILED };
         const id = created?.plan?.plan?.id;
         if (!response.ok || typeof id !== "string") return { ok: false, message: errorMessageFrom(created, FAILED) };
+        // The held key can answer with a Plan that another sheet is calling off. The next round takes a new key.
+        if (await cancels.get(id)) {
+          save(NO_PLAN);
+          continue;
+        }
         if (typeof created?.memberToken === "string") {
           writePlanCapability(id, { token: created.memberToken, collaborationAuthorized: true, role: "host" });
         }
         planId = id;
+        made.current = true;
         save({ planId, request: null });
       }
       await restorePlanCapability(planId);
       const token = await refreshPlanInviteToken(planId);
       const url = signal.aborted ? null : planInviteShareUrl(token, window.location.href);
-      return url ? { ok: true, url } : { ok: false, message: offlineOrMessage(FAILED) };
+      return url ? { ok: true, url, made: made.current } : { ok: false, message: offlineOrMessage(FAILED) };
     } catch {
       return { ok: false, message: offlineOrMessage(FAILED) };
     }
@@ -97,15 +142,9 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     }
     const signal = readProviderAccountSignal();
     try {
-      await restorePlanCapability(planId);
-      const read = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
-      const current = await read.json().catch(() => null) as PlanState | null;
-      if (signal.aborted || !read.ok || !current?.plan || !Array.isArray(current.stops)) return { ok: false, message: offlineOrMessage(NOT_SAVED) };
-      const [stop, ...more] = current.stops;
-      // The host has built this night up on its own page. Changing it here could drop their work.
-      if (more.length || stop?.venueId !== held.current.pub.venueId) {
-        return { ok: false, message: "You’ve changed this night since. Open your plan to edit it." };
-      }
+      const current = await readPlan(planId);
+      if (signal.aborted || !current) return { ok: false, message: offlineOrMessage(NOT_SAVED) };
+      if (builtUp(current, held.current.pub)) return { ok: false, message: CHANGED };
       const renamed = current.plan.title !== repeatNightTitle(held.current.pub.name);
       const response = await fetchPlanSeat(`/api/plans/${planId}`, {
         method: "PATCH",
@@ -128,5 +167,35 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     }
   }, [save]);
 
-  return { draft, invite, change, markShared: useCallback(() => save({ shared: true }), [save]) };
+  /**
+   * Call off a night that nobody else has yet. A link already sent then says that the plan was cancelled.
+   * A night that was shared, built up or replied to stays: there is no way back from a cancel.
+   */
+  const cancel = useCallback(async (): Promise<Result<object>> => {
+    const { planId, pub, shared } = held.current;
+    if (!planId) return { ok: true };
+    if (shared) return { ok: false, message: REPLIED, kept: true };
+    const work = (async (): Promise<Result<object>> => {
+      try {
+        const kept = await whyKept(planId, pub);
+        if (kept) return { ok: false, message: kept, kept: true };
+        const response = await fetchPlanSeat(`/api/plans/${planId}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ status: "abandoned" }),
+        });
+        const body: unknown = await response.json().catch(() => null);
+        return response.ok ? { ok: true } : { ok: false, message: errorMessageFrom(body, NOT_CANCELLED) };
+      } catch {
+        return { ok: false, message: offlineOrMessage(NOT_CANCELLED) };
+      }
+    })();
+    cancels.set(planId, work.then((result) => result.ok));
+    const result = await work;
+    if (result.ok) save(NO_PLAN);
+    else cancels.delete(planId);
+    return result;
+  }, [save]);
+
+  return { draft, invite, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
 }

@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useEffect, useReducer, useSyncExternalStore, type ReactNode } from "react";
 import type { Route } from "next";
 
 import EmptyState from "@/components/ui/empty-state";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
-import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
+import { idleLookup, readPlanPub, transitionPubLookup, type PlanPub } from "@/lib/planPubLookup";
 import { readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { PLAN_PAINTED_HOLD_PROBE } from "@/components/plan/planEarlyChoice";
 import { trackEvent } from "@/lib/analytics";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
+
+/** The pub this arrival looked up, so the form can name it before the city's pub list arrives. */
+export const PlanArrivedPub = createContext<PlanPub | null>(null);
 
 function subscribeNever(): () => void { return () => {}; }
 function readPath(): string { return `${window.location.pathname}${window.location.search}`; }
@@ -45,6 +48,8 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
   const path = useSyncExternalStore(subscribeNever, readPath, serverPath);
   const router = useRouter();
   const [lookup, dispatch] = useReducer(transitionPubLookup, idleLookup);
+  // The record outlives the address clean-up below, so the city's pub list can still correct its name.
+  const [arrived, keepArrived] = useReducer((_: PlanPub | null, pub: PlanPub | null) => pub, null);
   useEffect(() => {
     const url = new URL(window.location.href);
     const hasReturn = url.searchParams.has("add");
@@ -54,6 +59,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
       return;
     }
     dispatch({ phase: "loading", key: path });
+    keepArrived(null);
     const controller = new AbortController();
     const account = readProviderAnsweredAccountSignal();
     async function resume() {
@@ -79,6 +85,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
             router.replace("/plan", { scroll: false });
             // The address change alone does not render this gate again.
             dispatch({ phase: "ready", key: path, pub: venue });
+            keepArrived(venue);
             return;
           }
         } else {
@@ -94,6 +101,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         if (via === "pub" || via === "repeat") url.searchParams.delete("via");
         router.replace<string>(`${url.pathname}${url.search}${url.hash}` as Route, { scroll: false });
         dispatch({ phase: "ready", key: path, pub: venue });
+        keepArrived(venue);
         trackEvent("plan_pub_loaded");
       } catch {
         if (controller.signal.aborted) return;
@@ -112,6 +120,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     </div>
   );
   const hasReturn = new URL(path, "https://pubmax.invalid").searchParams.has("add");
+  const opened = lookup.phase === "ready" && lookup.key === path;
   // The prerendered document has no address, so it carries the form.
-  return !hasReturn || (lookup.phase === "ready" && lookup.key === path) ? children : <PlanOpening />;
+  return !hasReturn || opened ? <PlanArrivedPub value={arrived}>{children}</PlanArrivedPub> : <PlanOpening />;
 }
