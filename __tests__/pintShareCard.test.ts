@@ -35,9 +35,14 @@ function pins(): SlimVenue[] {
 
 async function routeAnswers(ids: string[]): Promise<NearPriceTrustItem[]> {
   const batches = Array.from({ length: Math.ceil(ids.length / 5) }, (_, at) => ids.slice(at * 5, at * 5 + 5));
-  const bodies = await Promise.all(batches.map(async (batch) => {
+  const bodies = await Promise.all(batches.map(async (batch, index) => {
     const query = batch.map((id) => `venueId=${id}`).join("&");
-    return (await nearPriceTrust(new Request(`http://localhost/api/near-price-trust?${query}`))).json();
+    // This catalogue check covers every city. Each reader sees one group of nearby pubs.
+    const response = await nearPriceTrust(new Request(`http://localhost/api/near-price-trust?${query}`, {
+      headers: { "x-real-ip": `2001:db8:${index.toString(16)}::1` },
+    }));
+    expect(response.status).toBe(200);
+    return response.json();
   }));
   return bodies.flatMap((body) => body.results);
 }
