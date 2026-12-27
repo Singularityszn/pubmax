@@ -13,6 +13,7 @@ import {
   loadDrinkBrandAreaLanding,
   loadDrinkBrandAreaLandings,
 } from "@/lib/drinkBrandAreaLanding.server";
+import { londonNightHref } from "@/lib/planNightStart.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 
 
@@ -79,7 +80,10 @@ export default async function DrinkBrandAreaLandingPage({
   const landing = await loadDrinkBrandAreaLanding(slug, brand);
   if (!landing) notFound();
 
-  const mapSelectableVenueIds = await loadMapSelectableVenueIds();
+  const [mapSelectableVenueIds, nightHref] = await Promise.all([
+    loadMapSelectableVenueIds(),
+    londonNightHref(landing.rows.map((row) => row.venueId)),
+  ]);
 
   return (
     <main id="main" className="drinkBrandAreaLanding listingShell" data-pub-guide="">
@@ -88,6 +92,7 @@ export default async function DrinkBrandAreaLandingPage({
       <SiteNav />
       <DrinkBrandAreaLandingContent
         landing={landing}
+        nightHref={nightHref}
         mapSelectableVenueIds={mapSelectableVenueIds}
       />
     </main>

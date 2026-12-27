@@ -3,12 +3,9 @@ import "server-only";
 // Server-side password facts. Never import this from a browser module: it
 // resolves an account's auth email and speaks to GoTrue with the service role.
 //
-// The password itself is Supabase auth's to keep. Nothing here writes one, and
-// nothing here logs one. Setting a password is the OWNER's own call from a
-// signed-in browser (`components/auth/SetAccountPassword.tsx`), because GoTrue
-// binds `updateUser` to the caller's own JWT: a service-role write path would
-// be able to set anybody's password, and a bug in actor resolution there is
-// account takeover.
+// The password itself is Supabase auth's to keep. Nothing here stores or logs
+// one. Password mutation is owned by `lib/accountPasswordChange.server.ts`,
+// which binds a one-use database proof to the verified account and session.
 
 import { isGoTrueUserBannedError } from "@/lib/authAccountBan";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
@@ -23,6 +20,10 @@ export type HandlePasswordSession = {
   expires_at?: number;
   token_type?: string;
 };
+
+export type PasswordUpdateResult =
+  | { ok: true }
+  | { ok: false; error: { code?: string | null; message?: string | null } };
 
 function supabaseAuthConfig(): { url: string; key: string } | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -165,4 +166,73 @@ export async function signInWithEmailPassword(
     ...(typeof body.expires_at === "number" ? { expires_at: body.expires_at } : {}),
     ...(typeof body.token_type === "string" ? { token_type: body.token_type } : {}),
   };
+}
+
+/** Revoke every session except the fresh password or recovery grant. */
+export async function signOutOtherPasswordSessions(
+  accessToken: string,
+): Promise<boolean> {
+  const config = supabaseAuthConfig();
+  if (!config || !accessToken) return false;
+  try {
+    const response = await fetch(
+      new URL("/auth/v1/logout?scope=others", config.url),
+      {
+        method: "POST",
+        headers: {
+          apikey: config.key,
+          authorization: `Bearer ${accessToken}`,
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Update the bearer owner's password and carry the private trigger marker. */
+export async function updatePasswordWithProof(
+  accessToken: string,
+  password: string,
+  marker: Record<string, unknown>,
+): Promise<PasswordUpdateResult | null> {
+  const config = supabaseAuthConfig();
+  if (!config || !accessToken) return null;
+  try {
+    const response = await fetch(new URL("/auth/v1/user", config.url), {
+      method: "PUT",
+      headers: {
+        apikey: config.key,
+        authorization: `Bearer ${accessToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        password,
+        data: { pubmax_password_change: marker },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    if (response.ok) return { ok: true };
+    const error = body && typeof body === "object"
+      ? body as Record<string, unknown>
+      : {};
+    return {
+      ok: false,
+      error: {
+        code: typeof error.error_code === "string"
+          ? error.error_code
+          : typeof error.code === "string" ? error.code : null,
+        message: typeof error.msg === "string"
+          ? error.msg
+          : typeof error.message === "string" ? error.message : null,
+      },
+    };
+  } catch {
+    return null;
+  }
 }

@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   latestJourneyForDay,
-  mergeTimetableSchedules,
   nextFromSchedulesAfter,
   serviceFrameNowMinutes,
   stableCacheControl,
   summarizeLineStatuses,
 } from "@/lib/lastTrain.server";
+import { mergeTimetableSchedules } from "@/lib/tflTimetableRead.server";
 
 describe("last-train server seams", () => {
   it("selects latest matching journey and keeps after-midnight service latest", () => {
