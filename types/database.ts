@@ -11703,7 +11703,9 @@ export type Database = {
           p_writers: string[] | null;
         };
         Returns: {
-          line_key: string;
+          line_id: string;
+          count_tenths: number;
+          counted_at: string;
           moved: number;
         }[];
       };

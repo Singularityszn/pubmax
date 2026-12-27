@@ -94,20 +94,21 @@ begin
   return v_added;
 end $$;
 
--- For each line the pub reads: the sum of its moves after its last count.
--- lib/pubStock.ts `movedSinceCount` is the same rule, and the migration proof
--- holds the two equal.
+-- For each line the pub reads: its last count, when that was, and the sum of
+-- its moves after that count. One statement reads them, so a count saved at
+-- the same moment cannot split them. lib/pubStock.ts `movedSinceCount` is the
+-- same rule, and the migration proof holds the two equal.
 create function public.pub_stock_moved(p_venue_ids text[], p_writers uuid[])
-returns table (line_key text, moved numeric)
+returns table (line_id uuid, count_tenths integer, counted_at timestamptz, moved numeric)
 language sql stable set search_path = '' as $$
-  select m.line_key, sum(m.tenths)
-  from public.pub_stock_moves m
-  where m.venue_id = any (p_venue_ids) and m.written_by = any (p_writers) and m.kind <> 'count'
-    and m.seq > coalesce((select max(c.seq) from public.pub_stock_moves c
-      where c.venue_id = any (p_venue_ids) and c.written_by = any (p_writers) and c.line_key = m.line_key and c.kind = 'count'), 0)
-    and exists (select 1 from public.pub_stock_lines s
-      where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers) and s.line_key = m.line_key)
-  group by m.line_key
+  select s.id, s.count_tenths, s.counted_at, coalesce((
+    select sum(m.tenths) from public.pub_stock_moves m
+    where m.venue_id = any (p_venue_ids) and m.written_by = any (p_writers) and m.line_key = s.line_key and m.kind <> 'count'
+      and m.seq > coalesce((select max(c.seq) from public.pub_stock_moves c
+        where c.venue_id = any (p_venue_ids) and c.written_by = any (p_writers) and c.line_key = s.line_key and c.kind = 'count'), 0)
+  ), 0)
+  from public.pub_stock_lines s
+  where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
 $$;
 
 revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, integer) from public, anon, authenticated;

@@ -146,17 +146,21 @@ const durableStore: PubStockStore = {
   async read(venueId) {
     const pub = await pubRows(venueId);
     const found = await everyRow((from, to) => visible(
-      admin().from("pub_stock_lines").select("id,name,supplier,pack,line_key,par_tenths,tied,count_tenths,counted_at"), pub,
+      admin().from("pub_stock_lines").select("id,name,supplier,pack,par_tenths,tied,count_tenths,counted_at"), pub,
     ).order("id").range(from, to));
+    // One statement reads each count with the moves after it, so a count saved between two reads cannot split them.
     // Before 0340 nothing has moved, so a line holds what it last counted.
     const moved = await admin().rpc("pub_stock_moved", { p_venue_ids: pub.ids, p_writers: pub.writers });
     if (moved.error && !isMissingDatabaseFunction(moved.error)) throw new Error(moved.error.message);
-    const since = new Map(((moved.data ?? []) as { line_key: string; moved: number }[]).map((row) => [row.line_key, Number(row.moved)]));
-    return found.map((row) => ({
-      id: row.id, name: row.name, supplier: row.supplier, pack: row.pack, parTenths: row.par_tenths,
-      tied: row.tied, countTenths: row.count_tenths, countedAt: row.counted_at,
-      onHandTenths: onHandTenths(row.count_tenths, since.get(row.line_key) ?? 0),
-    })).sort(inOrder);
+    const held = new Map(((moved.data ?? []) as { line_id: string; count_tenths: number | null; counted_at: string | null; moved: number }[])
+      .map((row) => [row.line_id, row]));
+    return found.map((row) => {
+      const now = held.get(row.id) ?? { count_tenths: row.count_tenths, counted_at: row.counted_at, moved: 0 };
+      return {
+        id: row.id, name: row.name, supplier: row.supplier, pack: row.pack, parTenths: row.par_tenths, tied: row.tied,
+        countTenths: now.count_tenths, countedAt: now.counted_at, onHandTenths: onHandTenths(now.count_tenths, Number(now.moved)),
+      };
+    }).sort(inOrder);
   },
   // The database adds the lines under one lock for the pub, so two requests at once cannot pass the limit or add one product twice.
   async add(venueId, accountId, lines) {
