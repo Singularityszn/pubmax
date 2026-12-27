@@ -1,3 +1,4 @@
+import { isUkBaseRow } from "@/lib/ukBaseRow";
 import { reviewedBaseClub, restoreClub } from "@/lib/ukBaseClubs";
 import { currentUkPubAddress } from "@/lib/ukPubAddress";
 import { fairPintDrawPending, waitForFairPintDraw } from "@/lib/mapFirstVisitArrivalGate";
@@ -145,15 +146,6 @@ export function isIrelandBaseId(id: string): boolean {
 }
 
 
-/**
- * One shard row is a tuple, not an object: the bodies are machine-generated and
- * the map fetches them while the user pans, so repeating six keys across the
- * country-wide pack is paid for in the one place that matters.
- * `[osmRef, name, address, lat, lng, curatedVenueId]`, followed by "bar"
- * or "club" on those pins. The optional "ie" flag is for pubs and bars.
- */
-type ShardRow = [string, string, string, number, number, string, ...string[]];
-
 type UkBaseManifest = ShardManifest & { estimateComputedAt?: string };
 
 export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
@@ -165,31 +157,6 @@ export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
     !((basis === "nearby" && (detail === 0.8 || detail === 2)) ||
       ((basis === "locality" || basis === "postcode_area" || basis === "nearest_region" || basis === "uk_median" || basis === "regional_baseline" || basis === "chain_menu") && typeof detail === "string" && detail.trim().length > 0))) return undefined;
   return { priceGbp, basis, sampleSize, detail, computedAt };
-}
-
-function isShardRow(value: unknown): value is ShardRow {
-  if (!Array.isArray(value) || value.length < 6 || value.length > 8) return false;
-  const flags = value.slice(6);
-  if (typeof value[0] !== "string") return false;
-  const club = reviewedBaseClub(ukBaseIdFor(value[0]));
-  if (club || flags.includes("club")) {
-    return !!club && flags.length === 1 && flags[0] === "club" &&
-      value[1] === club.name && value[2] === club.address && value[5] === "" &&
-      value[3] === Number(club.lat.toFixed(5)) && value[4] === Number(club.lng.toFixed(5));
-  }
-  if (!flags.every((flag) => flag === "bar" || flag === "ie") || new Set(flags).size !== flags.length) return false;
-  return (
-    value[0].length > 0 &&
-    // "" is an unnamed pub (see parseUkBaseShard); a bar always has its name.
-    typeof value[1] === "string" &&
-    (value[1].length > 0 || !flags.includes("bar")) &&
-    typeof value[2] === "string" &&
-    typeof value[3] === "number" &&
-    Number.isFinite(value[3]) &&
-    typeof value[4] === "number" &&
-    Number.isFinite(value[4]) &&
-    typeof value[5] === "string"
-  );
 }
 
 /**
@@ -210,7 +177,7 @@ export function parseUkBaseShard(
   if (!Array.isArray(rows)) return [];
   const pubs: UkBasePub[] = [];
   for (const [index, row] of rows.entries()) {
-    if (!isShardRow(row)) continue;
+    if (!isUkBaseRow(row)) continue;
     const club = row[6] === "club";
     const listedPint = !club && listedPints && typeof listedPints === "object"
       ? readUkBaseListedPint((listedPints as Record<string, unknown>)[row[0]], record.listedDays) : null;

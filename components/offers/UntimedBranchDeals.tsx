@@ -32,6 +32,14 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
   const chain = branch.chainTerms;
   const heading = chain ? "Drink deals" : "Special offers";
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
+  if (branch.venueName) return <section className="pubOfferBlock" aria-label={heading}>
+    <h3>{heading}</h3>
+    <p className="pubOfferNote">{branch.notice}</p>
+    {[first, ...more].map((item) => <div className="pubOfferDay" key={item.title}><Deal item={item} /></div>)}
+    <div className="pubOfferActions">
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check offers with {branch.venueName}</a>
+    </div>
+  </section>;
   return <section className="pubOfferBlock" aria-label={heading}>
     <h3>{heading}</h3>
     <p className="pubOfferNote">{branch.notice}</p>
@@ -49,7 +57,7 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
       </>}
     </details>}
     {!chain && <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with {branch.venueName ?? "the pub"}</a>
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the pub</a>
     </div>}
   </section>;
 }

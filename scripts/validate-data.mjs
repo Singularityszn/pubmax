@@ -1992,34 +1992,7 @@ const UK_PLACE_INDEX_BUDGET_BYTES = 512 * 1024;
 const UK_BASE_ID_PREFIX = "venue-uk-";
 const IE_BASE_ID_PREFIX = "venue-ie-";
 
-// The flags after the six base fields: "bar" where OSM states a bar, then "ie"
-// for a pub in the Republic of Ireland.
-function ukBaseRowFlagsAreValid(flags) {
-  const known = ["bar", "ie"];
-  return flags.length <= 2 && flags.every((flag, index) => known.includes(flag) && flags.indexOf(flag) === index &&
-    (index === 0 || known.indexOf(flags[index - 1]) < known.indexOf(flag)));
-}
-
-function isUkBaseRow(row) {
-  return (
-    Array.isArray(row) &&
-    ukBaseRowFlagsAreValid(row.slice(6)) &&
-    typeof row[0] === "string" &&
-    row[0].length > 0 &&
-    // "" is an unnamed pub, decoded by lib/ukBasePubs.ts without inventing a name.
-    // A bar always carries the name OSM gave it.
-    typeof row[1] === "string" &&
-    (row[1].length > 0 || !row.slice(6).includes("bar")) &&
-    typeof row[2] === "string" &&
-    Number.isFinite(row[3]) &&
-    Number.isFinite(row[4]) &&
-    // The owner is "" or a curated venue id. Which ids exist is answered by
-    // membership in validateUkBasePubIdentity, not by a prefix: London's
-    // curated bars carry `bar-…` ids, and a prefix rule would call a correct
-    // owner malformed.
-    typeof row[5] === "string"
-  );
-}
+const { isUkBaseRow } = await tsImport("../lib/ukBaseRow.ts", import.meta.url);
 
 function listUkBaseJsonFiles(directory, prefix = "") {
   const files = [];

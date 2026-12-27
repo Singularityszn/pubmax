@@ -44,9 +44,12 @@ it("makes clubs discoverable by name on the national map only", () => {
 });
 
 it("serves all 40 drinks without a pint pin, and no ordinary menu for Oculist", async () => {
-  const hall = await readHarvestOverlayPrices(musicHall.id, []);
+  const hall = await readHarvestOverlayPrices(musicHall.id, [
+    { field: "Pravha", priceGbp: 1.99, approvedAt: "2026-12-27T08:00:00Z" },
+  ]);
   expect(hall.listedPrice).toBeUndefined();
   expect(hall.drinkMenu).toHaveLength(40);
+  expect(hall.drinkMenu?.some((row) => row.priceGbp === 1.99)).toBe(false);
   expect(hall.drinkMenu?.every((row) => row.provenance.menuOnly)).toBe(true);
   expect(hall.drinkMenu?.filter((row) => row.servingSize === "Pint")).toHaveLength(5);
   expect(hall.drinkMenu?.filter((row) => row.servingSize === "4 pint pitcher")).toHaveLength(5);
