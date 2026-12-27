@@ -1,3 +1,5 @@
+import "server-only";
+
 // Keyless TfL Line Status for the modes a Londoner heading home uses: one call
 // for every line, stored server-side. The pure rules that read the answer are
 // in lib/tflDisruption.ts.
