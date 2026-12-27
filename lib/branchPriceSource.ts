@@ -11,10 +11,10 @@ export function isTapBoardCategory(category: unknown): boolean {
 // Read each column as printed. Sharing prices are totals, and an initial
 // such as S or D does not establish how many millilitres the bar pours.
 const menuSizes = new Map<string, readonly string[]>([
-  ["beer", ["Schooner", "Stein", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
+  ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
   ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "S", "D"]],
   ["cocktail", ["Half serve", "Sharing serve", "Carafe, serves 4"]],
-  ["shot", ["Shot", "6 shots"]],
+  ["shot", ["Shot", "Shooter", "6 shots"]],
   ["coffee", ["Single", "Double"]],
   ["wine", [
     "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",

@@ -77,6 +77,12 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   // Ignore a final (V) only for this check. Keep the printed label on the menu.
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
+    if (row.menuOnly && row.servingSize === "Not stated") {
+      if (label === "Arabic Coffee") return row.venueId === "venue-uk-w1382889062" &&
+        row.sourceUrl === "https://northstarshishalounge.co.uk/menu/";
+      if (label === "Latte Fredo") return row.venueId === "venue-uk-n4508695278" &&
+        row.sourceUrl === "https://laperitivoliverpool.co.uk/wp-content/uploads/2025/08/Lap_DrinksMenu_April2025.pdf";
+    }
     if (label === "Americano / Flat White" || label === "Cappuccino / Latte") {
       return row.venueId === musicHall.id && row.sourceUrl === musicHall.menu;
     }
@@ -116,6 +122,21 @@ function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean
   }
   // These menus use the same names for alcohol-free drinks as other bars use for cocktails.
   if (row.menuOnly && row.servingSize === "Not stated") {
+    if (row.venueId === "venue-uk-n4238118004" &&
+        row.sourceUrl === "https://themayfieldseamer.co.uk/images/menus/67838_Mayfield_Drinks_Menu_MAY26_v2.pdf") {
+      return label === "Tropica-No";
+    }
+    if (row.venueId === "venue-uk-n2198889192" &&
+        row.sourceUrl === "https://pennylanenottingham.com/wp-content/uploads/2026/07/drinks-V6-2.pdf") {
+      return label === "Mojito" || label === "Margarita";
+    }
+    if (row.venueId === "venue-uk-n5284195126" && row.sourceUrl === "https://www.dreeltavern.co.uk/DRINKSMay25.pdf") {
+      return label === "Mayjito" || label === "Feragaia";
+    }
+    if (row.venueId === "venue-uk-n298851585" &&
+        row.sourceUrl === "https://thelabcambridge.com/wp-content/uploads/2022/07/TheLab_OnlineMenu.pdf") {
+      return label === "PEGASUS" || label === "OPHELIA";
+    }
     if (row.venueId === "venue-uk-n1436096930" && row.sourceUrl === "https://hinterland.bar/food-drink") {
       return ["Margarita", "Mule", "Highball", "Spritz"].includes(label);
     }
@@ -229,6 +250,10 @@ function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
   if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
   if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
   if (row.category !== "wine" || hasFoodWords(label)) return false;
+  if (row.venueId === "venue-uk-n3320744028" &&
+      row.sourceUrl === "https://ballsbrothersaustinfriars.co.uk/wp-content/uploads/Austin-Friars-Drinks-Booklet-City-2026-1.pdf") {
+    return label === "“Salamandre”, Chateau Saint-Cyrgues" || label === "`AWAKE` Bianco, The Wine Love";
+  }
   if (row.venueId === "venue-uk-w393881994") {
     if (row.sourceUrl === "https://theharearms.co.uk/red-wines/") {
       return label === "“EL BOMBERO” Carinena, Spain, 15%" ||
