@@ -229,6 +229,14 @@ export function noteLinkSignIn(
   }
 }
 
+/** After its hour the note proves nothing, so a page load removes it. */
+export function forgetExpiredLinkSignIn(local: RemovableStorage | null, now = Date.now()): void {
+  try {
+    if (!local || local.getItem(LINK_SIGN_IN_KEY) === null) return;
+    if (!(now - Number(read<LinkNote>(local, LINK_SIGN_IN_KEY).at) < AUTH_ATTEMPT_TTL_MS)) local.removeItem(LINK_SIGN_IN_KEY);
+  } catch { /* The next page load tries again. */ }
+}
+
 /** A new request for `attemptId` starts without proof. */
 export function forgetLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string): void {
   takeBackLinkSignIn(local, attemptId, null);
