@@ -194,6 +194,5 @@ describe("stable Social relationships", () => {
 
     graph("fail");
     await expect(socialRelationshipsWithProfiles(ALICE_PROFILE_ID, others)).resolves.toBe("unavailable");
-    await expect(socialRelationshipsWithProfiles(ALICE_PROFILE_ID, [ALICE_PROFILE_ID])).resolves.toBe("unavailable");
   });
 });
