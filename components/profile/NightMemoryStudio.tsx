@@ -7,6 +7,7 @@ import { Check, Eye, LockKeyhole, UserPlus } from "lucide-react";
 
 import "./NightMemoryStudio.css";
 
+import StoryMomentControls from "@/components/profile/StoryMomentControls";
 import NightAlbumDoor from "@/components/memories/NightAlbumDoor";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
@@ -71,12 +72,13 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   const studioLoaded = memoriesLoaded && storiesLoaded;
   const [selectedStoryId, setSelectedStoryId] = useState("");
   const [workspace, setWorkspace] = useState<StoryWorkspace | null>(null);
+  const [editedCopy, setEditedCopy] = useState<Pick<Story, "title" | "summary"> | null>(null);
+  const preview = editedCopy ?? workspace?.story;
+  const unsaved = editedCopy !== null && (editedCopy.title !== workspace?.story.title || editedCopy.summary !== workspace?.story.summary);
   const [selectedMomentIds, setSelectedMomentIds] = useState<string[]>([]);
   const [publishVisibility, setPublishVisibility] = useState<"public" | "unlisted">("unlisted");
   const [confirmation, setConfirmation] = useState<PublicationConfirmation | null>(null);
   const [inviteHandle, setInviteHandle] = useState("");
-  // Per-photo alt-text drafts, keyed by moment id. Falls back to the saved value.
-  const [altDrafts, setAltDrafts] = useState<Record<string, string>>({});
   // Removal is TWO BEATS: the Remove control arms this, and only the confirm
   // beside it spends the DELETE. A private night is not undone by one stray tap.
   const [pendingRemoval, setPendingRemoval] = useState<
@@ -210,6 +212,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     selectedStoryIdRef.current = storyId;
     previewRevisionRef.current += 1;
     setSelectedStoryId(storyId);
+    setEditedCopy(null);
     setWorkspace(null);
     setSelectedMomentIds([]);
     setConfirmation(null);
@@ -341,7 +344,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
 
   async function saveStoryPreview(event: FormEvent) {
     event.preventDefault();
-    if (!workspace || workspace.story.status !== "draft") return;
+    if (!workspace || !preview || workspace.story.status !== "draft") return;
     setSaving(true);
     setMessage("");
     const storyId = workspace.story.id;
@@ -349,11 +352,12 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       const response = await authedActionFetch(`/api/night-stories/${encodeURIComponent(storyId)}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: workspace.story.title, summary: workspace.story.summary }),
+        body: JSON.stringify({ title: preview.title, summary: preview.summary }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { story?: Story; error?: string };
       if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "That Story preview could not be saved."));
       if (selectedStoryIdRef.current !== storyId) return;
+      setEditedCopy(null);
       setWorkspace((current) => current ? { ...current, story: body.story! } : current);
       setStories((current) => current.map((story) => story.id === body.story!.id ? body.story! : story));
       setConfirmation(null);
@@ -419,10 +423,8 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   // Author-confirm the alt text on the caller's OWN photo Moment. Saving their
   // typed words IS the confirmation (no AI provider in v1). A confirmed
   // description is what unblocks that photo for publication.
-  async function saveMomentAltText(momentId: string) {
+  async function saveMomentAltText(momentId: string, altText: string) {
     if (!workspace) return;
-    const saved = workspace.moments.find((moment) => moment.id === momentId)?.altText;
-    const altText = altDrafts[momentId] ?? saved ?? "";
     setSaving(true);
     invalidatePublication();
     try {
@@ -501,7 +503,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   const { offered, chosenIds, held } = publicationChoices(workspace, selectedMomentIds);
 
   async function proposePublication() {
-    if (!workspace || chosenIds.length === 0) return;
+    if (!workspace || unsaved || chosenIds.length === 0) return;
     setSaving(true);
     setMessage("");
     const storyId = workspace.story.id;
@@ -532,7 +534,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   }
 
   async function confirmPublication() {
-    if (!workspace || !confirmation || confirmation.storyId !== workspace.story.id || confirmation.revision !== previewRevisionRef.current) return;
+    if (!workspace || unsaved || !confirmation || confirmation.storyId !== workspace.story.id || confirmation.revision !== previewRevisionRef.current) return;
     setSaving(true);
     try {
       const response = await authedActionFetch(`/api/night-stories/${encodeURIComponent(workspace.story.id)}/publish-confirmations`, {
@@ -739,8 +741,8 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
 
           <NightAlbumDoor storyId={workspace.story.id} title={workspace.story.title} onClosed={() => { invalidatePublication(); void refreshWorkspace().catch((cause: Error) => setMessage(cause.message)); }} />
           <form className="memoryStoryReview__copy" onSubmit={saveStoryPreview}>
-            <label><span>Story title</span><input value={workspace.story.title} maxLength={120} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setWorkspace((current) => current ? { ...current, story: { ...current.story, title: event.target.value } } : current); }} required /></label>
-            <label><span>Opening line</span><textarea value={workspace.story.summary} maxLength={500} rows={3} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setWorkspace((current) => current ? { ...current, story: { ...current.story, summary: event.target.value } } : current); }} /></label>
+            <label><span>Story title</span><input value={preview?.title ?? ""} maxLength={120} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setEditedCopy({ ...(preview ?? workspace.story), title: event.currentTarget.value }); }} required /></label>
+            <label><span>Opening line</span><textarea value={preview?.summary ?? ""} maxLength={500} rows={3} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setEditedCopy({ ...(preview ?? workspace.story), summary: event.currentTarget.value }); }} /></label>
             {workspace.story.status === "draft" && workspace.caller.canEdit ? <Button variant="secondary" type="submit" disabled={saving}>Save private preview</Button> : null}
           </form>
 
@@ -758,46 +760,23 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           ) : null}
 
           <div className="memoryStoryReview__moments">
-            <div><strong>Choose approved Moments</strong><span>{chosenIds.length} selected</span></div>
+            <div><strong>{workspace.story.status === "draft" ? "Choose approved Moments" : "Story Moments"}</strong>
+              {workspace.story.status === "draft" ? <span>{chosenIds.length} selected</span> : null}
+            </div>
             {offered.length ? (
               <ul>
                 {offered.map((moment) => {
+                  const published = workspace.story.status === "published" && Boolean(workspace.story.publishedMomentIds?.includes(moment.id));
                   const canSelect = moment.ownedByCaller || moment.consent === "approved";
                   return (
                     <li key={moment.id}>
                       <label>
-                        {workspace.caller.canEdit ? <input type="checkbox" checked={selectedMomentIds.includes(moment.id)} disabled={!canSelect || workspace.story.status !== "draft" || saving} onChange={(event) => { invalidatePublication(); setSelectedMomentIds((current) => event.target.checked ? [...new Set([...current, moment.id])] : current.filter((id) => id !== moment.id)); }} /> : null}
-                        <span><strong>{moment.caption || moment.venueName || MOMENT_KIND_LABELS[moment.kind]}</strong><small>{moment.ownedByCaller ? "Your private Moment" : moment.consent === "approved" ? "Contributor approved" : "Waiting for contributor approval"}</small></span>
+                        {workspace.caller.canEdit && workspace.story.status === "draft" ? <input type="checkbox" checked={selectedMomentIds.includes(moment.id)} disabled={!canSelect || saving} onChange={(event) => { invalidatePublication(); setSelectedMomentIds((current) => event.target.checked ? [...new Set([...current, moment.id])] : current.filter((id) => id !== moment.id)); }} /> : null}
+                        <span><strong>{moment.caption || moment.venueName || MOMENT_KIND_LABELS[moment.kind]}</strong><small>{published ? "On the recap page" : moment.ownedByCaller ? "Your private Moment" : moment.consent === "approved" ? "Contributor approved" : "Waiting for contributor approval"}</small></span>
                       </label>
-                      {moment.ownedByCaller && workspace.story.status === "draft" ? (
-                        <Button variant="secondary" type="button" disabled={saving} onClick={() => void setMomentConsent(moment.id, moment.consent === "approved" ? "withdrawn" : "approved")}>
-                          {moment.consent === "approved" ? "Withdraw approval" : "Approve for Story"}
-                        </Button>
-                      ) : null}
-                      {moment.ownedByCaller && moment.hasPhoto ? (
-                        <div className="memoryMomentAlt">
-                          <label>
-                            <span>
-                              Photo description
-                              {moment.altTextConfirmed
-                                ? <small className="memoryMomentAlt__ok"> · confirmed</small>
-                                : <small className="memoryMomentAlt__todo"> · needed to publish</small>}
-                            </span>
-                            {/* AI-suggestion seam (v1: none): a provider could prefill
-                                this for the author to edit and save. It must never
-                                auto-fill or auto-confirm — the saved words are the
-                                author confirmation the publish gate requires. */}
-                            <textarea
-                              value={altDrafts[moment.id] ?? moment.altText ?? ""}
-                              onChange={(event) => setAltDrafts((current) => ({ ...current, [moment.id]: event.target.value }))}
-                              maxLength={200}
-                              rows={2}
-                              disabled={saving}
-                              placeholder="Describe the photo for someone who cannot see it."
-                            />
-                          </label>
-                          <Button variant="secondary" type="button" disabled={saving} onClick={() => void saveMomentAltText(moment.id)}>Save description</Button>
-                        </div>
+                      {moment.ownedByCaller ? (
+                        <StoryMomentControls moment={moment} draft={workspace.story.status === "draft"} published={published}
+                          saving={saving} onConsent={setMomentConsent} onSaveAlt={saveMomentAltText} />
                       ) : null}
                     </li>
                   );
@@ -815,7 +794,8 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
               </form>
               <div className="memoryStoryReview__publish">
                 <label><span>Audience</span><select value={publishVisibility} disabled={saving} onChange={(event) => { setPublishVisibility(event.target.value as "public" | "unlisted"); invalidatePublication(); }}><option value="unlisted">Anyone with the link</option><option value="public">Public recap page</option></select></label>
-                <Button variant="secondary" type="button" disabled={saving || chosenIds.length === 0} onClick={() => void proposePublication()}><Eye size={16} aria-hidden="true" />Review publication</Button>
+                {unsaved ? <p role="status">Save the private preview before you review publication.</p> : null}
+                <Button variant="secondary" type="button" disabled={saving || unsaved || chosenIds.length === 0} onClick={() => void proposePublication()}><Eye size={16} aria-hidden="true" />Review publication</Button>
               </div>
             </div>
           ) : null}

@@ -24,7 +24,6 @@ import {
   cleanDrinkMeasure,
   cleanDrinkMeasureLabel,
   DRINK_MEASURE_LABEL,
-  measureIsPint,
 } from "@/lib/drinkMeasure";
 import {
   detectImageKind,
@@ -50,6 +49,7 @@ import {
   isPintDropConfirmationBasis,
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
 import { confirmationPairPresent, confirmationPartnerIndex } from "@/lib/pintDropConfirmationRecord";
 import { everyIdPage, KEYSET_PAGE } from "@/lib/keysetPages";
 import { menuPricesFrom } from "@/lib/menuCheck";
@@ -125,10 +125,7 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
     (drop) =>
       drop.status === "visible" &&
       isPubliclyReadableDrop(drop) &&
-      drop.provenance !== "demo" &&
-      typeof drop.priceGbp === "number" &&
-      Number.isFinite(drop.priceGbp) &&
-      measureIsPint(drop.measure) &&
+      isPintPricedDrop(drop) &&
       confirmationIsLive(drop.confirmation, now),
   );
   const index = confirmationPartnerIndex(publicPints);

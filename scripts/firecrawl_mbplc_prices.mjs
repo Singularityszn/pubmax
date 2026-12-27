@@ -9,12 +9,11 @@
  */
 
 import {
-  existsSync,
   mkdirSync,
   readFileSync,
-  writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { readMenuPrices, writeMenuPrices } from "./lib/menuPriceFile.mjs";
 import { fileURLToPath } from "node:url";
 import {
   buildVenueIndexes,
@@ -44,7 +43,6 @@ const OUT_DIR = join(ROOT, "public", "data", "drink_price_updates");
 const MENU_CACHE = join(ROOT, ".firecrawl", "menus", "nicholsons");
 const DEFAULT_URLS = join(ROOT, "data", "nicholsons_london_drink_urls.txt");
 const DATASET_PATH = join(ROOT, "public", "data", "pint_prices_app_dataset.json");
-const LATEST_PATH = join(OUT_DIR, "latest.json");
 const SOURCE_ID = "mitchells-butlers-menu-prices";
 
 const SOURCE = {
@@ -284,8 +282,7 @@ async function scrapeMenu(url, outPath, harvester, robotsChecker) {
   if (cached) return cached;
   mkdirSync(dirname(outPath), { recursive: true });
   const page = await harvester.fetchMenuPage(url);
-  writeMenuPageCache({ requestedUrl: url, markdownPath: outPath, page });
-  return page;
+  return writeMenuPageCache({ requestedUrl: url, markdownPath: outPath, page });
 }
 
 function parseArgs(argv) {
@@ -301,20 +298,10 @@ function parseArgs(argv) {
   return { limit, urlsFile };
 }
 
-function loadExistingUpdates() {
-  if (!existsSync(LATEST_PATH)) return [];
-  try {
-    const raw = JSON.parse(readFileSync(LATEST_PATH, "utf8"));
-    return Array.isArray(raw) ? raw : (raw.updates ?? []);
-  } catch {
-    return [];
-  }
-}
-
 async function main() {
   const { limit, urlsFile } = parseArgs(process.argv);
   const transport = parseMenuTransportArg();
-  const observedAt = new Date().toISOString();
+  const previous = readMenuPrices(OUT_DIR);
   assertTransportCredentials(transport);
   const robotsChecker = createRobotsChecker();
   const harvester = createMenuPageHarvester({
@@ -353,7 +340,7 @@ async function main() {
 
   const dataset = JSON.parse(readFileSync(DATASET_PATH, "utf8"));
   const indexes = buildVenueIndexes(dataset);
-  const existing = await retainPermittedExistingUpdates(loadExistingUpdates(), robotsChecker);
+  const existing = await retainPermittedExistingUpdates(previous.updates, robotsChecker);
 
   const updates = [];
   const refusedVenueKeys = new Set();
@@ -404,7 +391,7 @@ async function main() {
           ...SOURCE,
           url: finalUrl,
         },
-        observedAt,
+        observedAt: page.observedAt,
       });
     }
     const pubName = pubNameFromMbplcMarkdown(markdown) ?? slug;
@@ -420,17 +407,11 @@ async function main() {
       ),
   );
   const merged = mergeDrinkUpdates(retainedExisting, updates);
-  mkdirSync(OUT_DIR, { recursive: true });
-  const stamp = observedAt.slice(0, 10).replace(/-/g, "");
-  const payload = { version: 1, generatedAt: observedAt, updates: merged };
-  const dated = join(OUT_DIR, `prices_${stamp}.json`);
-  writeFileSync(dated, `${JSON.stringify(payload, null, 2)}\n`);
-  writeFileSync(LATEST_PATH, `${JSON.stringify(payload, null, 2)}\n`);
+  writeMenuPrices(OUT_DIR, previous, merged);
 
   console.log(
     `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
   );
-  console.log(`Wrote ${dated} and latest.json (merged with existing)`);
 }
 
 main().catch((err) => {

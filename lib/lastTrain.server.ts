@@ -63,7 +63,7 @@ import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
-import { lineStatusesFromBody } from "@/lib/tflDisruption";
+import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
@@ -407,8 +407,15 @@ type LineDisruptions = {
   affectedLineIds: ReadonlySet<string>;
   /** Lines whose normal timetable cannot be used. */
   closedLineIds: ReadonlySet<string>;
+  /** Lines that TfL reports closed at this moment. */
+  closedNowLineIds: ReadonlySet<string>;
 };
-const STATUS_UNAVAILABLE: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
+const STATUS_UNAVAILABLE: LineDisruptions = {
+  summary: null,
+  affectedLineIds: new Set(),
+  closedLineIds: new Set(),
+  closedNowLineIds: new Set(),
+};
 // "Service Closed" is not here: TfL also says it every night after the last train.
 // A suspended line can reopen before its last train, but its clock is no longer safe to rely on.
 const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
@@ -416,13 +423,14 @@ const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
 /** A holiday invalidates the normal timetable but does not imply that every line is closed. */
 function holidayDisruptions(status: LineDisruptions, lineIds: string[]): LineDisruptions {
   const all = new Set(lineIds);
-  return { summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
+  return { ...status, summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
 }
 
 // A null summary can mean good service or no usable status. The cache must
 // distinguish them so the next request can retry a failed check.
 async function lineDisruptions(
   lineIds: string[],
+  now: Date,
   signal?: AbortSignal,
 ): Promise<LineDisruptions> {
   if (lineIds.length === 0 || signal?.aborted) return STATUS_UNAVAILABLE;
@@ -436,16 +444,17 @@ async function lineDisruptions(
         retries: 0,
         timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
         signal: producerSignal,
-      }).then(summarizeLineStatuses),
+      }).then((body) => summarizeLineStatuses(body, now)),
     ),
     (status) => status !== STATUS_UNAVAILABLE,
   );
   return awaitCachedValueForRequest(producer, signal, STATUS_UNAVAILABLE);
 }
 
-export function summarizeLineStatuses(body: unknown): LineDisruptions {
+export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions {
   const affectedLineIds = new Set<string>();
   const closedLineIds = new Set<string>();
+  const closedNowLineIds = new Set<string>();
   const notes: string[] = [];
   const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
   let hasStatus = false;
@@ -458,6 +467,9 @@ export function summarizeLineStatuses(body: unknown): LineDisruptions {
       if (!description) continue;
       hasStatus = true;
       if (description === "Good Service") continue;
+      if (CLOSED_LINE.has(description)) closedNowLineIds.add(id);
+      // A closure that ends before the evening says nothing about tonight's last train.
+      if (description === "Planned Closure" && !closureReachesLastTrains(detail.validityPeriods, now)) continue;
       firstDisruption ??= description;
       if (CLOSED_LINE.has(description)) closedLineIds.add(id);
     }
@@ -466,7 +478,7 @@ export function summarizeLineStatuses(body: unknown): LineDisruptions {
     notes.push(`${text(line.name) || id}: ${firstDisruption}`);
   }
   if (!hasStatus) return STATUS_UNAVAILABLE;
-  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds };
+  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds, closedNowLineIds };
 }
 
 // The 3 nearest pubs to the station (user story 22) reuse the shared
@@ -693,7 +705,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
             ),
       ),
     ),
-    lineDisruptions(lineIds, routeController.signal),
+    lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
 
   // Venue enrichment is optional and cache-only. A cold dataset read must not
@@ -717,7 +729,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   const departures: NextDepartures[] = departureResults.filter(
     // TfL still predicts empty trains leaving the sidings on a line it has closed.
-    (d) => d.times.length > 0 && (d.live ? !status.closedLineIds.has(d.lineId) : onTimetable(d.lineId)),
+    // A line that is closed now lists no departure. Its last train stays in `trains`.
+    (d) => d.times.length > 0 && !status.closedNowLineIds.has(d.lineId) && (d.live || onTimetable(d.lineId)),
   );
 
   if (stableOnly) {

@@ -194,15 +194,23 @@
 
 /* The row of plans runs to the screen edge, so a second card shows there is more. */
 .socialTonight ul {
+  --tonight-bleed: var(--page-gutter);
   display: flex;
   gap: 10px;
-  margin: 0 calc(-1 * var(--page-gutter));
-  padding: 0 var(--page-gutter) 4px;
+  margin: 0 calc(-1 * var(--tonight-bleed));
+  padding: 0 var(--tonight-bleed) 4px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--page-gutter);
+  scroll-padding-inline: var(--tonight-bleed);
   scrollbar-width: none;
+}
+
+/* On a desktop the rail has no gutter beside it, so the row stays inside the rail. */
+@media (min-width: 1024px) {
+  .socialTonight ul {
+    --tonight-bleed: 0px;
+  }
 }
 
 .socialTonightPlan {

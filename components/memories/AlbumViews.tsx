@@ -43,7 +43,7 @@ export function OwnPhotos({ mine, busy, onDecide, onFiles }: {
 }
 
 /** One photo, large, with the choices its owner has. */
-export function PhotoViewer({ photo, index, total, canShow, busy, onStep, onShow, onShare }: {
+export function PhotoViewer({ photo, index, total, canShow, busy, onStep, onShow, onRemove, onShare }: {
   photo: AlbumPhoto;
   index: number;
   total: number;
@@ -51,6 +51,7 @@ export function PhotoViewer({ photo, index, total, canShow, busy, onStep, onShow
   busy: boolean;
   onStep: (offset: number) => void;
   onShow: () => void;
+  onRemove: () => void;
   onShare: () => void;
 }) {
   return (
@@ -67,6 +68,7 @@ export function PhotoViewer({ photo, index, total, canShow, busy, onStep, onShow
       </div>
       {photo.mine ? (
         <div className="nightAlbum__own">
+          {photo.shown && !canShow ? <Button variant="secondary" type="button" disabled={busy} onClick={onRemove}>Remove from recap</Button> : null}
           {photo.shown || !canShow ? null : <Button variant="secondary" type="button" disabled={busy} onClick={onShow}>Show this one to mates</Button>}
           {photo.url ? <Button type="button" disabled={busy} onClick={onShare}><Send size={16} aria-hidden="true" />Share this photo</Button> : null}
         </div>

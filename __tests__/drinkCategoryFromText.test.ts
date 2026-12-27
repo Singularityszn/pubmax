@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { drinkCategoriesInText, drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 
 describe("drinkCategoryFromText", () => {
 
@@ -11,11 +11,17 @@ describe("drinkCategoryFromText", () => {
     expect(drinkCategoryFromText("Neck Oil IPA")).toBe("beer");
     expect(drinkCategoryFromText("House lager")).toBe("beer");
     expect(drinkCategoryFromText("Rekorderlig cider")).toBe("beer");
+    for (const name of ["White Rat", "Delirium Red", "Titanic White Star", "Pilot Peach Melba Sour"]) {
+      expect(drinkCategoryFromText(name)).toBe("beer");
+      expect([...drinkCategoriesInText(name)]).toEqual(["beer"]);
+    }
   });
 
   it("prefers the more specific family over the broad beer net", () => {
     expect(drinkCategoryFromText("Red wine")).toBe("wine");
     expect(drinkCategoryFromText("Whisky sour")).toBe("whisky");
+    expect(drinkCategoryFromText("House red")).toBe("wine");
+    expect(drinkCategoryFromText("Amaretto sour")).toBe("cocktail");
     // Soft-drink keywords beat the beer net so ginger beer is not a pint.
     expect(drinkCategoryFromText("Ginger beer")).toBe("soft-drink");
   });

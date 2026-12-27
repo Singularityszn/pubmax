@@ -1,4 +1,5 @@
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { drinkMeasureName, isPintDrinkServing, measureFromServingSize } from "@/lib/drinkMeasure";
 import type { Drink } from "@/lib/drinks";
 import type { PintDrop } from "@/lib/pintDropShared";
 
@@ -16,14 +17,17 @@ function normaliseDrinkName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-GB");
 }
 
-function menuRowKey(name: string, priceGbp: number): string {
-  return `${normaliseDrinkName(name)}\u0000${priceGbp.toFixed(2)}`;
+function menuRowKey(name: string, priceGbp: number, servingSize?: string): string {
+  const measure = isPintDrinkServing(name, servingSize)
+    ? "pint"
+    : measureFromServingSize(servingSize) ?? normaliseDrinkName(servingSize ?? "");
+  return `${normaliseDrinkName(name)}\u0000${measure}\u0000${priceGbp.toFixed(2)}`;
 }
 
 /**
  * Turn public priced Pint Drops into menu rows without creating a new read
  * path. The returned rows are additions only: callers pass the existing
- * curated menu so a matching name and price stays one row.
+ * curated menu so a matching name, serving and price stays one row.
  *
  * Pint Drop drink text remains free text at the API boundary. The existing
  * conservative parser owns category assignment; an unknown label is omitted
@@ -43,7 +47,7 @@ export function pintDropDrinksForMenu(
           typeof drink.priceGbp === "number" &&
           Number.isFinite(drink.priceGbp),
       )
-      .map((drink) => menuRowKey(drink.name, drink.priceGbp)),
+      .map((drink) => menuRowKey(drink.name, drink.priceGbp, drink.servingSize)),
   );
   const additions: Drink[] = [];
 
@@ -63,7 +67,13 @@ export function pintDropDrinksForMenu(
     const category = drinkCategoryFromText(name);
     if (!category) continue;
 
-    const key = menuRowKey(name, drop.priceGbp);
+    const measureLabel = drop.measure && (drop.measure !== "pint" || category === "beer")
+      ? drinkMeasureName(drop.measure, drop.measureLabel)
+      : undefined;
+    const servingSize = drop.measure === "other" && isPintDrinkServing(name, measureLabel)
+      ? `Other (${measureLabel})`
+      : measureLabel;
+    const key = menuRowKey(name, drop.priceGbp, servingSize);
     if (seen.has(key)) continue;
     seen.add(key);
 
@@ -72,6 +82,7 @@ export function pintDropDrinksForMenu(
       id: `pint-drop-${drop.id}`,
       category,
       name,
+      servingSize,
       priceGbp: drop.priceGbp,
       provenance: {
         source: demo ? "Pint Drop demo" : "Pint Drop",

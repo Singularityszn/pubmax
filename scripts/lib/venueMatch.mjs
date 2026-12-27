@@ -123,17 +123,24 @@ export function slugFromMbplcDrinksUrl(url) {
   }
 }
 
+function drinkUpdateKey(row) {
+  const publisher = row.source?.label?.trim().toLowerCase() || row.source?.url || "";
+  return JSON.stringify([row.venueKey, row.drinkName, row.category, row.servingSize ?? "", publisher]);
+}
+
 export function mergeDrinkUpdates(existing, incoming) {
-  const byKey = new Map();
-  for (const row of existing) {
-    const publisher = row.source?.label?.trim().toLowerCase() || row.source?.url || "";
-    const k = `${row.venueKey}|${row.drinkName}|${row.category}|${publisher}`;
-    byKey.set(k, row);
-  }
+  const merged = [...existing];
+  const index = new Map(existing.map((row, i) => [drinkUpdateKey(row), i]));
   for (const row of incoming) {
-    const publisher = row.source?.label?.trim().toLowerCase() || row.source?.url || "";
-    const k = `${row.venueKey}|${row.drinkName}|${row.category}|${publisher}`;
-    byKey.set(k, row);
+    const key = drinkUpdateKey(row);
+    const position = index.get(key);
+    if (position === undefined) {
+      index.set(key, merged.length);
+      merged.push(row);
+    } else {
+      if (Date.parse(row.observedAt) < Date.parse(merged[position].observedAt)) continue;
+      merged[position] = row;
+    }
   }
-  return [...byKey.values()];
+  return merged;
 }
