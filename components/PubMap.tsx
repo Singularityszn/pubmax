@@ -3362,7 +3362,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         heldDrinkSelection: experienceLensHeldDrink,
         drinkPrices: namedBeer?.prices ?? routeDrinkPrices,
         drinkPriceStatus: namedBeer?.status ?? routeDrinkPriceStatus, onRetryBeerPrices: namedBeer?.retry,
-        filteredVenues: filteredPubVenues, nationalRows: baseLedChrome ? ukBasePubListModel.rows : undefined,
+        loggedPints: model.pins.loggedPints, filteredVenues: filteredPubVenues, nationalRows: baseLedChrome ? ukBasePubListModel.rows : undefined,
         builtIds,
         venueSignals,
         curatedCrawls: cityCuratedCrawls,

@@ -17,6 +17,10 @@ import { buildMapSeed, routeDrinkSelection } from "@/lib/pubMap";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { initialFilters } from "@/lib/venues";
 import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
+import { pintsByBasePub } from "@/lib/loggedPints";
+import { buildUkBasePubListModel } from "@/lib/mapVenueList";
+import { nationalRouteVenue } from "@/components/map/route/nationalRouteVenue";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import RoutePanel from "@/components/map/RoutePanel";
 import { planDrinkCategoryForAltStyle, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -135,10 +139,43 @@ describe("selected-drink hand-built Plan", () => {
     expect(planDrinkCategoryForAltStyle("food")).toBe("beer");
   });
 
+  it("finds a national pub beyond the first 40 and keeps the selected stop removable", async () => {
+    const pubs: UkBasePub[] = Array.from({ length: 41 }, (_, i) => ({
+      id: `venue-ie-n${1300613610 + i}`, name: i === 40 ? "Dame Tavern" : `Dublin Pub ${i}`,
+      address: "Dublin", kind: "pub", lat: 53.34, lng: -6.26, curatedVenueId: "", currency: "EUR",
+    }));
+    const nationalRows = buildUkBasePubListModel(pubs, null).rows;
+    const first = nationalRouteVenue(pubs[0]!);
+    await render({ nationalRows, searchQuery: "dame tav", route: [first], builtIds: [first.id], children: "No pubs match" });
+    expect(container.textContent).not.toContain("No pubs match");
+    expect(Array.from(container.querySelectorAll(".venuePickerList strong"), (el) => el.textContent))
+      .toEqual(["Dublin Pub 0", "Dame Tavern"]);
+    expect(container.querySelector(".pickerNote")).toBeNull();
+  });
+
+  it("keeps the map’s logged euro price on a restored stop and applies confirmed corrections", async () => {
+    const pub: UkBasePub = { id: "venue-ie-w294962764", name: "The Temple Bar", address: "Dublin",
+      kind: "pub", lat: 53.34, lng: -6.26, curatedVenueId: "", currency: "EUR", listedPint: [863, "2026-12-12"] };
+    const route = [nationalRouteVenue(pub)];
+    const builtIds = [pub.id];
+    const nationalRows = buildUkBasePubListModel([{ ...pub, loggedPint: [745, "2026-12-26"] }], null).rows;
+    const loggedPints = pintsByBasePub([{ venueId: pub.id, price: 7.45, observedAt: "2026-12-26", confirmed: true }], []);
+    await render({ route, builtIds, nationalRows, loggedPints });
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("€7.45");
+    await render({ route, builtIds, nationalRows: [], loggedPints });
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("€7.45");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("€7.45");
+    for (const communityCorroborated of [true, false]) {
+      const venueSignals = new Map([[pub.id, { hasPintDrops: true, latestContributorPrice: 7.6, communityCorroborated }]]);
+      await render({ route, builtIds, venueSignals });
+      expect(container.querySelector(".routeMetrics")?.textContent).toContain(communityCorroborated ? "€7.60" : "€8.63");
+    }
+  });
+
   it("keeps euros on Irish stops and never adds them to a pound price", async () => {
-    const temple = { ...duke, id: "venue-ie-w294962764", name: "The Temple Bar", locality: "Dublin",
-      cheapestPrice: null, routePint: [863, "2026-12-12"] as [number, string] };
-    const brazen = { ...temple, id: "venue-ie-n10013398691", name: "The Brazen Head", routePint: [880, "2026-12-12"] as [number, string] };
+    const common = { kind: "pub", lat: 53.34, lng: -6.26, address: "Dublin", curatedVenueId: "", currency: "EUR" } as const;
+    const temple = nationalRouteVenue({ ...common, id: "venue-ie-w294962764", name: "The Temple Bar", listedPint: [863, "2026-12-12"] });
+    const brazen = nationalRouteVenue({ ...common, id: "venue-ie-n10013398691", name: "The Brazen Head", listedPint: [880, "2026-12-12"] });
     const show = async (route: Venue[]) => render({ route, filteredVenues: route, builtIds: route.map((pub) => pub.id) });
     await show([temple, brazen]);
     expect(container.querySelector(".routeList")?.textContent).toContain("€8.63");

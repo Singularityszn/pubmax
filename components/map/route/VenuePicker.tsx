@@ -3,6 +3,8 @@
 import { PlusCircle } from "lucide-react";
 
 import { nationalRouteVenue } from "@/components/map/route/nationalRouteVenue";
+import { basePlaceNameTier, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
+import { localPintSearchRows, readMapSearchView } from "@/lib/mapSearchView";
 import { currencyForVenueId } from "@/lib/formatGbp";
 import type { UkBasePubListRow } from "@/lib/mapVenueList";
 import { linkedPlanPubId } from "@/lib/venuePlanDoor";
@@ -17,6 +19,8 @@ const PICKER_LIMIT = 40;
 
 type VenuePickerProps = {
   filteredVenues: Venue[];
+  searchQuery?: string;
+  emptyState?: React.ReactNode;
   nationalRows?: readonly UkBasePubListRow[];
   pintPrice: (venue: Venue) => number | null;
   drinkPresentation?: MapPlanDrinkPresentation | null;
@@ -27,8 +31,17 @@ type VenuePickerProps = {
   onToggleStop: (id: string) => void;
 };
 
+function matchingPubs(rows: readonly UkBasePubListRow[], search: string) {
+  const view = readMapSearchView(search);
+  const local = localPintSearchRows(view, undefined, rows);
+  const name = local ? null : prepareMapSearchQuery(view.nameText);
+  return (local ?? rows).filter(({ pub }) =>
+    linkedPlanPubId(pub) === pub.id && (!name || basePlaceNameTier(pub, name) !== null),
+  );
+}
+
 export default function VenuePicker({
-  filteredVenues, nationalRows,
+  filteredVenues, nationalRows, searchQuery, emptyState,
   pintPrice,
   drinkPresentation,
   drinkPrices,
@@ -37,7 +50,7 @@ export default function VenuePicker({
   route,
   onToggleStop,
 }: VenuePickerProps) {
-  const local = nationalRows?.filter(({ pub }) => linkedPlanPubId(pub) === pub.id);
+  const local = nationalRows && matchingPubs(nationalRows, searchQuery ?? "");
   const matches = local ? local.slice(0, PICKER_LIMIT).map(({ pub }) => nationalRouteVenue(pub)) : filteredVenues.slice(0, PICKER_LIMIT);
   const resultCount = local?.length ?? filteredVenues.length;
   // A shard refresh can move a picked pub out of the first 40 results.
@@ -83,6 +96,7 @@ export default function VenuePicker({
           Showing {PICKER_LIMIT} of {resultCount} matches. Narrow the search to see more.
         </small>
       ) : null}
+      {resultCount === 0 ? emptyState : null}
     </section>
   );
 }

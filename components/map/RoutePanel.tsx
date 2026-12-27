@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
+import { knownBasePints, pintsByBasePub, type BasePintReports } from "@/lib/loggedPints";
 import { routePintPrice } from "@/components/map/route/nationalRouteVenue";
 import { poundFigureFor } from "@/lib/formatGbp";
 import type { UkBasePubListRow } from "@/lib/mapVenueList";
@@ -67,6 +68,7 @@ type RoutePanelProps = {
   drinkPriceStatus?: CategoryPriceIndexStatus;
   onRetryBeerPrices?: () => void;
   filteredVenues: Venue[];
+  loggedPints?: BasePintReports;
   nationalRows?: readonly UkBasePubListRow[];
   builtIds: string[];
   activeVenueId: string | undefined;
@@ -114,9 +116,10 @@ function routePricing(
   drinkSelection: MapPlanDrinkSelection | undefined,
   drinkPrices: RoutePanelProps["drinkPrices"],
   drinkPriceStatus: CategoryPriceIndexStatus,
+  loggedPints: BasePintReports,
 ) {
   const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const pintPrice = (venue: Venue) => routePintPrice(venue, venueSignals.get(venue.id));
+  const pintPrice = (venue: Venue) => routePintPrice(venue, venueSignals.get(venue.id), loggedPints);
   const stopPrices = route.map((venue) => {
     if (drinkPresentation) return mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices);
     const pint = pintPrice(venue);
@@ -145,6 +148,7 @@ export default function RoutePanel({
   onRetryBeerPrices,
   filteredVenues,
   nationalRows,
+  loggedPints,
   builtIds,
   activeVenueId,
   venueSignals,
@@ -174,7 +178,7 @@ export default function RoutePanel({
 }: RoutePanelProps) {
   const incomplete = mode === "build" && builtIds.length > route.length;
   const { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, currency, drinkCoverageNote } =
-    routePricing(route, venueSignals, drinkSelection, drinkPrices, drinkPriceStatus);
+    routePricing(route, venueSignals, drinkSelection, drinkPrices, drinkPriceStatus, loggedPints ?? pintsByBasePub([], knownBasePints(venueSignals)));
   const routeWaterCount = route.filter((venue) => venue.curation.nearWater).length;
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
   const routeWriterCount = route.filter((venue) => venue.curation.writerPick).length;
@@ -404,7 +408,9 @@ export default function RoutePanel({
 
       {mode === "build" ? (
         <VenuePicker
+          emptyState={children}
           filteredVenues={filteredVenues}
+          searchQuery={searchQuery}
           nationalRows={nationalRows}
           pintPrice={pintPrice}
           drinkPresentation={drinkPresentation}
@@ -414,9 +420,7 @@ export default function RoutePanel({
           route={route}
           onToggleStop={onToggleStop}
         />
-      ) : null}
-
-      {children}
+      ) : children}
     </aside>
   );
 }
