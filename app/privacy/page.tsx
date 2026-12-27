@@ -845,6 +845,16 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
+            <dt>Pubs on your Plan</dt>
+            <dd>
+              If a Plan of two or more people has a stop at a pub tonight, the
+              people who run that pub see how many people are in the Plan and
+              roughly when the night starts, to the quarter hour. They also see
+              whether their pub is the first stop. They do not see your name,
+              your handle, the Plan or its other stops.
+            </dd>
+          </div>
+          <div className="legalRow">
             <dt>Imported pub lists</dt>
             <dd>
               We match the pub names in a caption, note or message you paste.
