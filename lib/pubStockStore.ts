@@ -60,7 +60,8 @@ const memoryStore: PubStockStore = {
     if (!row) return "missing";
     const key = stockLineKey(line.name, line.pack);
     if (held.some((other) => other !== row && other.venueId === row.venueId && stockLineKey(other.name, other.pack) === key)) return "duplicate";
-    Object.assign(row, line);
+    // A count of the old product or pack says nothing about the new one.
+    Object.assign(row, line, stockLineKey(row.name, row.pack) === key ? {} : { countTenths: null, countedAt: null });
     return "saved";
   },
   async count(venueId, id, countTenths) {
@@ -102,12 +103,15 @@ const durableStore: PubStockStore = {
     })), { onConflict: "venue_id,line_key", ignoreDuplicates: true }).select("id")).length;
   },
   async edit(venueId, id, line) {
-    const result = await whereVenueIdIn(admin().from("pub_stock_lines").update({
-      name: line.name, supplier: line.supplier, pack: line.pack,
-      line_key: stockLineKey(line.name, line.pack), par_tenths: line.parTenths, tied: line.tied,
-    }).eq("id", id), await storedVenueIds(venueId)).select("id");
-    if (result.error?.code === UNIQUE_VIOLATION) return "duplicate";
-    return rows(result).length > 0 ? "saved" : "missing";
+    const ids = await storedVenueIds(venueId);
+    const key = stockLineKey(line.name, line.pack);
+    const changed = { name: line.name, supplier: line.supplier, pack: line.pack, line_key: key, par_tenths: line.parTenths, tied: line.tied };
+    // A count of the old product or pack says nothing about the new one, so the first statement clears it. Each statement is whole on its own.
+    const renamed = await whereVenueIdIn(admin().from("pub_stock_lines").update({ ...changed, count_tenths: null, counted_at: null })
+      .eq("id", id).neq("line_key", key), ids).select("id");
+    if (renamed.error?.code === UNIQUE_VIOLATION) return "duplicate";
+    if (rows(renamed).length > 0) return "saved";
+    return rows(await whereVenueIdIn(admin().from("pub_stock_lines").update(changed).eq("id", id), ids).select("id")).length > 0 ? "saved" : "missing";
   },
   async count(venueId, id, countTenths) {
     return rows(await whereVenueIdIn(

@@ -99,6 +99,13 @@ describe("a pub's stock list", () => {
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: { ...LINE, name: "Guinness" } })).status).toBe(409);
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: { ...LINE, name: "House red", parTenths: 30, tied: true } })).status).toBe(200);
     expect((await pubStockStore().read(PUB))[1]).toMatchObject({ parTenths: 30, tied: true, countTenths: null });
+
+    const kept = { ...LINE, name: "House red", parTenths: 40 };
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, countTenths: 7 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: kept })).status).toBe(200);
+    expect((await pubStockStore().read(PUB))[1]).toMatchObject({ parTenths: 40, countTenths: 7 });
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: { ...kept, pack: "12 x 75 cl" } })).status).toBe(200);
+    expect((await pubStockStore().read(PUB))[1]).toMatchObject({ pack: "12 x 75 cl", countTenths: null, countedAt: null });
     expect(await (await send(DELETE, "DELETE", { venueId: PUB, id: red!.id })).json()).toEqual({ removed: true });
     expect(await pubStockStore().read(PUB)).toHaveLength(1);
   });
