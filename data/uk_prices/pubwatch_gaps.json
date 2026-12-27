@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:55:17.901Z",
+  "readAt": "2026-12-26T06:56:45.047Z",
   "counts": {
-    "pagesRead": 458,
-    "pricedPages": 122,
+    "pagesRead": 459,
+    "pricedPages": 123,
     "droppedUnnamed": 0,
-    "rows": 349
+    "rows": 357
   },
   "rows": [
     {
@@ -3366,6 +3366,86 @@
       "category": "other",
       "drinkLabel": "Cider",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w188766830",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s--w188766830",
+      "category": "wine",
+      "drinkLabel": "Percheron Chenin blanc - Viognier, Western Cape",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w188766830",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s--w188766830",
+      "category": "wine",
+      "drinkLabel": "Les Volets Malbec, Pays de la haute vallée de l'Aube, France",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "wine",
+      "drinkLabel": "Adega de Borba Roupeiro (Portugal, 2024)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "wine",
+      "drinkLabel": "Nekeas Tempranillo/Garnacha (Navarra, 2024)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo (Campo de Borja, Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto (Valencia, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w360905405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--elgin--w360905405",
+      "category": "wine",
+      "drinkLabel": "Il Traliccio Trebbiano",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w360905405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--elgin--w360905405",
+      "category": "wine",
+      "drinkLabel": "Il Traliccio Sangiovese",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
     }
   ]
 }

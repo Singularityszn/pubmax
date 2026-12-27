@@ -48,6 +48,38 @@ export function baseRefForPrice(id) {
   return typeof id === "string" && id.startsWith("venue-uk-") ? id.slice("venue-uk-".length) : null;
 }
 
+// The Exeter menu and branch page both list 23 Gandy Street, EX4 3LS.
+// The drinks snapshot gives that exact address but no website. A mapped
+// website, if supplied later, takes precedence over this reviewed address.
+function reviewedBarWebsite(bar) {
+  if (bar.osmId === "node/10074041598" && bar.name === "The Cocktail Club" &&
+      bar.address === "23, Gandy Street, Exeter, EX4 3LS" && bar.postcode === "EX4 3LS") {
+    return "https://www.thecocktailclub.com/bars/exeter";
+  }
+  return null;
+}
+
+// The drinks snapshot also has bars absent from the pub snapshot. Keep the
+// original pub identity when both snapshots cover the same OSM object.
+export function addBarMenuIdentities(venues, servedRefs, identities) {
+  for (const bar of venues) {
+    if (bar.kind !== "bar" || !bar.name || identities.has(bar.osmId)) continue;
+    if (!servedRefs.has(baseRefForPrice(ukBaseVenueId(bar.osmId)))) continue;
+    const website = bar.website ?? reviewedBarWebsite(bar);
+    if (typeof website !== "string" || !/^https:\/\/[a-z0-9.-]+\/bars\/[a-z0-9-]+\/?$/i.test(website)) continue;
+    identities.set(bar.osmId, { bar: { ...bar, website } });
+  }
+}
+
+// A sibling branch can share the name, town and host. Admit only the direct
+// drinks menu of the exact bar mapped at the reading's location.
+export function ownBarDrinksMenu(row, bar) {
+  if (!bar || row.name !== bar.name || row.venueId !== ukBaseVenueId(bar.osmId)) return false;
+  if (row.sourceUrl !== bar.website.replace(/\/$/, "") + "/menus/drinks-menu") return false;
+  return [row.lat, row.lng, bar.lat, bar.lng].every(Number.isFinite) &&
+    haversineMeters(row.lat, row.lng, bar.lat, bar.lng) <= REDRAWN_PUB_METERS;
+}
+
 export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities) {
   // The source still identifies the original building. Carry the verified
   // listing to the surviving pin only after the shard build merged this pair.

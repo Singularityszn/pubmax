@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isOperatorMenuOnlyServing, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -129,6 +129,13 @@ const watermansMenu = {
 const CATEGORY_QUARANTINE: ReadonlyArray<
   Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
+  // The ingredients end the £10 Rhubarb & Ginger Bramble. The next
+  // heading prices mocktails, including Gibraltar Sunrise, at £7.
+  {
+    sourceUrl: "https://gibraltarrocktynemouth.co.uk/drink/cocktails", observedAt: "2026-09-04T14:15:10.986Z",
+    category: "gin", priceGbp: 7,
+    drinkLabel: "& Ginger Gin, Lemon Juice, Ginger Syrup, Fresh Blackberries MOCKTAILS MOCKTAILS",
+  },
   // Old category-only readings from cocktail menus. The Geordie Star pint
   // list is a student deal. Granville’s Dark & Stormy uses ginger beer,
   // and Nauticus lists beer as a cocktail ingredient. The other amounts
@@ -522,13 +529,16 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
   // A reviewed menu can print several prices without naming their sizes.
   // Preserve their positions, but never use them as measured pours.
-  if (row.lane === "site-harvest") return isNonEmptyString(row.publisher) &&
-    row.priceColumn !== undefined && hasValidPriceColumn(row);
+  if (row.lane === "site-harvest") {
+    if (!isNonEmptyString(row.publisher)) return false;
+    if (row.priceColumn !== undefined) return hasValidPriceColumn(row);
+    return isOperatorMenuOnlyServing(row.category, row.servingSize);
+  }
   if (row.lane !== "listing-site") return false;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
   if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
   if (row.publisher === "Spooners") {
-    return row.category === "beer" && isNonEmptyString(row.servingSize) &&
+    return isTapBoardCategory(row.category) && isNonEmptyString(row.servingSize) &&
       typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
   }
   if (row.publisher === "Guinness Index") {

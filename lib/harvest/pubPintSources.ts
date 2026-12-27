@@ -14,7 +14,46 @@ const trackerTowns = [
   "templepatrick", "toome", "whitehead",
 ].join("|");
 
+const publicReport = {
+  kind: "price-listing", firstParty: false,
+  nonFirstPartyException: "The owner confirmed automated collection and commercial reuse of public UK pub price facts.",
+  access: {
+    allowed: true, checkedOn: "2026-12-25",
+    evidence: "The public price pages passed the robots check. No profiles, personal details, reviews or media.",
+  },
+} as const;
+
 export const pubPintSources: readonly HarvestSource[] = [
+  {
+    ...publicReport, id: "guinness-map-uk", label: "The Guinness Map",
+    url: "https://www.theguinnessmap.com/", publicListingPath: /^\/guinness-reviews\/[a-z0-9-]+$/,
+    notes: "Only a named UK branch with the same GBP pint price on its page and dated individual Guinness report.",
+  },
+  {
+    ...publicReport, id: "getpint-ni", label: "GetPint",
+    url: "https://www.getpint.ie/", publicListingPath: /^\/pub\/the-wild-duck$/,
+    notes: "Use the approved Harp report at Portglenone only. Require the same GBP price and date on the pub page.",
+  },
+  {
+    ...publicReport, id: "pubscene-uk", label: "PubScene",
+    url: "https://pubscene.co.uk/", publicListingPath: /^\/(?:towns\/southampton|pubs\/stags-head-southampton-219989)$/,
+    notes: "Use the dated university pub menu in the Southampton pint table. Check its food hygiene identifier.",
+  },
+  {
+    id: "pintindex-uk",
+    label: "PintIndex",
+    url: "https://www.pintindex.co.uk/pint-prices",
+    publicListingPath: /^\/(?:pint-prices|pubs\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed automated collection and commercial reuse of public UK directory prices. Exclude profiles, reviews and media.",
+    access: {
+      allowed: true, checkedOn: "2026-12-20",
+      evidence: "The owner confirmed permission for public price pages. The directory and individual pub routes passed the robots check.",
+    },
+    notes: "Match the named pint to the same pub, product and GBP price on its listing card. Keep the printed age and the earliest day separately.",
+  },
   {
     id: "london-pint-finder",
     label: "London Pint Finder",
@@ -59,5 +98,21 @@ export const pubPintSources: readonly HarvestSource[] = [
       evidence: "Permission confirmed for the public UK listings on 20 December 2026. The public price routes passed the robots check.",
     },
     notes: "Keep the age of each named drink separate from a single-report pint headline. Exclude aggregates and prices in other currencies.",
+  },
+  {
+    id: "out-in-chester",
+    label: "Out In Chester",
+    url: "https://outinchester.com/prices",
+    publicListingPath: /^\/(?:prices|venues\/[a-z0-9]+(?:-[a-z0-9]+)*)$/,
+    kind: "price-listing",
+    firstParty: false,
+    crawlDelaySeconds: 4,
+    nonFirstPartyException: "The owner approved automated collection and commercial reuse of public UK price listings. Only the public price index and individual venue prices are in scope. Exclude accounts, profiles, photographs, comments and reviews.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-26",
+      evidence: "Owner authorisation for public UK pub prices. The live robots file permitted /prices. Check each venue route separately and stop on any denial.",
+    },
+    notes: "Retain the read date for undated menu photos. Only fill gaps. Exclude offers and require an explicit pint for beer comparisons.",
   },
 ];

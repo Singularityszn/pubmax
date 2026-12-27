@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { isCocktailRecipe } from "@/lib/nonDrinkMenuItem.mjs";
+import { hasPrintedLowStrength, namedZeroProduct } from "@/lib/nonAlcoholicDrinks";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import {
   bundleRowSupersedes,
@@ -11,6 +12,13 @@ import {
   type UkPriceBundleLane,
   type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
+
+// The price build and the next operator search must see the same published menus.
+export const REGION_HARVEST_FILES = [
+  "london_scrape.jsonl",
+  "towns_scrape.jsonl",
+  "operator_menus_2026_12.jsonl",
+] as const;
 
 export type SiteHarvestLedgerRow = {
   venueId?: string;
@@ -56,6 +64,12 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
  */
 const EN_DASH = String.fromCodePoint(0x2013);
 const MENU_TEXT_AROUND_ONE_DRINK: ReadonlyArray<{ sourceUrl: string; printed: string; drink: string }> = [
+  // The board supplies the brewery separately even when the product name includes it.
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?the-lion-tavern-liverpool", printed: "Lancaster Lancaster Blonde", drink: "Lancaster Blonde" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?the-lion-tavern-liverpool", printed: "Otter Otter Bitter", drink: "Otter Bitter" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?the-butchers-dog-driffield", printed: "Brennan's Brennan's Irish Stout", drink: "Brennan's Irish Stout" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?martlet-inn-langford-budville", printed: "Otter Otter Bitter", drink: "Otter Bitter" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?new-inn-cliffe", printed: "Ossett Ossett Blonde", drink: "Ossett Blonde" },
   { sourceUrl: "https://www.thecurtainsup.co.uk/food-drink/", printed: "Share Menu Share Menu DRAUGHT BEERS AND CIDERS Young's original", drink: "Young's original" },
   { sourceUrl: "https://www.roofeast.com/food-and-drink/roof-east-bars", printed: "st Bars All food & drink Roof East Bars Menu Draught Beer and Cider Madri Pint:", drink: "Madri" },
   { sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink", printed: "Draughts Guinness", drink: "Guinness" },
@@ -67,6 +81,7 @@ const MENU_TEXT_AROUND_ONE_DRINK: ReadonlyArray<{ sourceUrl: string; printed: st
 
 /** Reviewed lines filed under beer that name another drink. The price stays. */
 const NOT_BEER: ReadonlyArray<{ sourceUrl: string; printed: string; category: string }> = [
+  { sourceUrl: "https://hermitagebar.com/drink", printed: "Crabbies Ginger Beer", category: "other" },
   { sourceUrl: "https://www.bedfordarms.co.uk/food-drinks/", printed: "Tanqueray Flor di Sevilla 0.0%", category: "alcohol-free" },
   // Cornish Orchards Gold, the list's only cider. A brewery has also used the name for an ale.
   { sourceUrl: "https://www.whiteharthoteluk.co.uk/-/media/sites/pubs-and-hotels/w/the-white-hart-hampton-wick-_-h007/files/global-menu-files/white-hart-hw-drinks-list-2024.pdf", printed: "CORNISH GOLD", category: "other" },
@@ -92,6 +107,17 @@ const LEXINGTON_PACKAGED = new Set([
 ]);
 
 function withPublishedPackaging(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
+  // This page grouped the two packs under Beer and Ciders. Its September read
+  // folded both measures into the names and classified London Pride as wine.
+  if (row.venueId === "venue-uk-n6374297856" && row.sourceUrl === "https://thebellonthegreen.com/drinks/" &&
+      row.observedAt === "2026-09-21T18:25:47.604Z" && row.servingSize === undefined) {
+    if (row.category === "wine" && row.drinkLabel === "London Pride 500ml") {
+      return { ...row, category: "beer", drinkLabel: "London Pride", servingSize: "500ml", menuOnly: true };
+    }
+    if (row.category === "beer" && row.drinkLabel === "Magners 568ml") {
+      return { ...row, category: "other", drinkLabel: "Magners", servingSize: "568ml", menuOnly: true };
+    }
+  }
   if (row.venueId !== "venue-uk-w119476480" || row.observedAt !== "2026-11-22T18:50:55.569Z" ||
       row.sourceUrl !== "https://thelexington.co.uk/pdfs/Lexington-Drinks-Menu-JAN-26.pdf" ||
       row.servingSize !== "unknown" ||
@@ -121,6 +147,11 @@ export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): Site
     : input;
   const unmarked = withPublishedPackaging(withoutMenuText(withoutHeadingMarks(owner)));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
+  // Keep the printed serving. The word Zero alone can also be a regular beer name.
+  if (unmarked.category === "beer" && typeof label === "string" &&
+      (namedZeroProduct(label) || hasPrintedLowStrength(label))) {
+    return { ...unmarked, category: "alcohol-free" };
+  }
   const notBeer = unmarked.category === "beer" &&
     NOT_BEER.find((entry) => entry.sourceUrl === unmarked.sourceUrl && entry.printed === label);
   if (notBeer) return { ...unmarked, category: notBeer.category };

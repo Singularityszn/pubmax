@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-18T07:58:40.097Z",
+  "readAt": "2026-12-25T23:24:13.552Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -891,6 +891,176 @@
       "servingSize": "Pint",
       "priceGbp": 5.5,
       "observedAt": "2024-12-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2886288819",
+      "sourceUrl": "https://thepubexchange.com/pubs/atlas-bar",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w517111347",
+      "sourceUrl": "https://thepubexchange.com/pubs/core-bar-city-of-london",
+      "category": "beer",
+      "drinkLabel": "Jubel Peach",
+      "servingSize": "Pint",
+      "priceGbp": 7.7,
+      "observedAt": "2026-10-02",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w180489665",
+      "sourceUrl": "https://thepubexchange.com/pubs/hutton-junction-shenfield",
+      "category": "beer",
+      "drinkLabel": "Stella",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-10-14",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1wj37be",
+      "sourceUrl": "https://thepubexchange.com/pubs/lower-turks-head",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2024-08-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1dl8yg5",
+      "sourceUrl": "https://thepubexchange.com/pubs/port-street-beer-house",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2025-07-10",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1707454487",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-alchemist-deansgate",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w613983401",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-baum",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w388046352",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-blue-pig-grantham",
+      "category": "beer",
+      "drinkLabel": "Stella Artois",
+      "servingSize": "Pint",
+      "priceGbp": 3.7,
+      "observedAt": "2026-09-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n11115376929",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-cavendish-sheffield",
+      "category": "beer",
+      "drinkLabel": "Asahi",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-10-14",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n616235574",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-crofton-park-tavern-london",
+      "category": "beer",
+      "drinkLabel": "Estrella",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-y0sl1h",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-crown-blackheath",
+      "category": "beer",
+      "drinkLabel": "Spitfire Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.05,
+      "observedAt": "2026-10-29",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-vwtf9s",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-mitre-hotel",
+      "category": "beer",
+      "drinkLabel": "Birra Moretti",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-08-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-mmy9lr",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-new-oxford",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-08-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xcvhjx",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-piccadilly",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2025-01-10",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2626235904",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-soup-kitchen",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2024-10-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-kfotkk",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-vine-inn",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-09-22",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-46zuaa",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-wharf",
+      "category": "beer",
+      "drinkLabel": "Birra Moretti",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-06-01",
       "priceSource": "The Pub Exchange"
     }
   ]
