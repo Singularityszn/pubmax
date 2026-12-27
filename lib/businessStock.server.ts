@@ -27,7 +27,7 @@ export async function readBusinessStock(venueId: string): Promise<BusinessStock>
 }
 
 /** Starts the list from the pub's confirmed invoice lines and answers how many it added. */
-export async function addStockFromInvoices(venueId: string): Promise<number> {
+export async function addStockFromInvoices(venueId: string, accountId: string): Promise<number> {
   const fresh = await linesFromInvoices(venueId, await pubStockStore().read(venueId));
-  return fresh.length > 0 ? pubStockStore().add(venueId, fresh) : 0;
+  return fresh.length > 0 ? pubStockStore().add(venueId, accountId, fresh) : 0;
 }

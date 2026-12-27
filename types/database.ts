@@ -4904,6 +4904,7 @@ export type Database = {
         Row: {
           id: string;
           venue_id: string;
+          written_by: string;
           supplier: string;
           product: string;
           pack: string;
@@ -4916,6 +4917,7 @@ export type Database = {
         Insert: {
           id?: string;
           venue_id: string;
+          written_by: string;
           supplier: string;
           product: string;
           pack: string;
@@ -4928,6 +4930,7 @@ export type Database = {
         Update: {
           id?: string;
           venue_id?: string;
+          written_by?: string;
           supplier?: string;
           product?: string;
           pack?: string;
@@ -4942,15 +4945,24 @@ export type Database = {
       pub_cost_settings: {
         Row: {
           venue_id: string;
-          draught_loss_percent: number;
+          written_by: string;
+          draught_loss_percent: number | null;
+          spirit_measure_ml: number | null;
+          written_at: string;
         };
         Insert: {
           venue_id: string;
-          draught_loss_percent: number;
+          written_by: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
         };
         Update: {
           venue_id?: string;
-          draught_loss_percent?: number;
+          written_by?: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
         };
         Relationships: [];
       };
@@ -4958,17 +4970,23 @@ export type Database = {
         Row: {
           venue_id: string;
           field: string;
+          written_by: string;
           product_key: string;
+          written_at: string;
         };
         Insert: {
           venue_id: string;
           field: string;
+          written_by: string;
           product_key: string;
+          written_at?: string;
         };
         Update: {
           venue_id?: string;
           field?: string;
+          written_by?: string;
           product_key?: string;
+          written_at?: string;
         };
         Relationships: [];
       };
@@ -4977,18 +4995,21 @@ export type Database = {
           venue_id: string;
           field: string;
           parts: Json;
+          written_by: string;
           updated_at: string;
         };
         Insert: {
           venue_id: string;
           field: string;
           parts: Json;
+          written_by: string;
           updated_at?: string;
         };
         Update: {
           venue_id?: string;
           field?: string;
           parts?: Json;
+          written_by?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -5398,6 +5419,7 @@ export type Database = {
         Row: {
           id: string;
           venue_id: string;
+          written_by: string;
           name: string;
           supplier: string;
           pack: string;
@@ -5411,6 +5433,7 @@ export type Database = {
         Insert: {
           id?: string;
           venue_id: string;
+          written_by: string;
           name: string;
           supplier: string;
           pack: string;
@@ -5424,6 +5447,7 @@ export type Database = {
         Update: {
           id?: string;
           venue_id?: string;
+          written_by?: string;
           name?: string;
           supplier?: string;
           pack?: string;
@@ -9726,6 +9750,23 @@ export type Database = {
           p_created_at: string | null;
         };
         Returns: Json;
+      };
+      add_pub_stock_lines: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_lines: Json;
+          p_max: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_stock_lines"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_stock_lines";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       add_venue_area: {
         Args: {

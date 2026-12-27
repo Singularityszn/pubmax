@@ -3,6 +3,7 @@
 //   POST   { venueId, lines }                      -> 201 { saved }   lines the operator confirmed
 //   PATCH  { venueId, field, productKey | null }   -> 200 {}          the cost a drink uses
 //   PATCH  { venueId, draughtLossPercent }         -> 200 {}
+//   PATCH  { venueId, spiritMeasureMl }            -> 200 {}          25, 35 or 35.5
 //   PATCH  { venueId, field, parts | null }        -> 200 {}          what goes into a mixed drink
 //   DELETE { venueId, id }                         -> 200 { removed }
 // Before migration 0332 is applied a read answers `ready: false` and a write answers 503 COSTS_NOT_READY.
@@ -13,11 +14,12 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { readBusinessCosts } from "@/lib/businessCosts.server";
+import { readBusinessPrices } from "@/lib/businessPrices.server";
 import { log } from "@/lib/log";
 import { londonDayKey } from "@/lib/londonHour";
-import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
+import { isSpiritMeasureMl, MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
 import { cleanCostLine, cleanSpecParts, COST_LINES_MAX, costProducts, PACK_HINT, productKey, type CostLineInput } from "@/lib/pubCosts";
-import { costsNotReady, pubCostsStore, specsNotReady } from "@/lib/pubCostsStore";
+import { COST_LINES_HELD_MAX, costsNotReady, DRINK_LINKS_MAX, DRINK_SPECS_MAX, pubCostsStore, specsNotReady } from "@/lib/pubCostsStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { cleanText } from "@/lib/textClean";
 
@@ -52,7 +54,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-async function change(request: Request, act: (venueId: string, body: Body) => Promise<Response>): Promise<Response> {
+async function change(request: Request, act: (venueId: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
   const caller = await businessCaller(request, "business-costs-change", 30);
   if (!caller.ok) return caller.response;
   let body: Body;
@@ -64,14 +66,14 @@ async function change(request: Request, act: (venueId: string, body: Body) => Pr
   const pub = await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
   try {
-    return await act(pub.venueId, body);
+    return await act(pub.venueId, body, caller.accountId);
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return change(request, async (venueId, { lines }) => {
+  return change(request, async (venueId, { lines }, accountId) => {
     if (!Array.isArray(lines) || lines.length < 1 || lines.length > COST_LINES_MAX) {
       return publicApiError("Send the lines you checked.", "INVALID_REQUEST", 400);
     }
@@ -82,16 +84,28 @@ export async function POST(request: Request): Promise<Response> {
     // The same invoice sent twice is one invoice.
     const held = (await pubCostsStore().read(venueId)).lines;
     const fresh = clean.flatMap((line) => (line && !held.some((row) => sameLine(row, line)) ? [line] : []));
-    if (fresh.length > 0) await pubCostsStore().addLines(venueId, fresh);
+    if (fresh.length > 0 && !(await pubCostsStore().addLines(venueId, accountId, fresh))) {
+      return publicApiError(`We keep ${COST_LINES_HELD_MAX} cost lines for a pub. Remove some first.`, "COST_LIST_FULL", 400);
+    }
     return jsonNoStore({ saved: clean.length }, { status: 201 });
   });
 }
 
+/** A cost or a list of ingredients goes only on a drink the pub sells. Taking one off needs no such check. */
+async function sold(venueId: string, drink: string): Promise<boolean> {
+  return (await readBusinessPrices(venueId)).drinks.some((row) => row.field === drink);
+}
+const UNKNOWN_DRINK = () => publicApiError("Choose a drink from your list.", "UNKNOWN_DRINK", 400);
+
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { field, productKey, draughtLossPercent, parts }) => {
+  return change(request, async (venueId, { field, productKey, draughtLossPercent, spiritMeasureMl, parts }, accountId) => {
     if (typeof draughtLossPercent === "number" && Number.isInteger(draughtLossPercent)
       && draughtLossPercent >= 0 && draughtLossPercent <= MAX_DRAUGHT_LOSS_PERCENT) {
-      await pubCostsStore().setDraughtLoss(venueId, draughtLossPercent);
+      await pubCostsStore().setDraughtLoss(venueId, accountId, draughtLossPercent);
+      return jsonNoStore({});
+    }
+    if (isSpiritMeasureMl(spiritMeasureMl)) {
+      await pubCostsStore().setSpiritMeasure(venueId, accountId, spiritMeasureMl);
       return jsonNoStore({});
     }
     const drink = cleanText(field, FIELD_MAX);
@@ -102,7 +116,10 @@ export async function PATCH(request: Request): Promise<Response> {
       if (mixed?.some((part) => !known.some((row) => row.key === part.productKey))) {
         return publicApiError("Choose each ingredient from your invoices.", "UNKNOWN_COST", 400);
       }
-      await pubCostsStore().setSpec(venueId, drink, mixed);
+      if (mixed && !(await sold(venueId, drink))) return UNKNOWN_DRINK();
+      if (!(await pubCostsStore().setSpec(venueId, accountId, drink, mixed))) {
+        return publicApiError(`We keep the ingredients of ${DRINK_SPECS_MAX} drinks for a pub. Take the ingredients off one first.`, "INGREDIENTS_FULL", 400);
+      }
       return jsonNoStore({});
     }
     if (!drink || drink !== field || (productKey !== null && typeof productKey !== "string")) {
@@ -111,7 +128,10 @@ export async function PATCH(request: Request): Promise<Response> {
     if (productKey !== null && !costProducts((await pubCostsStore().read(venueId)).lines).some((row) => row.key === productKey)) {
       return publicApiError("Choose a cost from your invoices.", "UNKNOWN_COST", 400);
     }
-    await pubCostsStore().linkDrink(venueId, drink, productKey);
+    if (productKey !== null && !(await sold(venueId, drink))) return UNKNOWN_DRINK();
+    if (!(await pubCostsStore().linkDrink(venueId, accountId, drink, productKey))) {
+      return publicApiError(`A pub links ${DRINK_LINKS_MAX} drinks to a cost. Take a cost off one first.`, "COST_LINKS_FULL", 400);
+    }
     return jsonNoStore({});
   });
 }
