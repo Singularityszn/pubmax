@@ -198,7 +198,7 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     for (const [extra, owner] of [
       ["n14310603531", "n13965587101"], ["n14455787093", "w715434659"],
       ["w1455853928", "n12021280495"], ["w175423120", "w294936601"], ["w533780746", "n9979619586"],
-    ]) {
+    ] as const) {
       expect(pins.has(extra), extra).toBe(false);
       expect(pins.get(owner), owner).toBe("");
     }
