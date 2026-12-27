@@ -21,8 +21,8 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
       : { ok: false, status: 400, error: "Pick a venue from the map." },
 }));
 
-vi.mock("@/lib/venueIndex", () => ({
-  resolveStoredVenue: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
+vi.mock("@/lib/storedVenue.server", () => ({
+  resolveStoredVenueForDisplay: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
 }));
 
 const moderatorState = vi.hoisted(() => ({ moderator: false }));

@@ -45,11 +45,13 @@ async function accountPlans(userId: string): Promise<AccountPlan[]> {
       const admin = requireSupabaseAdmin();
       const [hosted, joined] = await Promise.all([
         admin.from("plans").select(PLAN_COLUMNS).eq("owner_user_id", userId).is("social_owner_account_id", null),
-        admin.from("plans").select(`${PLAN_COLUMNS},plan_crew_members!plan_crew_members_plan_id_fkey!inner(id)`)
-          .is("social_owner_account_id", null).eq("plan_crew_members.user_id", userId).is("plan_crew_members.membership_revoked_at", null),
+        // Starts from the account's own seats. A read that starts from plans and
+        // filters on the seat's account makes Postgres visit every plan.
+        admin.from("plan_crew_members").select(`id,plans!plan_crew_members_plan_id_fkey!inner(${PLAN_COLUMNS})`)
+          .eq("user_id", userId).is("membership_revoked_at", null).is("plans.social_owner_account_id", null),
       ]);
       if (hosted.error || joined.error) throw new Error("Could not read your nights");
-      const ids = new Map<string, AccountPlan>((joined.data ?? []).map((row) => [row.id, { id: row.id, host: false, memberId: row.plan_crew_members[0]?.id, clock: rowClock(row) }]));
+      const ids = new Map<string, AccountPlan>((joined.data ?? []).map(({ id, plans }) => [plans.id, { id: plans.id, host: false, memberId: id, clock: rowClock(plans) }]));
       for (const row of hosted.data ?? []) ids.set(row.id, { id: row.id, host: true, clock: rowClock(row) });
       return [...ids.values()];
     },

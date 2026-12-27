@@ -90,11 +90,12 @@ function intersectHandles(following: string[], followers: string[]): string[] {
 }
 
 const TABLE = "follows";
+const PROFILES = "profiles";
 
 /** Rows asked for per request. The server may answer fewer, so paging advances by what came back. */
 const PAGE_ROWS = 1000;
 
-type EdgeRow = { id: string; follower?: { handle?: unknown } | null; followee?: { handle?: unknown } | null };
+type EdgeRow = { id: string; followee_id?: string; follower?: { handle?: unknown } | null; followee?: { handle?: unknown } | null };
 type EdgePage = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }> & {
   order(column: "id"): EdgePage;
   limit(rows: number): EdgePage;
@@ -118,6 +119,26 @@ async function allEdgeRows(page: () => EdgePage): Promise<EdgeRow[]> {
       cursor = row.id;
     }
   }
+}
+
+/** Ids per PostgREST `.in(...)`: the list travels in the request line. */
+const ID_BATCH_SIZE = 100;
+
+function idBatches(ids: readonly string[]): string[][] {
+  const batches: string[][] = [];
+  for (let at = 0; at < ids.length; at += ID_BATCH_SIZE) batches.push(ids.slice(at, at + ID_BATCH_SIZE));
+  return batches;
+}
+
+async function profileIdBatches(handles: readonly string[]): Promise<string[][]> {
+  const profiles = await supabaseProfileStore.getDiscoveryProfilesByHandles(handles);
+  return idBatches([...profiles.values()].map((profile) => profile.id));
+}
+
+/** The ids of the profiles this profile follows, in lists that each fit one `.in(...)`. Durable store only. */
+export async function followedProfileIdBatches(profileId: string): Promise<string[][]> {
+  const rows = await allEdgeRows(() => admin().from(TABLE).select("id, followee_id").eq("follower_id", profileId));
+  return idBatches(rows.flatMap((row) => row.followee_id ? [row.followee_id] : []));
 }
 
 function edgeHandle(side: EdgeRow["follower"]): string {
@@ -235,53 +256,49 @@ const supabaseFollowStore: FollowStore = {
     if (wanted.length === 0) return emptyEdges();
     const profile = await supabaseProfileStore.getByHandle(handle);
     if (!profile) return emptyEdges();
-    // Two bounded reads: the inner join filters each edge by the other side's
-    // handle, so only edges to the named handles ever come back.
+    // Two bounded reads that start from the named profiles: one index probe
+    // per handle. A read that starts from this profile's edges and filters on
+    // the embedded handle reads every edge the profile has.
     const [out, back] = await Promise.all([
       admin()
-        .from(TABLE)
-        .select("followee:followee_id!inner ( handle )")
-        .eq("follower_id", profile.id)
-        .in("followee.handle", wanted),
+        .from(PROFILES)
+        .select("handle, follows!follows_followee_id_fkey!inner ( id )")
+        .in("handle", wanted)
+        .eq("follows.follower_id", profile.id),
       admin()
-        .from(TABLE)
-        .select("follower:follower_id!inner ( handle )")
-        .eq("followee_id", profile.id)
-        .in("follower.handle", wanted),
+        .from(PROFILES)
+        .select("handle, follows!follows_follower_id_fkey!inner ( id )")
+        .in("handle", wanted)
+        .eq("follows.followee_id", profile.id),
     ]);
     if (out.error) throw new Error(out.error.message);
     if (back.error) throw new Error(back.error.message);
-    const edges = emptyEdges();
-    for (const row of (out.data ?? []) as { followee?: { handle?: unknown } | null }[]) {
-      const h = normalizeHandle(String(row.followee?.handle ?? ""));
-      if (h) edges.following.add(h);
-    }
-    for (const row of (back.data ?? []) as { follower?: { handle?: unknown } | null }[]) {
-      const h = normalizeHandle(String(row.follower?.handle ?? ""));
-      if (h) edges.followers.add(h);
-    }
-    return edges;
+    const handlesOf = (rows: unknown[] | null) =>
+      (rows ?? []).map((row) => edgeHandle(row as EdgeRow["follower"])).filter(Boolean);
+    return { following: new Set(handlesOf(out.data)), followers: new Set(handlesOf(back.data)) };
   },
 
   async mutualsAmong(handles) {
     const wanted = uniqueHandles(handles);
     if (wanted.length === 0) return new Map();
-    // The inner join filters on the named side's handle, so only edges that
-    // touch the named handles come back: who each follows, and who follows each.
-    const [out, back] = await Promise.all([
-      allEdgeRows(() =>
-        admin()
-          .from(TABLE)
-          .select("id, follower:follower_id!inner ( handle ), followee:followee_id ( handle )")
-          .in("follower.handle", wanted),
-      ),
-      allEdgeRows(() =>
-        admin()
-          .from(TABLE)
-          .select("id, follower:follower_id ( handle ), followee:followee_id!inner ( handle )")
-          .in("followee.handle", wanted),
-      ),
-    ]);
+    const batches = await profileIdBatches(wanted);
+    // The filter is on the edge's own id column. A filter on the embedded
+    // handle makes Postgres read the whole table.
+    const edgesOf = async (side: "follower_id" | "followee_id") => {
+      const rows: EdgeRow[] = [];
+      for (const ids of batches) {
+        const page = await allEdgeRows(() =>
+          admin()
+            .from(TABLE)
+            .select("id, follower:follower_id ( handle ), followee:followee_id ( handle )")
+            .in(side, ids),
+        );
+        for (const row of page) rows.push(row);
+      }
+      return rows;
+    };
+    // Who each named profile follows, and who follows each.
+    const [out, back] = await Promise.all([edgesOf("follower_id"), edgesOf("followee_id")]);
     const pairs = (rows: EdgeRow[]) => rows.map((row) => [edgeHandle(row.follower), edgeHandle(row.followee)] as const);
     const following = new Map<string, string[]>();
     const followers = new Map<string, string[]>();

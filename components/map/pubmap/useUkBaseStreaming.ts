@@ -50,6 +50,8 @@ type UkBaseRestoreHint = { lat: number; lng: number } | null;
 
 export type { UkBaseRestoreFailure } from "@/lib/ukBasePubById";
 
+export type ResidentBasePubs = { pubs: UkBasePub[]; loggedPints: ReturnType<typeof useLoggedBasePints> };
+
 type Options = {
   mapRef: React.MutableRefObject<maplibregl.Map | null>;
   mapReady: boolean;
@@ -111,7 +113,7 @@ type Options = {
   onRestoreFailed?: (reason: UkBaseRestoreFailure, requestedId: string) => void;
   /** The latest `searchable`, for a tap that names a pub by its id. */
   searchableRef?: React.MutableRefObject<UkBasePub[]>;
-  onSearchableChange?: (pubs: UkBasePub[]) => void;
+  onSearchableChange?: (resident: ResidentBasePubs) => void;
   onStatusChange?: (status: UkBaseStreamStatus) => void;
 };
 
@@ -476,8 +478,8 @@ export function useUkBaseStreaming({
   }, [published, scopeKey, suspended, showEstimates, estimatePresence, spoonsValue]);
   useEffect(() => {
     if (searchableRef) searchableRef.current = answer.searchable;
-    onSearchableChange?.(answer.searchable);
-  }, [answer.searchable, onSearchableChange, searchableRef]);
+    onSearchableChange?.({ pubs: answer.searchable, loggedPints });
+  }, [answer.searchable, loggedPints, onSearchableChange, searchableRef]);
   useEffect(() => {
     onStatusChange?.(answer.status);
   }, [answer.status, onStatusChange]);

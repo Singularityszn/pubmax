@@ -17,18 +17,23 @@ const MapPriceFilterChips = dynamic(() => import("@/components/map/MapPriceFilte
 // The list beside the map, from 1024px only, so a phone never loads it. Its
 // headed frame holds the lane while the chunk loads, so the map stage never
 // opens full width and then shrinks under the reader.
-const MapSplitList = dynamic(() => import("@/components/map/MapSplitList"), {
-  ssr: false,
-  loading: () => (
+function OpeningList() {
+  return (
     <section className="mapSplitList" aria-busy="true" aria-label="Pubs in this view">
       <MapSplitListOpeningHead />
     </section>
-  ),
+  );
+}
+
+const MapSplitList = dynamic(() => import("@/components/map/MapSplitList"), {
+  ssr: false,
+  loading: OpeningList,
 });
 
 type DesktopSplitShellProps = Omit<ComponentProps<typeof MapSplitListComponent>, "sidebarFeatures" | "map"> & {
   map: maplibregl.Map | null;
   visible: boolean;
+  waitingForMap?: boolean;
   tonight: ReactNode;
   /** Says which pub a list row is about to open, so Back can return to the list's camera. */
   onOpeningFromListRow: (venueId: string) => void;
@@ -36,6 +41,7 @@ type DesktopSplitShellProps = Omit<ComponentProps<typeof MapSplitListComponent>,
 
 export function DesktopMapSplitShell({
   visible,
+  waitingForMap,
   tonight,
   onOpeningFromListRow,
   ...splitList
@@ -50,6 +56,7 @@ export function DesktopMapSplitShell({
     onSelectUkBasePub(pub);
   }, [onOpeningFromListRow, onSelectUkBasePub]);
   if (!visible) return null;
+  if (waitingForMap) return <OpeningList />;
   return (
     <MapSplitList
       {...splitList}

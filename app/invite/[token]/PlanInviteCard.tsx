@@ -20,7 +20,7 @@ import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
-import { planStartWords } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planStartWords } from "@/lib/planPresentation";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { inviteDetails } from "@/lib/planInviteDetails";
 
@@ -43,6 +43,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   const [edited, setEdited] = useState<InviteDetails | null>(null);
   const plan = edited ?? initial;
   const { stops, drink, costPence, alcoholOptionalLine } = plan;
+  const hoursNote = planNewYearHoursNote(plan.startTime);
   const start = planStartWords(plan.startTime);
   // The numbers are the plan card's: the first stop is 1 (lib/planStopNumbers).
   const numbered = numberPlanStops(stops);
@@ -138,6 +139,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                 </div>
               </div>
             ) : null}
+            {hoursNote ? <p className="invite__softNote">{hoursNote}</p> : null}
             {plan.note ? <p className="invite__softNote">{plan.note}</p> : null}
             {alcoholOptionalLine ? <p className="invite__softNote">{alcoholOptionalLine}</p> : null}
           </>

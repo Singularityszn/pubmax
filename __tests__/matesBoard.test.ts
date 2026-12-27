@@ -22,10 +22,13 @@ function profile(handle: string): ProfileRecord {
   return { id: `p-${handle}`, handle, userId: `u-${handle}` } as ProfileRecord;
 }
 
+const matesWhere = (keep: (handle: string) => boolean): MatesBoardDependencies["mates"] =>
+  async (_viewer, handles) => new Map(handles.filter(keep).map((handle) => [handle, profile(handle)]));
+
 function deps(overrides: Partial<MatesBoardDependencies> = {}): Partial<MatesBoardDependencies> {
   return {
     listMutuals: async () => ["Ada", "bo", "cy", "me", "bo"],
-    isMate: async () => true,
+    mates: matesWhere(() => true),
     withdrawn: async () => new Set(),
     profile: async (handle) => profile(handle),
     standing: async (owner) => STANDINGS[owner.handle] ?? { status: "ready", total: 0, level: 1 },
@@ -57,7 +60,7 @@ describe("readMatesBoard", () => {
     const board = await readMatesBoard(
       VIEWER,
       deps({
-        isMate: async (_viewer, handle) => handle !== "bo",
+        mates: matesWhere((handle) => handle !== "bo"),
         standing: async (owner) => {
           asked.push(owner.handle);
           return STANDINGS[owner.handle]!;
@@ -78,7 +81,7 @@ describe("readMatesBoard", () => {
       readMatesBoard(
         VIEWER,
         deps({
-          isMate: async () => {
+          mates: async () => {
             throw new Error("Mate relationship unavailable");
           },
         }),
@@ -124,7 +127,7 @@ describe("readMateNames", () => {
   it("names mode never calls `profile` or `standing`, and still refuses a muted, blocked or withdrawn mate", async () => {
     const profileRead = vi.fn(async (handle: string) => profile(handle));
     const standing = vi.fn(async () => STANDINGS.me!);
-    const checks = { isMate: async (_: unknown, handle: string) => handle !== "bo", withdrawn: async () => new Set(["cy"]) };
+    const checks = { mates: matesWhere((handle) => handle !== "bo"), withdrawn: async () => new Set(["cy"]) };
     const names = await readMateNames(VIEWER, deps({ ...checks, profile: profileRead, standing }));
     expect(names).toEqual({ rows: [{ handle: "me", self: true }, { handle: "ada", self: false }] });
     expect(profileRead).not.toHaveBeenCalled();
@@ -134,7 +137,7 @@ describe("readMateNames", () => {
 
   it("is unavailable, not short, when a check cannot answer", async () => {
     const fail = async () => { throw new Error("read failed"); };
-    for (const broken of [{ listMutuals: fail }, { isMate: fail }, { withdrawn: fail }]) {
+    for (const broken of [{ listMutuals: fail }, { mates: fail }, { withdrawn: fail }]) {
       await expect(readMateNames(VIEWER, deps(broken))).rejects.toThrow("read failed");
     }
   });
@@ -149,7 +152,7 @@ describe("readCrewMatesBoard", () => {
     const board = await readCrewMatesBoard(VIEWER, crewId, {
       ...deps({
         listMutuals: async () => [...outsiders, "bo", "cy", "ADA"],
-        isMate: async (_, handle) => handle !== "cy",
+        mates: matesWhere((handle) => handle !== "cy"),
         withdrawn: async () => new Set(["bo"]),
         standing: async (owner) => {
           readStandings.push(owner.handle);
