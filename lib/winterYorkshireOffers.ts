@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -72,6 +73,13 @@ export const winterYorkshireOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails1090, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.twoPitchers1350, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.twoBombs735, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.doublePremium250, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.doubleSpirit200, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
     ],
     exceptions: holidays,
   },
@@ -381,6 +389,13 @@ export const winterYorkshireOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { ...menu.twoCocktails990, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.twoPitchers1250, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.twoBombs685, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.doublePremium250, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.doubleSpirit200, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -526,6 +541,13 @@ export const winterYorkshireOffers: PubOffer[] = [
     terms: "Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails1010, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.twoPitchers1290, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.twoBombs735, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.doublePremium250, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.doubleSpirit200, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
     ],
     exceptions: holidays,
   },

@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -377,6 +378,9 @@ export const winterDayOffers: PubOffer[] = [
     windows: [],
     dayDeals: [
       { days: [4] },
+      { ...menu.twoBombs735, source: "https://www.unicorninnlutterworth.co.uk/offers", checkedAt: "2026-12-25T22:14:58.543Z" },
+      { ...menu.doublePremium250, source: "https://www.unicorninnlutterworth.co.uk/offers", checkedAt: "2026-12-25T22:14:58.543Z" },
+      { ...menu.doubleSpirit200, source: "https://www.unicorninnlutterworth.co.uk/offers", checkedAt: "2026-12-25T22:14:58.543Z" },
     ],
     exceptions: holidays,
   },
