@@ -42,6 +42,54 @@ type GuinndexObservation = {
 
 type DatedPrice = { cents: number; at: string; flagged: boolean };
 
+type PagePint = {
+  venueId: string;
+  sourceUrl: string;
+  drinkLabel: string;
+  servingSize: string;
+  observedAt: string;
+  priceGbp: number;
+  priceSource: string | null;
+  dateBasis?: string;
+};
+type PageRead = PagePint & { readAt: string };
+type PagePack<T> = { sourceId: string; readAt: string; rows: readonly T[] };
+
+function laterReport(held: PagePint, report: PageRead, after: number, until: number): boolean {
+  if (held.venueId !== report.venueId || held.sourceUrl !== report.sourceUrl ||
+      !/^https:\/\/guinndex\.co\.uk\/pub\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(report.sourceUrl)) return false;
+  if (report.priceSource !== "crowdsourced" || report.dateBasis !== undefined ||
+      report.drinkLabel !== GUINNDEX_DRINK_LABEL || report.drinkLabel !== held.drinkLabel ||
+      report.servingSize !== GUINNDEX_SERVING || report.servingSize !== held.servingSize) return false;
+  const band = CATEGORY_PRICE_BANDS.beer ?? { minGbp: 2, maxGbp: 12 };
+  const price = report.priceGbp;
+  if (!Number.isFinite(price) || price < band.minGbp || price > band.maxGbp || Number(price.toFixed(2)) !== price) return false;
+  const read = Date.parse(report.readAt);
+  return read > after && isoOrNull(report.readAt, until) === report.readAt &&
+    isoOrNull(report.observedAt, read) === report.observedAt && Date.parse(report.observedAt) > Date.parse(held.observedAt);
+}
+
+/** A dated report can update its own page. Never move a price, date other
+ * venues by this read, or carry over the earlier read-only date marker. */
+export function guinndexFacts<T extends PagePint>(full: PagePack<T>, revisit: PagePack<PageRead>) {
+  const reports = new Map<string, PageRead | null>();
+  const after = Date.parse(full.readAt);
+  const until = Date.parse(revisit.readAt);
+  if (full.sourceId === GUINNDEX_SOURCE_ID && revisit.sourceId === full.sourceId && until > after) {
+    for (const item of revisit.rows) {
+      reports.set(item.sourceUrl, reports.has(item.sourceUrl) ? null : item);
+    }
+  }
+  return full.rows.map((held) => {
+    const report = reports.get(held.sourceUrl);
+    if (!report || !laterReport(held, report, after, until)) return { fact: held, pack: full };
+    const { priceGbp, priceSource, observedAt, readAt } = report;
+    const fact = { ...held, priceGbp, priceSource, observedAt };
+    delete fact.dateBasis;
+    return { fact, pack: { sourceId: full.sourceId, readAt } };
+  });
+}
+
 function isoOrNull(value: unknown, now: number): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const ms = Date.parse(value);
