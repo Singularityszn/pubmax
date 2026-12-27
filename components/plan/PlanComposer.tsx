@@ -2783,11 +2783,9 @@ function PlanComposerForm({
     intakeBase: PlanIntakeDraft = planIntake,
     context?: Partial<NightContext>,
     firstPint?: string,
+    automatic = false,
   ) {
-    // Computed once and threaded through explicitly: setPlanIntake has not
-    // re-rendered yet when sortWithConcierge runs below, so reading the
-    // planIntake state variable here would still see the pre-skip draft and
-    // send a body the server flags as PLAN_INTAKE_MALFORMED.
+    // Pass the updated intake directly because React has not rendered it yet.
     const areaSynced = syncPlanIntakeAreaFromQuery(intakeBase, query, acceptedCityId);
     const intent = resolvePlanStopCountIntent(query, intakeBase.answers.stopCount, intakeBase.answers.stopCountSource);
     const skippedIntake = skipRemainingPlanIntake({
@@ -2801,7 +2799,7 @@ function PlanComposerForm({
     setConciergeQuery(query);
     setExplicitNightContext({ ...(context ?? explicitNightContext), stopCount });
     updatePlanIntake(skippedIntake);
-    sortWithConcierge(query, skippedIntake, context, firstPint);
+    sortWithConcierge(query, skippedIntake, context, firstPint, automatic);
   }
 
   useEffect(() => {
@@ -2822,7 +2820,7 @@ function PlanComposerForm({
       const firstPint = timedPal.current?.start;
       markPlanLink(handoffAsk, "sent");
       if (firstPint) setStartTime(firstPint);
-      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint);
+      submitFromEntry(handoffAsk.trim(), undefined, skipRemainingPlanIntake(createPlanIntakeDraft()), {}, firstPint, true);
     });
     // submitFromEntry is intentionally excluded: it is recreated on render,
     // while this effect must run only when the URL handoff changes.
@@ -3221,13 +3219,15 @@ function PlanComposerForm({
     intakeOverride?: PlanIntakeDraft,
     context: Partial<NightContext> = requestContext,
     firstPint?: string,
+    automatic = false,
   ) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal || activityRef.current !== "idle") return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAnsweredAccountSignal()]);
     if (signal.aborted) return;
+    trackEvent("plan_step", { step: automatic ? "handoff_generate" : "generate" });
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
-    if (!request) return;
+    if (!request) return trackEvent("plan_step", { step: "generation_blocked" });
     const { query, intake, submittedContext } = request;
     routeNightLink.current.edits = NO_NIGHT_EDITS;
     if (query.trim() !== routeNightLink.current.words.trim()) routeNightLink.current.routeFits = false;
@@ -3309,6 +3309,7 @@ function PlanComposerForm({
       if (anchorConflict) {
         // Answered 200 with no Stops on purpose: the kept pub is what is in the
         // way, and only the server knows which check refused it.
+        trackEvent("plan_step", { step: "anchor_conflict" });
         setConciergeNote(anchorConflict);
         setGenerationFailed(true);
         setRouteStatus(anchorConflict);
@@ -3318,6 +3319,7 @@ function PlanComposerForm({
       if (!suggested.length) {
         // Zero matches is guidance, not failure (friction sweep follow-up 9):
         // the polite status slot, never the red error banner.
+        trackEvent("plan_step", { step: "no_matches" });
         setConciergeNote(NO_VENUES_MATCHED);
         setGenerationFailed(true);
         setRouteStatus(NO_VENUES_MATCHED);
@@ -3380,6 +3382,7 @@ function PlanComposerForm({
       }
     } catch (caught) {
       if (signal.aborted) return;
+      trackEvent("plan_step", { step: "generation_failed" });
       givePalDraftBack(requestOwner.current);
       const message = caught instanceof Error ? caught.message : "PUBMAXX could not sort this one.";
       if (areaMismatchMessage) {
@@ -3394,10 +3397,7 @@ function PlanComposerForm({
         if (routeSorted) { setRouteStale(true); setTuneOpen(true); }
         return;
       }
-      // planGenerationFailureStatus is the ONE owner of this sentence, so the
-      // error notice cannot tell a reader with no route on screen that "the
-      // earlier route is still here". A held Stop 1 alone is not a route: only
-      // a sorted one can be "still here" or need a refresh.
+      // A held first stop alone does not count as an earlier route.
       const failureStatus = planGenerationFailureStatus(message, routeSorted);
       trackErrorShown("plan", errorShownKindFromStatus(responseStatus));
       setError(failureStatus);
@@ -3495,9 +3495,10 @@ function PlanComposerForm({
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
     if (signal.aborted || activityRef.current !== "idle") return;
+    trackEvent("plan_step", { step: resumed ? "save_resumed" : "save" });
     if (!user && !requireAccount()) return;
     if (user && identityResolved && !viewerHandle) return router.push<string>(planHandleClaimBeforeSave(user.id, `${location.pathname}${location.search}`));
-    if (!validatePlanSubmission()) return;
+    if (!validatePlanSubmission()) return trackEvent("plan_step", { step: "save_blocked" });
     if (!requireAccount()) return;
     beginActivity("locking");
     setError("");
@@ -3579,7 +3580,9 @@ function PlanComposerForm({
       bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId);
       router.push(`/plan/${planId}#share`);
     } catch (caught) {
-      if (!signal.aborted) setError(caught instanceof Error ? caught.message : "The plan could not be created.");
+      if (signal.aborted) return;
+      trackEvent("plan_step", { step: "save_failed" });
+      setError(caught instanceof Error ? caught.message : "The plan could not be created.");
     } finally {
       endActivity();
     }
@@ -4004,6 +4007,7 @@ function PlanComposerForm({
     if (waiting) return;
     const nightArea = stops[0] ? venueNightArea(venueById.get(stops[0].venueId), acceptedCityId) : nightStartArea?.slug ?? null;
     if (stops[0] && !nightArea && !night.description.trim()) {
+      trackEvent("plan_step", { step: "generation_blocked" });
       setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
       return;
     }
@@ -4081,7 +4085,7 @@ function PlanComposerForm({
         onRetry={() => { setVenueIndexStatus("reading"); setVenueIndexRead((read) => read + 1); }}
         onUse={startOwnCrawl} onChange={changeNight} onFind={findNightPubs} onTime={(value) => { clearNightMessage(); pickStart(value); }}
         onPub={(pub) => { changeNight({ area: null }); updateOwnStops([{ key: 1, venueId: pub.id, venueName: pub.name, alternatives: [] }], `Start at ${pub.name}.`); }}
-        onPickOwn={() => { clearNightMessage(); startOwnCrawl(); setPickingOwn(true); }}
+        onPickOwn={() => { trackEvent("plan_step", { step: "manual" }); clearNightMessage(); startOwnCrawl(); setPickingOwn(true); }}
       />
     ) : null}
     <form id={showPlanEntry ? undefined : "plan-composer"} className={building ? "planComposer planOwnCrawl" : "planComposer"} data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
