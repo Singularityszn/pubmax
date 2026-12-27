@@ -42,7 +42,7 @@ export const UPTIME_RETRY_DELAY_MS = 30_000;
 export const UPTIME_REQUEST_TIMEOUT_MS = 15_000;
 
 /** How long one run of the workflow keeps checking. A GitHub job may run six hours. */
-export const UPTIME_WATCH_MS = 60 * 1000;
+export const UPTIME_WATCH_MS = 5 * 60 * 60 * 1000;
 
 /** The wait between two checks in one watch. */
 export const UPTIME_CHECK_INTERVAL_MS = 5 * 60 * 1000;
