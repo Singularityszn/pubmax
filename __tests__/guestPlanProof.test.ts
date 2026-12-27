@@ -467,3 +467,10 @@ describe("a guest's Plan in this tab", () => {
     });
   });
 });
+
+it("keeps the guest in Plan if storage silently drops the sign-in handoff", () => {
+  const session = sweepableStorage({ "pubmax:plan-draft:v2": "current draft" });
+  const storage = { ...session, setItem: () => undefined };
+  expect(preparePlanActionReturn(sweepableStorage(), storage, new URL("https://pubmaxxing.com/plan?build=1"))).toBeNull();
+  expect(session.getItem("pubmax:plan-draft:v2")).toBe("current draft");
+});

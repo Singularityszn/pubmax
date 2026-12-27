@@ -202,8 +202,9 @@ export function keepGuestPlanForSignIn(
     const marker = readMarker(session);
     const mine = shownPlans.get(session) ?? savedByThisTab(local, session);
     const waits = !shownPlans.has(session) && marker?.plan && marker.owner === owner && !samePlan(marker.plan, mine ?? {}) ? marker : null;
-    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: waits?.at ?? Date.now(), action, owner, plan: waits?.plan ?? mine } satisfies SignInMarker));
-    return true;
+    const value = JSON.stringify({ at: waits?.at ?? Date.now(), action, owner, plan: waits?.plan ?? mine } satisfies SignInMarker);
+    session.setItem(PLAN_SIGN_IN_KEY, value);
+    return session.getItem(PLAN_SIGN_IN_KEY) === value;
   } catch {
     return false;
   }
@@ -244,6 +245,17 @@ export function safePlanActionReturnTo(raw: string | null | undefined): string |
     for (const key of PLAN_HANDOFF_PARAMS) url.searchParams.delete(key);
     return `${url.pathname}${url.search}${url.hash}`;
   } catch { return null; }
+}
+
+/** Only the tab that left the composer to save can offer its guest draft. */
+export function canReturnToGuestDraft(session: DraftStorage | null, from: string | null): boolean {
+  const next = safePlanActionReturnTo(from);
+  if (!next || !session) return false;
+  const url = new URL(next, "https://pubmax.invalid");
+  const marker = readMarker(session);
+  return url.pathname === "/plan" && marker?.owner === null && marker.action?.path === "/plan"
+    && marker.action.id === url.searchParams.get(PLAN_ACTION_RETURN_PARAM)
+    && (tabHasRoute(session) || Boolean(marker.plan?.[PLAN_ROUTE_DRAFT_V2_KEY]));
 }
 
 function recent(at: number): boolean {

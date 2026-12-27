@@ -123,7 +123,7 @@ export function usePlanActionSignIn(
         />
         <button type="button" className="authSignIn" disabled={busy} onClick={openLogin}>More sign-in options</button>
         {error ? <p role="alert" className="authError">{error}</p> : null}
-        <button type="button" className="planSignIn__later" onClick={close}>Keep planning</button>
+        <button type="button" className="planSignIn__later" onClick={close}>{action === "save" ? "Back to your draft" : "Keep planning"}</button>
       </div>
     </PlanTuneSheet>
   ) : null;
