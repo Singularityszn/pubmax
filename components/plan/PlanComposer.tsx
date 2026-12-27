@@ -2805,10 +2805,7 @@ function PlanComposerForm({
   useEffect(() => {
     if (!canPersist || !allowUrlPrefill) return;
     if (palHandoffAutoGenerateStartedRef.current) return;
-    // A client-side Pal Open in Plan still sees the previous route during the
-    // mount render, so urlPrefill.handoffAsk can be empty. Re-read the live
-    // address the same way the prefill layout effect does after the router
-    // commits it; gating on the stale read skipped the deferred generate.
+    // Pal can mount before navigation commits. Read the live address again.
     const liveHandoff = describeAskFromLocation().handoffAsk ?? urlPrefill.handoffAsk;
     if (!shouldAutoGeneratePalHandoffPlan(liveHandoff)) return;
     palHandoffAutoGenerateStartedRef.current = true;
@@ -3306,23 +3303,14 @@ function PlanComposerForm({
       }
       if (!body) throw new Error("PUBMAXX could not sort this one.");
       const anchorConflict = anchorConflictMessage(body);
-      if (anchorConflict) {
-        // Answered 200 with no Stops on purpose: the kept pub is what is in the
-        // way, and only the server knows which check refused it.
-        trackEvent("plan_step", { step: "anchor_conflict" });
-        setConciergeNote(anchorConflict);
-        setGenerationFailed(true);
-        setRouteStatus(anchorConflict);
-        return;
-      }
-      const suggested = routeStopsFromGenerated(body.stops, body.alternatives);
+      const suggested = anchorConflict ? [] : routeStopsFromGenerated(body.stops, body.alternatives);
       if (!suggested.length) {
-        // Zero matches is guidance, not failure (friction sweep follow-up 9):
-        // the polite status slot, never the red error banner.
-        trackEvent("plan_step", { step: "no_matches" });
-        setConciergeNote(NO_VENUES_MATCHED);
+        // Both are guidance from a successful response. Keep them in the status region.
+        const message = anchorConflict || NO_VENUES_MATCHED;
+        trackEvent("plan_step", { step: anchorConflict ? "anchor_conflict" : "no_matches" });
+        setConciergeNote(message);
         setGenerationFailed(true);
-        setRouteStatus(NO_VENUES_MATCHED);
+        setRouteStatus(message);
         return;
       }
       pendingDraftSave.current = true;
