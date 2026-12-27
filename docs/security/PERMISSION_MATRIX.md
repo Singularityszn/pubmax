@@ -59,6 +59,18 @@ Migration 0327 gives browser roles no grant on its four tables. The operator nev
 
 Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 
+## Pub costs
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's costs and the profit on each drink | Own pub, by route | Denied | Allowed |
+| Have an invoice photo read | Own pub, by route. Nothing is saved | Denied | Not applicable |
+| Save a confirmed line, link a drink or set the draught waste | Own pub, by route | Denied | Allowed |
+| Remove a line | Own pub, by route | Denied | Allowed |
+| Read or write the cost tables directly | Denied | Denied | Allowed |
+
+Migration 0332 gives browser roles no grant on its three tables. Each row records the operator account that wrote it and names no other person. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's costs, and a revoke deletes nothing. `written_by` keys to the auth user with ON DELETE CASCADE, so the rows an account wrote leave with that account. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants, the account deletion and the rollback. The permission matrix checks the change of operator through the route.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.

@@ -166,6 +166,18 @@ const PAID_ROUTES: PaidRouteCase[] = [
     },
     answer: SIGN_IN_TO_CONTRIBUTE,
   },
+  {
+    route: "app/api/business/costs/read/route.ts",
+    call: async () => {
+      const form = new FormData();
+      form.set("venueId", "venue-eltcmh");
+      form.set("photo", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "invoice.jpg", { type: "image/jpeg" }));
+      return (await import("@/app/api/business/costs/read/route")).POST(
+        new Request("http://localhost/api/business/costs/read", { method: "POST", body: form }),
+      );
+    },
+    answer: UNAUTHENTICATED,
+  },
   // The two price doors read a bill in the background (captain 5 Nov 2026).
   // A priced write with a bill and no session is refused before anything is
   // stored, so no bill is ever handed to the vision lane.
