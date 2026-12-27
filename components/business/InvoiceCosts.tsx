@@ -117,7 +117,7 @@ export default function InvoiceCosts({ venueId, currency, onSaved }: { venueId: 
       </label>
       {invoice.lines.map((line, index) => (
         <div key={line.id} className="businessInvoiceLine" role="group" aria-labelledby={`invoice-${line.id}`}>
-          <p id={`invoice-${line.id}`}>Line {index + 1}{line.unsure ? ", hard to read" : ""}</p>
+          <p id={`invoice-${line.id}`}>Line {index + 1}{line.unsure ? <em>, hard to read</em> : null}</p>
           <label className="businessField">
             Product
             <input value={line.product} onChange={(event) => edit(line.id, { product: event.target.value })} required maxLength={120} />

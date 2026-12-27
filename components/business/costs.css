@@ -102,9 +102,19 @@
 }
 
 div.businessCostNote {
-  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
+}
+
+div.businessCostNote > p:first-child {
+  flex: 1 1 0;
+}
+
+/* An alert keeps its colour inside a row, where the soft text rule would win. */
+.businessMain .businessCosts [role="alert"] {
+  flex-basis: 100%;
+  color: var(--color-negative);
+  font-size: var(--text-sm);
 }
 
 .businessInvoiceStart {
@@ -129,6 +139,11 @@ div.businessCostNote {
 
 .businessInvoiceLine > p {
   font-weight: 650;
+}
+
+.businessInvoiceLine > p > em {
+  color: var(--color-negative);
+  font-style: normal;
 }
 
 .businessInvoiceLine > button {

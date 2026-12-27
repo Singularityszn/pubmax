@@ -15,6 +15,8 @@ import { discardBody } from "@/lib/responseBody";
 import "./costs.css";
 
 const SHORT_LIST = 6;
+const NOT_SAVED = "That did not save. Try again.";
+const WASTE = "waste";
 const GAP: Record<CostGap, string> = {
   no_cost: "No cost yet",
   no_size: "We cannot cost this serving yet",
@@ -31,18 +33,19 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   const around = useBusinessRead<{ withinKm: number; nearby: NearbyDrinkPrice[] }>(`/api/business/prices/nearby?venueId=${encodeURIComponent(venueId)}`, null);
   const nearby = new Map(around.data?.nearby.map((row) => [row.field, row]));
   const [all, setAll] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The row whose change did not save, so the line shows where the operator is looking.
+  const [failedAt, setFailedAt] = useState<string | null>(null);
 
-  async function change(method: "PATCH" | "DELETE", body: Record<string, unknown>) {
-    setError(null);
+  async function change(at: string, method: "PATCH" | "DELETE", body: Record<string, unknown>) {
+    setFailedAt(null);
     try {
       const response = await authedActionFetch("/api/business/costs", {
         method, headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...body }),
       }, { requiresIdentity: true });
       discardBody(response);
-      if (!response.ok) setError("That did not save. Try again.");
+      if (!response.ok) setFailedAt(at);
     } catch {
-      setError("That did not save. Try again.");
+      setFailedAt(at);
     }
     refresh();
   }
@@ -59,16 +62,16 @@ export default function PubMargins({ venueId }: { venueId: string }) {
         : !data.ready ? <p role="status">Costs are not ready yet.</p> : (
           <>
             <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} />
-            {error ? <p role="alert">{error}</p> : null}
             {data.products.length > 0 ? (
-              <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} onSave={(draughtLossPercent) => change("PATCH", { draughtLossPercent })} />
+              <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} failed={failedAt === WASTE}
+                onSave={(draughtLossPercent) => change(WASTE, "PATCH", { draughtLossPercent })} />
             ) : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
               : data.products.length === 0 && nearby.size === 0 ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
-                  <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)}
-                    onLink={(productKey) => change("PATCH", { field: drink.field, productKey })} />
+                  <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)} failed={failedAt === drink.field}
+                    onLink={(productKey) => change(drink.field, "PATCH", { field: drink.field, productKey })} />
                 ))}
               </ul>
             )}
@@ -86,7 +89,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
                       <strong>{formatMoneyPence(product.packCostPence, currency)}</strong>
                       <p>{product.supplier}, {dayName(product.invoiceDate)}</p>
                       <button type="button" className="businessLink" aria-label={`Remove ${product.product}, ${product.pack}`}
-                        onClick={() => void change("DELETE", { id: product.lineId })}>Remove</button>
+                        onClick={() => void change(product.lineId, "DELETE", { id: product.lineId })}>Remove</button>
+                      {failedAt === product.lineId ? <p role="alert">{NOT_SAVED}</p> : null}
                     </li>
                   ))}
                 </ul>
@@ -98,8 +102,9 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   );
 }
 
-function MarginRow({ drink, currency, products, nearby, onLink }: {
-  drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; nearby: NearbyDrinkPrice | undefined; onLink: (productKey: string | null) => Promise<void>;
+function MarginRow({ drink, currency, products, nearby, failed, onLink }: {
+  drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; nearby: NearbyDrinkPrice | undefined; failed: boolean;
+  onLink: (productKey: string | null) => Promise<void>;
 }) {
   const { field, price, margin, gap, product } = drink;
   const [choosing, setChoosing] = useState(false);
@@ -123,17 +128,19 @@ function MarginRow({ drink, currency, products, nearby, onLink }: {
           {products.map((row) => <option key={row.key} value={row.key}>{row.product}, {row.pack}</option>)}
         </select>
       ) : null}
+      {failed ? <p role="alert">{NOT_SAVED}</p> : null}
     </li>
   );
 }
 
-function DraughtLoss({ percent, vat, onSave }: { percent: number; vat: number; onSave: (percent: number) => Promise<void> }) {
+function DraughtLoss({ percent, vat, failed, onSave }: { percent: number; vat: number; failed: boolean; onSave: (percent: number) => Promise<void> }) {
   const [typed, setTyped] = useState<string | null>(null);
   if (typed === null) {
     return (
       <div className="businessCostNote">
         <p>GP is after {vat}% VAT. We take {percent}% off each keg and cask for waste.</p>
         <button type="button" className="businessLink" aria-label="Change the waste on kegs and casks" onClick={() => setTyped(String(percent))}>Change</button>
+        {failed ? <p role="alert">{NOT_SAVED}</p> : null}
       </div>
     );
   }
