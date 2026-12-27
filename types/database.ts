@@ -9746,6 +9746,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      authorize_account_password_change: {
+        Args: {
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_purpose: string | null;
+          p_mutation_id: string | null;
+        };
+        Returns: Json;
+      };
       bind_price_alert_snapshot: {
         Args: {
           p_user_id: string | null;

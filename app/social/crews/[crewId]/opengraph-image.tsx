@@ -1,5 +1,5 @@
 import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { displayHandle } from "@/lib/handleDisplay";
 import {
@@ -146,6 +146,6 @@ export default async function Image({ params }: { params: Promise<{ crewId: stri
   const { crewId } = await params;
   const result = isCrewId(crewId) ? await loadOpenCrawlShareCard(crewId) : null;
   const options = { ...size, fonts: loadOgFonts(), headers: OPEN_CRAWL_OG_HEADERS };
-  if (!result?.ok) return new ImageResponse(<Poster />, options);
-  return new ImageResponse(<Card card={result.card} />, options);
+  if (!result?.ok) return sharePicture(<Poster />, options);
+  return sharePicture(<Card card={result.card} />, options);
 }

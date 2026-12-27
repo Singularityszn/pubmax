@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import { EXAMPLE_PINT_LABEL, splitPintPrice } from "@/lib/pricePulseExplainer";
@@ -15,7 +15,7 @@ export const contentType = "image/png";
 export default async function Image() {
   const split = splitPintPrice();
   const line = `VAT ${formatPintMoney(split.vatGbp)} · Duty ${formatPintMoney(split.dutyGbp)} · Everything else ${formatPintMoney(split.restGbp)}`;
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
         <Wordmark />
