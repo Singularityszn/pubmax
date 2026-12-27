@@ -20,7 +20,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { enrichItemsWithAvatarUrls } from "@/lib/avatarResolve";
 import { boundedFormData, boundedJson, requireJsonObject } from "@/lib/boundedRequest.server";
 import { parseCityId } from "@/lib/cities";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { cityIdFromVenueId, unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { recordDropCommunityPrice, type DropCommunityPrice } from "@/lib/dropCommunityPrice.server";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { log } from "@/lib/log";
@@ -59,6 +59,7 @@ import { clientIp, hashIp, requiresSupabaseStore, isSupabaseConfigured } from "@
 import { readString } from "@/lib/textClean";
 import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { liveBasePubsForDisplay } from "@/lib/storedVenue.server";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
 import type { BadgeVisits } from "@/lib/visitBadges";
 import { getVenueIndex, getVenueIndexSnapshot, lookupCanonicalVenue, venueMapUrl } from "@/lib/venueIndex";
@@ -71,10 +72,6 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 // time, so the route never comes up half-broken. No-op outside production, where
 // the in-memory store is the intended dev/demo backend.
 assertServerEnv();
-
-// The friendly label a card shows when an id has no resolvable pub name — kept
-// in step with lib/feed.ts VENUE_FALLBACK_LABEL so server and client agree.
-const VENUE_FALLBACK_LABEL = "A London pub";
 
 // The daily cap has TWO enforcers and may say ONE thing. The soft pre-check
 // reads the rule before the insert; the unique index behind it (migration 0141)
@@ -89,24 +86,43 @@ const DAILY_PRICE_CAP_REFUSAL =
 // The page shares one memoized index. A drop stored under a merged or
 // superseded venue id is answered
 // under the id that venue carries now, so its name, its map link and every
-// client join on `venueId` find the pub. Never throws: an unreadable index
-// yields the friendly fallback for every id, and the drops still render.
+// client join on `venueId` find the pub. A pub the city index does not hold
+// asks the display lookup for its name only: the borough stays the city
+// index's own, because it feeds the passport areas. Never throws: an
+// unreadable index yields the friendly fallback for every id, and the drops
+// still render.
 async function withVenueNames<T extends { venueId: string }>(
   drops: T[],
 ): Promise<(T & { venueName: string; venueMapUrl: string; borough?: string })[]> {
   const [index, aliases] = await Promise.all([getVenueIndex(), loadVenueAliasResolver()]);
-  return drops.map((drop) => {
+  const rows = drops.map((drop) => {
     const venueId = aliases.canonical(drop.venueId);
-    const venue = storedVenueRef(index, aliases, venueId);
-    const borough = index.get(venueId)?.borough;
+    return { drop, venueId, venue: storedVenueRef(index, aliases, venueId) };
+  });
+  const unnamed = [...new Set(rows.flatMap((row) => (row.venue ? [] : [row.venueId])))];
+  const displayed = await liveBasePubsForDisplay(unnamed).catch(() => new Map<string, never>());
+  return rows.map(({ drop, venueId, venue }) => {
+    const named = venue ?? displayed.get(venueId);
+    const borough = londonBorough(index, venueId);
     return {
       ...drop,
       venueId,
-      venueName: venue ? storedVenueName(venue) : VENUE_FALLBACK_LABEL,
+      venueName: named ? storedVenueName(named) : unresolvedVenueLabel(venueId),
       venueMapUrl: venueMapUrl(venueId),
-      ...(borough && LONDON_BOROUGH_NAMES.includes(borough) ? { borough } : {}),
+      ...(borough ? { borough } : {}),
     };
   });
+}
+
+function londonBorough(index: Awaited<ReturnType<typeof getVenueIndex>>, venueId: string): string | undefined {
+  const borough = index.get(venueId)?.borough;
+  return borough && LONDON_BOROUGH_NAMES.includes(borough) ? borough : undefined;
+}
+
+/** The London boroughs a lifetime history reaches. It reads no pub name. */
+async function passportAreasOf(venueIds: readonly string[]): Promise<string[]> {
+  const [index, aliases] = await Promise.all([getVenueIndex(), loadVenueAliasResolver()]);
+  return [...new Set(venueIds.flatMap((venueId) => londonBorough(index, aliases.canonical(venueId)) ?? []))].sort();
 }
 
 // Resolve the requester's verified viewer identity for friends-gated reads
@@ -727,8 +743,7 @@ export async function GET(request: Request): Promise<Response> {
     let badgeVisits: BadgeVisits | undefined;
     if (history) {
       badgeVisits = history.badgeVisits;
-      const venues = await withVenueNames(history.venueIds.map((venueId) => ({ venueId })));
-      passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
+      passportAreas = await passportAreasOf(history.venueIds);
     }
     return jsonNoStore({
       drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),

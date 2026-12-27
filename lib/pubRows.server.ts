@@ -1,0 +1,44 @@
+// WHICH PRIVATE ROWS A PUB READS. The one owner for a pub's cost and stock stores.
+//
+// Every such row records the account that wrote it in `written_by`. A pub reads
+// a row only while that account is one of its verified operators. So a later
+// operator of the same pub never reads an earlier operator's figures, two staff
+// of one pub share, and a revoke hides rows without deleting them. `written_by`
+// is part of every key, so rows of two operators never meet in one constraint
+// and a write by one cannot tell or change what the other holds.
+
+import "server-only";
+
+import { whereVenueIdIn } from "@/lib/storeBackend";
+import { storedVenueIds } from "@/lib/venueAliases";
+import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
+
+/** PostgREST answers at most this many rows, whatever limit a query asks for. */
+const PAGE = 1000;
+
+/** Every id the pub was stored under, and the accounts whose rows it reads. */
+export type PubRows = { ids: string[]; writers: string[] };
+
+/** THROWS when the pub's operators cannot be read, so a fault never opens another operator's rows. */
+export async function pubRows(venueId: string): Promise<PubRows> {
+  const [ids, writers] = await Promise.all([storedVenueIds(venueId), venueOperatorsStore().verifiedOperatorAccountIds(venueId)]);
+  return { ids, writers };
+}
+
+/** The table's rows this pub reads: under any id it has had, written by an account that runs it now. */
+export function visible<Q>(query: Q, { ids, writers }: PubRows): Q {
+  return (whereVenueIdIn(query, ids) as unknown as { in(column: string, values: readonly string[]): Q }).in("written_by", writers);
+}
+
+type Answer<T> = { data: T[] | null; error: { message: string } | null };
+
+/** Every row of a read, a page at a time. It stops at the first page that is not full, so it leaves no row out. THROWS on a failed page. */
+export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<Answer<T>>): Promise<T[]> {
+  const found: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    found.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) return found;
+  }
+}

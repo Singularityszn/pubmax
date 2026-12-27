@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { getPintDropById } from "@/lib/pintDropLookup";
 import { CrossingMark, OG, OG_CACHE_HEADERS, loadOgFonts } from "@/lib/ogBrand";
@@ -17,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const drop = await getPintDropById(id, undefined, true).catch(() => null);
   const receipt = drop ? buildPintReceipt(drop) : null;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

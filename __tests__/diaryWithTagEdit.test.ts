@@ -26,8 +26,8 @@ vi.mock("@/lib/pintDropWithTagsStore", () => ({
       state.edits.push({ actor, entryId, change: { add: [...change.add], remove: [...change.remove] } });
     },
     diarySummaries: async () => new Map(),
-    diaryTagList: async (_owner: string, ids: string[]) =>
-      new Map([...state.lists].filter(([id]) => ids.includes(id))),
+    diaryTagList: async (_owner: string, entries: { id: string }[]) =>
+      new Map([...state.lists].filter(([id]) => entries.some((entry) => entry.id === id))),
   }),
 }));
 

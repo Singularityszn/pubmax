@@ -12,6 +12,7 @@ vi.mock("@/lib/venueDetailIndex", async (importOriginal) => {
   return { ...actual, lookupVenueDetail };
 });
 
+import * as cards from "@/lib/shareCard";
 import { GET as nearPriceTrust } from "@/app/api/near-price-trust/route";
 import { GET as pintCard } from "@/app/api/pint-card/route";
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrust";
@@ -146,9 +147,12 @@ describe("GET /api/pint-card", () => {
   }
 
   it("draws the pub's price and ignores any price in the query", async () => {
+    const draw = vi.spyOn(cards, "shareCard");
     const card = await picture(`venue=${BOHEMIA}`, "198.51.100.70");
     expect(card.byteLength).toBeGreaterThan(0);
     expect(card.equals(await picture(`venue=${BOHEMIA}&price=0.50`, "198.51.100.71"))).toBe(true);
+    expect(draw).toHaveBeenCalledTimes(1);
+    draw.mockRestore();
   });
 
   it("draws the plain poster for an unknown pub or no id, never an error", async () => {

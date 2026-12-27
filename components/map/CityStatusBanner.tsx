@@ -10,6 +10,7 @@ import PublisherCredit from "@/components/areanews/PublisherCredit";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 import { firstHttp } from "@/lib/httpUrl";
 import type { CityStatusTubeLine } from "@/lib/citymcp/client";
+import { isTflLineDisruption } from "@/lib/tflLineStatus";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
@@ -126,10 +127,14 @@ function formatWeather(w: Weather): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function summariseTubeLines(lines: CityStatusTubeLine[] | undefined): string | null {
+function statusReadAt(data: StatusResponse | null): Date | null {
+  return data?.asOf ? new Date(data.asOf) : null;
+}
+
+function summariseTubeLines(lines: CityStatusTubeLine[] | undefined, readAt: Date | null): string | null {
   if (!Array.isArray(lines) || lines.length === 0) return null;
   const affected = lines
-    .filter((l) => l?.line && l?.status && l.status.toLowerCase() !== "good service")
+    .filter((l) => l?.line && isTflLineDisruption(l?.status, readAt))
     .slice(0, 3);
   if (affected.length === 0) return null;
   const names = affected.map((l) => `${l.line}: ${l.status}`).join(" · ");
@@ -160,7 +165,7 @@ export function pickCityStatusHeadline(data: StatusResponse): {
       };
     }
   }
-  const tubeLine = summariseTubeLines(data.tubeLines);
+  const tubeLine = summariseTubeLines(data.tubeLines, statusReadAt(data));
   if (tubeLine) return { text: tubeLine, kind: "tube", severity: "notable" };
   const weather = formatWeather(data.weather ?? null);
   if (weather) return { text: weather, kind: "weather", severity: "info" };
@@ -289,8 +294,9 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
 
   const signals = data ? signalsInViewedArea(data.signals, viewedArea, allowCitywideStatus) : [];
   const headline = data ? pickCityStatusHeadline({ ...data, signals }) : null;
+  const readAt = statusReadAt(data);
   const affectedLines = (allowCitywideStatus ? data?.tubeLines ?? [] : []).filter(
-    (line) => line.line && line.status && line.status.toLowerCase() !== "good service",
+    (line) => line.line && isTflLineDisruption(line.status, readAt),
   );
   // Initial map settlement can name an area without changing a city-wide feed.
   // Close only when the details change, not while the reader opens the same feed.

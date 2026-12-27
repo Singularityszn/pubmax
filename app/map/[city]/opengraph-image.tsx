@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { getCity, parseCityId } from "@/lib/cities";
 import { summarizeCityPubCoverage } from "@/lib/cityMapCoverage";
@@ -122,7 +122,7 @@ export default async function Image({
 
   const nameSize = cityName.length > 12 ? 92 : cityName.length > 8 ? 108 : 122;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell>
         {/* Header: wordmark + edition kicker */}

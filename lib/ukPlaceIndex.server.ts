@@ -22,6 +22,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { enabledCityContainingPoint, pointInCityBounds, type CityConfig } from "@/lib/cities";
+import { haversineKm } from "@/lib/haversine";
 import { UK_PLACE_INDEX_FILE } from "@/lib/ukPlaceIndexFile.mjs";
 import {
   normaliseUkPlaceQuery,
@@ -67,6 +68,22 @@ function placeIndex(): Map<string, UkPlace[]> | null {
     }
     return null;
   }
+}
+
+/** Past this, "near" tells a reader little. */
+const NEAR_KM = 8;
+
+/** The indexed place closest to a point. Null when none is near, or when the index cannot be read. */
+export function ukPlaceNear(lat: number, lng: number): UkPlace | null {
+  let near: UkPlace | null = null;
+  let closest = NEAR_KM;
+  for (const places of placeIndex()?.values() ?? []) {
+    for (const place of places) {
+      const km = haversineKm([lng, lat], [place.lng, place.lat]);
+      if (km <= closest) [near, closest] = [place, km];
+    }
+  }
+  return near;
 }
 
 export function ukPlacesNamed(name: string): readonly UkPlace[] {

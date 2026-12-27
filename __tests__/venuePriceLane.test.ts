@@ -469,6 +469,10 @@ describe("the fare-zone estimate", () => {
     const pin = makeVenue({ zone: 2 });
     const restored = slimVenueToPin(pinsToSlimVenues([pin])[0]!);
     expect(zoneEstimatePinStandings([restored], new Map(), PUBLISHED)?.get(pin.id)?.priceGbp).toBe(5.45);
+    const nearby = { priceGbp: 6.45, basis: "nearby:2", sampleSize: 107, computedAt: PUBLISHED.computedAt };
+    const estimated = { ...pin, hasRecordedPrice: undefined, bundlePrices: { estimate: nearby } };
+    const saved = JSON.parse(JSON.stringify(pinsToSlimVenues([estimated])));
+    expect(zoneEstimatePinStandings([slimVenueToPin(saved[0])], new Map(), { ...PUBLISHED, recordedPintVenueIds: [] })?.get(pin.id)?.priceGbp).toBe(6.45);
   });
 
   it("uses published bundle availability for pins whose shards carry no price metadata", () => {

@@ -69,7 +69,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await description.fill("Three pubs in Clapham, all step-free, with listed pint prices.");
   const incomplete = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Build a crawl from this pub", exact: true }).click();
   const incompleteBody = await (await incomplete).json();
   expect(incompleteBody.outcome).toBe("anchor-conflict");
   expect(incompleteBody.reason).toBe("ANCHOR_ROUTE_CONFLICT");
@@ -81,7 +81,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await description.fill("Three pubs in Clapham with listed pint prices.");
   const corrected = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Build a crawl from this pub", exact: true }).click();
   const response = await corrected;
   expect(response.request().postDataJSON().context.transportConstraints).toEqual([]);
   expect((await response.json()).outcome).toBe("route");
@@ -166,7 +166,7 @@ test.describe("slow pub list", () => {
       const held = page.waitForRequest((request) =>
         new URL(request.url()).pathname === "/data/venues_slim.json" && new URL(request.frame().url()).pathname === "/plan");
       await addToPlan.click();
-      await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+      await page.getByRole("button", { name: "Build a crawl from this pub", exact: true }).click();
       await held;
       await expect(page.getByRole("button", { name: "Finding pubs…", exact: true })).toBeDisabled();
       expect(generated).toBe(0);
