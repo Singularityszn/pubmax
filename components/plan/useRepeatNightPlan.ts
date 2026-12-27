@@ -98,7 +98,7 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
         save(NO_PLAN);
         planId = null;
       }
-      if (!planId) {
+      while (!planId) {
         const body = JSON.stringify(planBody);
         const request = held.current.request?.body === body ? held.current.request : { key: crewIdempotencyKey("repeat"), body };
         save({ request });
@@ -112,6 +112,11 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
         if (signal.aborted) return { ok: false, message: FAILED };
         const id = created?.plan?.plan?.id;
         if (!response.ok || typeof id !== "string") return { ok: false, message: errorMessageFrom(created, FAILED) };
+        // The held key can answer with a Plan that another sheet is calling off. The next round takes a new key.
+        if (await cancels.get(id)) {
+          save(NO_PLAN);
+          continue;
+        }
         if (typeof created?.memberToken === "string") {
           writePlanCapability(id, { token: created.memberToken, collaborationAuthorized: true, role: "host" });
         }

@@ -85,6 +85,8 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     setBusy(true);
     setProblem("");
     const result = await cancel();
+    // A later sheet has the page now. This answer must not close it or speak over it.
+    if (latest !== mine) return;
     if (result.ok) return onClose({ said: "Plan cancelled." });
     setBusy(false);
     setProblem(result.message);
