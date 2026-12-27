@@ -146,15 +146,13 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function FirstNight({ destination, signedOut, walks }: { destination: TonightDestination | null; signedOut: boolean; walks: VibesWalk[] }) {
-  const signIn = signedOut ? <p className="vibesSignIn">Got an invite? <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</p> : null;
-  if (walks.length) return <>
-    <VibesWalks walks={walks} primary />
-    <div className="vibesOwnPlan">
-      <Button asChild variant="secondary"><PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink></Button>
-      {signIn}
-    </div>
-  </>;
+function FirstNight({ destination, signedOut, underWalk }: { destination: TonightDestination | null; signedOut: boolean; underWalk: boolean }) {
+  const signIn = signedOut ? <>Got an invite? <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</> : null;
+  // Under a walk the sign-in line keeps its room, so nothing moves when the session answers.
+  if (underWalk) return <div className="vibesOwnPlan">
+    <Button asChild variant="secondary"><PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink></Button>
+    <p className="vibesSignIn">{signIn}</p>
+  </div>;
   const area = destination && (typeof destination === "string" || destination.kind !== "near-me") ? destinationName(destination) : null;
   return (
     <div className="vibesFirstNight">
@@ -165,7 +163,7 @@ function FirstNight({ destination, signedOut, walks }: { destination: TonightDes
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
           <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={18} aria-hidden="true" /></PendingLink>
         </Button>
-        {signIn}
+        {signIn ? <p className="vibesSignIn">{signIn}</p> : null}
       </div>
     </div>
   );
@@ -212,6 +210,39 @@ function latestShows(rows: WhatsOnRow[]) {
   return Array.from(shows.values());
 }
 
+function nightsView({ status, crewError }: ReturnType<typeof useVibesNights>, { full, past }: { full: boolean; past: boolean }, count: { shown: number; waited: number; walks: number }) {
+  const signedOut = status === "signed-out";
+  const loading = status === "loading";
+  // Nothing says this viewer has nights, so the walk opens the page while the session answers.
+  const early = loading && !full && !past && count.walks > 0 && !count.waited;
+  const featured = !past && ((loading && !early) || count.shown > 0);
+  const failed = status === "error" || crewError;
+  const showStart = !past && !featured && !failed && (!loading || early);
+  return { signedOut, loading, early, featured, failed, showStart };
+}
+
+function NightsHead({ nightsHref, planTo, plan, tabs, full, past }: {
+  nightsHref: Route; planTo: ReturnType<typeof planHref>; plan: "ghost" | "primary" | null; tabs: boolean; full: boolean; past: boolean;
+}) {
+  const router = useRouter();
+  return (
+    <header className="vibesSectionHead">
+      <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
+      {plan ? (
+        <Button asChild variant={plan} className="vibesPlanCard" data-primary-action={plan === "primary" ? "" : undefined}>
+          <PendingLink href={planTo}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink>
+        </Button>
+      ) : null}
+      {tabs ? (
+        <div className={`vibesPeriod${full ? " vibesPeriodFull" : ""}`} role="tablist" aria-label="Your nights">
+          <TabButton variant="switch" selected={!past} onClick={() => router.push<string>(nightsHref)}>Upcoming</TabButton>
+          <TabButton variant="switch" selected={past} onClick={() => router.push<string>(`${nightsHref}&period=past` as Route)}>Past</TabButton>
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
 function YourNights({ nights, full, past, now, mates, destination, walks }: {
   walks: VibesWalk[];
   destination: TonightDestination | null;
@@ -221,38 +252,20 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
   now: number;
   mates: Set<string>;
 }) {
-  const router = useRouter();
   const placeQuery = placeSearch(destination);
   const vibesHref = `/tonight${placeQuery}` as Route;
   const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
   const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
   const list = useRef<HTMLUListElement>(null);
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
-  const signedOut = nights.status === "signed-out";
-  const loading = nights.status === "loading";
-  const featured = !past && (loading || visibleNights.length > 0);
-  const failed = nights.status === "error" || nights.crewError;
-  const showStart = !past && !featured && !failed && !loading;
+  const { signedOut, loading, early, featured, failed, showStart } = nightsView(nights, { full, past }, { shown: visibleNights.length, waited: wait.count, walks: walks.length });
   const emptyLine = "No past nights here yet. The next one’s yours to plan.";
   return (
-    <section aria-labelledby="vibes-nights-title" className="vibesNights">
-      <header className="vibesSectionHead">
-        <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
-        {!showStart ? (
-          <Button asChild variant={featured ? "ghost" : "primary"} className="vibesPlanCard" data-primary-action={featured ? undefined : ""}>
-            <PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink>
-          </Button>
-        ) : null}
-        {!signedOut || full ? (
-          <div className={`vibesPeriod${full ? " vibesPeriodFull" : ""}`} role="tablist" aria-label="Your nights">
-            <TabButton variant="switch" selected={!past} onClick={() => router.push<string>(nightsHref)}>Upcoming</TabButton>
-            <TabButton variant="switch" selected={past} onClick={() => router.push<string>(`${nightsHref}&period=past` as Route)}>Past</TabButton>
-          </div>
-        ) : null}
-      </header>
-      {showStart ? <FirstNight destination={destination} signedOut={signedOut} walks={walks} />
+    <section aria-labelledby="vibes-nights-title" className="vibesNights" data-early={early ? "" : undefined}>
+      <NightsHead nightsHref={nightsHref} planTo={planHref(destination)} plan={showStart ? null : featured ? "ghost" : "primary"} tabs={(!signedOut && !early) || full} full={full} past={past} />
+      {loading ? <div className="vibesNightsHold"><VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} /></div>
+        : showStart ? (walks.length ? null : <FirstNight destination={destination} signedOut={signedOut} underWalk={false} />)
         : signedOut ? <p className="vibesEmpty"><Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</p>
-        : loading ? <VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} />
         : past && !visibleNights.length && !failed ? <p className="vibesEmpty">{emptyLine}</p> : null}
       {visibleNights.length ? (
         <ul ref={list} className="vibesNightsList">
@@ -266,7 +279,8 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
           {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t check your crews."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
         </p>
       ) : null}
-      {!showStart && !full && !past && !loading ? <VibesWalks walks={walks} primary={false} /> : null}
+      {showStart || (!full && !past) ? <VibesWalks walks={walks} primary={showStart} /> : null}
+      {showStart && walks.length ? <FirstNight destination={destination} signedOut={signedOut} underWalk /> : null}
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}
     </section>
   );

@@ -5,6 +5,7 @@ import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TonightClient from "@/app/tonight/TonightClient";
+import { AuthContext, useAuth, type AuthContextValue } from "@/components/auth/authContext";
 import { fetchThingsToDo } from "@/lib/citymcp/client";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
@@ -172,6 +173,33 @@ describe("Tonight's server listing composition", () => {
 });
 
 describe("Tonight's completed server document", () => {
+  it("opens on the walk and its picture before the session answers, and says nothing about the viewer", () => {
+    const walk = {
+      id: "strand", tab: "A walk", name: "The Strand stroll", area: "Covent Garden", walkMinutes: 6,
+      stops: [{ id: "venue-walk-one", name: "The Walk Arms", drink: null, priceGbp: 5.2, imageUrl: "https://example.com/walk-arms.jpg" }],
+    };
+    let defaults!: AuthContextValue;
+    renderToStaticMarkup(createElement(function ReadDefaults() { defaults = useAuth(); return null; }));
+    const nights = (providerAuthState: AuthContextValue["providerAuthState"], props: ComponentProps<typeof TonightClient> = {}) => {
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(createElement(AuthContext.Provider, { value: { ...defaults, providerAuthState } },
+        createElement(TonightClient, { initialListings: { whatsOn, out, renderedAt: NOW }, walks: [walk], ...props })));
+      return host.querySelector(".vibesNights")!;
+    };
+
+    const first = nights("unresolved");
+    expect(first.querySelector(".vibesWalkWords h3")?.textContent).toBe("The Strand stroll");
+    const picture = first.querySelector(".vibesWalkPoster img");
+    expect(picture?.getAttribute("src")).toContain(encodeURIComponent("https://example.com/walk-arms.jpg"));
+    expect(picture?.getAttribute("fetchpriority")).toBe("high");
+    expect(picture?.getAttribute("loading")).not.toBe("lazy");
+    expect(first.textContent).not.toMatch(/sign in/i);
+    expect(first.querySelector('[role="tablist"]')).toBeNull();
+    expect(nights("signed-out").textContent).toContain("Sign in to see your nights.");
+    // A place with its own start has no walk, in the server document as in the settled page.
+    expect(nights("unresolved", { city: "manchester" }).querySelector(".vibesWalkPoster")).toBeNull();
+  });
+
   it("credits only the football-data.org fixture among the lane rows", () => {
     const render = (id: string, label: string, url: string) => renderToStaticMarkup(createElement(TonightClient, {
       initialListings: {

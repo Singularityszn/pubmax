@@ -217,3 +217,19 @@
     document.documentElement.dataset.faceHold = "on";
   } catch {}
 })();
+
+(function () {
+  // Vibes opens on its walk. Hold the room for what only this browser knows: the nights it showed
+  // last time, and a chosen place that has its own start (app/tonight/vibesWalks.css).
+  try {
+    if (window.location.pathname !== "/tonight") return;
+    var root = document.documentElement;
+    var read = function (key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+    var wait = read("pubmax:vibes-nights-wait")?.["top:upcoming"];
+    var area = read("pubmax:map-chosen-area:v1");
+    if (wait?.count > 0 && wait.height > 0) root.style.setProperty("--vibes-nights-hold", wait.height + "px");
+    if (area?.kind ? area.kind !== "near-me" && (area.kind !== "city" || area.cityId !== "london")
+      : localStorage.getItem("pubmax:destination-intent:v1")) root.dataset.vibesHold = "elsewhere";
+    else if (wait?.count > 0) root.dataset.vibesHold = "nights";
+  } catch {}
+})();

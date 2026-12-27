@@ -1,5 +1,5 @@
 .vibesWalks { display: grid; gap: var(--space-3); }
-.vibesNightsList + .vibesWalks { margin-top: var(--space-4); }
+.vibesNightsList + .vibesWalks, .vibesNightsHold + .vibesWalks { margin-top: var(--space-4); }
 .vibesWalkTabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(6em, 1fr)); gap: var(--space-2); }
 .vibesWalkTabs > * { justify-content: center; }
 .vibesWalk { display: none; gap: var(--space-2); }
@@ -30,7 +30,16 @@
 .vibesWalkPub > span { margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
 .vibesWalkActions { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
 .vibesOwnPlan { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-.vibesOwnPlan .vibesSignIn { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: center; }
+.vibesOwnPlan .vibesSignIn { min-height: 1lh; margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: center; }
+/* The walk is in the first HTML, before the session answers. public/theme-init.js marks a browser that showed
+   nights last time, or chose a place with its own start, so that first paint holds their room. */
+.vibesNights[data-early] > .vibesNightsHold { display: none; }
+.vibesNights[data-early] > .vibesWalks { margin-top: 0; }
+[data-vibes-hold] .vibesNights[data-early] > .vibesSectionHead { min-height: var(--control-height); }
+[data-vibes-hold] .vibesNights[data-early] > .vibesNightsHold { display: block; height: var(--vibes-nights-hold, auto); overflow: hidden; }
+[data-vibes-hold="nights"] .vibesNights[data-early] > .vibesWalks { margin-top: var(--space-4); }
+[data-vibes-hold] .vibesNights[data-early] > .vibesOwnPlan,
+[data-vibes-hold="elsewhere"] .vibesNights[data-early] > .vibesWalks { display: none; }
 
 @media (min-width: 768px) {
   .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }
