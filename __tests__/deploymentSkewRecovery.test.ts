@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+  watchForFirstAct,
 } from "@/lib/deploymentSkewRecovery";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
@@ -48,6 +49,24 @@ describe("deployment skew recovery", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("reloads a page nobody has touched, and leaves it alone after the first tap", () => {
+    const windowTarget = makeWindow();
+    const person = watchForFirstAct(windowTarget);
+    const reload = vi.fn();
+    const recover = () => recoverDeploymentSkew({
+      clientDeploymentId: "build-a",
+      currentDeploymentId: "build-b",
+      storage: makeStorage(),
+      isDirty: person.acted,
+      reload,
+    });
+
+    expect(recover()).toBe("reloaded");
+    windowTarget.dispatchEvent(new Event("pointerdown"));
+    expect(recover()).toBe("deferred");
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("reloads exactly once when a visible wake finds a newer deployment", async () => {

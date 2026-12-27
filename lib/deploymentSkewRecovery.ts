@@ -14,6 +14,50 @@ export function requestDeploymentSkewCheck(): void {
   window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
 }
 
+const HELD_PAGE_REPLACED_ASK = "pubmax:held-page-replaced";
+
+/**
+ * Ask the service worker whether this document, which it may have answered
+ * from its held copy, has since been replaced by another build's
+ * (public/sw-shelf.js). The worker answers when this page load's own network
+ * answer is saved, so an answer that lands before this ask is not missed.
+ * Returns the function that stops listening.
+ */
+export function askHeldPageReplaced(onReplaced: () => void): () => void {
+  const worker = typeof navigator === "undefined" ? null : navigator.serviceWorker?.controller;
+  if (!worker || typeof MessageChannel === "undefined") return () => undefined;
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = (event) => {
+    port1.close();
+    if (event.data === true) onReplaced();
+  };
+  worker.postMessage({ type: HELD_PAGE_REPLACED_ASK }, [port2]);
+  return () => port1.close();
+}
+
+const FIRST_ACT_EVENTS = ["pointerdown", "touchstart", "keydown", "wheel"] as const;
+
+type FirstActTarget = Pick<Window, "addEventListener" | "removeEventListener">;
+
+/**
+ * Watch for the person's first tap, click, key or wheel turn in this document.
+ * Before it a reload cannot close a sheet, move the map or drop a plan, because
+ * none of them exists yet. `navigator.userActivation` cannot say: Chrome
+ * reported a page as active that nobody had touched.
+ */
+export function watchForFirstAct(target: FirstActTarget): { acted: () => boolean; stop: () => void } {
+  let acted = false;
+  const stop = () => {
+    for (const type of FIRST_ACT_EVENTS) target.removeEventListener(type, mark, true);
+  };
+  const mark = () => {
+    acted = true;
+    stop();
+  };
+  for (const type of FIRST_ACT_EVENTS) target.addEventListener(type, mark, { capture: true, passive: true });
+  return { acted: () => acted, stop };
+}
+
 export type DeploymentSkewRecoveryResult =
   | "same"
   | "reloaded"

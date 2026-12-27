@@ -406,6 +406,7 @@ self.addEventListener("message", (event) => {
     return;
   }
   crawlPack?.onMessage(event);
+  shelf?.onMessage(event);
 });
 
 self.addEventListener("push", (event) => {
@@ -766,13 +767,13 @@ async function handleNavigation(event, request, url) {
   // Registered before any await so the copy is cloned before the page reads
   // the body, and so a live answer that lands after a shelved answer still
   // refreshes the shelf.
-  event.waitUntil(
-    network
-      .then((response) => shelveNavigation(request, url, response))
-      .catch(() => undefined),
-  );
+  const shelving = network
+    .then((response) => shelveNavigation(request, url, response))
+    .catch(() => undefined);
+  event.waitUntil(shelving);
   try {
-    const shelved = await shelf?.earlyAnswer(url, network).catch(() => undefined);
+    const page = { clientId: event.resultingClientId, saved: shelving };
+    const shelved = await shelf?.earlyAnswer(url, network, page).catch(() => undefined);
     if (shelved) return shelved;
     return await network;
   } catch {

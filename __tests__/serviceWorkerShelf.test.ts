@@ -47,17 +47,33 @@ function basic(body: string) {
 
 function stalledNetwork() {
   let resolve!: (response: Response) => void;
-  const pending = new Promise<Response>((done) => {
+  let reject!: (error: Error) => void;
+  const pending = new Promise<Response>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { pending, resolve };
+  return { pending, resolve, reject };
 }
 
-function navigate(listener: Listener, path: string) {
+function navigate(listener: Listener, path: string, tab?: string) {
   return dispatchFetch(
     listener,
     { method: "GET", mode: "navigate", url: `https://pubmaxxing.com${path}` } as Request,
+    undefined,
+    tab,
   );
+}
+
+// A page asks whether the document it runs has been replaced by another build's.
+function askReplaced(listener: Listener, tab: string) {
+  return new Promise<unknown>((answer) => {
+    listener({
+      data: { type: "pubmax:held-page-replaced" },
+      source: { id: tab },
+      ports: [{ postMessage: answer }],
+      waitUntil: () => undefined,
+    });
+  });
 }
 
 async function settledWithin(promise: Promise<unknown>, ms: number) {
@@ -161,6 +177,29 @@ describe("a return visit to the map", () => {
     expect(await open()).toBe("2");
     vi.setSystemTime(NOW + 179 * MINUTE_MS);
     expect(await open()).toBe("4");
+  });
+
+  // After a deploy the shelf answers with the previous build's page. That page
+  // asks, and reloads only when its own load has saved another build's document.
+  it.each([
+    ["another build's page", MAP_HTML.replaceAll("dpl=one", "dpl=two"), true],
+    ["the same build's page, rendered again", `${MAP_HTML}<!--rendered again-->`, false],
+    ["nothing, because the network failed", null, false],
+  ])("answers a page it opened from the shelf once the network has saved %s", async (_saved, live, replaced) => {
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelvedShell(MAP_HTML, MINUTE_MS)]], [ASSETS]: held() },
+      pendingResponse: network.pending,
+    });
+    const navigation = navigate(listeners.get("fetch")!, "/map", "tab on the shelf");
+    await navigation.response;
+
+    const askedBefore = askReplaced(listeners.get("message")!, "tab on the shelf");
+    if (live === null) network.reject(new TypeError("network unavailable"));
+    else network.resolve(new Response(live));
+    expect(await askedBefore).toBe(replaced);
+    expect(await askReplaced(listeners.get("message")!, "tab on the shelf")).toBe(replaced);
+    expect(await askReplaced(listeners.get("message")!, "tab the network answered")).toBe(false);
   });
 
   it("never answers a town map from the shared shelf at once", async () => {

@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import {
+  askHeldPageReplaced,
   DEPLOYMENT_SKEW_CHECK_EVENT,
   fetchCurrentDeploymentId,
   getClientDeploymentId,
   getSessionStorage,
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+  watchForFirstAct,
 } from "@/lib/deploymentSkewRecovery";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 
@@ -16,7 +18,7 @@ const DEPLOYMENT_RECOVERY_EVENTS = ["visible", "pageshow"] as const;
 
 export default function DeploymentSkewRecovery(): null {
   const checkingRef = useRef(false);
-  const checkDeployment = useCallback(() => {
+  const check = useCallback((isDirty: () => boolean) => {
     if (checkingRef.current) return;
     const clientDeploymentId = getClientDeploymentId();
     if (!clientDeploymentId) return;
@@ -27,13 +29,27 @@ export default function DeploymentSkewRecovery(): null {
         clientDeploymentId,
         currentDeploymentId,
         storage: getSessionStorage(),
-        isDirty: () => hasUnsavedUserInput(document),
+        isDirty,
         reload: () => window.location.reload(),
       });
     }).finally(() => {
       checkingRef.current = false;
     });
   }, []);
+  const checkDeployment = useCallback(() => check(() => hasUnsavedUserInput(document)), [check]);
+
+  // The service worker opened this page from its held copy, and the network
+  // has since returned another build. Nobody asked for this reload, so it runs
+  // only while the person has not touched the page. After that the page waits
+  // for the next wake.
+  useEffect(() => {
+    const person = watchForFirstAct(window);
+    const stopAsking = askHeldPageReplaced(() => check(() => person.acted() || hasUnsavedUserInput(document)));
+    return () => {
+      person.stop();
+      stopAsking();
+    };
+  }, [check]);
 
   useReconnectRecovery(true, checkDeployment, {
     debounceMs: 0,

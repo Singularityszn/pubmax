@@ -82,6 +82,11 @@
   const MAX_BUILD_FILES = 200;
   const MAX_MAP_FILES = 24;
 
+  // A page answered from the shelf asks with this, and gets true when the
+  // network answer its own load saved names other build files than its own.
+  const REPLACED_ASK = "pubmax:held-page-replaced";
+  const MAX_WATCHED_PAGES = 20;
+
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
 
@@ -104,6 +109,20 @@
       if (!freshForMs) return Promise.resolve(undefined);
       return deps.matchShelf(url.href).then((shelved) =>
         shelved?.ok && heldForMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
+    }
+
+    // By client id. Kept in memory: a restarted worker answers no, and that
+    // page stays as it is until its next wake check.
+    const replaced = new Map();
+
+    function watched(shelved, named, url, page) {
+      if (!page?.clientId || !page.saved) return shelved;
+      if (replaced.size >= MAX_WATCHED_PAGES) replaced.delete(replaced.keys().next().value);
+      replaced.set(page.clientId, page.saved.then(async () => {
+        const now = shellAssetUrls(await (await deps.matchShelf(url.href)).clone().text());
+        return now.size !== named.size || [...now].some((file) => !named.has(file));
+      }).catch(() => false));
+      return shelved;
     }
 
     async function afterStall(network) {
@@ -183,9 +202,16 @@
         }
       },
 
+      onMessage(event) {
+        if (event.data?.type !== REPLACED_ASK || !event.ports?.[0]) return;
+        const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
+        event.waitUntil(answer.then((yes) => event.ports[0].postMessage(yes)));
+      },
+
       // The shelved shell that may answer this navigation now, or undefined
-      // when it must wait for the network.
-      async earlyAnswer(url, network) {
+      // when it must wait for the network. `page` is the client this load
+      // makes and the promise of its network answer being saved.
+      async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
         if (scope.navigator?.onLine === false) return;
         let failed = false;
@@ -199,10 +225,13 @@
         if (url.pathname === "/map") {
           const shelved = await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
-          if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) return shelved;
+          if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) {
+            return watched(shelved, named, url, page);
+          }
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
-        return freshShelf(url);
+        const late = await freshShelf(url);
+        return late && watched(late, shellAssetUrls(await late.clone().text()), url, page);
       },
     };
   }
