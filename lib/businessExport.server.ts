@@ -2,9 +2,9 @@
 // sheet, and each sheet is one CSV file. Only a route that has checked the
 // caller runs the pub calls this.
 //
-// The stock list's and the costs' headings are ones lib/pubImport.ts reads, so
-// a file a pub takes out goes back in as the same list. A STOCK LIST GOES BACK
-// IN AS WHAT THE PUB HOLDS NOW ("In stock now"), counted the day it comes in.
+// The stock list's headings are ones lib/pubImport.ts reads, so a file a pub
+// takes out goes back in as the same list. A STOCK LIST GOES BACK IN AS WHAT
+// THE PUB HOLDS NOW ("In stock now"), counted the day it comes in.
 // "Last count" and "Counted on" are the pub's record and do not go back in,
 // and neither does the stock history: a change is booked where it happens.
 

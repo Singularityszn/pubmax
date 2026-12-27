@@ -6,8 +6,12 @@
 // quote inside it.
 
 const BYTE_ORDER_MARK = "\uFEFF";
-/** A spreadsheet runs a cell that starts with one of these as a formula. */
-const RUNS_AS_FORMULA = /^[=+\-@\t\r]/;
+/**
+ * A spreadsheet runs a cell that starts with one of these as a formula, so `sheetCsv` puts an apostrophe in front and
+ * the reader takes one off. A cell that already starts with apostrophes before the sign gets one more, so it reads back as it was.
+ */
+const RUNS_AS_FORMULA = /^'*[=+\-@\t\r]/;
+const FORMULA_MARK = /^'(?='*[=+\-@])/;
 
 export const SHEET_SEPARATORS = ["\t", ",", ";"] as const;
 
@@ -50,43 +54,55 @@ function closeOf(source: string, at: number, separator: string): number {
   return -1;
 }
 
+export type SheetRow = {
+  cells: string[];
+  /** The line of the sheet the row starts on, counted from 1: the number the pub sees beside it. */
+  row: number;
+  /** How many lines of the sheet the row runs over. More than one when a cell in quotes holds a line end. */
+  lines: number;
+};
+
 /**
- * Every row of pasted cells or of a CSV file, each cell trimmed. A blank line
- * is a row with no cells, so a row keeps the number the pub sees in its sheet.
+ * Every row of pasted cells or of a CSV file that has a cell, each cell trimmed.
  * A quote opens a quoted cell only at the start of a cell. Anywhere else it is a quote.
  */
-export function readSheetText(text: string, separator?: string): string[][] {
+export function readSheetRows(text: string, separator?: string): SheetRow[] {
   const source = text.replace(BYTE_ORDER_MARK, "").replace(/\r\n?/g, "\n");
   const by = separator ?? separatorOf(source);
-  const rows: string[][] = [];
-  let row: string[] = [];
+  const rows: SheetRow[] = [];
+  let cells: string[] = [];
   let cell = "";
   /** True while the cell holds nothing but spaces. */
   let blank = true;
+  let line = 1;
+  let startedOn = 1;
   const endCell = () => {
-    // The mark `sheetCsv` puts in front of a cell so it does not run as a formula.
-    row.push(cell.trim().replace(/^'(?=[=+\-@])/, ""));
+    cells.push(cell.trim().replace(FORMULA_MARK, ""));
     cell = "";
     blank = true;
   };
   const endRow = () => {
     endCell();
-    rows.push(row.some(Boolean) ? row : []);
-    row = [];
+    if (cells.some(Boolean)) rows.push({ cells, row: startedOn, lines: line - startedOn + 1 });
+    cells = [];
   };
   for (let at = 0; at < source.length; at += 1) {
     const char = source[at]!;
     const close = char === '"' && blank ? closeOf(source, at, by) : -1;
     if (close !== -1) {
       cell = source.slice(at + 1, close).replace(/""/g, '"');
+      for (let inside = at + 1; inside < close; inside += 1) if (source[inside] === "\n") line += 1;
       at = close;
     } else if (char === by) { endCell(); continue; }
-    else if (char === "\n") { endRow(); continue; }
-    else cell += char;
+    else if (char === "\n") {
+      endRow();
+      line += 1;
+      startedOn = line;
+      continue;
+    } else cell += char;
     blank &&= char === " ";
   }
   endRow();
-  while (rows.length > 0 && rows[rows.length - 1]!.length === 0) rows.pop();
   return rows;
 }
 

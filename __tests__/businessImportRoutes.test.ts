@@ -31,12 +31,6 @@ const STOCK_SHEET = [
   "Gordon's gin\tMatthew Clark\t70 cl bottle\t6\t\tSue Jones",
   "Peroni\tMatthew Clark\t24 x 330 ml\tlots\t3\t",
 ].join("\r\n");
-const COST_SHEET = [
-  "Date,Supplier,Product,Pack,Qty,Net",
-  '01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,"285.00"',
-  "01/12/2026,Fennel & Hart,Tonic,crate,1,12.00",
-].join("\n");
-
 async function verify(accountId: string, venueId: string) {
   const store = venueOperatorsStore();
   const filed = await store.claim({ accountId, venueId, evidenceKind: "phone", evidenceNote: "Ring the bar" });
@@ -71,7 +65,7 @@ describe("a pub's sheet, in and out", () => {
     state.caller = "alice";
     expect((await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET, confirm: true })).status).toBe(201);
     const attempts = (venueId: string) => [
-      () => bring({ venueId, kind: "stock", text: STOCK_SHEET }), () => bring({ venueId, kind: "costs", text: COST_SHEET, confirm: true }),
+      () => bring({ venueId, kind: "stock", text: STOCK_SHEET }), () => bring({ venueId, kind: "stock", text: STOCK_SHEET, confirm: true }),
       () => take(venueId), () => take(venueId, "stock"), () => take(venueId, "costs"),
     ];
     state.caller = null;
@@ -175,49 +169,13 @@ describe("a pub's sheet, in and out", () => {
       [tooLong, "That sheet is too big to read at once. Bring it in a part at a time."],
       ["x".repeat(4 * IMPORT_TEXT_MAX), "That sheet is too big to read at once. Bring it in a part at a time."],
     ] as const) {
-      const refused = await bring({ venueId: PUB, kind: "costs", text, confirm: true });
+      const refused = await bring({ venueId: PUB, kind: "stock", text, confirm: true });
       expect(refused.status).toBe(413);
       expect((await refused.json()).error).toBe(line);
     }
-    for (const body of [{ kind: "prices", text: STOCK_SHEET }, { kind: "stock", text: " " }, { kind: "stock", text: "Item\tSupplier\tPack", confirm: true }]) {
+    for (const body of [{ kind: "prices", text: STOCK_SHEET }, { kind: "costs", text: STOCK_SHEET }, { text: STOCK_SHEET }, { kind: "stock", text: " " }, { kind: "stock", text: "Item\tSupplier\tPack", confirm: true }]) {
       expect((await bring({ venueId: PUB, ...body })).status).toBe(400);
     }
-  });
-
-  it("writes cost lines through the cost rules: the same invoice twice is one invoice", async () => {
-    state.caller = "alice";
-    const first = await (await bring({ venueId: PUB, kind: "costs", text: COST_SHEET, confirm: true })).json();
-    expect(first.saved).toEqual({ added: 1, alreadyThere: 0, refused: 1, unfinished: false });
-    expect(first.problems).toEqual([{ row: 3, name: "Tonic", reason: "Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml." }]);
-    expect((await (await bring({ venueId: PUB, kind: "costs", text: COST_SHEET, confirm: true })).json()).saved).toEqual({ added: 0, alreadyThere: 1, refused: 1, unfinished: false });
-    expect((await pubCostsStore().read(PUB)).lines.map(({ id: _id, ...line }) => line)).toEqual([
-      { supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 28500, invoiceDate: "2026-12-01" },
-    ]);
-  });
-
-  it("stores a cost line once when two people bring the same sheet in at once", async () => {
-    state.caller = "alice";
-    const sheet = ["Date,Supplier,Product,Pack,Qty,Net", "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", "02/12/2026,Molson Coors,Madri,11 gal keg,1,120.00"].join("\n");
-    const both = await Promise.all([1, 2].map(async () => (await (await bring({ venueId: PUB, kind: "costs", text: sheet, confirm: true })).json()).saved.added as number));
-    expect((await pubCostsStore().read(PUB)).lines.map((line) => line.product)).toEqual(["Madri", "Guinness"]);
-    // The two are not both told that they added the lines.
-    expect(both[0]! + both[1]!).toBe(2);
-  });
-
-  it("carries what the pub says about a cost column to the reader, and answers what it will store", async () => {
-    state.caller = "alice";
-    const gross = "Date,Supplier,Product,Pack,Cost inc VAT\n01/12/2026,Matthew Clark,Peroni,24 x 330 ml,1.26";
-    const asked = await (await bring({ venueId: PUB, kind: "costs", text: gross, mapping: { packCost: 4 } })).json();
-    expect(asked).toMatchObject({ missing: ["costPer", "vatPercent"], lines: [], saved: null });
-    const said = { venueId: PUB, kind: "costs", text: gross, mapping: { packCost: 4 }, costPer: "unit", vatPercent: 20 };
-    const preview = await (await bring(said)).json();
-    expect(preview.reading).toEqual({ costPer: "unit", total: false, vatPercentOff: 20, dayOrder: "dmy", daySure: false });
-    expect(preview.lines).toMatchObject([{ pack: "24 x 330 ml", quantity: 1, costPence: 2520 }]);
-    expect((await pubCostsStore().read(PUB)).lines).toEqual([]);
-    expect((await bring({ ...said, confirm: true })).status).toBe(201);
-    expect((await pubCostsStore().read(PUB)).lines.map((line) => line.costPence)).toEqual([2520]);
-    // A stock list has no costs to read.
-    expect((await (await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET })).json()).reading).toBeNull();
   });
 
   it("says that a picture or a workbook is not a sheet it can read", async () => {
@@ -232,7 +190,14 @@ describe("a pub's sheet, in and out", () => {
   it("gives each list as a file that goes back in as the same list", async () => {
     state.caller = "alice";
     await bring({ venueId: PUB, kind: "stock", text: `${STOCK_SHEET}\r\n=cmd|' /C calc'!A0\t@Fennel\t+1 crate\t1\t2\t`, confirm: true });
-    await bring({ venueId: PUB, kind: "costs", text: COST_SHEET, confirm: true });
+    // Lines typed on the stock form, which takes any words: a pack that is a number, names that start with an apostrophe or a quote, and a comma in a cell.
+    await pubStockStore().add(PUB, "alice", [
+      { name: "Limes", supplier: "Brakes", pack: "12", parTenths: 10, tied: false },
+      { name: "'=apostrophe", supplier: "'Fennel", pack: "-1 crate", parTenths: 25, tied: true },
+      { name: '"Old Hen" bitter, 4.2%', supplier: "Greene King; Bury", pack: '9 gal "firkin"', parTenths: 10, tied: false },
+      { name: "Item", supplier: "Supplier", pack: "Pack", parTenths: 10, tied: false },
+    ]);
+    await pubCostsStore().addLines(PUB, "alice", [{ supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 28500, invoiceDate: "2026-12-01" }]);
     expect(await (await take(PUB)).json()).toEqual({
       sheets: [{ name: "stock", title: "Stock list" }, { name: "costs", title: "Supplier costs" }, { name: "history", title: "Stock history" }],
     });
@@ -254,9 +219,11 @@ describe("a pub's sheet, in and out", () => {
     expect(file.headers.get("cache-control")).toBe("no-store");
     const stock = await file.text();
     for (const line of stock.split("\r\n")) expect(line).not.toMatch(/(^|,)"?[=+\-@]/);
+    expect(stock).toContain("''=apostrophe,'Fennel,'-1 crate,2.5,,,,Yes\r\n");
+    expect(stock).toContain('"""Old Hen"" bitter, 4.2%","Greene King; Bury","9 gal ""firkin""",1,,,,No\r\n');
     // What the pub holds now, then its last count and the day of that count.
     const today = londonDayKey(Date.now());
-    expect(stock.split("\r\n").filter((line) => /^(Item|Guinness|Gordon)/.test(line))).toEqual([
+    expect(stock.split("\r\n").filter((line) => /^(Item,Supplier,Pack,Par|Guinness|Gordon)/.test(line))).toEqual([
       "Item,Supplier,Pack,Par,In stock now,Last count,Counted on,Tied",
       `Guinness,Fennel & Hart,11 gal keg,2,2.9,3,${today},No`,
       "Gordon's gin,Matthew Clark,70 cl bottle,6,,,,No",
@@ -274,18 +241,20 @@ describe("a pub's sheet, in and out", () => {
     ]);
     expect(history[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},/);
 
-    const costs = await (await take(PUB, "costs")).text();
+    // The pub's own cost lines leave as a file too. No sheet brings a cost in.
+    expect((await (await take(PUB, "costs")).text()).trim().split("\r\n")).toEqual([
+      "Date,Supplier,Product,Pack,Quantity,Total ex VAT", "2026-12-01,Fennel & Hart,Guinness,11 gal keg,2,285.00",
+    ]);
+    expect((await bring({ venueId: PUB, kind: "costs", text: "Date,Supplier,Product,Pack,Qty,Net\n01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", confirm: true })).status).toBe(400);
+    expect((await pubCostsStore().read(PUB)).lines).toHaveLength(1);
 
+    // WHAT THE EXPORT WRITES, THE IMPORT READS BACK TO THE SAME LIST.
     state.caller = "bob";
-    for (const [kind, text] of [["stock", stock], ["costs", costs]] as const) {
-      const back = await (await bring({ venueId: RIVAL, kind, text, confirm: true })).json();
-      expect(back.problems).toEqual([]);
-    }
+    const back = await (await bring({ venueId: RIVAL, kind: "stock", text: stock, confirm: true })).json();
+    expect(back).toMatchObject({ problems: [], missing: [], unread: ["Last count", "Counted on"] });
     // The second list holds what the first holds now. Its counts are dated the day they came in.
     expect(heldNow(await pubStockStore().read(RIVAL))).toEqual(heldNow(await pubStockStore().read(PUB)));
+    expect(await pubStockStore().read(RIVAL)).toHaveLength(7);
     expect((await pubStockStore().read(RIVAL)).find((line) => line.name === "Guinness")).toMatchObject({ countTenths: 29, onHandTenths: 29 });
-    const lines = async (venueId: string) => (await pubCostsStore().read(venueId)).lines.map(({ id: _id, ...line }) => line);
-    expect(await lines(RIVAL)).toEqual(await lines(PUB));
-    expect(await lines(RIVAL)).toHaveLength(1);
   });
 });
