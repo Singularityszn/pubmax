@@ -1,5 +1,6 @@
 "use client";
 
+import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { GlassWater, Route } from "lucide-react";
 import {
   useEffect,
@@ -99,6 +100,7 @@ function DrinkLaneButton({
 }) {
   // The £20 lens is remembered for the session and its switch lives inside
   // the closed drink panel, so the button that stays on screen names it.
+  const budget = useMapBudget();
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   return (
     <button
@@ -117,7 +119,7 @@ function DrinkLaneButton({
       onFocus={warmDrinkTaps}
     >
       <GlassWater size={16} aria-hidden="true" />
-      <span>{`Drink: ${laneLabel}${twentyBuys ? " · £20 buys" : ""}`}</span>
+      <span>{`Drink: ${laneLabel}${twentyBuys ? ` · ${budget} buys` : ""}`}</span>
     </button>
   );
 }

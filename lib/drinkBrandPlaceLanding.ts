@@ -1,3 +1,4 @@
+import { stationDisplayName } from "@/lib/stationSearch";
 import { canonicalBorough, slugifyBorough } from "@/lib/boroughs";
 import { oldestPintRead } from "@/lib/drinks";
 import {
@@ -46,7 +47,7 @@ function boroughPlaces(venues: readonly Venue[]): Place[] {
 }
 
 function stationPlace(station: (typeof stations)[number], venues: readonly Venue[]): Place {
-  const name = `${station.name} station`;
+  const name = stationDisplayName(station.name);
   return {
     kind: "station",
     slug: stationSlug(station.name),

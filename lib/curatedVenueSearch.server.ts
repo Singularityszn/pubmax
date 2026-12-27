@@ -13,7 +13,7 @@ import "server-only";
 // gets these hits through an API response, never by importing this file.
 
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
-import { getVenueIndex } from "@/lib/venueIndex";
+import { getVenueIndex, type VenueRef } from "@/lib/venueIndex";
 import { readVenueBranches } from "@/lib/venueBranches";
 import { getPricedVenues, peekPricedVenues } from "@/lib/venuePriceIndex";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
@@ -37,58 +37,98 @@ async function getVenueBranches() {
   return peekPricedVenues() ?? await readVenueBranches() ?? getPricedVenues();
 }
 
+type Scope = "all" | "pub-comparison";
+type Branches = Awaited<ReturnType<typeof getVenueBranches>>;
+type SearchText = { name: string; labels: string[]; branch: string; area: string };
+type SearchRow = {
+  id: string;
+  venue: VenueRef;
+  cityId: CityId | null;
+  detail?: Branches[number];
+  all?: SearchText;
+  "pub-comparison"?: SearchText;
+};
+
+// Keep only the latest source pair. The branch reader filters closures into
+// a new array on every call, but keeps the individual branch objects.
+let prepared: { index: Map<string, VenueRef>; branches: Branches; rows: SearchRow[] } | undefined;
+
+function searchRows(index: Map<string, VenueRef>, branches: Branches): SearchRow[] {
+  const previous = prepared;
+  if (previous?.index === index && previous.rows.length === index.size
+    && previous.branches.length === branches.length
+    && branches.every((branch, i) => branch === previous.branches[i])) return previous.rows;
+
+  const details = new Map(branches.map((branch) => [branch.id, branch]));
+  const rows: SearchRow[] = [];
+  for (const [id, venue] of index) {
+    rows.push({ id, venue, cityId: cityIdFromVenueId(id), detail: details.get(id) });
+  }
+  prepared = { index, branches: branches.slice(), rows };
+  return rows;
+}
+
+function prepareText({ id, venue, cityId, detail }: SearchRow, scope: Scope): SearchText {
+  const city = scope === "pub-comparison" && cityId ? getCity(cityId).displayName : "";
+  const area = city && (!venue.borough || venue.borough === "London") ? city : venue.borough;
+  const name = typeof venue.name === "string" ? venue.name : "";
+  const names = venueSearchNames({ id, name, sourceName: venue.sourceName });
+  const branch = normaliseUkPlaceQuery([
+    ...names, area, city, detail?.locality, detail?.address,
+  ].filter(Boolean).join(" "));
+  return { name, labels: names.map(normaliseUkPlaceQuery), branch, area: area || "" };
+}
+
 /**
  * Three tiers, best first: an exact name, a name (or one of its words) that
  * starts with the query, then a name that merely contains it. Ties break on the
  * name so two runs of the same query cannot order two pubs differently.
  */
 function matchTier(hay: string, query: string): number | null {
-  if (!hay) return null;
+  if (!hay.includes(query)) return null;
   if (hay === query) return 0;
   if (hay.startsWith(query) || hay.split(" ").some((word) => word.startsWith(query))) {
     return 1;
   }
-  if (query.length >= CURATED_VENUE_SEARCH_MIN_QUERY && hay.includes(query)) return 2;
-  return null;
+  return 2;
+}
+
+function bestTier({ labels, branch }: SearchText, query: string, words: string[]): number | null {
+  let best: number | null = null;
+  for (const label of labels) {
+    const tier = matchTier(label, query);
+    if (tier !== null && (best === null || tier < best)) best = tier;
+  }
+  if (best !== null) return best;
+  for (const word of words) {
+    if (!branch.includes(word)) return null;
+  }
+  return 3;
 }
 
 export async function searchCuratedVenues(
   rawQuery: string,
   limit: number,
-  scope: "all" | "pub-comparison" = "all",
+  scope: Scope = "all",
   inCity: CityId | null = null,
 ): Promise<CuratedVenueHit[]> {
   const query = normaliseUkPlaceQuery(rawQuery);
   if (query.length < CURATED_VENUE_SEARCH_MIN_QUERY || limit <= 0) return [];
   const [index, venues] = await Promise.all([getVenueIndex(), getVenueBranches().catch(() => [])]);
   if (!venues.length && scope !== "pub-comparison") throw new Error("Curated venue details are unavailable");
-  const details = new Map(venues.map((venue) => [venue.id, venue]));
   const words = query.split(" ").filter(Boolean);
   const scored: { tier: number; hit: CuratedVenueHit }[] = [];
-  for (const [id, venue] of index) {
+  for (const row of searchRows(index, venues)) {
+    if (inCity && (row.cityId ?? DEFAULT_CITY_ID) !== inCity) continue;
+    const textScope = row.cityId ? scope : "all";
+    const text = row[textScope] ??= prepareText(row, textScope);
+    const tier = bestTier(text, query, words);
+    if (tier === null) continue;
+    const { id, venue } = row;
     if (isVerifiedClosedVenue(id)) continue;
-    if (inCity && (cityIdFromVenueId(id) ?? DEFAULT_CITY_ID) !== inCity) continue;
     if (scope === "pub-comparison" && (venue.retired || !isPublicRankablePub(venue)
       || isNationalBaseVenueId(id))) continue;
-    const cityId = scope === "pub-comparison" ? cityIdFromVenueId(id) : null;
-    const city = cityId ? getCity(cityId).displayName : "";
-    const area = city && (!venue.borough || venue.borough === "London") ? city : venue.borough;
-    const name = typeof venue.name === "string" ? venue.name : "";
-    const names = venueSearchNames({ id, name, sourceName: venue.sourceName });
-    const tiers = names
-      .map((label) => matchTier(normaliseUkPlaceQuery(label), query))
-      .filter((tier): tier is number => tier !== null);
-    const detail = details.get(id);
-    const branch = normaliseUkPlaceQuery([
-      ...names,
-      area, city, detail?.locality, detail?.address,
-    ].filter(Boolean).join(" "));
-    if (tiers.length === 0 && !words.every((word) => branch.includes(word))) continue;
-    const tier = tiers.length ? Math.min(...tiers) : 3;
-    scored.push({
-      tier,
-      hit: { id, name, area: area || "" },
-    });
+    scored.push({ tier, hit: { id, name: text.name, area: text.area } });
   }
   scored.sort((left, right) => {
     if (left.tier !== right.tier) return left.tier - right.tier;

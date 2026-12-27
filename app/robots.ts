@@ -43,8 +43,15 @@ const NAMED_AI_CRAWLERS = [
   "Claude-User", // Anthropic (Claude live user-initiated fetch)
   "PerplexityBot", // Perplexity
   "Google-Extended", // Google Gemini / Vertex data control token
-  "Bingbot", // Bing search crawler.
 ] as const;
+
+// Search indexers also stay off action addresses. Each one is noindex or
+// canonical to another page, and every pub page links four of them, so they
+// take crawls that real pages wait for. Only these named groups carry the
+// rule: a link-preview crawler (X, LinkedIn) reads the wildcard group and must
+// still fetch a shared /map?sel= link to draw its card.
+const SEARCH_INDEXERS = ["Googlebot", "Bingbot"] as const;
+const ACTION_ADDRESSES = ["/map?", "/map/*?", "/login?", "/plan?", "/moment?"];
 
 // Private / member-tokened / ephemeral-UGC surfaces kept out of every crawler.
 const DISALLOW = [
@@ -103,6 +110,11 @@ export default function robots(): MetadataRoute.Robots {
         userAgent,
         allow: ALLOW,
         disallow: DISALLOW,
+      })),
+      ...SEARCH_INDEXERS.map((userAgent) => ({
+        userAgent,
+        allow: ALLOW,
+        disallow: [...DISALLOW, ...ACTION_ADDRESSES],
       })),
     ],
     sitemap: `${PRODUCTION_SITE_ORIGIN}/sitemap.xml`,

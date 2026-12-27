@@ -75,7 +75,7 @@ const config: KnipConfig = {
     "e2e/preparePlanAuthCompiler.ts",
     // verify-changed.mjs names this Vitest reporter by path.
     "scripts/ci/coldLateImports.mjs",
-    // __tests__/helpers/buildOnce.ts preloads this into the data builders by path.
+    // scripts/lib/buildOnce.ts preloads this into the data builders by path.
     "scripts/lib/traceInputs.mjs",
     // verify-changed.mjs starts this script by path.
     "scripts/vitest-related.mjs",

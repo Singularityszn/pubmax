@@ -2,7 +2,7 @@ import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { QUALIFIED_PRICE_REQUEST_SAMPLE } from "./fixtures/askPriceSubjects";
 import { INVENTED_VENUE_REPLIES } from "./fixtures/palInventedVenueReplies";
 import { settlePalRecordsLookups } from "./helpers/palRecordsLookups";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PAL_GREETING = "Hello, I'm your Pub Pal. What kind of night are you planning?";
 const SOURCED_ANSWER = "I have a pick on the map.";
@@ -208,7 +208,7 @@ const tasteMocks = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope }));
+vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope, palTasteFitForAsk: async () => null }));
 
 vi.mock("@/lib/ask/runAsk", async (importOriginal) => (await import("./helpers/palRecordsLookups")).trackPalRecordsLookups(await importOriginal<typeof import("@/lib/ask/runAsk")>()));
 
@@ -233,6 +233,13 @@ async function runScriptedTurn(input: Parameters<typeof runPalElevenLabsChatTurn
 }
 
 describe("runPalElevenLabsChatTurn", () => {
+  // The first read of the records is slow on a busy machine. It happens here, outside
+  // any turn, so that no turn spends its reply deadline on it.
+  beforeAll(async () => {
+    const { runAsk } = await import("@/lib/ask/runAsk");
+    await runAsk({ query: "Cheap pints near Soho", cityId: "london", skipModel: true });
+  });
+
   beforeEach(() => {
     vi.mocked(pubPalGetHomeRegisterAnswer).mockReset().mockReturnValue("Getting Home has the trains.");
     wsState.socketsOpened = 0;

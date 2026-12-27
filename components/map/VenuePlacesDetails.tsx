@@ -25,7 +25,7 @@ const OPTION_GROUPS = [
 const COPIED_FIELDS = [["formattedAddress", "address"], ["websiteUri", "website"]] as const;
 
 /** Copied hours, address and website at any age, each credited to Google Places. Stale hours give way to the pub site's (siteHoursShown). Venues without Google Places content render nothing. */
-export default function VenuePlacesDetails({ venue, websiteLink = false }: { venue: Venue; websiteLink?: boolean }) {
+export default function VenuePlacesDetails({ venue, websiteLink = false, dogInHeader = false }: { venue: Venue; websiteLink?: boolean; dogInHeader?: boolean }) {
   const record = venue.placesContent;
   if (!record) return null;
   const now = new Date();
@@ -40,6 +40,7 @@ export default function VenuePlacesDetails({ venue, websiteLink = false }: { ven
   const price = usablePlacesObservation(record.priceLevel, now) ? record.priceLevel : null;
   const summary = usablePlacesObservation(record.editorialSummary, now) ? record.editorialSummary : null;
   const amenities = AMENITY_FIELDS.flatMap(([field, label]) => {
+    if (field === "allowsDogs" && dogInHeader) return [];
     const observation = record[field];
     return usablePlacesObservation(observation, now) ? [{ label, ...observation }] : [];
   });

@@ -21,6 +21,9 @@ const TABLE = "operator_proposals";
 /** Bounded reads: never return more than this many rows for one query. */
 const MAX_PROPOSAL_ROWS = 500;
 
+/** What a pub puts on: a quiz, a match or a deal. */
+const NIGHT_TYPES: readonly OperatorProposalType[] = ["event", "offer"];
+
 type OperatorProposalDecision =
   | { outcome: "missing" }
   | { outcome: "conflict" }
@@ -37,6 +40,8 @@ export type OperatorProposalStore = {
   listAcceptedForVenue(venueId: string): Promise<OperatorProposal[]>;
   /** One pub's newest corrections, whatever we said to them. THROWS on a failed read. */
   listCorrectionsForVenue(venueId: string): Promise<OperatorProposal[]>;
+  /** One pub's newest events and offers, whatever we said to them. THROWS on a failed read. */
+  listNightsForVenue(venueId: string): Promise<OperatorProposal[]>;
   /** Every pub's accepted corrections, newest first. THROWS on a failed read. */
   listAcceptedCorrections(): Promise<OperatorProposal[]>;
   listScreenings(key: string): Promise<{ venueId: string; confirmedAt: string }[]>;
@@ -86,6 +91,14 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
     const venueIds = await storedVenueIds(venueId);
     return Array.from(byId.values())
       .filter((p) => venueIds.includes(p.venueId) && p.type === "correction")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, MAX_PROPOSAL_ROWS);
+  },
+
+  async listNightsForVenue(venueId) {
+    const venueIds = await storedVenueIds(venueId);
+    return Array.from(byId.values())
+      .filter((p) => venueIds.includes(p.venueId) && NIGHT_TYPES.includes(p.type))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, MAX_PROPOSAL_ROWS);
   },
@@ -241,6 +254,23 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
           await storedVenueIds(venueId),
         )
           .eq("type", "correction")
+          .order("created_at", { ascending: false })
+          .limit(MAX_PROPOSAL_ROWS);
+        if (error) throw new Error(error.message);
+        return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
+      },
+    });
+  },
+
+  async listNightsForVenue(venueId) {
+    return guard<OperatorProposal[]>({
+      context: "listNightsForVenue",
+      run: async () => {
+        const { data, error } = await whereVenueIdIn(
+          admin().from(TABLE).select("*"),
+          await storedVenueIds(venueId),
+        )
+          .in("type", [...NIGHT_TYPES])
           .order("created_at", { ascending: false })
           .limit(MAX_PROPOSAL_ROWS);
         if (error) throw new Error(error.message);
