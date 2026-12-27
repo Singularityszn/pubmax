@@ -179,9 +179,15 @@ function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly strin
   return prefixed;
 }
 
-/** A notice in a tab that nobody owned is from a clearing since the last sign-out. The arrival's sweep must keep it. */
-function unownedTabNotice(session: SweepableStorage | null, tabOwner: string | null, openPriceGoes: boolean): string | null {
-  return (tabOwner === null ? readTabNote(session, GUEST_PRICE_CLEARED_KEY) : null) ?? (openPriceGoes ? "1" : null);
+// This page wrote the notice for a guest's price, so no account has read it. A notice that a page load finds beside a stamp is older.
+let priceNoticeIsNew = false;
+
+/**
+ * A notice in a tab that nobody owned is from a clearing since the last sign-out, and so is one that this page wrote.
+ * The arrival's sweep must keep it.
+ */
+function unownedTabNotice(session: SweepableStorage | null, tabOwner: string | null, typedPriceGoes: boolean): string | null {
+  return (tabOwner === null || priceNoticeIsNew ? readTabNote(session, GUEST_PRICE_CLEARED_KEY) : null) ?? (typedPriceGoes ? "1" : null);
 }
 
 function restorePriceNotice(session: WritableStorage | null, value: string | null): void {
@@ -292,7 +298,11 @@ function announceSessionChange(): void {
   for (const listener of [...sessionListeners]) listener();
 }
 
+// The account change at which a live account left this tab with a typed price in it.
+let priceDepartedAt = -1;
+
 export function clearDepartedTabSession(session: SweepableStorage | null, preservePlan = false): void {
+  if (holdsTypedWork("price") || tabHoldsPriceDraft(session)) priceDepartedAt = readProviderAccountRevision();
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountSessionArtifacts(session, preservePlan);
 }
@@ -347,7 +357,10 @@ function dropGuestPlan(session: SweepableStorage | null, openPage: boolean, kept
   if (openPage) strangerArrivals += 1;
   showLegRouteOnMap(null);
   for (const key of [...GUEST_PLAN_SESSION_KEYS, ...prefixedKeys(session, [PLAN_OWNER_HOLD_PREFIX])]) if (!kept.includes(key)) removeKey(session, key);
-  if (tabHoldsPriceDraft(session)) writeTabNote(session, GUEST_PRICE_CLEARED_KEY, "1");
+  if (tabHoldsPriceDraft(session)) {
+    writeTabNote(session, GUEST_PRICE_CLEARED_KEY, "1");
+    priceNoticeIsNew = true;
+  }
   for (const key of GUEST_WORK_SESSION_KEYS) removeKey(session, key);
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
   forgetTabPlan(session);
@@ -409,16 +422,18 @@ let boundAt = -1;
 /**
  * An account arrives in this tab. Notes the arrival when the open price form stays, and returns whether a typed price
  * goes: for an account that proved nothing, and when the tab could not store it, so no copy can come back.
- * An old stamp of another account, or of an account that no longer owns the device, keeps nothing: the sweep takes the draft.
+ * An old stamp of another account, or of an account that no longer owns the device, keeps nothing: the sweep takes the draft,
+ * also one behind a closed form. A price that the account before this one typed went when that account left, and is never kept.
  */
-function openPriceGoesAt(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, tabOwner: string | null): boolean {
+function typedPriceGoesAt(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, tabOwner: string | null): boolean {
   const revision = readProviderAccountRevision();
   if (boundAt === revision) return false;
   boundAt = revision;
+  const switched = priceDepartedAt === revision;
   const draftStays = tabOwner === null || (tabOwner === userId && readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === userId);
-  const stays = draftStays && guestProvedToBe(local, session, userId) && !holdsUnstoredWork(session, "price");
+  const stays = !switched && draftStays && guestProvedToBe(local, session, userId) && !holdsUnstoredWork(session, "price");
   if (stays) guestProvedAt = revision;
-  return !stays && holdsTypedWork("price");
+  return switched || (!stays && holdsTypedWork("price")) || (!draftStays && tabHoldsPriceDraft(session));
 }
 
 export function guestPriceWasCleared(): boolean {
@@ -451,9 +466,9 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
-  const openPriceGoes = openPriceGoesAt(userId, local, session, tabOwner);
+  const typedPriceGoes = typedPriceGoesAt(userId, local, session, tabOwner);
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
-  const priceNotice = unownedTabNotice(session, tabOwner, openPriceGoes);
+  const priceNotice = unownedTabNotice(session, tabOwner, typedPriceGoes);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
