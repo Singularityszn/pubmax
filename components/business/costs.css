@@ -9,6 +9,7 @@
 }
 
 .businessCosts {
+  max-width: 40rem;
   container-type: inline-size;
 }
 
@@ -80,16 +81,16 @@
 .businessCosts li > button {
   grid-column: 2;
   grid-row: 2;
+  justify-self: end;
 }
 
 .businessCosts li:has(> button) > p {
   grid-column: 1;
 }
 
+/* Padding gives the tap height, so the summary keeps its open and shut marker. */
 .businessCosts summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
+  padding-block: var(--space-3);
   cursor: pointer;
 }
 
