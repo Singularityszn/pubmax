@@ -4940,7 +4940,15 @@ export type Database = {
           invoice_date?: string;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "pub_cost_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pub_cost_settings: {
         Row: {
@@ -4964,7 +4972,15 @@ export type Database = {
           spirit_measure_ml?: number | null;
           written_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "pub_cost_settings_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pub_drink_costs: {
         Row: {
@@ -4988,7 +5004,15 @@ export type Database = {
           product_key?: string;
           written_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "pub_drink_costs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pub_drink_specs: {
         Row: {
@@ -5012,7 +5036,15 @@ export type Database = {
           written_by?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "pub_drink_specs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pub_heritage: {
         Row: {
@@ -5458,7 +5490,15 @@ export type Database = {
           counted_at?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "pub_stock_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pub_visit_codes: {
         Row: {

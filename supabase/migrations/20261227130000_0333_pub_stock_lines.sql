@@ -10,6 +10,9 @@
 -- operator of the same pub never reads an earlier operator's list. A revoke
 -- hides the rows and deletes none. `written_by` is part of the unique key, so
 -- lines of two operators never meet in one constraint. Nothing else names a person.
+--
+-- THE ROWS LEAVE WITH THE ACCOUNT. `written_by` keys to the auth user with ON
+-- DELETE CASCADE, so deleting an account deletes every line it wrote.
 begin;
 
 -- `par_tenths` and `count_tenths` are packs in tenths: 25 is two and a half.
@@ -18,7 +21,7 @@ begin;
 create table public.pub_stock_lines (
   id uuid primary key default gen_random_uuid(),
   venue_id text not null check (char_length(venue_id) between 1 and 120),
-  written_by text not null check (char_length(written_by) between 1 and 64),
+  written_by uuid not null references auth.users (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 120),
   supplier text not null check (char_length(supplier) between 1 and 80),
   pack text not null check (char_length(pack) between 1 and 40),
@@ -31,6 +34,7 @@ create table public.pub_stock_lines (
   unique (venue_id, line_key, written_by),
   check ((count_tenths is null) = (counted_at is null))
 );
+create index pub_stock_lines_written_by_idx on public.pub_stock_lines (written_by);
 
 alter table public.pub_stock_lines enable row level security;
 create policy pub_stock_lines_client_deny on public.pub_stock_lines
@@ -45,7 +49,7 @@ grant select, update, delete on public.pub_stock_lines to service_role;
 -- { name, supplier, pack, line_key, par_tenths, tied }, added in its order
 -- until the list is full. The rows added come back.
 create function public.add_pub_stock_lines(
-  p_venue_id text, p_venue_ids text[], p_writers text[], p_written_by text, p_lines jsonb, p_max integer
+  p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_lines jsonb, p_max integer
 ) returns setof public.pub_stock_lines
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -76,13 +80,13 @@ begin
     returning s.*;
 end $$;
 
-revoke all on function public.add_pub_stock_lines(text, text[], text[], text, jsonb, integer) from public, anon, authenticated;
-grant execute on function public.add_pub_stock_lines(text, text[], text[], text, jsonb, integer) to service_role;
+revoke all on function public.add_pub_stock_lines(text, text[], uuid[], uuid, jsonb, integer) from public, anon, authenticated;
+grant execute on function public.add_pub_stock_lines(text, text[], uuid[], uuid, jsonb, integer) to service_role;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_stock_lines from posthog_reader;
-    revoke all on function public.add_pub_stock_lines(text, text[], text[], text, jsonb, integer) from posthog_reader;
+    revoke all on function public.add_pub_stock_lines(text, text[], uuid[], uuid, jsonb, integer) from posthog_reader;
   end if;
 end $$;
 

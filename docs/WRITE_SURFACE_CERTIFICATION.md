@@ -1019,7 +1019,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   three write one pub's private cost rows (0332) and the ingredients of its
   mixed drinks (0335). Each row records the operator account that wrote it
   and names no other person. A pub reads a row only while that account is one
-  of its verified operators (`lib/pubRows.server.ts`). No cost reaches the
+  of its verified operators (`lib/pubRows.server.ts`). The rows an account
+  wrote leave with that account (ON DELETE CASCADE). No cost reaches the
   map, a public page, an export, analytics or another pub.
 - **Validation:** `lib/pubCosts.ts` owns the limits. `cleanCostLine` refuses a
   line with a missing part or a pack `lib/packMaths.ts` cannot read, and one
@@ -1043,7 +1044,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **What they write:** one pub's private stock rows (0333). Each row records
   the operator account that wrote it, names no other person and holds no
   supplier's contact. A pub reads a row only while that account is one of its
-  verified operators (`lib/pubRows.server.ts`). The app drafts an order in
+  verified operators (`lib/pubRows.server.ts`). The lines an account wrote
+  leave with that account (ON DELETE CASCADE). The app drafts an order in
   the browser and the pub sends it. No route contacts a supplier or takes
   money.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses

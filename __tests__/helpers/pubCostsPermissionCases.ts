@@ -108,7 +108,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(truth(`select count(*) from public.pub_stock_lines where venue_id = '${PUB}'`)).toBe("2");
 
       // 148 more fill his list to 149. Two requests at once then ask for the last place, and one of them gets it.
-      truth(`select count(*) from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${BOB}'], '${BOB}',
+      truth(`select count(*) from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${BOB}']::uuid[], '${BOB}',
         (select jsonb_agg(jsonb_build_object('name', 'Zed ' || n, 'supplier', 'Zed & Hart', 'pack', '11 gal keg',
           'line_key', 'zed ' || n || '|11 gal keg', 'par_tenths', 20, 'tied', false)) from generate_series(1, 148) n), 150)`);
       const last = await Promise.all(["Zed last", "Zed other"].map((name) => change(actors.BEARER_BOB, "POST", { line: line(name) })));
