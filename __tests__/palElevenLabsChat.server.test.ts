@@ -2,7 +2,7 @@ import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { QUALIFIED_PRICE_REQUEST_SAMPLE } from "./fixtures/askPriceSubjects";
 import { INVENTED_VENUE_REPLIES } from "./fixtures/palInventedVenueReplies";
 import { settlePalRecordsLookups } from "./helpers/palRecordsLookups";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PAL_GREETING = "Hello, I'm your Pub Pal. What kind of night are you planning?";
 const SOURCED_ANSWER = "I have a pick on the map.";
@@ -232,18 +232,14 @@ async function runScriptedTurn(input: Parameters<typeof runPalElevenLabsChatTurn
   }
 }
 
-// The records answer these turns with no socket and no timer. The clock stands
-// still, so a busy machine cannot spend the turn deadline on the first cold read.
-async function runRecordsTurn(input: Parameters<typeof runPalElevenLabsChatTurn>[0]) {
-  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-  try {
-    return await runPalElevenLabsChatTurn(input);
-  } finally {
-    vi.useRealTimers();
-  }
-}
-
 describe("runPalElevenLabsChatTurn", () => {
+  // The first read of the records is slow on a busy machine. It happens here, outside
+  // any turn, so that no turn spends its reply deadline on it.
+  beforeAll(async () => {
+    const { runAsk } = await import("@/lib/ask/runAsk");
+    await runAsk({ query: "Cheap pints near Soho", cityId: "london", skipModel: true });
+  });
+
   beforeEach(() => {
     vi.mocked(pubPalGetHomeRegisterAnswer).mockReset().mockReturnValue("Getting Home has the trains.");
     wsState.socketsOpened = 0;
@@ -288,7 +284,7 @@ describe("runPalElevenLabsChatTurn", () => {
     vi.stubEnv("TYPESAFE_API_KEY", "unused-test-key");
     const deniedFetch = vi.fn(offlineFetch);
     vi.stubGlobal("fetch", deniedFetch);
-    const outcome = await runRecordsTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
+    const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, toolsUsed: ["search_venues"] });
     if (!outcome.ok) return;
     expect(outcome.cards.length).toBe(query.startsWith("Find") ? 3 : 4);
@@ -304,7 +300,7 @@ describe("runPalElevenLabsChatTurn", () => {
   it("keeps the owned area and budget for a local follow-up", async () => {
     storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({ ...toolTurnPayload, query: "Find me four pubs in Soho and show them on the map.", turns: [], summary: "" });
     const query = "Same area, but under £6.50 a pint.";
-    const outcome = await runRecordsTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111", threadId: "conv_ownedfollow1",
+    const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111", threadId: "conv_ownedfollow1",
       fenceTurns: [{ role: "user", content: "Find pubs in Camden" }],
     });
     expect(outcome.ok).toBe(true);
@@ -321,24 +317,24 @@ describe("runPalElevenLabsChatTurn", () => {
   it("leaves the owner's visits out of a typed somewhere-new answer from the records, and says why when it cannot", async () => {
     const owner = "11111111-1111-4111-8111-111111111111";
     const ask = "Find four pubs in Soho with pints under £6";
-    const before = await runRecordsTurn({ query: ask, ownerId: owner });
+    const before = await runPalElevenLabsChatTurn({ query: ask, ownerId: owner });
     expect(tasteMocks.palOnlyNewScope).not.toHaveBeenCalled();
     const visited = before.ok ? before.cards.map((card) => card.venueId).slice(0, 2) : [];
     expect(visited).toHaveLength(2);
     tasteMocks.palOnlyNewScope.mockResolvedValueOnce({ exclude: new Set(visited), hint: "" });
 
-    const fresh = await runRecordsTurn({ query: `${ask}, somewhere new`, ownerId: owner });
+    const fresh = await runPalElevenLabsChatTurn({ query: `${ask}, somewhere new`, ownerId: owner });
 
     expect(tasteMocks.palOnlyNewScope).toHaveBeenCalledWith(owner);
     expect(fresh.ok && fresh.cards.some((card) => visited.includes(card.venueId))).toBe(false);
     expect(wsState.socketsOpened).toBe(0);
-    const off = await runRecordsTurn({ query: `${ask}, surprise me`, ownerId: owner });
+    const off = await runPalElevenLabsChatTurn({ query: `${ask}, surprise me`, ownerId: owner });
     expect(off.ok && off.message.startsWith("I don't know where you've been yet.")).toBe(true);
   });
 
   it("review regression: returns independent transit with the unsupported price answer", async () => {
     vi.stubGlobal("fetch", offlineFetch);
-    const outcome = await runRecordsTurn({ query: "Any tube delays and how much is a burger in Camden?", ownerId: "11111111-1111-4111-8111-111111111111" });
+    const outcome = await runPalElevenLabsChatTurn({ query: "Any tube delays and how much is a burger in Camden?", ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, toolsUsed: ["city_status"], cards: [], proposals: [] });
     if (outcome.ok) {
       expect(outcome.message).toMatch(/meal prices/i);
@@ -348,7 +344,7 @@ describe("runPalElevenLabsChatTurn", () => {
   });
 
   it.each(QUALIFIED_PRICE_REQUEST_SAMPLE)("fences the full qualified subject before configured startup: $query", async ({ query, wording }) => {
-    const outcome = await runRecordsTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
+    const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, message: expect.stringMatching(wording), cards: [], proposals: [], toolsUsed: [] });
     expect(wsState.socketsOpened).toBe(0);
     expect(fetch).not.toHaveBeenCalled();
@@ -371,7 +367,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 0, event: responseComplete() },
     ];
 
-    const outcome = await runRecordsTurn({
+    const outcome = await runPalElevenLabsChatTurn({
       query,
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -413,7 +409,7 @@ describe("runPalElevenLabsChatTurn", () => {
   it("keeps the sobriety fence before configured price coverage", async () => {
     fenceMocks.resolvePubPalFenceIntent.mockResolvedValue({ fenced: true, sobrietyOnly: false });
 
-    const outcome = await runRecordsTurn({
+    const outcome = await runPalElevenLabsChatTurn({
       query: "Cheapest vegan food in Camden before I drive home",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -436,7 +432,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 0, event: responseComplete() },
     ];
 
-    const outcome = await runRecordsTurn({
+    const outcome = await runPalElevenLabsChatTurn({
       query: "Price of Coke at The Eagle",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
