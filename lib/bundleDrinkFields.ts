@@ -7,7 +7,7 @@ import { drinkSubtypeFromText, findSubtype } from "@/lib/drinkSubtypes";
 // Reviewed PubWatch menu servings are not shorthand for a standard glass.
 const MENU_WINE_SERVINGS = new Set([
   "50ml", "70ml", "100ml", "187ml",
-  "bottle", "glass", "small", "medium", "regular", "M", "S", "Sml", "sml",
+  "bottle", "glass", "small", "medium", "large", "unlabelled smallest", "regular", "M", "S", "Sml", "sml",
 ]);
 
 export function isMenuOnlyWineServing(value: unknown): boolean {

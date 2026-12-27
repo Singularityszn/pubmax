@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-26T01:00:34.565Z",
+  "readAt": "2026-12-26T06:45:07.902Z",
   "counts": {
     "pagesRead": 2110,
     "pricedPages": 266,
     "droppedUnnamed": 0,
-    "rows": 818
+    "rows": 823
   },
   "rows": [
     {
@@ -7835,6 +7835,56 @@
       "servingSize": "Pint",
       "priceGbp": 4.8,
       "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n414984153",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-matlock--square-and-compass--n414984153",
+      "category": "wine",
+      "drinkLabel": "Merlot, Santa Rita Gran Hacienda (Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4035477736",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--2-many-wines--n4035477736",
+      "category": "wine",
+      "drinkLabel": "PE Branco 2023",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4035477736",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--2-many-wines--n4035477736",
+      "category": "wine",
+      "drinkLabel": "PE Tinto 2023",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5632562228",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--eat-your-greens--n5632562228",
+      "category": "wine",
+      "drinkLabel": "Domus Vini, Agredo Bianco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n678291394",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-yorkshire--kaye-arms--n678291394",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc VG (Vina del Pedregal Kidia, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
     }
   ]
 }

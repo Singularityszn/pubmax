@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-26T00:36:35.737Z",
+  "readAt": "2026-12-26T07:37:25.772Z",
   "counts": {
-    "pagesRead": 398,
-    "pricedPages": 337,
+    "pagesRead": 399,
+    "pricedPages": 338,
     "droppedUnnamed": 0,
-    "rows": 1018
+    "rows": 1028
   },
   "rows": [
     {
@@ -9710,6 +9710,105 @@
       "drinkSubtype": "wine-red",
       "servingSize": "125ml",
       "priceGbp": 6.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n33069368",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-cheriton-alresford--the-hinton-arms--n33069368",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Luna Azul (Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w164070596",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tring--the-grand-junction-arms--w164070596",
+      "category": "wine",
+      "drinkLabel": "DFJ Vinhos 'The Beautiful Lighthouse' Bonfaro Tinto",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w196207525",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-milton-keynes--the-carrington-arms--w196207525",
+      "category": "wine",
+      "drinkLabel": "vermentino, 'timo', San Marzano",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w323050986",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-rowhook--the-chequers-inn--w323050986",
+      "category": "wine",
+      "drinkLabel": "One Chain The Wrong 'Un Shiraz-Cabernet",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n461833284",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newbury--carpenters-arms--n461833284",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "wine",
+      "drinkLabel": "Blanco Sobre Lias, Care (Cariñena, Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "wine",
+      "drinkLabel": "Tinto Sobre Lias, Care (Cariñena, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w149928435",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/egham--the-red-lion--w149928435",
+      "category": "wine",
+      "drinkLabel": "Shiraz Cabernet (Saddle Creek, Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "wine",
+      "drinkLabel": "The Rambler White (Piemonte, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "wine",
+      "drinkLabel": "Prime Cuts Red (Western Cape, South Africa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
       "observedAt": "2026-12-15"
     }
   ]

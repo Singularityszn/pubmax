@@ -4,6 +4,7 @@ import {
   PUBWATCH_PACKS, isPubWatchMenuWine, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchRecordedRows,
   pubWatchVenueRef, publishablePubWatchRows, readPubWatchVenue,
 } from "@/lib/harvest/pubwatch";
+import { isMenuOnlyWineServing } from "@/lib/bundleDrinkFields";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -439,6 +440,22 @@ describe("revised PubWatch wine glasses", () => {
   } as const;
   const full = { source: "PubWatch UK", sourceId: "pubwatch-uk", readAt: "2026-12-16T10:30:00Z" };
   const readAt = "2026-12-19T12:00:00Z";
+
+  it.each([
+    ["small glass", "small"],
+    ["small glass (ml not", "small"],
+    ["small (SML, size not", "small"],
+    ["large (volume not st", "large"],
+    ["unlabelled smallest", "unlabelled smallest"],
+  ])("preserves %s on the menu without inventing a volume", (printedMeasure, servingSize) => {
+    const reading = { ...wine, printedMeasure, servingSize };
+    expect(isPubWatchMenuWine(reading, readAt)).toBe(true);
+    expect(isMenuOnlyWineServing(servingSize)).toBe(true);
+    for (const volume of ["125ml", "175ml", "250ml", "bottle", undefined]) {
+      expect(isPubWatchMenuWine({ ...reading, servingSize: volume }, readAt)).toBe(false);
+    }
+    expect(isPubWatchMenuWine({ ...reading, printedMeasure: "unlabelled" }, readAt)).toBe(false);
+  });
 
   it("rejects a calculated 125ml price in stored packs, fresh reads and menu supplements", () => {
     const derived = { ...wine, drinkLabel: "Jolaseta Tempranillo, Spain (Bin 22; derived from 175ml pric" };
