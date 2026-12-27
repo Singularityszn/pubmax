@@ -39,10 +39,9 @@ const inOrder = (a: StockLine, b: StockLine) => a.supplier.localeCompare(b.suppl
 type Held = StockLine & { venueId: string; writtenBy: string };
 let held: Held[] = [];
 
-async function seenLines(venueId: string): Promise<Held[]> {
-  const { ids, writers } = await pubRows(venueId);
-  return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
-}
+const seenBy = ({ ids, writers }: Awaited<ReturnType<typeof pubRows>>): Held[] =>
+  held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
+const seenLines = async (venueId: string): Promise<Held[]> => seenBy(await pubRows(venueId));
 async function heldLine(venueId: string, id: string) {
   return (await seenLines(venueId)).find((row) => row.id === id);
 }
@@ -54,7 +53,8 @@ const memoryStore: PubStockStore = {
       .sort(inOrder);
   },
   async add(venueId, accountId, lines) {
-    const seen = await seenLines(venueId);
+    // Read and written in one step, as the database function is: two adds at once never both add a product.
+    const seen = seenBy(await pubRows(venueId));
     let added = 0;
     for (const line of lines) {
       if (seen.length >= STOCK_LINES_MAX) break;

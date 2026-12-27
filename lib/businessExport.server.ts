@@ -3,7 +3,9 @@
 // caller runs the pub calls this.
 //
 // A sheet's headings are ones lib/pubImport.ts reads, so a file a pub takes out
-// goes back in as the same list.
+// goes back in as the same list. ONE COLUMN DOES NOT GO BACK IN: "Counted on"
+// is the pub's record of when it counted. A count brought in from a sheet is
+// dated the day it comes in, because that is the day we were told it.
 
 import "server-only";
 
