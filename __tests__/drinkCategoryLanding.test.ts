@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { drinkCategoryAnswer, drinkCategoryFaq } from "@/components/drinks/DrinkCategoryLandingContent";
-import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
+import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLanding, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 
 import { DRINK_CATEGORY_PAGES, buildDrinkCategoryBoroughLandings, buildDrinkCategoryLanding, drinkCategoryRoute, findDrinkCategoryPage } from "@/lib/drinkCategoryLanding";
 import { DRINK_BRAND_LANDING_CATALOG } from "@/lib/drinkBrandLanding";
@@ -63,12 +63,18 @@ describe("buildDrinkCategoryLanding", () => {
     expect(buildDrinkCategoryBoroughLandings(wine, offers(19), inBorough)).toEqual([]);
   });
 
-  it("publishes borough pages from the shipped index, each a part of the London page", async () => {
-    const now = Date.parse("2026-12-27T12:00:00Z");
-    const [[london], boroughs] = await Promise.all([loadDrinkCategoryLandings(now), loadDrinkCategoryBoroughLandings(now)]);
-    expect(boroughs.length).toBeGreaterThan(0);
-    expect(boroughs.reduce((sum, landing) => sum + landing.totalPricedVenues, 0)).toBeLessThanOrEqual(london!.totalPricedVenues);
-    expect(boroughs.every((landing) => landing.rows.every((row) => row.borough === landing.place!.name))).toBe(true);
+  it("answers a borough address with that borough's pubs and no other's", async () => {
+    const [first, second] = await loadDrinkCategoryBoroughLandings();
+    expect(first!.place!.slug).not.toBe(second!.place!.slug);
+    for (const expected of [first!, second!]) {
+      const landing = await loadDrinkCategoryLanding("wine", expected.place!.slug);
+      expect(landing?.place).toEqual(expected.place);
+      expect(landing!.rows.map((row) => row.borough)).toEqual(landing!.rows.map(() => expected.place!.name));
+      expect(drinkCategoryFaq(landing!)[0]!.question).toBe(`Where is the cheapest glass of wine in ${expected.place!.name}?`);
+    }
+    expect((await loadDrinkCategoryLanding("wine"))?.place).toBeUndefined();
+    expect(await loadDrinkCategoryLanding("wine", "not-a-borough")).toBeNull();
+    expect(await loadDrinkCategoryLanding("guinness", first!.place!.slug)).toBeNull();
   });
 
   it("keeps a drink page's address clear of every beer page", () => {
