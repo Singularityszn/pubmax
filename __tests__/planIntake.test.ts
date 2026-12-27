@@ -19,7 +19,7 @@ import {
   type PlanIntakeStep,
 } from "@/lib/planIntake";
 import type { NightContext } from "@/lib/nightPlanning";
-import { palPlanStartInput } from "@/lib/planWhen";
+import { palPlanStartInput, planDayChoicesAfterTonight, planStartLabel } from "@/lib/planWhen";
 
 const NOW = Date.parse("2026-07-20T12:00:00.000Z");
 
@@ -220,5 +220,26 @@ describe("Wave 2.2 typed handoff and stale constraint retraction", () => {
     const draft = createPlanIntakeDraft({ kind: "patch", id: "hackney" });
     expect(planIntakeHandoff(draft).area).toEqual({ kind: "night-patch", id: "hackney" });
     expect(planIntakeNightContextPatch(draft)).not.toHaveProperty("nightArea");
+  });
+});
+
+describe("the day a plan start names", () => {
+  it.each([
+    ["2026-12-27T13:00", "2026-12-27T10:00:00Z", "Today, 1:00 pm"],
+    ["2026-12-27T19:00", "2026-12-27T10:00:00Z", "Tonight, 7:00 pm"],
+    ["2026-12-27T00:45", "2026-12-27T00:30:00Z", "Tonight, 12:45 am"],
+    ["2026-12-27T19:00", "2026-12-27T00:30:00Z", "This evening, 7:00 pm"],
+  ])("a start at %s, read at %s, is %s", (start, now, label) => {
+    expect(planStartLabel(start, new Date(now))).toBe(label);
+  });
+
+  it.each([
+    ["2026-12-26T23:10:00Z", "2026-12-27T19:00", "Tomorrow", "Tomorrow"],
+    ["2026-12-27T00:30:00Z", "2026-12-27T19:00", "This evening", "This evening"],
+    ["2026-12-27T00:30:00Z", "2026-12-27T00:45", "This evening", undefined],
+  ])("at %s with %s set, the coming evening has a button", (now, start, first, chosen) => {
+    const choices = planDayChoicesAfterTonight(start, new Date(now));
+    expect(choices[0]).toMatchObject({ value: "2026-12-27T19:00", label: first });
+    expect(choices.find((choice) => choice.chosen)?.label).toBe(chosen);
   });
 });

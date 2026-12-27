@@ -1,7 +1,8 @@
 // The London day and time used by the start field, Pal handoff and route labels.
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
-import { londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
+import { LONDON_NIGHT_ENDS_HOUR, londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 
 const MINUTES_AT_EACH_PUB = 25;
 const DAY_CHOICES = 4;
@@ -26,6 +27,17 @@ function londonToday(now: Date) {
 }
 
 /**
+ * The word for a start on today's date. In the small hours last night is still
+ * "tonight", so the evening to come is "This evening".
+ */
+function todayWord(startInput: string, now: Date): string {
+  const hour = parseLondonInput(startInput)?.hour ?? NIGHT_SERVICE_START_HOUR;
+  const nights = londonNightsAhead(startInput, now)?.nights ?? 0;
+  if (hour >= LONDON_NIGHT_ENDS_HOUR && hour < NIGHT_SERVICE_START_HOUR) return "Today";
+  return nights > 0 ? "This evening" : "Tonight";
+}
+
+/**
  * "Tonight, 7:00 pm", "Tomorrow, 7:00 pm" or "Sat 12 Dec, 7:00 pm". The day is
  * the London calendar day of the start, the same day its chip names. Null
  * when the value is not a London time.
@@ -35,7 +47,7 @@ export function planStartLabel(startInput: string, now = new Date()): string | n
   const today = londonToday(now);
   if (!parts || !today) return null;
   const days = Math.round((Date.UTC(parts.year, parts.month - 1, parts.day) - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000);
-  const day = days === 0 ? "Tonight" : days === 1 ? "Tomorrow" : dayWords(parts.year, parts.month, parts.day);
+  const day = days === 0 ? todayWord(startInput, now) : days === 1 ? "Tomorrow" : dayWords(parts.year, parts.month, parts.day);
   return `${day}, ${clock(parts.hour, parts.minute)}`;
 }
 
@@ -101,7 +113,7 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   return londonNightsAhead(value, now)?.past === false ? value : null;
 }
 
-/** Tonight and the three days after it, each keeping the chosen clock time. */
+/** Today and the three days after it, each keeping the chosen clock time. */
 export function planDayChoices(startInput: string, now = new Date()): PlanWhenChoice[] {
   const today = londonToday(now);
   if (!today) return [];
@@ -111,12 +123,24 @@ export function planDayChoices(startInput: string, now = new Date()): PlanWhenCh
     const value = `${date.toISOString().slice(0, 10)}T${time}`;
     return {
       value,
-      label: offset === 0 ? "Tonight" : offset === 1 ? "Tomorrow"
+      label: offset === 0 ? todayWord(value, now) : offset === 1 ? "Tomorrow"
         : dayWords(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()),
       chosen: value.slice(0, 10) === startInput.slice(0, 10),
       past: false,
     };
   });
+}
+
+/**
+ * The day choices beside a late start that is still tonight. Tonight's own
+ * day goes, because the late start is that choice. A small-hours start is not
+ * a time to carry to another day, so those days start at 19:00.
+ */
+export function planDayChoicesAfterTonight(startInput: string, now = new Date()): PlanWhenChoice[] {
+  const early = (parseLondonInput(startInput)?.hour ?? 0) < LONDON_NIGHT_ENDS_HOUR;
+  return planDayChoices(early ? `${startInput.slice(0, 10)}T19:00` : startInput, now)
+    .filter(({ value }) => londonNightsAhead(value, now)?.nights !== 0)
+    .map((choice) => ({ ...choice, chosen: choice.chosen && !early }));
 }
 
 /** Four evening hours on the chosen day. An hour that has gone is marked past. */

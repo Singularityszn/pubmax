@@ -294,7 +294,7 @@ export function londonDateTimeInputFromIso(value: string): string | null {
 }
 
 /** A night out in London runs until this hour, so an early-hours time belongs to the evening before. */
-const LONDON_NIGHT_ENDS_HOUR = 5;
+export const LONDON_NIGHT_ENDS_HOUR = 5;
 
 function londonNightOf(parts: LondonDateTimeParts): number {
   return Date.UTC(parts.year, parts.month - 1, parts.day) - (parts.hour < LONDON_NIGHT_ENDS_HOUR ? DAY_MS : 0);

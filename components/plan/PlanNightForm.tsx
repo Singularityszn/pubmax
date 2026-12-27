@@ -17,7 +17,7 @@ import { PLAN_HEADING } from "@/lib/planCopy";
 import { londonDateTimeInputToIso, tonightLondonStartInput } from "@/lib/planIntake";
 import { PLAN_NIGHT_BUDGET_HINT, PLAN_NIGHT_MAX_PEOPLE, planNightBudgetPence, planNightWhen, type PlanNightAnswers, type PlanNightArea } from "@/lib/planNight";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
-import { planDayChoices, planTimeChoices } from "@/lib/planWhen";
+import { planDayChoices, planDayChoicesAfterTonight, planTimeChoices } from "@/lib/planWhen";
 
 import "./planNightForm.css";
 
@@ -46,7 +46,7 @@ function TimeEditor({ value, onSave }: { value: string; onSave: (value: string) 
     <Editor onDone={() => londonDateTimeInputToIso(draft, new Date()) ? onSave(draft) : setRefused(true)}>
       <div className="planNight__chips" role="group" aria-label="Day">
         {tonight ? <Chip aria-pressed={draft === tonight} onClick={() => pick(tonight)}>{planNightWhen(tonight)}</Chip> : null}
-        {planDayChoices(draft).filter((choice) => !tonight || choice.label !== "Tonight").map((choice) => (
+        {(tonight ? planDayChoicesAfterTonight(draft) : planDayChoices(draft)).map((choice) => (
           <Chip key={choice.value} aria-pressed={choice.chosen && draft !== tonight} onClick={() => pick(choice.value)}>{choice.label}</Chip>
         ))}
       </div>
