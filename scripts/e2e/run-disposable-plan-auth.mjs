@@ -246,7 +246,7 @@ async function runDisposableProject(shortlistProject) {
       ], { env });
     } else if (shortlistProject !== null) {
       await command(process.execPath, [
-        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist-journey-disposable.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
+        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist-journey-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
     } else if (mode === "--perf-budget" || mode === "--perf-gate-z") {
@@ -310,6 +310,7 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-route-result.spec.ts",
         "e2e/mobile-price-plan-guest.spec.ts",
         "e2e/invite-price-grounding.spec.ts",
+        "e2e/plan-shortlist-journey-disposable.spec.ts",
         "--output=test-results/plan-auth/production",
         ...(shard ? [shard] : []),
       ], "Plan capability recovery|invite loop|axe: a shared Plan|@disposable-plan-auth|Night Receipt|completed Plan recap|share and join:|M01:|M02:|anonymous plan surfaces|host and joined guest|anonymous anchored Plan|the worker refuses legacy Plan HTML", {});
