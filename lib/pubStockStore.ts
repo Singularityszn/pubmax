@@ -3,15 +3,19 @@
 // grant, so every read and write comes through a route that has checked the
 // caller runs the pub.
 //
-// A read answers only lines written by the pub's verified operators right now
-// (lib/pubRows.server.ts), so a later operator never reads an earlier one's list.
-// A MOVE BELONGS TO ITS LINE: the pub reads it while it reads the line, whoever
-// wrote it, so what a line holds never changes when a person leaves the pub.
+// A read answers only lines kept by the pub's verified operators right now
+// (lib/pubRows.server.ts). A MOVE BELONGS TO ITS LINE: the pub reads it while
+// it reads the line, whoever wrote it, so what a line holds never changes when
+// a person leaves the pub. The pub's current staff so read a leaver's entries
+// on a line one of them keeps. No read answers who wrote a move. A new
+// operator reads nothing only when no keeper of the line still runs the pub.
 //
 // Every method THROWS on a hard failure, so a fault never reads as a pub with
 // no stock list. `stockNotReady` says when the throw means a table or function
 // is not there yet. With only 0333 applied the list and its counts still work:
-// a line then holds what it last counted, and a move is refused.
+// a line then holds what it last counted, and a move is refused. With 0340
+// applied a count is saved only by its function: when PostgREST cannot find
+// it the count is "not ready", never a direct update.
 
 import "server-only";
 
@@ -74,6 +78,12 @@ async function heldLine(venueId: string, id: string) {
   return (await seenLines(venueId)).find((row) => row.id === id);
 }
 const movesOf = (lineId: string) => heldMoves.filter((move) => move.lineId === lineId);
+/** The line of a product the pub uses: the one counted last, and the oldest when none is counted. `lines` are oldest first. */
+function lineInUse(lines: readonly Held[], lineKey: string): Held | undefined {
+  // The place of a line's count in the record says which count came last. Two counts can share one clock reading.
+  const counted = (row: Held) => (row.countTenths === null ? 0 : movesOf(row.id).findLast((move) => move.kind === "count")?.seq ?? 0);
+  return lines.filter((row) => stockLineKey(row.name, row.pack) === lineKey).sort((a, b) => counted(b) - counted(a))[0];
+}
 function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId" | "note" | "key"> | { kind: "count"; tenths: number }): number {
   lastSeq += 1;
   heldMoves.push({
@@ -135,15 +145,14 @@ const memoryStore: PubStockStore = {
     if (!writers.includes(accountId)) return 0;
     const seen = await seenLines(venueId);
     const kept = moves.flatMap((move) => {
-      const line = seen.find((row) => (move.lineId ? row.id === move.lineId : stockLineKey(row.name, row.pack) === move.lineKey));
+      const line = move.lineId ? seen.find((row) => row.id === move.lineId) : lineInUse(seen, move.lineKey);
       return line ? [{ move, lineId: line.id }] : [];
     });
+    // An `order:` key is the delivery of that order and of no other move, as the CHECK says in the database. Nothing is booked when one move breaks it.
+    if (kept.some(({ move }) => (move.orderId ? move.key !== `order:${move.orderId}` : move.key.startsWith("order:")))) throw new Error("An order key names its own order.");
     for (const { move, lineId } of kept) {
       // The same key on the same line is the same attempt sent again.
-      if (movesOf(lineId).some((other) => other.key === move.key)) continue;
-      // One order delivers a line once, as the unique index says in the database.
-      if (move.orderId && movesOf(lineId).some((other) => other.orderId === move.orderId)) throw new Error("That order already delivered this line.");
-      hold(lineId, move);
+      if (!movesOf(lineId).some((other) => other.key === move.key)) hold(lineId, move);
     }
     return kept.length;
   },
@@ -154,6 +163,8 @@ const memoryStore: PubStockStore = {
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
 const UNIQUE_VIOLATION = "23505";
+/** The table refused a count that came without its place in the record of moves (0340). */
+const COUNT_NEEDS_ITS_MOVE = "55000";
 type Failure = { message: string; code?: string } | null;
 
 function rows<T>({ data, error }: { data: T[] | null; error: Failure }): T[] {
@@ -217,9 +228,12 @@ const durableStore: PubStockStore = {
     // The new move's place comes back: nothing when the pub reads no such line, 0 when the line moved after `seen`, -1 when it had a count.
     if (!error) return typeof data !== "number" ? "missing" : data === 0 ? "stale" : data < 0 ? "counted" : { lastMove: data };
     if (!isMissingDatabaseFunction(error)) throw new Error(error.message);
-    // Before 0340 there is no record of moves to add to, and the count still saves.
+    // Before 0340 there is no record of moves to add to, and the count still saves. After 0340 the table refuses a
+    // count that comes without its move, so a function PostgREST cannot find reads as "not ready" and saves nothing.
     const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id), pub);
-    if (rows(await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id")).length > 0) return { lastMove: 0 };
+    const saved = await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id");
+    if (saved.error?.code === COUNT_NEEDS_ITS_MOVE) throw Object.assign(new Error(error.message), { code: error.code });
+    if (rows(saved).length > 0) return { lastMove: 0 };
     return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id), pub).limit(1)).length > 0 ? "counted" : "missing";
   },
   async remove(venueId, id) {

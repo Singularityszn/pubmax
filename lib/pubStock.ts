@@ -102,18 +102,24 @@ export function cleanStockMove(raw: StockMove): StockMove | null {
   if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
   if (raw.orderId !== undefined && (raw.kind !== "delivery" || !UUID.test(raw.orderId))) return null;
   if (typeof raw.key !== "string" || !MOVE_KEY.test(raw.key) || (raw.lineId !== undefined && !UUID.test(raw.lineId))) return null;
+  // An `order:` key is the delivery of that order and of no other move, as the table says.
+  if (raw.orderId === undefined ? raw.key.startsWith("order:") : raw.key !== `order:${raw.orderId}`) return null;
   return {
     lineKey: raw.lineKey, kind: raw.kind, tenths, key: raw.key,
     ...(raw.lineId ? { lineId: raw.lineId } : {}), ...(raw.orderId ? { orderId: raw.orderId } : {}), ...(note ? { note } : {}),
   };
 }
 
-/** A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost, and `key` names the attempt. */
+/**
+ * A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost, and `key` names
+ * the attempt. A key that starts `order:` or `tab:` belongs to an order's delivery or a tab's sale, so a hand move
+ * never takes one: it would stop that delivery or that sale from being booked.
+ */
 export function handStockMove(line: { id: string; lineKey: string }, raw: unknown): StockMove | null {
   const { kind, tenths, note, key } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const amount = cleanStockTenths(tenths, 1);
   if ((kind !== "delivery" && kind !== "waste") || amount === null || (note !== undefined && typeof note !== "string")) return null;
-  if (typeof key !== "string") return null;
+  if (typeof key !== "string" || /^(order|tab):/.test(key)) return null;
   return cleanStockMove({ lineKey: line.lineKey, lineId: line.id, kind, tenths: kind === "waste" ? -amount : amount, key, ...(note ? { note } : {}) });
 }
 
@@ -141,10 +147,13 @@ export function readTypedTenths(typed: string): number | null {
   return match ? cleanStockTenths(Number(match[1]) * 10 + Number(match[2] ?? 0), 0) : null;
 }
 
-/** Whole packs that bring what a line holds back to par. Null before its first count. */
-export function packsToOrder(line: Pick<StockLine, "parTenths" | "onHandTenths">): number | null {
-  if (line.onHandTenths === null) return null;
-  return Math.max(0, Math.ceil((line.parTenths - line.onHandTenths) / 10));
+/**
+ * Whole packs that bring what a line holds back to par. Null before its first count.
+ * A server from before the record of moves sends no `onHandTenths`: the line then holds its last count.
+ */
+export function packsToOrder(line: Pick<StockLine, "parTenths" | "countTenths"> & { onHandTenths?: number | null }): number | null {
+  const held = line.onHandTenths ?? line.countTenths ?? null;
+  return held === null ? null : Math.max(0, Math.ceil((line.parTenths - held) / 10));
 }
 
 export type OrderDraft = {

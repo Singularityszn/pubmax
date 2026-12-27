@@ -45,7 +45,11 @@ export async function addStockFromInvoices(venueId: string, accountId: string): 
  * and `:._-`. A line books one move for a key. Make the key once, from the
  * thing that caused the move, and send it on every retry. A sale from a tab
  * uses the tab and its line, as `tab:<tab id>:<tab line id>`. A delivery from
- * a supplier order uses `order:<order id>`.
+ * a supplier order uses `order:<order id>` and names that order in `orderId`.
+ *
+ * ONE STOCK LINE BOOKS ONE MOVE FOR EACH KEY. When two lines of one tab use
+ * the same stock product, send one move with their sum under one key. Two
+ * moves with one key for one stock line book only the first.
  *
  * THROWS on a move that is not valid, and before migration 0340 with an error
  * that `stockNotReady` knows.
