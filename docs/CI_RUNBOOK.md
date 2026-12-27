@@ -172,6 +172,26 @@ Read it back with `gh api repos/Singularityszn/pubmax/rulesets`. A merge then
 goes through the queue: `gh pr merge <number> --squash` adds a green pull
 request to it, or use the "Merge when ready" button.
 
+### A replaced merge group stops its run
+
+The queue deletes the branch of a merge group when it removes or rebuilds the
+group. GitHub does not cancel the run of that group. The run cannot merge, so
+its jobs only hold runners. In each merge group, `Freshness check` runs
+`scripts/ci/cancel-replaced-queue-runs.sh` as its second step. The script
+lists the queued and running `merge_group` runs of `ci.yml`, then lists the
+`gh-readonly-queue/` branches. It cancels each run whose branch is gone.
+
+A branch exists before its run starts, and the script reads the runs first. So
+a branch that is missing from the later list was deleted. The script cancels
+nothing when a call fails or when the branch list does not hold the branch of
+its own run. The step has `continue-on-error`, so it cannot fail
+`Freshness check`. A cancelled run still reports `RLS session check`,
+`Security CI check` and `CI check`, on a commit that no branch holds.
+
+The cancel call needs `actions: write`, so the job sets `contents: read` and
+`actions: write`. To see what the script would cancel, run it with `DRY_RUN=1`,
+`GITHUB_REPOSITORY` and `GITHUB_REF_NAME` set to a live queue branch.
+
 ## Runners
 
 Jobs use GitHub-hosted `ubuntu-latest` by default.

@@ -1246,12 +1246,24 @@ jobs:
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
+      # docs/CI_RUNBOOK.md, "A replaced merge group stops its run". This job
+      # needs no other job, so it is the first to get a runner.
+      - name: Cancel the runs of replaced merge groups
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/cancel-replaced-queue-runs.sh
       - name: Fetch the queue range
         if: github.event_name == 'merge_group'
         env:

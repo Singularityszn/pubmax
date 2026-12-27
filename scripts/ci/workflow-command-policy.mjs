@@ -53,6 +53,19 @@ export function commandPolicy(workflows, check) {
     for (const entry of gated) assert.equal(entry.if, "steps.scope.outputs.run == 'true'");
     assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);
   });
+  check("ci.yml / freshness", "each merge group cancels the runs of replaced groups and cannot fail on it", () => {
+    const job = all["ci.yml"].jobs.freshness;
+    const cancel = job.steps.find((entry) => entry.name === "Cancel the runs of replaced merge groups");
+    // The script arrives with the checkout, and the job that needs no other job gets a runner first.
+    assert.equal(job.steps.indexOf(cancel), 1);
+    assert.equal(job.needs, undefined);
+    assert.deepEqual(job.permissions, { contents: "read", actions: "write" });
+    assert.equal(cancel.if, "github.event_name == 'merge_group'");
+    // The required check never fails because the cancel failed.
+    assert.equal(cancel["continue-on-error"], true);
+    assert.deepEqual(cancel.env, { GH_TOKEN: "${{ github.token }}" });
+    assert.equal(cancel.run, "scripts/ci/cancel-replaced-queue-runs.sh");
+  });
   check("ci.yml / security", "gitleaks receives the event and the exact range of each event", () => {
     const step = all["ci.yml"].jobs.security.steps.find((entry) => entry.name === "gitleaks");
     assert.deepEqual(step.env, {
