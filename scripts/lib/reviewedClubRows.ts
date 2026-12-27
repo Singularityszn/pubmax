@@ -28,7 +28,7 @@ export function clubMenuMatch(row: Snapshot, snapshot: Snapshot): boolean | null
 
 export function reviewedClubRows(
   venues: Snapshot[], existing: OuterLondonCuratedVenue[], reserved: ReadonlySet<string>,
-) {
+): Snapshot[] {
   const nearby = nearNameOwnerIndex(existing);
   return reviewedClubs.map((club) => {
     const matches = venues.filter((row) => row.osmId === club.osmId);
