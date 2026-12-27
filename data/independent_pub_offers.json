@@ -3568,7 +3568,13 @@
       "name": "The Northumberland Arms", "address": "119 Tottenham Court Road, West Central, London W1T 5AW",
       "source": "https://www.northumberland-arms.com/", "checkedAt": "2026-12-26T07:17:32.167Z",
       "offers": [
-        {"terms": "Show a valid Blue Light Card when ordering.", "title": "Blue Light Card holders get 10% off drinks"}
+        {"terms": "Show a valid Blue Light Card when ordering.", "title": "Blue Light Card holders get 10% off drinks"},
+        {
+          "title": "Two bombs for £12",
+          "terms": "Fire Bomb, Jäger Bomb or Tropical Bomb. A single costs £6.50. Check if you can mix choices.",
+          "url": "https://www.northumberland-arms.com/menus/Drinks.pdf",
+          "checkedAt": "2026-12-27T02:05:08.902Z"
+        }
       ]
     },
     "venue-uk-w350342616": {
@@ -3637,6 +3643,51 @@
         {"title": "Four Silver Tequilas for £15", "terms": "La Chica Silver. The pub has a dress code."},
         {"title": "Four Tequila Rose shots for £15", "terms": "Tequila Rose only. The pub has a dress code."},
         {"title": "Four Fireball shots for £15", "terms": "Fireball only. The pub has a dress code."}
+      ]
+    },
+    "venue-liv-mqls0h": {
+      "name": "The North Western", "address": "7, Lime Street, Liverpool, L1 1RJ",
+      "source": "https://pintchecker.co.uk/venue/6486", "checkedAt": "2026-12-26T10:09:49.614Z",
+      "offers": [
+        {"title": "Three Beck’s for £8.45", "terms": "4.0% ABV. 825ml total. Pintchecker lists the standard serving as 275ml. Check availability with the pub."}
+      ]
+    },
+    "venue-uk-n304570615": {
+      "name": "The Highwayman", "address": "Norwich Road, Ipswich, IP6 8PD",
+      "source": "https://www.thehighwayman.net/wp-content/uploads/2026/10/DESSERT_MENU_2026.pdf", "checkedAt": "2026-12-27T02:54:13.643Z",
+      "offers": [
+        {"title": "Add a glass of port for £6.95", "terms": "With the £11.95 cheese selection. Taylor’s Late Bottled Vintage, 70ml."}
+      ]
+    },
+    "venue-uk-n4693977420": {
+      "name": "Stable Bar", "address": "50 Mortonhall Gate, Edinburgh, EH16 6TJ",
+      "source": "https://stablebarmortonhall.co.uk/wp-content/uploads/2026/11/SBR-Breakfast-26.08.26.pdf", "checkedAt": "2026-12-27T02:07:48.471Z",
+      "offers": [
+        {"title": "A pastry or scone and a hot drink for £7.95", "terms": "On the breakfast menu. Check service times and drink choices."}
+      ]
+    },
+    "venue-uk-w146613554": {
+      "name": "Flying Handbag", "address": "44 Queen Street, Blackpool, FY1 2AY",
+      "source": "https://flyinghandbagblackpool.co.uk/wp-content/uploads/sites/143/2026/11/Flying-Handbag-Drinks-Menu-OCT26.pdf", "checkedAt": "2026-12-27T03:35:13.061Z",
+      "offers": [
+        {"title": "Three selected shots or bombs for £10", "terms": "Choose from the Shots & Bombs menu. Corky’s Sourz has a separate offer. Ask about combinations."},
+        {"title": "Four Corky’s Sourz for £11", "terms": "Listed flavours only. One costs £3.45. Check whether you can mix flavours."}
+      ]
+    },
+    "venue-uk-w288669938": {
+      "name": "The Cross Keys", "address": "15 Byard Lane, Nottingham, NG1 2GJ",
+      "source": "https://www.thecrosskeysnottingham.com/food/", "checkedAt": "2026-12-27T03:37:56.970Z",
+      "offers": [
+        {"title": "Tea or coffee and a mini dessert for £4.95", "terms": "Choose one of the listed mini desserts. Check kitchen hours."}
+      ]
+    },
+    "venue-uk-w696203969": {
+      "name": "Merchants", "address": "29 Castle Hill, Lancaster, LA1 1YN",
+      "source": "https://merchants1688.co.uk/wp-content/uploads/2026/10/October-Main-menu.pdf", "checkedAt": "2026-12-27T02:59:06.877Z",
+      "offers": [
+        {"title": "Tamdhu whisky flight for £18", "terms": "Three samples of increasing age. Ask about the measures."},
+        {"title": "Glengoyne whisky flight for £21", "terms": "Three samples of increasing age. Ask about the measures."},
+        {"title": "Add a liqueur to an affogato for £3", "terms": "Order the £6 affogato. Choose Kahlua, Frangelico, Disaronno or Cointreau."}
       ]
     }
   }

@@ -408,7 +408,7 @@ export const decemberBranchOffers: PubOffer[] = [
     address: "Derby Rd, Stanley, Ilkeston DE7 6EX",
     lat: 52.95863,
     lng: -1.38007,
-    checkedAt: "2026-12-16T05:57:17.533Z",
+    checkedAt: "2026-12-27T02:08:06.236Z",
     source: "https://www.whitehartderby.co.uk/wp-content/uploads/sites/36/2026/08/White-Hart-Stanley-Menu-08-26.pdf",
     title: "Curry and a pint for £15",
     terms: "Monday meal deal. Ask which drinks qualify.",

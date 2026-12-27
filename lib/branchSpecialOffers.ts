@@ -7,7 +7,7 @@ type SpecialOfferBranch = {
   address: string;
   source: string;
   checkedAt: string;
-  offers: { title: string; terms: string }[];
+  offers: UntimedDeal[];
 };
 
 // Only the participating weekly branches advertise these untimed deals.
@@ -21,7 +21,7 @@ const specialOfferEntries: [string, SpecialOfferBranch][] = [
 
 export const untimedDealVenueIds = [...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
 
-export type UntimedDeal = { title: string; terms: string; url?: string };
+export type UntimedDeal = { title: string; terms: string; url?: string; checkedAt?: string };
 
 // One branch's untimed deals, resolved to what its card shows.
 // A chain card carries the operator's shared terms. An independent card links its own source.

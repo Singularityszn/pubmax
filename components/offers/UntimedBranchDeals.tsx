@@ -18,17 +18,23 @@ function Deal({ item }: { item: UntimedDeal }) {
 // The caller looks the branch up, so this file carries no offer dataset to the browser.
 export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) {
   const clock = useLiveClock(60_000);
-  const checked = Date.parse(branch.checkedAt);
-  const expires = offerReviewEndsAt(checked);
-  const boundaries = Number.isFinite(expires) ? [{
-    startsAt: (clock?.getTime() ?? 0) < checked ? branch.checkedAt : undefined,
-    endsAt: new Date(expires).toISOString(),
-  }] : [];
-  const now = useListingBoundaryClock(boundaries, clock?.getTime() ?? 0);
-  if (!clock || !Number.isFinite(expires) || now < checked || now >= expires) return null;
-  const [first, ...more] = branch.deals;
+  // A second menu must not extend a discount checked on a different page.
+  const base = clock?.getTime() ?? 0;
+  const reviews = branch.deals.flatMap((item) => {
+    const date = item.checkedAt ?? branch.checkedAt;
+    const checked = Date.parse(date);
+    const expires = offerReviewEndsAt(checked);
+    const end = new Date(expires);
+    if (!Number.isFinite(end.getTime())) return [];
+    return [{ item, checked, expires, startsAt: base < checked ? date : undefined, endsAt: end.toISOString() }];
+  });
+  const now = useListingBoundaryClock(reviews, base);
+  if (!clock) return null;
+  const visible = reviews.filter(({ checked, expires }) => checked <= now && now < expires).map(({ item }) => item);
+  const [first, ...more] = visible;
   if (!first) return null;
 
+  const branchLinks = visible.filter((item) => !item.url).length;
   const chain = branch.chainTerms;
   const heading = chain ? "Drink deals" : "Special offers";
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
@@ -48,8 +54,8 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
         </div>
       </>}
     </details>}
-    {!chain && <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the pub</a>
+    {!chain && branchLinks > 0 && <div className="pubOfferActions">
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {branchLinks > 1 ? "offers" : "offer"} with the pub</a>
     </div>}
   </section>;
 }

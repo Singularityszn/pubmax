@@ -71,3 +71,29 @@ it("keeps unconfirmed times out of Tonight and expires a panel at the 30-day rev
     vi.useRealTimers();
   }
 });
+
+it("retires a discount and a later menu offer on their own review dates", async () => {
+  vi.useFakeTimers();
+  const discountEnds = Date.parse("2027-01-25T07:17:32.167Z");
+  const pairEnds = Date.parse("2027-01-26T02:05:08.902Z");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    vi.setSystemTime(discountEnds - 1000);
+    await act(async () => root.render(<PubHappyHour venueId="venue-uk-w294886276" />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toContain("Blue Light Card");
+    expect(host.textContent).toContain("Two bombs for £12");
+    await act(async () => { vi.advanceTimersByTime(999); });
+    expect(host.textContent).not.toContain("Blue Light Card");
+    expect(host.textContent).toContain("Two bombs for £12");
+    expect(host.querySelector('a[href="https://www.northumberland-arms.com/"]')).toBeNull();
+    expect(host.querySelector('a[href$="/menus/Drinks.pdf"]')).not.toBeNull();
+    await act(async () => { vi.advanceTimersByTime(pairEnds - discountEnds); });
+    expect(host.textContent).not.toContain("Two bombs for £12");
+    expect(host.querySelector('a[href$="/menus/Drinks.pdf"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
