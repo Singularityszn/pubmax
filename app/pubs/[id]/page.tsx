@@ -25,7 +25,9 @@ import SiteNav from "@/components/nav/SiteNav";
 import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
 import PubWhatsOn from "@/components/operators/PubWhatsOn";
+import PlanDoorLink from "@/components/plan/PlanDoorLink";
 import JsonLd from "@/components/seo/JsonLd";
+import MeetHereTonight from "@/components/pubs/MeetHereTonight";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
 import PubRewards from "@/components/pubs/PubRewards";
@@ -133,15 +135,27 @@ async function BaseDogPolicy({ id }: { id: string }) {
   return <DogPolicy venue={{ osmFacts: osmFacts ?? undefined, placesContent: placesContent ?? undefined }} />;
 }
 
-function PubPlanLink({ venue }: { venue: Venue }) {
+/** Where "Plan a night" opens the planner on this pub, or null for a place that a Plan cannot stop at. */
+function pubPlanHref(venue: Venue): Route | null {
   if (!isPublicRankablePub(venue) || isNationalBaseVenueId(venue.id)) return null;
-  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
+  return planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
+}
+
+function PubMeetHere({ venue }: { venue: Venue }) {
+  const planHref = pubPlanHref(venue);
+  if (!planHref) return null;
+  return <MeetHereTonight pub={{ venueId: venue.id, name: venue.name }} openingHours={venue.openingHours} planHref={planHref} />;
+}
+
+function PubPlanLink({ venue }: { venue: Venue }) {
+  const href = pubPlanHref(venue);
+  if (!href) return null;
   return (
-    <PendingLink className="pubPage__action" data-pub-action="plan" href={href}>
+    <PlanDoorLink className="pubPage__action" data-pub-action="plan" href={href}>
       Plan a night
-    </PendingLink>
+    </PlanDoorLink>
   );
 }
 
@@ -374,7 +388,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
-  const summary = [`${location}.`];
+  const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
   if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
@@ -383,7 +397,6 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
 
   const actions = [];
-  if (venue.menuUrl) actions.push("read the menu");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
   if (venue.bookingLink) actions.push("book a table");
   if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
@@ -667,17 +680,20 @@ async function renderPub(venue: Venue) {
             </div>
           }
         />
-        <nav className="pubPage__visit" aria-label="Visit this pub">
-          <div className="pubPage__map" data-primary-action="">
-            <Button asChild size="large">
-              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
-                <span className="pubPage__mapDefault">Open on the map</span>
-                <span className="pubPage__mapNamed">See {venue.name} on the map</span>
-              </Link>
-            </Button>
-          </div>
-          <PubPlanLink venue={venue} />
-        </nav>
+        <div className="pubPage__doors">
+          <nav className="pubPage__visit" aria-label="Visit this pub">
+            <div className="pubPage__map" data-primary-action="">
+              <Button asChild size="large">
+                <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+                  <span className="pubPage__mapDefault">Open on the map</span>
+                  <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+                </Link>
+              </Button>
+            </div>
+            <PubPlanLink venue={venue} />
+          </nav>
+          <PubMeetHere venue={venue} />
+        </div>
         <NextPubs borough={guides.borough} cheaper={cheaper} />
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
