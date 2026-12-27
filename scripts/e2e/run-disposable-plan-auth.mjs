@@ -167,7 +167,9 @@ async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
   const outsideRepo = /^--(?:perf-|cwv-|(?:reliability|plan-onboarding)$)/.test(mode);
   const workdir = mkdtempSync(join(outsideRepo ? tmpdir() : ROOT, ".plan-auth-"));
-  const dist = `.next-${projectId}`;
+  // A CI job that restored the build cache of main names the directory that the cache was saved
+  // from (.github/actions/pubmax-browser-build-cache).
+  const dist = (process.env.CI && process.env.PW_NEXT_DIST_DIR) || `.next-${projectId}`;
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
   // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
   const devDist = `.next-${projectId}-dev`;

@@ -104,7 +104,7 @@ export function lintWorkflows(workflows, actions = []) {
       (typeof parsed?.on === "string" ? [parsed.on] : Object.keys(parsed?.on ?? {})).includes("pull_request"));
     assert.deepEqual(actual.map(({ file }) => file).sort(), [...PULL_REQUEST_WORKFLOWS, ...LABEL_ONLY_PULL_REQUEST, ...OPTIONAL_PULL_REQUEST].sort());
   });
-  releasePolicy(workflows, check);
+  releasePolicy(workflows, check, actions);
   runnerPolicy(workflows, actions, check);
   browserPolicy(workflows, check);
   scopePolicy(workflows, check);

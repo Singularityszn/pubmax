@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { dirname } from "node:path";
 import { PERF_AB_JOB_WALL_MS } from "../../lib/performanceAbEvidence.ts";
 import { browserJobCondition, browserJobName } from "./githubExpressions.ts";
 
@@ -19,7 +20,7 @@ const step = (job, name) => {
   return found;
 };
 
-export function releasePolicy(workflows, check) {
+export function releasePolicy(workflows, check, actions = []) {
   const all = Object.fromEntries(workflows.map(({ file, parsed }) => [file, parsed]));
   const ci = all["ci.yml"]?.jobs;
   if (ci) {
@@ -102,23 +103,28 @@ export function releasePolicy(workflows, check) {
       assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'");
       assert.equal(save.if, "steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'");
     });
-    check("ci.yml", "browser jobs start their build from the cache main saved and never save one", () => {
+    check("ci.yml", "browser jobs build from the cache main saved, in the directory that saved it, and never save one", () => {
       const main = step(ci["production-build"], "Restore the Next.js build cache");
+      const action = actions.find(({ file }) => file === "pubmax-browser-build-cache/action.yml")?.parsed.runs;
+      const restore = step(action, "Restore the Next.js build cache");
       const prefix = String(main.with?.["restore-keys"]).trim();
+      assert.equal(restore.uses, main.uses);
+      assert.equal(restore.with?.path, main.with?.path);
+      assert.equal(String(restore.with?.["restore-keys"]).trim(), prefix);
+      assert.equal(restore.with?.key, `${prefix}newest`);
+      // Turbopack drops a cache when the build directory has another name.
+      assert(step(action, "Build where the cache was saved").run.includes(`echo "PW_NEXT_DIST_DIR=${dirname(restore.with.path)}" >> "$GITHUB_ENV"`));
       for (const [id, run, condition] of [
         ["reliability-smoke", "Run local production journeys and API contracts, or onboarding journeys", "steps.scope.outputs.scope != 'docs' && matrix.phase == 'smoke'"],
         ["plan-auth", "Run real Plan host and guest journeys", "steps.scope.outputs.scope != 'docs'"],
         ["law-pins", "Run law-pinning journeys", "steps.area.outputs.run == 'true'"],
       ]) {
         const job = ci[id];
-        const restore = step(job, "Restore the Next.js build cache");
-        assert(job.steps.indexOf(restore) < job.steps.indexOf(step(job, run)), id);
-        assert.equal(restore.uses, main.uses, id);
-        assert.equal(restore.if, condition, id);
-        assert.equal(restore.with?.path, main.with?.path, id);
-        assert.equal(String(restore.with?.["restore-keys"]).trim(), prefix, id);
-        assert.equal(restore.with?.key, `${prefix}newest`, id);
-        assert(!job.steps.some((entry) => /^actions\/cache(\/save)?@/.test(entry.uses ?? "")), id);
+        const use = step(job, "Restore the Next.js build cache");
+        assert(job.steps.indexOf(use) < job.steps.indexOf(step(job, run)), id);
+        assert.equal(use.uses, "./.github/actions/pubmax-browser-build-cache", id);
+        assert.equal(use.if, condition, id);
+        assert(![...job.steps, ...action.steps].some((entry) => /^actions\/cache(\/save)?@/.test(entry.uses ?? "")), id);
       }
     });
     check("ci.yml / coverage", "merge coverage from every unit shard without weakening the final thresholds", () => {

@@ -64,12 +64,7 @@
     {
      "name": "Restore the Next.js build cache",
      "if": "steps.scope.outputs.scope != 'docs' && matrix.phase == 'smoke'",
-     "uses": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-     "with": {
-      "path": ".next/cache",
-      "key": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-newest",
-      "restore-keys": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-\n"
-     }
+     "uses": "./.github/actions/pubmax-browser-build-cache"
     },
     {
      "name": "Install dependencies",
@@ -149,12 +144,7 @@
     {
      "name": "Restore the Next.js build cache",
      "if": "steps.scope.outputs.scope != 'docs'",
-     "uses": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-     "with": {
-      "path": ".next/cache",
-      "key": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-newest",
-      "restore-keys": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-\n"
-     }
+     "uses": "./.github/actions/pubmax-browser-build-cache"
     },
     {
      "name": "Install dependencies",
@@ -221,12 +211,7 @@
     {
      "name": "Restore the Next.js build cache",
      "if": "steps.area.outputs.run == 'true'",
-     "uses": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-     "with": {
-      "path": ".next/cache",
-      "key": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-newest",
-      "restore-keys": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-\n"
-     }
+     "uses": "./.github/actions/pubmax-browser-build-cache"
     },
     {
      "name": "Install dependencies",
@@ -309,12 +294,7 @@
     },
     {
      "name": "Restore the Next.js build cache",
-     "uses": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-     "with": {
-      "path": ".next/cache",
-      "key": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-newest",
-      "restore-keys": "next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-\n"
-     }
+     "uses": "./.github/actions/pubmax-browser-build-cache"
     },
     {
      "name": "Install dependencies",
@@ -324,9 +304,12 @@
      "name": "Compare builds",
      "env": {
       "ORDER": "${{ matrix.order }}",
-      "NODE_OPTIONS": "--max-old-space-size=6144"
+      "NODE_OPTIONS": "--max-old-space-size=6144",
+      "PUBMAX_E2E_KEYLESS": "1",
+      "PW_SKIP_KEYLESS_WEBSERVER": "1",
+      "PUBMAX_TRACKED_OUTPUTS": "public/data"
      },
-     "run": "set -euo pipefail\nlscpu | grep 'Model name'\ndu -sh .next/cache\nmv .next/cache /tmp/warm\nPUBMAX_E2E_KEYLESS=1 PW_SKIP_KEYLESS_WEBSERVER=1 node --import tsx scripts/print-e2e-server-env.ts > /tmp/env.json\nnpm run build:inputs > /tmp/inputs.log 2>&1\ncat > /tmp/run.mjs <<'EOF'\nimport {spawnSync} from \"node:child_process\";import {readFileSync} from \"node:fs\";\nconst kind=process.argv[2];const env={...process.env,...JSON.parse(readFileSync(\"/tmp/env.json\",\"utf8\")),NEXT_DIST_DIR:\".next-\"+kind};\nconst t=Date.now();const r=spawnSync(\"npm\",[\"run\",\"build:next\"],{env,stdio:\"inherit\"});\nconsole.log(\"AB \"+kind+\" \"+((Date.now()-t)/1000).toFixed(1)+\"s exit \"+r.status);process.exit(r.status??1);\nEOF\nfor kind in $ORDER; do\n  rm -rf .next .next-cold .next-seeded\n  if [ \"$kind\" = seeded ]; then mkdir -p .next; cp -a /tmp/warm .next/cache; fi\n  node /tmp/run.mjs \"$kind\"\ndone\n"
+     "run": "set -euo pipefail\nlscpu | grep 'Model name'\necho \"dist dir: $PW_NEXT_DIST_DIR\"\nls .next/cache\ndu -sh .next/cache\nmv .next/cache /tmp/warm\nnode --import tsx scripts/print-e2e-server-env.ts > /tmp/env.json\ncat > /tmp/run.mjs <<'EOF'\nimport { spawnSync } from \"node:child_process\"; import { readFileSync } from \"node:fs\";\nconst [cmd, kind] = process.argv.slice(2);\nconst env = { ...process.env, ...JSON.parse(readFileSync(\"/tmp/env.json\", \"utf8\")) };\nconsole.log(\"AB dist \" + env.NEXT_DIST_DIR);\nconst t = Date.now(); const r = spawnSync(\"npm\", [\"run\", cmd], { env, stdio: \"inherit\" });\nconsole.log(\"AB \" + kind + \" \" + cmd + \" \" + ((Date.now() - t) / 1000).toFixed(1) + \"s exit \" + r.status);\nprocess.exit(r.status ?? 1);\nEOF\nnode /tmp/run.mjs build:inputs inputs > /tmp/inputs.log 2>&1 || { tail -40 /tmp/inputs.log; exit 1; }\ntail -1 /tmp/inputs.log\nfor kind in $ORDER; do\n  rm -rf .next\n  if [ \"$kind\" = seeded ]; then mkdir -p .next; cp -a /tmp/warm .next/cache; fi\n  node /tmp/run.mjs build:next \"$kind\"\ndone\n"
     }
    ]
   }

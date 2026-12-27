@@ -605,16 +605,10 @@ jobs:
         with:
           node-version: 22
       # BROWSER BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check").
-      # scripts/next-build.sh moves it to the build directory of this job.
+      # The onboarding journeys run on next dev and build nothing.
       - name: Restore the Next.js build cache
         if: steps.scope.outputs.scope != 'docs' && matrix.phase == 'smoke'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: &browser-build-cache
-          path: .next/cache
-          # Nothing saves this key, so the restore takes the newest cache from main.
-          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-newest
-          restore-keys: |
-            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+        uses: ./.github/actions/pubmax-browser-build-cache
       - name: Install dependencies
         if: steps.scope.outputs.scope != 'docs'
         run: |
@@ -694,8 +688,7 @@ jobs:
           node-version: 22
       - name: Restore the Next.js build cache
         if: steps.scope.outputs.scope != 'docs'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: *browser-build-cache
+        uses: ./.github/actions/pubmax-browser-build-cache
       - name: Install dependencies
         if: steps.scope.outputs.scope != 'docs'
         run: |
@@ -786,8 +779,7 @@ jobs:
 
       - name: Restore the Next.js build cache
         if: steps.area.outputs.run == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: *browser-build-cache
+        uses: ./.github/actions/pubmax-browser-build-cache
 
       - name: Install dependencies
         if: steps.area.outputs.run == 'true'

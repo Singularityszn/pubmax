@@ -1,0 +1,27 @@
+name: PubMax browser build cache
+description: Start a browser job's production build from the Turbopack cache that main saved.
+runs:
+  using: composite
+  steps:
+    - name: Restore the Next.js build cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        # The path that production-build saves. Another path finds no cache.
+        path: .next/cache
+        # Nothing saves this key, so the restore takes the newest cache from main.
+        key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-newest
+        restore-keys: |
+          next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+    # Turbopack reuses a cache only for a build into the directory that saved
+    # it. With another directory name it drops the cache, and that build is
+    # slower than a build with no cache. So the browser build goes into .next.
+    # Only Turbopack's own work stays: the rest holds answers to requests that
+    # the build on main made.
+    - name: Build where the cache was saved
+      shell: bash
+      run: | # zizmor: ignore[github-env]
+        set -euo pipefail
+        if [ -d .next/cache ]; then
+          find .next/cache -mindepth 1 -maxdepth 1 ! -name turbopack -exec rm -rf -- {} +
+        fi
+        echo "PW_NEXT_DIST_DIR=.next" >> "$GITHUB_ENV"
