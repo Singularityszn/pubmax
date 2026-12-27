@@ -6,7 +6,7 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "dev": "node scripts/check_node_modules_fresh.mjs && npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --webpack",
+    "dev": "node scripts/check_node_modules_fresh.mjs && npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:offer-packs && next dev --webpack",
     "build": "npm run build:inputs && sh scripts/next-build.sh",
     "build:vercel": "npm run build:inputs && node scripts/validate-data.mjs && next typegen && node scripts/typecheck.mjs --app && sh scripts/next-build.sh",
     "build:next": "sh scripts/next-build.sh",
@@ -57,6 +57,7 @@
     "build:pint-index-snapshot": "node --conditions=react-server --import tsx scripts/build_pint_index_snapshot.mjs",
     "indexnow": "node --import tsx scripts/indexnow.ts",
     "diagnose:pint-index": "node --import tsx scripts/diagnose-pint-index.ts",
+    "build:offer-packs": "node --import tsx scripts/build_offer_packs.mjs",
     "build:map-opening": "node --conditions=react-server --import tsx scripts/build_london_map_opening.mjs && node --import tsx scripts/build_map_opening_pubs.mjs && npm run build:search-pub-pages",
     "build:search-pub-pages": "node --conditions=react-server --import tsx scripts/build_search_pub_pages.ts",
     "build:opening-street-tiles": "node --import tsx scripts/build_opening_street_tiles.mjs",

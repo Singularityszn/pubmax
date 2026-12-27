@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { dayDealsForVisit, offerDate, offerSlotKey, offerSlots } from "@/lib/operatorOffers";
+import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
+import { offerPackOf } from "@/lib/offerPacks";
 import { publishedOffers } from "@/lib/publishedOffers";
+import { offerPacks, offerVenueIds } from "@/lib/publishedOfferPacks";
 
 const now = Date.parse("2026-12-19T13:00:00Z");
 function pub(id: string) {
@@ -31,4 +34,20 @@ it("replaces regular deals on the specific date and honours the cutoff and the o
   expect(dayDealsForVisit(withWeekly, date, Date.parse("2026-12-31T19:00Z"))).toEqual([]);
   expect(dayDealsForVisit({ ...withWeekly, exceptions: {}, dayExceptions: { [date]: [] } }, date, now)).toEqual([]);
   expect(dayDealsForVisit({ ...withWeekly, endDate: "2026-12-30" }, date, now)).toEqual([]);
+});
+
+it("publishes each listed pub's own record, unchanged, in the pack the map sheet asks for", () => {
+  const packs = offerPacks();
+  expect(packs.flatMap((pack) => Object.keys(pack)).sort()).toEqual([...offerVenueIds].sort());
+  for (const [index, pack] of packs.entries()) {
+    // A value JSON drops or rewrites would reach the sheet changed.
+    expect(JSON.parse(JSON.stringify(pack))).toStrictEqual(pack);
+    for (const [venueId, deals] of Object.entries(pack)) {
+      expect(offerPackOf(venueId)).toBe(index);
+      expect(deals).toEqual({
+        pub: publishedOffers.find((offer) => offer.venueId === venueId),
+        branch: untimedBranchOffers(venueId),
+      });
+    }
+  }
 });
