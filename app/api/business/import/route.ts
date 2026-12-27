@@ -17,7 +17,7 @@ import { COST_LIST_FULL_LINE } from "@/lib/businessCosts.server";
 import { importSheet } from "@/lib/businessImport.server";
 import { log } from "@/lib/log";
 import { costsNotReady } from "@/lib/pubCostsStore";
-import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, type ImportKind } from "@/lib/pubImport";
+import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_SHEET, type ImportKind } from "@/lib/pubImport";
 import { stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -29,7 +29,7 @@ const BODY_MAX_BYTES = 3 * IMPORT_TEXT_MAX + 8 * 1024;
 const TOO_LONG = () => publicApiError(IMPORT_TOO_BIG, "IMPORT_TEXT_TOO_LONG", 413);
 const REFUSALS = {
   too_many_rows: () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413),
-  not_a_sheet: () => publicApiError("That file is not a sheet we can read. Save it as CSV, or copy the cells and paste them here.", "NOT_A_SHEET", 400),
+  not_a_sheet: () => publicApiError(NOT_A_SHEET, "NOT_A_SHEET", 400),
   nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),
   cost_list_full: () => publicApiError(COST_LIST_FULL_LINE, "COST_LIST_FULL", 400),
 };
