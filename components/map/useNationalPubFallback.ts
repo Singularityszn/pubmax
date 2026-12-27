@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
+import type { UkBasePubSuggestion } from "@/lib/ukBasePubSearch";
+import { reviewedBaseClub, reviewedClubs } from "@/lib/ukBaseClubs";
+import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { isNationalPubLinkId } from "@/lib/cityVenueIds";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { venueShareMapUrl } from "@/lib/venueMapUrl";
@@ -8,6 +11,38 @@ import type { UkNationalPubHit } from "@/lib/ukNationalPubSearch.server";
 
 export type NationalSuggestion = Pick<UkNationalPubHit, "id" | "name" | "address"> & { href: string };
 const EMPTY: NationalSuggestion[] = [];
+
+function mapLink(row: Pick<UkNationalPubHit, "id" | "name" | "address" | "lat" | "lng">): NationalSuggestion {
+  return { id: row.id, name: row.name, address: row.address, href: venueShareMapUrl(row.id, formatSelectionHint(row.lat, row.lng)) };
+}
+
+// A town prefix can suppress the national request. The club directory is
+// already on the map, so an exact name needs no second search or new request.
+const clubNames = reviewedClubs.map((club) => ({ club, key: normaliseUkPlaceQuery(club.name) }));
+
+export function includeExactClubs(rows: UkBasePubSuggestion[], query: string) {
+  const local = rows.slice(0, 12);
+  if (!query) return local;
+  const key = normaliseUkPlaceQuery(query);
+  const exact = clubNames.filter((entry) => entry.key === key);
+  if (!exact.length) return local;
+  // Keep in-place selection and distance when the club is already on screen.
+  const clubs = exact.map(({ club }) => local.find((item) => item.id === club.id) ?? mapLink(club));
+  return [...clubs, ...local.filter((item) => !clubs.some((club) => club.id === item.id))].slice(0, 12);
+}
+
+const usualOrder = ["local", "places", "base"] as const;
+const townFirst = ["places", "local", "base"] as const;
+const clubBeforeTown = ["local", "base", "places"] as const;
+
+/** Use the same group order for the listbox, arrow keys and Enter. */
+export function mapResultOrder(placesLead: boolean, query: string, first?: { id: string; name: string }) {
+  if (placesLead) return townFirst;
+  if (first && reviewedBaseClub(first.id) && normaliseUkPlaceQuery(first.name) === normaliseUkPlaceQuery(query)) {
+    return clubBeforeTown;
+  }
+  return usualOrder;
+}
 
 /** Null when the search did not run, which is not the same as no match. */
 function suggestions(data: unknown): NationalSuggestion[] | null {
@@ -20,7 +55,7 @@ function suggestions(data: unknown): NationalSuggestion[] | null {
         Math.abs(row.lat) > 90 || Math.abs(row.lng) > 180) return [];
     // A deep link restores the complete pub from its cell. The search response
     // intentionally has no venue kind, prices or other pub details.
-    return [{ id: row.id, name: row.name, address: row.address, href: venueShareMapUrl(row.id, formatSelectionHint(row.lat, row.lng)) }];
+    return [mapLink(row)];
   });
 }
 
