@@ -7,17 +7,17 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
+import { storedBrowserSessionUser } from "@/lib/authClient";
 import type { CityId } from "@/lib/cities";
-import { captureDeviceAccount, deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { arrivedDeviceOwner, captureDeviceAccount, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { PLAN_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 
-import "./continuePlan.css";
-
-export default function ContinuePlan({ cityId, hidden }: { cityId: CityId; hidden: boolean }) {
+export default function ContinuePlan({ cityId }: { cityId: CityId }) {
   const { user } = useAuth();
-  const { unresolved } = useViewerSession();
+  const { unresolved, signedIn } = useViewerSession();
   const owner = user?.id ?? null;
+  const waiting = unresolved || (signedIn && !owner);
   const [available, setAvailable] = useState<{ cityId: CityId; owner: string | null } | null>(null);
 
   useEffect(() => {
@@ -26,22 +26,26 @@ export default function ContinuePlan({ cityId, hidden }: { cityId: CityId; hidde
     function refresh() {
       const version = ++revision;
       window.clearTimeout(expiry);
-      setAvailable(null);
-      if (unresolved) return;
       const session = safeSessionStorage();
       const local = safeLocalStorage();
-      if (!session || !local || !safeStorageGet(session, PLAN_DRAFT_V2_KEY)) return;
+      if (waiting || !session || !local || !safeStorageGet(session, PLAN_DRAFT_V2_KEY)) return setAvailable(null);
       const current = captureDeviceAccount(local, session);
-      if (deviceAccountOwner(local) !== owner || !current()) return;
-      // Leave the planner parser off the first map load for readers without a draft.
+      const ownsDraft = () => current() && arrivedDeviceOwner(local, session, storedBrowserSessionUser(local)) === owner;
+      if (!ownsDraft()) return setAvailable(null);
       void import("@/lib/planDraft").then(({ readPlanDraftEnvelope, planDraftCityId }) => {
-        if (version !== revision || !current()) return;
+        if (version !== revision) return;
         const saved = readPlanDraftEnvelope(session);
-        if (!saved?.expiresAt || planDraftCityId(saved.draft) !== cityId) return;
-        if (!saved.draft.stops.some((stop) => stop.venueId) && !saved.draft.conciergeQuery.trim()) return;
+        if (!ownsDraft() || !saved?.expiresAt || planDraftCityId(saved.draft) !== cityId) return setAvailable(null);
+        const { stops, conciergeQuery, explicitNightContext, requestIntake } = saved.draft;
+        const answers = requestIntake?.answers;
+        const started = stops.some((stop) => stop.venueId) || conciergeQuery.trim() || explicitNightContext?.nightArea
+          || answers?.area || answers?.groupSize || answers?.budget || answers?.timeWindow || answers?.accessibilityNeeds.length;
+        if (!started) return setAvailable(null);
         setAvailable({ cityId, owner });
         expiry = window.setTimeout(refresh, Date.parse(saved.expiresAt) - Date.now());
-      }).catch(() => { /* The normal Plan entry remains available offline. */ });
+      }).catch(() => {
+        if (version === revision) setAvailable(null);
+      });
     }
     refresh();
     const unsubscribe = subscribeDeviceIdentity(refresh);
@@ -54,14 +58,12 @@ export default function ContinuePlan({ cityId, hidden }: { cityId: CityId; hidde
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, [cityId, owner, unresolved]);
+  }, [cityId, owner, waiting]);
 
-  if (hidden || unresolved || available?.cityId !== cityId || available.owner !== owner) return null;
+  if (waiting || available?.cityId !== cityId || available.owner !== owner) return null;
   return (
-    <div className="continuePlan">
-      <Button asChild shape="pill" variant="secondary">
-        <Link href="/plan" prefetch={false}>Continue your Plan <ArrowRight size={16} aria-hidden="true" /></Link>
-      </Button>
-    </div>
+    <Button asChild variant="secondary">
+      <Link href="/plan" prefetch={false}>Continue your Plan <ArrowRight size={16} aria-hidden="true" /></Link>
+    </Button>
   );
 }

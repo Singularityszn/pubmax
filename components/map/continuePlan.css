@@ -1,9 +1,0 @@
-.continuePlan {
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.continuePlan > a {
-  pointer-events: auto;
-}

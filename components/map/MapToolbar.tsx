@@ -12,7 +12,6 @@ import {
   type ReactNode,
 } from "react";
 
-import ContinuePlan from "@/components/map/ContinuePlan";
 import CitySwitcher from "@/components/map/CitySwitcher";
 import type { MapDrinkCoverage } from "@/components/map/DrinkCoverage";
 import DrinkLanePicker, { preloadDrinkLaneTapHandles } from "@/components/map/DrinkLanePicker";
@@ -623,7 +622,6 @@ export default function MapToolbar({
         {desktopDiscovery}
         {budgetChip}
       </div>
-      <ContinuePlan cityId={cityId} hidden={Boolean(openSurfaces || laneOpen || walkActive)} />
 
       {/* Everything about the drink, behind the one control that names the drink. */}
       {laneOpen && laneAvailable ? (
