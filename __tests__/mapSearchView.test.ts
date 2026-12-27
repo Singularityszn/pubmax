@@ -52,8 +52,8 @@ describe("readMapSearchView", () => {
       rows: [here], beer: { id: "guinness" }, euroLimit: { kind: "under", cents: 700 },
     });
     const named = "Guinness Dublin under €7";
-    expect(localPriceSearch(readMapSearchView(named), "Dublin", [here], named)).toMatchObject({
-      beer: { id: "guinness" }, euroLimit: { without: "Guinness Dublin" },
+    expect(localPriceSearch(readMapSearchView(named), "Dublin", [here, away], named)).toMatchObject({
+      rows: [here], beer: { id: "guinness" }, euroLimit: { without: "Guinness Dublin" },
     });
     expect(answer("Guinness near me")?.rows).toEqual([here, away]);
     expect(answer("cheapest pint up to €6.50")).toMatchObject({ beer: null, euroLimit: { kind: "up to", cents: 650 } });

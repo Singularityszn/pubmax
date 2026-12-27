@@ -109,17 +109,29 @@ export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
 }
 
 /** An empty beer lookup must never fall back to the cheapest pint. */
+export function basePintPrices(
+  rows: readonly UkBasePubListRow[], maxMinor: number | null,
+  currency: PriceCurrency = maxMinor === null && onlyEuroPubs(rows) ? "EUR" : "GBP",
+  beerPrices?: ReadonlyMap<string, number>,
+) {
+  const prices = new Map<string, number>();
+  for (const { pub } of rows) {
+    if ((pub.currency ?? "GBP") !== currency || !isPublicRankablePub(pub)) continue;
+    const amount = beerPrices ? beerPrices.get(pub.id) : basePubPint(pub)?.[0];
+    if (amount != null && (maxMinor === null || amount <= maxMinor)) prices.set(pub.id, amount);
+  }
+  return prices;
+}
+
 export function basePintSearchRows(
   rows: readonly UkBasePubListRow[], maxMinor: number | null,
   currency: PriceCurrency = maxMinor === null && onlyEuroPubs(rows) ? "EUR" : "GBP",
   beerPrices?: ReadonlyMap<string, number>,
 ) {
+  const prices = basePintPrices(rows, maxMinor, currency, beerPrices);
   return rows.flatMap((row) => {
-    const { pub } = row;
-    if ((pub.currency ?? "GBP") !== currency || !isPublicRankablePub(pub)) return [];
-    const amount = beerPrices ? beerPrices.get(pub.id) : basePubPint(pub)?.[0];
-    if (amount == null || (maxMinor !== null && amount > maxMinor)) return [];
-    return [{ row, amount }];
+    const amount = prices.get(row.id);
+    return amount === undefined ? [] : [{ row, amount }];
   }).sort((a, b) => a.amount - b.amount).slice(0, 6)
     .map(({ row, amount }) => ({ ...row, priceLabel: formatMoneyPence(amount, currency) }));
 }

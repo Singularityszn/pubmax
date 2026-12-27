@@ -182,17 +182,25 @@ export function isLocalPintSearch(view: MapSearchView, place: string | undefined
   return words.length ? readQuestion(words).anyPint : view.priceLimit !== null;
 }
 
+function addressIncludesTown(address: string, town: string) {
+  return address.split(",").some((part) => normalizeSearchText(part) === town);
+}
+
 /** After a pan the arrival name may be absent. A whole address part can confirm the town. */
 export function localPintSearchRows<T extends { pub: { address: string } }>(
   view: MapSearchView, place: string | undefined, rows: readonly T[], beer?: Beer,
 ): readonly T[] | null {
-  if (isLocalPintSearch(view, place, beer)) return rows;
+  if (isLocalPintSearch(view, undefined, beer)) return rows;
+  const arrival = place && normalizeSearchText(place);
+  if (arrival && isLocalPintSearch(view, arrival, beer)) {
+    return rows.filter(({ pub }) => addressIncludesTown(pub.address, arrival));
+  }
   const words = view.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
   if (join < 0 || join === words.length - 1) return null;
   const town = words.slice(join + 1).join(" ");
   if (!isLocalPintSearch(view, town, beer)) return null;
-  const local = rows.filter(({ pub }) => pub.address.split(",").some((part) => normalizeSearchText(part) === town));
+  const local = rows.filter(({ pub }) => addressIncludesTown(pub.address, town));
   return local.length ? local : null;
 }
 

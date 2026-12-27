@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { localBeerCell } from "@/lib/localBeerCell";
-import { currencyForVenueId, formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
+import { formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
 import { searchBudgetPence, type localPriceSearch, type SearchPriceLimit } from "@/lib/mapSearchView";
-import { onlyEuroPubs, type SelectedBasePub, type UkBasePubListModel, type UkBasePubListRow } from "@/lib/mapVenueList";
+import { basePintPrices, onlyEuroPubs, type SelectedBasePub, type UkBasePubListModel, type UkBasePubListRow } from "@/lib/mapVenueList";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 
 type Prices = ReadonlyMap<string, number>;
@@ -71,11 +71,11 @@ export function useLocalBeerPrices(
   const cap = euro ? euro.cents - (euro.kind === "under" ? 1 : 0) : pounds;
   const conflict = Boolean(euro && pounds !== null);
   const prices = useMemo(() => {
-    if (!beer) return undefined;
-    if (conflict || !answer.prices) return NO_MATCHES;
-    return new Map([...answer.prices].filter(([id, amount]) =>
-      currencyForVenueId(id) === currency && (cap === null || amount <= cap)));
-  }, [answer.prices, beer, cap, conflict, currency]);
+    if (!request) return undefined;
+    if (conflict) return NO_MATCHES;
+    if (!beer) return basePintPrices(request.rows, cap, currency);
+    return answer.prices ? basePintPrices(request.rows, cap, currency, answer.prices) : NO_MATCHES;
+  }, [answer.prices, beer, cap, conflict, currency, request]);
   const model = useMemo(() => matchingPubs(base, prices), [base, prices]);
   function selected(pub: UkBasePub): SelectedBasePub {
     if (!beer) return pub;
