@@ -258,3 +258,41 @@ it("does not show an inbox response after the account identity changes", async (
     host.remove();
   }
 });
+
+it("checks two verified dates only with consent, and drops the result when chat access ends", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const analytics = await import("@/lib/analytics");
+  const decision = vi.spyOn(analytics, "analyticsConsentDecision").mockReturnValue("denied");
+  vi.spyOn(analytics, "analyticsCollectionAllowed").mockReturnValue(true);
+  const { default: GroupNightHistory } = await import("@/components/plan/GroupNightHistory");
+  const seat = await import("@/lib/planSessionCapability");
+  const read = vi.spyOn(seat, "fetchPlanSeat").mockImplementation(async url => {
+    const id = url.includes(PREVIOUS_PLAN) ? PREVIOUS_PLAN : PLAN;
+    const startTime = id === PLAN ? "2027-01-09T19:00:00Z" : "2027-01-02T19:00:00Z";
+    return url.endsWith("/complete")
+      ? Response.json({ completion: { planId: id, qualifyingArrival: { actionId: "visit" } } })
+      : Response.json({ plan: { id, status: "completed", startTime, outcome: "route", routeReadyAt: startTime }, crew: [{}, {}], stops: [{}] });
+  });
+  post.mockImplementation(async () => Response.json({ chats: [{ id: "friday" }] }));
+  for (const id of [PREVIOUS_PLAN, PLAN]) rememberPlanChatSent(localStorage, "host-account", id, "friday");
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const render = () => act(async () => root.render(createElement(GroupNightHistory, { planId: PLAN })));
+  try {
+    await render();
+    expect(host.textContent).not.toContain("Count repeat nights");
+    expect(post).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    decision.mockReturnValue("granted");
+    await render();
+    await click(host, "Count repeat nights");
+    expect(host.textContent).toContain("Completed group dates: 2. Consecutive week pairs: 1.");
+    post.mockImplementationOnce(async () => Response.json({ chats: [] }));
+    await click(host, "Count repeat nights");
+    expect(host.textContent).toContain("can’t verify");
+    expect(host.textContent).not.toContain("Completed group dates");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

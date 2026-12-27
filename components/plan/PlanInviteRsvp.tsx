@@ -314,6 +314,7 @@ async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInv
 }
 
 export default function PlanInviteRsvp({
+  voting,
   token,
   planId,
   title,
@@ -329,6 +330,7 @@ export default function PlanInviteRsvp({
   planId: string;
   title: string;
   hostHandle: string;
+  voting?: boolean | "loading";
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
   onSaved?: (state: PlanState) => void;
@@ -547,12 +549,17 @@ export default function PlanInviteRsvp({
     if (replayMissing) dropPendingReplyFromAddress();
   }, [replayMissing]);
   useEffect(() => {
-    if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
+    if (!accountReady || pendingReplyHandled.current || !replayTapped || voting === "loading") return;
+    if (voting) {
+      pendingReplyHandled.current = true;
+      dropPendingReplyFromAddress();
+      return;
+    }
     const replay = captureInviteAccount(() => viewerId.current);
     if (!replay.same()) return;
     pendingReplyHandled.current = true;
     void submitRsvpRef.current(replayTapped, replay);
-  }, [accountReady, replayTapped]);
+  }, [accountReady, replayTapped, voting]);
 
   const openAccountDoor = useCallback(() => {
     let back = `/invite/${encodeURIComponent(token)}`;
@@ -626,8 +633,8 @@ export default function PlanInviteRsvp({
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
-      {coming ? actions : null}
-      {answered || isHost ? null : (
+      {coming && !voting ? actions : null}
+      {voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}
           guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor } : null}

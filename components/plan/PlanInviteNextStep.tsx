@@ -23,6 +23,7 @@ import { INVITE_MATES_RETURN_PARAM, ResumePlanAction, usePlanActionSignIn } from
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
+import PlanTimeVote, { useTimeVote } from "@/components/plan/PlanTimeVote";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink, {
@@ -118,8 +119,10 @@ export default function PlanInviteNextStep({
   );
   const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
+  const canInvite = !closed && role === "host" && inviteToken && memberPlan;
+  const ballot = useTimeVote(planId, undefined, Boolean(canInvite));
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
-  const shareText = fullStart && fullStart !== "Time to be confirmed" && startClock
+  const shareText = ballot.options ? `${title}. Vote for a time on the invite.` : fullStart && fullStart !== "Time to be confirmed" && startClock
     ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
 
   useEffect(() => {
@@ -213,15 +216,19 @@ export default function PlanInviteNextStep({
           Plan saved. My crawls
         </Link>
       ) : null}
-      {!closed && role === "host" && inviteToken && memberPlan ? (
-        <PlanInviteMates
-          key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
-          state={memberPlan}
-          inviteToken={inviteToken}
-          link={toAbsoluteUrl(relativeUrl)}
-          open={invitingMates}
-          onOpenChange={setInvitingMates}
-        />
+      {canInvite ? (
+        <>
+          <PlanTimeVote key={`${userId}:${planId}:${inviteToken}`} ballot={ballot} startTime={memberPlan.plan.startTime} />
+          <PlanInviteMates
+            key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
+            state={memberPlan}
+            inviteToken={inviteToken}
+            link={toAbsoluteUrl(relativeUrl)}
+            open={invitingMates}
+            voting={!!ballot.options}
+            onOpenChange={setInvitingMates}
+          />
+        </>
       ) : null}
       {inviteToken ? (
         <a

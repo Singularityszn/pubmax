@@ -16,6 +16,7 @@
 // for you" and "we could not read" are three different things to a reader, and
 // merging them is how a surface promises a link it cannot produce.
 
+import type { PlanState } from "@/lib/plan";
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { discardBody } from "@/lib/responseBody";
@@ -29,7 +30,8 @@ export type PlanInviteTokenSnapshot = {
 };
 
 const live = new Map<string, PlanInviteTokenSnapshot>();
-const inFlight = new Map<string, Promise<string | null>>();
+type InviteRead = PlanInviteTokenSnapshot & { night?: PlanState };
+const inFlight = new Map<string, Promise<InviteRead | null>>();
 
 let watchedViewer: AbortSignal | undefined;
 
@@ -181,17 +183,17 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
   };
 }
 
-async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
+async function readInvite(planId: string): Promise<InviteRead> {
   try {
     const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
     if (!response.ok) {
       discardBody(response);
       return { state: "unavailable", token: null };
     }
-    const body = await response.json() as { inviteToken?: unknown } | null;
+    const body = await response.json() as PlanState & { inviteToken?: unknown };
     const token = body?.inviteToken;
     return typeof token === "string" && token
-      ? { state: "ready", token }
+      ? { state: "ready", token, night: body }
       : { state: "missing", token: null };
   } catch {
     return { state: "unavailable", token: null };
@@ -204,20 +206,33 @@ async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
  * Concurrent callers share one request, so several share surfaces on one page
  * cost one read between them.
  */
-export function refreshPlanInviteToken(planId: string): Promise<string | null> {
+function refreshInvite(planId: string): Promise<InviteRead | null> {
   watchViewer();
   const pending = inFlight.get(planId);
   if (pending) return pending;
-  const request: Promise<string | null> = readInvite(planId).then((result) => {
+  const request = readInvite(planId).then((result) => {
     // A departure or rotation retires the read, even if the response arrives later.
     if (inFlight.get(planId) !== request) return null;
-    publish(planId, result);
-    return result.token;
+    publish(planId, { state: result.state, token: result.token });
+    return result;
   }).finally(() => {
     if (inFlight.get(planId) === request) inFlight.delete(planId);
   });
   inFlight.set(planId, request);
   return request;
+}
+
+export async function refreshPlanInviteToken(planId: string): Promise<string | null> {
+  return (await refreshInvite(planId))?.token ?? null;
+}
+
+export async function refreshRepeatInvite(planId: string, expected: { venueIds: string[]; startTime: string }) {
+  const read = await refreshInvite(planId);
+  const night = read?.night;
+  if (!read?.token || !night || night.plan?.id !== planId || !Array.isArray(night.stops) || night.stops.length !== expected.venueIds.length ||
+      night.stops.some((stop, index) => stop?.venueId !== expected.venueIds[index]) ||
+      Date.parse(night.plan.startTime) !== Date.parse(expected.startTime)) return null;
+  return { token: read.token, night };
 }
 
 /**

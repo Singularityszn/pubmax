@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupNightView } from "@/lib/groupNightView";
-import { repeatedGroupWeeks, repeatGroupPlan, timeBallot, chooseTime } from "@/lib/groupOuting";
+import { groupNightTotals, repeatedGroupWeeks, repeatGroupPlan, timeBallot, chooseTime } from "@/lib/groupOuting";
 
 const group = { id: "friday", kind: "group", handles: ["alder", "taylor", "brook"], title: "Friday" } as const;
 const left = { ...group, handles: ["alder", "taylor"] };
@@ -53,4 +53,20 @@ describe("repeat an outing with a group chat", () => {
     }
     expect(repeatedGroupWeeks([first, { ...second, groupId: "another" }])).toBe(0);
   });
+});
+
+it("does not equate missing identity or consent with zero repeat outings", () => {
+  expect(repeatedGroupWeeks([{ ...first, groupId: "" }])).toBeNull();
+  expect(repeatedGroupWeeks([{ ...first, consented: false }])).toBeNull();
+  expect(repeatedGroupWeeks([])).toBeNull();
+});
+
+it("counts distinct local dates in one chat, independently of a shared host", () => {
+  const retry = { ...second, id: "retry" };
+  const other = { ...second, groupId: "saturday", id: "other" };
+  expect(groupNightTotals([first, second, second, retry, other], "friday")).toEqual({ dates: 2, consecutive: 1 });
+  expect(groupNightTotals([first, second, other], "saturday")).toEqual({ dates: 1, consecutive: 0 });
+  expect(groupNightTotals([first, { ...second, committed: false }, { ...retry, completed: false }], "friday"))
+    .toEqual({ dates: 1, consecutive: 0 });
+  expect(groupNightTotals([first, { ...second, consented: false }], "saturday")).toBeNull();
 });

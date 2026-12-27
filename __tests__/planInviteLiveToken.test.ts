@@ -14,6 +14,7 @@ import {
   planInviteTokenEvent,
   readPlanInviteTokenSnapshot,
   refreshPlanInviteToken,
+  refreshRepeatInvite,
   watchInviteRotations,
   writePlanInviteToken,
 } from "@/lib/planInviteTokenClient";
@@ -223,4 +224,13 @@ describe("the live invite token", () => {
     await expect(older).resolves.toBeNull();
     expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
   });
+});
+
+it("shares a repeat only while the whole ordered route and instant still match", async () => {
+  const startTime = "2027-01-01T19:00Z";
+  answerWith({ inviteToken: FIRST, plan: { id: PLAN, startTime }, stops: [{ venueId: "a" }, { venueId: "b" }] });
+  const read = (venueIds: string[], at = startTime) => refreshRepeatInvite(PLAN, { venueIds, startTime: at }).then(result => result?.token ?? null);
+  expect(await Promise.all([read(["a", "b"]), read(["b", "a"]), read(["a"]), read(["a", "b"], "2027-01-01T20:00Z")]))
+    .toEqual([FIRST, null, null, null]);
+  expect(fetch).toHaveBeenCalledOnce();
 });

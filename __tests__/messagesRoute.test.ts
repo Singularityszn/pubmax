@@ -525,3 +525,24 @@ describe("messages auth ownership — linked handle wins over body handle", () =
     expect(res.status).toBe(401);
   });
 });
+
+it("offers only current chats with the Plan card and refuses a stale individual selection", async () => {
+  const planId = "11111111-1111-4111-8111-111111111111";
+  const groups = [];
+  for (const title of ["Friday", "Saturday", "Other"]) {
+    const chat = await memoryMessagesStore.openGroupConversation("ken", ["ken", "sam", "max"], title);
+    if (chat.status !== "opened") throw new Error("chat");
+    groups.push({ id: chat.conversationId, title });
+    if (title !== "Other") await memoryMessagesStore.send(chat.conversationId, "ken", "private", { kind: "event", planId });
+  }
+  asUser("user-sam");
+  const chats = async () => (await (await getInbox(`handle=sam&planId=${planId}`)).json()).chats;
+  expect(await chats()).toEqual(expect.arrayContaining(groups.slice(0, 2)));
+  expect(await chats()).toHaveLength(2);
+  await memoryMessagesStore.leaveGroupConversation(groups[0]!.id, "sam");
+  expect(await chats()).toEqual([groups[1]]);
+  asUser("user-ken");
+  const invite = { action: "send", handle: "ken", other: "sam", body: "invite", sourceGroup: groups[0]!.id };
+  expect((await postInbox(invite)).status).toBe(403);
+  expect(await memoryMessagesStore.findConversation("ken", "sam")).toBeNull();
+});

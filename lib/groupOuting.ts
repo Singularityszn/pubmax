@@ -60,19 +60,34 @@ type VerifiedNight = {
   accepted: boolean; committed: boolean; completed: boolean; consented: boolean;
 };
 
-/** Count consecutive pairs once per explicitly reused group and London week. No daily visitor identifiers. */
-export function repeatedGroupWeeks(nights: readonly VerifiedNight[]): number {
-  const groups = new Map<string, Set<number>>();
+function verifiedDates(nights: readonly VerifiedNight[]) {
+  const groups = new Map<string, Set<string>>();
   const seen = new Set<string>();
   for (const night of nights) {
-    if (!night.consented || !night.accepted || !night.committed || !night.completed) continue;
-    if (!night.groupId || !night.id || seen.has(night.id) || !Number.isFinite(new Date(night.startedAt).getTime())) continue;
+    if (!night.consented || !night.groupId || !night.id || seen.has(night.id)) continue;
+    const dates = groups.get(night.groupId) ?? new Set<string>();
+    groups.set(night.groupId, dates);
+    if (!night.accepted || !night.committed || !night.completed || !Number.isFinite(new Date(night.startedAt).getTime())) continue;
     seen.add(night.id);
-    const weeks = groups.get(night.groupId) ?? new Set<number>();
-    weeks.add(londonWeekOfDay(londonDayKey(night.startedAt)));
-    groups.set(night.groupId, weeks);
+    dates.add(londonDayKey(night.startedAt));
   }
-  let pairs = 0;
-  for (const weeks of groups.values()) for (const week of weeks) if (weeks.has(week - 1)) pairs++;
-  return pairs;
+  return groups;
+}
+
+function adjacentWeeks(dates: Set<string>) {
+  const weeks = new Set([...dates].map(day => londonWeekOfDay(day)));
+  return [...weeks].filter(week => weeks.has(week - 1)).length;
+}
+
+/** Count consecutive pairs once per explicitly reused group and London week. No daily visitor identifiers. */
+export function repeatedGroupWeeks(nights: readonly VerifiedNight[]): number | null {
+  const groups = verifiedDates(nights);
+  if (!groups.size) return null;
+  return [...groups.values()].reduce((pairs, dates) => pairs + adjacentWeeks(dates), 0);
+}
+
+/** A second meeting on the same London date is still one night. */
+export function groupNightTotals(nights: readonly VerifiedNight[], groupId: string) {
+  const dates = verifiedDates(nights).get(groupId);
+  return dates ? { dates: dates.size, consecutive: adjacentWeeks(dates) } : null;
 }

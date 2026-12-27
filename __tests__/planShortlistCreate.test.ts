@@ -368,3 +368,43 @@ it("requires a claimed account for shortlist votes and personal reads, and refus
   expect(await expiredRead.json()).toMatchObject({ code: "GONE" });
   expect((await voteShortlist(request(account, "POST"), context)).status).toBe(410);
 });
+
+it("lets guests change a time vote without joining, then the host fixes one time on the same two-stop invite", async () => {
+  vi.setSystemTime(new Date("2027-03-26T18:00Z"));
+  const { memoryPlanStore, planInviteToken } = await import("@/lib/planStore");
+  const { POST: mutate, GET: read } = await import("@/app/api/plans/[id]/shortlist/route");
+  const created = await memoryPlanStore.create({
+    title: "Friday", creatorName: "Alex", startTime: "2027-03-27T23:45:00Z",
+    stops: [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }],
+  });
+  if (!created.ok) throw new Error("Plan");
+  const id = created.plan.plan.id;
+  const token = await planInviteToken(id);
+  if (!token.ok || !token.inviteToken) throw new Error("invite");
+  const ctx = { params: Promise.resolve({ id }) };
+  const url = `http://localhost/api/plans/${id}/shortlist?times=1`;
+  const host = { authorization: `Bearer ${created.memberToken}` };
+  const guest = { "x-plan-invite": token.inviteToken, authorization: "Bearer signed-in", ...await accountWithHandle("taylor") };
+  const other = { ...guest, ...await accountWithHandle("brook") };
+  const write = (headers: HeadersInit, body: unknown) => mutate(new Request(url, { method: "POST", headers, body: JSON.stringify(body) }), ctx);
+  const see = async () => (await read(new Request(url, { headers: guest }), ctx)).json();
+  const starts = ["2027-03-27T23:45", "2027-03-28T02:15"];
+  expect((await write(host, { starts: [starts[0], "2027-03-28T01:15"] })).status).toBe(400);
+  expect((await write(host, { starts })).status).toBe(200);
+  expect((await write(guest, { confirm: 1 })).status).toBe(403);
+  expect((await write({ ...guest, "x-plan-invite": "0".repeat(32) }, { vote: 1 })).status).toBe(404);
+  const options = (await see()).poll.options;
+  expect((await write(guest, { vote: 0, choice: options[1].label })).status).toBe(409);
+  for (const [actor, vote] of [[guest, 0], [guest, 1], [other, 0]] as const) {
+    expect((await write(actor, { vote, choice: options[vote].label })).status).toBe(200);
+  }
+  expect(await see()).toMatchObject({ poll: { viewerOptionIndex: 1, totalVotes: 2, options: [{ votes: 1 }, { votes: 1 }] } });
+  expect((await write(host, { confirm: 1, choice: options[1].label })).status).toBe(200);
+  expect((await write(host, { confirm: 0 })).status).toBe(409);
+  expect((await write(guest, { vote: 0 })).status).toBe(409);
+  expect(await see()).toMatchObject({ confirmed: true, startTime: "2027-03-28T01:15:00.000Z", poll: null });
+  const saved = await memoryPlanStore.get(id);
+  expect(saved?.plan.startTime).toBe("2027-03-28T01:15:00.000Z");
+  expect(saved?.crew).toHaveLength(1);
+  expect(saved?.stops).toEqual(created.plan.stops);
+});

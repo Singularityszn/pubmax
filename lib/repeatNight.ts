@@ -1,4 +1,4 @@
-// "Same time next week?": a finished one-pub night, offered to its host again.
+// "Same time next week?": a finished night, offered to its host again.
 // Pure: which pub, which London time, and the words for both.
 
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -87,25 +87,22 @@ export function repeatNightTitle(pubName: string): string {
 }
 
 /**
- * The new private Plan: the pub and the time, and nothing else from last time. The old context names an
+ * The new private Plan: the stops and the time, and nothing else from last time. The old context names an
  * area, and a pub changed after sharing would leave the invite naming the wrong one.
  */
 export function repeatNightPlanBody(input: {
-  pub: RepeatPub; startIso: string; hostName: string;
+  pub: RepeatPub; more?: RepeatPub[]; startIso: string; hostName: string;
 }): Record<string, unknown> | null {
+  const pubs = [input.pub, ...input.more ?? []];
   const body = hostOnDatePlanBody({
     title: repeatNightTitle(input.pub.name),
     creatorName: input.hostName,
     startIso: input.startIso,
-    stops: [{ venueId: input.pub.venueId, venueName: input.pub.name }],
+    stops: pubs.map(({ venueId, name }) => ({ venueId, venueName: name })),
   });
-  if (!body) return null;
+  if (!Array.isArray(body?.stops) || body.stops.length !== pubs.length) return null;
   return {
     ...body,
     ...(!isNationalBaseVenueId(input.pub.venueId) ? { cityId: cityIdFromVenueId(input.pub.venueId) ?? DEFAULT_CITY_ID } : {}),
   };
-}
-
-export function repeatNightInviteText(pubName: string, startTime: string): string {
-  return `${pubName}, ${nightWhen(startTime)}. Who’s in?`;
 }
