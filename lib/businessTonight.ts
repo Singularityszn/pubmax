@@ -8,6 +8,7 @@
 // handle, no Plan id, no link and no other stop.
 
 import { londonDayKey } from "@/lib/londonHour";
+import { londonClockInstant } from "@/lib/londonWallTime";
 import { londonServiceDayRollover } from "@/lib/tonightListingCache";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 
@@ -28,6 +29,13 @@ export type TonightStopRow = { position: unknown; startTime: unknown; people: un
 export function londonServiceDay(now: number): { day: string; start: string; end: string } {
   const start = londonServiceDayRollover(now);
   return { day: londonDayKey(start), start: new Date(start).toISOString(), end: londonServiceDayBounds(now).end };
+}
+
+/** A London day and clock time inside the day the pub is serving. 1am belongs to the night before. */
+export function isTonight(date: string, time: string, now: number): boolean {
+  const at = londonClockInstant(date, time);
+  const { start, end } = londonServiceDay(now);
+  return at !== null && at >= Date.parse(start) && at < Date.parse(end);
 }
 
 /** Soonest first. A row with no usable time, place or people is left out. */

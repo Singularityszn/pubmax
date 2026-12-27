@@ -3,7 +3,7 @@
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { TableInbox } from "@/components/business/useTableInbox";
 import { Button } from "@/components/ui/button";
-import { londonServiceDay, type TonightRead } from "@/lib/businessTonight";
+import { isTonight, type TonightRead } from "@/lib/businessTonight";
 import { londonClockLabel } from "@/lib/londonHour";
 import { formatSummonTime } from "@/lib/summonMates";
 
@@ -23,9 +23,8 @@ function people(count: number): string {
 export default function ComingTonight({ venueId, inbox }: { venueId: string; inbox: TableInbox }) {
   const { data, failed, refresh } = useBusinessRead<TonightRead>(`/api/business/tonight?venueId=${encodeURIComponent(venueId)}`, REFRESH_MS);
   // Before the first read there is no request to place, so the clock at zero is never used.
-  const { day } = londonServiceDay(inbox.at);
   const tables = inbox.requests
-    .filter((request) => request.outcome === "accepted" && request.date === day)
+    .filter((request) => request.outcome === "accepted" && isTonight(request.date, request.time, inbox.at))
     .map((request): Row => ({
       key: request.id,
       time: request.time,
