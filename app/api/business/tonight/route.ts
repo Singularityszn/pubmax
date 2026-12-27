@@ -1,5 +1,6 @@
-// GET /api/business/tonight?venueId= - tonight's Plans with a stop at one pub,
-// as a head count and a time each, for its verified operator only.
+// GET /api/business/tonight?venueId= - tonight's Plans of two or more people
+// with a stop at one pub, as a head count and a quarter hour each, for its
+// verified operator only.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";

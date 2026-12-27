@@ -19,6 +19,7 @@ type StopRow = {
 
 // The select names every column that leaves the database: a place in the
 // order, a start time, and one empty marker for each seat. Nothing that says who.
+// `plansTonight` rounds the time and drops the stop number before the answer leaves the server.
 const durableRead: Read = async (venueId, now) => {
   const { start, end } = londonServiceDay(now);
   const { data, error } = await whereVenueIdIn(

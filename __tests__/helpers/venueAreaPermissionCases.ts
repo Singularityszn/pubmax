@@ -17,6 +17,7 @@ const OTHER_PUB = "venue-xjf3n0";
 const PLAN = "e3300000-0000-4000-8000-000000000001";
 const DRAFT_PLAN = "e3300000-0000-4000-8000-000000000002";
 const LATER_PLAN = "e3300000-0000-4000-8000-000000000003";
+const SOLO_PLAN = "e3300000-0000-4000-8000-000000000004";
 const AREA = "a3310000-0000-4000-8000-000000000001";
 const THEIR_AREA = "a3310000-0000-4000-8000-000000000002";
 const TABLE = "f3310000-0000-4000-8000-000000000001";
@@ -35,16 +36,19 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       truth(`insert into public.plans (id, title, start_time, status, route_revision, owner_user_id) values
         ('${PLAN}', 'Zed secret birthday', now(), 'ready', 1, '${CAROL}'),
         ('${DRAFT_PLAN}', 'Zed draft', now(), 'draft', 1, '${CAROL}'),
-        ('${LATER_PLAN}', 'Zed next week', now() + interval '7 days', 'ready', 1, '${CAROL}')`);
+        ('${LATER_PLAN}', 'Zed next week', now() + interval '7 days', 'ready', 1, '${CAROL}'),
+        ('${SOLO_PLAN}', 'Zed alone', now(), 'ready', 1, '${CAROL}')`);
       truth(`insert into public.plan_stops (plan_id, venue_id, venue_name, position) values
         ('${PLAN}', '${OTHER_PUB}', 'Zed first stop', 0), ('${PLAN}', '${PUB}', 'Venue One', 1),
-        ('${DRAFT_PLAN}', '${PUB}', 'Venue One', 0), ('${LATER_PLAN}', '${PUB}', 'Venue One', 0)`);
+        ('${DRAFT_PLAN}', '${PUB}', 'Venue One', 0), ('${LATER_PLAN}', '${PUB}', 'Venue One', 0),
+        ('${SOLO_PLAN}', '${PUB}', 'Venue One', 0)`);
       truth(`insert into public.plan_crew_members (plan_id, name, token_hash, user_id, status, membership_revoked_at) values
         ('${PLAN}', 'Zed host', repeat('a', 63) || '1', '${CAROL}', 'in', null),
         ('${PLAN}', 'Zed mate', repeat('a', 63) || '2', null, 'in', null),
         ('${PLAN}', 'Zed gone', repeat('a', 63) || '3', null, 'in', now()),
         ('${DRAFT_PLAN}', 'Zed drafter', repeat('a', 63) || '4', null, 'in', null),
-        ('${LATER_PLAN}', 'Zed later', repeat('a', 63) || '5', null, 'in', null)`);
+        ('${LATER_PLAN}', 'Zed later', repeat('a', 63) || '5', null, 'in', null),
+        ('${SOLO_PLAN}', 'Zed alone', repeat('a', 63) || '6', '${CAROL}', 'in', null)`);
     });
 
     it("gives browser roles nothing on the table or its functions", () => {
@@ -101,13 +105,20 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       const response = await GET(request(url, { bearer: actors.BEARER_ALICE }));
       expect(response.status).toBe(200);
       const text = await response.text();
-      const startsAt = new Date(truth(`select start_time from public.plans where id = '${PLAN}'`)).toISOString();
-      const { plans } = JSON.parse(text) as { plans: { people: number; startsAt: string; stop: number }[] };
-      // Two live seats, the second stop. The draft starts at the same moment and is not there.
-      expect(plans.filter((plan) => plan.startsAt === startsAt)).toEqual([{ people: 2, startsAt, stop: 2 }]);
+      const startsAt = Date.parse(truth(`select start_time from public.plans where id = '${PLAN}'`));
+      const quarter = 15 * 60_000;
+      const startsAbout = new Date(Math.floor(startsAt / quarter) * quarter).toISOString();
+      const { plans } = JSON.parse(text) as { plans: { people: number; startsAbout: string; first: boolean }[] };
+      // Two live seats at a later stop. The draft and the Plan of one person start at the same moment and are not there.
+      expect(plans.filter((plan) => plan.startsAbout === startsAbout)).toEqual([{ people: 2, startsAbout, first: false }]);
       // Next week's Plan is not tonight. Other cases in this file seed Plans of their own at this pub.
-      expect(plans.every((plan) => Date.parse(plan.startsAt) < Date.parse(startsAt) + 86_400_000)).toBe(true);
-      for (const plan of plans) expect(Object.keys(plan).sort()).toEqual(["people", "startsAt", "stop"]);
+      expect(plans.every((plan) => Date.parse(plan.startsAbout) < startsAt + 86_400_000)).toBe(true);
+      for (const plan of plans) {
+        expect(Object.keys(plan).sort()).toEqual(["first", "people", "startsAbout"]);
+        // No exact start and no stop number: either would be the same on every pub's list for one Plan.
+        expect(Date.parse(plan.startsAbout) % quarter).toBe(0);
+        expect(plan.people).toBeGreaterThanOrEqual(2);
+      }
       expect(text).not.toMatch(/zed|alice|venue|e3300000|c5000000/i);
     });
 
@@ -177,7 +188,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
     });
 
     it("clears its rows", () => {
-      truth(`delete from public.plans where id in ('${PLAN}', '${DRAFT_PLAN}', '${LATER_PLAN}')`);
+      truth(`delete from public.plans where id in ('${PLAN}', '${DRAFT_PLAN}', '${LATER_PLAN}', '${SOLO_PLAN}')`);
       truth(`delete from public.table_requests where id in ('${TABLE}', '${LUNCH_TABLE}')`);
       truth(`delete from public.venue_areas where id in ('${AREA}', '${THEIR_AREA}')`);
       truth(`delete from public.operator_proposals where payload->>'screening' = 'matrix-fixture'`);
