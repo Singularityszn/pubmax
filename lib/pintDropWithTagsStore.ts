@@ -39,6 +39,7 @@ import { normalizeHandle } from "@/lib/handleNormalize";
 import { filterPubliclyReadableDropIds } from "@/lib/pintDropLookup";
 import { findPintDropsByIds } from "@/lib/pintDrops";
 import type { PintDropStatus, Visibility } from "@/lib/pintDropShared";
+import { blockedPair, DIARY_TAG_READ_MS, readDiaryTagBlocks } from "@/lib/pintDropWithTagBlocks.server";
 import { claimedProfile, currentHandles } from "@/lib/pintDropWithTagProfiles.server";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import {
@@ -48,8 +49,6 @@ import {
   type WithTagState,
 } from "@/lib/pintDropWithTags";
 import { identityHandleStore } from "@/lib/identityHandleStore";
-import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
-import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { isSupabaseConfigured, requireDynamicSupabaseAdmin } from "@/lib/supabase";
 import { readInChunks, selectStore } from "@/lib/storeBackend";
 
@@ -156,6 +155,7 @@ export type WithTagDependencies = {
   claimedProfile(handle: string): Promise<{ id: string; handle: string } | null>;
   /** True when either has blocked the other, AND when that cannot be read. */
   blocked(firstProfileId: string, secondProfileId: string): Promise<boolean>;
+  diaryBlocks?: typeof readDiaryTagBlocks;
   /** The ids a stranger may read, or null when that could not be decided. */
   publicDropIds(ids: readonly string[]): Promise<string[] | null>;
   hiddenHandles(handles: readonly string[]): Promise<ReadonlySet<string>>;
@@ -206,18 +206,10 @@ export type PintDropWithTagsStore = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_SUMMARY_DROPS = 60;
-/** One diary tag read waits no longer than one request's retries did: 7 s of backoff and the tries. */
-const DIARY_TAG_READ_MS = 8_000;
 const BLOCK_READ_BATCH = 8;
 
 function isWithTagId(value: unknown): value is string {
   return typeof value === "string" && UUID_RE.test(value);
-}
-
-function ownedDiaryEntryIds(ownerUserId: string, entries: readonly ReadDiaryEntry[]): string[] {
-  if (!ownerUserId) return [];
-  const own = entries.filter((entry) => entry.ownerUserId === ownerUserId && isWithTagId(entry.id));
-  return [...new Set(own.map((entry) => entry.id))].slice(0, MAX_DIARY_TAG_ENTRIES);
 }
 
 function encodeCursor(row: WithTagRow): string {
@@ -333,6 +325,17 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     return (first: string, second: string) => blocked.has(pairKey(first, second));
   }
 
+  async function diaryRows(ownerUserId: string, entries: readonly ReadDiaryEntry[]) {
+    if (!ownerUserId) return [];
+    const own = entries.filter((entry) => entry.ownerUserId === ownerUserId && isWithTagId(entry.id));
+    const owned = [...new Set(own.map((entry) => entry.id))].slice(0, MAX_DIARY_TAG_ENTRIES);
+    if (owned.length === 0) return [];
+    const rows = await deps.rows.listForDiaryEntries(owned, ["proposed", "approved"]);
+    // Memory profiles have non-UUID ids. A malformed database id must not spoil its neighbours' read.
+    if (!deps.diaryBlocks) return rows;
+    return rows.filter((row) => isWithTagId(row.taggerProfileId) && isWithTagId(row.targetProfileId));
+  }
+
   // Fold rows into one summary per subject. An approved tag prints the
   // person's CURRENT handle, and nothing when it cannot be resolved, is
   // withdrawn from public view, or sits across a block from `readerOf(row)`.
@@ -340,14 +343,16 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     rows: readonly WithTagRow[],
     keyOf: (row: WithTagRow) => string | null,
     readerOf: (row: WithTagRow) => string | null,
+    readBlocks = blockedAmong,
   ): Promise<Map<string, PintDropWithSummary>> {
     const out = new Map<string, PintDropWithSummary>();
     const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
     const current = await deps.currentHandles([...new Set(approvedIds)]);
     const hidden = await deps.hiddenHandles([...current.values()]);
-    const isBlocked = await blockedAmong(rows.filter(keyOf).flatMap((row) => {
+    const isBlocked = await readBlocks(rows.filter(keyOf).flatMap((row) => {
       const reader = readerOf(row);
-      const readerPair = row.state === "approved" && reader && reader !== row.targetProfileId ? [[reader, row.targetProfileId] as const] : [];
+      const readerPair = row.state === "approved" && reader && reader !== row.taggerProfileId && reader !== row.targetProfileId
+        ? [[reader, row.targetProfileId] as const] : [];
       return [[row.taggerProfileId, row.targetProfileId] as const, ...readerPair];
     }));
     for (const row of rows) {
@@ -501,22 +506,21 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     },
 
     async diarySummaries(ownerUserId, entries) {
-      const owned = ownedDiaryEntryIds(ownerUserId, entries);
-      if (owned.length === 0) return new Map();
-      const rows = await deps.rows.listForDiaryEntries(owned, ["proposed", "approved"]);
+      const rows = await diaryRows(ownerUserId, entries);
+      if (!rows.length) return new Map();
       // The owner is the tagger, so a block on either side hides the name.
-      return summarise(rows, (row) => row.diaryEntryId, (row) => row.taggerProfileId);
+      return summarise(rows, (row) => row.diaryEntryId, (row) => row.taggerProfileId, deps.diaryBlocks);
     },
 
     async diaryTagList(ownerUserId, entries) {
       const out = new Map<string, DiaryWithTag[]>();
-      const owned = ownedDiaryEntryIds(ownerUserId, entries);
-      if (owned.length === 0) return out;
-      const rows = await deps.rows.listForDiaryEntries(owned, ["proposed", "approved"]);
+      const rows = await diaryRows(ownerUserId, entries);
+      if (!rows.length) return out;
       const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
       const current = await deps.currentHandles([...new Set(approvedIds)]);
       const hidden = await deps.hiddenHandles([...current.values()]);
-      const isBlocked = await blockedAmong(rows.map((row) => [row.taggerProfileId, row.targetProfileId] as const));
+      const readBlocks = deps.diaryBlocks ?? blockedAmong;
+      const isBlocked = await readBlocks(rows.map((row) => [row.taggerProfileId, row.targetProfileId] as const));
       for (const row of rows) {
         if (!row.diaryEntryId) continue;
         // The same block rule as the summary: across a block, no name.
@@ -793,13 +797,6 @@ async function readDiaryEntry(entryId: string): Promise<WithTagDiaryEntry | null
   return entry ? { ownerUserId: entry.ownerUserId, venueId: entry.venueId, venueName: entry.venueName } : null;
 }
 
-async function blockedPair(first: string, second: string): Promise<boolean> {
-  if (socialMemoryBlocked(first, second)) return true;
-  if (!isSupabaseConfigured()) return false;
-  const relationship = await socialRelationshipBetweenProfiles(first, second);
-  return relationship === "blocked" || relationship === "unavailable";
-}
-
 async function venueName(venueId: string): Promise<string | null> {
   try {
     const { lookupCanonicalVenue } = await import("@/lib/venueIndex");
@@ -818,6 +815,7 @@ export function defaultWithTagDependencies(rows: WithTagRows): WithTagDependenci
     currentHandles,
     claimedProfile,
     blocked: blockedPair,
+    diaryBlocks: isSupabaseConfigured() ? readDiaryTagBlocks : undefined,
     publicDropIds: filterPubliclyReadableDropIds,
     hiddenHandles: withdrawnHandles,
     venueName,
