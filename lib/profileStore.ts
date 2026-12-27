@@ -577,7 +577,7 @@ function imageStateFromRow(
   };
 }
 
-function fromRow(row: Record<string, unknown>): ProfileRecord {
+export function fromRow(row: Record<string, unknown>): ProfileRecord {
   const base: ProfileRecord = {
     id: String(row.id),
     handle: String(row.handle),
