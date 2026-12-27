@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 function downloadPolicy(workflows, check) {
   for (const id of ["security", "rls-session"]) check(`ci.yml / ${id}`, "active pinned installers use verified sources and content-addressed caches", () => {
@@ -48,7 +49,7 @@ export function commandPolicy(workflows, check) {
     assert.equal(fetch.if, "github.event_name == 'merge_group'");
     assert.deepEqual(fetch.env, { ...range, GH_TOKEN: "${{ github.token }}" });
     assert.equal(detection.needs, undefined);
-    const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1);
+    const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1).filter((entry) => entry.name !== STOP_QUEUE_RUN);
     assert.deepEqual(gated.map((entry) => entry.name), ["Setup Node", "Check every tracked feed"]);
     for (const entry of gated) assert.equal(entry.if, "steps.scope.outputs.run == 'true'");
     assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);

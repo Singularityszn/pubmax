@@ -101,6 +101,34 @@ See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
 retry as a failure (captain, 7 Nov 2026), so a retry only ran a failing test a
 second time. Fix a flaky spec rather than re-running it.
 
+### A failed merge queue job cancels its run
+
+A merge group with one failed job cannot merge, so its other jobs only hold
+runners. Each job that the queue runs has the step `Stop the merge queue run
+after a failure`, except `Security CI check` and `CI check`. The step comes
+after the failure evidence uploads. When an earlier step of the job failed in a
+`merge_group` run, it cancels the run. The step runs for no other event: a pull
+request and a manual run report every failed job.
+
+GitHub then cancels the queued and running jobs. `RLS session check` and
+`Security CI check` still run in full if they had not started, because a
+required check reports on a cancelled merge group. `CI check` runs last and
+fails, so the queue removes the pull request.
+
+GitHub shows the job that failed as cancelled, because the cancel reaches it
+before it ends. `gh run view --log-failed` prints nothing for such a run. To
+find the cause, read the annotation `Failed and cancelled the merge queue run`.
+It names the job, and that job has one red step. The run reports the first
+failure only. A second fault in the same pull request shows when the pull
+request enters the queue again.
+
+The cancel call needs `actions: write`, so each job with the step sets
+`contents: read` and `actions: write` for every event. `Security CI check`
+gives its token to zizmor, so it has no stop step and keeps the read-only
+token. When GitHub refuses the cancel, the step warns and the run finishes
+every job. `npm run lint:workflows` holds the step, its place and the
+permissions.
+
 ### The ruleset
 
 The ruleset is a repository setting, not a file. A repository admin creates
