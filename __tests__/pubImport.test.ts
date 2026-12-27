@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { againstList, readCostSheet, readSheetDay, readStockSheet } from "@/lib/pubImport";
-import { readSheetText, sheetCsv } from "@/lib/sheetText";
+import { decodeSheetBytes, readSheetText, sheetCsv } from "@/lib/sheetText";
 
 const TODAY = "2026-12-27";
 const tabbed = (rows: string[][]) => rows.map((row) => row.join("\t")).join("\r\n");
@@ -20,6 +20,22 @@ describe("the cells of a sheet", () => {
       ["Tayto\ncheese & onion", "Hancocks", '32 x 37.5 g "box"'],
       ['6" pizza base', "Brakes", "case"],
     ]);
+  });
+
+  it("reads a file's bytes as Excel wrote them: Windows-1252, UTF-16 with its mark, or UTF-8", () => {
+    const sheet = "Item,Supplier,Cost\r\nJägermeister,Fennel & Hart,£18.50\r\nRosé,Añejo & Co,€12\r\n";
+    const utf16le = new Uint8Array([0xff, 0xfe, ...Buffer.from(sheet, "utf16le")]);
+    const utf16be = new Uint8Array([0xfe, 0xff, ...Buffer.from(sheet, "utf16le").swap16()]);
+    // Excel on Windows: "CSV (Comma delimited)". The euro sign is byte 0x80, which Latin-1 does not hold.
+    const windows1252 = new Uint8Array([...Buffer.from(sheet.replace("€", "\u0080"), "latin1")]);
+    expect([...windows1252]).toContain(0xe4);
+    const utf8 = new Uint8Array(Buffer.from(sheet, "utf8"));
+    const utf8Marked = new Uint8Array([0xef, 0xbb, 0xbf, ...utf8]);
+    for (const bytes of [windows1252, utf16le, utf16be, utf8, utf8Marked]) {
+      expect(readSheetText(decodeSheetBytes(bytes))).toEqual(readSheetText(sheet));
+    }
+    expect(readStockSheet(decodeSheetBytes(new Uint8Array([0xff, 0xfe, ...Buffer.from("Item\tSupplier\tPack\r\nGuinness\tFennel & Hart\t11 gal keg", "utf16le")]))).lines
+      .map((line) => line.name)).toEqual(["Guinness"]);
   });
 
   it("reads a CSV file with a byte-order mark, quoted commas and blank lines, in commas or semicolons", () => {

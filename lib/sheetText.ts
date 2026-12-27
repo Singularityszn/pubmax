@@ -85,6 +85,21 @@ export function readSheetText(text: string, separator?: string): string[][] {
   return rows;
 }
 
+/**
+ * A file's bytes as text. Excel saves "Unicode Text" as UTF-16 with a
+ * byte-order mark, and "CSV" as Windows-1252 on Windows. Bytes that are not
+ * UTF-8 are read as Windows-1252, which gives every byte a character.
+ */
+export function decodeSheetBytes(bytes: Uint8Array): string {
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
+  if (utf16) return new TextDecoder(utf16).decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
 function csvCell(value: string): string {
   const safe = RUNS_AS_FORMULA.test(value) ? `'${value}` : value;
   return /[",;\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
