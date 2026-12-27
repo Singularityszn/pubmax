@@ -112,17 +112,21 @@ export default function TonightAreas({ venueId, read, holds, now }: {
           {areas.map((area) => {
             const kept = holds.filter((hold) => hold.areaId === area.id);
             const on = kept.find((hold) => hold.from <= now);
+            const blocked = area.state !== "free" && kept.some((hold) => hold.confirmedOuting && hold.from <= now);
             return (
             <li key={area.id}>
               <p className="businessWho">{area.name}{area.seats ? <span> {area.seats} seats</span> : null}</p>
               <div role="group" aria-label={area.name}>
                 {VENUE_AREA_STATES.map((state) => (
-                  <Chip key={state} aria-pressed={(on ? "held" : area.state) === state} disabled={saving || Boolean(on)} onClick={() => { if (area.state !== state) void set(area, state); }}>
+                  <Chip key={state} aria-pressed={(on && !blocked ? "held" : area.state) === state}
+                    disabled={saving || (blocked ? state !== "free" : Boolean(on))}
+                    onClick={() => { if (area.state !== state) void set(area, state); }}>
                     {LABELS[state]}
                   </Chip>
                 ))}
               </div>
-              <p className="businessAreaSince">{on ? `Held for ${group(on)} until ${clock(on.until)}` : since(area, at)}</p>
+              <p className="businessAreaSince">{on && !blocked ? `Held for ${group(on)} until ${clock(on.until)}` : since(area, at)}</p>
+              {blocked && <p>Choose Free when this area is ready for the booked group.</p>}
               {kept.filter((hold) => hold !== on).map((hold) => (
                 <p key={hold.requestId} className="businessAreaSince">{group(hold)} from {clock(hold.from)}</p>
               ))}

@@ -34,7 +34,10 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
   const holds = areaHolds(inbox.requests, inbox.at, end);
   for (const row of hosted) {
     if (row.area && row.from < end && row.until > inbox.at) {
-      holds.push({ requestId: row.id, areaId: row.area, from: row.from, until: row.until, name: "Hosted group", partySize: row.size });
+      holds.push({
+        requestId: row.id, areaId: row.area, from: row.from, until: row.until,
+        name: "Hosted group", partySize: row.size, confirmedOuting: row.status === "accepted",
+      });
     }
   }
   holds.sort((a, b) => a.from - b.from);

@@ -61,9 +61,11 @@ returns integer language sql stable set search_path = '' as $$
       cross join lateral (select (r.requested_date+r.requested_time) at time zone 'Europe/London' as arrival) t
       where r.area_id=p_area and r.id is distinct from p_ordinary and r.outcome in ('accepted','came')
         and t.arrival < p_end and t.arrival > p_start - interval '3 hours'
+  ), remaining as (
+    select greatest(arrival,p_start,now()) as arrival,departure,seats from stays where departure>greatest(p_start,now())
   ), changes as (
-    select greatest(arrival,p_start) as at_time,seats from stays where departure>p_start
-    union all select departure,-seats from stays where departure>p_start
+    select arrival as at_time,seats from remaining
+    union all select departure,-seats from remaining
   ), occupancy as (select sum(seats) over (order by at_time) as occupied from changes)
   select coalesce((select greatest(0,a.seats-coalesce((select max(occupied) from occupancy),0))::integer
     from public.venue_areas a where a.id=p_area and a.venue_id=any(p_venues) and a.state='free' and a.seats is not null),0)
@@ -172,7 +174,8 @@ begin
   if p_op in ('cancelled','withdraw') then
     if outcome is null or outcome not in ('sent','held','accepted') then return 'false'; end if;
     outcome := 'cancelled';
-  elsif d.starts_at<=now() or not verified then return 'false';
+  -- A confirmed group may move until departure. A provisional hold still expires at arrival.
+  elsif not verified or (d.starts_at<=now() and not (p_op='hold' and outcome='accepted')) then return 'false';
   elsif p_op='request' then
     if outcome in ('sent','held','accepted') then return 'false'; end if;
     outcome := 'sent';

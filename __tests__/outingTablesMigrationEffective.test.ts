@@ -82,6 +82,26 @@ describe.skipIf(postgresSkipReason())("Hosted tables (0340)", () => {
     expect(pg.sql(command("hold", operator, hold(winner, 4, room, 6)))).toBe("false");
     expect(pg.sql(command("cancelled", operator, { id: loser, revision: 2 }))).toBe("true");
     expect(list()).toEqual([expect.objectContaining({ id: winner, status: "accepted", size: 6, area: garden })]);
+    // The room's previous guests left during the stay, before the group needed to move.
+    pg.sql(`update public.table_requests set
+      requested_date=((now()-interval '4 hours') at time zone 'Europe/London')::date,
+      requested_time=((now()-interval '4 hours') at time zone 'Europe/London')::time where id='${ordinary}'`);
+    expect(allocate(room)).toBe("1");
+    const booking = JSON.parse(pg.sql(`select json_build_object('id',id,'version',revision)
+      from pubmax_private.outing_dates where table_id='${winner}'`)) as { id: string; version: number };
+    const read = (version: number) => JSON.parse(pg.sql(command("read", host, { id: booking.id, version })));
+    expect(read(booking.version)).toMatchObject({ status: "accepted", secured: true });
+    pg.sql(`select public.set_venue_area_state('${garden}',array['${pub}'],'free',0,'full');
+      update pubmax_private.outing_dates set starts_at=now()-interval '5 hours' where table_id='${winner}'`);
+    expect(read(booking.version)).toMatchObject({ status: "accepted", secured: false });
+    pg.sql(`select public.set_venue_area_state('${garden}',array['${pub}'],'full',1,'free')`);
+    expect(read(booking.version)).toMatchObject({ status: "accepted", secured: true });
+    pg.sql(`select public.set_venue_area_state('${garden}',array['${pub}'],'free',2,'full')`);
+    const move = hold(winner, 4, room, 6);
+    expect(pg.sql(command("hold", other, move))).toBe("false");
+    expect(pg.sql(command("hold", operator, move))).toBe("true");
+    expect(read(booking.version + 1)).toMatchObject({ status: "accepted", secured: true, area: room });
+    expect(pg.sql(command("hold", operator, hold(winner, 5, garden, 6)))).toBe("false");
     pg.sql(`update pubmax_private.outing_dates set info=jsonb_set(info,'{date,meetingPoint}','"Moved"')`);
     expect(list()).toEqual([]);
     const next = create();
