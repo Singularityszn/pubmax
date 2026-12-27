@@ -31,7 +31,7 @@ async function reports(day: string, now: number, nearby: (pub: OfferPlace) => bo
   const aliases = await loadVenueAliasResolver();
   if (aliases.status !== "ready") throw new Error("Venue aliases unavailable.");
   const current = rows.map((row) => ({ ...row, venueId: aliases.canonical(row.venueId) }));
-  const pubs = await offerPlaces([...new Set(current.map((row) => row.venueId))]);
+  const pubs = await offerPlaces([...new Set(current.map((row) => row.venueId))], "reports");
   const offers = new Map<string, LocalOffer>();
   for (const row of current.sort((a, b) => Date.parse(b.reportedAt) - Date.parse(a.reportedAt))) {
     const pub = pubs.get(row.venueId);
